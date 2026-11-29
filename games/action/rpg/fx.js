@@ -353,8 +353,8 @@
       if (p.t > p.life || p.y > H + 30 || p.y < -40 || p.x > W + 40) amb.splice(i, 1);
     }
   }
-  function drawAmbient(ctx, region, W, H, cam, now, lights) {
-    const A = AMB[region] || AMB[0];
+  function drawAmbient(ctx, region, W, H, cam, now, lights, darkK) {
+    const A0 = AMB[region] || AMB[0], A = darkK != null && A0.dark ? Object.assign({}, A0, { dark: A0.dark * darkK }) : A0;   // v233 그림 마을은 어둠을 덜
     ctx.save();
     if (A.rays) {   // 숲: 비스듬한 햇살
       ctx.globalCompositeOperation = 'lighter';

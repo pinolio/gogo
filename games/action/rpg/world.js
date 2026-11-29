@@ -436,6 +436,80 @@
     x.shadowBlur = 0;
     return (rockC = c);
   }
+  /* v233 선생님 11/29: 마을을 Gemini 한 장 그림으로 (통째 새 그림) — 그림에 맞춰 막힌 곳·건물·문·대장간·역참·분수·창고 자리를 다시 잡음
+   *  칸 = 50×32 (1칸 32px · 그림 1600×1024) · solid [x,y,w,h] 막힘 · b[건물 종류] = [x,y,w,h,문 x] · forge/station [x,y,w,h(,역참지기 x,길 x)] · fountain [x,y] · store/shop [x,y] 픽셀 */
+  const PAINTV = {
+    v1: { img: 'vilv1_ground',   // 의주 (가을)
+      b: { potion: [5, 5, 8, 5, 8], train: [18, 5, 6, 4, 21], school: [31, 2, 13, 9, 38], chief: [5, 18, 10, 7, 10] },
+      forge: [42, 15, 4, 3], station: [43, 22, 6, 4, 42.5, 42], fountain: [24, 19], store: [884, 660], shop: [560, 650],
+      solid: [[0, 0, 16, 4], [0, 4, 3, 3], [20, 0, 11, 3], [26, 3, 5, 4], [31, 0, 13, 2], [46, 0, 4, 10], [2, 7, 3, 3], [1, 9, 1, 2], [45, 9, 1, 2],
+        [2, 15, 2, 2], [7, 14, 3, 3], [10, 14, 5, 1], [30, 15, 2, 2], [34, 17, 2, 2], [40, 19, 2, 1], [45, 15, 2, 3],
+        [0, 16, 2, 13], [0, 29, 28, 3], [5, 25, 4, 3], [29, 25, 5, 4], [28, 28, 1, 2], [35, 25, 2, 3], [42, 24, 1, 2], [42, 27, 3, 3], [47, 26, 2, 3], [28, 30, 10, 1], [41, 30, 9, 1]] },
+    v2: { img: 'vilv2_ground', dg: [22, 0],   // 평양 (대숲 · 평양성 · 12시 광개토대왕 던전 폐허)
+      b: { potion: [6, 7, 7, 4, 9], train: [18, 8, 5, 3, 20], school: [31, 6, 11, 5, 36], chief: [3, 14, 6, 5, 6], castle: [32, 17, 12, 9, 38] },
+      forge: [20, 14, 5, 3], station: [18, 21, 7, 3, 25.5, 25], store: [848, 672], shop: [1150, 520],
+      solid: [[0, 0, 21, 4], [28, 0, 22, 4], [0, 4, 5, 5], [45, 4, 5, 5], [3, 19, 2, 1], [7, 19, 2, 1], [9, 21, 3, 3], [18, 24, 7, 3], [18, 27, 2, 2], [28, 14, 1, 2], [32, 14, 2, 2], [39, 14, 4, 2], [45, 13, 3, 3],
+        [47, 18, 3, 14], [0, 20, 3, 12], [3, 27, 14, 5], [39, 26, 8, 6], [28, 30, 11, 2], [12, 19, 3, 4]] },
+    v3: { img: 'vilv3_ground',   // 한양 (갈대 늪 · 한양 도성 문)
+      b: { potion: [4, 3, 9, 6, 8], train: [18, 4, 5, 5, 20], school: [33, 2, 15, 9, 42], chief: [1, 13, 14, 10, 8], castle: [33, 13, 17, 10, 41] },
+      forge: [19, 13, 7, 5], station: [15, 21, 14, 4, 22, 22], store: [900, 700], shop: [870, 500],
+      solid: [[0, 0, 50, 2], [0, 4, 4, 4], [13, 6, 3, 4], [24, 5, 6, 1], [27, 7, 3, 2], [16, 9, 1, 1], [31, 9, 1, 1], [17, 17, 2, 1], [15, 27, 6, 2], [33, 23, 1, 2],
+        [0, 24, 8, 8], [11, 26, 1, 2], [10, 29, 7, 3], [28, 29, 22, 3], [43, 24, 7, 5]] },
+    v4: { img: 'vilv4_ground',   // 충주 (모래 바닷가 · 소금밭)
+      b: { potion: [8, 5, 7, 4, 11], train: [18, 6, 5, 4, 20], school: [29, 3, 14, 10, 35], chief: [7, 15, 9, 5, 11] },
+      forge: [18, 15, 5, 4], station: [34, 20, 10, 5, 33, 33], fountain: [22, 22], store: [810, 752], shop: [1010, 770],
+      solid: [[0, 0, 50, 3], [0, 3, 4, 9], [0, 15, 4, 17], [45, 3, 5, 9], [45, 15, 5, 17], [8, 9, 2, 1], [24, 8, 3, 1], [16, 5, 1, 1], [26, 4, 1, 1], [27, 13, 1, 1], [30, 13, 2, 2], [33, 13, 1, 1], [39, 14, 3, 1], [42, 13, 2, 2],
+        [6, 20, 4, 2], [12, 21, 4, 1], [16, 22, 1, 1], [24, 22, 1, 2], [29, 17, 3, 3], [28, 19, 5, 1], [36, 18, 1, 1], [40, 17, 2, 2], [42, 18, 1, 1], [27, 18, 1, 1], [34, 25, 10, 2], [27, 21, 3, 3], [26, 25, 1, 1], [12, 28, 18, 4], [37, 27, 13, 5], [4, 27, 3, 5]] },
+    v5: { img: 'vilv5_ground',   // 남원 (돌산 · 광산 · 남원성)
+      b: { potion: [14, 8, 3, 3, 15], train: [24, 3, 6, 4, 27], school: [31, 3, 15, 9, 38], chief: [5, 14, 10, 7, 10], castle: [32, 16, 11, 9, 37] },
+      forge: [20, 14, 5, 3], station: [18, 21, 7, 3, 25.8, 25], store: [835, 640], shop: [330, 770],
+      solid: [[0, 0, 50, 2], [0, 2, 2, 8], [46, 2, 4, 8], [4, 6, 9, 4], [18, 8, 5, 3], [0, 13, 4, 8], [44, 13, 6, 10], [41, 13, 3, 3], [32, 13, 2, 3], [40, 25, 10, 7], [0, 29, 24, 3], [28, 29, 12, 3],
+        [2, 23, 4, 3], [4, 27, 4, 2], [13, 26, 3, 3], [18, 26, 5, 3], [22, 27, 3, 2], [28, 21, 1, 1]] },
+    v6: { img: 'vilv6_ground',   // 진주 (눈 · 진주성 · 12시 진주성 던전 성문)
+      b: { potion: [4, 5, 8, 4, 7], train: [17, 5, 5, 5, 19], school: [32, 2, 17, 10, 40], chief: [3, 17, 11, 8, 8], castle: [33, 15, 16, 10, 40] },
+      forge: [18, 15, 7, 4], station: [17, 22, 9, 5, 21.5, 21], store: [880, 640], shop: [965, 700],
+      solid: [[0, 0, 14, 4], [14, 0, 7, 2], [31, 0, 19, 2], [18, 0, 3, 3], [28, 0, 4, 3], [43, 0, 7, 3], [0, 6, 4, 4], [15, 5, 2, 2], [27, 9, 3, 3], [2, 14, 4, 3], [10, 14, 3, 2], [12, 15, 5, 4],
+        [32, 18, 1, 8], [42, 25, 8, 7], [0, 28, 16, 4], [28, 29, 14, 3], [0, 13, 2, 15]] },
+    v7: { img: 'vilv7_ground',   // 통영 (수군 포구 · 보라 수정 · 통제영 · 6시 이순신 던전)
+      b: { potion: [5, 4, 8, 5, 9], train: [19, 3, 4, 4, 21], school: [32, 3, 15, 8, 39], chief: [4, 17, 11, 8, 9], castle: [32, 13, 12, 11, 38] },
+      forge: [19, 13, 6, 5], station: [45, 22, 5, 4, 44, 44], store: [870, 640], shop: [530, 620],
+      solid: [[0, 0, 50, 2], [0, 2, 4, 9], [47, 2, 3, 9], [47, 13, 3, 9], [3, 9, 3, 2], [10, 9, 6, 2], [26, 5, 3, 1], [25, 7, 4, 2], [17, 7, 2, 2], [22, 10, 1, 1], [0, 22, 3, 5], [13, 13, 4, 2], [17, 14, 2, 2], [7, 13, 1, 2], [2, 13, 5, 3],
+        [41, 23, 2, 2], [18, 23, 5, 2], [18, 28, 4, 2], [15, 24, 3, 2], [0, 27, 8, 5], [8, 29, 10, 3], [28, 28, 12, 4], [46, 28, 4, 4]] },
+    v8: { img: 'vilv8_ground',   // 동래 (구름 · 벚꽃)
+      b: { potion: [4, 4, 10, 6, 8], train: [18, 4, 5, 6, 20], school: [32, 4, 15, 10, 39], chief: [2, 18, 14, 9, 9] },
+      forge: [30, 18, 8, 4], station: [43, 18, 7, 4, 41.5, 41], fountain: [21, 21], store: [850, 720], shop: [610, 650],
+      solid: [[0, 0, 50, 3], [1, 3, 5, 3], [27, 3, 3, 3], [1, 7, 3, 4], [14, 7, 1, 3], [1, 12, 5, 1], [11, 12, 6, 1], [26, 10, 1, 1], [25, 12, 5, 1], [18, 11, 1, 2], [22, 11, 1, 2], [46, 11, 2, 4],
+        [20, 21, 5, 3], [31, 22, 2, 1], [35, 24, 3, 1], [42, 26, 7, 4], [45, 23, 3, 3], [0, 29, 39, 3], [43, 30, 7, 2]] },
+    v9: { img: 'vilv9_ground',   // 부산 (전쟁 진영 · 부산진성)
+      b: { potion: [9, 4, 6, 4, 11], train: [19, 3, 7, 4, 22], school: [29, 3, 13, 10, 35], chief: [4, 12, 9, 7, 9], castle: [32, 18, 13, 10, 39] },
+      forge: [17, 13, 6, 3], station: [15, 19, 7, 5, 23.5, 23], store: [800, 560], shop: [900, 700],
+      solid: [[0, 0, 50, 3], [0, 3, 3, 10], [0, 17, 3, 12], [47, 3, 3, 10], [47, 17, 3, 12], [3, 5, 4, 5], [43, 4, 4, 5], [24, 9, 5, 1], [17, 16, 6, 2], [10, 21, 5, 5], [3, 21, 3, 3], [3, 24, 4, 3],
+        [11, 26, 3, 2], [28, 26, 3, 2], [44, 10, 3, 3], [0, 29, 38, 3], [42, 29, 8, 3]] }
+  };
+  function applyPaintV(map, P) {
+    const { w, h, set, at, mid } = map, keepT = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = at(x, y), inDg = (map.dgs || []).some(d => { const T = DUNGEON[d.k]; return T && x >= d.x && y >= d.y && x < d.x + T.t[0].length && y < d.y + T.t.length; }); if (((v === 10 || v === 13) && inDg) || (map.gStele && y === map.gStele.ty && (x === map.gStele.tx || x === map.gStele.tx + 1))) keepT.push([x, y, v]); }   // 던전 입구·비석 칸은 그대로
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) set(x, y, x === 0 || y === 0 || x === w - 1 || y === h - 1 ? 2 : 0);
+    const fill = (r, v) => { for (let y = r[1]; y < r[1] + r[3]; y++) for (let x = r[0]; x < r[0] + r[2]; x++) set(x, y, v); };
+    (P.solid || []).forEach(r => fill(r, 3));
+    map.buildings.forEach(b => { const q = P.b && P.b[b.type]; if (!q) return; b.x = q[0]; b.y = q[1]; b.w = q[2]; b.h = q[3]; fill(q, 6); b.door = { x: q[4] != null ? q[4] : b.x + Math.floor(b.w / 2), y: b.y + b.h - 1 }; set(b.door.x, b.door.y, 7); });
+    if (P.forge) { const f = P.forge; map.forge = { x: f[0], y: f[1], w: f[2], h: f[3] }; fill(f, 9); }
+    if (P.station) { const t = P.station; map.station = Object.assign(map.station || {}, { x: t[0], y: t[1], w: t[2], h: t[3], nx: t[4], path: t[5] }); fill(t, 11); }
+    if (P.fountain) { map.fx = P.fountain[0]; map.fy = P.fountain[1]; fill([map.fx, map.fy, 2, 2], 8); }
+    if (P.dg && map.dgs && map.dgs[0]) { const d0 = map.dgs[0], DG = DUNGEON[d0.k]; d0.x = P.dg[0]; d0.y = P.dg[1]; for (let i = keepT.length - 1; i >= 0; i--) if (keepT[i][2] === 10 || keepT[i][2] === 13) keepT.splice(i, 1);
+      DG.t.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === 'X') keepT.push([d0.x + i, d0.y + j, 10]); else if (ch === 'D') keepT.push([d0.x + i, d0.y + j, 13]); })); }   // 그림 속 폐허 입구 자리로
+    if (P.stele && map.gStele) { const g = map.gStele; for (let i = keepT.length - 1; i >= 0; i--) if (keepT[i][2] !== 10 && keepT[i][2] !== 13) keepT.splice(i, 1); g.tx = P.stele[0]; g.ty = P.stele[1]; g.x = (g.tx + 1) * TS; g.y = (g.ty + 1) * TS; keepT.push([g.tx, g.ty, 3], [g.tx + 1, g.ty, 3]); }
+    if (P.jj && map.jjGate) { map.jjGate.x = P.jj[0]; map.jjGate.y = P.jj[1]; }
+    keepT.forEach(([x, y, v]) => set(x, y, v));
+    for (let k = -2; k <= 3; k++) { if (map.exitL) { set(0, mid + k, 1); set(1, mid + k, 1); } if (map.exitR) { set(w - 1, mid + k, 1); set(w - 2, mid + k, 1); } }
+    (map.gates || []).forEach(g => { if (g.side !== 'u' && g.side !== 'd') return; for (let k = g.a0; k <= g.a1; k++) for (let d = 0; d < 3; d++) set(k, g.side === 'u' ? d : h - 1 - d, 1); });   // 아래·위 출구 (이순신 던전 등)
+    map.paintV = P; map.houses = []; map.props = []; map.ponds = [];
+  }
+  function paintedArt(map) {   // 바닥 전체 = 그림 · 나무·소품·건물 그림은 안 그림 (건물 이름표만 · game.js)
+    const P = map.paintV, keep = () => { map.objs = (map.objs || []).filter(o => o.b || o.sign || o.jjGate); map.glows = (P.glows || []).map(g => ({ x: g[0], y: g[1], r: g[2] || 80, col: g[3] || '#FFD27A' })); };
+    const art = () => { const im = img79(P.img); if (!im) return false; const g = map.ground.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, map.w * TS, map.h * TS); return true; };
+    keep(); map.reArt = () => { keep(); if (art()) map.mini = map.ground; }; if (!art()) img79(P.img, map.reArt); else map.mini = map.ground;
+  }
   function getMap(id) {
     if (mapCache[id]) return mapCache[id];
     if (ARENA[id]) return arenaMap(id);
@@ -548,6 +622,7 @@
     }
     map.startL = { x: 2.5 * TS, y: (mid + 1) * TS };
     map.startR = { x: (w - 2.5) * TS, y: (mid + 1) * TS };
+    if (M.kind === 'village' && PAINTV[id]) applyPaintV(map, PAINTV[id]);   // v233 통째 새 그림 마을
     // v150 18번 사냥터 위쪽: 숨은 던전 입구(dg_ruin) + 글씨 새긴 바위 — 길은 따로 안 뚫고 입구 아래만 풀밭으로 비움
     if (D.SASIN && D.SASIN.on && id === D.SASIN.gateMap && M.kind === 'village') {
       // v188 선생님 11/23: 광개토대왕 던전 입구 = 평양 마을 12시 방향 (18번 사냥터 입구를 그대로 옮김) · 입구 앞 바위는 없앰 (마을에 광개토대왕비가 있음)
@@ -593,7 +668,7 @@
       if (M.kind === 'field' && xx > 6 && xx < w - 7 && v !== 7) map.spawns.push({ x: (xx + 0.5) * TS, y: (yy + 0.8) * TS });
     }
     map.ground = paintGround(map);
-    regionDeco(map);   // v226 선생님 11/28: 사냥터·마을을 Gemini 나무·우물·돌담 등으로 화려하게 (사당 맵처럼)
+    if (map.paintV) paintedArt(map); else regionDeco(map);   // v226 선생님 11/28: 사냥터·마을을 Gemini 나무·우물·돌담 등으로 화려하게 (사당 맵처럼)
     if (map.gStele) { const R2 = map.gStele, sp = steleSprite(); map.objs.push({ sign: true, stele: true, img: sp, x: R2.x - sp.width / 2, y: R2.y - sp.height + 6, sy: R2.y }); }
     if (map.sxRock) { const R2 = map.sxRock, sp = rockSprite(); map.objs.push({ sign: true, img: sp, x: R2.x - sp.width / 2, y: R2.y - sp.height + 6, sy: R2.y }); }
     mapCache[id] = map;
@@ -1079,7 +1154,7 @@
     const TX = texOf(map), NEED = TX.concat((map.ponds || []).map(p => p.k), (map.dgs || []).map(d => d.k), LAVA_ART && map.M.hell ? POOL_ART[poolKind(map, texOf(map)[2])].slice(0, 2) : []), ok = NEED.every(n => img79(n)), pat = ok ? TX.map(n => x.createPattern(img79(n), 'repeat')) : null;
     if (!ok && !map.texWait) {   // v82 고침: 이미 받은 그림은 기다릴 수에서 빼야 함 (전에는 하나라도 먼저 받아져 있으면 영영 다시 안 그렸음)
       map.texWait = true; const need = NEED.filter(n => !img79(n)); let left = need.length;
-      const done = () => { if (--left > 0) return; map.texWait = false; if (mapCache[map.id] === map) { map.ground = paintGround(map); if (map.M.jj && D.JJ) jjProps(map); else regionDeco(map); if (map.reArt) map.reArt(); } };   // v224 다시 그리면 진주성 소품도 다시
+      const done = () => { if (--left > 0) return; map.texWait = false; if (mapCache[map.id] === map) { map.ground = paintGround(map); if (map.M.jj && D.JJ) jjProps(map); else if (!map.paintV) regionDeco(map); if (map.reArt) map.reArt(); } };   // v224 다시 그리면 진주성 소품도 다시
       need.forEach(n => img79(n, done));
     }
     if (ok) {   // 1) 땅 = 재질 무늬 + 큰 얼룩(밝게·어둡게)으로 단조로움 깨기

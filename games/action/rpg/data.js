@@ -946,7 +946,9 @@
     { id: 'king', name: '광개토대왕을 죽인 자', color: '#FF9A3D', how: '광개토대왕을 이기면' },
     { id: 'king1', name: '최초로 광개토대왕을 죽인 자', color: '#FFD23F', how: '가장 먼저 광개토대왕을 이긴 단 한 사람' },
     { id: 'ys', name: '이순신과 함께한 자', color: '#9AE6FF', how: '이순신 장군님 던전에서 와키자카를 이기면' },
-    { id: 'ys1', name: '처음으로 이순신과 함께한 자', color: '#FF9AE0', how: '가장 먼저 이순신 장군님 던전을 깬 단 한 사람' }
+    { id: 'ys1', name: '처음으로 이순신과 함께한 자', color: '#FF9AE0', how: '가장 먼저 이순신 장군님 던전을 깬 단 한 사람' },
+    { id: 'jj', name: '진주성 던전을 토벌한 자', color: '#FF6B6B', how: '진주성 던전에서 우키타 히데이에를 이기면' },   /* v232 선생님 11/29 */
+    { id: 'jj1', name: '최초로 진주성 던전을 토벌한 자', color: '#C9A0FF', how: '가장 먼저 진주성 던전을 깬 단 한 사람' }
   ];
   window.GoRPGData = { METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
