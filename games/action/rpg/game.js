@@ -1950,7 +1950,7 @@
         if (d.jjGen != null) { const i = d.jjGen; if (!S.jjg[i]) { S.jjg[i] = 1; G.title = { t: 0, text: `${d.name}을(를) 이겼다!`, sub: `${JJ.ARM[i].shrine.split(' · ')[0]}의 문이 열렸다 · 안쪽으로 가서 ${JJ.ARM[i].hero}의 넋을 만나세요` }; G.flash = 0.45; save(true); } return; }
         if (!d.jjBoss) return;
         const u = newUid(), base = ITEMS.arJJ, good = base.goodOpts.slice().sort(() => Math.random() - 0.5).slice(0, 1), rest = rollOpts(9, 6).filter(o => !good.includes(o[0])).slice(0, 2);
-        S.gear[u] = { b: 'arJJ', en: 0, q: rollQ(), op: [['undy', 3]].concat(good.map(q => [q, OPTS[q].max]), rest) };
+        S.gear[u] = { b: 'arJJ', en: 0, q: rollQ(), op: [['undy', 2]].concat(good.map(q => [q, OPTS[q].max]), rest) };
         const gid = regGear(u, S.gear[u]), got = addItem(gid, 1);
         if (!got) S.store.push({ id: gid, n: 1 });   // v224 가방이 가득 차면 창고로 (보상이 사라지지 않게 · 창고가 차 있어도 넣음)
         S.jjg = [0, 0, 0]; S.jjl = [0, 0, 0]; S.jjWin = (S.jjWin || 0) + 1; if (!S.jjAt) { S.jjAt = Date.now(); setTimeout(() => say('🏅 타이틀 「진주성 던전을 토벌한 자」를 얻었어요! (스탯 창에서 고를 수 있어요)', 6), 7000); setTimeout(() => { if (Hub.extraTop) Hub.extraTop(GAME, 'jj').then(t => { G.jjFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {}); }, 6000); }
@@ -2522,10 +2522,14 @@
         S.hp -= dmg; G.inv = 0.35; G.lastHit = 0; G.hurt = 0.22; G.shake = Math.max(G.shake, 3);
         G.texts.push({ x: G.px + rand(-8, 8), y: G.py - 64, text: '-' + dmg, color: el ? ELEM[el].color : '#FF6A6E', t: 0, dmg: true });
         Fx.hit(G.px, G.py - 28, [el || 'fire'], false);
-        if (S.hp <= 0 && ST.undy > 0 && Date.now() >= (S.undyAt || 0) + 300000) { S.hp = 1; G.inv = ST.undy; S.undyAt = Date.now(); G.title = { t: 0, text: '진주성의 무한 갑옷!', sub: `${ST.undy}초 동안 무적 · 5분 뒤 다시 쓸 수 있어요` }; Fx.levelUp(G.px, G.py); G.flash = 0.4; markDirty(false); return dmg; }   // v224 불사 (즉사기는 못 막음)
+        if (undySave()) return dmg;   // v224 불사 (즉사기는 못 막음)
         if (S.hp <= 0) { S.hp = 0; die(); return dmg; }
-        if (el) pStatus(el, dmg, src);
+        if (el && !(G.undyT > 0)) pStatus(el, dmg, src);   // v235 갑옷이 살려 준 공격(과 무적 동안)은 화상 등 안 걸림
         return dmg;
+      }
+      function undySave() {   // v235 진주성의 무한 갑옷: 체력이 0 이하가 되면 (때림·화상 모두) 체력 1 + 2초 무적 · 쿨 5분
+        if (!(S.hp <= 0 && ST.undy > 0 && Date.now() >= (S.undyAt || 0) + 300000) || G.dead) return false;
+        const uT = Math.min(2, ST.undy); S.hp = 1; G.inv = uT; G.undyT = uT; if (G.pst) G.pst.burn = null; S.undyAt = Date.now(); G.title = { t: 0, text: '진주성의 무한 갑옷!', sub: `${uT}초 동안 무적 · 5분 뒤 다시 쓸 수 있어요` }; Fx.levelUp(G.px, G.py); G.flash = 0.4; markDirty(false); return true;
       }
       function die() {
         if (godOn()) { S.hp = Math.max(1, ST.hp); return; }   // v176 무적 아이디는 쓰러지지 않음
@@ -2883,8 +2887,9 @@
         if (G.trade && G.trade.pend && (G.trade.pendT += dt) > 8) tradeUnlock('상대의 답이 없어요. 다시 확인을 눌러 주세요');   // v146
         if (G.pst) {   // v87 내 상태 효과 시간
           const P = G.pst; ['slow', 'stun', 'stunImm', 'curse', 'root', 'silence', 'fear', 'ccImm', 'air'].forEach(k2 => { if (P[k2] > 0) P[k2] -= dt; });
-          if (P.burn) { P.burn.t -= dt; P.burn.tick -= dt; if (P.burn.tick <= 0 && !G.dead && !godOn() && !(G.yiGuard && G.yiGuard.t > 0) && !(G.sxGuard && G.sxGuard.t > 0 && G.sxGuard.els.includes('fire'))) { P.burn.tick = 0.5; const bd = Math.max(1, Math.round(P.burn.dps * 0.5)); S.hp -= bd; G.texts.push({ x: G.px + rand(-6, 6), y: G.py - 60, text: '-' + bd, color: '#FF8A3D', t: 0, dmg: true }); if (S.hp <= 0) { S.hp = 0; die(); } } if (P.burn && P.burn.t <= 0) P.burn = null; }
+          if (P.burn) { P.burn.t -= dt; P.burn.tick -= dt; if (P.burn.tick <= 0 && !G.dead && !godOn() && !(G.undyT > 0) && !(G.yiGuard && G.yiGuard.t > 0) && !(G.sxGuard && G.sxGuard.t > 0 && G.sxGuard.els.includes('fire'))) { P.burn.tick = 0.5; const bd = Math.max(1, Math.round(P.burn.dps * 0.5)); S.hp -= bd; G.texts.push({ x: G.px + rand(-6, 6), y: G.py - 60, text: '-' + bd, color: '#FF8A3D', t: 0, dmg: true }); if (S.hp <= 0 && !undySave()) { S.hp = 0; die(); } } if (P.burn && P.burn.t <= 0) P.burn = null; }
         }
+        if (G.undyT > 0) G.undyT -= dt;   // v235 무한 갑옷 무적 시간
         if (G.godT > 0) G.godT -= dt; G.shake = Math.max(0, G.shake * Math.pow(0.002, dt) - dt); G.hurt = Math.max(0, G.hurt - dt); G.flash = Math.max(0, G.flash - dt); if (G.title) G.title.t += dt;
         Fx.updateParts(dt, { x: G.px, y: G.py }); Fx.updateFx(dt); if (!G.room) Fx.ambient(M.region, dt, W, H, cam);
         Object.keys(G.cds).forEach(k => { G.cds[k] -= dt; });

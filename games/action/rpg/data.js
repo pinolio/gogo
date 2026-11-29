@@ -319,7 +319,7 @@
     desc: '어디선가 굴러들어온 검.', descKing: '어느 날 광개토대왕을 죽인 검.' };
   ITEMS.rgKing = { id: 'rgKing', slot: 'ring', name: '광개토대왕의 반지', tier: 9, rare: true, legend: true, req: 100, st: { mp: Math.round(ITEMS.rg10.st.mp * 1.2), mag: Math.round(ITEMS.rg10.st.mag * 1.2) }, price: ITEMS.rg10.price /* v182 선생님 11/23: 팔 때 전설과 같은 값 */,
     noTrade: true, icon79: 'ic_rg_king', desc: '사방신을 거느린 대왕의 반지. 잡을 때마다 하나씩.', goodOpts: ['dmg', 'atkP', 'magP', 'critD', 'crit'], fixOpt: { e_all: 15 } };   // v187 fixOpt = 고정 옵션 (보통 최대치 8 을 넘어도 그대로)
-  /* v224 진주성의 무한 갑옷 (선생님 11/27): 우키타 히데이에를 이기면 · 전설 갑옷(ar10)의 1.2배 · 옵션 4개 = ① 불사(체력 1 → 3초 무적 · 쿨 5분) 고정 ② 좋은 옵션 1개 최대치 ③④ 무작위 · 거래 안 됨 */
+  /* v224 진주성의 무한 갑옷 (선생님 11/27): 우키타 히데이에를 이기면 · 전설 갑옷(ar10)의 1.2배 · 옵션 4개 = ① 불사(체력 1 → 2초 무적 · 쿨 5분 · v235 3→2초) 고정 ② 좋은 옵션 1개 최대치 ③④ 무작위 · 거래 안 됨 */
   ITEMS.arJJ = { id: 'arJJ', slot: 'armor', name: '진주성의 무한 갑옷', tier: 9, rare: true, legend: true, req: 100, st: { def: Math.round(ITEMS.ar10.st.def * 1.2), hp: Math.round(ITEMS.ar10.st.hp * 1.2) }, price: ITEMS.ar10.price,
     noTrade: true, icon79: 'ic_ar_jj', desc: '진주성을 지킨 넋들의 갑옷. 우키타 히데이에를 이길 때마다 하나씩.', goodOpts: ['dmg', 'atkP', 'magP', 'critD', 'crit', 'hpP'], fixOpt: { undy: 3 } };
   /* v173 이순신 장군의 신발 (선생님 11/20): 와키자카 야스하루를 이기면 · 전설 신발(bt10)의 1.2배 · 옵션 4개 = ① 이동 속도 고정(spd, 선생님이 정함) ② 좋은 옵션 1개 최대치 ③④ 무작위 · 거래 안 됨 */
@@ -351,7 +351,7 @@
     mpReg: { name: '마나 회복', max: 30 },
     goldP: { name: '골드 획득', max: 30 },
     expP: { name: '경험치 획득', max: 18 },
-    undy: { name: '불사', max: 3, special: true, txt: v => `체력이 1이 되면 ${v}초 동안 무적 (쿨타임 5분 · 즉사기는 못 막음)` }   // v224 진주성의 무한 갑옷 고정 옵션 (무작위로는 안 붙음)
+    undy: { name: '불사', max: 2, special: true, txt: v => `체력이 1이 되면 ${Math.min(2, v)}초 동안 무적 (쿨타임 5분 · 즉사기는 못 막음)` }   // v224 진주성의 무한 갑옷 고정 옵션 (무작위로는 안 붙음)
   };
   const GRADE = [
     { name: '일반', color: '#FFFFFF' }, { name: '고급', color: '#9AF0B0' }, { name: '희귀', color: '#7FC8FF' },
