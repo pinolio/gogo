@@ -1071,6 +1071,25 @@
    *  칸 가운데마다 둥근 무게(가우스)를 더해 경계선을 정함 → 곧은 변은 칸 경계에, 모서리는 둥글게, 오목한 곳은 메워짐
    *  · 용암(r8_water): 검게 굳은 바위 테두리 + 붉게 빛나는 물가 + 흐르는 노란 줄기
    *  · 얼음(r5_water): 눈 테두리 + 밝은 얼음 가장자리 · 독늪(r2_water): 이끼 테두리 + 연두 거품 가장자리 */
+  function smoothPath(x, map, pat, nz, hell) {   // v234 길: 칸 모양(계단) 대신 부드럽게 굽은 한 덩어리 + 가장자리 옅은 그림자
+    const { w, h, at } = map, P = 4, GW = w * TS / P, GH = h * TS / P, S2 = 0.8 * 0.8, F0 = Math.PI * S2;
+    const isP = v => v === 1 || v === 7 || v === 13;
+    const F = new Float32Array(GW * GH);
+    for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
+      const X = (gx + 0.5) * P / TS, Y = (gy + 0.5) * P / TS, tx = Math.floor(X), ty = Math.floor(Y); let f = 0;
+      for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const xx = tx + i, yy = ty + j; const v = xx < 0 || xx >= w ? (yy >= 0 && yy < h ? at(xx < 0 ? 0 : w - 1, yy) : 0) : at(xx, yy); if (!isP(v)) continue; const dx = xx + 0.5 - X, dy = yy + 0.5 - Y; f += Math.exp(-(dx * dx + dy * dy) / S2); }
+      F[gy * GW + gx] = f / F0 + (nz(X * 0.8 + 7, Y * 0.8, 4) - 0.5) * 0.28 + (nz(X * 2.7, Y * 2.7 + 9, 2) - 0.5) * 0.08;
+    }
+    const T = 0.42, SH = 0.3, [mc, mx] = mk(w * TS, h * TS), [sc, sx] = mk(w * TS, h * TS);
+    mx.fillStyle = '#000'; sx.fillStyle = hell ? 'rgba(0,0,0,.30)' : 'rgba(30,20,10,.22)';
+    for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) { const f = F[gy * GW + gx]; if (f >= T) mx.fillRect(gx * P, gy * P, P, P); else if (f >= SH) sx.fillRect(gx * P, gy * P, P, P); }
+    x.drawImage(sc, 0, 0);   // 길 둘레 옅은 그늘
+    const [lc, lx] = mk(w * TS, h * TS); lx.fillStyle = pat[1]; lx.fillRect(0, 0, w * TS, h * TS); if (hell) { lx.fillStyle = 'rgba(0,0,0,.28)'; lx.fillRect(0, 0, w * TS, h * TS); }
+    lx.globalCompositeOperation = 'destination-in'; lx.drawImage(mc, 0, 0); x.drawImage(lc, 0, 0);
+    const [ec, ex] = mk(w * TS, h * TS); ex.fillStyle = 'rgba(0,0,0,.16)';   // 길 안쪽 가장자리 살짝 어둡게
+    for (let gy = 1; gy < GH - 1; gy++) for (let gx = 1; gx < GW - 1; gx++) { const f = F[gy * GW + gx]; if (f >= T && (F[gy * GW + gx - 1] < T || F[gy * GW + gx + 1] < T || F[(gy - 1) * GW + gx] < T || F[(gy + 1) * GW + gx] < T)) ex.fillRect(gx * P, gy * P, P, P); }
+    x.drawImage(ec, 0, 0);
+  }
   function softPool(x, map, pat, nz, tex) {
     const { w, h, at } = map, P = 4, GW = w * TS / P, GH = h * TS / P, S2 = 0.95 * 0.95;
     const kind = tex === 'r5_water' ? 'ice' : tex === 'r2_water' ? 'poison' : tex === 'r8_water' || map.M.hell ? 'lava' : 'water';   // v152 그 밖 = 맑은 물(이끼 돌 테두리)
@@ -1172,9 +1191,12 @@
     }
     // 2) 길: 가장자리 울퉁불퉁 + 테두리 그림자 + 자갈
     const P0 = R.path, Pd = shade(P0, -0.14), Pl = shade(P0, 0.12);
+    const smoothP = ok && !map.roads && map.M.kind !== 'village';
+    if (smoothP) smoothPath(x, map, pat, nz, !!map.M.hell);
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
       const v = at(tx, ty); if (!isPath(v)) continue;
       if (map.roads && v === 1) continue;   // v109 마을 길은 아래 drawRoads 에서 곡선으로
+      if (smoothP) continue;   // v234 사냥터 길 = 한 덩어리 부드러운 모양 (아래 smoothPath)
       const X = tx * TS, Y = ty * TS;
       if (ok) { px(X, Y, TS, TS, pat[1]); if (map.M.hell) px(X, Y, TS, TS, 'rgba(0,0,0,.28)'); }
       else for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const n = nz(tx * 4 + i + 99, ty * 4 + j, 5); px(X + i * 8, Y + j * 8, 8, 8, n < 0.4 ? Pd : n < 0.8 ? P0 : Pl); }
@@ -1196,7 +1218,7 @@
     }
     if (map.roads) drawRoads(x, map, ok ? pat : null, rnd, nz);
     // 3) 물: 깊이에 따라 진하게 · 물가 모래 테두리 · 위쪽 물보라
-    const W0 = R.water, soft = !!(map.M.hell || map.M.sx || map.M.ys);   // v152 사신의 땅 길 연못도 부드럽게   // v135 저승 용암·얼음·독늪 = 부드러운 웅덩이 (네모 칸 대신)
+    const W0 = R.water, soft = map.M.kind !== 'village';   /* v234 선생님 11/29: 모든 사냥터 웅덩이(물·얼음·용암·보라 늪)를 부드러운 모양으로 */   // v152 사신의 땅 길 연못도 부드럽게   // v135 저승 용암·얼음·독늪 = 부드러운 웅덩이 (네모 칸 대신)
     const PK = poolKind(map, TX[2]); if (LAVA_ART && soft && map.M.hell && img79(POOL_ART[PK][0]) && img79(POOL_ART[PK][1])) lavaArt(x, map, PK); else if (soft) softPool(x, map, ok ? pat[2] : null, nz, TX[2]);   // v164 저승 용암 = Gemini 용암 웅덩이 그림
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
       if (at(tx, ty) !== 4) continue;
@@ -1522,7 +1544,7 @@
     const M = map.M;
     if (M.hell) { const g = 'hellfloor' + M.gate, wt = M.gate === 3 ? 'r5_water' : M.gate === 6 ? 'r2_water' : 'r8_water'; return [g, g, wt]; }
     if (M.tex) return [M.tex + '_ground', M.tex + '_path', M.tex + '_water'];   // v150 사신의 땅 바닥
-    const r = 'r' + M.region; return [r + '_ground', r + '_path', r + '_water'];
+    const r = 'r' + M.region; return [r + '_ground', [2, 3, 4, 5, 8].includes(M.region) ? r + 'b_path' : r + '_path', r + '_water'];   /* v234 선생님 11/29: 벽처럼 보이던 길 재질 → Gemini 새 길 (진흙·모래·자갈·눈·화산재) */
   }
 
   /* ================= 그림 조각 (몬스터 · 아바타 + 장비) ================= */
