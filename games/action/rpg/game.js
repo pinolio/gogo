@@ -238,6 +238,8 @@
   .rg-bar .rg-mb-fight { background: linear-gradient(180deg, #8A5AE8, #5A2FB0); border-color: #C9A8FF; color: #FFFFFF; }
   .rg-bar .rg-mb-save { background: linear-gradient(180deg, #F3D27A, #C8922E); border-color: #6B4A12; color: #1D2340; }
   .rg-panel { position: absolute; inset: 4% 6%; background: linear-gradient(180deg, rgba(34, 42, 92, .97), rgba(12, 16, 40, .97)); color: #EEF1FF; border: 3px solid #0A0E24; border-radius: 10px; padding: 12px 14px; overflow-y: auto; overscroll-behavior: contain; font-size: 14px; z-index: 3; box-shadow: 0 6px 0 rgba(0,0,0,.35); }
+  .rg-panel { scrollbar-width: none; } .rg-panel::-webkit-scrollbar { width: 0; height: 0; display: none; }   /* v236 선생님 11/29: 창 오른쪽 휠바 없앰 (시안 C) → 아래에 더 있으면 흐림 + 안내 */
+  .rg-panel.rg-more::after { content: '▼ 아래로 더 있어요'; position: sticky; bottom: 0; display: block; height: 52px; margin: -52px -14px -12px; padding-top: 28px; box-sizing: border-box; background: linear-gradient(180deg, rgba(12,16,40,0), rgba(12,16,40,.96) 64%); color: #FFE45C; font: 700 13px/1 var(--f-body, sans-serif); text-align: center; text-shadow: 0 1px 0 #0A0E24; pointer-events: none; z-index: 5; }
   .rg-panel[hidden] { display: none; }
   .rg-panel.rg-fit { bottom: auto; max-height: 92%; }   /* v169 마법 창 아래 빈 공간 없앰 (많으면 92% 까지 커지고 스크롤) */
   .rg-panel h3 { font-family: var(--f-display); font-size: 22px; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
@@ -804,6 +806,7 @@
         </div>`;
       const $ = s => el.querySelector(s);
       const canvas = $('#rgCanvas'), screenEl = $('#rgScreen'), panel = $('#rgPanel'), msgEl = $('#rgMsg'), toonEl = $('#rgToon');
+      if (panel) { panel.addEventListener('scroll', () => moreChk(), { passive: true }); addEventListener('resize', () => moreChk()); }
       let ctx = window.GoPixel.setup(canvas, W, H);
       const onResize = () => { ctx = window.GoPixel.setup(canvas, W, H); };
       window.addEventListener('resize', onResize);
@@ -4623,7 +4626,9 @@
         panel.classList.toggle('rg-fit', k === 'skill' || k === 'castle' || k === 'wmap');   // v169 마법 창: 배운 마법이 적으면 창 높이를 내용에 맞춤 (아래 빈 공간 없앰)
         panel.innerHTML = h;
         if (k === 'inv' && tab.trashAsk) panel.scrollTop = 0;   // v68 버리기 경고가 보이게
+        moreChk(); requestAnimationFrame(moreChk); setTimeout(moreChk, 350);
       }
+      function moreChk() { if (!panel) return; const m = !panel.hidden && panel.scrollHeight - panel.clientHeight - panel.scrollTop > 10; panel.classList.toggle('rg-more', m); }   // v236 아래로 더 있으면 안내
       function equipNow(id) {
         const it = ITEMS[id]; if (!it || !it.slot || S.lv < it.req || !takeItem(id)) return false;
         const old = S.eq[it.slot]; if (old) addItem(old, 1);
