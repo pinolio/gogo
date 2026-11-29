@@ -4,7 +4,8 @@
  *  - 보여 주는 범위: 한국 시간 '가장 최근 오전 6시' 기준 그 전 48시간 동안 올린 것.
  *      예) 11/14 15:00 에 올린 것 → 11/15 06:00 부터 띠에 나오고 → 11/17 06:00 에 사라짐 (이틀 동안).
  *  - 같은 게임은 하루(오전 6시 ~ 다음 오전 6시)에 한 번만. 5초 뒤 저절로 사라지고 ✕ 로 바로 닫음.
- *  - 업데이트를 올릴 때 아래 LIST 에 한 줄 더하기: { g: '게임 id(주소 # 뒤)', at: '2026-11-14 12:45'(한국 시간), t: '아주 짧게' }
+ *  - 업데이트를 올릴 때 아래 LIST 에 한 줄 더하기: { g: '게임 id(주소 # 뒤)', at: '2026-11-14 12:45'(한국 시간), t: '제목', d: ['자세히 1', '자세히 2'] }
+ *    v237 선생님 11/29: 띠를 개조식으로 — t 의 첫 ' · ' 앞 = 굵은 제목, 뒤 조각들과 d 배열 = 아래 줄마다 • 로 (d 를 쓰면 더 친절하게)
  *    (game id 예: rpg · battle · p512 · scfight · mecha · sky · omok … · 게임이 아닌 화면: shop · maker)
  */
 (function () {
@@ -181,8 +182,9 @@
     { g: 'rpg', at: '2026-11-29 17:40', t: '🌿 모든 사냥터 길과 웅덩이를 부드럽게: 네모난 얼음·용암·보라 늪이 둥글게 · 벽돌 같던 길이 자갈·진흙·모래·눈·화산재 길로' },
     { g: 'rpg', at: '2026-11-29 20:40', t: '🛡️ 진주성의 무한 갑옷: 불사 무적 2초 · 화상으로 쓰러질 때도 갑옷이 살려 주고, 무적 동안 화상 피해 없음' },
     { g: 'rpg', at: '2026-11-29 21:50', t: '🪟 창 오른쪽 회색 휠바를 없앴어요 · 아래에 더 있으면 「▼ 아래로 더 있어요」가 보여요 (휠·손가락으로 내리기)' },
+    { g: 'rpg', at: '2026-11-29 22:40', t: '🗡️ 검이 강해졌어요 (지팡이만큼 마법도 세져요)', d: ['검을 끼면 검 공격력의 60%가 마력에도 더해져요 (전설의 검 +0 → 마력 +116)', '마법 쿨타임이 20% 짧아져요 → 마법을 더 자주 써요', '받는 피해가 15% 줄어요 (결투에서도 똑같아요)', '지팡이는 그대로예요 → 마력이 더 높고 평타가 멀리 나가요', '가방에서 검을 누르면 설명에서 볼 수 있어요'] },
   ];
-  const MAX = 3, SHOW_MS = 5000, KEY = 'gogo.upd.';
+  const MAX = 3, SHOW_MS = 5000, PER_LINE_MS = 1500, MAX_MS = 16000, KEY = 'gogo.upd.';
   const NAMES = { shop: '상점', maker: '메이커', closet: '옷장' };
   const kst = s => Date.parse(s.replace(' ', 'T') + ':00+09:00');
   // 가장 최근 한국 시간 오전 6시 (ms)
@@ -212,11 +214,18 @@
     try { const s = window.GoSettings && window.GoSettings.get(g); if (s && s.name) name = s.name; } catch (e) { /* noop */ }
     const more = list.length > MAX ? ` <small>외 ${list.length - MAX}개</small>` : '';
     el = document.createElement('div'); el.className = 'gu-strip'; el.setAttribute('role', 'status');
-    el.innerHTML = `<span class="gu-ic">📢</span><span class="gu-tx"><b>${esc(name)} 업데이트</b> ${list.slice(0, MAX).map(u => `<span class="gu-it">${esc(u.t)}</span>`).join('')}${more}</span><button type="button" class="gu-x" aria-label="닫기">✕</button>`;
+    // v237 개조식: 제목(첫 ' · ' 앞) + 아래 줄마다 • (나머지 조각 + d)
+    let lines = 0;
+    const one = u => { const p = String(u.t).split(' · '), sub = p.slice(1).concat(Array.isArray(u.d) ? u.d : []); lines += 1 + sub.length;
+      const k = new Date(u.ms + 9 * 3600e3), when = `${k.getUTCMonth() + 1}/${k.getUTCDate()}`;
+      return `<li class="gu-it"><div class="gu-h"><span class="gu-dt">${when}</span><b>${esc(p[0])}</b></div>${sub.length ? `<ul class="gu-sub">${sub.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}</li>`; };
+    el.innerHTML = `<div class="gu-top"><span class="gu-ic">📢</span><b class="gu-ti">${esc(name)} 업데이트</b>${more}<button type="button" class="gu-x" aria-label="닫기">✕</button></div><ul class="gu-list">${list.slice(0, MAX).map(one).join('')}</ul>`;
     el.querySelector('.gu-x').addEventListener('click', hide);
     const hd = document.querySelector('header'); el.style.top = Math.max(8, Math.round(hd ? hd.getBoundingClientRect().bottom + 8 : 64)) + 'px';   // 메뉴 바로 아래
     document.body.appendChild(el); requestAnimationFrame(() => el && el.classList.add('on'));
-    timer = setTimeout(hide, SHOW_MS);
+    const ms = Math.min(MAX_MS, SHOW_MS + lines * PER_LINE_MS);   // 줄이 많으면 더 오래 (최대 16초) · 마우스를 올리면 멈춤
+    timer = setTimeout(hide, ms);
+    el.addEventListener('mouseenter', () => clearTimeout(timer)); el.addEventListener('mouseleave', () => { clearTimeout(timer); timer = setTimeout(hide, 2500); });
   }
   window.GoUpdates = { LIST, show, hide, items, lastSix };
 })();

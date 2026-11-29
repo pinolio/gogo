@@ -1654,17 +1654,24 @@ a.nm-t:hover { text-decoration: underline; }
 .me-samples b { font-size: 14px; } .me-samples small { font-size: 12px; color: #3A4270; }
 
 /* v147 게임별 업데이트 띠 (js/updates.js) — 노랑 바탕 + 남색 글자 */
-.gu-strip { position: fixed; top: 64px; left: 0; right: 0; margin: 0 auto; width: max-content; z-index: 9000; transform: translateY(-14px); opacity: 0; transition: opacity .25s, transform .25s;
-  display: flex; align-items: center; gap: 10px; max-width: min(92vw, 760px); padding: 9px 12px 9px 14px; border-radius: 12px;
-  background: linear-gradient(180deg, #FFE27A, #FFC93C); color: #1D2340; border: 2px solid #1D2340; box-shadow: 0 6px 0 rgba(29,35,64,.35), 0 10px 24px rgba(0,0,0,.25); font-size: 15px; line-height: 1.4; }
+.gu-strip { position: fixed; top: 64px; left: 0; right: 0; margin: 0 auto; width: min(92vw, 560px); z-index: 9000; transform: translateY(-14px); opacity: 0; transition: opacity .25s, transform .25s;
+  max-height: calc(100vh - 90px); overflow-y: auto; scrollbar-width: none; padding: 10px 12px 12px 14px; border-radius: 14px; box-sizing: border-box;
+  background: linear-gradient(180deg, #FFE27A, #FFC93C); color: #1D2340; border: 2px solid #1D2340; box-shadow: 0 6px 0 rgba(29,35,64,.35), 0 10px 24px rgba(0,0,0,.25); font-size: 15px; line-height: 1.45; }
+.gu-strip::-webkit-scrollbar { display: none; }
 .gu-strip.on { opacity: 1; transform: translateY(0); }
+.gu-strip .gu-top { display: flex; align-items: center; gap: 8px; }
 .gu-strip .gu-ic { font-size: 20px; }
-.gu-strip .gu-tx { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-.gu-strip .gu-tx b { margin-right: 2px; }
-.gu-strip .gu-it { padding: 1px 8px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #1D2340; font-size: 13.5px; }
+.gu-strip .gu-ti { flex: 1; font-size: 16px; }
+.gu-strip .gu-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.gu-strip .gu-it { padding: 8px 10px; border-radius: 10px; background: #FFFFFF; border: 1.5px solid #1D2340; }
+.gu-strip .gu-h { display: flex; align-items: baseline; gap: 7px; }
+.gu-strip .gu-dt { flex: none; padding: 0 7px; border-radius: 999px; background: #1D2340; color: #FFE27A; font-size: 12px; font-weight: 700; line-height: 1.6; }
+.gu-strip .gu-sub { margin: 4px 0 0; padding: 0 0 0 22px; font-size: 13.5px; }
+.gu-strip .gu-sub li { margin: 1px 0; }
+.gu-strip .gu-sub li::marker { color: #2A6AE0; }
 .gu-strip small { font-size: 12.5px; font-weight: 700; }
 .gu-strip .gu-x { flex: none; width: 28px; height: 28px; border-radius: 8px; border: 2px solid #1D2340; background: #FFFFFF; color: #1D2340; font-weight: 700; cursor: pointer; }
-@media (max-width: 640px) { .gu-strip { font-size: 14px; } .gu-strip .gu-it { font-size: 12.5px; } }
+@media (max-width: 640px) { .gu-strip { font-size: 14px; } .gu-strip .gu-sub { font-size: 12.5px; } }
 
 /* v148 모든 게임 전체 화면 (js/fullscreen.js) — 그림 비율(--fsar = 가로/세로)은 그대로 두고 화면에 꽉 차게 */
 .fs-row { display: flex; justify-content: flex-end; margin-top: 6px; }
