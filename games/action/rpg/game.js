@@ -154,10 +154,10 @@
     s.visited = arr(s.visited).filter(id => MAPBY[id]); if (!s.visited.includes('v1')) s.visited.unshift('v1');
     // v44 스탯 4가지(v60 저항 더해 5가지) · 레벨당 2포인트 · 스탯마다 최대 50. v43(힘·민첩·지혜, 레벨당 3) 저장은 한 번 모두 돌려받아 다시 나눔
     const st = s.stat && typeof s.stat === 'object' && oldStatV === 2 ? s.stat : {}; if (oldStatV !== 2) { s.statV = 2; if (s.lv > 1) s.statReset = true; }
-    s.reb = clamp(Math.floor(+s.reb || 0), 0, D.REBIRTH.max);
+    s.reb = clamp(Math.floor(+s.reb || 0), 0, D.REBIRTH.cap);
     s.stat = {}; D.STAT.keys.forEach(k => { s.stat[k] = clamp(Math.floor(+st[k] || 0), 0, statMax(s)); });
     s.dpsBest = clamp(Math.round(+s.dpsBest || 0), 0, 1e13);   // v144 훈련장 10초 평균 딜량 최고값 (최대 10조)
-    s.reb = clamp(Math.floor(+s.reb || 0), 0, D.REBIRTH.max); s.rebReady = !!s.rebReady;   // v131 환생 횟수 · 이번에 환생할 수 있는지(10-5를 깸)
+    s.reb = clamp(Math.floor(+s.reb || 0), 0, D.REBIRTH.cap); s.rebReady = !!s.rebReady;   // v131 환생 횟수 · 이번에 환생할 수 있는지(10-5를 깸)
     // v149 펫 확인 (없는 펫·이상한 값 지움)
     s.pets = (Array.isArray(s.pets) ? s.pets : []).filter(p => p && PETBY[p.id] && /^[a-z0-9]{4,16}$/.test(String(p.u || ''))).slice(0, D.PET.maxOwn).map(p => ({ u: String(p.u), id: p.id, en: clamp(Math.floor(+p.en || 0), 0, D.PET.max) }));
     if (!s.pets.some(p => p.u === s.petOn)) s.petOn = '';
@@ -1884,7 +1884,7 @@
       /* ================= v224 진주성 던전 (선생님 11/27) =================
        *  왜장(S.jjg) → 사당의 넋과 이야기(웹툰) → 등불(S.jjl) · 셋 = 촉석루 앞 마당 블랙홀 → 우키타 히데이에
        *  즉사 ① 진주성 총공격(50·30·10%): 보스-바위-나 일직선이면 삶 · ② 세 깃발 군령(60·40·20%): 머리 위 링 색과 같은 땅 링 안이면 삶 · 시전 4초(보스 무적) · 갑옷 불사도 뚫음 */
-      const JJ = D.JJ, jjAdm = () => !!(JJ && Hub.user && JJ.only.includes(Hub.user.nickname));   // 지도 칸은 관리자에게만 등록됨(pub:false) + 닉네임 '파워복복'만
+      const JJ = D.JJ, jjAdm = () => !!(JJ && (Date.now() >= (JJ.openAt || Infinity) || (Hub.user && JJ.only.includes(Hub.user.nickname))));   // v238 12/4 13:00 부터 모두   // 지도 칸은 관리자에게만 등록됨(pub:false) + 닉네임 '파워복복'만
       const jjLit = () => (S.jjl || []).filter(Boolean).length;
       const JJ_SOUL = [
         { name: '김시민 장군의 넋', role: '진주목사 · 1차 진주성 전투', nearSay: '진주성을… 다시 지켜 주겠는가?' },
@@ -1930,7 +1930,7 @@
       }
       function jjBlock(to) {
         const T = MAPBY[to]; if (!T || !T.jj) return '';
-        if (!jjAdm()) return '진주성 던전은 아직 준비 중이에요';
+        if (!jjAdm()) return '진주성 던전은 12월 4일(금) 오후 1시에 열려요';
         if ((S.reb || 0) < (JJ.minReb || 5)) return `진주성 던전은 환생 ${JJ.minReb || 5}번 이상부터 들어갈 수 있어요 (지금 환생 ${S.reb || 0}번)`;   // v224 선생님 11/28 15:56
         if (T.jj === 'shrine' && !S.jjg[T.ji]) return `${JJ.gens[T.ji].name}을(를) 이겨야 ${JJ.ARM[T.ji].shrine.split(' · ')[0]}에 들어갈 수 있어요`;
         return '';
@@ -2557,13 +2557,28 @@
       }
 
       /* ---------- 마법 쓰기 ---------- */
+      /* v238 선생님 11/29: 큰 보스는 그림(키 300 등)에 비해 맞는 곳이 가운데 동그라미뿐이라 발·머리·옆을 맞혀도 안 들어감
+       *  → 보스는 그림 세로로 긴 캡슐(발끝~머리, 너비 = 그림 너비 26%)로 맞음 · 일반 몬스터는 그대로 */
+      function mPt(m, x, y) {
+        const h = m.spr.h || 64;
+        if (m.boss && !m.pvp && !m.dummy) { const rb = Math.max(m.r, (m.spr.w || 60) * 0.26), top = m.y - h + rb, bot = m.y - rb;
+          if (bot > top) return { x: m.x, y: Math.max(top, Math.min(bot, y)), rad: rb }; return { x: m.x, y: m.y - h / 2, rad: rb }; }
+        return { x: m.x, y: m.y - h / 2, rad: m.hr || m.r };
+      }
+      const mDist = (m, x, y) => { const q = mPt(m, x, y); return Math.hypot(x - q.x, y - q.y) - q.rad; };
+      function mBeam(m, ox, oy, dx, dy, len, w) {   // 줄기(beam): 캡슐 축 위 여러 점 중 하나라도 들어오면 맞음
+        const q0 = mPt(m, m.x, -1e9), q1 = mPt(m, m.x, 1e9), n = q0.y === q1.y ? 1 : 7;
+        for (let i = 0; i < n; i++) { const py = n === 1 ? q0.y : q0.y + (q1.y - q0.y) * i / (n - 1), mx = m.x - ox, my = py - oy, along = mx * dx + my * dy, off = Math.abs(mx * dy - my * dx);
+          if (along > -10 && along < len && off < w / 2 + q0.rad) return true; }
+        return false;
+      }
       function nearest(range, from) {
         from = from || { x: G.px, y: G.py - 20 }; let best = null, bd = range;
-        G.mons.forEach(m => { if (m.dead) return; const d = Math.hypot(m.x - from.x, m.y - m.spr.h / 2 - from.y); if (d < bd) { bd = d; best = m; } });
+        G.mons.forEach(m => { if (m.dead) return; const d = m.boss ? Math.max(0, mDist(m, from.x, from.y)) : Math.hypot(m.x - from.x, m.y - m.spr.h / 2 - from.y); if (d < bd) { bd = d; best = m; } });   // v238 큰 보스는 그림 겉면까지 거리
         return best;
       }
       function aimDir(range) {
-        const m = nearest(range); if (m) { const a = Math.atan2(m.y - m.spr.h / 2 - (G.py - 20), m.x - G.px); return [Math.cos(a), Math.sin(a)]; }
+        const m = nearest(range); if (m) { const q = mPt(m, G.px, G.py - 20), a = Math.atan2(q.y - (G.py - 20), q.x - G.px); return [Math.cos(a), Math.sin(a)]; }   // v238 보스는 가장 가까운 몸 쪽으로
         const l = Math.hypot(G.fx, G.fy) || 1; return [G.fx / l, G.fy / l];
       }
       const FKEY = ['Q', 'W', 'E', 'R'];
@@ -2593,11 +2608,11 @@
           for (let i = 0; i < n; i++) { const a = Math.atan2(dy, dx) + (i - (n - 1) / 2) * 0.18; G.shots.push({ x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.1, dmg: base, els, pierce: !!sk.pierce, hit: new Set(), r: 9, color: col, color2: col2, mine: true, sid: sk.fusion ? null : sk.id, vid: sk.fusion ? 'f:' + sk.name : sk.id }); }
         } else if (sk.kind === 'nova') {
           const r = sk.radius || 120; Fx.nova(ox, oy, r, els); G.shake = Math.max(G.shake, r > 150 ? 6 : 3);
-          G.mons.forEach(m => { if (!m.dead && Math.hypot(m.x - ox, m.y - m.spr.h / 2 - oy) < r + (m.hr || m.r)) hitMon(m, base, els); });
+          G.mons.forEach(m => { if (!m.dead && mDist(m, ox, oy) < r) hitMon(m, base, els); });
         } else if (sk.kind === 'beam') {
           const [dx, dy] = aimDir(sk.len || 300), len = sk.len || 300, w = sk.w || 30;
           Fx.beam(ox, oy, dx, dy, len, w, els); G.shake = Math.max(G.shake, 3);
-          G.mons.forEach(m => { if (m.dead) return; const mx = m.x - ox, my = m.y - m.spr.h / 2 - oy, along = mx * dx + my * dy, off = Math.abs(mx * dy - my * dx); if (along > -10 && along < len && off < w / 2 + (m.hr || m.r)) hitMon(m, base, els); });
+          G.mons.forEach(m => { if (!m.dead && mBeam(m, ox, oy, dx, dy, len, w)) hitMon(m, base, els); });
         } else if (sk.kind === 'rain') {
           const n = sk.count || 5, r = sk.radius || 60, targets = G.mons.filter(m => !m.dead && Math.hypot(m.x - ox, m.y - oy) < 420).sort((a, b) => Math.hypot(a.x - ox, a.y - oy) - Math.hypot(b.x - ox, b.y - oy));
           for (let i = 0; i < n; i++) {
@@ -2628,8 +2643,8 @@
         if (G.map.M.kind !== 'field' && !G.map.M.train) return;
         if (staff) { G.shots.push({ x: G.px, y: G.py - 24, vx: dx * 380, vy: dy * 380, life: 0.42, dmg: ST.atk * 0.6 + ST.mag * 0.5, els: [], look: ['light'], pierce: false, hit: new Set(), r: 7, color: '#C8A8FF', color2: '#FFFFFF', mine: true }); return; }
         G.mons.forEach(m => {
-          if (m.dead) return; const mx = m.x - G.px, my = m.y - m.spr.h / 2 - (G.py - 24), d = Math.hypot(mx, my);
-          if (d < 58 + m.r && (d < 24 + m.r || (mx * dx + my * dy) / (d || 1) > 0.2)) hitMon(m, ST.atk, []);
+          if (m.dead) return; const q = mPt(m, G.px, G.py - 24), mx = q.x - G.px, my = q.y - (G.py - 24), d = Math.hypot(mx, my);
+          if (d < 58 + q.rad && (d < 24 + q.rad || (mx * dx + my * dy) / (d || 1) > 0.2)) hitMon(m, ST.atk, []);
         });
       }
       /* v125 귀환 (선생님 11/12: 물약 오른쪽 · 가까운 마을로 바로 · 쿨타임 2분) — 사냥터면 그 지역 마을, 저승 등은 마지막 마을 */
@@ -2915,7 +2930,7 @@
         const ml = Math.hypot(mx, my);
         if (G.dash) {
           const step = Math.min(G.dash.left, 1100 * dt); movePlayer(G.dash.dx * step, G.dash.dy * step); G.dash.left -= step;
-          G.mons.forEach(m => { if (!m.dead && !G.dash.hit.has(m) && Math.hypot(m.x - G.px, m.y - m.spr.h / 2 - (G.py - 20)) < 40 + (m.hr || m.r)) { G.dash.hit.add(m); hitMon(m, G.dash.dmg, G.dash.els); } });
+          G.mons.forEach(m => { if (!m.dead && !G.dash.hit.has(m) && mDist(m, G.px, G.py - 20) < 40) { G.dash.hit.add(m); hitMon(m, G.dash.dmg, G.dash.els); } });
           if (G.dash.left <= 0) G.dash = null;
         } else if (ml > 0.15) {
           const sp = 150 * (1 + ST.spd / 100) * dt * Math.min(1, ml) * (G.pst && G.pst.slow > 0 ? 0.6 : 1) * (G.pst && (G.pst.stun > 0 || G.pst.root > 0) ? 0 : 1);   // v87 느려짐 · 기절 · v173 속박
@@ -3011,7 +3026,7 @@
           if (s.mine) {
             for (const m of G.mons) {
               if (m.dead || s.hit.has(m)) continue;
-              if (Math.hypot(m.x - s.x, m.y - m.spr.h / 2 - s.y) < (m.hr || m.r) + s.r) { s.hit.add(m); hitMon(m, s.dmg, s.els); Fx.shotHit(s); if (!s.pierce) return false; }
+              if (mDist(m, s.x, s.y) < s.r) { s.hit.add(m); hitMon(m, s.dmg, s.els); Fx.shotHit(s); if (!s.pierce) return false; }
             }
           } else if (Math.hypot(G.px - s.x, G.py - 24 - s.y) < 16 + s.r) { hitPlayer(s.dmg, s.lvl, s.el, s); if (s.onHit) s.onHit(s); return false; }
           return true;
@@ -3019,13 +3034,13 @@
         // 장판
         G.pools = G.pools.filter(p => {
           p.t += dt; p.tick -= dt;
-          if (p.tick <= 0) { p.tick = 0.5; G.mons.forEach(m => { if (!m.dead && Math.hypot(m.x - p.x, m.y - 8 - p.y) < p.r + m.r) hitMon(m, p.dmg, p.els, { noStun: true }); }); }
+          if (p.tick <= 0) { p.tick = 0.5; G.mons.forEach(m => { if (!m.dead && Math.hypot(m.x - p.x, m.y - 8 - p.y) < p.r + (m.boss ? mPt(m, m.x, m.y).rad : m.r)) hitMon(m, p.dmg, p.els, { noStun: true }); }); }
           return p.t < p.dur;
         });
         // 효과 (떨어지는 마법은 시간이 되면 피해)
         G.fxs = G.fxs.filter(f => {
           f.t += dt;
-          if (f.type === 'strike' && !f.done && f.t >= f.dur * 0.6) { f.done = true; G.mons.forEach(m => { if (!m.dead && Math.hypot(m.x - f.x, m.y - m.spr.h / 2 - f.y) < f.r + (m.hr || m.r)) hitMon(m, f.dmg, f.els); }); }
+          if (f.type === 'strike' && !f.done && f.t >= f.dur * 0.6) { f.done = true; G.mons.forEach(m => { if (!m.dead && mDist(m, f.x, f.y) < f.r) hitMon(m, f.dmg, f.els); }); }
           return f.t < f.dur;
         });
         G.texts = G.texts.filter(t => (t.t += dt) < 1.1);
@@ -4224,7 +4239,7 @@
       const npcBox = () => { const a = paneArg; if (!a || !a.npc) return ''; const d = a.npc.def; return `<div class="rg-npc"><img src="${npcFace(d)}" alt=""><div><b style="color:${d.color}">${d.name}</b><p>“${a.hello}”</p></div></div>`; };
       /* v176 타이틀: 얻었는지 · 스탯 창 고르기 칸 · 이름 위 표시 */
       const TT = D.TITLES || [], ttBy = id => TT.find(t => t.id === id);
-      const titleHave = id => id === 'reb10' ? (S.reb || 0) >= D.REBIRTH.max : id === 'king' ? !!S.kingAt : id === 'ys' ? !!S.ysAt : id === 'ys1' ? !!(Hub.user && G.ysFirst && G.ysFirst === Hub.user.id) : id === 'jj' ? !!S.jjAt : id === 'jj1' ? !!(Hub.user && G.jjFirst && G.jjFirst === Hub.user.id) : id === 'king1' ? !!(Hub.user && G.kingFirst && G.kingFirst === Hub.user.id) : false;
+      const titleHave = id => id === 'reb10' ? (S.reb || 0) >= 10 : id === 'king' ? !!S.kingAt : id === 'ys' ? !!S.ysAt : id === 'ys1' ? !!(Hub.user && G.ysFirst && G.ysFirst === Hub.user.id) : id === 'jj' ? !!S.jjAt : id === 'jj1' ? !!(Hub.user && G.jjFirst && G.jjFirst === Hub.user.id) : id === 'king1' ? !!(Hub.user && G.kingFirst && G.kingFirst === Hub.user.id) : false;
       const myTitle = () => (S && S.title && titleHave(S.title) ? S.title : '');
       const titleBox = () => { const have = TT.filter(t => titleHave(t.id));
         return `<div class="rg-ttl"><label>🏅 타이틀 <select data-title${have.length ? '' : ' disabled'}><option value="">${have.length ? '보이지 않기' : '아직 없음'}</option>${have.map(t => `<option value="${t.id}"${myTitle() === t.id ? ' selected' : ''}>${t.name}</option>`).join('')}</select></label><small>${TT.map(t => `${titleHave(t.id) ? '✔' : '·'} ${t.name} — ${t.how}`).join('<br>')}</small></div>`; };

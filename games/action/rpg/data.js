@@ -291,6 +291,7 @@
     { name: '불꽃 용', color: '#E2483C', dark: '#8A1E22', gem: '#FFD23F' },
     { name: '전설의', color: '#FFC83D', dark: '#B07A10', gem: '#FFFFFF', legend: true }   // v60 Lv.100 · 마지막 보스(사냥터 90)와 마지막 사냥터에서만
   ];
+  const OPEN_1204 = Date.parse('2026-12-04T13:00:00+09:00');   // v238 진주성 던전 공개 · 환생 20회 (한국 시간)
   const SLOT_NAME = { weapon: '무기', helmet: '투구', armor: '갑옷', boots: '신발', ring: '장신구' };
   const ITEMS = {};
   /* v60 착용 레벨을 부위마다 다르게 (같은 단계라도 무기가 가장 먼저, 갑옷이 가장 늦게)
@@ -879,7 +880,7 @@
       const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });
       if (id === 'jj_in') ex.d = 'v6';   // 맨 아래 → 진주 (진주 쪽 위 출구는 world.js 가 뚫음)
       const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
-      return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 0, /* v224 푸른 풀밭 */ t: grid(id, ex, kind), exits: ex, mons, pub: false, noBack: id === 'jj_in', jj: kind, ji: gi == null ? -1 : gi,
+      return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 0, /* v224 푸른 풀밭 */ t: grid(id, ex, kind), exits: ex, mons, pub: Date.now() >= OPEN_1204 /* v238 12/4 13:00 공개 (그 전 관리자만) */, noBack: id === 'jj_in', jj: kind, ji: gi == null ? -1 : gi,
         rec: P ? P.lv : kind === 'boss' ? 600 : kind === 'gen' ? 400 : 230 } };   // v224 선생님 11/28: 왜장 Lv.400 (보스 Lv.600)
     });
     const B = (name, img, el, light, colors, say, skills, more) => Object.assign({ name, img, h: 150, el, immune: el, light, shape: 'golem', colors, kind: 'boss', say, skills, noKnock: true, hard: true, bh: 300, aura: true, baseCol: light,
@@ -899,10 +900,12 @@
     const DOOM = [{ at: 0.6, k: 'ring' }, { at: 0.5, k: 'wall' }, { at: 0.4, k: 'ring' }, { at: 0.3, k: 'wall' }, { at: 0.2, k: 'ring' }, { at: 0.1, k: 'wall' }];
     const RINGS = [{ k: 'r', col: '#FF4A4A', ch: '적', hero: '논개' }, { k: 'g', col: '#3DDC84', ch: '녹', hero: '김시민' }, { k: 'b', col: '#3C9BFF', ch: '청', hero: '황진' }];
     const npc = { name: '진주성 의병', color: '#9AE6FF' };
-    return { on: true, rows, gens, boss, ARM, GEN, DOOM, RINGS, HUB_LAMP, BOSS_ROCK, castTime: 4, only: ['파워복복'], minReb: 5 /* v224 선생님 11/28 15:56: 환생 5번 이상만 입장 (최대 레벨 100 · 환생 10번) */, home: 'v6', entry: 'jj_in', hub: 'jj_hub', bossMap: 'jj_boss', top: [3, 6], lv: { boss: 600 }, npc };
+    return { on: true, rows, gens, boss, ARM, GEN, DOOM, RINGS, HUB_LAMP, BOSS_ROCK, castTime: 4, only: ['파워복복'], openAt: OPEN_1204, minReb: 5 /* v224 선생님 11/28 15:56: 환생 5번 이상만 입장 (최대 레벨 100 · 환생 10번) */, home: 'v6', entry: 'jj_in', hub: 'jj_hub', bossMap: 'jj_boss', top: [3, 6], lv: { boss: 600 }, npc };
   })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
-  const REBIRTH = { max: 10, bonus: 20, statUp: 10 };   // v131 환생마다 스탯 최대치 +10 (50 → 60 → … → 150)
+  /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
+   *  cap = 저장 값 최대(시계가 틀린 기기에서도 환생 횟수가 깎이지 않게 20 고정) · max = 지금 환생할 수 있는 최대 */
+  const REBIRTH = { cap: 20, get max() { return Date.now() >= OPEN_1204 ? 20 : 10; }, bonus: 20, statUp: 10, openAt: OPEN_1204 };   // v131 환생마다 스탯 최대치 +10 (50 → 60 → … → 150)
 
   /* v149 구리마을(마을 2, 옛 대숲 마을) — 광개토대왕 이야기를 하는 마을 사람 6명 + 광개토대왕비
    *  그림: 선생님이 주시면 img/v79/gw_kid1·gw_kid2·gw_kid3·gw_grandpa·gw_aunt·gw_scholar·gw_stele.png 로 넣으면 저절로 바뀜
