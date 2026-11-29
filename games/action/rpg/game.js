@@ -3564,9 +3564,9 @@
         if (WL && WL.every(Boolean) && m._mo.wk) {   // v218 Gemini 걷기 그림 4장: 간 거리에 맞춰 또렷하게 한 장씩 (도트 게임처럼 · 겹치면 두 겹으로 보임)
           const N = WL.length, cyc = ((p / (Math.PI * 2)) % 1 + 1) % 1 * N;
           draw(WL[Math.floor(cyc) % N], 1);
-        } else if (walking && F.walk && F.walk.length === 2 && mv > 0.03) {   // 걷기 4박자: 걷기1 - 기본 - 걷기2 - 기본 (겹쳐 섞음)
-          const w1 = img79(F.walk[0]), w2 = img79(F.walk[1]), cp = Math.cos(p), a = sstep(0.25, 0.85, Math.abs(cp)) * mv;
-          draw(fim, 1); draw(cp > 0 ? w1 : w2, a);
+        } else if (walking && F.walk && F.walk.length === 2 && mv > 0.08 && img79(F.walk[0]) && img79(F.walk[1])) {   // v230 걷기 4박자를 또렷하게 한 장씩: 왼발(걷기1) - 모음(기본) - 오른발(걷기2) - 모음 (겹쳐 섞으면 미끄러지듯 보여서)
+          const cyc = Math.floor((((p / (Math.PI * 2)) % 1 + 1) % 1) * 4);
+          draw(cyc === 0 ? img79(F.walk[0]) : cyc === 2 ? img79(F.walk[1]) : fim, 1);
         } else {
           if (PF.prev) draw(PF.prev, 1);
           draw(fim, PF.prev ? PF.k : 1);
@@ -3629,20 +3629,20 @@
         F = F || m.def.frames; const c = m.cast;
         if (!m._pre) { m._pre = 1; [F.idle, F.atk1, F.atk2, F.cast, F.hit, F.melee, F.cast2].concat(F.walk || []).forEach(n => n && img79(n)); }
         /* v192 선생님 11/23: 기본 공격·마법 공격 그림 더 넣음 — melee(돌진·박치기·순간이동·몸통 박치기) · cast2(큰 마법: 고리·레이저·지뢰·바람벽 …) · 그림이 없으면 예전대로 */
-        let k = 'idle';
+        let k = 'idle', held = false;   // v230 held = 잠깐 유지 중인 자세 (유지 시간을 다시 늘리지 않음)
         if (c && F.melee && (c.k === 'charge' || c.k === 'blink' || c.k === 'kick')) k = 'melee';
         else if (c && (c.k === 'blades' || c.k === 'charge')) k = c.t < 0.7 ? 'atk1' : 'atk2';
         else if (m.slam) k = m.slam.t < 0.6 ? 'atk1' : 'atk2';
         else if (c && F.cast2 && BIG_CAST[c.k]) k = 'cast2';
         else if (c && (c.k === 'ring' || c.k === 'fan' || BIG_CAST[c.k])) k = 'cast';
-        else if (m.lunge > 0) k = F.melee ? 'melee' : 'atk2';
-        else if (m._hold && now < m._hold.until) k = m._hold.k;
+        else if (m.lunge > 0) k = m.lunge > 0.14 ? 'atk1' : F.melee ? 'melee' : 'atk2';   // v230 몸통 박치기: 들어 올림(atk1) → 휘두름(atk2) 두 동작
+        else if (m._hold && now < m._hold.until) { k = m._hold.k; held = true; }
         else if (m.flash > 0 && now > (m._hitNext || 0)) { m._hitNext = now + 1400; m._hold = { k: 'hit', until: now + 220 }; k = 'hit'; }
         else {
           if (m._mo) { if (m._mo.mv > 0.12) k = 'walk'; }   // v218 걷기는 부드러운 움직임(motion) 값으로
           else { if (m._lx != null && Math.hypot(m.x - m._lx, m.y - m._ly) > 0.3) m._mvT = now; if (now - (m._mvT || -1e9) < 160) k = 'walk'; }
         }
-        if (k === 'atk2' || k === 'cast' || k === 'melee' || k === 'cast2') m._hold = { k, until: now + 300 };
+        if (!held && (k === 'atk2' || k === 'cast' || k === 'melee' || k === 'cast2') && !(m._hold && m._hold.k === k && now < m._hold.until)) m._hold = { k, until: now + (m.lunge > 0 ? 140 : 300) };   // v230 고침: 예전엔 유지 시간이 매 장면 다시 늘어나 휘두른 자세가 끝나지 않았음   // v230 박치기 뒤엔 0.11초만 (휘두른 자세가 계속 남지 않게)
         m._lx = m.x; m._ly = m.y; m._fr = k;
         const n = k === 'walk' ? (m._mo ? F.idle : F.walk ? F.walk[Math.floor(now / 260) % 2] : F.idle) : F[k] || F.idle;   // v218 걷기 그림 섞기는 bossBody
         return img79(n) || img79(F.idle) || m.spr.img;
