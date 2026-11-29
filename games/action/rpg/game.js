@@ -2558,18 +2558,48 @@
 
       /* ---------- 마법 쓰기 ---------- */
       /* v238 선생님 11/29: 큰 보스는 그림(키 300 등)에 비해 맞는 곳이 가운데 동그라미뿐이라 발·머리·옆을 맞혀도 안 들어감
-       *  → 보스는 그림 세로로 긴 캡슐(발끝~머리, 너비 = 그림 너비 26%)로 맞음 · 일반 몬스터는 그대로 */
+       * v239 선생님 11/29: 보스 58마리 모두 → 그림에서 색이 칠해진 곳(10px 칸)을 그대로 맞는 곳으로 (좌우 돌아봄·떠 있음·기준점 ax 반영)
+       *  그림이 아직 없으면 세로 캡슐(발끝~머리, 너비 = 그림 너비 26%) · 일반 몬스터는 그대로 (가운데 동그라미) */
+      const MASK_G = 10, MASK_R = 7;
+      function bodyMask(m) {
+        const sp = m.spr; if (!sp || sp.wait || !sp.img) return null; if (sp._mask !== undefined) return sp._mask;
+        try {
+          const W = Math.max(1, Math.round(sp.w)), H = Math.max(1, Math.round(sp.h)), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+          const c = cv.getContext('2d'); c.drawImage(sp.img, 0, 0, W, H); const a = c.getImageData(0, 0, W, H).data, cells = [];
+          for (let y = 0; y < H; y += MASK_G) for (let x = 0; x < W; x += MASK_G) {
+            let on = 0; for (let yy = y; yy < Math.min(H, y + MASK_G) && !on; yy += 3) for (let xx = x; xx < Math.min(W, x + MASK_G); xx += 3) if (a[(yy * W + xx) * 4 + 3] > 60) { on = 1; break; }
+            if (on) cells.push([x + MASK_G / 2, y + MASK_G / 2 - H]);   // y: 발(0) 위로 음수
+          }
+          const xs = cells.map(q => q[0]), ys = cells.map(q => q[1]);
+          sp._mask = cells.length ? { cells, W, H, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) } : null;
+        } catch (e) { sp._mask = null; }
+        return sp._mask;
+      }
+      function maskCells(m) {   // 지금 그림 자리 그대로 (보스 몸 칸의 세상 좌표)
+        const k = bodyMask(m); if (!k) return null;
+        const fs = m._fs || 1, ax = (m.def.ax || 0.5) * k.W, lift = m.def.float ? 26 : 0;
+        return k.cells.map(q => [m.x + (q[0] - ax) * fs, m.y - lift + q[1]]);
+      }
       function mPt(m, x, y) {
         const h = m.spr.h || 64;
-        if (m.boss && !m.pvp && !m.dummy) { const rb = Math.max(m.r, (m.spr.w || 60) * 0.26), top = m.y - h + rb, bot = m.y - rb;
+        if (m.boss && !m.pvp && !m.dummy) {
+          const k = bodyMask(m);
+          if (k) {   // 멀리 있으면 그림 네모까지 거리로 바로 (계산 줄이기)
+            const fs = m._fs || 1, ax = (m.def.ax || 0.5) * k.W, lift = m.def.float ? 26 : 0, xa = m.x + (k.x0 - ax) * fs, xb = m.x + (k.x1 - ax) * fs;
+            const bx0 = Math.min(xa, xb), bx1 = Math.max(xa, xb), by0 = m.y - lift + k.y0, by1 = m.y - lift + k.y1, qx = Math.max(bx0, Math.min(bx1, x)), qy = Math.max(by0, Math.min(by1, y));
+            if (Math.hypot(x - qx, y - qy) > 80) return { x: qx, y: qy, rad: MASK_R };
+          }
+          const C = k ? maskCells(m) : null;
+          if (C) { let b = C[0], bd = Infinity; for (const q of C) { const d = (q[0] - x) * (q[0] - x) + (q[1] - y) * (q[1] - y); if (d < bd) { bd = d; b = q; } } return { x: b[0], y: b[1], rad: MASK_R }; }
+          const rb = Math.max(m.r, (m.spr.w || 60) * 0.26), top = m.y - h + rb, bot = m.y - rb;
           if (bot > top) return { x: m.x, y: Math.max(top, Math.min(bot, y)), rad: rb }; return { x: m.x, y: m.y - h / 2, rad: rb }; }
         return { x: m.x, y: m.y - h / 2, rad: m.hr || m.r };
       }
       const mDist = (m, x, y) => { const q = mPt(m, x, y); return Math.hypot(x - q.x, y - q.y) - q.rad; };
-      function mBeam(m, ox, oy, dx, dy, len, w) {   // 줄기(beam): 캡슐 축 위 여러 점 중 하나라도 들어오면 맞음
-        const q0 = mPt(m, m.x, -1e9), q1 = mPt(m, m.x, 1e9), n = q0.y === q1.y ? 1 : 7;
-        for (let i = 0; i < n; i++) { const py = n === 1 ? q0.y : q0.y + (q1.y - q0.y) * i / (n - 1), mx = m.x - ox, my = py - oy, along = mx * dx + my * dy, off = Math.abs(mx * dy - my * dx);
-          if (along > -10 && along < len && off < w / 2 + q0.rad) return true; }
+      function mBeam(m, ox, oy, dx, dy, len, w) {   // 줄기(beam): 몸 칸 중 하나라도 줄기 안에 들어오면 맞음
+        const C = m.boss && !m.pvp && !m.dummy ? maskCells(m) : null;
+        const pts = C ? C.map(q => [q[0], q[1], MASK_R]) : (() => { const q0 = mPt(m, m.x, -1e9), q1 = mPt(m, m.x, 1e9), n = q0.y === q1.y ? 1 : 7; return Array.from({ length: n }, (_, i) => [m.x, n === 1 ? q0.y : q0.y + (q1.y - q0.y) * i / (n - 1), q0.rad]); })();
+        for (const q of pts) { const mx = q[0] - ox, my = q[1] - oy, along = mx * dx + my * dy, off = Math.abs(mx * dy - my * dx); if (along > -10 && along < len && off < w / 2 + q[2]) return true; }
         return false;
       }
       function nearest(range, from) {
@@ -3034,7 +3064,7 @@
         // 장판
         G.pools = G.pools.filter(p => {
           p.t += dt; p.tick -= dt;
-          if (p.tick <= 0) { p.tick = 0.5; G.mons.forEach(m => { if (!m.dead && Math.hypot(m.x - p.x, m.y - 8 - p.y) < p.r + (m.boss ? mPt(m, m.x, m.y).rad : m.r)) hitMon(m, p.dmg, p.els, { noStun: true }); }); }
+          if (p.tick <= 0) { p.tick = 0.5; G.mons.forEach(m => { if (!m.dead && Math.hypot(m.x - p.x, m.y - 8 - p.y) < p.r + (m.boss ? Math.max(m.r, (m.spr.w || 60) * 0.26) : m.r)) hitMon(m, p.dmg, p.els, { noStun: true }); }); }
           return p.t < p.dur;
         });
         // 효과 (떨어지는 마법은 시간이 되면 피해)
@@ -3625,6 +3655,7 @@
         c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(MX, MY, sp.w * 0.38 * (1 - hop / 30), sp.w * 0.12, 0, 0, Math.PI * 2); c.fill();
         if (m.boss) { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, MX, MY - sp.h / 2, sp.w * 0.9, m.def.colors.d || '#FF3D4A', 0.35 + 0.15 * Math.sin(now / 300)); c.restore(); if (Math.random() < 0.3) Fx.emit({ x: MX + rand(-sp.w / 2, sp.w / 2), y: MY - rand(0, sp.h), vx: 0, vy: rand(-60, -20), life: 0.8, size: rand(3, 5), color: m.def.colors.d || '#FF3D4A', shape: 'glow', add: true }); }
         const flip = m.aggro || Math.abs(m.wx) < 0.1 ? G.px < MX : m.wx < 0;   // v83 돌아다닐 때는 가는 쪽을 봄
+        m._fs = flip ? -1 : 1;   // v239 맞는 곳(그림 칸)도 같이 뒤집음
         c.save(); if (flip) { c.translate(x + w, y); c.scale(-1, 1); } else c.translate(x, y);
         const atk = m.lunge > 0 ? Math.sin(Math.min(1, m.lunge / 0.25) * Math.PI) : 0, wp = now / (m.boss ? 170 : kind === 'quad' ? 95 : 125) + m.hx * 3;
         const RF = m.boss && rbFrames(m.def);
@@ -3703,6 +3734,7 @@
         c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, bx, by - sp.h * 0.45 - lift, Math.min(sp.w * 0.8, 260), col, 0.16 + 0.06 * Math.sin(t * 2)); c.restore();
         // 몸
         const tilt = Math.sin(t * 1.1 + m.hx) * 0.035 + (fly ? 0.07 * MO.mv * Math.sign(MO.face) : 0);   // v218 날 때는 가는 쪽으로 몸을 숙임
+        m._fs = MO.face < 0 ? -1 : 1;   // v239 맞는 곳(그림 칸)도 같이 뒤집음
         c.save(); c.translate(bx, by - lift); c.rotate(fly ? tilt : tilt * 0.4);
         if (d.frames) {
           const fim = kingFrame(m, now), fd = frameDim(fim, d.frames, sp);
@@ -5050,7 +5082,7 @@
         if (Hub.extraTop) Hub.extraTop(GAME, 'jj').then(t => { G.jjFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {});   // v232 '최초로 진주성 던전을 토벌한 자' (관리자 기록은 빼고 서버 1위)   // v182 '처음으로 이순신과 함께한 자'
         if (Hub.extraTop) Hub.extraTop(GAME, 'king').then(t => { G.kingFirst = t ? t.user_id : ''; if (net) net.retrack(); if (pane === 'stat') renderPanel(); }).catch(() => {});   // v176 '최초로 광개토대왕을 죽인 자' 타이틀 (서버 기록 1위)
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { restat: () => restat(), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       BGM.play();
