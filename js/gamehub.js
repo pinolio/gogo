@@ -257,6 +257,11 @@
         const u = db().users[best.user_id];
         return { user_id: best.user_id, nickname: u ? u.nickname : '?', value: best.value };
       },
+      // v246 RPG 계급 대전 순위 (데모: RPG 가 쓰는 localStorage gogo.rpgRankDemo)
+      async rankTop(n) {
+        let d = {}; try { d = JSON.parse(localStorage.getItem('gogo.rpgRankDemo')) || {}; } catch (e) { d = {}; }
+        return Object.entries(d.rank || {}).filter(([k, r]) => r.w + r.l > 0).map(([k, r]) => ({ user_id: k, nick: r.nick || '?', pts: +r.pts || 0, w: +r.w || 0, l: +r.l || 0 })).sort((a, b) => b.pts - a.pts).slice(0, n || 3);
+      },
       // v176 extra 숫자 상위 n명 (한 사람 한 번 · 사람마다 가장 큰 값) — RPG '광개토대왕 먼저 이긴 사람 10명'
       async extraTopN(game, key, n) {
         const best = {};
@@ -715,6 +720,11 @@
         if (!v) return null;
         const { data: ps } = await sb.from('profiles').select('nickname').eq('id', r.user_id).limit(1);
         return { user_id: r.user_id, nickname: (ps && ps[0] && ps[0].nickname) || '?', value: v };
+      },
+      async rankTop(n) {   // v246 RPG 계급 대전 순위 (supabase/rpg_rank_v245.sql 의 rpg_rank_top)
+        const { data, error } = await sb.rpc('rpg_rank_top', { p_n: n || 3 });
+        if (error) throw error;
+        return data || [];
       },
       async extraTopN(game, key, n) {   // v176 상위 n명 (한 사람 한 번)
         const { data, error } = await sb.from('play_records').select('user_id,extra,played_at').eq('game_id', game)

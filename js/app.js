@@ -332,19 +332,23 @@
     drawThumbs(grid);
     // v75: 카드 아래 기록 3줄 (게임 신기록 · 이번 시즌 신기록 · 내 기록). v84 RPG 는 1·2·3위
     const season = Hub.season();
+    // v246 RPG 카드 가로 2칸 (대전 계급 1~3등 · 10초 딜 1~3위) · 계급 그림 = games/action/rpg/img/v79/rank0~8.png (data.js RANK 와 같은 기준)
+    const rkTier = (pts, pos) => { const T = [0, 100, 250, 450, 700, 1000, 1400]; let t = 0; T.forEach((m, i) => { if (pts >= m) t = i; }); return t === 6 && pos === 1 ? 8 : t === 6 && pos <= 3 ? 7 : t; };
+    const RK_NM = ['해골', '동별', '은별', '금별', '동메달', '은메달', '금메달', '은왕관', '금왕관'];
+    const col2 = (title, cls, rows) => `<div class="rc rc-${cls}"><span class="rc-t">${title}</span>${rows.map((r, i) => `<div class="rc-row"><span class="rc-n">${['🥇', '🥈', '🥉'][i]}</span>${r ? `<span class="rc-nm">${r.ic != null ? `<img class="rc-ic" src="games/action/rpg/img/v79/rank${r.ic}.png?v=245" alt="${RK_NM[r.ic]}" title="${RK_NM[r.ic]}">` : ''}<span class="rc-who">${esc(r.who || '?')}</span></span><b class="rc-v">${r.val}</b>` : '<span class="rc-who rc-none">아직 없음</span>'}</div>`).join('')}</div>`;
     const recLine = (cls, label, who, val) => `<div class="rec ${cls}"><span class="rec-l">${label}</span><span class="rec-v">${who ? `<span class="rec-who">${esc(who)}</span>` : ''}<b class="num">${val}</b></span></div>`;
     await Promise.all(live.map(async g => {
       const foot = $(`[data-foot="${g.id}"]`, grid);
       try {
         if (SET.get(g.id) && SET.get(g.id).rebRank) {   // v144 RPG 카드 3줄: 스테이지 1위(가장 멀리 · 같으면 먼저 깬 사람) · 환생 1위 · 10초 딜 1위
           const xt = k => (Hub.extraTop ? Hub.extraTop(g.id, k).catch(() => null) : Promise.resolve(null));
-          const [kg, rb, dp] = await Promise.all([xt('ys'), xt('reb'), xt('dps')]);   // v182 선생님 11/23: 광개토대왕 최초 토벌자 → 이순신 던전 첫 공략자   // v158 선생님 11/17: 스테이지 1위 → 광개토대왕 최초 토벌자
+          const [kg, rb, dps3, rk3] = await Promise.all([xt('ys'), xt('reb'), Hub.extraTopN ? Hub.extraTopN(g.id, 'dps', 3).catch(() => []) : [], Hub.rankTop ? Hub.rankTop(3).catch(() => []) : []]);   // v246 선생님 11/30: 대전 계급 1~3등 · 10초 딜 1~3위 (가로 2칸)   // v182 선생님 11/23: 광개토대왕 최초 토벌자 → 이순신 던전 첫 공략자   // v158 선생님 11/17: 스테이지 1위 → 광개토대왕 최초 토벌자
           if (!foot.isConnected) return;
           const kf = v => { v = Math.round(v || 0); return v >= 1e12 ? Math.floor(v / 1e11) / 10 + '조' : v >= 1e8 ? Math.floor(v / 1e7) / 10 + '억' : v >= 1e4 ? Math.floor(v / 1e3) / 10 + '만' : fmt(v); };
           foot.classList.add('rec3');
           foot.innerHTML = `<div class="rec r-rank r-king"><span class="rec-l"><i>⚓ </i>이순신 던전 첫 공략자</span></div><div class="rec r-king2"><span class="rec-v">${kg ? `<span class="rec-who">${esc(kg.nickname)}</span>` : '<b class="num">아직 없음</b>'}</span></div>`
             + recLine('r-rank r-reb', '<i>♻ </i>환생 1위', rb && rb.nickname, rb ? rb.value + '회' : '-')
-            + recLine('r-rank r-dps', '<i>🎯 </i>10초 딜 1위', dp && dp.nickname, dp ? kf(dp.value) + '/초' : '-');
+            + `<div class="rec2col">${col2('⚔ 대전 계급', 'rk', [0, 1, 2].map(i => { const r = (rk3 || [])[i]; return r ? { who: r.nick, ic: rkTier(+r.pts || 0, i + 1), val: fmt(+r.pts || 0) + '점' } : null; }))}${col2('🎯 10초 딜', 'dp', [0, 1, 2].map(i => { const r = (dps3 || [])[i]; return r ? { who: r.nickname, val: kf(r.value) + '/초' } : null; }))}</div>`;
           return;
         }
         if (SET.get(g.id) && SET.get(g.id).cardOld) {
