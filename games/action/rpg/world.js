@@ -1517,13 +1517,13 @@
    *  img/ 폴더의 그림을 불러 두었다가 있으면 쓰고, 없으면(또는 늦으면) 코드로 그린 그림을 씀
    *  bld_potion·bld_school·bld_chief·bld_castle / boss_r0~8 / mon_r0~8 (9칸 × 64px) / obj_r0~8_1·2 / key.jpg */
   const RIMG = {}, IMG_DIR = 'games/action/rpg/img/';
-  const IMG_LIST = ['bld_potion', 'bld_school', 'bld_chief', 'bld_castle', 'bld_forge', 'bld_station', 'bld_fountain', 'bld_train', 'fx_enh_ok', 'fx_enh_break', 'ic_leg_sw', 'ic_leg_ar', 'ic_sw', 'ic_st', 'ic_hm', 'ic_ar', 'ic_rg', 'ic_bt', 'ic_pot', 'ic2_sw', 'ic2_st', 'ic2_hm', 'ic2_ar', 'ic2_rg', 'ic2_bt', 'ic2_pot', 'ic_hm_b', 'ic_hm_s', 'ic_ar_b', 'ic_ar_s', 'ic_bt_b', 'ic_bt_s'].concat([0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap(i => ['boss_r' + i, 'mon_r' + i, 'obj_r' + i + '_1', 'obj_r' + i + '_2']));
+  const IMG_LIST = ['bld_potion', 'bld_school', 'bld_chief', 'bld_castle', 'bld_forge', 'bld_station', 'bld_fountain', 'bld_train', 'fx_enh_ok', 'fx_enh_break', 'ic_leg_sw', 'ic_leg_ar', 'ic_sw', 'ic_st', 'ic_hm', 'ic_ar', 'ic_rg', 'ic_bt', 'ic_pot', 'ic2_sw', 'ic2_st', 'ic2_hm', 'ic2_ar', 'ic2_rg', 'ic2_bt', 'ic2_pot', 'ic3_sw', 'ic3_st', 'ic3_bt', 'ic3_btb', 'ic3_btf', 'ic_hm_b', 'ic_hm_s', 'ic_ar_b', 'ic_ar_s', 'ic_bt_b', 'ic_bt_s'].concat([0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap(i => ['boss_r' + i, 'mon_r' + i, 'obj_r' + i + '_1', 'obj_r' + i + '_2']));
   let imgPromise = null;
   function loadImages(timeoutMs) {
     if (!imgPromise) imgPromise = Promise.all(IMG_LIST.concat(['key']).map(n => new Promise(res => {
       const im = new Image(); im.decoding = 'async';
       im.onload = () => { RIMG[n] = im; res(); }; im.onerror = () => res();
-      im.src = IMG_DIR + n + (n === 'key' ? '.jpg' : /^ic2_/.test(n) ? '.webp' : '.png') + (/^ic2_/.test(n) ? '?v=242' : n === 'ic_sw' ? '?v=99' : /^ic_(st|hm|ar|rg)$/.test(n) ? '?v=100' : n === 'ic_bt' ? '?v=101' : n === 'ic_pot' ? '?v=102' : /^ic_(hm|ar|bt)_[bs]$/.test(n) ? '?v=107' : n === 'bld_train' ? '?v=150' : /^bld_(potion|school|chief|castle|station)$/.test(n) ? '?v=144' : n === 'bld_fountain' ? '?v=86' : '?v=40');   // v84 마을 건물 그림 새로
+      im.src = IMG_DIR + n + (n === 'key' ? '.jpg' : /^ic[23]_/.test(n) ? '.webp' : '.png') + (/^ic2_/.test(n) ? '?v=242' : /^ic3_/.test(n) ? '?v=244' : n === 'ic_sw' ? '?v=99' : /^ic_(st|hm|ar|rg)$/.test(n) ? '?v=100' : n === 'ic_bt' ? '?v=101' : n === 'ic_pot' ? '?v=102' : /^ic_(hm|ar|bt)_[bs]$/.test(n) ? '?v=107' : n === 'bld_train' ? '?v=150' : /^bld_(potion|school|chief|castle|station)$/.test(n) ? '?v=144' : n === 'bld_fountain' ? '?v=86' : '?v=40');   // v84 마을 건물 그림 새로
     })));
     [0, 1, 2, 3, 4, 5, 6, 7, 8].forEach(i => ['_ground', '_path', '_water'].forEach(k => img79('r' + i + k)));   // v80 재질은 미리 (기다리지는 않음)
     return Promise.race([imgPromise, new Promise(r => setTimeout(r, timeoutMs || 6000))]);
@@ -1625,14 +1625,17 @@
   const kingKey = () => (window.GoRPGKingRoom ? 'K' : 'k') + (img79('ic_sw_kingh') ? 1 : 0) + (img79('ic_sw_kingp') ? 1 : 0);
   function wpPick(wp) {
     if (kingWp(wp)) { const nm = window.GoRPGKingRoom ? 'ic_sw_kingh' : 'ic_sw_kingp', im = img79(nm); if (im) return { nm, im, one: true }; }
+    const n3 = wp.look === 'staff' ? 'ic3_st' : 'ic3_sw', i3 = imgOk(n3); if (i3) return { nm: n3, im: i3, one: false };   // v244 손에 든 무기 = 새 그림 (가방 아이콘을 세운 것)
     const nm = WP_IC[wp.look]; return { nm, im: nm && imgOk(nm), one: false };
   }
-  function swBox(im, n, nm) {   // v99 무기 그림 칸(80×80)에서 실제 그림이 있는 범위
+  const CSZ = nm => (/^ic3_/.test(nm || '') ? 128 : 80);   // v244 새 장비 그림(ic3_*) 은 128px 칸
+  function swBox(im, n, nm) {   // v99 무기 그림 칸(80×80)에서 실제 그림이 있는 범위 · v244 ox = 그림 전체에서 x (칸 크기 반영)
     const ck = nm + n; if (swBoxC[ck]) return swBoxC[ck];
-    const [t, tx] = mk(80, 80); tx.drawImage(im, n * 80, 0, 80, 80, 0, 0, 80, 80);
-    const d = tx.getImageData(0, 0, 80, 80).data; let x0 = 80, y0 = 80, x1 = -1, y1 = -1;
-    for (let y = 0; y < 80; y++) for (let i = 0; i < 80; i++) if (d[(y * 80 + i) * 4 + 3] > 20) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    return (swBoxC[ck] = x1 < 0 ? { x: 0, y: 0, w: 80, h: 80 } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 });
+    const C = CSZ(nm), [t, tx] = mk(C, C); tx.drawImage(im, n * C, 0, C, C, 0, 0, C, C);
+    const d = tx.getImageData(0, 0, C, C).data; let x0 = C, y0 = C, x1 = -1, y1 = -1;
+    for (let y = 0; y < C; y++) for (let i = 0; i < C; i++) if (d[(y * C + i) * 4 + 3] > 20) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const b = x1 < 0 ? { x: 0, y: 0, w: C, h: C } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; b.ox = n * C + b.x;
+    return (swBoxC[ck] = b);
   }
   /* v108 투구 그리기: 눈 자리(eye 상자, 그림 점 좌표)의 아주 어두운 점(검은 눈구멍)은 투명하게 → 아래 아바타 눈이 보임 */
   function hmDraw(x, im, sx, sy, sw, sh, X, Y, W, H, eye) {
@@ -1683,6 +1686,53 @@
     x.drawImage(im, Math.round(cx - ww / 2), by - hh, ww, hh);
     x.imageSmoothingEnabled = false;
   }
+  /* v244 선생님 11/30 '다리 사이 흰색 공간 없이 자연스럽게': 몸 그림의 가랑이 사이 밝은 회색·흰 칸(바지 사이 틈)을
+   *  좌우 바지 색을 조금 어둡게 해서 채움 (앞·뒤 모습 · 엉덩이 아래 ~ 발목 위 · 하얀 바지는 건드리지 않음) */
+  function fixLegGap(x, X0, W, Y0, Y1) {
+    const w = Math.max(1, Math.round(W)), h = Math.max(1, Math.round(Y1 - Y0)); if (w < 4 || h < 2) return;
+    const d = x.getImageData(Math.round(X0), Math.round(Y0), w, h), a = d.data;
+    const lt = i => { const r = a[i], g = a[i + 1], b = a[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); return a[i + 3] > 30 && mx > 140 && mx - mn < 50; };
+    const solid = i => a[i + 3] > 150 && !lt(i);
+    let n = 0;
+    for (let y = 0; y < h; y++) {
+      const row = y * w * 4, fix = [];
+      for (let xx = 1; xx < w - 1; xx++) {
+        const i = row + xx * 4; if (!lt(i)) continue;
+        let L = -1, R = -1; for (let q = 1; q <= 3; q++) { if (L < 0 && xx - q >= 0 && solid(row + (xx - q) * 4)) L = row + (xx - q) * 4; if (R < 0 && xx + q < w && solid(row + (xx + q) * 4)) R = row + (xx + q) * 4; }
+        if (L >= 0 && R >= 0) fix.push([i, L, R]);
+      }
+      fix.forEach(([i, L, R]) => { for (let c = 0; c < 3; c++) a[i + c] = Math.round((a[L + c] + a[R + c]) / 2 * 0.62); a[i + 3] = 255; n++; });
+    }
+    if (n) x.putImageData(d, Math.round(X0), Math.round(Y0));
+  }
+  /* v244 선생님 11/30 '신발 사이 흰 공간 없이': 앞·뒤 모습 신발 = 두 짝 그림(ic3_btf·ic3_btb)을 반씩 두 발에 · 그리기 전에 몸 그림의 운동화 자리를 지움
+   *  (발 가운데 = 몸 가운데 ± 2.75칸 · 발바닥 28.6칸 · 신발 높이 6칸 · 운동화 자리 26.3~28.6칸) */
+  function bootsPair(x, im, nm, n, cxPx, k) {
+    const b0 = swBox(im, n, nm), T = window.__btfTune || { h: 6.0, w: 5.0, off: 2.75, sole: 28.6, clr: 26.3, cw: 2.4 };
+    [[-1, 0], [1, 1]].forEach(([sg, half]) => {
+      const fc = cxPx + sg * T.off * k; x.clearRect(Math.round(fc - T.cw * k), Math.round(T.clr * k), Math.round(T.cw * 2 * k), Math.round((T.sole - T.clr + 0.5) * k));
+    });
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    [[-1, 0], [1, 1]].forEach(([sg, half]) => {
+      const hw = Math.ceil(b0.w / 2), sx = b0.ox + (half ? b0.w - hw : 0), fc = cxPx + sg * T.off * k;
+      let hh = T.h * k, ww = hw * hh / b0.h; if (ww > T.w * k) { ww = T.w * k; hh = b0.h * ww / hw; }
+      x.drawImage(im, sx, b0.y, hw, b0.h, Math.round(fc - ww / 2), Math.round(T.sole * k - hh), Math.round(ww), Math.round(hh));
+    });
+    x.imageSmoothingEnabled = false;
+  }
+  /* v244 옆모습 신발: 운동화 자리(두 발)를 지우고 한 짝 옆모습 그림(ic3_bt, 앞코 오른쪽)을 뒤쪽 발·앞쪽 발에 하나씩 (뒤쪽은 조금 어둡게) */
+  function bootsSide(x, im, n, k, PAD) {
+    const b = swBox(im, n, 'ic3_bt'), T = window.__btsTune || { h: 5.6, w: 7.2, xs: [10.9, 8.6], sole: 28.6, clr: [5.6, 13.6, 26.1] };
+    x.clearRect(Math.round(T.clr[0] * k + PAD), Math.round(T.clr[2] * k), Math.round((T.clr[1] - T.clr[0]) * k), Math.round((T.sole - T.clr[2] + 0.5) * k));
+    let hh = T.h * k, ww = b.w * hh / b.h; if (ww > T.w * k) { ww = T.w * k; hh = b.h * ww / b.w; }
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    T.xs.forEach((cx, i) => {
+      const X = Math.round(cx * k + PAD - ww / 2), Y = Math.round(T.sole * k - hh);
+      if (i === 0) { x.save(); x.filter = 'brightness(0.78)'; x.drawImage(im, b.ox, b.y, b.w, b.h, X, Y, Math.round(ww), Math.round(hh)); x.restore(); }
+      else x.drawImage(im, b.ox, b.y, b.w, b.h, X, Y, Math.round(ww), Math.round(hh));
+    });
+    x.imageSmoothingEnabled = false;
+  }
   const avCache = {};
   /* v107 방향 그림: view 'b' 뒤 · 's' 옆(오른쪽을 봄). 사람은 사이트 아바타의 자동 방향 그림(AV.gridView),
    *  장비 그림은 투구 뒷모습 = img/ic_hm_b.png(선생님 그림), 나머지는 앞 그림을 쓰거나(뒤) 좁혀서(옆) 씀.
@@ -1692,7 +1742,7 @@
     const bodyI = bodyOf(av, view, eq, hide);
     if (!bodyI) return blankSp(view === 's' ? 2 : 2);   // v120 몸 그림을 받는 중이면 잠깐 빈 그림 (도트 안 씀)
     const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? nOfIt(D.ITEMS[eq.helmet]) : -1, hwI = hwN >= 0 ? hwImg(hwN) : null;
-    const key = JSON.stringify([av, hide ? {} : eq, view, part || '', !!bodyI, !!hwI, kingKey(), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_hm_b'), !!imgOk('ic_hm_s'), !!imgOk('ic_ar_b'), !!imgOk('ic_ar_s'), !!imgOk('ic_bt_b'), !!imgOk('ic_bt_s'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
+    const key = JSON.stringify([av, hide ? {} : eq, view, part || '', !!bodyI, !!hwI, kingKey(), !!imgOk('ic3_sw'), !!imgOk('ic3_st'), !!imgOk('ic3_bt'), !!imgOk('ic3_btb'), !!imgOk('ic3_btf'), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_hm_b'), !!imgOk('ic_hm_s'), !!imgOk('ic_ar_b'), !!imgOk('ic_ar_s'), !!imgOk('ic_bt_b'), !!imgOk('ic_bt_s'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
     if (avCache[key]) return avCache[key];
     const k = 2, side = view === 's', arm = part === 'arm', noArm = part === 'noArm';
     const wp = !hide && eq && eq.weapon && D.ITEMS[eq.weapon], WPK = wp && wpPick(wp), wIc = WPK && WPK.nm, swI = WPK && WPK.im, PAD = swI ? 9 * k : 0;
@@ -1705,24 +1755,27 @@
       const hx = (side ? (arm ? CX - 2.65 : 9.9) : 12.75) * k + PAD, hy = (side && arm ? 20.25 : 18.5) * k;   // v218 옆 팔 조각: 떼어 낸 팔의 손에 쥠
       let hh = hc * k, ww = Math.max(1, Math.round(b.w * hh / b.h)); if (ww > 13 * k) { hh = Math.round(hh * 13 * k / ww); ww = 13 * k; }
       x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-      x.save(); x.translate(hx, hy); x.rotate((side && arm ? WP_ANG_S[wp.look] : WP_ANG[wp.look][0]) * Math.PI / 180); x.drawImage(swI, n * 80 + b.x, b.y, b.w, b.h, -ww / 2, -hh * gf, ww, hh); x.restore();
+      x.save(); x.translate(hx, hy); x.rotate((side && arm ? WP_ANG_S[wp.look] : WP_ANG[wp.look][0]) * Math.PI / 180); x.drawImage(swI, b.ox, b.y, b.w, b.h, -ww / 2, -hh * gf, ww, hh); x.restore();
       x.imageSmoothingEnabled = false;
     };
     if (swI && view === 'b') drawWeapon();   // 뒤: 무기는 몸 뒤에
     if (!arm) drawBody(x, bodyI, CX * k + PAD, k);   // v112 새 기본 몸 (옆 걷기용 '팔' 조각은 비움 → 무기만)
+    if (!arm && !side) fixLegGap(x, (CX - 3.2) * k + PAD, 6.4 * k, 20.2 * k, 27.2 * k);   // v244 가랑이 사이 흰 틈 채우기
     if (!arm) {
       // v107 신발: 뒤 = ic_bt_b(두 짝 그림 → 왼쪽 반은 왼발, 오른쪽 반은 오른발) · 옆 = ic_bt_s(앞코가 오른쪽) · 없으면 앞 그림
-      const btOn = !hide && eq && eq.boots && D.ITEMS[eq.boots], btNm = btOn && (view === 'b' && imgOk('ic_bt_b') ? 'ic_bt_b' : side && imgOk('ic_bt_s') ? 'ic_bt_s' : 'ic_bt'), btI = btOn && imgOk(btNm);
-      if (btI) {
-        const n = nOf(D.ITEMS[eq.boots]), b0 = swBox(btI, n, btNm), L = AV.legs(0), pair = btNm === 'ic_bt_b';
+      const btOn = !hide && eq && eq.boots && D.ITEMS[eq.boots], btNm = btOn && (imgOk('ic3_bt') && imgOk('ic3_btb') && imgOk('ic3_btf') ? (view === 'b' ? 'ic3_btb' : side ? 'ic3_bt' : 'ic3_btf') : view === 'b' && imgOk('ic_bt_b') ? 'ic_bt_b' : side && imgOk('ic_bt_s') ? 'ic_bt_s' : 'ic_bt'), btI = btOn && imgOk(btNm);   // v244 새 신발 (ic3_bt = 한 짝 옆모습 앞코 오른쪽 · ic3_btb = 두 짝 뒷모습)
+      if (btI && btNm === 'ic3_btb') bootsPair(x, btI, btNm, nOf(D.ITEMS[eq.boots]), CX * k + PAD, k);   // v244 뒷모습
+      else if (btI && side && btNm === 'ic3_bt') bootsSide(x, btI, nOf(D.ITEMS[eq.boots]), k, PAD);   // v244 옆모습
+      else if (btI) {
+        const n = nOf(D.ITEMS[eq.boots]), b0 = swBox(btI, n, btNm), L = AV.legs(0), pair = btNm === 'ic_bt_b' || btNm === 'ic3_btb' || btNm === 'ic3_btf';   // v244 ic3_btf = 두 짝 앞모습
         x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
         const feet = side ? [[{ x: 9.6, y: L.RF.y }, 0, btNm === 'ic_bt']] : [[L.LF, 2.7, false, 0], [L.RF, 3.3, !pair, 1]];
         feet.forEach(([F, dx, flip, half]) => {
-          const b = pair ? { x: b0.x + (half ? Math.floor(b0.w / 2) : 0), y: b0.y, w: Math.ceil(b0.w / 2), h: b0.h } : b0;
-          let hh = 4.6 * k, ww = b.w * hh / b.h; const mw = (btNm === 'ic_bt_s' ? 6.4 : 5.4) * k; if (ww > mw) { ww = mw; hh = b.h * ww / b.w; }
+          const b = pair ? { x: b0.x + (half ? Math.floor(b0.w / 2) : 0), ox: b0.ox + (half ? Math.floor(b0.w / 2) : 0), y: b0.y, w: Math.ceil(b0.w / 2), h: b0.h } : b0;
+          let hh = 4.6 * k, ww = b.w * hh / b.h; const mw = (btNm === 'ic_bt_s' || (side && btNm === 'ic3_bt') ? 6.4 : 5.4) * k; if (ww > mw) { ww = mw; hh = b.h * ww / b.w; }
           const cx = (F.x + dx) * k + PAD, by = (F.y + 3) * k, X = Math.round(cx - ww / 2), Y = Math.round(by - hh), W2 = Math.round(ww), H2 = Math.round(hh);
-          if (flip) { x.save(); x.translate(X + W2, Y); x.scale(-1, 1); x.drawImage(btI, n * 80 + b.x, b.y, b.w, b.h, 0, 0, W2, H2); x.restore(); }
-          else x.drawImage(btI, n * 80 + b.x, b.y, b.w, b.h, X, Y, W2, H2);
+          if (flip) { x.save(); x.translate(X + W2, Y); x.scale(-1, 1); x.drawImage(btI, b.ox, b.y, b.w, b.h, 0, 0, W2, H2); x.restore(); }
+          else x.drawImage(btI, b.ox, b.y, b.w, b.h, X, Y, W2, H2);
         });
       }
       const arOn = false, arNm = arOn && (view === 'b' && imgOk('ic_ar_b') ? 'ic_ar_b' : side && imgOk('ic_ar_s') ? 'ic_ar_s' : 'ic_ar'), arI = arOn && imgOk(arNm);   // v107 갑옷 뒷모습·옆모습 그림
@@ -1731,7 +1784,7 @@
         let ww = Math.min(14 * k, Math.max(11 * k, Math.round(b.w * 10.5 * k / b.h))), hh = Math.round(b.h * ww / b.w); if (hh > 12.5 * k) { hh = 12.5 * k; ww = Math.round(b.w * hh / b.h); }
         if (side) ww = Math.round(ww * (arNm === 'ic_ar_s' ? 0.85 : 0.72));   // 옆 그림은 비스듬한(3/4) 모습이라 조금만 좁힘
         x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-        x.drawImage(arI, n * 80 + b.x, b.y, b.w, b.h, Math.round(CX * k + PAD - ww / 2), Math.round(11.6 * k), ww, Math.round(hh));
+        x.drawImage(arI, b.ox, b.y, b.w, b.h, Math.round(CX * k + PAD - ww / 2), Math.round(11.6 * k), ww, Math.round(hh));
       }
       if (hwI) hwDraw(x, hwI, view, CX * k + PAD, k);   // v153 얼굴이 보이는 새 투구
       else if (hmI) {
@@ -1739,7 +1792,7 @@
         let ww = Math.round(12 * k * HM_GROW); const hh = Math.max(Math.round(11 * k * HM_GROW), Math.round(b.h * ww / b.w)); if (side && hmNm === 'ic_hm') ww = Math.round(ww * 0.82);   // 옆 그림이 없을 때만 앞 그림을 좁힘
         const X = Math.round(CX * k + PAD - ww / 2), Y = Math.round(12.8 * k - hh);
         const eye = view === 'b' ? null : side ? [9.5 * k + PAD, 6.5 * k, 13 * k + PAD, 10 * k] : [5.5 * k + PAD, 6.5 * k, 12.5 * k + PAD, 10 * k];
-        hmDraw(x, hmI, n * 80 + b.x, b.y, b.w, b.h, X, Y, ww, hh, eye);
+        hmDraw(x, hmI, b.ox, b.y, b.w, b.h, X, Y, ww, hh, eye);
       }
     }
     if (swI && side && !noArm) {   // 옆: 무기는 가까운 손에, 손을 손잡이 위에 다시
@@ -1762,7 +1815,7 @@
     const bodyI = bodyOf(av, 'f', eq, hide);
     if (!bodyI) return blankSp(2);   // v120
     const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? nOfIt(D.ITEMS[eq.helmet]) : -1, hwI = hwN >= 0 ? hwImg(hwN) : null;
-    const key = JSON.stringify([av, hide ? {} : eq, frame, part || '', !!bodyI, !!hwI, kingKey(), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
+    const key = JSON.stringify([av, hide ? {} : eq, frame, part || '', !!bodyI, !!hwI, kingKey(), !!imgOk('ic3_sw'), !!imgOk('ic3_st'), !!imgOk('ic3_bt'), !!imgOk('ic3_btb'), !!imgOk('ic3_btf'), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
     if (avCache[key]) return avCache[key];
     const pose = frame, leg = typeof frame === 'number' ? frame : 0;   // 'c'·'a' 는 다리는 서 있기
     frame = leg;
@@ -1771,16 +1824,18 @@
     const wp = !hide && eq && eq.weapon && D.ITEMS[eq.weapon], WPK = wp && wpPick(wp), wIc = WPK && WPK.nm, swI = WPK && WPK.im, PAD = swI ? 9 * k : 0;
     const hmI = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] && imgOk('ic_hm');   // v100 투구 = 새 그림 (머리 전체를 덮음 · 머리칼이 삐져나오지 않게 머리 줄은 비움)
     const [c, x] = mk(GW * k + PAD * 2, GH * k);
-    drawBody(x, bodyI, 8.875 * k + PAD, k);   // v112 새 기본 몸 그림   // v108 머리 줄을 비우지 않음 (투구 안 얼굴)
-    const btI = !hide && eq && eq.boots && D.ITEMS[eq.boots] && imgOk('ic_bt');   // v101 신발 = 새 그림 (두 발에 하나씩 · 오른발은 뒤집어 앞코가 바깥쪽)
+    drawBody(x, bodyI, 8.875 * k + PAD, k); fixLegGap(x, (8.875 - 3.2) * k + PAD, 6.4 * k, 20.2 * k, 27.2 * k);   // v244 가랑이 흰 틈   // v112 새 기본 몸 그림   // v108 머리 줄을 비우지 않음 (투구 안 얼굴)
+    const btfI = !hide && eq && eq.boots && D.ITEMS[eq.boots] && imgOk('ic3_btf');   // v244 앞모습 신발 = 두 짝 앞모습 그림
+    if (btfI) bootsPair(x, btfI, 'ic3_btf', nOfIt(D.ITEMS[eq.boots]), 8.875 * k + PAD, k);
+    const btNm2 = imgOk('ic3_bt') ? 'ic3_bt' : 'ic_bt', btI = !btfI && !hide && eq && eq.boots && D.ITEMS[eq.boots] && imgOk(btNm2);   // v244   // v101 신발 = 새 그림 (두 발에 하나씩 · 오른발은 뒤집어 앞코가 바깥쪽)
     if (btI) {
-      const o = D.ITEMS[eq.boots], n = o.legend ? 9 : o.rare ? 10 + o.tier : o.tier, b = swBox(btI, n, 'ic_bt'), L = AV.legs(frame);
+      const o = D.ITEMS[eq.boots], n = o.legend ? 9 : o.rare ? 10 + o.tier : o.tier, b = swBox(btI, n, btNm2), L = AV.legs(frame);
       let hh = 4.6 * k, ww = b.w * hh / b.h; if (ww > 5.4 * k) { ww = 5.4 * k; hh = b.h * ww / b.w; }
       x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
       [[L.LF, 2.7, false], [L.RF, 3.3, true]].forEach(([F, dx, flip]) => {
         const cx = (F.x + dx) * k + PAD, by = (F.y + 3) * k, X = Math.round(cx - ww / 2), Y = Math.round(by - hh), W2 = Math.round(ww), H2 = Math.round(hh);
-        if (flip) { x.save(); x.translate(X + W2, Y); x.scale(-1, 1); x.drawImage(btI, n * 80 + b.x, b.y, b.w, b.h, 0, 0, W2, H2); x.restore(); }
-        else x.drawImage(btI, n * 80 + b.x, b.y, b.w, b.h, X, Y, W2, H2);
+        if (flip) { x.save(); x.translate(X + W2, Y); x.scale(-1, 1); x.drawImage(btI, b.ox, b.y, b.w, b.h, 0, 0, W2, H2); x.restore(); }
+        else x.drawImage(btI, b.ox, b.y, b.w, b.h, X, Y, W2, H2);
       });
     }
     const arI = false;   // v153 갑옷은 몸 그림에 직접 (bodyOf)   // v100 갑옷 = 새 그림 (몸통 위에 덮음)
@@ -1789,13 +1844,13 @@
       let ww = Math.min(14 * k, Math.max(11 * k, Math.round(b.w * 10.5 * k / b.h))), hh = Math.round(b.h * ww / b.w); if (hh > 12.5 * k) { hh = 12.5 * k; ww = Math.round(b.w * hh / b.h); }
       const cx = 8.875 * k + PAD, ty = 11.6 * k;
       x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-      x.drawImage(arI, n * 80 + b.x, b.y, b.w, b.h, Math.round(cx - ww / 2), Math.round(ty), ww, Math.round(hh));
+      x.drawImage(arI, b.ox, b.y, b.w, b.h, Math.round(cx - ww / 2), Math.round(ty), ww, Math.round(hh));
     }
     if (hwI) hwDraw(x, hwI, 'f', 8.875 * k + PAD, k);   // v153 얼굴이 보이는 새 투구
     else if (hmI) {
       const h = D.ITEMS[eq.helmet], n = h.legend ? 9 : h.rare ? 10 + h.tier : h.tier, b = swBox(hmI, n, 'ic_hm');
       const ww = Math.round(12 * k * HM_GROW), hh = Math.max(Math.round(11 * k * HM_GROW), Math.round(b.h * ww / b.w)), cx = 8.875 * k + PAD, by = 12.8 * k;
-      hmDraw(x, hmI, n * 80 + b.x, b.y, b.w, b.h, Math.round(cx - ww / 2), Math.round(by - hh), ww, hh, [5.5 * k + PAD, 6.5 * k, 12.5 * k + PAD, 10 * k]);   // v108 눈구멍 투명 · 조금 크게
+      hmDraw(x, hmI, b.ox, b.y, b.w, b.h, Math.round(cx - ww / 2), Math.round(by - hh), ww, hh, [5.5 * k + PAD, 6.5 * k, 12.5 * k + PAD, 10 * k]);   // v108 눈구멍 투명 · 조금 크게
     }
     if (swI && part !== 'noWp') {   // v101 손잡이를 손에 맞춰 쥐게 하고, 손은 무기 위에 다시 그려 '잡은' 모양으로 · v218 'noWp' = 무기 빼고 몸만 · 'wp' = 무기+쥔 손만 (팔과 함께 돌리려고)
       const n = WPK.one ? 0 : wp.legend ? 9 : wp.rare ? 10 + wp.tier : wp.tier, b = swBox(swI, n, wIc), [hc, gf] = WP_SZ[wp.look];
@@ -1807,7 +1862,7 @@
       const ang = (WP_ANG[wp.look][pose] != null ? WP_ANG[wp.look][pose] : WP_ANG[wp.look][0]) * Math.PI / 180;   // 바깥쪽으로 비스듬히 (머리·얼굴을 가리지 않게)
       const [c3, x3] = part === 'wp' ? mk(c.width, c.height) : [c, x], xx = part === 'wp' ? x3 : x;
       xx.imageSmoothingEnabled = true; xx.imageSmoothingQuality = 'high';
-      xx.save(); xx.translate(hx, hy); xx.rotate(ang); xx.drawImage(swI, n * 80 + b.x, b.y, b.w, b.h, -ww / 2, -hh * gf, ww, hh); xx.restore();
+      xx.save(); xx.translate(hx, hy); xx.rotate(ang); xx.drawImage(swI, b.ox, b.y, b.w, b.h, -ww / 2, -hh * gf, ww, hh); xx.restore();
       xx.imageSmoothingEnabled = false; xx.drawImage(hc2, hb[0], hb[1]);   // 손을 손잡이 위에
       if (part === 'wp') { const keys = Object.keys(avCache); if (keys.length > 240) delete avCache[keys[0]]; return (avCache[key] = c3); }
     } else if (part === 'wp') return (avCache[key] = mk(c.width, c.height)[0]);
