@@ -340,7 +340,7 @@
   [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {
     const B = ITEMS[k + '10'];
     ITEMS[k + 'CR'] = Object.assign({ id: k + 'CR', slot, name: '청룡 수호 ' + nm, tier: 9, rare: true, legend: true, set: 'cr', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
-      icon79: 'set_cr_' + k, desc: '청룡이 지키는 푸른 비늘 장비 (전설 세트). 광개토대왕을 이기면 30% 확률로 하나.' }, (k === 'sw' || k === 'st' || k === 'bt') ? { worn: 'cr' } : {}, ex || {});
+      icon79: 'set_cr_' + k, desc: '청룡이 지키는 푸른 비늘 장비 (전설 세트). 광개토대왕을 이기면 30% 확률로 하나.' }, k !== 'rg' ? { worn: 'cr' } : {}, ex || {});
   });
 
   /* ---------------- v60 장비 옵션 (떨어질 때 무작위로 붙음) ----------------

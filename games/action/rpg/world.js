@@ -1665,7 +1665,7 @@
    *  갑옷 = 아이콘을 몸통에 붙이지 않고 몸 그림의 옷 자리(소매·바지까지)에 단계 재질로 직접 그림 (avatar.js RPG_AR · paintFancy 'rpgN')
    *  투구 = 얼굴이 보이는 새 투구 그림 img/hw/hmN.png (Gemini · 앞·옆·뒤 3칸) · 그림이 없는 단계는 예전 아이콘 투구 */
   const nOfIt = o => (o.legend ? 9 : o.rare ? 10 + o.tier : o.tier);
-  const arKind = o => 'rpg' + (o.legend ? 9 : o.tier) + (o.rare && !o.legend ? 'r' : '');
+  const arKind = o => o.worn === 'cr' ? 'rpgc' : 'rpg' + (o.legend ? 9 : o.tier) + (o.rare && !o.legend ? 'r' : '');
   const HW = {};
   function hwImg(n) {   // 새 투구 그림 (앞·옆·뒤 가로 3칸, 칸마다 투명 바탕) — 받는 중·없으면 null
     let e = HW[n];
@@ -1748,7 +1748,7 @@
   function dirSprite(av, eq, hide, view, part) {
     const bodyI = bodyOf(av, view, eq, hide);
     if (!bodyI) return blankSp(view === 's' ? 2 : 2);   // v120 몸 그림을 받는 중이면 잠깐 빈 그림 (도트 안 씀)
-    const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? nOfIt(D.ITEMS[eq.helmet]) : -1, hwI = hwN >= 0 ? hwImg(hwN) : null;
+    const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? (D.ITEMS[eq.helmet].worn || nOfIt(D.ITEMS[eq.helmet])) : -1, hwI = hwN !== -1 ? hwImg(hwN) : null;
     const key = JSON.stringify([av, hide ? {} : eq, view, part || '', !!bodyI, !!hwI, kingKey(), wornKey(hide ? null : eq), !!imgOk('ic3_sw'), !!imgOk('ic3_st'), !!imgOk('ic3_bt'), !!imgOk('ic3_btb'), !!imgOk('ic3_btf'), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_hm_b'), !!imgOk('ic_hm_s'), !!imgOk('ic_ar_b'), !!imgOk('ic_ar_s'), !!imgOk('ic_bt_b'), !!imgOk('ic_bt_s'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
     if (avCache[key]) return avCache[key];
     const k = 2, side = view === 's', arm = part === 'arm', noArm = part === 'noArm';
@@ -1822,7 +1822,7 @@
     if (view === 'b' || view === 's') return dirSprite(av, eq, hide, view, part);
     const bodyI = bodyOf(av, 'f', eq, hide);
     if (!bodyI) return blankSp(2);   // v120
-    const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? nOfIt(D.ITEMS[eq.helmet]) : -1, hwI = hwN >= 0 ? hwImg(hwN) : null;
+    const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? (D.ITEMS[eq.helmet].worn || nOfIt(D.ITEMS[eq.helmet])) : -1, hwI = hwN !== -1 ? hwImg(hwN) : null;
     const key = JSON.stringify([av, hide ? {} : eq, frame, part || '', !!bodyI, !!hwI, kingKey(), wornKey(hide ? null : eq), !!imgOk('ic3_sw'), !!imgOk('ic3_st'), !!imgOk('ic3_bt'), !!imgOk('ic3_btb'), !!imgOk('ic3_btf'), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
     if (avCache[key]) return avCache[key];
     const pose = frame, leg = typeof frame === 'number' ? frame : 0;   // 'c'·'a' 는 다리는 서 있기
