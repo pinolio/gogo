@@ -1123,8 +1123,9 @@
        *  흐름: A dreq → B 수락 dyes (B 배팅금 먼저 맡김) → A dgo(결투 번호) → 둘 다 결투장(G.room.duel, 채널 'duel-번호')으로 이동
        *        A 왼쪽 · B 오른쪽 → 둘이 서로 보이면 3초 세고 결투 → HP 0 이 된 사람이 dend → 이긴 사람이 배팅금 2배 + 기록(rpg_duels)
        *        결투 중 상대가 나가면(5초 넘게 안 보이면) 이긴 것으로 · 끝나면 3초 뒤 원래 자리로, HP·MP 는 결투 전 그대로
-       *  규칙: HP·MP 가득 · 물약·귀환 못 씀 · HP 저절로 안 참 · 시간 제한 없음
+       *  규칙: HP·MP 가득 · 물약 2개까지(v247) · 귀환·주문서 못 씀 · 져도 아이템·경험치 안 잃음 · HP 저절로 안 참 · 시간 제한 없음
        *  피해: 공격하는 쪽이 '맞혔다'(dhit, 방어 전 피해) → 맞은 쪽이 내 방어·속성 방어·보호막으로 줄여서 받고 남은 HP 를 알려 줌(dhp) */
+      const DUEL_POT = 2;   // v247 대전에서 쓸 수 있는 물약 수 (체력·마나 합쳐)
       const DCFG = Object.assign({ dmgMul: 0.5, countSec: 3, waitSec: 15, backSec: 3, goneSec: 5 }, CFG.duel || {});
       const DUEL_MSG = ['dreq', 'dyes', 'dno', 'dbusy', 'dgo', 'dhit', 'dhp', 'dend'];
       let arenaMap = null;
@@ -1461,6 +1462,7 @@
         bar2(W / 2 - bw - 40, L ? me : D2.oppHp, L ? myName : D2.nick, L ? '#3DDC84' : '#FF5A5F', false);
         bar2(W / 2 + 40, L ? D2.oppHp : me, L ? D2.nick : myName, L ? '#FF5A5F' : '#3DDC84', true);
         c.font = '22px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#0A0E24'; c.strokeText('VS', W / 2, y + 22); c.fillStyle = '#FFD23F'; c.fillText('VS', W / 2, y + 22);
+        if (D2.st === 'fight' || D2.st === 'count') { const lf = Math.max(0, DUEL_POT - (D2.pot || 0)), pt = `물약 ${lf}/${DUEL_POT}`; c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#0A0E24'; c.strokeText(pt, W / 2, y + 44); c.fillStyle = lf ? '#9AE6FF' : '#FF8A8E'; c.fillText(pt, W / 2, y + 44); }   // v247 남은 물약
         if (D2.bet) { c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.strokeText(`배팅 ${fmtN(D2.bet)}G × 2`, W / 2, y + 44); c.fillStyle = '#FFE9A8'; c.fillText(`배팅 ${fmtN(D2.bet)}G × 2`, W / 2, y + 44); }
         if (D2.st === 'end') {   // v146 결투 결과: 승리자 · 3초 뒤 원래 자리로 (선생님 11/14)
           const left = Math.max(1, Math.ceil((D2.rank ? 6 : DCFG.backSec) - D2.t)), bw2 = Math.min(W - 40, 440), bh2 = 150, bx = W / 2 - bw2 / 2, by = H * 0.36 - bh2 / 2;
@@ -2932,7 +2934,7 @@
       }
       function doRecall() {
         if (!S || G.dead || pane) return;
-        if (G.duel) { say('결투 중에는 귀환할 수 없어요'); return; }
+        if (G.duel || G.rintro) { say('대전 중에는 귀환할 수 없어요'); return; }
         if (G.room || (MAPBY[S.map] && MAPBY[S.map].kind === 'village')) { say('이미 마을이에요'); return; }
         const left = recallLeft(); if (left > 0) { say(`귀환은 ${Math.ceil(left)}초 뒤에 쓸 수 있어요`); return; }
         S.recallAt = Date.now(); const to = recallTown(); enter(to, 'door'); say(`🏠 ${MAPBY[to].name}(으)로 돌아왔어요`, 2.6);
@@ -2954,12 +2956,19 @@
       }
       function useItem(id) {
         const it = ITEMS[id]; if (!it || !count(id)) return;
-        if (G.duel) { say('결투 중에는 물약을 쓸 수 없어요'); return; }   // v143
+        /* v247 선생님 11/30: 대전에서는 물약(체력·마나 합쳐) 2개까지 · 귀환 주문서·마을 이동 주문서·폭죽은 못 씀 */
+        const D2u = G.duel, potK = it.kind === 'hp' || it.kind === 'mp', c0 = count(id);
+        if (D2u) {
+          if (!potK) { say('대전 중에는 물약만 쓸 수 있어요 (귀환·이동 주문서·폭죽은 못 써요)'); return; }
+          if (D2u.st !== 'fight') { say('대전이 시작되면 물약을 쓸 수 있어요'); return; }
+          if ((D2u.pot || 0) >= DUEL_POT) { say(`대전에서는 물약을 ${DUEL_POT}개까지만 쓸 수 있어요`); return; }
+        }
         if (it.kind === 'hp') { if (S.hp >= ST.hp) { say('체력이 가득 찼어요'); return; } takeItem(id); S.hp = Math.min(ST.hp, S.hp + it.amount); float(G.px, G.py - 70, '+' + it.amount, '#3DDC84'); Fx.heal(G.px, G.py - 28, false); }
         else if (it.kind === 'mp') { if (S.mp >= ST.mp) { say('마나가 가득 찼어요'); return; } takeItem(id); S.mp = Math.min(ST.mp, S.mp + it.amount); float(G.px, G.py - 70, '+' + it.amount, '#6FA0FF'); Fx.burst(G.px, G.py - 28, 16, Fx.pal('water'), { min: 30, max: 90, up: -90, g: -40, shape: 'glow', lmin: 0.5, lmax: 0.9 }); }
         else if (it.kind === 'warp') { openPanel('warp'); return; }   // v223 마을 이동 주문서: 마을 고르기
         else if (it.kind === 'firework') { takeItem(id); fireworks(G.px, G.py); }   // v223 폭죽
         else if (it.kind === 'scroll') { if (G.map.M.kind !== 'field' && S.map === S.home) { say('이미 마을이에요'); return; } takeItem(id); closePanel(); enter(S.home, 'door'); }
+        if (D2u && potK && count(id) < c0) { D2u.pot = (D2u.pot || 0) + 1; const lf = DUEL_POT - D2u.pot; say(lf > 0 ? `대전 물약 ${lf}개 남았어요` : '대전 물약을 다 썼어요'); }   // v247
         markDirty();
       }
       /* v229 선생님 11/28: B 도구 칸 — 가방의 쓰는 물건(폭죽·귀환 주문서·마을 이동 주문서·물약)을 하나 넣어 두고 B 로 바로 쓰기 (처음엔 폭죽) */
@@ -4853,7 +4862,7 @@
           if (G.rkSql) h += '<div class="rg-fuse">계급 대전 준비가 아직 안 됐어요. (관리자: supabase/rpg_rank_v245.sql 실행 필요)</div>';
           else if (!net || !net.joined) h += '<div class="rg-fuse">서버에 들어가야 계급 대전을 할 수 있어요.</div><button type="button" class="btn btn-primary" data-rg2="servers">서버 고르기</button>';
           else if (Q) { const m = Math.floor(Q.t / 60), sec = Math.floor(Q.t % 60); h += `<div class="rg-rkfind"><b class="big">⚔ 대결자 찾는 중… ${m}:${String(sec).padStart(2, '0')}</b><span>${Q.range < 0 ? '이제 아무나와 만나요' : `내 점수 ±${Q.range}점 안에서 찾는 중 (조금씩 넓어져요)`}</span><span>함께 찾는 사람 ${Math.max(0, Q.n - 1)}명</span><small>창을 닫아도 계속 찾아요 · 찾으면 바로 선수 소개 화면이 떠요</small><button type="button" class="rg-mini ghost" data-rkstop>그만 찾기</button></div>`; }
-          else h += `<button type="button" class="rg-rkgo" data-rkgo>⚔ 대결자 찾기</button><ul class="rg-rkrule"><li>내 점수와 비슷한 사람을 모든 서버에서 찾아요 (시간이 지나면 범위가 넓어져요)</li><li>같은 점수끼리 이기면 <b>+20</b> · 지면 <b>−20</b> · 나보다 낮은 사람을 이기면 조금, 지면 많이</li><li>체력·마나 가득 · 물약·귀환 못 씀 · 도중에 나가면 패배</li><li>💀 해골 0 · ⭐ 동별 100 · 은별 250 · 금별 450 · 🏅 동메달 700 · 은메달 1000 · 금메달 1400 · 👑 왕관 = 금메달 중 1~3위</li></ul>`;
+          else h += `<button type="button" class="rg-rkgo" data-rkgo>⚔ 대결자 찾기</button><ul class="rg-rkrule"><li>내 점수와 비슷한 사람을 모든 서버에서 찾아요 (시간이 지나면 범위가 넓어져요)</li><li>같은 점수끼리 이기면 <b>+20</b> · 지면 <b>−20</b> · 나보다 낮은 사람을 이기면 조금, 지면 많이</li><li>체력·마나 가득 · <b>물약 2개까지</b> · 귀환·주문서 못 씀 · 도중에 나가면 패배</li><li>🛡 져도 아이템은 사라지지 않아요 (경험치도 그대로)</li><li>💀 해골 0 · ⭐ 동별 100 · 은별 250 · 금별 450 · 🏅 동메달 700 · 은메달 1000 · 금메달 1400 · 👑 왕관 = 금메달 중 1~3위</li></ul>`;
           h += `</section><section class="rg-rktop"><b class="tt">계급 순위 TOP 10</b>${!top ? '<p class="sub">불러오는 중…</p>' : !top.length ? '<p class="sub">아직 계급 대전 기록이 없어요</p>' : `<ol>${top.map((r, i) => { const tr = RK.of(r.pts, r.pts >= RK.crownMin ? i + 1 : 0), n = r.w + r.l; return `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><em>${i + 1}</em><img src="${rkSrc(tr)}" alt=""><b>${String(r.nick || '').replace(/[<>&"]/g, '')}</b><span>${fmtN(r.pts)}점</span><small>${n}전 ${r.w}승 · ${n ? Math.round(r.w / n * 100) : 0}%</small></li>`; }).join('')}</ol>`}</section></div>`;
         } else if (k === 'rkBoss') {   // v245 찾는 중 보스·장수 방 경고
           const a = paneArg;
@@ -5398,7 +5407,7 @@
         if (Hub.extraTop) Hub.extraTop(GAME, 'jj').then(t => { G.jjFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {});   // v232 '최초로 진주성 던전을 토벌한 자' (관리자 기록은 빼고 서버 1위)   // v182 '처음으로 이순신과 함께한 자'
         if (Hub.extraTop) Hub.extraTop(GAME, 'king').then(t => { G.kingFirst = t ? t.user_id : ''; if (net) net.retrack(); if (pane === 'stat') renderPanel(); }).catch(() => {});   // v176 '최초로 광개토대왕을 죽인 자' 타이틀 (서버 기록 1위)
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       BGM.play();
