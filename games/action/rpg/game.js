@@ -3497,11 +3497,13 @@
         if (!A) return;
         const T = now / 1000, pul = 0.5 + 0.5 * Math.sin(T * (2.4 + A.i * 0.3) + seed), lvK = (A.i + A.k / 3) / 4.6;   // 0(+8) ~ 1(+20)
         c.save(); c.globalCompositeOperation = 'lighter';
-        if (back) {
+        if (back && back !== 'sil') {   // v243 발밑 빛 고리 ('ring' = 고리만)
           const rx = 24 + A.k * 3 + A.i * 2, g = c.createRadialGradient(px, py, 2, px, py, rx);
           g.addColorStop(0, A.c1); g.addColorStop(0.55, A.c2); g.addColorStop(1, 'rgba(0,0,0,0)');
           c.globalAlpha = 0.28 + 0.22 * lvK + 0.12 * pul; c.fillStyle = g; c.beginPath(); c.ellipse(px, py, rx, rx * 0.32, 0, 0, Math.PI * 2); c.fill();
           if (A.i >= 2) { c.globalAlpha = (0.35 + 0.3 * pul) * (0.6 + 0.4 * lvK); c.strokeStyle = A.c1; c.lineWidth = 1.5; c.beginPath(); c.ellipse(px, py, rx * (0.7 + 0.25 * ((T * 0.9 + seed) % 1)), rx * 0.24 * (0.7 + 0.25 * ((T * 0.9 + seed) % 1)), 0, 0, Math.PI * 2); c.stroke(); }
+        }
+        if (back && back !== 'ring') {   // v243 몸 둘레 번짐 ('sil' = 번짐만 · 마법 동작 변환 안에서)
           if (img && img.width) {
             const sl = auraSil(img, A.c1), k = w / img.width, pd = sl.pad * k, gw = sl.width * k, gh = sl.height * k, z = 1.04 + 0.03 * pul + 0.03 * lvK;
             c.globalAlpha = Math.min(1, 0.6 + 0.3 * lvK + 0.2 * pul);
@@ -3509,7 +3511,8 @@
             c.drawImage(sl, x - px - pd, -h - pd, gw, gh);
             if (A.i >= 3) { c.globalAlpha *= 0.55; c.drawImage(sl, x - px - pd, -h - pd - 2, gw, gh); }   // 17 이상은 한 겹 더
           }
-        } else {
+        }
+        if (!back) {
           const N = 5 + A.i * 3 + A.k * 2, top = h * 0.95;
           for (let i = 0; i < N; i++) {
             const r1 = Math.sin(i * 12.9898 + seed * 7.1) * 43758.5453, r = r1 - Math.floor(r1), sp = 0.45 + r * 0.4, ph = (T * sp + i / N + r) % 1;
@@ -3539,9 +3542,10 @@
         c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(G.px, G.py, 16, 5, 0, 0, Math.PI * 2); c.fill();
         if (G.dash) Fx.afterimage(img, x, y, w, h, G.face < 0, Fx.pal(G.dash.els[0])[2]);
         if (G.inv > 0 && !G.dash && Math.floor(now / 60) % 2) c.globalAlpha = 0.45;
-        const AU = myAura(); if (AU) drawAura(c, true, AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3);   // v241 무기 강화 아우라 (뒤)
+        const AU = myAura(); if (AU) drawAura(c, 'ring', AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3);   // v243 고리는 땅에
         const mt = Fx.motionTf ? Fx.motionTf(G.mot, now, G.face) : null;   // v153 마법 동작 (발밑을 기준으로 옮기고·기울이고·늘이고)
         if (mt) { c.save(); c.translate(G.px + mt.dx, G.py + mt.dy); c.rotate(mt.rot); c.scale(mt.sx, mt.sy); c.translate(-G.px, -G.py); }
+        if (AU) drawAura(c, 'sil', AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3);   // v241 무기 강화 아우라 (뒤) · v243 마법 동작(뛰기·돌기)을 따라가게 변환 안에서
         drawFig(c, img, x, y, w, h, G.face, G.wph || 0, walkMv, S.eq.weapon && !S.hide ? 'left' : true, fs.side, walkMv ? G.wamp : undefined, turnK(G), { pose, wp: fs.wp, held: fs.held, look: fs.look });
         if (mt) c.restore();
         if (Fx.motionGlow) Fx.motionGlow(c, G.mot, now, G.px, G.py, G.motEl);
