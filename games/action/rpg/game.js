@@ -1301,7 +1301,8 @@
           if (!me) me = db.q[uid] = { uid, since: now };
           Object.assign(me, { nick: String(nick || '').slice(0, 20), lv: S.lv, pts, ranked: rk, seen: now });
           const w = (now - me.since) / 1000, r = this.rng(w);
-          const cands = Object.values(db.q).filter(q => q.uid !== uid && !q.match && q.ranked === rk && q.seen > now - 6000 && Math.abs(q.pts - pts) <= Math.max(r, this.rng((now - q.since) / 1000)))
+          const day0 = new Date(now + 9 * 3600e3).setUTCHours(0, 0, 0, 0) - 9 * 3600e3, met = o2 => Object.values(db.match).filter(m => m.at >= day0 && ((m.a === uid && m.b === o2) || (m.a === o2 && m.b === uid))).length;   // v249 같은 상대는 하루(한국 시간) 5번까지
+          const cands = Object.values(db.q).filter(q => q.uid !== uid && !q.match && q.ranked === rk && q.seen > now - 6000 && met(q.uid) < RK.perDay && Math.abs(q.pts - pts) <= Math.max(r, this.rng((now - q.since) / 1000)))
             .sort((a, b) => Math.abs(a.pts - pts) - Math.abs(b.pts - pts) || a.since - b.since);
           if (!cands.length) { this.put(db); return { wait: true, waited: Math.round(w), range: w >= 60 ? -1 : Math.round(r), n: Object.values(db.q).filter(q => q.ranked === rk && !q.match && q.seen > now - 6000).length }; }
           const o = cands[0], id = 'r' + now.toString(36) + Math.random().toString(36).slice(2, 6);
@@ -4924,7 +4925,7 @@
           if (G.rkSql) h += '<div class="rg-fuse">계급 대전 준비가 아직 안 됐어요. (관리자: supabase/rpg_rank_v245.sql 실행 필요)</div>';
           else if (!net || !net.joined) h += '<div class="rg-fuse">서버에 들어가야 계급 대전을 할 수 있어요.</div><button type="button" class="btn btn-primary" data-rg2="servers">서버 고르기</button>';
           else if (Q) { const m = Math.floor(Q.t / 60), sec = Math.floor(Q.t % 60); h += `<div class="rg-rkfind"><b class="big">⚔ 대결자 찾는 중… ${m}:${String(sec).padStart(2, '0')}</b><span>${Q.range < 0 ? '이제 아무나와 만나요' : `내 점수 ±${Q.range}점 안에서 찾는 중 (조금씩 넓어져요)`}</span><span>함께 찾는 사람 ${Math.max(0, Q.n - 1)}명</span><small>창을 닫아도 계속 찾아요 · 찾으면 바로 선수 소개 화면이 떠요</small><button type="button" class="rg-mini ghost" data-rkstop>그만 찾기</button></div>`; }
-          else h += `<button type="button" class="rg-rkgo" data-rkgo>⚔ 대결자 찾기</button><ul class="rg-rkrule"><li>내 점수와 비슷한 사람을 모든 서버에서 찾아요 (시간이 지나면 범위가 넓어져요)</li><li>같은 점수끼리 이기면 <b>+20</b> · 지면 <b>−20</b> · 나보다 낮은 사람을 이기면 조금, 지면 많이</li><li>체력·마나 가득 · <b>물약 2개까지</b> · 귀환·주문서 못 씀 · 도중에 나가면 패배</li><li>🛡 져도 아이템은 사라지지 않아요 (경험치도 그대로)</li><li>💀 해골 0 · ⭐ 동별 100 · 은별 250 · 금별 450 · 🏅 동메달 700 · 은메달 1000 · 금메달 1400 · 👑 왕관 = 금메달 중 1~3위</li></ul>`;
+          else h += `<button type="button" class="rg-rkgo" data-rkgo>⚔ 대결자 찾기</button><ul class="rg-rkrule"><li>내 점수와 비슷한 사람을 모든 서버에서 찾아요 (시간이 지나면 범위가 넓어져요)</li><li>같은 점수끼리 이기면 <b>+20</b> · 지면 <b>−20</b> · 나보다 낮은 사람을 이기면 조금, 지면 많이</li><li>같은 상대와는 <b>하루 5판까지</b> (한국 시간 0시에 다시 5판)</li><li>체력·마나 가득 · <b>물약 2개까지</b> · 귀환·주문서 못 씀 · 도중에 나가면 패배</li><li>🛡 져도 아이템은 사라지지 않아요 (경험치도 그대로)</li><li>💀 해골 0 · ⭐ 동별 100 · 은별 250 · 금별 450 · 🏅 동메달 700 · 은메달 1000 · 금메달 1400 · 👑 왕관 = 금메달 중 1~3위</li></ul>`;
           h += `</section><section class="rg-rktop"><b class="tt">계급 순위 TOP 10</b>${!top ? '<p class="sub">불러오는 중…</p>' : !top.length ? '<p class="sub">아직 계급 대전 기록이 없어요</p>' : `<ol>${top.map((r, i) => { const tr = RK.of(r.pts, r.pts >= RK.crownMin ? i + 1 : 0), n = r.w + r.l; return `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><em>${i + 1}</em><img src="${rkSrc(tr)}" alt=""><b>${String(r.nick || '').replace(/[<>&"]/g, '')}</b><span>${fmtN(r.pts)}점</span><small>${n}전 ${r.w}승 · ${n ? Math.round(r.w / n * 100) : 0}%</small></li>`; }).join('')}</ol>`}</section></div>`;
         } else if (k === 'rkBoss') {   // v245 찾는 중 보스·장수 방 경고
           const a = paneArg;

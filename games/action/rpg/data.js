@@ -964,7 +964,7 @@
       { name: '동메달', min: 700, col: '#E0995A' }, { name: '은메달', min: 1000, col: '#CFE2FF' }, { name: '금메달', min: 1400, col: '#FFD23F' },
       { name: '은왕관', min: 1400, col: '#BFE4FF', crown: true }, { name: '금왕관', min: 1400, col: '#FFD23F', crown: true }
     ],
-    crownMin: 1400, minLv: 100, introSec: 5, pollSec: 1.5,
+    crownMin: 1400, minLv: 100, perDay: 5, introSec: 5, pollSec: 1.5,
     of(pts, pos) { pts = +pts || 0; if (pts >= this.crownMin && pos === 1) return 8; if (pts >= this.crownMin && (pos === 2 || pos === 3)) return 7; let t = 0; for (let i = 0; i < 7; i++) if (pts >= this.tiers[i].min) t = i; return t; },
     next(pts) { pts = +pts || 0; for (let i = 1; i < 7; i++) if (pts < this.tiers[i].min) return this.tiers[i]; return null; },
     img: i => 'rank' + Math.max(0, Math.min(8, i | 0))
