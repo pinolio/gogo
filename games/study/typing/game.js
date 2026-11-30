@@ -95,7 +95,17 @@
       function overlay() {
         const ov = page.ov; if (!ov.isConnected) return;
         ov.hidden = false;
-        if (st.phase === 'ready') ov.innerHTML = `<div class="ov-box"><span class="ov-best">공부?</span><div class="ov-title">한글 타자연습</div><p class="ov-goal">떨어지는 <b>선물 상자</b>의 낱말을 눈밭에 닿기 전에<br>아래 칸에 입력하고 <b>Enter</b>!</p><button class="btn btn-primary" type="button" data-go>시작 ▶</button><p class="ov-note">${Hub.user ? '최고 점수가 오른쪽 랭킹에 올라가요' : '손님 플레이 · 로그인하면 랭킹에 올라가요'}</p></div>`;
+        if (st.phase === 'ready') {   // v254 12월 이벤트 처음 화면 (Gemini 시작 버튼 · 설명 판) — CSS 는 닷지와 같이 씀(.ov-ev)
+          const u = n => new URL('games/study/typing/img/' + n, location.href).href;
+          ov.innerHTML = `<div class="ov-box ov-ev ov-ev-typing"><div class="ev-head"><span class="ev-badge">12월 이벤트</span><div class="ev-title">크리스마스 타자연습</div><p class="ev-sub">눈 내리는 마을에 떨어지는 선물 상자를 타자로 열어 주세요!</p></div>
+            <button class="ev-start" type="button" data-go style="--evbtn:url('${u('btn_typing.png')}')"><span>바로 시작 ▶</span></button>
+            <div class="ev-panel" style="--evpan:url('${u('pan_typing.png')}')"><ul>
+              <li>떨어지는 <b>선물 상자</b>의 낱말을 아래 칸에 <b>똑같이</b> 치고 <b>Enter</b></li>
+              <li>상자가 눈밭에 닿으면 <b>방어막</b>(트리 방울)이 하나 줄어요 · ${CFG.lives}개 모두 없어지면 끝</li>
+              <li>${CFG.levelEvery}개 없앨 때마다 다음 단계 · ${CFG.fastWord.from}단계부터 <span class="evc-r">빨간 낱말</span>은 더 빨라요 · ${CFG.proverbFrom}단계부터 속담</li>
+              <li><b>12월 시즌 1위</b>에게 보상 포인트 · 최고 점수가 오른쪽 랭킹에 올라가요</li></ul></div>
+            ${Hub.user ? '' : '<p class="ev-guest">손님 플레이 · 로그인하면 랭킹에 올라가요</p>'}</div>`;
+        }
         else ov.innerHTML = `<div class="ov-box result"><div class="ov-title">게임 끝!</div><div class="ult-score num">${A.fmt(st.score)}</div>
           <p class="ov-hint">${st.level}단계 · 낱말 ${st.cleared}개 · 분당 <b>${st.cpm}</b>타 · 정확도 ${st.acc}% · ${A.dur(st.sec)}</p>
           <p class="ov-note">${st.newBest ? '<b class="ult-nb">최고 점수 갱신!</b> ' : ''}내 최고 점수 <b class="num">${A.fmt(best.best)}</b></p>
@@ -138,6 +148,18 @@
         ctx.strokeText(d.w, x + w / 2, d.y + 1); ctx.fillStyle = '#FFFFFF'; ctx.fillText(d.w, x + w / 2, d.y + 1); ctx.restore();
         if (d.fast) { ctx.fillStyle = '#FFD23F'; for (let k = 1; k <= 3; k++) { const sx = x + w / 2 + Math.sin(d.y * 0.1 + k) * 6; ctx.fillRect(sx - 1, y - 12 - k * 9, 3, 3); } }   // 빠른 선물 반짝 꼬리
       }
+      // v254 Gemini 이름표(가운데만 늘이기: 왼쪽 리본·오른쪽 눈은 그대로)
+      const TAG = new Image(); TAG.src = 'games/study/typing/img/tag_typing.png?v=254';
+      const HUD = [[10, 124], [140, 124], [270, 86], [362, 196], [564, 146]];
+      function tagDraw(x, y, w, h) {
+        if (!TAG.complete || !TAG.naturalWidth) { ctx.fillStyle = '#141A3A'; ctx.fillRect(x, y + 8, w, h - 10); ctx.strokeStyle = '#FFD23F'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 9, w - 2, h - 12); return; }
+        const iw = TAG.naturalWidth, ih = TAG.naturalHeight, k = h / ih, cap = 70, cw = cap * k;
+        const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(TAG, 0, 0, cap, ih, x, y, cw, h);
+        ctx.drawImage(TAG, cap, 0, iw - cap * 2, ih, x + cw, y, w - cw * 2, h);
+        ctx.drawImage(TAG, iw - cap, 0, cap, ih, x + w - cw, y, cw, h);
+        ctx.imageSmoothingEnabled = sm;
+      }
       function draw(dt) {
         // 하늘 · 바닥
         const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1B1F4A'); sky.addColorStop(1, '#2C2F6E');
@@ -152,23 +174,24 @@
         ctx.fillStyle = st.hurt > 0 ? '#FFB3B5' : '#DCEBFF'; ctx.fillRect(0, GROUND + 6, W, H - GROUND - 6);
         ctx.fillStyle = st.hurt > 0 ? '#FF8A8D' : '#B9D2F5'; for (let x = 0; x < W; x += 36) ctx.fillRect(x + ((x / 36) % 2) * 12, GROUND + 18 + ((x / 36) % 3) * 8, 14, 3);
         for (let x = 0; x < W; x += 24) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x, GROUND - 3 - ((x / 24) % 3), 18, 4); }
-        // 위쪽 정보
-        ctx.fillStyle = 'rgba(15,20,48,.92)'; ctx.fillRect(0, 0, W, 56);
-        for (let x = 0; x < W; x += 16) { ctx.fillStyle = (x / 16) % 2 ? '#FFFFFF' : '#E8333A'; ctx.fillRect(x, 56, 16, 4); }   // v206 지팡이 사탕 줄
+        // 위쪽 정보 (v254 Gemini 이름표 5칸 · 회색 글자 없앰)
+        ctx.fillStyle = 'rgba(15,20,48,.92)'; ctx.fillRect(0, 0, W, 60);
+        for (let x = 0; x < W; x += 16) { ctx.fillStyle = (x / 16) % 2 ? '#FFFFFF' : '#E8333A'; ctx.fillRect(x, 60, 16, 4); }   // v206 지팡이 사탕 줄
+        HUD.forEach(([x, w]) => tagDraw(x, 2, w, 56));
         const sc = st.score || 0, bb = Math.max(best.best, st.phase === 'play' ? sc : 0);
-        T.text(ctx, '점수', 16, 16, 12, '#8A93C0', 'left', 400); T.text(ctx, A.fmt(sc), 16, 38, 22, '#FFD23F', 'left');
-        T.text(ctx, '최고', 150, 16, 12, '#8A93C0', 'left', 400); T.text(ctx, A.fmt(bb), 150, 38, 18, sc > best.best && best.best > 0 && st.phase === 'play' ? '#FF3D8B' : '#7DFFC4', 'left');
-        T.text(ctx, '단계', 280, 16, 12, '#8A93C0', 'left', 400); T.text(ctx, st.level || 1, 280, 38, 20, '#FFFFFF', 'left');
-        T.text(ctx, '방어막', 360, 16, 12, '#8A93C0', 'left', 400);
-        for (let i = 0; i < CFG.lives; i++) ornament(368 + i * 22, 38, i < (st.lives == null ? CFG.lives : st.lives) ? ['#E8333A', '#2FB866', '#FFD23F', '#3B8BFF', '#C792FF'][i % 5] : '#2A3160');   // v206 트리 장식 방울
+        T.text(ctx, '점수', 38, 27, 12, '#FFE58A', 'left', 700); T.text(ctx, A.fmt(sc), 38, 44, 20, '#FFD23F', 'left');
+        T.text(ctx, '최고', 168, 27, 12, '#FFE58A', 'left', 700); T.text(ctx, A.fmt(bb), 168, 44, 18, sc > best.best && best.best > 0 && st.phase === 'play' ? '#FF3D8B' : '#7DFFC4', 'left');
+        T.text(ctx, '단계', 298, 27, 12, '#FFE58A', 'left', 700); T.text(ctx, st.level || 1, 298, 44, 20, '#FFFFFF', 'left');
+        T.text(ctx, '방어막', 390, 27, 12, '#FFE58A', 'left', 700);
+        for (let i = 0; i < CFG.lives; i++) ornament(452 + i * 19, 40, i < (st.lives == null ? CFG.lives : st.lives) ? ['#E8333A', '#2FB866', '#FFD23F', '#3B8BFF', '#C792FF'][i % 5] : '#2A3160');   // v206 트리 장식 방울
         const mins = st.phase === 'play' ? (performance.now() - st.t0) / 60000 : 0;
-        T.text(ctx, '분당 타수', 600, 16, 12, '#8A93C0', 'left', 400); T.text(ctx, st.phase === 'play' && mins > 0.05 ? Math.round(st.keys / mins) : '-', 600, 38, 18, '#9AE6FF', 'left');
+        T.text(ctx, '분당 타수', 592, 27, 12, '#FFE58A', 'left', 700); T.text(ctx, st.phase === 'play' && mins > 0.05 ? Math.round(st.keys / mins) : '-', 592, 44, 18, '#9AE6FF', 'left');
         if (st.phase !== 'play') return;
         // 떨어지는 낱말
         st.drops.forEach(d => gift(d));   // v206 선물 상자 낱말
         if (st.burst && st.burst.length) T.fxDraw(ctx, st.burst, dt / 1000);
         st.fx.forEach(f => { ctx.globalAlpha = Math.max(0, 1 - f.t / 900); T.text(ctx, f.txt, f.x, f.y - f.t * 0.05, f.big ? 44 : 20, f.col, 'center'); ctx.globalAlpha = 1; });
-        if (st.combo >= 3) T.text(ctx, st.combo + '연속!', W - 16, 80, 18, '#FF9A3D', 'right');
+        if (st.combo >= 3) T.text(ctx, st.combo + '연속!', W - 16, 84, 18, '#FF9A3D', 'right');
         if (st.wrong > 0) { ctx.fillStyle = `rgba(255,90,95,${st.wrong * 0.25})`; ctx.fillRect(0, GROUND - 8, W, 8); }
       }
       function loop(t) {

@@ -297,7 +297,7 @@
         if (phase === 'ready') { ctx.textAlign = 'center'; ctx.font = '700 40px Galmuri11, Pretendard, sans-serif'; ctx.lineWidth = 6; const n = String(Math.max(1, Math.ceil(readyT))); ctx.strokeText(n, W / 2, H / 2 - 50); ctx.fillStyle = '#FFFFFF'; ctx.fillText(n, W / 2, H / 2 - 50); }
         if (phase === 'paused') { ctx.fillStyle = 'rgba(5,7,15,.6)'; ctx.fillRect(0, 0, W, H); ctx.textAlign = 'center'; ctx.font = '700 28px Galmuri11, Pretendard, sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText('일시정지', W / 2, H / 2); ctx.font = '700 13px Pretendard, sans-serif'; ctx.fillText(touch ? '화면을 누르면 계속' : 'P 를 누르면 계속', W / 2, H / 2 + 26); }
         if (phase === 'over' && result) { ctx.fillStyle = 'rgba(5,7,15,.45)'; ctx.fillRect(0, H / 2 - 40, W, 70); ctx.textAlign = 'center'; ctx.font = '700 28px Galmuri11, Pretendard, sans-serif'; ctx.lineWidth = 5; ctx.strokeText(result.title, W / 2, H / 2 + 6); ctx.fillStyle = result.red ? '#FF8A8E' : '#FFE45C'; ctx.fillText(result.title, W / 2, H / 2 + 6); }
-        if (phase === 'idle') { ctx.textAlign = 'center'; ctx.font = '700 22px Galmuri11, Pretendard, sans-serif'; ctx.fillStyle = '#C8D0FF'; ctx.fillText('총알을 피해 오래 버티기', W / 2, H - 52); ctx.font = '700 14px Pretendard, sans-serif'; ctx.fillStyle = '#FFE45C'; ctx.fillText('노란 총알에 맞으면 기록 · 빨간 총알에 맞으면 기록 없음', W / 2, H - 30); }
+        if (phase === 'idle' && !cfg().soloStart) { ctx.textAlign = 'center'; ctx.font = '700 22px Galmuri11, Pretendard, sans-serif'; ctx.fillStyle = '#C8D0FF'; ctx.fillText('총알을 피해 오래 버티기', W / 2, H - 52); ctx.font = '700 14px Pretendard, sans-serif'; ctx.fillStyle = '#FFE45C'; ctx.fillText('노란 총알에 맞으면 기록 · 빨간 총알에 맞으면 기록 없음', W / 2, H - 30); }
       }
       function loop(ts) {
         raf = requestAnimationFrame(loop);

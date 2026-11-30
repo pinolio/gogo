@@ -18,15 +18,23 @@ GoSettings.register({
   eventRankFrom: true, eventOrder: 1,
   eventTitle: '크리스마스 닷지', eventArt: 'img/xmas/ev_dodge.jpg',   // v211 Gemini
   eventDesc: '눈 내리는 밤하늘에서 쏟아지는 <b>크리스마스 장식 총알</b>을 피해 오래 버티기! <b>12월 시즌 1위</b>에게 보상 포인트를 드려요.',
-  online: true, netRoom: true,         // 온라인: 다른 기기 친구와 둘이서 (방장 기기가 총알을 계산)
+  online: false, noLocal: true,        // v254 선생님 12/1: 이벤트 동안 혼자 하기만 (온라인·한 기기 둘이서 없앰 · 되살리려면 online: true, netRoom: true, noLocal 지우기)
+  soloStart: {                         // v254 처음 화면: 바로 시작 버튼(Gemini) + 그 밑 간단한 설명(Gemini 판)
+    badge: '12월 이벤트', title: '크리스마스 닷지', sub: '곰플레이어 속 그 게임! 사방에서 쏟아지는 총알을 피해 오래 버텨요',
+    btn: 'img/xmas/btn_dodge.png', panel: 'img/xmas/pan_dodge.png', label: '바로 시작',
+    lines: ['<b>방향키</b> · <b>W A S D</b> (휴대폰은 화면 끌기)로 내 아바타를 움직여요',
+      '<span class="evc-y">노란 별</span>에 맞으면 버틴 시간 기록 · <span class="evc-r">빨간 방울</span>에 맞으면 그 판은 기록 없음',
+      '10초 <b class="plus">+1P</b> · 30초 <b class="plus">+2P</b> · 60초 <b class="plus">+3P</b> · <b>12월 시즌 1위</b>에게 보상 포인트',
+      '<b>P</b> · <b>Esc</b> 일시정지']
+  },
   scoreRank: true,                     // 랭킹 = 가장 오래 버틴 시간
   scoreText: v => (Math.max(0, +v || 0) / 100).toFixed(2) + '초',
-  w: 480, ar: 1,                       // 정사각형 화면
+  w: 720, ar: 1,                       // 정사각형 화면 (v254 480 → 720 크게 · 게임 안 좌표는 480 그대로)
   aiLabel: '혼자', aiLevels: ['normal'], levelNames: { normal: '혼자 도전' },
-  subModes: [['coop', '협동 · 둘이 같이 버티기'], ['vs', '대결 · 먼저 맞으면 짐']],
+  // subModes: [['coop', '협동 · 둘이 같이 버티기'], ['vs', '대결 · 먼저 맞으면 짐']],   // v254 혼자 하기만이라 꺼 둠
   onlineBtn: '다른 기기 친구와', resignLabel: '그만하기',
   rankSub: '가장 오래 버틴 시간 TOP 10',
-  sides: '혼자 또는 둘이서',
+  sides: '혼자',
   vsText: '총알을 피해 오래 버티기',
   bgm: { file: 'bgm/bgm.mp3', volume: 0.4 },   // v189 Suno 「Bullet Rain Escape」 (11/23)
 
@@ -49,15 +57,14 @@ GoSettings.register({
   points: { win: 2, lose: 0 },
   levelScore: { easy: 0, normal: 0, hard: 0 },
 
-  blurb: '곰플레이어 속 그 게임! 사방에서 오는 총알을 피해 오래 버텨요. 둘이서 협동·대결도!',
-  keys: [['방향키 또는 W A S D', '아바타 움직이기'], ['한 기기 둘이서', '1P = W A S D · 2P = 방향키'], ['P · Esc', '일시정지 (혼자·한 기기)'], ['휴대폰', '화면을 끌어서 이동 · 둘이서는 왼쪽 반 = 1P, 오른쪽 반 = 2P']],
+  blurb: '곰플레이어 속 그 게임! 사방에서 오는 총알을 피해 오래 버텨요.',
+  keys: [['방향키 또는 W A S D', '아바타 움직이기'], ['P · Esc', '일시정지'], ['휴대폰', '화면을 끌어서 이동']],
   noteText(mode) { return mode === 'local' ? '한 기기 둘이서 · 포인트 없이 기록만 남아요' : mode === 'online' ? '협동 = 같이 버틴 시간 · 대결 이기면 +' + this.points.win + 'P' : '10초 +1P · 30초 +2P · 60초 +3P · 노란 총알에 맞아야 기록 (빨강 = 기록 없음)'; },
   cardRules() {
     return '<dt>목표</dt><dd>날아오는 총알을 피해 오래 버티기</dd>'
       + '<dt>총알</dt><dd><b style="background:#FFD23F;color:#1D2340;padding:0 5px;border-radius:5px">노랑</b>에 맞으면 버틴 시간 기록 · <b style="background:#D9303A;color:#FFFFFF;padding:0 5px;border-radius:5px">빨강</b>에 맞으면 그 판은 기록·포인트 없음</dd>'
-      + '<dt>포인트</dt><dd>10초 <b class="plus">+1P</b> · 30초 <b class="plus">+2P</b> · 60초 <b class="plus">+3P</b> · 온라인 대결 승리 <b class="plus">+' + this.points.win + 'P</b></dd>'
-      + '<dt>랭킹</dt><dd>가장 오래 버틴 시간</dd>'
-      + '<dt>둘이서</dt><dd>협동 = 한 명이라도 맞으면 끝 · 대결 = 먼저 맞으면 짐</dd>';
+      + '<dt>포인트</dt><dd>10초 <b class="plus">+1P</b> · 30초 <b class="plus">+2P</b> · 60초 <b class="plus">+3P</b></dd>'
+      + '<dt>랭킹</dt><dd>가장 오래 버틴 시간</dd>';
   },
   hero: { eyebrow: 'NEW · 오락실', title: '닷지,', em: '피해라!', desc: '그 시절 곰플레이어 숨은 게임. 사방에서 쏟아지는 총알을 내 아바타로 피해 몇 초 버틸 수 있을까요?', cta: '도전하기' },
   goalText() { return '총알을 피해 오래 버티기'; }

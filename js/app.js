@@ -860,7 +860,14 @@
     const codeIn = ov.querySelector('[data-net-form] input'), keep = codeIn ? { v: codeIn.value, f: document.activeElement === codeIn } : null;
     ov.hidden = st === 'playing';
     const np = session.players || 2;
-    if (st === 'ready') {
+    if (st === 'ready' && cfg.soloStart) {   // v254 이벤트 게임(닷지): 혼자 하기만 · Gemini 시작 버튼 + 설명 판
+      const E = cfg.soloStart; session.mode = 'ai'; session.level = (cfg.aiLevels || ['normal'])[0];
+      ov.innerHTML = `<div class="ov-box ov-ev ov-ev-${esc(session.id)}">
+        <div class="ev-head">${E.badge ? `<span class="ev-badge">${esc(E.badge)}</span>` : ''}<div class="ev-title">${esc(E.title || g.name)}</div>${E.sub ? `<p class="ev-sub">${E.sub}</p>` : ''}</div>
+        <button class="ev-start" type="button" data-ov="start" style="--evbtn:url('${new URL(E.btn, location.href).href}')"><span>${esc(E.label || '시작')} ▶</span></button>
+        <div class="ev-panel" style="--evpan:url('${new URL(E.panel, location.href).href}')"><ul>${(E.lines || []).map(l => `<li>${l}</li>`).join('')}</ul></div>
+        ${Hub.user ? '' : '<p class="ev-guest">손님 플레이 · 로그인하면 기록과 포인트가 남아요</p>'}</div>`;
+    } else if (st === 'ready') {
       const lvName = l => (cfg.levelNames && cfg.levelNames[l]) || LEVEL_NAME[l];
       fixLockedLevel(cfg);
       const lv = (cfg.aiLevels || ['easy', 'normal', 'hard']).map(l => { const open = levelOpen(cfg, session.id, l), n = stepOf(l), ai = cfg.stepLevels && n > cfg.stepLevels;
@@ -901,7 +908,7 @@
         ${note}
         ${session.mode === 'online' && session.net
           ? `<div class="ov-btns">${session.net.hostId === Hub.clientId ? `<button class="btn btn-sun" type="button" data-net="start" ${session.net.peers.length >= 2 ? '' : 'disabled'}>한 판 더 ▶</button>` : ''}<button class="btn" type="button" data-net="leave">방 나가기</button></div>${session.net.hostId === Hub.clientId ? '' : '<p class="ov-hint">방장이 한 판 더를 누르면 바로 시작돼요.</p>'}`
-          : `<div class="ov-btns"><button class="btn btn-sun" type="button" data-ov="again">다시 하기</button><button class="btn" type="button" data-ov="menu">방식 바꾸기</button><a class="btn" href="#home">다른 게임</a></div>`}</div>`;
+          : `<div class="ov-btns"><button class="btn btn-sun" type="button" data-ov="again">다시 하기</button><button class="btn" type="button" data-ov="menu">${cfg.soloStart ? '처음 화면' : '방식 바꾸기'}</button><a class="btn" href="#home">다른 게임</a></div>`}</div>`;
     } else ov.innerHTML = '';
     AV.paintAll(ov);
     if (st === 'ready' && session.mode === 'online' && session.net) ov.scrollTop = 0;   // 방 안: 맨 위(방 코드·시작 버튼)가 보이게

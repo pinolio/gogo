@@ -2013,3 +2013,45 @@ html.xmas .home .thumb-wrap .cat, html.xmas .home .thumb-wrap .tag, html.xmas .h
 .rg-guide .gd-vils span.here { background: #FFD23F; }
 .rg-guide .gd-vils i { font-style: normal; color: #FFD23F; font-size: 12px; }
 
+
+/* v254 12월 이벤트 게임(닷지 · 한글 타자연습) 처음 화면 — Gemini 시작 버튼(--evbtn) · 설명 판(--evpan) */
+.stage-col:has(.ov-ev) { grid-template-columns: minmax(0, 1fr); }
+.ov-box.ov-ev { max-width: 600px; width: 94%; grid-template-columns: minmax(0, 1fr); gap: clamp(8px, 2.2vh, 16px); }
+.ev-head { display: grid; justify-items: center; gap: 4px; }
+.ev-badge { font-family: var(--f-display); font-size: 13px; color: #1D2340; padding: 4px 12px 3px; border-radius: 999px;
+  background: linear-gradient(180deg, #FFF3A6, #FFD23F 55%, #F2A81D); border: 2px solid #7A3C06; box-shadow: 0 0 12px rgba(255, 210, 63, .7); animation: evBadge 1.6s ease-in-out infinite; }
+@keyframes evBadge { 50% { transform: translateY(-2px) scale(1.06); box-shadow: 0 0 20px rgba(255, 230, 120, .95); } }
+.ev-title { font-family: var(--f-display); font-size: clamp(28px, 6.2vw, 48px); line-height: 1.1; letter-spacing: 1px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF3A6 38%, #FFD23F 62%, #FF9A3D 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 3px 0 #9A1420) drop-shadow(0 0 10px rgba(255, 120, 90, .65)); animation: evGlow 2.4s ease-in-out infinite; }
+@keyframes evGlow { 50% { filter: drop-shadow(0 3px 0 #9A1420) drop-shadow(0 0 18px rgba(255, 220, 120, .95)); } }
+.ev-sub { margin: 0; font-size: clamp(12px, 1.9vw, 15px); color: #DDE6FF; }
+.ev-start { position: relative; width: 100%; max-width: 460px; aspect-ratio: 800 / 156; border: 0; padding: 0 12% 0 14%; cursor: pointer;
+  background: var(--evbtn) center / 100% 100% no-repeat; image-rendering: auto; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .35));
+  animation: evPulse 1.4s ease-in-out infinite; transition: transform .12s; }
+.ev-start span { display: block; padding-top: 4%; font-family: var(--f-display); font-size: clamp(20px, 4.2vw, 32px); color: #FFFFFF; letter-spacing: 2px;
+  text-shadow: 0 3px 0 #7A0E18, 0 0 12px rgba(255, 230, 150, .9); }
+.ev-start:hover { transform: scale(1.06); filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .35)) brightness(1.12); animation-play-state: paused; }
+.ev-start:active { transform: scale(.97); }
+.ev-start::after { content: ''; position: absolute; inset: 22% 10% 26% 12%; border-radius: 999px; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%) -150% 0 / 60% 100% no-repeat; animation: evShine 2.6s ease-in-out infinite; }
+@keyframes evPulse { 50% { transform: scale(1.035); } }
+@keyframes evShine { 0%, 40% { background-position: -150% 0; } 80%, 100% { background-position: 250% 0; } }
+.ev-panel { width: 100%; box-sizing: border-box; border: var(--evbw, 22px) solid transparent; border-image: var(--evpan) var(--evsl, 46) fill / var(--evbw, 22px) stretch; image-rendering: auto; }
+.ov-ev-typing .ev-panel { --evsl: 58; --evbw: 28px; }
+.ov-ev-typing .ev-start { aspect-ratio: 800 / 144; padding: 0 6% 0 22%; }
+.ov-ev-typing .ev-start span { padding-top: 2%; text-shadow: 0 3px 0 #0B4A22, 0 0 6px #0B4A22, 0 0 14px rgba(255, 240, 160, .9); }
+.ov-ev-typing .ev-title { filter: drop-shadow(0 3px 0 #0B4A22) drop-shadow(0 0 10px rgba(120, 255, 170, .55)); }
+.ev-panel ul { margin: 0; padding: 2px 4px; list-style: none; display: grid; gap: 6px; text-align: left; font-size: clamp(12px, 1.8vw, 15px); line-height: 1.45; color: #EEF1FF; }
+.ev-panel li { position: relative; padding-left: 20px; }
+.ev-panel li::before { content: '★'; position: absolute; left: 0; top: 0; color: #FFD23F; text-shadow: 0 0 6px rgba(255, 210, 63, .8); }
+.ev-panel b { color: #FFE58A; }
+.ev-panel .plus { color: #7DFFC4; }
+.evc-y { background: #FFD23F; color: #1D2340; padding: 0 6px; border-radius: 5px; font-weight: 700; }
+.evc-r { background: #D9303A; color: #FFFFFF; padding: 0 6px; border-radius: 5px; font-weight: 700; }
+.ev-guest { margin: 0; font-size: 12px; color: #9AE6FF; }
+.overlay:has(.ov-ev) { grid-template-columns: minmax(0, 1fr); background: radial-gradient(ellipse at 50% 40%, rgba(24, 30, 80, .72), rgba(6, 8, 26, .94)); }
+@media (max-width: 560px) { .ev-panel { --evbw: 14px; } .ov-ev-typing .ev-panel { --evbw: 18px; } .ev-panel ul { gap: 3px; } }
+.board-play .cabinet[data-g="dodge"] { max-width: min(calc(var(--cw, 720px) + 32px), max(300px, calc((100svh - 192px) * var(--ar, 1) + 32px))); }   /* v254 닷지 화면 크게 (선생님 12/1 '너무 작아') */
+@media (max-width: 560px) { .board-play .cabinet[data-g="dodge"] { max-width: 100%; } }
+@media (max-width: 560px) { .ov-ev-typing .ev-panel, .ov-ev-typing .ev-sub { display: none; } .ov-ev-typing .ev-title { font-size: 26px; } .ov-ev-typing { gap: 6px; } }   /* 휴대폰: 타자연습 판이 작아서 설명 판은 아래 「규칙」 칸으로 */
