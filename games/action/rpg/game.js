@@ -479,7 +479,7 @@
   .rg-fig img { height: 196px; max-width: 100%; object-fit: contain; image-rendering: auto; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
   .rg-fig .lv { position: absolute; left: 6px; top: 6px; background: #FFD23F; color: #1D2340; border: 2px solid #0A0E24; border-radius: 6px; font-size: 12px; padding: 0 6px; font-family: var(--f-display); }
   .rg-eqs { position: relative; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #2E3870, #0F1430 70%); border: 2px solid var(--c); border-radius: 10px; cursor: pointer; padding: 0 0 10px; color: #EEF1FF; transition: transform .1s, filter .1s; }
-  .rg-eqs img { width: 42px; height: 42px; image-rendering: pixelated; }
+  .rg-eqs img { width: 42px; height: 42px; image-rendering: auto; }   /* v242 새 아이콘은 부드럽게 */
   .rg-eqs small { position: absolute; bottom: 2px; left: 0; right: 0; font-size: 10px; color: #AEB7E0; text-align: center; }
   .rg-eqs.empty { border-style: dashed; border-color: #3A4270; }
   .rg-eqs img.ph { opacity: .2; filter: grayscale(1) brightness(1.6); }
@@ -498,7 +498,7 @@
   .rg-store { background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(0,0,0,.14)); border: 2px solid #0A0E24; border-radius: 14px; padding: 10px; margin-top: 10px; } .rg-store h4 { margin: 0 0 8px; color: #FFD23F; font-size: 16px; } .rg-store h4 small { color: #9AE6FF; font-size: 13px; margin-left: 6px; }   /* v222 창고 */
   .rg-cell { position: relative; aspect-ratio: 1; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #2A3266, #12183A 75%); border: 2px solid var(--c, #2A3260); border-radius: 8px; padding: 0; cursor: pointer; transition: transform .1s, filter .1s; min-width: 0; }
   .rg-cell.empty { background: rgba(10,14,36,.5); border: 2px solid #20264E; cursor: default; box-shadow: inset 0 2px 4px rgba(0,0,0,.4); }
-  .rg-cell img { width: 78%; height: 78%; image-rendering: pixelated; }
+  .rg-cell img { width: 84%; height: 84%; image-rendering: auto; filter: drop-shadow(0 2px 2px rgba(5,8,24,.55)); }   /* v242 새 아이콘 (부드럽게 · 살짝 그림자) */
   .rg-cell .n { position: absolute; right: 3px; bottom: 0; font-size: 12px; font-family: var(--f-display); color: #FFFFFF; text-shadow: 0 0 2px #0A0E24, 0 0 3px #0A0E24; }
   .rg-cell .lk { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(210,52,58,.88); font-size: 10px; color: #FFFFFF; border-radius: 0 0 6px 6px; line-height: 1.3; }
   .rg-cell.off img { filter: grayscale(.7) brightness(.8); }
@@ -4449,7 +4449,8 @@
           const f = tab.invF || 'all', sel = tab.invSel || null;
           h = head('가방 · 장비', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸${(S.bagUp || 0) < D.BAG.max ? ' · 약방에서 늘릴 수 있어요' : ''}`);
           const av = Hub.user ? Hub.user.avatar : AV.normalize({}), fig = avatarSprite(av, S.eq, S.hide, 0).toDataURL();
-          const tierStyle = it => it && it.slot ? `--c:${D.TIER[it.tier].color};--g:${D.TIER[it.tier].gem}` : '--c:#5A64A0;--g:#FFFFFF';
+          const soft = c => /^#(F|E)[0-9A-F](F|E)[0-9A-F](F|E)[0-9A-F]$/i.test(c) ? '#8FD3FF' : c;   // v242 흰색에 가까운 테두리·빛 → 하늘색 (선생님 '하얀 부분이 많다')
+          const tierStyle = it => it && it.slot ? `--c:${soft(D.TIER[it.tier].color)};--g:${soft(D.TIER[it.tier].gem)}` : '--c:#5A64A0;--g:#8FD3FF';
           const slotBtn = sl => { const id = S.eq[sl], it = ITEMS[id]; return `<button type="button" class="rg-eqs${sel === 'eq:' + sl ? ' sel' : ''}${it && it.rare ? ' rare' : ''}${it ? '' : ' empty'}" data-pick="eq:${sl}" style="grid-area:${sl};${tierStyle(it)}">${it ? `<img src="${P.itemImg(id)}" alt="">` : `<img class="ph" src="${P.itemImg(Object.keys(ITEMS).find(q => ITEMS[q].slot === sl && !ITEMS[q].tier && !ITEMS[q].rare))}" alt="">`}<small>${D.SLOT_NAME[sl]}</small></button>`; };
           h += `<div class="rg-inv"><section class="rg-doll"><div class="rg-dollgrid">${['helmet', 'weapon', 'armor', 'ring', 'boots'].map(slotBtn).join('')}<div class="rg-fig"><img src="${fig}" alt="내 캐릭터"><span class="lv">Lv.${S.lv}</span></div></div>`;
           h += `<div class="rg-statgrid">${[['공격', ST.atk, '#FF8A8E'], ['마력', ST.mag, '#C8A8FF'], ['방어', ST.def, '#9AE6FF'], ['체력', ST.hp, '#FF7A7E'], ['마나', ST.mp, '#7FA0FF'], ['속도', '+' + ST.spd + '%', '#9AF0B0'], ['물리 방어', ST.pdef + '%', '#7FE0F0'], ['속성 방어', edefTxt(), '#7FE0F0'], ['치명', ST.crit + '%', '#FFD23F']].map(([a2, v, c2]) => `<div><span style="color:${c2}">${a2}</span><b>${v}</b></div>`).join('')}</div>`;
@@ -4596,7 +4597,7 @@
             ${row('scroll', 1, sc.desc)}${row('scroll', 5, sc.desc)}${row('warp', 1, ITEMS.warp.desc)}${row('firework', 1, ITEMS.firework.desc)}${row('firework', 10, ITEMS.firework.desc)}</ul>`;
           h += `<p class="sub">가방에 든 원석은 위험한 사냥터(권장 Lv.101~)에서 쓰러지면 사라질 수 있어요. 창고에 맡기면 안전해요.</p>`;
         } else if (k === 'store') {   // v222 창고: 가방 ↔ 창고 (누르면 옮김 · 쌓이는 물건은 '한 개씩' 켜면 1개만)
-          const one = !!tab.stOne, tierStyle = it => it && it.slot ? `--c:${D.TIER[it.tier].color};--g:${D.TIER[it.tier].gem}` : '--c:#5A64A0;--g:#FFFFFF';
+          const one = !!tab.stOne, soft = c => /^#(F|E)[0-9A-F](F|E)[0-9A-F](F|E)[0-9A-F]$/i.test(c) ? '#8FD3FF' : c, tierStyle = it => it && it.slot ? `--c:${soft(D.TIER[it.tier].color)};--g:${soft(D.TIER[it.tier].gem)}` : '--c:#5A64A0;--g:#8FD3FF';   // v242
           const cell = (x, k2) => { const it = ITEMS[x.id]; return `<button type="button" class="rg-cell${it.rare ? ' rare' : ''}" data-${k2}="${x.id}" style="${tierStyle(it)}" title="${it.name}${qTxt(it)}${x.n > 1 ? ' ×' + x.n : ''}"><img src="${P.itemImg(x.id)}" alt="${it.name}">${x.n > 1 ? `<span class="n">${x.n}</span>` : ''}${it.en ? `<span class="en">+${it.en}</span>` : ''}</button>`; };
           const grid = (arr, k2, max) => { const cs = arr.map(x => cell(x, k2)); for (let i = arr.length; i < max; i++) cs.push('<span class="rg-cell empty"></span>'); return `<div class="rg-grid rg-stgrid">${cs.join('')}</div>`; };
           h = head('창고', `모든 마을이 같은 창고예요 · 창고 <b>${S.store.length}</b>/${STORE_MAX}칸 · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`);
