@@ -1039,7 +1039,7 @@
         G.rkPass = false;
         const map = getMap(id); G.ysNav = null; G.bfx = []; G.dmark = null; G.stackN = 0; G.slideV = null;
         window.GoRPGKingRoom = M.sx === 'king';   // v150 왕을 죽인 검 아이콘: 전당 안에서만 화려한 그림
-        G.map = map; S.map = id; G.room = null; G.npcs = M.kind === 'village' ? villagers(map).concat(smithNpc(map), stationNpc(map), hellNpc(map), storeNpc(map)) : []; if (map.paintV) G.npcs.forEach(n => { if (n.chest || n.stall || !solidAt(map, n.x, n.y - 4)) return; const tx0 = Math.floor(n.x / TS), ty0 = Math.floor(n.y / TS); for (let r = 1; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = (tx0 + dx + 0.5) * TS, y = (ty0 + dy + 0.8) * TS; if (!solidAt(map, x, y - 4) && !solidAt(map, x, y - 20)) { n.x = x; n.y = y; if (n.home) { n.home.x = x; n.home.y = y; } if (n.hx != null) { n.hx = x; n.hy = y; } return; } } });   /* v233 그림 마을: 건물·숲 안에 선 사람은 가까운 빈칸으로 */ G.hellRun = null; G.onNpc = null; G.pst = null; G.shots = []; G.fxs = []; G.pools = []; G.texts = []; Fx.reset(); G.hpGhost = null;
+        G.map = map; S.map = id; G.room = null; G.npcs = M.kind === 'village' ? villagers(map).concat(smithNpc(map), stationNpc(map), hellNpc(map), storeNpc(map)) : []; if (map.paintV) G.npcs.forEach(n => { if (n.chest || n.stall || !solidAt(map, n.x, n.y - 4)) return; const tx0 = Math.floor(n.x / TS), ty0 = Math.floor(n.y / TS); for (let r = 1; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = (tx0 + dx + 0.5) * TS, y = (ty0 + dy + 0.8) * TS; if (!solidAt(map, x, y - 4) && !solidAt(map, x, y - 20)) { n.x = x; n.y = y; if (n.home) { n.home.x = x; n.home.y = y; } if (n.hx != null) { n.hx = x; n.hy = y; } return; } } });   /* v233 그림 마을: 건물·숲 안에 선 사람은 가까운 빈칸으로 */ G.hellRun = null; G.hellWait = null; G.onNpc = null; G.pst = null; G.shots = []; G.fxs = []; G.pools = []; G.texts = []; Fx.reset(); G.hpGhost = null;
         if (!quiet) G.title = { t: 0, text: M.kind === 'village' ? M.name : M.name, sub: M.custom ? `특별 지역 · 권장 Lv.${M.lvMin < M.rec ? M.lvMin + '~' + M.rec : M.rec}${M.boss ? ' · 보스' : ''}${M.test ? ' · 🔒 시험 중 (관리자만)' : ''}` : M.hell ? `저승 ${M.gate}관문 · 몬스터 Lv.${100 + (M.gate - 1) * 5 + M.stage}${M.stage >= 5 ? ' · 대왕 Lv.' + M.rec : M.stage >= 3 ? ` · ${D.HELL.kills}마리 뒤 ${M.stage === 3 ? '옥졸' : '판관'}` : ` · ${D.HELL.kills}마리 잡으면 통과`}` : M.kind === 'village' ? (M.region === D.REGIONS.length - 1 ? '마지막 마을 · 부산진성 도원수' : `마을 ${M.region + 1}${D.REGIONS[M.region].castle ? ' · 성' : ''}`) : `사냥터 ${M.no} · 권장 Lv.${M.rec}${M.boss ? ' · 보스' : ''}` };
         const p = side && typeof side === 'object' ? (side.from != null ? arrivePos(map, side.from) || map.startL : side) : side === 'R' ? map.startR : side === 'door' ? doorFront(map) : side === 'pos' && S.x ? { x: S.x, y: S.y } : map.startL;
         G.px = p.x; G.py = p.y;
@@ -2107,7 +2107,7 @@
       function spawnHell() {
         const M = G.map.M, g = D.HELL.gates[M.gate - 1], s = M.stage, lv = 100 + (M.gate - 1) * 5 + s;
         G.hellRun = { gate: M.gate, stage: s, kills: 0, phase: s === 5 ? 'boss' : 'mob', lv };
-        if (s === 5) { G.mons.push(makeMon(g.boss, lv + D.HELL.bossPlus, true)); G.title = { t: 0, text: g.boss.name, sub: g.boss.say }; setTimeout(() => { if (G.hellRun && G.hellRun.stage === 5 && G.map.M.hell) bossCut(g, 'king'); }, 600); return; }
+        if (s === 5) { if (hellCdLeft(M.gate, 5) > 0) { hellWaitFor(g.boss, lv + D.HELL.bossPlus, 'king'); return; } G.mons.push(makeMon(g.boss, lv + D.HELL.bossPlus, true)); G.title = { t: 0, text: g.boss.name, sub: g.boss.say }; setTimeout(() => { if (G.hellRun && G.hellRun.stage === 5 && G.map.M.hell) bossCut(g, 'king'); }, 600); return; }
         for (let i = 0; i < 36; i++) G.mons.push(makeMon(i % 3 === 2 && g.mob2 ? g.mob2 : g.mob, lv));   /* v232 2배 (18 → 36) */   // v109 몬스터 1.5배 (12 → 18)
         if (s === 1) setTimeout(() => { if (G.hellRun && G.map.M.hell && G.map.M.gate === g.no) hellIntro(g); }, 500);   // v130 관문 첫 웹툰
       }
@@ -2585,15 +2585,41 @@
         }
         return h;
       }
+      /* v250 선생님 11/30: 저승 관문 보스(옥졸 3단계 · 판관 4단계 · 대왕 5단계)는 잡으면 5분 동안 다시 안 나옴 — 지도를 나갔다 와도 그대로 (S.hellCd['관문-단계'] = 다시 나오는 시각)
+       *  그 사이 그 단계에 있으면 위쪽에 남은 시간 · 시간이 되면 그 자리에서 다시 나옴 (현자·저승 사자 장비 드랍을 아끼려고) */
+      const hellCdLeft = (gate, st) => Math.max(0, ((S.hellCd || {})[gate + '-' + st] || 0) - Date.now());
+      function hellWaitFor(def, lv, kind) {
+        const H = G.hellRun; if (!H) return;
+        H.phase = 'boss'; G.hellWait = { at: Date.now() + hellCdLeft(H.gate, H.stage), def, lv, kind, gate: H.gate, stage: H.stage };
+        const left = Math.ceil(hellCdLeft(H.gate, H.stage) / 1000);
+        G.title = { t: 0, text: `${def.name}은(는) 쉬는 중`, sub: `${Math.floor(left / 60)}분 ${left % 60}초 뒤에 다시 나타나요 (잡은 뒤 ${D.HELL.bossCdMin}분)` };
+      }
+      function hellWaitTick() {
+        const W = G.hellWait, H = G.hellRun; if (!W) return;
+        if (!H || !G.map || !G.map.M.hell || H.gate !== W.gate || H.stage !== W.stage || H.phase === 'done') { G.hellWait = null; return; }
+        if (Date.now() < W.at) return;
+        G.hellWait = null; const g = D.HELL.gates[W.gate - 1];
+        G.mons.push(makeMon(W.def, W.lv, true)); G.title = { t: 0, text: `${W.def.name} 등장! (Lv.${W.lv})`, sub: W.def.say || '' }; G.shake = 8;
+        bossCut(g, W.kind);
+      }
+      function drawHellWait(c) {
+        const HW = G.hellWait; if (!HW) return;
+        const left = Math.max(0, Math.ceil((HW.at - Date.now()) / 1000)), t = `⏳ ${HW.def.name} 다시 나타나기까지 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+        c.save(); c.font = '16px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const w = c.measureText(t).width + 30, x = W / 2, y = 112;
+        c.fillStyle = 'rgba(10,14,36,.82)'; rr(c, x - w / 2, y - 15, w, 30, 15); c.fill(); c.strokeStyle = '#B36BFF'; c.lineWidth = 2; rr(c, x - w / 2, y - 15, w, 30, 15); c.stroke();
+        c.fillStyle = '#FFE9A8'; c.fillText(t, x, y + 1); c.restore();
+      }
       function hellKill(m) {
         const H = G.hellRun; if (!H || H.phase === 'done') return;
         const g = D.HELL.gates[H.gate - 1];
-        if (m.boss) { m.noRespawn = true; hellClear(); return; }
+        if (m.boss) { m.noRespawn = true; S.hellCd = S.hellCd || {}; S.hellCd[H.gate + '-' + H.stage] = Date.now() + D.HELL.bossCdMin * 60000; markDirty(true); hellClear(); return; }   // v250 5분 쉼
         H.kills++;
         if (H.phase === 'mob' && H.kills >= D.HELL.kills) {
           G.mons.forEach(x => { x.noRespawn = true; });   // 50마리를 채우면 더 안 나옴
           if (H.stage <= 2) { hellClear(); return; }
           const who = H.stage === 3 ? g.guard : g.judge; H.phase = 'boss';
+          if (hellCdLeft(H.gate, H.stage) > 0) { hellWaitFor(who, H.lv + (D.HELL.midPlus || 0), H.stage === 3 ? 'guard' : 'judge'); return; }   // v250
           G.mons.push(makeMon(who, H.lv + (D.HELL.midPlus || 0), true)); G.title = { t: 0, text: `${who.name} 등장! (Lv.${H.lv + (D.HELL.midPlus || 0)})`, sub: who.say }; G.shake = 8; bossCut(g, H.stage === 3 ? 'guard' : 'judge');   // v130 보스 자기소개 컷
         }
       }
@@ -4350,6 +4376,7 @@
         }
         drawDuelHud(c);   // v143 결투 HP 막대 · 3초 세기
         drawRankHud(c);   // v245 대결자 찾는 중
+        drawHellWait(c);   // v250 저승 보스 다시 나오기까지
         drawTrainHud(c);   // v144 훈련장 딜량
         if (G.touch || (G.room && !G.room.duel && !G.room.train)) return;   // v144 훈련장은 마법 칸 보임   // 건물 안에서는 아래 마법 칸을 숨김 (나가는 문이 보이게) · 결투장은 보임
         // 아래 가운데: 기본 마법 4칸(1~4) + 융합 마법 4칸(Q W E R) + v213 특수 능력(T, 작은 칸) + 포션 2칸(Z X) + v125 귀환(V)
@@ -4554,6 +4581,7 @@
         const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
         if (!S || !G.map) { if (loadingText) { ctx.fillStyle = '#0F1430'; ctx.fillRect(0, 0, W, H); const k = imgOk('key'); if (k) { ctx.globalAlpha = 0.6; ctx.drawImage(k, 0, 0, W, H); ctx.globalAlpha = 1; } ctx.font = '22px "Jua", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(loadingText, W / 2, H - 40); } return; }
         rankTick(dt);   // v245 계급 대전 찾기·소개
+        hellWaitTick();   // v250
         if (G.hitstop > 0) G.hitstop -= dt;
         else if (!G.paused && !G.dead && !document.hidden && !G.rintro) update(dt);
         draw(t); drawRankIntro(ctx);
