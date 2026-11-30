@@ -623,6 +623,11 @@
     map.startL = { x: 2.5 * TS, y: (mid + 1) * TS };
     map.startR = { x: (w - 2.5) * TS, y: (mid + 1) * TS };
     if (M.kind === 'village' && PAINTV[id]) applyPaintV(map, PAINTV[id]);   // v233 통째 새 그림 마을
+    if (M.kind === 'village' && PAINTV[id]) ['startL', 'startR'].forEach(k => {   // v240 그림 마을(동래·부산)에서 시작 자리가 건물·울타리 안이면 가장 가까운 빈 칸으로
+      const s = map[k], tx = Math.floor(s.x / TS), ty = Math.floor((s.y - 4) / TS); if (!SOLID[at(tx, ty)]) return;
+      for (let r = 1; r < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = tx + dx, y = ty + dy;
+        if (x > 0 && y > 0 && x < w - 1 && y < h - 1 && !SOLID[at(x, y)] && !SOLID[at(x, y - 1)]) { map[k] = { x: (x + 0.5) * TS, y: (y + 0.8) * TS }; return; } }
+    });
     // v150 18번 사냥터 위쪽: 숨은 던전 입구(dg_ruin) + 글씨 새긴 바위 — 길은 따로 안 뚫고 입구 아래만 풀밭으로 비움
     if (D.SASIN && D.SASIN.on && id === D.SASIN.gateMap && M.kind === 'village') {
       // v188 선생님 11/23: 광개토대왕 던전 입구 = 평양 마을 12시 방향 (18번 사냥터 입구를 그대로 옮김) · 입구 앞 바위는 없앰 (마을에 광개토대왕비가 있음)
