@@ -955,5 +955,19 @@
     { id: 'jj', name: '진주성 던전을 토벌한 자', color: '#FF6B6B', how: '진주성 던전에서 우키타 히데이에를 이기면' },   /* v232 선생님 11/29 */
     { id: 'jj1', name: '최초로 진주성 던전을 토벌한 자', color: '#C9A0FF', how: '가장 먼저 진주성 던전을 깬 단 한 사람' }
   ];
-  window.GoRPGData = { METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  /* v245 선생님 11/30 계급 대전 (포트리스 계급처럼) — 점수(포인트)는 서버 표 rpg_rank (supabase/rpg_rank_v245.sql)
+   *  해골 0 · 동별 100 · 은별 250 · 금별 450 · 동메달 700 · 은메달 1000 · 금메달 1400 · 은왕관 = 금메달 중 2·3위 · 금왕관 = 1위
+   *  한 판: 이길 가능성 E = 1/(1+10^((상대-나)/400)) → 이기면 +40×(1-E) · 지면 −40×(상대가 이길 가능성) (서버가 계산) · 레벨 100 이상만 점수 */
+  const RANK = {
+    tiers: [
+      { name: '해골', min: 0, col: '#E8ECF8' }, { name: '동별', min: 100, col: '#E0995A' }, { name: '은별', min: 250, col: '#CFE2FF' }, { name: '금별', min: 450, col: '#FFD23F' },
+      { name: '동메달', min: 700, col: '#E0995A' }, { name: '은메달', min: 1000, col: '#CFE2FF' }, { name: '금메달', min: 1400, col: '#FFD23F' },
+      { name: '은왕관', min: 1400, col: '#BFE4FF', crown: true }, { name: '금왕관', min: 1400, col: '#FFD23F', crown: true }
+    ],
+    crownMin: 1400, minLv: 100, introSec: 5, pollSec: 1.5,
+    of(pts, pos) { pts = +pts || 0; if (pts >= this.crownMin && pos === 1) return 8; if (pts >= this.crownMin && (pos === 2 || pos === 3)) return 7; let t = 0; for (let i = 0; i < 7; i++) if (pts >= this.tiers[i].min) t = i; return t; },
+    next(pts) { pts = +pts || 0; for (let i = 1; i < 7; i++) if (pts < this.tiers[i].min) return this.tiers[i]; return null; },
+    img: i => 'rank' + Math.max(0, Math.min(8, i | 0))
+  };
+  window.GoRPGData = { RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();

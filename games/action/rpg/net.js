@@ -56,11 +56,11 @@
       if (!live()) return 1;
       try { const { data, error } = await Hub._sb.rpc('rpg_room', { p_map: room }); if (error) return 1; return Math.max(1, +data || 1); } catch (e) { return 1; }
     }
-    function connect(room, no, seq) {
+    function connect(room, no, seq, full) {
       if (seq !== net.seq || !net.joined) return;   // 그사이 다른 지도로 옮겼으면 버림
       if (net.ch) { try { net.ch.leave(); } catch (e) { /* noop */ } net.ch = null; net.peers.forEach((p, k) => h.onLeave && h.onLeave(k)); net.peers.clear(); }
       net.chNo = no;
-      net.ch = Hub.channel('rpg-' + net.server + '-' + room + '-' + no, { onMsg, onPeers, onError() { /* 연결이 끊기면 다음 지도 이동 때 다시 */ } });
+      net.ch = Hub.channel(full || ('rpg-' + net.server + '-' + room + '-' + no), { onMsg, onPeers, onError() { /* 연결이 끊기면 다음 지도 이동 때 다시 */ } });
       net.ch.track(stateNow());
       net.lastKey = ''; net.sendT = 9; h.onPeers && h.onPeers();
     }
@@ -68,6 +68,7 @@
       if (!net.joined) return;
       if (room === net.room && !force) return;
       net.leaveRoom(); net.room = room; net.chNo = 0; const seq = ++net.seq;
+      if (/^duel-r/.test(room)) { connect(room, 1, seq, 'rpg-rank-' + room); return; }   // v245 계급 대전 결투장 = 서버와 상관없는 두 사람만의 채널
       pickCh(room).then(no => connect(room, no, seq));
     };
     // v104 채널 이동 창: 이 지도의 채널 목록(사람 있는 채널 + 빈 채널 하나) · 고른 채널로 옮기기
@@ -94,7 +95,7 @@
       connect(net.room, no, net.seq);
       return { ok: true, ch: no };
     };
-    function stateNow() { const m = h.me(); return { cid: Hub.clientId, uid: Hub.user ? Hub.user.id : '', nick: m.nick, title: String(m.title || '').slice(0, 12), lv: m.lv, av: m.av, eq: m.eq, wen: Math.max(0, Math.min(20, +m.wen || 0)), hide: !!m.hide, pet: String(m.pet || '').slice(0, 8), x: Math.round(m.x), y: Math.round(m.y) }; }
+    function stateNow() { const m = h.me(); return { cid: Hub.clientId, uid: Hub.user ? Hub.user.id : '', nick: m.nick, title: String(m.title || '').slice(0, 12), lv: m.lv, av: m.av, eq: m.eq, wen: Math.max(0, Math.min(20, +m.wen || 0)), rk: Math.max(-1, Math.min(8, +m.rk || 0)), hide: !!m.hide, pet: String(m.pet || '').slice(0, 8), x: Math.round(m.x), y: Math.round(m.y) }; }
     net.retrack = () => { net.retrackT = 1.5; };   // 레벨·장비가 바뀌면 1.5초 뒤 한 번만 알림
 
     function onPeers(list) {
@@ -105,7 +106,7 @@
         seen.add(st.cid);
         let p = net.peers.get(st.cid);
         if (!p) { p = { cid: st.cid, x: st.x, y: st.y, tx: st.x, ty: st.y, vx: 0, vy: 0, face: 1, at: performance.now(), walk: 0 }; net.peers.set(st.cid, p); fresh = true; }
-        Object.assign(p, { title: String(st.title || '').slice(0, 12), nick: String(st.nick || '').slice(0, 12), lv: +st.lv || 1, av: st.av, eq: st.eq || {}, wen: Math.max(0, Math.min(20, Math.floor(+st.wen || 0))), hide: !!st.hide, pet: String(st.pet || '').slice(0, 8), uid: String(st.uid || '') });   // v149 pet = 데리고 다니는 펫 id   // v143 uid = 결투 기록용
+        Object.assign(p, { title: String(st.title || '').slice(0, 12), nick: String(st.nick || '').slice(0, 12), lv: +st.lv || 1, av: st.av, eq: st.eq || {}, wen: Math.max(0, Math.min(20, Math.floor(+st.wen || 0))), rk: Math.max(-1, Math.min(8, Math.floor(+st.rk || 0))), hide: !!st.hide, pet: String(st.pet || '').slice(0, 8), uid: String(st.uid || '') });   // v149 pet = 데리고 다니는 펫 id   // v143 uid = 결투 기록용
       });
       net.peers.forEach((p, k) => { if (!seen.has(k)) { net.peers.delete(k); h.onLeave && h.onLeave(k); } });
       if (fresh) { net.lastKey = ''; net.sendT = 9; net.forceOnce = true; }   // 새로 온 사람에게 내 자리를 바로 알려 줌

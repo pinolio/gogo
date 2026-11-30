@@ -343,7 +343,41 @@
   .rg-detailgrid em { font-style: normal; } .rg-detailgrid em.s { color: #FFD23F; } .rg-detailgrid em.g { color: #9AE6FF; }
   /* v130 스탯 창 새 꾸미기 (선생님 시안): 금테 칸 · 색 띠 스탯 줄 · 금색 +1 · 테두리 색 능력치 카드 */
   .rg-statui { --gold: #C9A24A; --gold2: #F3D27A; --steel: #8FA6C8; }
-  .rg-statui .rg-statwin { grid-template-columns: 230px 1fr; gap: 14px; }
+  .rg-statui .rg-statwin { grid-template-columns: 230px 1fr 190px; gap: 14px; }   /* v245 오른쪽 계급 칸 */
+  .rg-rkcard { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; padding: 14px 10px; border: 2px solid #C9A24A; border-radius: 6px; background: linear-gradient(180deg, #232F5E, #121A3C); text-align: center; }
+  .rg-rkcard .tt { font-family: var(--f-display); color: #FFD23F; font-size: 15px; }
+  .rg-rkcard img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)); }
+  .rg-rkcard.sm img { width: 76px; height: 76px; }
+  .rg-rkcard .nm { font-family: var(--f-display); font-size: 22px; text-shadow: 0 2px 0 #0A0E24; }
+  .rg-rkcard .pt { color: #FFFFFF; font-size: 15px; font-weight: 700; }
+  .rg-rkcard small { color: #9AE6FF; font-size: 12px; }
+  .rg-rkcard small.lo { color: #FFB86B; }
+  .rg-rkwarn { margin: 10px 0 14px; padding: 14px 16px; border: 2px solid #FFB86B; border-radius: 8px; background: #2A1A2E; color: #FFFFFF; font-size: 15px; line-height: 1.7; } .rg-rkwarn b { color: #FFD23F; } .rg-rkwarn em { font-style: normal; color: #FFB0A0; font-weight: 700; }
+  .rg-rkcard .rg-rkoff { margin-top: 6px; padding: 5px 10px; border: 1px solid #5A6CA8; border-radius: 6px; background: #0A0E24; color: #FFFFFF; font-size: 13px; cursor: pointer; }   /* v245 계급 표시 끄기 */
+  .rg-rkbar { width: 100%; height: 10px; border-radius: 6px; background: #0A0E24; border: 1px solid #5A6CA8; overflow: hidden; }
+  .rg-rkbar i { display: block; height: 100%; background: linear-gradient(90deg, #3DDC84, #FFD23F); }
+  .rg-rkrec { width: 100%; display: grid; gap: 3px; margin-top: 6px; padding-top: 8px; border-top: 1px dashed rgba(243,210,122,.5); color: #FFFFFF; font-size: 14px; }
+  .rg-rkrec > b { color: #FFD23F; font-family: var(--f-display); }
+  .rg-rkrec em { font-style: normal; font-weight: 700; } .rg-rkrec em.w { color: #3DDC84; } .rg-rkrec em.l { color: #FF8A8E; } .rg-rkrec span b { color: #FFE45C; }
+  .rg-rkwin { display: grid; grid-template-columns: 190px 1fr 250px; gap: 12px; align-items: start; }
+  .rg-rkmid { display: grid; gap: 10px; align-content: start; }
+  .rg-rkgo { font-family: var(--f-display); font-size: 24px; padding: 18px 12px; border-radius: 12px; border: 3px solid #FFB0A0; color: #FFFFFF; background: linear-gradient(180deg, #E8503F, #9A1A22); box-shadow: 0 0 0 3px #0A0E24, 0 6px 0 #4A0A12; cursor: pointer; text-shadow: 0 2px 0 #4A0A12; }
+  .rg-rkgo:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .rg-rkrule { margin: 0; padding-left: 18px; color: #DDE6FF; font-size: 13px; line-height: 1.6; } .rg-rkrule b { color: #FFD23F; }
+  .rg-rkfind { display: grid; gap: 6px; justify-items: center; text-align: center; padding: 16px 10px; border-radius: 12px; border: 2px solid #FFD23F; background: rgba(10,14,36,.6); color: #9AE6FF; animation: rgRkPulse 1.2s ease-in-out infinite; }
+  .rg-rkfind .big { font-family: var(--f-display); font-size: 22px; color: #FFD23F; }
+  .rg-rkfind small { color: #FFFFFF; }
+  @keyframes rgRkPulse { 50% { box-shadow: 0 0 16px rgba(255,210,63,.55); } }
+  .rg-rktop { border: 2px solid #C9A24A; border-radius: 6px; padding: 10px; background: linear-gradient(180deg, #232F5E, #121A3C); }
+  .rg-rktop .tt { display: block; font-family: var(--f-display); color: #FFD23F; margin-bottom: 6px; }
+  .rg-rktop ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .rg-rktop li { display: grid; grid-template-columns: 22px 26px 1fr auto; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 4px 6px; border-radius: 8px; background: rgba(255,255,255,.05); color: #FFFFFF; font-size: 13px; }
+  .rg-rktop li.me { background: rgba(255,210,63,.18); outline: 1px solid #FFD23F; }
+  .rg-rktop li em { grid-row: span 2; font-style: normal; font-family: var(--f-display); color: #FFD23F; text-align: center; }
+  .rg-rktop li img { grid-row: span 2; width: 26px; height: 26px; object-fit: contain; }
+  .rg-rktop li span { color: #FFE45C; font-weight: 700; }
+  .rg-rktop li small { grid-column: 3 / span 2; color: #9AE6FF; font-size: 11px; }
+  @media (max-width: 760px) { .rg-rkwin { grid-template-columns: 1fr; } }
   .rg-statui .rg-doll, .rg-statui .rg-bag { position: relative; border: 2px solid var(--gold); border-radius: 6px; padding: 14px;
     background: radial-gradient(circle at 7px 7px, var(--gold2) 2px, transparent 3px), radial-gradient(circle at calc(100% - 7px) 7px, var(--gold2) 2px, transparent 3px), radial-gradient(circle at 7px calc(100% - 7px), var(--gold2) 2px, transparent 3px), radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), var(--gold2) 2px, transparent 3px), linear-gradient(180deg, #172A47, #0E1A30);
     box-shadow: 0 0 0 2px #0A0E24, inset 0 0 0 2px #0A0E24; }
@@ -731,11 +765,12 @@
     .rg-page .screen { border-width: 1px; }
     .rg-detailgrid { grid-template-columns: repeat(4, 1fr); }
     .rg-panel { position: fixed; inset: 6px 8% 6px 8%; max-height: none; z-index: 60; }
+    .rg-statui .rg-statwin { grid-template-columns: 180px 1fr; } .rg-statui .rg-rkcard { grid-column: 1 / -1; } .rg-statui .rg-rkcard img { width: 64px; height: 64px; } .rg-statui .rg-rkcard .rg-rkbar { width: min(320px, 90%); }   /* v245 휴대폰 가로: 계급 칸은 아래로 */
   }
   @media (max-width: 760px) {
     .rg-inv { grid-template-columns: 1fr; } .rg-grid { grid-template-columns: repeat(6, 1fr); } .rg-srvs { grid-template-columns: repeat(2, 1fr); }
     .rg-statwin { grid-template-columns: 1fr; } .rg-detailgrid { grid-template-columns: repeat(2, 1fr); } .rg-trade { grid-template-columns: 1fr; }
-    .rg-statui .rg-statwin { grid-template-columns: 1fr; } .rg-statui .rg-detailgrid { grid-template-columns: repeat(2, 1fr); } .rg-statui .rg-defgrid { grid-template-columns: repeat(4, 1fr); } .rg-statui .rg-st .btns .rg-mini { min-width: 42px; height: 38px; }
+    .rg-statui .rg-statwin { grid-template-columns: 1fr; } .rg-rkcard { grid-template-columns: 76px 1fr; text-align: left; justify-items: start; } .rg-rkcard img { grid-row: span 3; width: 70px; height: 70px; } .rg-statui .rg-detailgrid { grid-template-columns: repeat(2, 1fr); } .rg-statui .rg-defgrid { grid-template-columns: repeat(4, 1fr); } .rg-statui .rg-st .btns .rg-mini { min-width: 42px; height: 38px; }
     .rg-panel { position: fixed; inset: auto 0 0 0; max-height: 72svh; border-radius: 14px 14px 0 0; z-index: 60; }
     .rg-msg { font-size: 12px; }
   }
@@ -794,6 +829,7 @@
               <button type="button" class="btn rg-mb" data-rg="servers"><i style="--ic:url(games/action/rpg/img/v79/mb_server.png)"></i><span>서버</span></button>
               <button type="button" class="btn rg-mb" data-rg="help"><i style="--ic:url(games/action/rpg/img/v79/mb_help.png)"></i><span>도움말</span></button>
               <button type="button" class="btn rg-mb" data-rg="full"><i style="--ic:url(games/action/rpg/img/v79/mb_full.png)"></i><span>크게 보기</span></button>
+              <button type="button" class="btn rg-mb rg-mb-rank" data-rg="rank"><i style="--ic:url(games/action/rpg/img/v79/rank6.png?v=245)"></i><span>계급 대전</span></button>
               <a class="btn rg-mb rg-mb-fight" href="#scfight"><i style="--ic:url(games/action/rpg/img/v79/mb_duel.png)"></i><span>Fight 대결</span></a>
               <button type="button" class="btn rg-mb" data-rg="bgm" id="rgBgm"><i style="--ic:url(games/action/rpg/img/v79/mb_music.png)"></i><span>음악 끄기</span></button>
               <button type="button" class="btn rg-mb rg-mb-save" data-rg="save"><i style="--ic:url(games/action/rpg/img/v79/mb_save.png)"></i><span>지금 저장</span></button>
@@ -937,8 +973,13 @@
       /* v183 보스 방 앞 가방 가득 참 경고 */
       function bagFull() { return S.inv.length >= bagMax(); }
       function bagWarn() { if (bagFull()) say(`⚠️ 가방이 가득 차있어서 아이템을 얻을 수 없습니다. (가방 ${bagMax()}칸이 가득 찼어요)`, 7); }
+      /* v245 계급 대전 찾는 중 보스·장수 방 경고 (선생님 11/30): 싸우는 중 대결자가 잡히면 결투장으로 가서 보스·장수를 다시 잡아야 할 수 있음 */
+      const rkBossMap = M => !!M && !!(M.boss || M.bossMon || M.hell || ['cr', 'jj', 'bh', 'hm', 'all', 'king'].includes(M.sx) || ['gen', 'all', 'boss'].includes(M.ys) || ['gen', 'boss'].includes(M.jj));
+      function rkBossBack() { const m = G.map, b = 40, edge = G.py < b + 30 || G.py > m.h * TS - b - 30 || G.px < b + 30 || G.px > m.w * TS - b - 30; sxPush(); if (!edge) G.py += 90; G.keys = {}; G.btnDown = {}; G.joy = null; }
       function enter(id, side, quiet) {
         const M = MAPBY[id]; if (!M) return;
+        if (G.rq && !G.rkPass && rkBossMap(M) && G.map && !rkBossMap(G.map.M)) { if (pane !== 'rkBoss') openPanel('rkBoss', { id, side, quiet, name: M.name }); return; }
+        G.rkPass = false;
         const map = getMap(id); G.ysNav = null; G.bfx = []; G.dmark = null; G.stackN = 0; G.slideV = null;
         window.GoRPGKingRoom = M.sx === 'king';   // v150 왕을 죽인 검 아이콘: 전당 안에서만 화려한 그림
         G.map = map; S.map = id; G.room = null; G.npcs = M.kind === 'village' ? villagers(map).concat(smithNpc(map), stationNpc(map), hellNpc(map), storeNpc(map)) : []; if (map.paintV) G.npcs.forEach(n => { if (n.chest || n.stall || !solidAt(map, n.x, n.y - 4)) return; const tx0 = Math.floor(n.x / TS), ty0 = Math.floor(n.y / TS); for (let r = 1; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = (tx0 + dx + 0.5) * TS, y = (ty0 + dy + 0.8) * TS; if (!solidAt(map, x, y - 4) && !solidAt(map, x, y - 20)) { n.x = x; n.y = y; if (n.home) { n.home.x = x; n.home.y = y; } if (n.hx != null) { n.hx = x; n.hy = y; } return; } } });   /* v233 그림 마을: 건물·숲 안에 선 사람은 가까운 빈칸으로 */ G.hellRun = null; G.onNpc = null; G.pst = null; G.shots = []; G.fxs = []; G.pools = []; G.texts = []; Fx.reset(); G.hpGhost = null;
@@ -970,7 +1011,7 @@
       const baseEq = () => { const o = {}; Object.keys(S.eq).forEach(k => { const it = ITEMS[S.eq[k]]; if (it) o[k] = it.base || it.id; }); return o; };   // v60 다른 사람에게는 기본 장비 id 만 (그림용)
       function makeNet() {
         net = window.GoRPGNet.create({
-          me: () => ({ nick: Hub.user ? Hub.user.nickname : '손님', title: myTitle(), lv: S.lv, av: Hub.user ? Hub.user.avatar : AV.normalize({}), eq: baseEq(), wen: (S.eq.weapon && ITEMS[S.eq.weapon] && ITEMS[S.eq.weapon].en) || 0, hide: S.hide, pet: myPetId(), x: G.px, y: G.py }),   /* v241 wen = 무기 강화 (아우라용) */
+          me: () => ({ nick: Hub.user ? Hub.user.nickname : '손님', title: myTitle(), lv: S.lv, av: Hub.user ? Hub.user.avatar : AV.normalize({}), eq: baseEq(), rk: S.rkOff ? -1 : G.rk ? G.rk.tier : 0, wen: (S.eq.weapon && ITEMS[S.eq.weapon] && ITEMS[S.eq.weapon].en) || 0, hide: S.hide, pet: myPetId(), x: G.px, y: G.py }),   /* v241 wen = 무기 강화 (아우라용) */
           onPeers: () => {},
           onFx: (m, p) => { if (p) p.poseUntil = performance.now() + 380; peerFx(m, p); },   // v79 다른 사람이 마법 쓰면 팔 들기
           onTrade: (m, p) => onTrade(m, p),
@@ -1151,7 +1192,8 @@
         S.hp = 0; D2.st = 'end'; D2.t = 0; D2.win = false; D2.why = why || 'ko';
         net.trade({ k: 'dend', to: D2.opp, id: D2.id });
         S.duel = S.duel || { w: 0, l: 0 }; S.duel.l++;
-        D2.winner = D2.nick; D2.sub = D2.bet ? `배팅 ${fmtN(D2.bet)}G 를 잃었어요` : '친선전';   // v146 결과 창(drawDuelHud)에 승리자 · 3초 뒤 복귀 안내
+        D2.winner = D2.nick; D2.sub = D2.bet ? `배팅 ${fmtN(D2.bet)}G 를 잃었어요` : '친선전';   // v146
+        if (D2.rank) rankEnd(D2, false, D2.why);   // v245 결과 창(drawDuelHud)에 승리자 · 3초 뒤 복귀 안내
         G.title = null;
         G.shake = 8; G.flash = 0.3; markDirty(true);
       }
@@ -1163,6 +1205,7 @@
         G.title = null;
         Fx.levelUp(G.px, G.py); Fx.coins(G.px, G.py - 30, D2.bet ? 12 : 4); G.flash = 0.3;
         save(true); recordDuel(D2, why);
+        if (D2.rank) rankEnd(D2, true, why);   // v245
       }
       async function recordDuel(D2, why) {   // 승패 기록 (아직 화면에는 안 보임 · 선생님 11/13 "기록만 해놓자")
         if (!(Hub.mode === 'online' && Hub._sb && Hub.user)) return;
@@ -1178,15 +1221,181 @@
         say(D2.res === 'cancel' ? '결투가 취소됐어요' : '원래 자리로 돌아왔어요', 2.4); markDirty(true);
       }
       function duelCancel(msg) {   // 상대가 결투장에 오지 않음 → 맡긴 배팅금 돌려받고 돌아감
-        const D2 = G.duel; if (!D2) return;
+        const D2 = G.duel; if (!D2) return; if (D2.rank && !msg) msg = '상대가 결투장에 오지 않아 대전이 취소됐어요 (점수 변화 없음)';
         S.gold += D2.bet; D2.res = 'cancel'; say(msg || '상대가 오지 않아 결투가 취소됐어요', 3); duelBack(); save(true);
+      }
+      /* ---------- v245 계급 대전 (선생님 11/30 "롤처럼 · 포트리스 계급 · 메뉴 탭에서 대전 → '대결자 찾는 중' → 선수 소개 + 5초 → 결투장") ----------
+       *  서버: supabase/rpg_rank_v245.sql (rpg_rank_find 1.5초마다 · rpg_rank_cancel · rpg_rank_end · rpg_rank_me · rpg_rank_top)
+       *  체험 모드(Supabase 없음): 같은 브라우저 localStorage 로 같은 규칙 (탭 두 개로 시험)
+       *  짝이 정해지면 바로 두 사람만의 채널('rpg-rank-duel-<판>')로 옮겨 상대 아바타를 받고 → 소개 5초 → 결투장(예전 결투 그대로, 배팅 없음) → 결과는 두 사람 모두 서버에 알림(한 번만 계산) */
+      const RK = D.RANK;
+      const rkLive = () => Hub.mode === 'online' && Hub._sb && Hub.user;
+      const rkDemo = {
+        load() { try { return JSON.parse(localStorage.getItem('gogo.rpgRankDemo') || '') || { rank: {}, q: {}, match: {} }; } catch (e) { return { rank: {}, q: {}, match: {} }; } },
+        put(db) { try { localStorage.setItem('gogo.rpgRankDemo', JSON.stringify(db)); } catch (e) { /* noop */ } },
+        rng: w => (w >= 60 ? 1e9 : 50 + 20 * w),
+        find(nick) {
+          const db = this.load(), now = Date.now(), uid = Hub.user.id;
+          Object.keys(db.q).forEach(k => { const q = db.q[k]; if ((!q.match && q.seen < now - 8000) || q.seen < now - 60000) delete db.q[k]; });
+          let me = db.q[uid];
+          if (me && me.match) { const m = db.match[me.match]; delete db.q[uid]; this.put(db); return m ? { match: m.id, side: me.side, ranked: m.ranked, opp: { uid: m.a, nick: m.a_nick, lv: m.a_lv, pts: m.a_pts } } : { wait: true, waited: 0, range: 50, n: 0 }; }
+          const rk = S.lv >= RK.minLv, pts = (db.rank[uid] || {}).pts || 0;
+          if (!me) me = db.q[uid] = { uid, since: now };
+          Object.assign(me, { nick: String(nick || '').slice(0, 20), lv: S.lv, pts, ranked: rk, seen: now });
+          const w = (now - me.since) / 1000, r = this.rng(w);
+          const cands = Object.values(db.q).filter(q => q.uid !== uid && !q.match && q.ranked === rk && q.seen > now - 6000 && Math.abs(q.pts - pts) <= Math.max(r, this.rng((now - q.since) / 1000)))
+            .sort((a, b) => Math.abs(a.pts - pts) - Math.abs(b.pts - pts) || a.since - b.since);
+          if (!cands.length) { this.put(db); return { wait: true, waited: Math.round(w), range: w >= 60 ? -1 : Math.round(r), n: Object.values(db.q).filter(q => q.ranked === rk && !q.match && q.seen > now - 6000).length }; }
+          const o = cands[0], id = 'r' + now.toString(36) + Math.random().toString(36).slice(2, 6);
+          db.match[id] = { id, ranked: rk, a: uid, b: o.uid, a_nick: me.nick, b_nick: o.nick, a_lv: me.lv, b_lv: o.lv, a_pts: pts, b_pts: o.pts, winner: null, a_delta: 0, b_delta: 0, at: now };
+          o.match = id; o.side = 'R'; delete db.q[uid]; this.put(db);
+          return { match: id, side: 'L', ranked: rk, opp: { uid: o.uid, nick: o.nick, lv: o.lv, pts: o.pts } };
+        },
+        cancel() { const db = this.load(), me = db.q[Hub.user.id]; if (me && me.match) return { ok: false, match: me.match }; delete db.q[Hub.user.id]; this.put(db); return { ok: true }; },
+        end(id, win, why) {
+          const db = this.load(), uid = Hub.user.id, m = db.match[id]; if (!m) throw new Error('없는 판');
+          if (!m.winner) {
+            const W2 = win ? uid : (uid === m.a ? m.b : m.a), L2 = W2 === m.a ? m.b : m.a, wn = W2 === m.a ? m.a_nick : m.b_nick, ln = W2 === m.a ? m.b_nick : m.a_nick;
+            let g = 0, l = 0;
+            if (m.ranked) {
+              const rw = db.rank[W2] || (db.rank[W2] = { pts: 0, w: 0, l: 0, upd: 0 }), rl = db.rank[L2] || (db.rank[L2] = { pts: 0, w: 0, l: 0, upd: 0 });
+              const e = 1 / (1 + Math.pow(10, (rl.pts - rw.pts) / 400)); g = Math.max(2, Math.round(40 * (1 - e))); l = Math.min(rl.pts, g);
+              rw.pts += g; rw.w++; rw.nick = wn; rw.upd = Date.now(); rl.pts -= l; rl.l++; rl.nick = ln; rl.upd = Date.now();
+            }
+            m.winner = W2; m.a_delta = W2 === m.a ? g : -l; m.b_delta = W2 === m.b ? g : -l; m.reason = why || 'ko'; this.put(db);
+          }
+          return { ranked: m.ranked, win: m.winner === uid, delta: uid === m.a ? m.a_delta : m.b_delta, pts: (db.rank[uid] || {}).pts || 0 };
+        },
+        me() { const db = this.load(), r = db.rank[Hub.user.id]; if (!r) return { pts: 0, w: 0, l: 0, pos: 0 }; const pos = r.pts >= RK.crownMin ? Object.values(db.rank).filter(o => o.pts > r.pts || (o.pts === r.pts && o.upd < r.upd)).length + 1 : 0; return { pts: r.pts, w: r.w, l: r.l, pos }; },
+        top(n) { const db = this.load(); return Object.entries(db.rank).filter(([k, r]) => r.w + r.l > 0).map(([k, r]) => ({ user_id: k, nick: r.nick || '', pts: r.pts, w: r.w, l: r.l })).sort((a, b) => b.pts - a.pts || a.upd - b.upd).slice(0, n); }
+      };
+      const rkSqlErr = e => /rpg_rank|schema cache|does not exist/i.test(String(e && e.message || e));
+      const rkApi = {
+        async find(nick) { if (!rkLive()) return rkDemo.find(nick); const { data, error } = await Hub._sb.rpc('rpg_rank_find', { p_nick: nick }); if (error) throw error; return data; },
+        async cancel() { if (!rkLive()) return rkDemo.cancel(); const { data, error } = await Hub._sb.rpc('rpg_rank_cancel'); if (error) throw error; return data; },
+        async end(id, win, why) { if (!rkLive()) return rkDemo.end(id, win, why); const { data, error } = await Hub._sb.rpc('rpg_rank_end', { p_match: id, p_win: !!win, p_reason: why || 'ko' }); if (error) throw error; return data; },
+        async me() { if (!rkLive()) return rkDemo.me(); const { data, error } = await Hub._sb.rpc('rpg_rank_me'); if (error) throw error; return data; },
+        async top(n) { if (!rkLive()) return rkDemo.top(n); const { data, error } = await Hub._sb.rpc('rpg_rank_top', { p_n: n }); if (error) throw error; return data || []; }
+      };
+      G.rk = { pts: 0, w: 0, l: 0, pos: 0, tier: 0 };
+      async function rankLoad() {
+        if (!Hub.user || G.rkReq) return; G.rkReq = true;
+        try { const r = await rkApi.me(); G.rk = { pts: +r.pts || 0, w: +r.w || 0, l: +r.l || 0, pos: +r.pos || 0, tier: RK.of(r.pts, +r.pos || 0) }; G.rkOk = true; net && net.joined && net.ch && net.ch.track && (net.lastKey = ''); }
+        catch (e) { G.rkOk = false; if (rkSqlErr(e)) G.rkSql = true; }
+        G.rkReq = false; G.rkLoaded = true; if (pane === 'rank' || pane === 'stat') renderPanel();
+      }
+      async function rankTopLoad() { try { G.rkTop = await rkApi.top(10); } catch (e) { G.rkTop = []; if (rkSqlErr(e)) G.rkSql = true; } if (pane === 'rank') renderPanel(); }
+      const rkName = i => RK.tiers[Math.max(0, Math.min(8, i | 0))].name;
+      const rkSrc = i => 'games/action/rpg/img/v79/' + RK.img(i) + '.png?v=245';
+      function rankStart() {
+        if (!Hub.user) { say('로그인해야 계급 대전을 할 수 있어요', 2.4); return; }
+        if (!net || !net.joined) { say('서버에 들어가야 계급 대전을 할 수 있어요 (메뉴 → 서버)', 2.6); return; }
+        if (G.rkSql) { say('계급 대전 준비가 아직 안 됐어요 (관리자: rpg_rank_v245.sql)', 3); return; }
+        if (G.duel || G.trade || G.dead || G.hellRun || G.rintro) { say('지금은 대전을 찾을 수 없어요', 2); return; }
+        G.rq = { t: 0, poll: 9, busy: false, waited: 0, range: 50, n: 0 }; if (pane === 'rank') renderPanel();
+      }
+      async function rankStop(quiet) {
+        if (!G.rq) return; G.rq = null; if (pane === 'rank') renderPanel();
+        try { const r = await rkApi.cancel(); if (r && r.match) { const m = await rkApi.find(Hub.user.nickname); if (m && m.match) rankMatched(m); return; } } catch (e) { /* noop */ }
+        if (!quiet) say('대결자 찾기를 그만뒀어요', 2);
+      }
+      function rankMatched(r) {
+        if (G.duel || G.rintro) return;
+        G.rq = null; if (pane) closePanel(); G.menuOpen = false; G.keys = {}; G.btnDown = {}; G.joy = null;
+        G.rintro = { t: 0, match: String(r.match), side: r.side === 'R' ? 'R' : 'L', ranked: !!r.ranked, opp: { uid: String((r.opp || {}).uid || ''), nick: String((r.opp || {}).nick || '상대').slice(0, 20), lv: +(r.opp || {}).lv || 1, pts: +(r.opp || {}).pts || 0 } };
+        if (net && net.joined) net.setRoom('duel-' + G.rintro.match);   // 두 사람만의 채널로 먼저 옮김 (상대 아바타·계급을 받아 소개 화면에)
+      }
+      const rkPeer = uid => { let f = null; if (net) net.peers.forEach(p => { if (!f && uid && p.uid === uid) f = p; }); if (!f && net && net.peers.size === 1) net.peers.forEach(p => { f = p; }); return f; };
+      function rankGo() {
+        const I = G.rintro; if (!I) return; G.rintro = null;
+        const pp = rkPeer(I.opp.uid);
+        startDuel(I.match, pp ? pp.cid : null, I.opp.nick, 0, I.side);
+        const D2 = G.duel; if (!D2) return;
+        D2.rank = { match: I.match, ranked: I.ranked, oppPts: I.opp.pts, before: G.rk.tier, beforePts: G.rk.pts }; D2.oppUid = I.opp.uid; D2.oppLv = I.opp.lv;
+        G.title = { t: 0, text: '⚔ 계급 대전', sub: I.ranked ? `이기면 점수를 얻어요 · ${I.opp.nick}님 ${I.opp.pts}점` : '연습 대전 (레벨 100부터 점수가 걸려요)' };
+      }
+      async function rankEnd(D2, win, why) {
+        const R = D2.rank; if (!R || R.sent) return; R.sent = true;
+        D2.sub = '결과를 기록하는 중…';
+        try {
+          const r = await rkApi.end(R.match, win, why);
+          const before = R.before; G.rkReq = false; await rankLoad(); const after = G.rk.tier;
+          if (!r.ranked) D2.sub = '연습 대전 · 레벨 100부터 점수가 걸려요';
+          else { const dl = Math.abs(+r.delta || 0); D2.sub = (win ? `+${dl}점 → ${G.rk.pts}점` : dl ? `−${dl}점 → ${G.rk.pts}점` : `패배 · 0점이라 더 내려가지 않아요`) + (after > before ? ` · ${rkName(before)} → ${rkName(after)} 승급!` : after < before ? ` · ${rkName(after)}(으)로 내려갔어요` : ` · ${rkName(after)}`); D2.rkUp = after > before; }
+        } catch (e) { D2.sub = rkSqlErr(e) ? '점수 기록 준비가 아직 안 됐어요' : '점수를 기록하지 못했어요 (잠시 뒤 다시 확인)'; }
+      }
+      function rankTick(dt) {
+        if (!G.rkLoaded && !G.rkReq && Hub.user) rankLoad();
+        const Q = G.rq;
+        if (Q) {
+          Q.t += dt; Q.poll += dt;
+          if (G.duel || G.dead || G.trade || !net || !net.joined) { rankStop(true); }
+          else if (Q.poll >= RK.pollSec && !Q.busy) {
+            Q.poll = 0; Q.busy = true;
+            rkApi.find(Hub.user.nickname).then(r => {
+              Q.busy = false; if (!r) return;
+              if (r.match) { rankMatched(r); return; }
+              if (G.rq === Q) { Q.waited = +r.waited || 0; Q.range = +r.range; Q.n = +r.n || 0; }
+            }).catch(e => { Q.busy = false; if (rkSqlErr(e)) { G.rkSql = true; G.rq = null; say('계급 대전 준비가 아직 안 됐어요 (관리자: rpg_rank_v245.sql)', 3); } });
+          }
+          if (pane === 'rank' && (Q.rt = (Q.rt || 0) + dt) > 1) { Q.rt = 0; renderPanel(); }
+        }
+        const I = G.rintro;
+        if (I) { I.t += dt; if (I.t >= RK.introSec) rankGo(); }
+      }
+      function rkIcon(c, tier, x, y, s) { const im = img79(RK.img(tier)); if (im) c.drawImage(im, Math.round(x), Math.round(y), s, s); return !!im; }
+      function drawRankHud(c) {   // 찾는 중 띠 (화면 위 가운데)
+        const Q = G.rq; if (!Q || G.rintro) return;
+        const m = Math.floor(Q.t / 60), sec = Math.floor(Q.t % 60), txt = `⚔ 대결자 찾는 중… ${m}:${String(sec).padStart(2, '0')}`, sub = Q.range < 0 ? '아무나와 만나요' : `내 점수 ±${Q.range}점 안에서 찾는 중 · 기다리는 사람 ${Math.max(0, Q.n - 1)}명`;
+        c.save(); const w = 330, x = W / 2 - w / 2, y = 52, pul = 0.5 + 0.5 * Math.sin(performance.now() / 260);
+        c.fillStyle = 'rgba(10,14,36,.86)'; rr(c, x, y, w, 50, 12); c.fill(); c.lineWidth = 2; c.strokeStyle = `rgba(255,210,63,${0.5 + 0.5 * pul})`; rr(c, x, y, w, 50, 12); c.stroke();
+        rkIcon(c, G.rk.tier, x + 10, y + 9, 32);
+        c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = '17px "Jua", "Malgun Gothic", sans-serif'; c.fillStyle = '#FFD23F'; c.fillText(txt, x + 50, y + 18);
+        c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.fillStyle = '#9AE6FF'; c.fillText(sub, x + 50, y + 36); c.restore();
+      }
+      function drawRankIntro(c) {   // 선수 소개 + 5초 (화면 맨 위에)
+        const I = G.rintro; if (!I) return;
+        const t = I.t, left = Math.max(1, Math.ceil(RK.introSec - t)), ap = Math.min(1, t / 0.5);
+        const pp = rkPeer(I.opp.uid), meAv = Hub.user ? Hub.user.avatar : AV.normalize({});
+        const me = { nick: Hub.user ? Hub.user.nickname : '나', lv: S.lv, pts: G.rk.pts, tier: G.rk.tier, img: avatarSprite(meAv, S.eq, S.hide, 0, 'f') };
+        const op = { nick: I.opp.nick, lv: I.opp.lv, pts: I.opp.pts, tier: pp && (pp.rk | 0) >= 0 ? (pp.rk | 0) : RK.of(I.opp.pts, 0), img: pp && pp.av ? avatarSprite(AV.normalize(pp.av), pp.eq || {}, pp.hide, 0, 'f') : null };
+        const Lp = I.side === 'L' ? me : op, Rp = I.side === 'L' ? op : me;
+        c.save();
+        const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#1A3A8A'); g.addColorStop(0.5, '#0A0E24'); g.addColorStop(1, '#8A1A2A'); c.globalAlpha = 0.94 * ap; c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalAlpha = 1;
+        c.strokeStyle = 'rgba(255,210,63,.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(W / 2 + 40, 0); c.lineTo(W / 2 - 40, H); c.stroke();
+        const side = (P2, cx, dir, mine) => {
+          const slide = (1 - ap) * 200 * dir, x = cx + slide;
+          c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, H * 0.7, 90, 18, 0, 0, Math.PI * 2); c.fill();
+          if (P2.img && P2.img.width) { const k = 230 / P2.img.height, w = P2.img.width * k; c.imageSmoothingEnabled = false; c.save(); c.translate(x, 0); if (dir > 0) c.scale(-1, 1); c.drawImage(P2.img, -w / 2, H * 0.7 - 230 + 6, w, 230); c.restore(); c.imageSmoothingEnabled = true; }
+          else { c.font = '120px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(255,255,255,.4)'; c.fillText('?', x, H * 0.5); }
+          rkIcon(c, P2.tier, x - 30, H * 0.74, 60);
+          c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 5; c.strokeStyle = '#0A0E24';
+          c.font = '26px "Jua", "Malgun Gothic", sans-serif'; c.strokeText(P2.nick, x, H * 0.74 + 82); c.fillStyle = mine ? '#FFE45C' : '#FFFFFF'; c.fillText(P2.nick, x, H * 0.74 + 82);
+          c.font = '15px "Jua", "Malgun Gothic", sans-serif'; const s2 = `${rkName(P2.tier)} · ${P2.pts}점 · Lv.${P2.lv}${mine ? ' (나)' : ''}`; c.lineWidth = 4; c.strokeText(s2, x, H * 0.74 + 108); c.fillStyle = '#9AE6FF'; c.fillText(s2, x, H * 0.74 + 108);
+        };
+        side(Lp, W * 0.24, -1, Lp === me); side(Rp, W * 0.76, 1, Rp === me);
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = '#0A0E24';
+        c.font = '22px "Jua", "Malgun Gothic", sans-serif'; const hd = I.ranked ? '⚔ 계급 대전' : '⚔ 연습 대전 (점수 없음)'; c.strokeText(hd, W / 2, 46); c.fillStyle = '#FFD23F'; c.fillText(hd, W / 2, 46);
+        c.font = '40px "Jua", "Malgun Gothic", sans-serif'; c.strokeText('VS', W / 2, H * 0.34); c.fillStyle = '#FFFFFF'; c.fillText('VS', W / 2, H * 0.34);
+        const f = 1 - (t % 1), sz = 110 + 50 * f;
+        c.font = `${Math.round(sz)}px "Jua", "Malgun Gothic", sans-serif`; c.lineWidth = 10; c.strokeText(String(left), W / 2, H * 0.56); c.fillStyle = '#FFD23F'; c.fillText(String(left), W / 2, H * 0.56);
+        c.font = '15px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 4; c.strokeText('곧 결투장으로 이동해요', W / 2, H * 0.56 + 92); c.fillStyle = '#FFFFFF'; c.fillText('곧 결투장으로 이동해요', W / 2, H * 0.56 + 92);
+        c.restore();
+      }
+      function rankCard(small) {   // 스탯 창 오른쪽 · 계급 대전 창 위 (계급·점수·전적)
+        const R = G.rk, n = R.w + R.l, rate = n ? Math.round(R.w / n * 100) : 0, nx = RK.next(R.pts), cur = RK.tiers[Math.min(6, R.tier)];
+        const pct = nx ? Math.max(0, Math.min(100, (R.pts - cur.min) / (nx.min - cur.min) * 100)) : 100;
+        return `<section class="rg-rkcard${small ? ' sm' : ''}"><b class="tt">계급</b><img src="${rkSrc(R.tier)}" alt="${rkName(R.tier)}"><b class="nm" style="color:${RK.tiers[R.tier].col}">${rkName(R.tier)}</b><span class="pt">${fmtN(R.pts)}점${R.pos ? ` · ${R.pos}위` : ''}</span>`
+          + `<div class="rg-rkbar"><i style="width:${pct.toFixed(0)}%"></i></div><small>${nx ? `${nx.name}까지 ${fmtN(nx.min - R.pts)}점` : R.tier >= 7 ? '왕관 — 금메달 중 순위 1~3위' : '금메달 중 1~3위면 왕관!'}</small>`
+          + `<div class="rg-rkrec"><b>전적</b><span>${n}전 <em class="w">${R.w}승</em> <em class="l">${R.l}패</em></span><span>승률 <b>${rate}%</b></span></div>${S.lv < RK.minLv ? `<small class="lo">레벨 ${RK.minLv}부터 점수가 걸린 계급 대전 (지금은 연습 대전)</small>` : ''}${small ? '' : `<label class="rg-check rg-rkoff"><input type="checkbox" data-rkoff ${S.rkOff ? 'checked' : ''}> 계급 표시 끄기</label><small>${S.rkOff ? '이름 앞 계급 그림을 숨겼어요 (다른 사람에게도 안 보여요)' : '게임 화면 아이디 앞에 계급 그림이 보여요'}</small>`}</section>`;
       }
       function duelTick(dt) {
         if (G.dreq && (G.dreq.t += dt) > 30) { G.dreq = null; }   // 답이 없으면 신청 취소
         if (G.dpend && (G.dpend.t += dt) > 10) { S.gold += G.dpend.bet; G.dpend = null; say('결투가 시작되지 않아 배팅금을 돌려받았어요', 2.6); }
         const D2 = G.duel; if (!D2) return;
         D2.t += dt;
-        const pp = net && net.peers.get(D2.opp);
+        if (!D2.opp && D2.rank && net) { const f = rkPeer(D2.oppUid); if (f) D2.opp = f.cid; }   // v245 계급 대전: 상대를 계정으로 찾음
+        const pp = net && D2.opp ? net.peers.get(D2.opp) : null;
         if (D2.st === 'join') {
           if (pp) { D2.st = 'count'; D2.t = 0; G.title = null; D2.oppLv = pp.lv; if (pp.uid) D2.oppUid = pp.uid; G.mons = [duelDummy()]; }
           else if (D2.t > DCFG.waitSec) duelCancel();
@@ -1196,16 +1405,16 @@
           if (!pp) { if ((D2.gone += dt) > DCFG.goneSec) duelWin('left'); }
           else { D2.gone = 0; const m = G.mons[0]; if (m && m.pvp) { m.x = pp.x; m.y = pp.y; m.hitCd = Math.max(0, (m.hitCd || 0) - dt); m.flash -= dt; } }
         }
-        if (D2.st === 'count' && D2.t >= DCFG.countSec) { D2.st = 'fight'; D2.t = 0; G.title = { t: 1.6, text: '결투 시작!', sub: '' }; G.shake = 5; }
+        if (D2.st === 'count' && D2.t >= (D2.rank ? 1 : DCFG.countSec)) { D2.st = 'fight'; D2.t = 0; G.title = { t: 1.6, text: '결투 시작!', sub: '' }; G.shake = 5; }
         if (D2.st === 'fight' && (D2.hpT += dt) > 0.5) {   // 회복 마법 등으로 HP 가 바뀌면 알려 줌
           D2.hpT = 0; const r = S.hp / ST.hp; if (Math.abs(r - D2.hpLast) > 0.01) { D2.hpLast = r; net.trade({ k: 'dhp', to: D2.opp, hp: +r.toFixed(3) }); }
         }
-        if (D2.st === 'end' && D2.t >= DCFG.backSec) duelBack();
+        if (D2.st === 'end' && D2.t >= (D2.rank ? 6 : DCFG.backSec)) duelBack();   // v245 계급 대전은 결과를 6초 보여 줌
       }
       function onDuel(m, p) {
         const nick = p.nick || '상대';
         if (m.k === 'dreq') {
-          if (duelBusy() || pane || (G.room && G.room.duel)) { net.trade({ k: 'dbusy', to: m.cid }); return; }
+          { net.trade({ k: 'dbusy', to: m.cid }); return; }   // v245 선생님 11/30: 사람을 눌러 하는 배팅 결투는 없앰 (대전은 메뉴 → 계급 대전)
           openPanel('duelIn', { cid: m.cid, nick, lv: p.lv, bet: clamp(Math.floor(+m.bet || 0), 0, 1e9) }); return;
         }
         if (m.k === 'dno' || m.k === 'dbusy') {
@@ -1254,7 +1463,7 @@
         c.font = '22px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#0A0E24'; c.strokeText('VS', W / 2, y + 22); c.fillStyle = '#FFD23F'; c.fillText('VS', W / 2, y + 22);
         if (D2.bet) { c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.strokeText(`배팅 ${fmtN(D2.bet)}G × 2`, W / 2, y + 44); c.fillStyle = '#FFE9A8'; c.fillText(`배팅 ${fmtN(D2.bet)}G × 2`, W / 2, y + 44); }
         if (D2.st === 'end') {   // v146 결투 결과: 승리자 · 3초 뒤 원래 자리로 (선생님 11/14)
-          const left = Math.max(1, Math.ceil(DCFG.backSec - D2.t)), bw2 = Math.min(W - 40, 440), bh2 = 150, bx = W / 2 - bw2 / 2, by = H * 0.36 - bh2 / 2;
+          const left = Math.max(1, Math.ceil((D2.rank ? 6 : DCFG.backSec) - D2.t)), bw2 = Math.min(W - 40, 440), bh2 = 150, bx = W / 2 - bw2 / 2, by = H * 0.36 - bh2 / 2;
           c.save(); c.fillStyle = 'rgba(10,14,36,.45)'; c.fillRect(0, 0, W, H);
           panelBox(c, bx, by, bw2, bh2, 10);
           c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 5; c.strokeStyle = '#0A0E24';
@@ -1269,9 +1478,9 @@
         }
         let big = null;
         if (D2.st === 'join') big = '상대를 기다리는 중…';
-        else if (D2.st === 'count') big = String(Math.max(1, Math.ceil(DCFG.countSec - D2.t)));
+        else if (D2.st === 'count') big = D2.rank ? '싸워라!' : String(Math.max(1, Math.ceil(DCFG.countSec - D2.t)));
         if (big) {
-          c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = (D2.st === 'count' ? '96px' : '30px') + ' "Jua", "Malgun Gothic", sans-serif';
+          c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = (D2.st === 'count' ? (D2.rank ? '64px' : '96px') : '30px') + ' "Jua", "Malgun Gothic", sans-serif';
           c.lineWidth = 8; c.strokeStyle = '#0A0E24'; c.strokeText(big, W / 2, H * 0.36); c.fillStyle = D2.st === 'count' ? '#FFD23F' : '#FFFFFF'; c.fillText(big, W / 2, H * 0.36); c.restore();
         }
       }
@@ -1643,7 +1852,7 @@
           case 'healer': for (let i = 0; i < 2; i++) { const x = m.x + (i ? 160 : -160), y = m.y + 40; if (!canStand(G.map, x, y)) continue; const q = makeMon({ name: '회복 정령', img: m.def.img, h: 50, el: 'light', kind: 'aggro', shape: 'slime', colors: { a: '#9AF0B0', b: '#3DDC84', c: '#FFFFFF', d: '#FFFFFF' } }, m.lvl, false); q.x = q.hx = x; q.y = q.hy = y; q.spd = 40; q.noRespawn = true; q.healer = m; q.healT = 1.5; q.aggro = true; G.mons.push(q); } return true;   // 52 회복 정령
           case 'orbit': G.bfx.push({ k: 'orbit', m, t: 0, dur: 6, a: 0, cd: 0 }); return true;   // 53 도는 위성 공
           // ── 방어 ──
-          case 'shieldup': m.shieldHp = Math.round(m.max * 0.12); m.shieldT = 6; float(m.x, m.y - m.spr.h - 40, '보호막!', '#FFD23F', true); return true;   // 56 보호막 (먼저 깨야 함)
+          case 'shieldup': m.shieldHp = m.shieldMax = Math.round(m.max * 0.12); m.shieldT = m.shieldT0 = 6; float(m.x, m.y - m.spr.h - 40, '보호막!', '#FFD23F', true); return true;   // 56 보호막 (먼저 깨야 함)
           case 'guard': m.guard = { t: 4, a: Math.atan2(G.py - m.y, G.px - m.x) }; return true;   // 57 방패 들기 (앞쪽 공격 막음 → 옆·뒤로)
           case 'rewind': { if (m.rewound || !m.hist || m.hist.length < 10) return false; const h = m.hist[0]; m.rewound = true; Fx.nova(m.x, m.y - 40, 90, ['light', 'light']); m.x = h.x; m.y = h.y; m.hp = Math.max(m.hp, h.hp); Fx.nova(m.x, m.y - 40, 90, ['light', 'light']); float(m.x, m.y - m.spr.h - 40, '시간을 되돌렸다!', '#FFD23F', true); return true; }   // 60 되감기 (3초 전 위치·피 · 한 번)
           case 'drain': m.drainT = 6; float(m.x, m.y - m.spr.h - 40, '흡혈!', '#FF4A3A', true); return true;   // 61 흡혈 (6초 동안 맞히면 회복)
@@ -3556,7 +3765,7 @@
         if (G.shield) Fx.drawShield(c, G.px, G.py - 28, now, G.shield.el, G.shield.t, G.shield.sid);
         drawPetSpFx(c, now);   // v213 전설 펫 특수 능력
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
-        const nm = (Hub.user ? Hub.user.nickname : '손님') + ' Lv.' + S.lv; c.strokeText(nm, G.px, y - 6); c.fillStyle = '#FFE45C'; c.fillText(nm, G.px, y - 6);
+        const nm = (Hub.user ? Hub.user.nickname : '손님') + ' Lv.' + S.lv, nw = c.measureText(nm).width; c.strokeText(nm, G.px + 8, y - 6); c.fillStyle = '#FFE45C'; c.fillText(nm, G.px + 8, y - 6); if (Hub.user && !S.rkOff) rkIcon(c, G.rk.tier, G.px + 8 - nw / 2 - 17, y - 19, 15);   // v245 이름 앞 계급
         if (myTitle()) { c.save(); drawTitle(c, myTitle(), G.px, y - 6 + 6); c.restore(); }   // v176 타이틀
         if (G.pst) {   // v87 내 상태 효과 표시 (이름 위 작은 딱지) + 효과 그림
           const P = G.pst, chips = [];
@@ -3925,7 +4134,7 @@
         drawFig(c, img, x, y, w, h, p.face, p.wph || 0, (p.wamp || 0) > 0.02, p.eq && p.eq.weapon && !p.hide ? 'left' : true, fs.side, p.wamp || 0, turnK(p), { pose, wp: fs.wp, held: fs.held, look: fs.look });
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
         if (PA) { drawAura(c, false, PA, img, x, y, w, h, p.x, p.y, p.face, now, pseed); c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340'; }
-        const nm = p.nick + ' Lv.' + p.lv; c.strokeText(nm, p.x, y - 6); c.fillStyle = '#9AE6FF'; c.fillText(nm, p.x, y - 6);
+        const nm = p.nick + ' Lv.' + p.lv, nw = c.measureText(nm).width; c.strokeText(nm, p.x + 8, y - 6); c.fillStyle = '#9AE6FF'; c.fillText(nm, p.x + 8, y - 6); if ((p.rk | 0) >= 0) rkIcon(c, p.rk | 0, p.x + 8 - nw / 2 - 17, y - 19, 15);   // v245 이름 앞 계급
         if (p.title) { c.save(); drawTitle(c, p.title, p.x, y); c.restore(); }   // v176 다른 사람 타이틀
       }
       // 건물 안 움직이는 장식 (마법진 · 벽난로 불 · 촛불 · 가마솥 거품 · 떠다니는 책)
@@ -4018,7 +4227,7 @@
           c.fillStyle = '#FFFFFF'; c.fillRect(-5, -1.5, 10, 3); c.fillRect(-1.5, -5, 3, 10); c.restore();
         }
         c.fillStyle = '#0A0E24'; rr(c, 10, 68, 40, 22, 6); c.fill(); c.fillStyle = goldStroke(c, 70, 18); rr(c, 12, 70, 36, 18, 5); c.fill(); c.fillStyle = '#1D2340'; c.font = '12px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Lv.' + S.lv, 30, 80);
-        c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#FFFFFF'; c.fillText(Hub.user ? Hub.user.nickname : '손님', 92, 28);
+        c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#FFFFFF'; { const rkOn = Hub.user && !S.rkOff && G.rk && rkIcon(c, G.rk.tier, 91, 14, 17); c.fillText(Hub.user ? Hub.user.nickname : '손님', rkOn ? 111 : 92, 28); }   // v245 아이디 앞 계급
         c.textAlign = 'right'; c.fillStyle = '#FFD23F'; c.fillText(fmtN(S.gold) + ' G', 270, 28);
         c.fillStyle = '#8A5A10'; c.beginPath(); c.arc(270 - c.measureText(fmtN(S.gold) + ' G').width - 10, 23, 6, 0, Math.PI * 2); c.fill(); c.fillStyle = '#FFD23F'; c.beginPath(); c.arc(270 - c.measureText(fmtN(S.gold) + ' G').width - 10, 23, 4.5, 0, Math.PI * 2); c.fill();
         G.hpGhost = G.hpGhost == null ? S.hp / ST.hp : Math.max(S.hp / ST.hp, G.hpGhost - 0.4 / 60);
@@ -4048,11 +4257,18 @@
         // 보스 체력 (큰 막대)
         const boss = G.mons.find(m => m.boss && !m.isClone && !m.dead && (m.aggro || Math.hypot(m.x - G.px, m.y - G.py) < 420));
         if (boss) {
-          const bw = 420, bx = W / 2 - bw / 2, by = net && net.joined ? 84 : 58; panelBox(c, bx - 8, by - 4, bw + 16, 34, 8);
+          const bw = 420, bx = W / 2 - bw / 2, by = net && net.joined ? 84 : 58, shOn = boss.shieldHp > 0 && boss.shieldMax > 0; panelBox(c, bx - 8, by - 4, bw + 16, shOn ? 50 : 34, 8);   // v245 보호막이 있으면 아래 줄 하나 더
           c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#FF8A8E'; c.fillText('보스 ' + boss.name + ' Lv.' + boss.lvl + (boss.def && boss.def.immune ? (Array.isArray(boss.def.immune) ? ' · ' + boss.def.immune.map(e => ELEM[e].name).join('·') + ' 공격 무효' : boss.def.immune === 'all' ? ' · 모든 공격 무효' : ' · ' + ELEM[boss.def.immune].name + ' 공격 무효') : boss.el && ELEM[boss.el] ? ' · ' + ELEM[boss.el].name + ' 속성 (약점 ' + ELEM[D.HELL.weak[boss.el]].name + ')' : ''), bx, by + 7);
           c.textAlign = 'right'; c.fillStyle = '#FFFFFF'; c.fillText(Math.ceil(boss.hp / boss.max * 100) + '%', bx + bw, by + 7);
           boss.hpShow = boss.hpShow == null ? boss.hp / boss.max : Math.max(boss.hp / boss.max, boss.hpShow - 0.3 / 60);
           bar(c, bx, by + 16, bw, 9, boss.hp / boss.max, ['#FF5A5F', '#8A1E22'], null, boss.hpShow);
+          if (shOn) {   // v245 선생님 11/30: 보스·장수 보호막 게이지 (체력 막대 바로 밑 · 먼저 깨야 체력이 깎임)
+            const sp = clamp(boss.shieldHp / boss.shieldMax, 0, 1), sec = Math.max(0, Math.ceil(boss.shieldT || 0));
+            c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'left'; c.fillStyle = '#FFE45C'; c.fillText('🛡 보호막', bx, by + 36);
+            bar(c, bx + 62, by + 31, bw - 62 - 92, 9, sp, ['#FFE45C', '#C98A10']);
+            if (Math.sin(now / 120) > 0) { c.globalAlpha = 0.35; c.fillStyle = '#FFFFFF'; c.fillRect(bx + 62, by + 31, (bw - 154) * sp, 3); c.globalAlpha = 1; }
+            c.textAlign = 'right'; c.fillStyle = '#FFFFFF'; c.fillText(`${kfmt(boss.shieldHp)} · ${sec}초`, bx + bw, by + 36);
+          }
         }
         // 지도 들어올 때 큰 제목
         if (G.title && G.title.t < 3) {
@@ -4066,6 +4282,7 @@
           c.restore();
         }
         drawDuelHud(c);   // v143 결투 HP 막대 · 3초 세기
+        drawRankHud(c);   // v245 대결자 찾는 중
         drawTrainHud(c);   // v144 훈련장 딜량
         if (G.touch || (G.room && !G.room.duel && !G.room.train)) return;   // v144 훈련장은 마법 칸 보임   // 건물 안에서는 아래 마법 칸을 숨김 (나가는 문이 보이게) · 결투장은 보임
         // 아래 가운데: 기본 마법 4칸(1~4) + 융합 마법 4칸(Q W E R) + v213 특수 능력(T, 작은 칸) + 포션 2칸(Z X) + v125 귀환(V)
@@ -4125,9 +4342,9 @@
       }
       /* v173 지도 아래 「☰ 메뉴」 (선생님 11/21): 누르면 3×3 — 스탯·가방·마법·펫·서버·도움말·Fight 대결·음악·저장 (크게 보기 뺌)
        *  건물 안(작은 지도 없음)에서는 오른쪽 위 · 펼친 동안에도 게임은 계속 진행 · 하나 고르거나 밖을 누르면 닫힘 */
-      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '마법'], ['pet', 'mb_pet', '펫'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['fight', 'mb_duel', 'Fight 대결'], ['bgm', 'mb_music', '음악'], ['save', 'mb_save', '지금 저장']];
+      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '마법'], ['pet', 'mb_pet', '펫'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['rank', 'rank6', '계급 대전'], ['fight', 'mb_duel', 'Fight 대결'], ['bgm', 'mb_music', '음악'], ['save', 'mb_save', '지금 저장']];
       function menuGeo() {
-        const mb = G.miniBox, x = W - 168, tw = 158, ty = !G.room && mb ? mb.y + mb.h + 22 : 12, cw = 78, ch = 64, gap = 6, pw = cw * 3 + gap * 4, ph = ch * 3 + gap * 4;
+        const mb = G.miniBox, x = W - 168, tw = 158, ty = !G.room && mb ? mb.y + mb.h + 22 : 12, cw = 78, ch = 64, gap = 6, pw = cw * 3 + gap * 4, ph = ch * Math.ceil(MENU.length / 3) + gap * (Math.ceil(MENU.length / 3) + 1);   // v245 줄 수는 메뉴 개수대로
         return { tab: { x, y: ty, w: tw, h: 28 }, pop: { x: x + tw - pw, y: ty + 34, w: pw, h: ph }, cw, ch, gap };
       }
       function drawMenuTab(c, now) {
@@ -4141,7 +4358,7 @@
           const bgmOff = (($('#rgBgm') || {}).textContent || '').includes('켜기');
           MENU.forEach(([k, ic, lb], i) => {
             const x = p.x + g.gap + (i % 3) * (g.cw + g.gap), y = p.y + g.gap + Math.floor(i / 3) * (g.ch + g.gap);
-            const cols = k === 'fight' ? ['#8A5AE8', '#5A2FB0', '#C9A8FF', '#FFFFFF'] : k === 'save' ? ['#F3D27A', '#C8922E', '#6B4A12', '#1D2340'] : ['#2C3A66', '#1A2446', '#5A6CA8', '#FFF4D0'];
+            const cols = k === 'rank' ? ['#D9443A', '#8A1A22', '#FFB0A0', '#FFFFFF'] : k === 'fight' ? ['#8A5AE8', '#5A2FB0', '#C9A8FF', '#FFFFFF'] : k === 'save' ? ['#F3D27A', '#C8922E', '#6B4A12', '#1D2340'] : ['#2C3A66', '#1A2446', '#5A6CA8', '#FFF4D0'];
             const gb = c.createLinearGradient(0, y, 0, y + g.ch); gb.addColorStop(0, cols[0]); gb.addColorStop(1, cols[1]); c.fillStyle = gb; rr(c, x, y, g.cw, g.ch, 8); c.fill(); c.strokeStyle = cols[2]; c.lineWidth = 2; rr(c, x, y, g.cw, g.ch, 8); c.stroke();
             const im = img79(ic); if (im) { c.imageSmoothingEnabled = false; c.drawImage(im, x + g.cw / 2 - 15, y + 7, 30, 30); c.imageSmoothingEnabled = true; }
             c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.fillStyle = cols[3]; c.fillText(k === 'bgm' ? (bgmOff ? '음악 켜기' : '음악 끄기') : lb, x + g.cw / 2, y + g.ch - 13);
@@ -4269,9 +4486,10 @@
         raf = requestAnimationFrame(loop);
         const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
         if (!S || !G.map) { if (loadingText) { ctx.fillStyle = '#0F1430'; ctx.fillRect(0, 0, W, H); const k = imgOk('key'); if (k) { ctx.globalAlpha = 0.6; ctx.drawImage(k, 0, 0, W, H); ctx.globalAlpha = 1; } ctx.font = '22px "Jua", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(loadingText, W / 2, H - 40); } return; }
+        rankTick(dt);   // v245 계급 대전 찾기·소개
         if (G.hitstop > 0) G.hitstop -= dt;
-        else if (!G.paused && !G.dead && !document.hidden) update(dt);
-        draw(t);
+        else if (!G.paused && !G.dead && !document.hidden && !G.rintro) update(dt);
+        draw(t); drawRankIntro(ctx);
       }
 
       /* ---------- 저장 ---------- */
@@ -4314,12 +4532,14 @@
         pane = kind; paneArg = arg || null; G.keys = {}; G.btnDown = {}; G.joy = null;
         tab.trash = false; tab.trashAsk = null; tab.trashSel = []; tab.sellAsk = null; tab.sellAll = false; tab.ysPz = null;   // v68 창을 새로 열면 버리기·팔기 확인은 꺼짐
         G.paused = !(net && net.joined && kind !== 'help');   // 온라인이면 창을 열어도 세상은 계속 (다른 사람이 계속 움직임)
+        if (kind === 'rank') { G.rkTop = null; rankTopLoad(); G.rkReq = false; rankLoad(); }   // v245
         if (kind === 'chan') { chList = null; loadChans(); clearInterval(srvTimer); srvTimer = setInterval(() => { if (pane === 'chan') loadChans(); else clearInterval(srvTimer); }, 4000); }
         if (kind === 'servers') { srvList = null; loadServers(); clearInterval(srvTimer); srvTimer = setInterval(() => { if (pane === 'servers') loadServers(); else clearInterval(srvTimer); }, 5000); }
         renderPanel(); panel.hidden = false;
       }
       function closePanel() {
         if (pane === 'dead') return;
+        if (pane === 'rkBoss') rkBossBack();   // v245 안 들어가면 문에서 한 발 물러남
         const wasDoor = ['potion', 'school', 'chief', 'castle'].includes(pane);
         if (pane === 'trade' && G.trade) { if (tradeLocked()) return; endTrade(true); say('거래를 취소했어요', 2); return; }
         if (pane === 'tradeIn' && paneArg) net.trade({ k: 'no', to: paneArg.cid });
@@ -4626,11 +4846,24 @@
           const C = (D.REGIONS[G.map.M.region] || {}).castle || {};   // v169 성마다 성지기 · 역사 이야기 (퀘스트는 부산진성 도원수)
           h = C.quest || !C.name ? head('부산진성 · 도원수', '퀘스트는 아직 준비 중이에요. 다음 업데이트에서 이곳에서 퀘스트를 받을 수 있어요.') + npcBox() + (C.info ? `<p class="sub" style="margin-top:8px">📜 ${C.info}</p>` : '')
             : head(`${C.name} · ${C.lord}`, `📜 ${C.info}`) + npcBox() + `<p class="sub" style="margin-top:8px">퀘스트는 마지막 마을 <b style="color:#FFD23F">부산진성</b>의 도원수에게서 받을 수 있어요.</p>`;
+        } else if (k === 'rank') {   // v245 계급 대전
+          const Q = G.rq, top = G.rkTop;
+          h = head('⚔ 계급 대전', `이기면 점수를 얻고 지면 잃어요 · 점수가 쌓이면 승급! · 레벨 ${RK.minLv} 이상만 점수가 걸려요`);
+          h += `<div class="rg-rkwin">${rankCard(true)}<section class="rg-rkmid">`;
+          if (G.rkSql) h += '<div class="rg-fuse">계급 대전 준비가 아직 안 됐어요. (관리자: supabase/rpg_rank_v245.sql 실행 필요)</div>';
+          else if (!net || !net.joined) h += '<div class="rg-fuse">서버에 들어가야 계급 대전을 할 수 있어요.</div><button type="button" class="btn btn-primary" data-rg2="servers">서버 고르기</button>';
+          else if (Q) { const m = Math.floor(Q.t / 60), sec = Math.floor(Q.t % 60); h += `<div class="rg-rkfind"><b class="big">⚔ 대결자 찾는 중… ${m}:${String(sec).padStart(2, '0')}</b><span>${Q.range < 0 ? '이제 아무나와 만나요' : `내 점수 ±${Q.range}점 안에서 찾는 중 (조금씩 넓어져요)`}</span><span>함께 찾는 사람 ${Math.max(0, Q.n - 1)}명</span><small>창을 닫아도 계속 찾아요 · 찾으면 바로 선수 소개 화면이 떠요</small><button type="button" class="rg-mini ghost" data-rkstop>그만 찾기</button></div>`; }
+          else h += `<button type="button" class="rg-rkgo" data-rkgo>⚔ 대결자 찾기</button><ul class="rg-rkrule"><li>내 점수와 비슷한 사람을 모든 서버에서 찾아요 (시간이 지나면 범위가 넓어져요)</li><li>같은 점수끼리 이기면 <b>+20</b> · 지면 <b>−20</b> · 나보다 낮은 사람을 이기면 조금, 지면 많이</li><li>체력·마나 가득 · 물약·귀환 못 씀 · 도중에 나가면 패배</li><li>💀 해골 0 · ⭐ 동별 100 · 은별 250 · 금별 450 · 🏅 동메달 700 · 은메달 1000 · 금메달 1400 · 👑 왕관 = 금메달 중 1~3위</li></ul>`;
+          h += `</section><section class="rg-rktop"><b class="tt">계급 순위 TOP 10</b>${!top ? '<p class="sub">불러오는 중…</p>' : !top.length ? '<p class="sub">아직 계급 대전 기록이 없어요</p>' : `<ol>${top.map((r, i) => { const tr = RK.of(r.pts, r.pts >= RK.crownMin ? i + 1 : 0), n = r.w + r.l; return `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><em>${i + 1}</em><img src="${rkSrc(tr)}" alt=""><b>${String(r.nick || '').replace(/[<>&"]/g, '')}</b><span>${fmtN(r.pts)}점</span><small>${n}전 ${r.w}승 · ${n ? Math.round(r.w / n * 100) : 0}%</small></li>`; }).join('')}</ol>`}</section></div>`;
+        } else if (k === 'rkBoss') {   // v245 찾는 중 보스·장수 방 경고
+          const a = paneArg;
+          h = head('⚠ 대결자를 찾는 중이에요', '계급 대전 상대를 찾는 동안에도 게임은 계속할 수 있어요');
+          h += `<div class="rg-rkwarn"><b>${a.name}</b>은(는) 보스·장수가 있는 곳이에요.<br>싸우는 도중에 대결자가 잡히면 <em>바로 결투장으로 옮겨져서</em>,<br>돌아온 뒤 <em>보스·장수를 처음부터 다시 잡아야 할 수 있어요.</em><br>그래도 들어갈까요?</div>`
+            + `<div class="rg-srvact"><button type="button" class="rg-mini" data-rkbgo>⚔ 그래도 들어가기</button><button type="button" class="rg-mini" data-rkbstop>⏹ 찾기 멈추고 들어가기</button><button type="button" class="rg-mini ghost" data-rkbno>들어가지 않기</button></div>`;
         } else if (k === 'tradeAsk') {
           const pp = paneArg.pp;
-          h = head('거래 · 결투 신청', '같은 지도에 있는 사람과 아이템·골드를 바꾸거나, 결투를 신청할 수 있어요.');
-          h += `<div class="rg-fuse"><b style="color:#9AE6FF">${pp.nick}</b> (Lv.${pp.lv}) 님에게 무엇을 신청할까요?</div><div class="rg-srvact"><button type="button" class="rg-mini" data-trreq="${pp.cid}">🤝 거래 신청</button><button type="button" class="rg-mini ghost" data-x>취소</button></div>`;
-          h += `<div class="rg-duelask"><b>⚔ 결투 신청</b><p>둘 다 같은 골드를 걸고 겨뤄요. 이긴 사람이 모두 가져가요. (0 = 친선전) · HP·MP 가득 · 물약 못 씀</p><label>배팅 골드 <input type="number" min="0" max="${S.gold}" step="10" value="${clamp(tab.dbet || 0, 0, S.gold)}" data-dbet> <small>/ ${fmtN(S.gold)} G</small></label><button type="button" class="rg-mini duel" data-dreq="${pp.cid}">⚔ 결투 신청</button></div>`;
+          h = head('거래 신청', '같은 지도에 있는 사람과 아이템·골드를 바꿀 수 있어요. (대전은 메뉴 → ⚔ 계급 대전)');
+          h += `<div class="rg-fuse"><b style="color:#9AE6FF">${pp.nick}</b> (Lv.${pp.lv}) 님에게 거래를 신청할까요?</div><div class="rg-srvact"><button type="button" class="rg-mini" data-trreq="${pp.cid}">🤝 거래 신청</button><button type="button" class="rg-mini ghost" data-x>취소</button></div>`;
         } else if (k === 'duelIn') {   // v143 결투 신청 받음
           const a = paneArg, ok = S.gold >= a.bet;
           h = `<h3>⚔ 결투 신청이 왔어요</h3><div class="rg-fuse"><b style="color:#9AE6FF">${a.nick}</b> (Lv.${a.lv}) 님이 결투를 신청했어요.<br>배팅: <b class="rg-gold">${fmtN(a.bet)} G</b>${a.bet ? ` (이기면 ${fmtN(a.bet * 2)} G · 지면 ${fmtN(a.bet)} G 잃음)` : ' (친선전)'}<br><small>수락하면 결투장으로 이동해서 3초 뒤에 시작해요. HP·MP 가득 · 물약 못 씀 · 끝나면 지금 자리로 돌아와요.</small></div><div class="rg-srvact"><button type="button" class="rg-mini duel" data-dyes="${a.cid}" ${ok ? '' : 'disabled'}>${ok ? '⚔ 수락' : '골드가 모자라요'}</button><button type="button" class="rg-mini ghost" data-dno="${a.cid}">거절</button></div>`;
@@ -4665,7 +4898,7 @@
           const av = Hub.user ? Hub.user.avatar : AV.normalize({}), fig = avatarSprite(av, S.eq, S.hide, 0).toDataURL(), ex = S.lv >= D.MAX_LV ? 100 : S.exp / D.F.need(S.lv) * 100;
           h = head('스탯', `레벨이 오를 때마다 포인트 ${per}개 · 원하는 스탯에 올려요 · 최대치 없음${petBonus(S) ? ` · 펫 올스탯 +${petBonus(S)}` : ''}`);
           h += `<div class="rg-statui"><div class="rg-statwin"><section class="rg-doll rg-statfig"><div class="rg-fig"><img src="${fig}" alt="내 캐릭터"><span class="lv">Lv.${S.lv}</span></div><b class="nm">${Hub.user ? Hub.user.nickname : '손님'}</b><div class="rg-xp"><i style="width:${ex.toFixed(1)}%"></i></div><small>경험치 ${ex.toFixed(1)}%</small>${rebBox()}${titleBox()}${godAcct() ? `<label class="rg-god"><input type="checkbox" data-god${S.godOff ? '' : ' checked'}> 🛡 무적 (파워복복 전용)</label>` : ''}</section>`;
-          h += `<section class="rg-bag rg-alloc"><div class="rg-sp">남은 포인트 <b>${S.sp}</b></div>${T.keys.map(q => { const full = a[q] >= statMax(S), cap = T.defCap, pF = ST.pdef >= cap, eF = Object.values(ST.edefs).every(v => v >= cap), mx = q === 'dex' && ST.spd >= (T.spdMax || 100) ? '최대 도달' : q === 'res' && pF && eF ? '최대 도달' : q === 'res' && pF ? '물리 방어 최대' : q === 'res' && eF ? '속성 방어 최대' : '';   /* v187 선생님 11/23: 효과가 최대에 닿은 스탯 표시 (민첩 = 이동 속도 +100% · 저항 = 방어 75%) */ return `<div class="rg-st" style="--c:${T[q].color}"><div class="lab"><b>${T[q].name}</b><span>${a[q]}${petBonus(S) ? `<small class="mx"> +펫 ${petBonus(S)}</small>` : ''}</span>${mx ? `<em class="rg-stmax" title="더 올려도 효과가 늘지 않아요 (장비·옵션 포함)">${mx}</em>` : ''}</div><small>${T[q].desc}</small><div class="btns"><button type="button" class="rg-mini" data-addst="${q}:1" ${S.sp < 1 || full ? 'disabled' : ''}>+1</button><button type="button" class="rg-mini ghost" data-addst="${q}:5" ${S.sp < 1 || full ? 'disabled' : ''}>+5</button></div></div>`; }).join('')}<div class="rg-srvact"><button type="button" class="rg-mini ghost" data-streset ${used ? '' : 'disabled'}>포인트 다시 나누기 (무료)</button></div></section></div>`;
+          h += `<section class="rg-bag rg-alloc"><div class="rg-sp">남은 포인트 <b>${S.sp}</b></div>${T.keys.map(q => { const full = a[q] >= statMax(S), cap = T.defCap, pF = ST.pdef >= cap, eF = Object.values(ST.edefs).every(v => v >= cap), mx = q === 'dex' && ST.spd >= (T.spdMax || 100) ? '최대 도달' : q === 'res' && pF && eF ? '최대 도달' : q === 'res' && pF ? '물리 방어 최대' : q === 'res' && eF ? '속성 방어 최대' : '';   /* v187 선생님 11/23: 효과가 최대에 닿은 스탯 표시 (민첩 = 이동 속도 +100% · 저항 = 방어 75%) */ return `<div class="rg-st" style="--c:${T[q].color}"><div class="lab"><b>${T[q].name}</b><span>${a[q]}${petBonus(S) ? `<small class="mx"> +펫 ${petBonus(S)}</small>` : ''}</span>${mx ? `<em class="rg-stmax" title="더 올려도 효과가 늘지 않아요 (장비·옵션 포함)">${mx}</em>` : ''}</div><small>${T[q].desc}</small><div class="btns"><button type="button" class="rg-mini" data-addst="${q}:1" ${S.sp < 1 || full ? 'disabled' : ''}>+1</button><button type="button" class="rg-mini ghost" data-addst="${q}:5" ${S.sp < 1 || full ? 'disabled' : ''}>+5</button></div></div>`; }).join('')}<div class="rg-srvact"><button type="button" class="rg-mini ghost" data-streset ${used ? '' : 'disabled'}>포인트 다시 나누기 (무료)</button></div></section>${rankCard()}</div>`;   // v245 오른쪽 = 계급·전적
           const OK2 = { atk: 'atkP', mag: 'magP', hp: 'hpP', mp: 'mpP', spd: 'spdP', crit: 'crit', dmg: 'dmg', mpRegen: 'mpReg', pdef: 'pdef' };
           const fm = v => (Math.round(v * 10) / 10).toLocaleString('ko-KR'), sg = v => (v < 0 ? '−' + fm(-v) : '+' + fm(v)), pt = (k2, unit) => { const b = PT.base[k2] || 0, sv = PT.sta[k2] || 0, g = PT.gear[k2] || 0, op = PT.opt[OK2[k2]] || 0; return [b ? `기본 ${fm(b)}${unit}` : '', sv ? `<em class="s">스탯 +${fm(sv)}${unit}</em>` : '', g ? `<em class="g">장비 +${fm(g)}${unit}</em>` : '', op ? `<em class="g">옵션 ${sg(op)}%</em>` : ''].filter(Boolean).join(' · ') || '—'; };
           const rows = [
@@ -4876,6 +5109,7 @@
         if (t.matches('[data-title]')) { S.title = t.value; markDirty(true); if (net) net.retrack(); renderPanel(); return; }   // v176
         if (t.matches('[data-fgmet]')) { tab.fgMet = t.checked; tab.fgAsk = null; renderPanel(); return; }   // v223 원석 쓰기
         if (t.matches('[data-stone]')) { tab.stOne = t.checked; renderPanel(); return; }   // v222 창고 한 개씩
+        if (t.matches('[data-rkoff]')) { S.rkOff = t.checked; markDirty(true); if (net) net.retrack(); renderPanel(); return; }   // v245 계급 표시 끄기
         if (t.matches('[data-hide]')) { S.hide = t.checked; markDirty(); if (net) net.retrack(); renderPanel(); }
         else if (t.matches('[data-fa]')) { tab.fa = t.value; if (tab.fb === t.value || (SKILLS[tab.fb] && SKILLS[tab.fb].el === SKILLS[t.value].el)) tab.fb = null; renderPanel(); }
         else if (t.matches('[data-fb]')) { tab.fb = t.value; renderPanel(); }
@@ -4885,6 +5119,10 @@
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         const d = b.dataset;
         if ('x' in d) { closePanel(); return; }
+        if ('rkgo' in d) { rankStart(); return; }   // v245
+        if ('rkstop' in d) { rankStop(); return; }
+        if ('rkbgo' in d || 'rkbstop' in d) { const a = paneArg; pane = null; panel.hidden = true; G.paused = false; if ('rkbstop' in d) rankStop(); else G.rkPass = true; enter(a.id, a.side, a.quiet); return; }   // v245
+        if ('rkbno' in d) { closePanel(); return; }
         if (d.tab) { const [k, v] = d.tab.split(':'); tab[k] = v; if (k === 'potion' && v === 'xchg') xchgLoad(); renderPanel(); return; }
         if ('yss' in d) { ysSlide(+d.yss); renderPanel(); return; }   // v172 벽화 퍼즐
         if (d.stput || d.stget) { storeMove(d.stput ? 'put' : 'get', d.stput || d.stget); renderPanel(); return; }   // v222 창고
@@ -5160,7 +5398,7 @@
         if (Hub.extraTop) Hub.extraTop(GAME, 'jj').then(t => { G.jjFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {});   // v232 '최초로 진주성 던전을 토벌한 자' (관리자 기록은 빼고 서버 1위)   // v182 '처음으로 이순신과 함께한 자'
         if (Hub.extraTop) Hub.extraTop(GAME, 'king').then(t => { G.kingFirst = t ? t.user_id : ''; if (net) net.retrack(); if (pane === 'stat') renderPanel(); }).catch(() => {});   // v176 '최초로 광개토대왕을 죽인 자' 타이틀 (서버 기록 1위)
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       BGM.play();
