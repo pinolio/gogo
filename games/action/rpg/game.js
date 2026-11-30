@@ -45,6 +45,9 @@
    *  가방·장비 칸에는 'g:' + uid 로 들어감. ITEMS['g:uid'] = 기본 장비를 복사 + 강화만큼 능력치 ↑ + 옵션 (regGear)
    *  예전 저장의 기본 장비(sw1 같은)는 불러올 때 옵션 없는 +0 장비로 바뀜 */
   const OPTS = D.OPTS, ENH = D.ENH, GRADE = D.GRADE;
+  /* v252 전설 구분 (기본·특별·세트) · 세트 키 */
+  const setOf = it => it && (it.set || ((D.ITEMS[it.base] || {}).set)) || '';
+  const legKind = it => { if (!it || !it.legend) return ''; const B = D.ITEMS[it.base] || it; return B.set ? 'set' : B.special ? 'sp' : 'base'; };
   const r1 = v => Math.round(v * 10) / 10;
   const newUid = () => Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 7);
   const gradeOf = (b, op) => (ITEMS[b] && ITEMS[b].legend ? 4 : clamp((op || []).length - 1, 0, 3));
@@ -450,6 +453,13 @@
   .rg-vidlist .pl { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); width: 44px; height: 44px; border-radius: 50%; background: rgba(10,14,36,.7); border: 2px solid #FFD23F; color: #FFD23F; display: grid; place-items: center; font-size: 18px; }
   .rg-vidlist b { font-size: 15px; color: #FFE9A8; } .rg-vidlist small { font-size: 12px; color: #BEE6FF; }
   .rg-vidlist .lock { cursor: default; border-color: #3A4A80; } .rg-vidlist .lock img { filter: blur(4px) brightness(.5); } .rg-vidlist .lock .pl { border-color: #8FD3FF; color: #8FD3FF; }
+  /* v252 전설(세트)·전설(특별) */
+  .rg-lk-set { background: #0E5A55 !important; color: #BFFFF7 !important; border: 1px solid #3DE0D0; }
+  .rg-lk-sp { background: #6A2A10 !important; color: #FFD9B0 !important; border: 1px solid #FF8A3D; }
+  .rg-lk-base { background: #5A4410 !important; color: #FFF0B0 !important; border: 1px solid #FFD23F; }
+  .rg-setbox { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 14px; }
+  .rg-setdots { display: inline-flex; gap: 4px; } .rg-setdots i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #3DE0D0; } .rg-setdots i.f { background: #3DE0D0; box-shadow: 0 0 6px #3DE0D0; }
+  .rg-setopts li.son { color: #3DDC84; border-color: #3DDC84; background: rgba(61,220,132,.12); } .rg-setopts li.soff { color: #5A6CA8; border-style: dashed; border-color: #3A4A80; }
   /* v130 저승 웹툰 (관문 소개 · 보스 등장 컷) */
   .rg-toon { position: absolute; inset: 0; z-index: 6; background: rgba(6,4,14,.84); display: flex; justify-content: center; }
   .rg-toon[hidden] { display: none; }
@@ -920,6 +930,7 @@
         const sta = { dmg: (a.str || 0) * T.str.dmg, spd: (a.dex || 0) * T.dex.spd, mpRegen: (a.int || 0) * T.int.mpRegen, hp: Math.round(base.hp * (a.vit || 0) * T.vit.hpPct / 100), pdef: (a.res || 0) * T.res.pdef, edef: (a.res || 0) * T.res.edef };
         const gear = {}, opt = {};
         Object.values(S.eq).forEach(id => { const it = ITEMS[id]; if (!it) return; if (it.st) Object.keys(it.st).forEach(k => { gear[k] = (gear[k] || 0) + it.st[k]; }); (it.op || []).forEach(o => { opt[o[0]] = r1((opt[o[0]] || 0) + o[1]); }); });
+        const setN = {}; Object.values(S.eq).forEach(id => { const sk = setOf(ITEMS[id]); if (sk) setN[sk] = (setN[sk] || 0) + 1; });   // v252 세트 개수
         if (part) return { base, sta, gear, opt, pb };
         const st = {}, o = q => opt[q] || 0; Object.keys(base).forEach(k => { st[k] = base[k] + (sta[k] || 0) + (gear[k] || 0); });
         { const w = ITEMS[S.eq.weapon], wl = w && (w.look || (ITEMS[w.base] || {}).look); st.swordOn = wl === 'sword'; if (st.swordOn && w.st && w.st.atk) st.mag += w.st.atk * D.STAT.sword.magK; }   // v237 선생님 11/29: 검 = 공격력 60% 가 마법에도 · 쿨 −20% · 받는 피해 −15%
@@ -931,6 +942,8 @@
         ['atk', 'mag', 'def', 'hp', 'mp'].forEach(k => { st[k] = Math.max(1, Math.round(st[k])); });
         st.atkCd = T.atkCd;
         st.swordOn = !!st.swordOn;
+        st.setN = setN; st.setDr = 0; st.setRefl = 0; st.setShield = 0;   // v252 세트 효과 (2·3·5개)
+        Object.keys(setN).forEach(sk => { const SS = D.SETS[sk]; if (SS) SS.fx.forEach(f => { if (setN[sk] >= f.n) st[f.key] += f.v; }); });
         return st;
       }
       /* v176 무적 아이디 (선생님 11/22): 관리자 + 닉네임 '파워복복' 만 · 어디서든 피해 0 · 스탯 창에서 켜고 끌 수 있음(S.godOff) */
@@ -2133,15 +2146,26 @@
       // 왕을 죽인 검: 광개토대왕 방에서만 화려한 모양 · 설명
       const kingSwordOn = () => { const w = S.eq.weapon && ITEMS[S.eq.weapon]; return !!(w && (w.kingSword || (ITEMS[w.base] || {}).kingSword)); };
       const inKingRoom = () => !!(G.map && G.map.M.sx === 'king');
+      /* v252 전설(세트) 한 개 만들기: 세트 sk 의 부위 하나 무작위 · 옵션 = 무작위 1개, 언제나 마이너스 (세트 효과 ①②③ 은 D.SETS 에서 · 장비에 안 적음) */
+      function makeSetGear(sk) {
+        const parts = Object.keys(ITEMS).filter(k => ITEMS[k].set === sk && !ITEMS[k].base); if (!parts.length) return null;
+        const b = parts[Math.floor(Math.random() * parts.length)], o = rollOpts(9, 1)[0];
+        o[1] = -Math.max(0.5, r1(Math.abs(o[1])));
+        const u = newUid(); S.gear[u] = { b, en: 0, q: rollQ(), op: [o] }; return regGear(u, S.gear[u]);
+      }
       function sasinKill(m) {
         const g = m.def.god; if (!g) return;
         if (g === 'king') {   // 반지 · 전설 펫 열림 · 지역 처음으로 → 18번 사냥터
+          /* v252 선생님 11/30: 반지(전설 특별) 10% · 청룡 수호(전설 세트, 부위 무작위) 30% · 나머지 60% 는 없음 */
+          const SS = D.SETS.cr, roll = Math.random(); let got = false, gotNm = '';
+          if (roll < SS.spDrop) {
           const u = newUid(), base = ITEMS.rgKing, good = base.goodOpts.slice().sort(() => Math.random() - 0.5).slice(0, 1), rest = rollOpts(9, 5).filter(o => !good.includes(o[0]) && o[0] !== 'e_all').slice(0, 2);   // v149 선생님 11/15: ① 모든 속성 방어 15% 고정 ② 좋은 옵션 1개 최대치 ③④ 무작위
           S.gear[u] = { b: 'rgKing', en: 0, q: rollQ(), op: [['e_all', 15]].concat(good.map(q => [q, OPTS[q].max]), rest) };
-          const id = regGear(u, S.gear[u]); const got = addItem(id, 1);
+          const id = regGear(u, S.gear[u]); got = addItem(id, 1); gotNm = '광개토대왕의 반지';
+          } else if (roll < SS.spDrop + SS.drop) { const id = makeSetGear('cr'); got = !!id && addItem(id, 1); gotNm = id ? ITEMS[id].name.replace(/^\+\d+ /, '') : ''; }
           if (!S.kingAt) S.kingAt = Date.now(); setTimeout(() => submitRank(0, true), 500); setTimeout(() => { G.kingTop = null; }, 4000);   /* v176 10명 목록 새로 */   // v158 최초 토벌 기록 (메인 카드)
           S.petOpen.legend = 1; D.SASIN.gods.forEach(q => { S.sasin[q] = 0; }); S.sasinAll = 0;
-          G.title = { t: 0, text: '광개토대왕을 이겼다!', sub: (got ? '광개토대왕의 반지를 얻었다 · ' : '가방이 가득 차서 반지를 못 받았어요… · ') + '이장 댁 펫 뽑기에 「전설」이 열렸어요' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
+          G.title = { t: 0, text: '광개토대왕을 이겼다!', sub: (gotNm ? (got ? `${gotNm}을(를) 얻었다! · ` : `가방이 가득 차서 ${gotNm}을(를) 못 받았어요… · `) : '이번에는 특별한 장비가 나오지 않았어요 · ') + '이장 댁 펫 뽑기에 「전설」이 열렸어요' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
           save(true); setTimeout(() => { if (!G.dead && inKingRoom()) { enter(SX.home, { from: SX.entry }); say('광개토대왕 던전이 처음으로 돌아갔어요. 다시 사방신을 이기면 광개토대왕을 만날 수 있어요', 5); } }, 6000);
           return;
         }
@@ -2443,13 +2467,16 @@
       function ysKill(m) {
         const d = m.def;
         if (d.ysBoss) {   // v173 이순신 장군의 신발 + 던전 처음으로 (조각·벽화·회합 모두 지움 — 선생님 11/20)
+          let got = false; const ysSp = Math.random() < 0.10;   // v252 선생님 11/30: 이순신 장군의 신발(전설 특별) 10% (예전 100%) · 바람 사냥꾼 세트는 다음에
+          if (ysSp) {
           const u = newUid(), base = ITEMS.btYi, good = base.goodOpts.slice().sort(() => Math.random() - 0.5).slice(0, 1), rest = rollOpts(9, 6).filter(o => !good.includes(o[0]) && o[0] !== 'spdP').slice(0, 2);
           S.gear[u] = { b: 'btYi', en: 0, q: rollQ(), op: [['spdP', base.spdOpt]].concat(good.map(q => [q, OPTS[q].max]), rest) };
-          const got = addItem(regGear(u, S.gear[u]), 1);
+          got = addItem(regGear(u, S.gear[u]), 1);
+          }
           S.ysp = S.ysp.map(() => 0); S.ysMural = 0; S.ysAll = 0; S.ysWin = (S.ysWin || 0) + 1;
           const firstYs = !S.ysAt; if (firstYs) S.ysAt = Date.now(); if (!S.petOpen.ysY) { S.petOpen.ysY = 1; setTimeout(() => say('👑 이장 댁 펫 뽑기에 「이순신」(전설) · 「거북선」(영웅)이 나오기 시작해요! · 타이틀 「이순신과 함께한 자」를 얻었어요', 6), 2500); }   // v182 첫 공략 시각 · 이순신 펫 · 타이틀
           setTimeout(() => submitRank(0, true), 800); setTimeout(() => { G.ysTop = null; }, 4500);
-          G.title = { t: 0, text: '와키자카 야스하루를 이겼다!', sub: got ? '이순신 장군의 신발을 얻었다!' : '가방이 가득 차서 신발을 못 받았어요…' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
+          G.title = { t: 0, text: '와키자카 야스하루를 이겼다!', sub: !ysSp ? '이번에는 이순신 장군의 신발이 나오지 않았어요 (10%)' : got ? '이순신 장군의 신발을 얻었다!' : '가방이 가득 차서 신발을 못 받았어요…' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
           save(true); setTimeout(() => { if (!G.dead && G.map && G.map.M.ys === 'boss') { enter(YS.entry, { from: YS.home }); say('이순신 장군님 던전이 처음으로 돌아갔어요. 왜장 아홉을 다시 이기면 또 도전할 수 있어요', 5); } }, 6000);
           return;
         }
@@ -2587,7 +2614,7 @@
       }
       /* v250 선생님 11/30: 저승 관문 보스(옥졸 3단계 · 판관 4단계 · 대왕 5단계)는 잡으면 5분 동안 다시 안 나옴 — 지도를 나갔다 와도 그대로 (S.hellCd['관문-단계'] = 다시 나오는 시각)
        *  그 사이 그 단계에 있으면 위쪽에 남은 시간 · 시간이 되면 그 자리에서 다시 나옴 (현자·저승 사자 장비 드랍을 아끼려고) */
-      const hellCdLeft = (gate, st) => Math.max(0, ((S.hellCd || {})[gate + '-' + st] || 0) - Date.now());
+      const hellCdLeft = (gate, st) => Math.max(0, Math.min(D.HELL.bossCdMin * 60000, ((S.hellCd || {})[gate + '-' + st] || 0) - Date.now()));   // v251 3분보다 길게 남은 옛 기록(5분)도 3분으로
       function hellWaitFor(def, lv, kind) {
         const H = G.hellRun; if (!H) return;
         H.phase = 'boss'; G.hellWait = { at: Date.now() + hellCdLeft(H.gate, H.stage), def, lv, kind, gate: H.gate, stage: H.stage };
@@ -2815,12 +2842,15 @@
         dmg *= 1 - (el ? (ST.edefs[el] || 0) : ST.pdef) / 100;
         if (G.shield) dmg *= 1 - G.shield.pow;
         if (ST.swordOn) dmg *= 1 - D.STAT.sword.dmgCut;   // v237 검을 끼면 받는 피해 −15%
+        if (ST.setDr) dmg *= 1 - ST.setDr / 100 * (src && src.pvp ? 0.5 : 1);   // v252 세트 ① 받는 피해 감소 (대전은 절반)
         if (el && ELEM[el] && ELEM[el].fx === 'heavy') dmg *= 1.15;   // v87 땅 속성 공격
         if (G.pst && G.pst.curse > 0) dmg *= 1.15;   // v87 저주 걸린 나
         dmg = Math.max(1, Math.round(dmg));
         { const sm = src && (src.src || src); if (sm && sm.drainT > 0 && sm.max) { sm.hp = Math.min(sm.max, sm.hp + Math.round(sm.max * 0.01)); float(sm.x, sm.y - sm.spr.h - 20, '흡혈', '#FF4A3A'); }   // v173 흡혈 · 3중첩 · 데스마크
           if (sm && sm.def && sm.def.stack) { G.stackN = (G.stackN || 0) + 1; if (G.stackN >= 3) { G.stackN = 0; dmg = Math.round(dmg * 2.5); Fx.nova(G.px, G.py - 30, 70, [sm.el || 'fire', 'fire']); float(G.px, G.py - 100, '표식 폭발!', '#FF4A3A'); } }
-          if (G.dmark) G.dmark.acc += dmg; }
+          if (G.dmark) G.dmark.acc += dmg;
+          if (ST.setRefl && sm && !sm.pvp && !sm.dead && sm.hp > 0 && sm.def) { const rf = Math.max(1, Math.round(dmg * ST.setRefl / 100)); setTimeout(() => { if (!sm.dead && G.mons.includes(sm)) { const d2 = hitMon(sm, rf, [], { refl: true }); if (d2) float(sm.x, sm.y - (sm.spr ? sm.spr.h : 40) - 30, '되돌림', '#3DE0D0'); } }, 0); } }   // v252 세트 ② 되돌림 (몬스터만)
+        if (G.setSh && G.setSh.hp > 0) { const ab = Math.min(G.setSh.hp, dmg * (src && src.pvp ? 0.5 : 1)); G.setSh.hp -= ab; dmg = Math.max(0, Math.round(dmg - ab)); G.texts.push({ x: G.px, y: G.py - 84, text: '보호막 −' + Math.round(ab), color: '#7FF5E6', t: 0 }); if (G.setSh.hp <= 0) G.setSh = null; if (!dmg) { G.inv = 0.2; return 0; } }   // v252 세트 ③ 보호막
         S.hp -= dmg; G.inv = 0.35; G.lastHit = 0; G.hurt = 0.22; G.shake = Math.max(G.shake, 3);
         G.texts.push({ x: G.px + rand(-8, 8), y: G.py - 64, text: '-' + dmg, color: el ? ELEM[el].color : '#FF6A6E', t: 0, dmg: true });
         Fx.hit(G.px, G.py - 28, [el || 'fire'], false);
@@ -3236,6 +3266,8 @@
         S.play += dt; G.saveT += dt; G.srvT += dt; if (msgT > 0 && (msgT -= dt) <= 0) msgEl.hidden = true;
         if ((G.trackT = (G.trackT || 0) - dt) <= 0) { G.trackT = 0.5; bgmPick(M); }   // v190 지역·보스 음악
         G.atkCd -= dt; G.inv -= dt; G.lastHit += dt; if (G.toolCd > 0) G.toolCd -= dt;   // v229
+        if (ST.setShield) { if (G.setSh) { G.setSh.t -= dt; if (G.setSh.t <= 0) G.setSh = null; } else if ((G.setShCd = (G.setShCd == null ? 30 : G.setShCd) - dt) <= 0) { G.setShCd = 30; G.setSh = { hp: Math.round(ST.hp * ST.setShield / 100), max: Math.round(ST.hp * ST.setShield / 100), t: 5 }; G.texts.push({ x: G.px, y: G.py - 84, text: '청룡의 보호막!', color: '#7FF5E6', t: 0 }); } }   // v252 세트 ③ 30초마다 5초
+        else { G.setSh = null; G.setShCd = null; }
         if (G.setCd > 0) G.setCd -= dt;   // v215
         if (G.sxGuard && (G.sxGuard.t -= dt) <= 0) G.sxGuard = null; if (G.yiGuard && (G.yiGuard.t -= dt) <= 0) G.yiGuard = null; if (G.spTxT > 0) G.spTxT -= dt;   // v213
         duelTick(dt);   // v143 결투
@@ -3842,6 +3874,7 @@
         const s = img.width > AV.size.w ? 1 : 2, w = img.width * s, h = img.height * s, bob = walkMv || pose ? 0 : Math.round(Math.sin(now / 400)), x = Math.round(G.px - w / 2), y = Math.round(G.py - h + 2 + bob);
         G.meImg = { img, x, y, w, h };
         c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(G.px, G.py, 16, 5, 0, 0, Math.PI * 2); c.fill();
+        if (G.setSh) { const sp = Math.max(0.25, G.setSh.hp / G.setSh.max), r = 34 + Math.sin(now / 160) * 2; c.save(); c.globalAlpha = 0.35 * sp + 0.1; const gr = c.createRadialGradient(G.px, G.py - 30, 8, G.px, G.py - 30, r); gr.addColorStop(0, 'rgba(61,224,208,0)'); gr.addColorStop(0.75, 'rgba(61,224,208,.35)'); gr.addColorStop(1, 'rgba(127,245,230,.9)'); c.fillStyle = gr; c.beginPath(); c.ellipse(G.px, G.py - 30, r, r * 1.15, 0, 0, Math.PI * 2); c.fill(); c.restore(); }   // v252 청룡의 보호막
         if (G.dash) Fx.afterimage(img, x, y, w, h, G.face < 0, Fx.pal(G.dash.els[0])[2]);
         if (G.inv > 0 && !G.dash && Math.floor(now / 60) % 2) c.globalAlpha = 0.45;
         const AU = myAura(); if (AU) drawAura(c, 'ring', AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3);   // v243 고리는 땅에
@@ -4758,7 +4791,12 @@
         const g = B.legend ? ' 전설 단계 — 아주 드물게 얻는 최고 장비예요.' : B.rare ? ' 정예 — 같은 단계 보통 장비보다 강해요.' : '';
         return (BLURB[k] || '') + g + sw;
       }
-      const optList = it => (it && it.op && it.op.length ? `<ul class="rg-opts">${it.op.map(o => `<li class="${o[1] > 0 ? 'pos' : 'neg'}">${optTxt(o)}</li>`).join('')}</ul>` : '');
+      const optList = it => {   // v252 전설(세트): ①②③ 세트 효과(2·3·5개 · 켜지면 녹색) + ④ 마이너스 옵션
+        const sk = setOf(it), SS = sk && D.SETS[sk];
+        let pre = '';
+        if (SS) { const n = ((ST && ST.setN) || {})[sk] || 0; pre = `<div class="rg-setbox"><b style="color:${SS.color}">${SS.name} 세트 (${n}/5)</b><span class="rg-setdots">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span></div><ul class="rg-opts rg-setopts">${SS.fx.map((f, i) => `<li class="${n >= f.n ? 'son' : 'soff'}">${n >= f.n ? '✔ ' : ''}${'①②③'[i]} [${f.n}세트] ${f.txt}</li>`).join('')}</ul>`; }
+        return pre + (it && it.op && it.op.length ? `<ul class="rg-opts">${it.op.map(o => `<li class="${o[1] > 0 ? 'pos' : 'neg'}">${SS ? '④ ' : ''}${optTxt(o)}</li>`).join('')}</ul>` : '');
+      };
       const stOf = it => Object.entries(it.st || {}).map(([k, v]) => ({ atk: '공격', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '속도%' }[k] + ' +' + v)).join(' · ');
       // v221 마법 목록을 레벨 높은 것부터 (선생님 11/27 · 같은 레벨이면 기본 마법 먼저 → 이름 순) · 저장된 S.skills 순서는 그대로
       const byLv = ids => ids.slice().sort((a, b) => { const A = skill(a), B = skill(b); return (B.lv - A.lv) || ((A.fusion ? 1 : 0) - (B.fusion ? 1 : 0)) || String(A.name).localeCompare(String(B.name), 'ko'); });
@@ -4769,7 +4807,7 @@
           h = head('가방 · 장비', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸${(S.bagUp || 0) < D.BAG.max ? ' · 약방에서 늘릴 수 있어요' : ''}`);
           const av = Hub.user ? Hub.user.avatar : AV.normalize({}), fig = avatarSprite(av, S.eq, S.hide, 0).toDataURL();
           const soft = c => /^#(F|E)[0-9A-F](F|E)[0-9A-F](F|E)[0-9A-F]$/i.test(c) ? '#8FD3FF' : c;   // v242 흰색에 가까운 테두리·빛 → 하늘색 (선생님 '하얀 부분이 많다')
-          const tierStyle = it => it && it.slot ? `--c:${soft(D.TIER[it.tier].color)};--g:${soft(D.TIER[it.tier].gem)}` : '--c:#5A64A0;--g:#8FD3FF';
+          const tierStyle = it => it && it.slot ? (legKind(it) === 'set' ? '--c:#3DE0D0;--g:#7FF5E6' : legKind(it) === 'sp' ? '--c:#FF8A3D;--g:#FFB070' : `--c:${soft(D.TIER[it.tier].color)};--g:${soft(D.TIER[it.tier].gem)}`) : '--c:#5A64A0;--g:#8FD3FF';   // v252 세트 청록 · 특별 주황
           const slotBtn = sl => { const id = S.eq[sl], it = ITEMS[id]; return `<button type="button" class="rg-eqs${sel === 'eq:' + sl ? ' sel' : ''}${it && it.rare ? ' rare' : ''}${it ? '' : ' empty'}" data-pick="eq:${sl}" style="grid-area:${sl};${tierStyle(it)}">${it ? `<img src="${P.itemImg(id)}" alt="">` : `<img class="ph" src="${P.itemImg(Object.keys(ITEMS).find(q => ITEMS[q].slot === sl && !ITEMS[q].tier && !ITEMS[q].rare))}" alt="">`}<small>${D.SLOT_NAME[sl]}</small></button>`; };
           h += `<div class="rg-inv"><section class="rg-doll"><div class="rg-dollgrid">${['helmet', 'weapon', 'armor', 'ring', 'boots'].map(slotBtn).join('')}<div class="rg-fig"><img src="${fig}" alt="내 캐릭터"><span class="lv">Lv.${S.lv}</span></div></div>`;
           h += `<div class="rg-statgrid">${[['공격', ST.atk, '#FF8A8E'], ['마력', ST.mag, '#C8A8FF'], ['방어', ST.def, '#9AE6FF'], ['체력', ST.hp, '#FF7A7E'], ['마나', ST.mp, '#7FA0FF'], ['속도', '+' + ST.spd + '%', '#9AF0B0'], ['물리 방어', ST.pdef + '%', '#7FE0F0'], ['속성 방어', edefTxt(), '#7FE0F0'], ['치명', ST.crit + '%', '#FFD23F']].map(([a2, v, c2]) => `<div><span style="color:${c2}">${a2}</span><b>${v}</b></div>`).join('')}</div>`;
@@ -4787,7 +4825,8 @@
             const cur = it.slot && !worn ? ITEMS[S.eq[it.slot]] : null, keys = ['atk', 'mag', 'def', 'hp', 'mp', 'spd'], nm = { atk: '공격', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '속도%' };
             const cmp = it.slot ? keys.filter(q => (it.st || {})[q] || (cur && (cur.st || {})[q])).map(q => { const v = (it.st || {})[q] || 0, d = v - ((cur && cur.st && cur.st[q]) || 0); return `<span>${nm[q]} <b>${v}</b>${!worn && d ? ` <em class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</em>` : ''}</span>`; }).join('') : '';
             const btn = worn ? `<button type="button" class="rg-mini ghost" data-unequip="${it.slot}">벗기</button>` : it.kind === 'meteor' ? '<span class="rg-mini on">대장간 강화에 써요</span>' : it.stack ? `<button type="button" class="rg-mini" data-use="${id}">쓰기</button>` + (TOOL_K.includes(it.kind) ? ((S.tool || 'firework') === id ? ' <span class="rg-mini on">B 칸에 있음</span>' : ` <button type="button" class="rg-mini ghost" data-tool="${id}">B 칸에 넣기</button>`) : '') : `<button type="button" class="rg-mini" data-equip="${id}" ${S.lv >= it.req ? '' : 'disabled'}>${S.lv >= it.req ? (cur ? '바꿔 입기' : '입기') : 'Lv.' + it.req + ' 필요'}</button>`;
-            h += `<div class="rg-detail">${itemIcon(id)}<div class="grow"><b class="nm${it.rare ? ' rare' : ''}"${it.grade != null ? ` style="color:${GRADE[it.grade].color}"` : ''}>${it.name}${qTag(it)}${it.grade != null ? `<span class="rg-grade">${GRADE[it.grade].name}</span>` : ''}${worn ? ' <small>입는 중</small>' : ''}</b><span class="ds">${it.slot ? `${D.SLOT_NAME[it.slot]} · ${it.rare && !it.legend ? '정예 · ' : ''}Lv.${it.req} 이상 · 강화 +${it.en || 0}/${ENH.max}${cur ? ' · 지금: ' + cur.name : ''}${it.noTrade ? ' · 거래 안 됨' : ''}` : it.desc + ' · 가진 수 ' + count(id)}</span>${it.slot ? `<span class="rg-itdesc">${itemBlurb(it)}</span>` : ''}${cmp ? `<div class="cmp">${cmp}</div>` : ''}${optList(it)}</div>${btn}</div>`;
+            const LK = legKind(it) && D.LEG_KIND[legKind(it)];   // v252 전설(기본·특별·세트)
+            h += `<div class="rg-detail">${itemIcon(id)}<div class="grow"><b class="nm${it.rare ? ' rare' : ''}"${LK ? ` style="color:${LK.color}"` : it.grade != null ? ` style="color:${GRADE[it.grade].color}"` : ''}>${it.name}${qTag(it)}${LK ? `<span class="rg-grade rg-lk-${legKind(it)}">${LK.name}</span>` : it.grade != null ? `<span class="rg-grade">${GRADE[it.grade].name}</span>` : ''}${worn ? ' <small>입는 중</small>' : ''}</b><span class="ds">${it.slot ? `${D.SLOT_NAME[it.slot]} · ${it.rare && !it.legend ? '정예 · ' : ''}Lv.${it.req} 이상 · 강화 +${it.en || 0}/${ENH.max}${cur ? ' · 지금: ' + cur.name : ''}${it.noTrade ? ' · 거래 안 됨' : ''}` : it.desc + ' · 가진 수 ' + count(id)}</span>${it.slot ? `<span class="rg-itdesc">${itemBlurb(it)}</span>` : ''}${cmp ? `<div class="cmp">${cmp}</div>` : ''}${optList(it)}</div>${btn}</div>`;
           } else h += `<div class="rg-detail hint">칸을 누르면 자세히 보여요. 필요 없는 물건은 <b>🗑 쓰레기통</b>을 누른 뒤 고르면 버릴 수 있어요. 장비는 <b>입기</b>, 물약은 <b>쓰기</b>. 사냥터 몬스터가 장비를 떨어뜨려요 (보스는 꼭!)</div>`;
           h += '</section></div>';
           const tsq = tab.trashMulti ? (tab.trashSel || []).filter(q => count(q)) : null;   // v204 여러 개 버리기 경고
@@ -4916,7 +4955,7 @@
             ${row('scroll', 1, sc.desc)}${row('scroll', 5, sc.desc)}${row('warp', 1, ITEMS.warp.desc)}${row('firework', 1, ITEMS.firework.desc)}${row('firework', 10, ITEMS.firework.desc)}</ul>`;
           h += `<p class="sub">가방에 든 원석은 위험한 사냥터(권장 Lv.101~)에서 쓰러지면 사라질 수 있어요. 창고에 맡기면 안전해요.</p>`;
         } else if (k === 'store') {   // v222 창고: 가방 ↔ 창고 (누르면 옮김 · 쌓이는 물건은 '한 개씩' 켜면 1개만)
-          const one = !!tab.stOne, soft = c => /^#(F|E)[0-9A-F](F|E)[0-9A-F](F|E)[0-9A-F]$/i.test(c) ? '#8FD3FF' : c, tierStyle = it => it && it.slot ? `--c:${soft(D.TIER[it.tier].color)};--g:${soft(D.TIER[it.tier].gem)}` : '--c:#5A64A0;--g:#8FD3FF';   // v242
+          const one = !!tab.stOne, soft = c => /^#(F|E)[0-9A-F](F|E)[0-9A-F](F|E)[0-9A-F]$/i.test(c) ? '#8FD3FF' : c, tierStyle = it => it && it.slot ? (legKind(it) === 'set' ? '--c:#3DE0D0;--g:#7FF5E6' : legKind(it) === 'sp' ? '--c:#FF8A3D;--g:#FFB070' : `--c:${soft(D.TIER[it.tier].color)};--g:${soft(D.TIER[it.tier].gem)}`) : '--c:#5A64A0;--g:#8FD3FF';   // v252 세트 청록 · 특별 주황   // v242
           const cell = (x, k2) => { const it = ITEMS[x.id]; return `<button type="button" class="rg-cell${it.rare ? ' rare' : ''}" data-${k2}="${x.id}" style="${tierStyle(it)}" title="${it.name}${qTxt(it)}${x.n > 1 ? ' ×' + x.n : ''}"><img src="${P.itemImg(x.id)}" alt="${it.name}">${x.n > 1 ? `<span class="n">${x.n}</span>` : ''}${it.en ? `<span class="en">+${it.en}</span>` : ''}</button>`; };
           const grid = (arr, k2, max) => { const cs = arr.map(x => cell(x, k2)); for (let i = arr.length; i < max; i++) cs.push('<span class="rg-cell empty"></span>'); return `<div class="rg-grid rg-stgrid">${cs.join('')}</div>`; };
           h = head('창고', `모든 마을이 같은 창고예요 · 창고 <b>${S.store.length}</b>/${STORE_MAX}칸 · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`);
@@ -5564,7 +5603,7 @@
         if (Hub.extraTop) Hub.extraTop(GAME, 'jj').then(t => { G.jjFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {});   // v232 '최초로 진주성 던전을 토벌한 자' (관리자 기록은 빼고 서버 1위)   // v182 '처음으로 이순신과 함께한 자'
         if (Hub.extraTop) Hub.extraTop(GAME, 'king').then(t => { G.kingFirst = t ? t.user_id : ''; if (net) net.retrack(); if (pane === 'stat') renderPanel(); }).catch(() => {});   // v176 '최초로 광개토대왕을 죽인 자' 타이틀 (서버 기록 1위)
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       // v248 BGM 은 시작 화면에서 START 를 누를 때 (ttStart)

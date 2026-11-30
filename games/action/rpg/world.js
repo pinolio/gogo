@@ -1532,7 +1532,8 @@
   const imgOk = n => { const im = RIMG[n]; return im && im.complete && im.naturalWidth ? im : null; };
   /* v80 Meshy 그림 2차 (img/v79/ · 126장): 필요할 때 불러옴. 아직이면 null → 다 불러오면 cb() */
   const V79 = {};
-  setTimeout(() => { D.REGIONS.forEach(R => { if (R.castle && R.castle.img) img79(R.castle.img); }); LANDMARKS.forEach(a => a.forEach(L => img79(L.n))); }, 0);   // v169 성·명소 그림 미리 불러 둠
+  setTimeout(() => { D.REGIONS.forEach(R => { if (R.castle && R.castle.img) img79(R.castle.img); }); LANDMARKS.forEach(a => a.forEach(L => img79(L.n))); }, 0);
+  setTimeout(() => { Object.values(D.ITEMS).forEach(it => { if (it.icon79) img79(it.icon79); if (it.worn) ['3_sw', '3_st', '3_bt', '3_btb', '3_btf'].forEach(q => img79(it.worn + q)); }); }, 0);   // v252 세트·특별 장비 그림 미리   // v169 성·명소 그림 미리 불러 둠
   function img79(n, cb) {
     let e = V79[n];
     if (!e) {
@@ -1624,12 +1625,17 @@
   /* v151 선생님 11/15: 왕을 죽인 검을 손에 든 모양 — 광개토대왕의 전당 안 = 화려한 검(ic_sw_kingh) · 밖 = 허술한 검(ic_sw_kingp) (Gemini 아이콘을 칼끝이 위로 가게 세운 그림) */
   const kingWp = wp => !!(wp && (wp.kingSword || (D.ITEMS[wp.base] || {}).kingSword));
   const kingKey = () => (window.GoRPGKingRoom ? 'K' : 'k') + (img79('ic_sw_kingh') ? 1 : 0) + (img79('ic_sw_kingp') ? 1 : 0);
+  /* v252 전설(세트) 입은 모습: 기본 장비의 worn = 'cr' 이면 img/v79/cr3_sw·st(손에 든 무기) · cr3_bt(옆)·btb(뒤)·btf(앞) 한 칸 그림 */
+  const wornOf = it => it && (it.worn || (D.ITEMS[it.base] || {}).worn);
+  const wornBoots = (it, view, side) => { const w = wornOf(it); if (!w) return null; const nm = w + '3_' + (view === 'b' ? 'btb' : side ? 'bt' : 'btf'), im = img79(nm); return im ? { nm, im } : null; };
+  const wornKey = eq => { const w = eq && eq.weapon && wornOf(D.ITEMS[eq.weapon]), b = eq && eq.boots && wornOf(D.ITEMS[eq.boots]); return (w ? w + (img79(w + '3_sw') ? 1 : 0) + (img79(w + '3_st') ? 1 : 0) : '') + '/' + (b ? b + (img79(b + '3_bt') ? 1 : 0) + (img79(b + '3_btb') ? 1 : 0) + (img79(b + '3_btf') ? 1 : 0) : ''); };
   function wpPick(wp) {
+    { const w = wornOf(wp); if (w) { const nm = w + '3_' + (wp.look === 'staff' ? 'st' : 'sw'), im = img79(nm); if (im) return { nm, im, one: true }; } }
     if (kingWp(wp)) { const nm = window.GoRPGKingRoom ? 'ic_sw_kingh' : 'ic_sw_kingp', im = img79(nm); if (im) return { nm, im, one: true }; }
     const n3 = wp.look === 'staff' ? 'ic3_st' : 'ic3_sw', i3 = imgOk(n3); if (i3) return { nm: n3, im: i3, one: false };   // v244 손에 든 무기 = 새 그림 (가방 아이콘을 세운 것)
     const nm = WP_IC[wp.look]; return { nm, im: nm && imgOk(nm), one: false };
   }
-  const CSZ = nm => (/^ic3_/.test(nm || '') ? 128 : 80);   // v244 새 장비 그림(ic3_*) 은 128px 칸
+  const CSZ = nm => (/^ic3_|^[a-z]+3_(sw|st|bt|btb|btf)$/.test(nm || '') ? 128 : 80);   // v252 세트 장비 그림(cr3_* 등 · 한 칸 128px)   // v244 새 장비 그림(ic3_*) 은 128px 칸
   function swBox(im, n, nm) {   // v99 무기 그림 칸(80×80)에서 실제 그림이 있는 범위 · v244 ox = 그림 전체에서 x (칸 크기 반영)
     const ck = nm + n; if (swBoxC[ck]) return swBoxC[ck];
     const C = CSZ(nm), [t, tx] = mk(C, C); tx.drawImage(im, n * C, 0, C, C, 0, 0, C, C);
@@ -1722,8 +1728,8 @@
     x.imageSmoothingEnabled = false;
   }
   /* v244 옆모습 신발: 운동화 자리(두 발)를 지우고 한 짝 옆모습 그림(ic3_bt, 앞코 오른쪽)을 뒤쪽 발·앞쪽 발에 하나씩 (뒤쪽은 조금 어둡게) */
-  function bootsSide(x, im, n, k, PAD) {
-    const b = swBox(im, n, 'ic3_bt'), T = window.__btsTune || { h: 5.6, w: 7.2, xs: [10.9, 8.6], sole: 28.6, clr: [5.6, 13.6, 26.1] };
+  function bootsSide(x, im, n, k, PAD, nm) {
+    const b = swBox(im, n, nm || 'ic3_bt'), T = window.__btsTune || { h: 5.6, w: 7.2, xs: [10.9, 8.6], sole: 28.6, clr: [5.6, 13.6, 26.1] };
     x.clearRect(Math.round(T.clr[0] * k + PAD), Math.round(T.clr[2] * k), Math.round((T.clr[1] - T.clr[0]) * k), Math.round((T.sole - T.clr[2] + 0.5) * k));
     let hh = T.h * k, ww = b.w * hh / b.h; if (ww > T.w * k) { ww = T.w * k; hh = b.h * ww / b.w; }
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
@@ -1743,7 +1749,7 @@
     const bodyI = bodyOf(av, view, eq, hide);
     if (!bodyI) return blankSp(view === 's' ? 2 : 2);   // v120 몸 그림을 받는 중이면 잠깐 빈 그림 (도트 안 씀)
     const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? nOfIt(D.ITEMS[eq.helmet]) : -1, hwI = hwN >= 0 ? hwImg(hwN) : null;
-    const key = JSON.stringify([av, hide ? {} : eq, view, part || '', !!bodyI, !!hwI, kingKey(), !!imgOk('ic3_sw'), !!imgOk('ic3_st'), !!imgOk('ic3_bt'), !!imgOk('ic3_btb'), !!imgOk('ic3_btf'), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_hm_b'), !!imgOk('ic_hm_s'), !!imgOk('ic_ar_b'), !!imgOk('ic_ar_s'), !!imgOk('ic_bt_b'), !!imgOk('ic_bt_s'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
+    const key = JSON.stringify([av, hide ? {} : eq, view, part || '', !!bodyI, !!hwI, kingKey(), wornKey(hide ? null : eq), !!imgOk('ic3_sw'), !!imgOk('ic3_st'), !!imgOk('ic3_bt'), !!imgOk('ic3_btb'), !!imgOk('ic3_btf'), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_hm_b'), !!imgOk('ic_hm_s'), !!imgOk('ic_ar_b'), !!imgOk('ic_ar_s'), !!imgOk('ic_bt_b'), !!imgOk('ic_bt_s'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
     if (avCache[key]) return avCache[key];
     const k = 2, side = view === 's', arm = part === 'arm', noArm = part === 'noArm';
     const wp = !hide && eq && eq.weapon && D.ITEMS[eq.weapon], WPK = wp && wpPick(wp), wIc = WPK && WPK.nm, swI = WPK && WPK.im, PAD = swI ? 9 * k : 0;
@@ -1764,11 +1770,12 @@
     if (!arm && !side) fixLegGap(x, (CX - 3.2) * k + PAD, 6.4 * k, 20.2 * k, 27.2 * k);   // v244 가랑이 사이 흰 틈 채우기
     if (!arm) {
       // v107 신발: 뒤 = ic_bt_b(두 짝 그림 → 왼쪽 반은 왼발, 오른쪽 반은 오른발) · 옆 = ic_bt_s(앞코가 오른쪽) · 없으면 앞 그림
-      const btOn = !hide && eq && eq.boots && D.ITEMS[eq.boots], btNm = btOn && (imgOk('ic3_bt') && imgOk('ic3_btb') && imgOk('ic3_btf') ? (view === 'b' ? 'ic3_btb' : side ? 'ic3_bt' : 'ic3_btf') : view === 'b' && imgOk('ic_bt_b') ? 'ic_bt_b' : side && imgOk('ic_bt_s') ? 'ic_bt_s' : 'ic_bt'), btI = btOn && imgOk(btNm);   // v244 새 신발 (ic3_bt = 한 짝 옆모습 앞코 오른쪽 · ic3_btb = 두 짝 뒷모습)
-      if (btI && btNm === 'ic3_btb') bootsPair(x, btI, btNm, nOf(D.ITEMS[eq.boots]), CX * k + PAD, k);   // v244 뒷모습
-      else if (btI && side && btNm === 'ic3_bt') bootsSide(x, btI, nOf(D.ITEMS[eq.boots]), k, PAD);   // v244 옆모습
+      const btOn = !hide && eq && eq.boots && D.ITEMS[eq.boots], WB = btOn && wornBoots(D.ITEMS[eq.boots], view, side), btNm = btOn && (WB ? WB.nm : imgOk('ic3_bt') && imgOk('ic3_btb') && imgOk('ic3_btf') ? (view === 'b' ? 'ic3_btb' : side ? 'ic3_bt' : 'ic3_btf') : view === 'b' && imgOk('ic_bt_b') ? 'ic_bt_b' : side && imgOk('ic_bt_s') ? 'ic_bt_s' : 'ic_bt'), btI = btOn && (WB ? WB.im : imgOk(btNm)), btN = WB ? 0 : btOn ? nOf(D.ITEMS[eq.boots]) : 0;   // v252 세트 신발   // v244 새 신발 (ic3_bt = 한 짝 옆모습 앞코 오른쪽 · ic3_btb = 두 짝 뒷모습)
+      if (btI && /3_btb$/.test(btNm)) bootsPair(x, btI, btNm, btN, CX * k + PAD, k);   // v244 뒷모습
+      else if (btI && side && /3_bt$/.test(btNm)) bootsSide(x, btI, btN, k, PAD, btNm);   // v244 옆모습
+      else if (btI && WB && /3_btf$/.test(btNm)) bootsPair(x, btI, btNm, 0, CX * k + PAD, k);   // v252 세트 신발 앞모습
       else if (btI) {
-        const n = nOf(D.ITEMS[eq.boots]), b0 = swBox(btI, n, btNm), L = AV.legs(0), pair = btNm === 'ic_bt_b' || btNm === 'ic3_btb' || btNm === 'ic3_btf';   // v244 ic3_btf = 두 짝 앞모습
+        const n = btN, b0 = swBox(btI, n, btNm), L = AV.legs(0), pair = btNm === 'ic_bt_b' || btNm === 'ic3_btb' || btNm === 'ic3_btf';   // v244 ic3_btf = 두 짝 앞모습
         x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
         const feet = side ? [[{ x: 9.6, y: L.RF.y }, 0, btNm === 'ic_bt']] : [[L.LF, 2.7, false, 0], [L.RF, 3.3, !pair, 1]];
         feet.forEach(([F, dx, flip, half]) => {
@@ -1816,7 +1823,7 @@
     const bodyI = bodyOf(av, 'f', eq, hide);
     if (!bodyI) return blankSp(2);   // v120
     const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? nOfIt(D.ITEMS[eq.helmet]) : -1, hwI = hwN >= 0 ? hwImg(hwN) : null;
-    const key = JSON.stringify([av, hide ? {} : eq, frame, part || '', !!bodyI, !!hwI, kingKey(), !!imgOk('ic3_sw'), !!imgOk('ic3_st'), !!imgOk('ic3_bt'), !!imgOk('ic3_btb'), !!imgOk('ic3_btf'), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
+    const key = JSON.stringify([av, hide ? {} : eq, frame, part || '', !!bodyI, !!hwI, kingKey(), wornKey(hide ? null : eq), !!imgOk('ic3_sw'), !!imgOk('ic3_st'), !!imgOk('ic3_bt'), !!imgOk('ic3_btb'), !!imgOk('ic3_btf'), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
     if (avCache[key]) return avCache[key];
     const pose = frame, leg = typeof frame === 'number' ? frame : 0;   // 'c'·'a' 는 다리는 서 있기
     frame = leg;
@@ -1826,8 +1833,9 @@
     const hmI = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] && imgOk('ic_hm');   // v100 투구 = 새 그림 (머리 전체를 덮음 · 머리칼이 삐져나오지 않게 머리 줄은 비움)
     const [c, x] = mk(GW * k + PAD * 2, GH * k);
     drawBody(x, bodyI, 8.875 * k + PAD, k); fixLegGap(x, (8.875 - 3.2) * k + PAD, 6.4 * k, 20.2 * k, 27.2 * k);   // v244 가랑이 흰 틈   // v112 새 기본 몸 그림   // v108 머리 줄을 비우지 않음 (투구 안 얼굴)
-    const btfI = !hide && eq && eq.boots && D.ITEMS[eq.boots] && imgOk('ic3_btf');   // v244 앞모습 신발 = 두 짝 앞모습 그림
-    if (btfI) bootsPair(x, btfI, 'ic3_btf', nOfIt(D.ITEMS[eq.boots]), 8.875 * k + PAD, k);
+    const WBf = !hide && eq && eq.boots && D.ITEMS[eq.boots] && wornBoots(D.ITEMS[eq.boots], 'f', false);   // v252 세트 신발 앞모습
+    const btfI = WBf ? WBf.im : !hide && eq && eq.boots && D.ITEMS[eq.boots] && imgOk('ic3_btf');   // v244 앞모습 신발 = 두 짝 앞모습 그림
+    if (btfI) bootsPair(x, btfI, WBf ? WBf.nm : 'ic3_btf', WBf ? 0 : nOfIt(D.ITEMS[eq.boots]), 8.875 * k + PAD, k);
     const btNm2 = imgOk('ic3_bt') ? 'ic3_bt' : 'ic_bt', btI = !btfI && !hide && eq && eq.boots && D.ITEMS[eq.boots] && imgOk(btNm2);   // v244   // v101 신발 = 새 그림 (두 발에 하나씩 · 오른발은 뒤집어 앞코가 바깥쪽)
     if (btI) {
       const o = D.ITEMS[eq.boots], n = o.legend ? 9 : o.rare ? 10 + o.tier : o.tier, b = swBox(btI, n, btNm2), L = AV.legs(frame);
@@ -1876,8 +1884,8 @@
     const it = D.ITEMS[id]; if (!it) return '';
     if (it.base) return itemImg(it.base);   // v60 장비 하나하나(g:…) 는 기본 장비 그림을 같이 씀
     if (it.icon79 || (D.ITEMS[it.base] || {}).icon79) {   // v151 따로 그린 아이콘 (광개토대왕의 반지 ic_rg_king · Gemini) — 그림이 있을 때만
-      const nm = it.icon79 || D.ITEMS[it.base].icon79, im = img79(nm);
-      if (im) { if (icC[nm]) return icC[nm]; const [c2, x2] = mk(80, 80); x2.drawImage(im, 0, 0, 80, 80); return (icC[nm] = c2.toDataURL()); }
+      const nm = it.icon79 || D.ITEMS[it.base].icon79, im = img79(nm, () => { delete icC[id]; });   // v252 그림이 늦게 오면 임시 그림 기억을 지움
+      if (im) { if (icC[nm]) return icC[nm]; const C = im.naturalWidth >= 128 ? 128 : 80, [c2, x2] = mk(C, C); x2.imageSmoothingEnabled = true; x2.imageSmoothingQuality = 'high'; x2.drawImage(im, 0, 0, C, C); return (icC[nm] = c2.toDataURL()); }   // v252 128px 아이콘은 그대로
     }
     if (it.kingSword) {   // v150 왕을 죽인 검: 평소 허술한 검 · 광개토대왕의 전당 안에서는 화려한 검 (선생님 Gemini 그림)
       const nm = window.GoRPGKingRoom ? 'ic_sw_king2' : 'ic_sw_king', im = imgOk(nm) || img79(nm);

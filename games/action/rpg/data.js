@@ -108,7 +108,7 @@
    *   s=5   : 작은 몬스터 없이 관문 대왕만 (단계 레벨 + 5 = 1관문 110)
    *  랭킹 점수: 지옥을 하나라도 깨면 1000 + 깬 단계 번호(1-1 = 1 … 1-5 = 5, 2-1 = 6 …) → 랭킹에 '지옥 1-3' 처럼 보임 (settings.js scoreText) */
   const HELL = {
-    kills: 50, bossPlus: 5, midPlus: 3, maxMonLv: 160, bossCdMin: 5,   /* v250 선생님 11/30: 관문 보스(옥졸·판관·대왕)는 잡고 나면 5분 뒤에 다시 나옴 (지도를 나갔다 와도 그대로 · S.hellCd) */
+    kills: 50, bossPlus: 5, midPlus: 3, maxMonLv: 160, bossCdMin: 3,   /* v251 선생님 11/30 23:08: 5분 → 3분 · v250: 관문 보스(옥졸·판관·대왕)는 잡고 나면 3분 뒤에 다시 나옴 (지도를 나갔다 와도 그대로 · S.hellCd) */
     /* 속성: 관문마다 지옥 컨셉에 맞는 원소. 같은 원소 마법은 피해 ×0.7, 약점 원소 마법은 ×1.3. 몬스터의 탄·보스 기술도 이 원소
      *  계획: 1 도산(칼산)=땅 · 2 화탕(끓는 물)=불 · 3 한빙(얼음)=물 · 4 검수(칼나무)=바람 · 5 발설(혀)=번개 · 6 독사=땅 · 7 거해(톱)=번개 · 8 철상(쇠 침상)=불 · 9 풍도(바람)=바람 · 10 흑암(어둠)=빛의 반대(약점 빛) */
     weak: { fire: 'water', water: 'thunder', thunder: 'earth', earth: 'wind', wind: 'fire', light: 'thunder', dark: 'light' },   // v79 10관문 흑암 = 어둠(약점 빛)
@@ -327,6 +327,21 @@
   /* v173 이순신 장군의 신발 (선생님 11/20): 와키자카 야스하루를 이기면 · 전설 신발(bt10)의 1.2배 · 옵션 4개 = ① 이동 속도 고정(spd, 선생님이 정함) ② 좋은 옵션 1개 최대치 ③④ 무작위 · 거래 안 됨 */
   ITEMS.btYi = { id: 'btYi', slot: 'boots', name: '이순신 장군의 신발', tier: 9, rare: true, legend: true, req: 100, st: { def: Math.round(ITEMS.bt10.st.def * 1.2), spd: Math.round(ITEMS.bt10.st.spd * 1.2) }, price: ITEMS.bt10.price /* v182 선생님 11/23: 팔 때 전설과 같은 값 */,
     noTrade: true, icon79: 'ic_bt_yi', desc: '바다를 지킨 장군의 신발. 와키자카를 이길 때마다 하나씩.', spdOpt: 10, goodOpts: ['dmg', 'atkP', 'magP', 'critD', 'crit'], fixOpt: { spdP: 10 } };
+  /* v252 선생님 11/30: 전설을 '전설(기본)·전설(특별)·전설(세트)' 로 나눔
+   *  특별 = 던전 최종 보스 10% · 1.2배 + 강한 고정 옵션 · 세트로 안 셈 / 세트 = 던전 최종 보스 30%(부위 무작위) · 전설(기본)과 같은 능력치
+   *  세트 옵션 ①②③ = 같은 세트를 2·3·5개 끼면 켜짐(꺼지면 흐린 남색 · 켜지면 녹색) · ④ = 무작위 옵션 1개, 언제나 마이너스 · 거래 안 됨 */
+  ITEMS.rgKing.special = ITEMS.arJJ.special = ITEMS.btYi.special = true;
+  const LEG_KIND = { base: { name: '전설(기본)', color: '#FFD23F' }, sp: { name: '전설(특별)', color: '#FF8A3D' }, set: { name: '전설(세트)', color: '#3DE0D0' } };
+  const SETS = {
+    cr: { id: 'cr', name: '청룡 수호', color: '#3DE0D0', boss: '광개토대왕', drop: 0.30, spDrop: 0.10,
+      fx: [{ n: 2, key: 'setDr', v: 8, txt: '받는 피해 −8%' }, { n: 3, key: 'setRefl', v: 10, txt: '받은 피해의 10%를 공격한 몬스터에게 되돌림' }, { n: 5, key: 'setShield', v: 15, txt: '30초마다 5초 동안 보호막 (최대 체력의 15%)' }],
+      pvpHalf: true },   // 계급 대전·결투에서는 ①③ 절반 · ②(되돌림)는 몬스터만
+  };
+  [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {
+    const B = ITEMS[k + '10'];
+    ITEMS[k + 'CR'] = Object.assign({ id: k + 'CR', slot, name: '청룡 수호 ' + nm, tier: 9, rare: true, legend: true, set: 'cr', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
+      icon79: 'set_cr_' + k, desc: '청룡이 지키는 푸른 비늘 장비 (전설 세트). 광개토대왕을 이기면 30% 확률로 하나.' }, (k === 'sw' || k === 'st' || k === 'bt') ? { worn: 'cr' } : {}, ex || {});
+  });
 
   /* ---------------- v60 장비 옵션 (떨어질 때 무작위로 붙음) ----------------
    *  max = 가장 높은 단계(전설)에서 나올 수 있는 최댓값(%). 낮은 단계일수록 작게: max × (0.25 + 0.75 × 단계/9) × (0.2~1)
@@ -975,5 +990,5 @@
     { id: 'title', name: '일곱 구슬의 밤하늘', sub: '게임 시작 화면', src: 'title_loop.mp4', thumb: 'title_thumb.jpg', always: true, loop: true },
     { id: 'prologue', name: '프롤로그 · 국립중앙박물관', sub: '박물관에서 지진 → 1592년 4월, 의주', src: 'prologue.mp4', thumb: 'prologue_thumb.jpg' },
   ];
-  window.GoRPGData = { MOVIES, RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
