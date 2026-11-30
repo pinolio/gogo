@@ -1520,9 +1520,10 @@
   const IMG_LIST = ['bld_potion', 'bld_school', 'bld_chief', 'bld_castle', 'bld_forge', 'bld_station', 'bld_fountain', 'bld_train', 'fx_enh_ok', 'fx_enh_break', 'ic_leg_sw', 'ic_leg_ar', 'ic_sw', 'ic_st', 'ic_hm', 'ic_ar', 'ic_rg', 'ic_bt', 'ic_pot', 'ic2_sw', 'ic2_st', 'ic2_hm', 'ic2_ar', 'ic2_rg', 'ic2_bt', 'ic2_pot', 'ic3_sw', 'ic3_st', 'ic3_bt', 'ic3_btb', 'ic3_btf', 'ic_hm_b', 'ic_hm_s', 'ic_ar_b', 'ic_ar_s', 'ic_bt_b', 'ic_bt_s'].concat([0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap(i => ['boss_r' + i, 'mon_r' + i, 'obj_r' + i + '_1', 'obj_r' + i + '_2']));
   let imgPromise = null;
   function loadImages(timeoutMs) {
+    if (!imgPromise) { loadImages.total = IMG_LIST.length + 1; loadImages.done = 0; }   // v248 시작 화면 준비 막대
     if (!imgPromise) imgPromise = Promise.all(IMG_LIST.concat(['key']).map(n => new Promise(res => {
       const im = new Image(); im.decoding = 'async';
-      im.onload = () => { RIMG[n] = im; res(); }; im.onerror = () => res();
+      im.onload = () => { RIMG[n] = im; loadImages.done++; res(); }; im.onerror = () => { loadImages.done++; res(); };
       im.src = IMG_DIR + n + (n === 'key' ? '.jpg' : /^ic[23]_/.test(n) ? '.webp' : '.png') + (/^ic2_/.test(n) ? '?v=242' : /^ic3_/.test(n) ? '?v=244' : n === 'ic_sw' ? '?v=99' : /^ic_(st|hm|ar|rg)$/.test(n) ? '?v=100' : n === 'ic_bt' ? '?v=101' : n === 'ic_pot' ? '?v=102' : /^ic_(hm|ar|bt)_[bs]$/.test(n) ? '?v=107' : n === 'bld_train' ? '?v=150' : /^bld_(potion|school|chief|castle|station)$/.test(n) ? '?v=144' : n === 'bld_fountain' ? '?v=86' : '?v=40');   // v84 마을 건물 그림 새로
     })));
     [0, 1, 2, 3, 4, 5, 6, 7, 8].forEach(i => ['_ground', '_path', '_water'].forEach(k => img79('r' + i + k)));   // v80 재질은 미리 (기다리지는 않음)

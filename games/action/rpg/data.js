@@ -969,5 +969,11 @@
     next(pts) { pts = +pts || 0; for (let i = 1; i < 7; i++) if (pts < this.tiers[i].min) return this.tiers[i]; return null; },
     img: i => 'rank' + Math.max(0, Math.min(8, i | 0))
   };
-  window.GoRPGData = { RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  /* v248 선생님 11/30: 이야기 영상 (메뉴 '영상' 탭에서 다시 보기) — 한 번 본 영상(S.vid[id])만 열림 · always = 처음부터 열림
+   *  영상: games/action/rpg/vid/ · Gemini 동영상(애니메이션) · 스토리 계획 = PC 스토리_계획_v1.md */
+  const MOVIES = [
+    { id: 'title', name: '일곱 구슬의 밤하늘', sub: '게임 시작 화면', src: 'title_loop.mp4', thumb: 'title_thumb.jpg', always: true, loop: true },
+    { id: 'prologue', name: '프롤로그 · 국립중앙박물관', sub: '박물관에서 지진 → 1592년 4월, 의주', src: 'prologue.mp4', thumb: 'prologue_thumb.jpg' },
+  ];
+  window.GoRPGData = { MOVIES, RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();

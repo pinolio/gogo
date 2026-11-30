@@ -405,6 +405,51 @@
   .rg-statui .rg-defgrid { grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
   .rg-statui .rg-defgrid div { border: 2px solid var(--c); border-radius: 6px; background: linear-gradient(180deg, #141F3C, #0E1530); padding: 5px 6px; box-shadow: 0 0 0 2px #0A0E24; font-size: 13px; font-weight: 700; }
   .rg-statui .rg-defgrid b { font-size: 18px; }
+  /* v248 게임 시작 화면 (반복 영상 + 제목 + START) · 이야기 영상 */
+  @font-face { font-family: 'GoCinzel'; src: url(games/action/rpg/font/cinzel_t.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: 'GoBHS'; src: url(games/action/rpg/font/bhs_t.woff2) format('woff2'); font-display: swap; }
+  .rg-title { position: absolute; inset: 0; z-index: 30; overflow: hidden; background: #0E0A24 url(games/action/rpg/vid/title_poster.jpg?v=248) center / cover; container-type: size; transition: opacity .5s; }
+  .rg-title.out { opacity: 0; pointer-events: none; }
+  .rg-title[hidden] { display: none; }
+  .rg-tt-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .rg-tt-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 28%, transparent 40%, rgba(10,6,30,.5) 100%), linear-gradient(to bottom, rgba(20,10,50,.4), transparent 38%); pointer-events: none; }
+  .rg-tt-head { position: absolute; top: 20.5cqh; left: 0; right: 0; text-align: center; pointer-events: none; }
+  .rg-tt-name { display: inline-block; font-family: 'GoCinzel', 'Times New Roman', serif; font-weight: 900; font-size: 8.2cqw; letter-spacing: .15cqw; line-height: 1;
+    background: linear-gradient(100deg, #FFF7D6 0%, #FFD86B 30%, #F2A33A 45%, #FFFBEA 50%, #F2A33A 55%, #FFE9A8 70%, #C8741E 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 .2cqw #3A1A00) drop-shadow(0 .35cqw 0 #5A2A08) drop-shadow(0 0 1.4cqw rgba(255,200,90,.85)) drop-shadow(0 0 3.2cqw rgba(160,90,255,.7)); animation: rgTtShine 4.5s linear infinite; }
+  .rg-tt-name span { background: linear-gradient(100deg, #E8F6FF 0%, #8FD3FF 35%, #5A8CFF 48%, #FFFFFF 52%, #5A8CFF 58%, #C8B0FF 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: rgTtShine 4.5s linear infinite; }
+  @keyframes rgTtShine { 0% { background-position: 120% 0; } 60%, 100% { background-position: -30% 0; } }
+  .rg-tt-orn { display: flex; align-items: center; justify-content: center; gap: 1.1cqw; margin-top: 1.1cqw; }
+  .rg-tt-orn i { display: block; height: 2px; width: 13cqw; background: linear-gradient(90deg, transparent, #FFD86B, transparent); }
+  .rg-tt-orn em { display: flex; gap: .7cqw; }
+  .rg-tt-orn b { width: 1.1cqw; height: 1.1cqw; border-radius: 50%; background: var(--c); box-shadow: 0 0 .8cqw var(--c), 0 0 1.7cqw var(--c); animation: rgTtOrb 2.8s ease-in-out infinite; }
+  .rg-tt-orn b:nth-child(2) { animation-delay: .2s; } .rg-tt-orn b:nth-child(3) { animation-delay: .4s; } .rg-tt-orn b:nth-child(4) { animation-delay: .6s; } .rg-tt-orn b:nth-child(5) { animation-delay: .8s; } .rg-tt-orn b:nth-child(6) { animation-delay: 1s; } .rg-tt-orn b:nth-child(7) { animation-delay: 1.2s; }
+  @keyframes rgTtOrb { 0%, 100% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.35); filter: brightness(1.5); } }
+  .rg-tt-sub { display: inline-block; margin-top: .6cqw; font-family: 'GoBHS', 'Jua', sans-serif; font-size: 2.8cqw; letter-spacing: 1.1cqw; padding-left: 1.1cqw;
+    background: linear-gradient(180deg, #FFFFFF, #FFE9A8 50%, #FFC44D); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .15cqw 0 #3A1A50) drop-shadow(0 0 .6cqw rgba(255,170,60,.9)) drop-shadow(0 0 .15cqw #1D0A30); }
+  .rg-tt-start { position: absolute; left: 50%; bottom: 14.5cqh; transform: translateX(-50%); font-family: 'GoCinzel', 'Times New Roman', serif; font-weight: 900; font-size: 2.7cqw; letter-spacing: .5cqw; color: #1D2340; cursor: pointer;
+    padding: 1.1cqw 5cqw; border-radius: 4cqw; background: linear-gradient(180deg, #FFF3B0, #FFD23F 55%, #F2A33A); border: .25cqw solid #FFF7D6;
+    box-shadow: 0 0 0 .25cqw #7A4A10, 0 0 2cqw rgba(255,210,63,.9), 0 0 4.6cqw rgba(160,90,255,.6); animation: rgTtPulse 2s ease-in-out infinite; }
+  .rg-tt-start:hover { filter: brightness(1.08); }
+  .rg-tt-start.wait { animation: none; filter: saturate(.85); }
+  @keyframes rgTtPulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.05); } }
+  .rg-tt-bar { position: absolute; left: 50%; bottom: 8.5cqh; transform: translateX(-50%); width: 24cqw; height: .7cqw; min-height: 5px; border-radius: 6px; background: rgba(20,16,50,.75); border: 1px solid #8FD3FF; overflow: hidden; }
+  .rg-tt-bar b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8FD3FF, #FFD23F); transition: width .3s; }
+  .rg-tt-pct { position: absolute; left: 0; right: 0; bottom: 3.6cqh; text-align: center; font-family: 'Jua', sans-serif; font-size: 1.35cqw; color: #BEE6FF; text-shadow: 0 1px 2px #0A0E24; }
+  .rg-tt-snd { position: absolute; right: 1.7cqw; top: 2.5cqh; width: 3.6cqw; height: 3.6cqw; min-width: 30px; min-height: 30px; border-radius: 50%; background: rgba(20,16,50,.72); border: 2px solid #8FD3FF; color: #FFFFFF; font-size: 1.7cqw; cursor: pointer; display: grid; place-items: center; }
+  .rg-movie { position: absolute; inset: 0; z-index: 31; background: #000; }
+  .rg-movie[hidden] { display: none; }
+  .rg-movie video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .rg-mv-skip { position: absolute; right: 14px; bottom: 14px; padding: 8px 16px; border-radius: 20px; border: 2px solid #FFD23F; background: rgba(10,14,36,.8); color: #FFE9A8; font-family: 'Jua', sans-serif; font-size: 16px; cursor: pointer; }
+  .rg-mv-cap { position: absolute; left: 14px; top: 12px; padding: 5px 12px; border-radius: 6px; background: rgba(10,14,36,.75); color: #FFE9A8; font-family: 'Jua', sans-serif; font-size: 15px; }
+  .rg-mv-cap:empty { display: none; }
+  .rg-vidlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 10px; }
+  .rg-vidlist button { position: relative; display: grid; gap: 4px; text-align: left; padding: 8px; border-radius: 10px; border: 2px solid #C9A24A; background: linear-gradient(180deg, #1E2A55, #0E1532); color: #FFF4D0; cursor: pointer; font-family: 'Jua', sans-serif; }
+  .rg-vidlist button:hover { border-color: #FFD23F; }
+  .rg-vidlist img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; border: 1px solid #5A6CA8; }
+  .rg-vidlist .pl { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); width: 44px; height: 44px; border-radius: 50%; background: rgba(10,14,36,.7); border: 2px solid #FFD23F; color: #FFD23F; display: grid; place-items: center; font-size: 18px; }
+  .rg-vidlist b { font-size: 15px; color: #FFE9A8; } .rg-vidlist small { font-size: 12px; color: #BEE6FF; }
+  .rg-vidlist .lock { cursor: default; border-color: #3A4A80; } .rg-vidlist .lock img { filter: blur(4px) brightness(.5); } .rg-vidlist .lock .pl { border-color: #8FD3FF; color: #8FD3FF; }
   /* v130 저승 웹툰 (관문 소개 · 보스 등장 컷) */
   .rg-toon { position: absolute; inset: 0; z-index: 6; background: rgba(6,4,14,.84); display: flex; justify-content: center; }
   .rg-toon[hidden] { display: none; }
@@ -820,6 +865,17 @@
               <button type="button" class="rg-full" id="rgFull" aria-label="화면 크게 보기"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
               <div class="rg-panel" id="rgPanel" hidden></div>
               <div class="rg-toon" id="rgToon" hidden></div>
+              <div class="rg-title" id="rgTitle">
+                <video class="rg-tt-vid" id="rgTitleVid" src="games/action/rpg/vid/title_loop.mp4?v=248" poster="games/action/rpg/vid/title_poster.jpg?v=248" autoplay muted loop playsinline preload="auto"></video>
+                <div class="rg-tt-vig"></div>
+                <div class="rg-tt-head"><div class="rg-tt-name">Skillcom <span>RPG</span></div>
+                  <div class="rg-tt-orn"><i></i><em><b style="--c:#FF5A5F"></b><b style="--c:#FF9A3D"></b><b style="--c:#FFD23F"></b><b style="--c:#3DDC84"></b><b style="--c:#5AB8F5"></b><b style="--c:#6A6CFF"></b><b style="--c:#B36BFF"></b></em><i></i></div>
+                  <div class="rg-tt-sub">일곱 구슬의 전설</div></div>
+                <button type="button" class="rg-tt-snd" id="rgTitleSnd" aria-label="소리 켜기">🔇</button>
+                <button type="button" class="rg-tt-start" id="rgStart">START</button>
+                <div class="rg-tt-bar"><b id="rgStartBar"></b></div><div class="rg-tt-pct" id="rgStartPct">준비 0%</div>
+              </div>
+              <div class="rg-movie" id="rgMovie" hidden><video id="rgMovieVid" playsinline preload="auto"></video><div class="rg-mv-cap" id="rgMovieCap"></div><button type="button" class="rg-mv-skip" id="rgMovieSkip">건너뛰기 ▶▶</button></div>
             </div></div>
             <div class="rg-bar">
               <button type="button" class="btn rg-mb" data-rg="stat"><i style="--ic:url(games/action/rpg/img/v79/mb_stat.png)"></i><span>스탯</span><kbd>C</kbd></button>
@@ -829,6 +885,7 @@
               <button type="button" class="btn rg-mb" data-rg="servers"><i style="--ic:url(games/action/rpg/img/v79/mb_server.png)"></i><span>서버</span></button>
               <button type="button" class="btn rg-mb" data-rg="help"><i style="--ic:url(games/action/rpg/img/v79/mb_help.png)"></i><span>도움말</span></button>
               <button type="button" class="btn rg-mb" data-rg="full"><i style="--ic:url(games/action/rpg/img/v79/mb_full.png)"></i><span>크게 보기</span></button>
+              <button type="button" class="btn rg-mb" data-rg="video"><i style="--ic:url(games/action/rpg/img/v79/mb_video.png?v=248)"></i><span>영상</span></button>
               <button type="button" class="btn rg-mb rg-mb-rank" data-rg="rank"><i style="--ic:url(games/action/rpg/img/v79/rank6.png?v=245)"></i><span>계급 대전</span></button>
               <a class="btn rg-mb rg-mb-fight" href="#scfight"><i style="--ic:url(games/action/rpg/img/v79/mb_duel.png)"></i><span>Fight 대결</span></a>
               <button type="button" class="btn rg-mb" data-rg="bgm" id="rgBgm"><i style="--ic:url(games/action/rpg/img/v79/mb_music.png)"></i><span>음악 끄기</span></button>
@@ -4351,7 +4408,7 @@
       }
       /* v173 지도 아래 「☰ 메뉴」 (선생님 11/21): 누르면 3×3 — 스탯·가방·마법·펫·서버·도움말·Fight 대결·음악·저장 (크게 보기 뺌)
        *  건물 안(작은 지도 없음)에서는 오른쪽 위 · 펼친 동안에도 게임은 계속 진행 · 하나 고르거나 밖을 누르면 닫힘 */
-      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '마법'], ['pet', 'mb_pet', '펫'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['rank', 'rank6', '계급 대전'], ['fight', 'mb_duel', 'Fight 대결'], ['bgm', 'mb_music', '음악'], ['save', 'mb_save', '지금 저장']];
+      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '마법'], ['pet', 'mb_pet', '펫'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['rank', 'rank6', '계급 대전'], ['fight', 'mb_duel', 'Fight 대결'], ['bgm', 'mb_music', '음악'], ['video', 'mb_video', '영상'], ['save', 'mb_save', '지금 저장']];
       function menuGeo() {
         const mb = G.miniBox, x = W - 168, tw = 158, ty = !G.room && mb ? mb.y + mb.h + 22 : 12, cw = 78, ch = 64, gap = 6, pw = cw * 3 + gap * 4, ph = ch * Math.ceil(MENU.length / 3) + gap * (Math.ceil(MENU.length / 3) + 1);   // v245 줄 수는 메뉴 개수대로
         return { tab: { x, y: ty, w: tw, h: 28 }, pop: { x: x + tw - pw, y: ty + 34, w: pw, h: ph }, cw, ch, gap };
@@ -4855,6 +4912,11 @@
           const C = (D.REGIONS[G.map.M.region] || {}).castle || {};   // v169 성마다 성지기 · 역사 이야기 (퀘스트는 부산진성 도원수)
           h = C.quest || !C.name ? head('부산진성 · 도원수', '퀘스트는 아직 준비 중이에요. 다음 업데이트에서 이곳에서 퀘스트를 받을 수 있어요.') + npcBox() + (C.info ? `<p class="sub" style="margin-top:8px">📜 ${C.info}</p>` : '')
             : head(`${C.name} · ${C.lord}`, `📜 ${C.info}`) + npcBox() + `<p class="sub" style="margin-top:8px">퀘스트는 마지막 마을 <b style="color:#FFD23F">부산진성</b>의 도원수에게서 받을 수 있어요.</p>`;
+        } else if (k === 'video') {   // v248 이야기 영상 다시 보기
+          h = head('🎬 영상', '지나간 이야기 영상을 다시 볼 수 있어요 · 이야기를 진행하면 새 영상이 열려요');
+          const seen = S.vid || {};
+          h += `<div class="rg-vidlist">${(D.MOVIES || []).map(M => { const ok = M.always || seen[M.id]; return `<button type="button" ${ok ? `data-movie="${M.id}"` : 'class="lock" disabled'}><img src="games/action/rpg/vid/${M.thumb}?v=248" alt=""><span class="pl">${ok ? '▶' : '🔒'}</span><b>${ok ? M.name : '???'}</b><small>${ok ? M.sub : '이야기를 진행하면 열려요'}</small></button>`; }).join('')}</div>`;
+          h += '<p class="sub" style="margin-top:10px">🔜 다음 장 영상은 이야기 업데이트와 함께 하나씩 늘어나요.</p>';
         } else if (k === 'rank') {   // v245 계급 대전
           const Q = G.rq, top = G.rkTop;
           h = head('⚔ 계급 대전', `이기면 점수를 얻고 지면 잃어요 · 점수가 쌓이면 승급! · 레벨 ${RK.minLv} 이상만 점수가 걸려요`);
@@ -5128,6 +5190,7 @@
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         const d = b.dataset;
         if ('x' in d) { closePanel(); return; }
+        if ('movie' in d) { const id = d.movie; closePanel(); playMovie(id); return; }   // v248 영상 다시 보기
         if ('rkgo' in d) { rankStart(); return; }   // v245
         if ('rkstop' in d) { rankStop(); return; }
         if ('rkbgo' in d || 'rkbstop' in d) { const a = paneArg; pane = null; panel.hidden = true; G.paused = false; if ('rkbstop' in d) rankStop(); else G.rkPass = true; enter(a.id, a.side, a.quiet); return; }   // v245
@@ -5385,12 +5448,77 @@
         catch (e) { console.warn('[rpg] 메이커 지도 불러오기 실패', e.message); }
       }
 
+      /* ================= v248 시작 화면 (반복 영상 · 제목 · START) + 이야기 영상 ================= */
+      const TSC = { ready: false, go: false, wantGo: false, pct: 0, t0: performance.now() };
+      TSC.gate = new Promise(res => { TSC.open = res; });
+      const ttEl = $('#rgTitle'), ttVid = $('#rgTitleVid'), ttBtn = $('#rgStart'), ttBar = $('#rgStartBar'), ttPct = $('#rgStartPct'), ttSnd = $('#rgTitleSnd');
+      function ttProgress() {
+        if (TSC.go || !alive) return;
+        const li = loadImages.total ? loadImages.done / loadImages.total : 0, el2 = Math.min(1, (performance.now() - TSC.t0) / 6000);   // 6초가 지나면 어차피 시작 (loadImages 6초 제한)
+        TSC.pct = TSC.ready ? 100 : Math.min(99, Math.round(Math.max(li * 92, el2 * 90)));
+        if (ttBar) ttBar.style.width = TSC.pct + '%';
+        if (ttPct) ttPct.textContent = TSC.ready ? '준비 완료! START 를 눌러 주세요' : TSC.wantGo ? `곧 시작해요… ${TSC.pct}%` : `그림 준비 중 ${TSC.pct}%`;
+        if (ttBtn) ttBtn.classList.toggle('wait', !TSC.ready);
+        setTimeout(ttProgress, 150);
+      }
+      function ttStart() {   // START (누르면 준비가 끝났을 때 바로 · 아직이면 끝나는 순간)
+        if (TSC.go) return;
+        TSC.wantGo = true;
+        if (!TSC.ready) { if (ttBtn) ttBtn.textContent = 'WAIT…'; ttProgress(); return; }
+        TSC.go = true; if (ttVid) { ttVid.muted = true; }
+        if (ttEl) { ttEl.classList.add('out'); setTimeout(() => { ttEl.hidden = true; try { ttVid.pause(); ttVid.removeAttribute('src'); ttVid.load(); } catch (e) { /* noop */ } }, 550); }
+        BGM.play(); try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+        TSC.open();
+      }
+      if (ttBtn) ttBtn.addEventListener('click', e => { e.stopPropagation(); ttStart(); });
+      if (ttSnd) ttSnd.addEventListener('click', e => { e.stopPropagation(); if (!ttVid) return; ttVid.muted = !ttVid.muted; ttSnd.textContent = ttVid.muted ? '🔇' : '🔊'; ttSnd.setAttribute('aria-label', ttVid.muted ? '소리 켜기' : '소리 끄기'); if (!ttVid.muted) ttVid.play().catch(() => {}); });
+      if (ttEl) ttEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ttStart(); } });
+      const ttKey = e => { if (!TSC.go && !ttEl.hidden && (e.key === 'Enter' || e.code === 'Space') && !(e.target && /input|textarea/i.test(e.target.tagName))) { e.preventDefault(); ttStart(); } };
+      window.addEventListener('keydown', ttKey);
+      if (ttVid) ttVid.play().catch(() => {});
+      ttProgress();
+      [0, 200, 800].forEach(ms => setTimeout(() => { if (!TSC.go && window.GoUpdates) GoUpdates.hide(); }, ms));   // v248 업데이트 띠는 시작 화면을 가리지 않게 → 게임이 시작되면 보여 줌
+      /* 이야기 영상: id(D.MOVIES) 재생 · 끝나거나 건너뛰면 S.vid[id] = 1 (메뉴 '영상' 에서 다시 보기) */
+      const mvEl = $('#rgMovie'), mvVid = $('#rgMovieVid'), mvSkip = $('#rgMovieSkip'), mvCap = $('#rgMovieCap');
+      function playMovie(id, opt) {
+        opt = opt || {};
+        return new Promise(res => {
+          const M = (D.MOVIES || []).find(m => m.id === id); if (!M || !mvEl || !mvVid) { res(); return; }
+          const bgmWas = BGM.wanted; BGM.pause();
+          mvEl.hidden = false; mvCap.textContent = opt.cap === false ? '' : M.name;
+          mvSkip.textContent = M.loop ? '닫기 ✕' : opt.first ? '건너뛰기 ▶▶' : '닫기 ✕';
+          mvVid.loop = !!M.loop; mvVid.muted = false; mvVid.src = 'games/action/rpg/vid/' + M.src + '?v=248';
+          mvVid.play().catch(() => { mvVid.muted = true; mvVid.play().catch(() => {}); });
+          let done = false;
+          const fin = () => {
+            if (done) return; done = true;
+            mvVid.onended = null; mvSkip.onclick = null; window.removeEventListener('keydown', onK, true);
+            try { mvVid.pause(); mvVid.removeAttribute('src'); mvVid.load(); } catch (e) { /* noop */ }
+            mvEl.hidden = true;
+            if (S) { S.vid = S.vid || {}; if (!S.vid[id]) { S.vid[id] = 1; markDirty(true); } }
+            if (bgmWas) BGM.play();
+            try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+            res();
+          };
+          const onK = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin(); } };
+          window.addEventListener('keydown', onK, true);
+          mvVid.onended = fin; mvSkip.onclick = e => { e.stopPropagation(); fin(); };
+        });
+      }
+      G.movieOn = () => mvEl && !mvEl.hidden;
+
       /* ================= 시작 ================= */
       (async () => {
         loadingText = '그림 불러오는 중…';
         G.loadUid = (Hub.user && Hub.user.id) || null;   // v203 어느 계정으로 불러왔는지 (중간에 바뀌면 저장 안 함 · 다시 불러옴)
         const [s] = await Promise.all([loadCustom().then(() => Store.load()), loadImages(6000)]); if (!alive) return; loadingText = '';   // v134 메이커 공식 맵을 먼저 등록 (저장된 자리가 특별 지역일 수 있음)
         S = s; restat(); if (!S.hp) S.hp = ST.hp; if (!S.mp) S.mp = ST.mp;
+        TSC.ready = true; if (ttBtn) ttBtn.textContent = 'START';   // v248 시작 화면: 준비 끝 → START 를 기다림 (이미 눌렀으면 바로)
+        if (TSC.wantGo) ttStart();
+        await TSC.gate; if (!alive) return;
+        if (!S.vid || !S.vid.prologue) await playMovie('prologue', { first: true });   // v248 처음 한 번 프롤로그 (이미 하던 학생도 업데이트 뒤 한 번 · 건너뛰기 가능)
+        if (!alive) return;
+        if (window.GoUpdates) setTimeout(() => { if (alive) GoUpdates.show('rpg'); }, 600);   // v248
         G.touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
         enter(S.map, S.x ? 'pos' : 'L');
         if (MAPBY[S.map].kind === 'field' && S.x) { /* 그 자리에서 이어서 */ }
@@ -5410,7 +5538,7 @@
         window.__rpg = { useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
-      BGM.play();
+      // v248 BGM 은 시작 화면에서 START 를 누를 때 (ttStart)
 
       /* ---------- v53 댓글·피드백 + 서버 채팅 (같은 서버 사람끼리만) ---------- */
       const SOC = window.GoSocial, sui = { toast: A.toast, esc: A.esc, openAuth: A.openAuth, ago: A.ago || (x => x), avCanvas: A.avCanvas || (() => '') };
