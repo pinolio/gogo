@@ -168,6 +168,7 @@
     { const pc = {}; if (s.petCd && typeof s.petCd === 'object') ['l1', 'l2', 'h1', 'h2', 'h3', 'h4', 'h5'].forEach(k => { const v = +s.petCd[k]; if (v > 0 && isFinite(v)) pc[k] = Math.min(v, Date.now() + 600000); }); s.petCd = pc; }   // v213
     s.petOpen = { hero: s.petOpen && s.petOpen.hero ? 1 : 0, legend: s.petOpen && s.petOpen.legend ? 1 : 0, ysT: (s.petOpen && s.petOpen.ysT) || s.ysAll || s.ysAt || (s.petOpen && s.petOpen.ysY) ? 1 : 0, ysY: s.petOpen && s.petOpen.ysY ? 1 : 0 };   // v214 거북선 = 회합을 한 번이라도 깨면 (이미 깬 사람도)   // v182 거북선·이순신 펫
     s.ysAt = +s.ysAt || 0;   // v182 이순신 던전을 처음 깬 때(ms) — 메인 카드 '이순신 던전 첫 공략자' · 10명 순위
+    s.kingBest = +s.kingBest || 0; s.ysBest = +s.ysBest || 0;   // v256 보스 빨리 잡기 내 최고 (ms)
     s.kingAt = +s.kingAt || (s.petOpen.legend ? Date.now() : 0);   // v158 광개토대왕을 처음 이긴 때(ms) — 예전에 이긴 사람(전설 펫 열림)은 지금 시각으로 · 메인 카드 '광개토대왕 최초 토벌자'
     const sa = s.sasin && typeof s.sasin === 'object' ? s.sasin : {}; s.sasin = {}; D.SASIN.gods.forEach(k => { s.sasin[k] = sa[k] ? 1 : 0; }); s.sasinAll = s.sasinAll ? 1 : 0;
     const yp = Array.isArray(s.ysp) ? s.ysp : []; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0].map((_, i) => yp[i] ? 1 : 0); s.ysMural = s.ysMural ? 1 : 0; s.ysAll = s.ysAll ? 1 : 0;   // v172
@@ -513,7 +514,7 @@
   .rg-reb .cnt { font-size: 13px; color: #C9D0F0; } .rg-reb .cnt b { color: #F3D27A; font-family: var(--f-display); font-size: 17px; }
   .rg-rebbtn { width: 100%; font-family: var(--f-display); font-size: 16px; padding: 7px 10px; border-radius: 8px; cursor: pointer; border: 2px solid #6B4A12; background: linear-gradient(180deg, #FFE79A, #E8A92A); color: #1D2340; box-shadow: 0 0 0 1px #0A0E24, 0 0 12px rgba(255,210,90,.55); }
   .rg-rebbtn[disabled] { background: linear-gradient(180deg, #2C3A66, #1A2446); color: #AEB7E0; border-color: #4A5A8A; box-shadow: 0 0 0 1px #0A0E24; cursor: default; }
-  .rg-king10 { margin-top: 10px; padding: 8px 10px; border: 2px solid #F3D27A; border-radius: 10px; background: #1D2340; } .rg-king10 .tt { color: #FFD23F; display: block; margin-bottom: 6px; } .rg-king10 ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; } .rg-king10 li { display: grid; grid-template-columns: 26px 1fr auto; gap: 6px; align-items: center; font-size: 13px; color: #FFFFFF; } .rg-king10 li .no { color: #FFD23F; font-weight: bold; text-align: center; } .rg-king10 li small { color: #9AE6FF; font-size: 11px; } .rg-king10 li.me b { color: #9AF0B0; }
+  .rg-king10 { margin-top: 10px; padding: 8px 10px; border: 2px solid #F3D27A; border-radius: 10px; background: #1D2340; } .rg-king10 .tt { color: #FFD23F; display: block; margin-bottom: 6px; } .rg-king10 ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; } .rg-king10 li { display: grid; grid-template-columns: 26px 1fr auto; gap: 6px; align-items: center; font-size: 13px; color: #FFFFFF; } .rg-king10 li .no { color: #FFD23F; font-weight: bold; text-align: center; } .rg-king10 li small { color: #9AE6FF; font-size: 11px; } .rg-king10 li.me b { color: #9AF0B0; } .rg-rec2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .rg-rec2 .rg-king10 { margin-top: 10px; } .rg-rec2 .rg-king10 li small.t { color: #7DFFC4; font-size: 13px; font-weight: bold; } @media (max-width: 640px) { .rg-rec2 { grid-template-columns: 1fr; } }   /* v256 왼쪽 = 먼저 깬 10명 · 오른쪽 = 빨리 잡은 10명 */
   .rg-god { margin-top: 6px; font-size: 12px; color: #FFD23F; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
   .rg-ttl { width: 100%; display: grid; gap: 4px; justify-items: center; margin-top: 6px; } .rg-ttl label { font-size: 12px; color: #F3D27A; display: flex; white-space: nowrap; gap: 6px; align-items: center; } .rg-ttl select { max-width: 150px; font-size: 11px; padding: 2px 4px; border-radius: 6px; border: 1px solid #F3D27A; background: #1D2340; color: #FFE45C; } .rg-ttl small { font-size: 10px; color: #9AE6FF; line-height: 1.4; text-align: left; }
   .rg-reb small { font-size: 11px; color: #AEB7E0; text-align: center; line-height: 1.35; }
@@ -1053,6 +1054,7 @@
         G.rkPass = false;
         const map = getMap(id); G.ysNav = null; G.bfx = []; G.dmark = null; G.stackN = 0; G.slideV = null;
         window.GoRPGKingRoom = M.sx === 'king';   // v150 왕을 죽인 검 아이콘: 전당 안에서만 화려한 그림
+        G.bossT0 = M.sx === 'king' || M.ys === 'boss' ? Date.now() : 0;   // v256 보스 빨리 잡기 시계 (방에 들어간 때부터)
         G.map = map; S.map = id; G.room = null; G.npcs = M.kind === 'village' ? villagers(map).concat(smithNpc(map), stationNpc(map), hellNpc(map), storeNpc(map)) : []; if (map.paintV) G.npcs.forEach(n => { if (n.chest || n.stall || !solidAt(map, n.x, n.y - 4)) return; const tx0 = Math.floor(n.x / TS), ty0 = Math.floor(n.y / TS); for (let r = 1; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = (tx0 + dx + 0.5) * TS, y = (ty0 + dy + 0.8) * TS; if (!solidAt(map, x, y - 4) && !solidAt(map, x, y - 20)) { n.x = x; n.y = y; if (n.home) { n.home.x = x; n.home.y = y; } if (n.hx != null) { n.hx = x; n.hy = y; } return; } } });   /* v233 그림 마을: 건물·숲 안에 선 사람은 가까운 빈칸으로 */ G.hellRun = null; G.hellWait = null; G.onNpc = null; G.pst = null; G.shots = []; G.fxs = []; G.pools = []; G.texts = []; Fx.reset(); G.hpGhost = null;
         if (!quiet) G.title = { t: 0, text: M.kind === 'village' ? M.name : M.name, sub: M.custom ? `특별 지역 · 권장 Lv.${M.lvMin < M.rec ? M.lvMin + '~' + M.rec : M.rec}${M.boss ? ' · 보스' : ''}${M.test ? ' · 🔒 시험 중 (관리자만)' : ''}` : M.hell ? `저승 ${M.gate}관문 · 몬스터 Lv.${100 + (M.gate - 1) * 5 + M.stage}${M.stage >= 5 ? ' · 대왕 Lv.' + M.rec : M.stage >= 3 ? ` · ${D.HELL.kills}마리 뒤 ${M.stage === 3 ? '옥졸' : '판관'}` : ` · ${D.HELL.kills}마리 잡으면 통과`}` : M.kind === 'village' ? (M.region === D.REGIONS.length - 1 ? '마지막 마을 · 부산진성 도원수' : `마을 ${M.region + 1}${D.REGIONS[M.region].castle ? ' · 성' : ''}`) : `사냥터 ${M.no} · 권장 Lv.${M.rec}${M.boss ? ' · 보스' : ''}` };
         const p = side && typeof side === 'object' ? (side.from != null ? arrivePos(map, side.from) || map.startL : side) : side === 'R' ? map.startR : side === 'door' ? doorFront(map) : side === 'pos' && S.x ? { x: S.x, y: S.y } : map.startL;
@@ -2167,7 +2169,8 @@
           } else if (roll < SS.spDrop + SS.drop) { const id = makeSetGear('cr'); got = !!id && addItem(id, 1); gotNm = id ? ITEMS[id].name.replace(/^\+\d+ /, '') : ''; }
           if (!S.kingAt) S.kingAt = Date.now(); setTimeout(() => submitRank(0, true), 500); setTimeout(() => { G.kingTop = null; }, 4000);   /* v176 10명 목록 새로 */   // v158 최초 토벌 기록 (메인 카드)
           S.petOpen.legend = 1; D.SASIN.gods.forEach(q => { S.sasin[q] = 0; }); S.sasinAll = 0;
-          G.title = { t: 0, text: '광개토대왕을 이겼다!', sub: (gotNm ? (got ? `${gotNm}을(를) 얻었다! · ` : `가방이 가득 차서 ${gotNm}을(를) 못 받았어요… · `) : '이번에는 특별한 장비가 나오지 않았어요 · ') + '이장 댁 펫 뽑기에 「전설」이 열렸어요' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
+          const kT = bossTimeRec('king');
+          G.title = { t: 0, text: '광개토대왕을 이겼다!', sub: kT + (gotNm ? (got ? `${gotNm}을(를) 얻었다! · ` : `가방이 가득 차서 ${gotNm}을(를) 못 받았어요… · `) : '이번에는 특별한 장비가 나오지 않았어요 · ') + '이장 댁 펫 뽑기에 「전설」이 열렸어요' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
           save(true); setTimeout(() => { if (!G.dead && inKingRoom()) { enter(SX.home, { from: SX.entry }); say('광개토대왕 던전이 처음으로 돌아갔어요. 다시 사방신을 이기면 광개토대왕을 만날 수 있어요', 5); } }, 6000);
           return;
         }
@@ -2479,7 +2482,8 @@
           S.ysp = S.ysp.map(() => 0); S.ysMural = 0; S.ysAll = 0; S.ysWin = (S.ysWin || 0) + 1;
           const firstYs = !S.ysAt; if (firstYs) S.ysAt = Date.now(); if (!S.petOpen.ysY) { S.petOpen.ysY = 1; setTimeout(() => say('👑 이장 댁 펫 뽑기에 「이순신」(전설) · 「거북선」(영웅)이 나오기 시작해요! · 타이틀 「이순신과 함께한 자」를 얻었어요', 6), 2500); }   // v182 첫 공략 시각 · 이순신 펫 · 타이틀
           setTimeout(() => submitRank(0, true), 800); setTimeout(() => { G.ysTop = null; }, 4500);
-          G.title = { t: 0, text: '와키자카 야스하루를 이겼다!', sub: !gotNm ? '이번에는 특별한 장비가 나오지 않았어요' : got ? `${gotNm}을(를) 얻었다!` : `가방이 가득 차서 ${gotNm}을(를) 못 받았어요…` }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
+          const yT = bossTimeRec('ys');
+          G.title = { t: 0, text: '와키자카 야스하루를 이겼다!', sub: yT + (!gotNm ? '이번에는 특별한 장비가 나오지 않았어요' : got ? `${gotNm}을(를) 얻었다!` : `가방이 가득 차서 ${gotNm}을(를) 못 받았어요…`) }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
           save(true); setTimeout(() => { if (!G.dead && G.map && G.map.M.ys === 'boss') { enter(YS.entry, { from: YS.home }); say('이순신 장군님 던전이 처음으로 돌아갔어요. 왜장 아홉을 다시 이기면 또 도전할 수 있어요', 5); } }, 6000);
           return;
         }
@@ -2611,7 +2615,7 @@
         if (!fr) {   // v182 이순신 던전을 먼저 깬 10명 (서버 기록 · 날짜·시간 · 관리자 시험은 기록 안 됨)
           const esc2 = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]), K = G.ysTop, fmt = v => { const d = new Date(9e12 - v); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
           if (!K && !G.ysTopReq && Hub.extraTopN) { G.ysTopReq = 1; Hub.extraTopN(GAME, 'ys', 10).then(r => { G.ysTop = r || []; G.ysTopReq = 0; if (pane === 'ysnpc') renderPanel(); }).catch(() => { G.ysTop = []; G.ysTopReq = 0; if (pane === 'ysnpc') renderPanel(); }); }
-          h += `<div class="rg-king10" style="border-color:#9AE6FF"><b class="tt" style="color:#9AE6FF">⚓ 이순신 장군님 던전을 먼저 깬 용사 10명</b>${!K ? '<p class="sub">불러오는 중…</p>' : !K.length ? '<p class="sub">아직 아무도 와키자카를 이기지 못했어요. 첫 번째 용사가 되어 보세요!</p>' : `<ol>${K.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small>${fmt(r.value)}</small></li>`).join('')}</ol>`}</div>`;
+          h += recPairHtml('ys', '#9AE6FF', '', '와키자카를 가장 빨리 이긴 용사 10명', `<div class="rg-king10" style="border-color:#9AE6FF"><b class="tt" style="color:#9AE6FF">⚓ 이순신 장군님 던전을 먼저 깬 용사 10명</b>${!K ? '<p class="sub">불러오는 중…</p>' : !K.length ? '<p class="sub">아직 아무도 와키자카를 이기지 못했어요. 첫 번째 용사가 되어 보세요!</p>' : `<ol>${K.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small>${fmt(r.value)}</small></li>`).join('')}</ol>`}</div>`, fmt, esc2);
         }
         return h;
       }
@@ -2719,6 +2723,25 @@
 
       function immTxt(m, t, col) { if ((m.immT || 0) > performance.now()) return; m.immT = performance.now() + 400; G.texts.push({ x: m.x + rand(-10, 10), y: m.y - m.spr.h - 10, text: t, color: col, t: 0 }); }
       /* ---------- 전투: 피해 계산 ---------- */
+      /* v256 선생님 12/1: 던전 보스 빨리 잡기 기록 — 보스 방에 들어간 때부터 보스를 이길 때까지 (ms)
+       *  서버 extra: kingT·ysT = 9e9 − 가장 빠른 ms (클수록 빠름 → extraTopN 큰 순서 그대로) · 관리자 시험은 기록 안 함 */
+      const SPD_K = 9e9;
+      const spdTxt = ms => { ms = Math.max(0, Math.round(ms)); const m = Math.floor(ms / 60000), sec = (ms % 60000) / 1000; return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1); };
+      function bossTimeRec(key) {   // key = 'king' | 'ys' → S.kingBest / S.ysBest · 돌려주는 글 = 이긴 화면 아래 줄
+        if (!G.bossT0) return '';
+        const ms = Date.now() - G.bossT0; G.bossT0 = 0; if (ms < 1000) return '';
+        const k = key + 'Best', best = S[k] || 0, isNew = !best || ms < best;
+        if (isNew && !(Hub.isAdmin && Hub.isAdmin())) S[k] = ms;
+        G[key + 'Spd'] = null;   // NPC 창 목록 새로
+        return `⏱ ${spdTxt(ms)}${isNew ? ' 내 최고 기록!' : ` (내 최고 ${spdTxt(best)})`} · `;
+      }
+      function recPairHtml(key, color, firstTitle, spdTitle, firstList, fmt, esc2) {   // 왼쪽 = 먼저 깬 10명 (원래 목록) · 오른쪽 = 빨리 잡은 10명
+        const T = G[key + 'Spd'];
+        if (!T && !G[key + 'SpdReq'] && Hub.extraTopN) { G[key + 'SpdReq'] = 1; Hub.extraTopN(GAME, key + 'T', 10).then(r => { G[key + 'Spd'] = r || []; G[key + 'SpdReq'] = 0; renderPanel(); }).catch(() => { G[key + 'Spd'] = []; G[key + 'SpdReq'] = 0; renderPanel(); }); }
+        const mine = S[key + 'Best'] ? `<p class="sub" style="margin:6px 0 0">내 최고 기록 <b style="color:#7DFFC4">${spdTxt(S[key + 'Best'])}</b></p>` : '';
+        const right = `<div class="rg-king10" style="border-color:${color}"><b class="tt" style="color:${color}">⏱ ${spdTitle}</b>${!T ? '<p class="sub">불러오는 중…</p>' : !T.length ? '<p class="sub">아직 기록이 없어요. 보스 방에 들어간 때부터 보스를 이길 때까지 걸린 시간이 기록돼요!</p>' : `<ol>${T.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small class="t">${spdTxt(SPD_K - r.value)}</small></li>`).join('')}</ol>`}${mine}</div>`;
+        return `<div class="rg-rec2">${firstList}${right}</div>`;
+      }
       // v255 바람 사냥꾼: 이동 속도(① 대전 절반 · ③ 순풍 +15%) · ② 돌풍 (공격이 맞으면 확률로 바람 칼날 한 번 더)
       function windSpd() {
         let v = ST.spd || 0;
@@ -4665,7 +4688,7 @@
         if (!Hub.user) return;
         const now = Date.now(); if (now - G.lastSubmit < 4000 && !pd && !force) return; G.lastSubmit = now;
         const sec = Math.min(86400, Math.round(S.play - G.playMark)); G.playMark = S.play;
-        try { await Hub.submitScore({ game_id: GAME, score: rankScore(), duration_sec: Math.max(0, sec), result: null, points_delta: pd || 0, extra: { lv: S.lv, map: S.map, kills: S.kills, hell: S.hell ? hellTxt(S.hell) : null, reb: S.reb || 0, dps: Math.min(1e13, Math.round(S.dpsBest || 0)), king: S.kingAt ? 9e12 - S.kingAt : 0, ys: S.ysAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.ysAt : 0, jj: S.jjAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.jjAt : 0 } });   /* v182 ys = 9조 − 이순신 던전을 처음 깬 시각 (관리자는 기록에서 뺌 — 선생님 시험이 '첫 공략자'가 되지 않게) */   /* v158 king = 9조 − 처음 이긴 시각 → 클수록 먼저 이김 (extraTop 이 큰 값 1위) */ loadRank(); } catch (e) { console.warn('[rpg] 랭킹 저장 실패', e.message); }   // v134 환생 횟수(reb)도 기록 (메인 카드 '환생 1위')
+        try { await Hub.submitScore({ game_id: GAME, score: rankScore(), duration_sec: Math.max(0, sec), result: null, points_delta: pd || 0, extra: { lv: S.lv, map: S.map, kills: S.kills, hell: S.hell ? hellTxt(S.hell) : null, reb: S.reb || 0, dps: Math.min(1e13, Math.round(S.dpsBest || 0)), king: S.kingAt ? 9e12 - S.kingAt : 0, ys: S.ysAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.ysAt : 0, jj: S.jjAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.jjAt : 0, kingT: S.kingBest ? SPD_K - S.kingBest : 0, ysT: S.ysBest ? SPD_K - S.ysBest : 0 } });   /* v256 kingT·ysT = 9e9 − 가장 빠른 보스 잡기(ms) */   /* v182 ys = 9조 − 이순신 던전을 처음 깬 시각 (관리자는 기록에서 뺌 — 선생님 시험이 '첫 공략자'가 되지 않게) */   /* v158 king = 9조 − 처음 이긴 시각 → 클수록 먼저 이김 (extraTop 이 큰 값 1위) */ loadRank(); } catch (e) { console.warn('[rpg] 랭킹 저장 실패', e.message); }   // v134 환생 횟수(reb)도 기록 (메인 카드 '환생 1위')
       }
       function bossReward() { const p = (CFG.points && CFG.points.boss) || 0; if (p) { submitRank(p); A.toast(`보스 처치! +${p}P`); } }
       async function loadRank() {
@@ -4996,7 +5019,7 @@
           {   // v176 광개토대왕을 먼저 이긴 10명 (서버 기록 · 날짜·시간)
             const esc2 = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]), K = G.kingTop, fmt = v => { const d = new Date(9e12 - v); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
             if (!K && !G.kingTopReq && Hub.extraTopN) { G.kingTopReq = 1; Hub.extraTopN(GAME, 'king', 10).then(r => { G.kingTop = r || []; G.kingTopReq = 0; if (pane === 'sxnpc') renderPanel(); }).catch(() => { G.kingTop = []; G.kingTopReq = 0; if (pane === 'sxnpc') renderPanel(); }); }
-            h += `<div class="rg-king10"><b class="tt">👑 광개토대왕을 먼저 이긴 용사 10명</b>${!K ? '<p class="sub">불러오는 중…</p>' : !K.length ? '<p class="sub">아직 아무도 광개토대왕을 이기지 못했어요. 첫 번째 용사가 되어 보세요!</p>' : `<ol>${K.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small>${fmt(r.value)}</small></li>`).join('')}</ol>`}</div>`;
+            h += recPairHtml('king', '#FFD23F', '', '광개토대왕을 가장 빨리 이긴 용사 10명', `<div class="rg-king10"><b class="tt">👑 광개토대왕을 먼저 이긴 용사 10명</b>${!K ? '<p class="sub">불러오는 중…</p>' : !K.length ? '<p class="sub">아직 아무도 광개토대왕을 이기지 못했어요. 첫 번째 용사가 되어 보세요!</p>' : `<ol>${K.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small>${fmt(r.value)}</small></li>`).join('')}</ol>`}</div>`, fmt, esc2);
           }
         } else if (k === 'pet') {   // v149 펫 창 (P)
           h = petPaneHtml();

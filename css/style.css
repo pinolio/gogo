@@ -2055,3 +2055,39 @@ html.xmas .home .thumb-wrap .cat, html.xmas .home .thumb-wrap .tag, html.xmas .h
 .board-play .cabinet[data-g="dodge"] { max-width: min(calc(var(--cw, 720px) + 32px), max(300px, calc((100svh - 192px) * var(--ar, 1) + 32px))); }   /* v254 닷지 화면 크게 (선생님 12/1 '너무 작아') */
 @media (max-width: 560px) { .board-play .cabinet[data-g="dodge"] { max-width: 100%; } }
 @media (max-width: 560px) { .ov-ev-typing .ev-panel, .ov-ev-typing .ev-sub { display: none; } .ov-ev-typing .ev-title { font-size: 26px; } .ov-ev-typing { gap: 6px; } }   /* 휴대폰: 타자연습 판이 작아서 설명 판은 아래 「규칙」 칸으로 */
+
+/* v256 메인: 대표 게임 skillcom RPG 한 줄 전체 카드 — 왼쪽(좁게) 게임 화면·설명 · 오른쪽 명예의 전당 4칸 (대전 계급 · 10초 딜 · 광개토대왕 최단 · 와키자카 최단) */
+a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr); gap: 12px; align-items: stretch; padding-bottom: 10px; }
+.card-hero .hero-l { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.card-hero .hero-l .card-body { padding: 8px 10px 0; gap: 3px; align-content: start; }
+.card-hero .hero-l .card-body h3 { font-size: 21px; }
+.card-hero .hero-l .card-body p { font-size: 12.5px; line-height: 1.45; }
+.card-hero .hero-go { justify-self: start; width: max-content; margin-top: 4px; font-family: var(--f-display); font-size: 13px; color: #1D2340; padding: 4px 14px; border-radius: 999px;
+  background: linear-gradient(180deg, #FFF3A6, #FFD23F 60%, #F2A81D); border: 2px solid #1D2340; box-shadow: 0 3px 0 #1D2340; }
+.card-hero .hero-r { display: grid; grid-template-rows: auto 1fr; gap: 6px; min-width: 0; margin-top: 16px; padding: 10px 12px 12px; border-radius: 10px; background: linear-gradient(180deg, #FFFDF4, #FFF4D6); border: 2px solid #E6C77A; }
+.card-hero .hero-rt { font-family: var(--f-display); font-size: 17px; color: #1D2340; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.card-hero .hero-rt small { font-family: inherit; font-size: 11px; color: #2F6FE0; font-weight: 600; }
+.card-hero .hero-r .card-foot { margin: 0; padding: 0; border: 0; align-content: start; }
+.card-hero .card-foot .rec4col { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.card-hero .card-foot .rc { padding: 6px 8px; gap: 2px; }
+.card-hero .card-foot .rc-kg { background: #FFF1C9; } .card-hero .card-foot .rc-kg .rc-t { background: #B8860B; } .card-hero .card-foot .rc-kg .rc-v { color: #8A5A00 !important; }
+.card-hero .card-foot .rc-ys { background: #DDF6FF; } .card-hero .card-foot .rc-ys .rc-t { background: #1C8FB8; } .card-hero .card-foot .rc-ys .rc-v { color: #10708F !important; }
+.card-hero .card-foot .rc-t { font-size: 12px; }
+.card-hero .card-foot .rc-row { font-size: 13px; grid-template-columns: 20px 1fr; padding: 2px 0; }
+.card-hero .card-foot .rc-n { font-size: 15px; text-align: center; }
+.card-hero .card-foot .rc-ic { width: 17px; height: 17px; }
+.card-hero .card-foot .rc-v { font-size: 12.5px !important; }
+@media (max-width: 980px) { .card-hero .card-foot .rec4col { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  a.card.card-hero { grid-template-columns: 1fr; gap: 6px; }
+  .card-hero .hero-l { grid-template-columns: 46% 1fr; grid-template-rows: auto; gap: 8px; align-items: start; }
+  .card-hero .hero-l .card-body { padding: 0 4px 0 0; }
+  .card-hero .hero-l .card-body p { display: block; font-size: 11.5px; }
+  .card-hero .hero-l .card-body h3 { font-size: 16px; }
+  .card-hero .hero-r { margin: 0 4px 4px; padding: 8px; }
+  .card-hero .card-foot .rc-row { font-size: 11.5px; grid-template-columns: 16px 1fr; } .card-hero .card-foot .rc-n { font-size: 12px; } .card-hero .card-foot .rc-v { font-size: 11px !important; }
+}
+.card-hero .hero-r { grid-template-rows: auto auto; align-content: start; align-self: start; } .card-hero .hero-r .card-foot { margin-top: 0 !important; align-self: start; }
+.card-hero .hero-rt .hero-go { margin: 0 0 0 auto; align-self: center; } .card-hero .hero-l .card-body p { min-height: 0 !important; padding-bottom: 6px; }
+.home a.card.card-hero .card-body p { height: auto; -webkit-line-clamp: 3; } .home a.card.card-hero .card-body::after { display: none; } a.card.card-hero { padding-bottom: 8px; }
+@media (max-width: 760px) { .card-hero .hero-l .card-body { padding-top: 16px; } }
