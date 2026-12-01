@@ -310,6 +310,10 @@
   .rg-gold { color: #FFD23F; font-weight: 700; }
   .rg-fuse { display: grid; gap: 8px; background: #1A2148; border: 2px dashed #5A64A0; border-radius: 8px; padding: 8px; margin-bottom: 10px; }
   .rg-fuse select { width: 100%; padding: 4px; border-radius: 6px; font-size: 14px; }
+  .rg-fuchips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 8px; }   /* v271 융합 목록 원소 짝 거르기 */
+  .rg-panel .rg-fuchips .rg-mini { font-size: 12px; padding: 3px 9px; background: #1A2148; color: #FFFFFF; border: 2px solid #5A64A0; box-shadow: none; }
+  .rg-panel .rg-fuchips .rg-mini.on { background: #FFD23F; color: #1D2340; border-color: #FFF3B0; }
+  .rg-panel .rg-fuchips .rg-mini.on b { color: #1D2340 !important; }
   .rg-msg { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); background: rgba(10,14,36,.85); color: #FFE45C; border: 2px solid #0A0E24; border-radius: 8px; padding: 6px 14px; font-size: 15px; pointer-events: none; z-index: 2; white-space: nowrap; font-family: var(--f-display); }
   .rg-msg[hidden] { display: none; }
   .rg-side { width: min(100%, 560px); display: grid; grid-template-columns: 1fr; gap: 12px; }
@@ -1788,6 +1792,7 @@
       }
       /* v69 저승 보스 기술: 기술 목록(data.js HELL.gates 의 skills)에서 골라 씀. 체력 절반 아래 = 분노(더 자주·더 많이)
        *  slam 내려찍기 · charge 돌진 · blades 칼비 · ring 사방 탄 · fan 부채꼴 탄 · summon 망령 3마리 */
+      const SHIELD_CD = { shieldup: 30, goblinshield: 30, guard: 20 };   // v271 보스·장수 보호막 기술 쿨타임(초)
       const SKILL_NAME = { slam: '내려찍기!', charge: '돌진!', blades: '칼비가 쏟아진다!', ring: '사방 원혼탄!', fan: '판결의 붓!', summon: '망령을 부른다!', snipe: '저격!', boomer: '부메랑!', bounce: '튕기는 불덩이!', homing: '유도탄!', split: '분열탄!', orb: '거대 구체!', spiral: '나선탄!', volley: '연발 사격!', web: '거미줄!', hush: '침묵탄!', scare: '공포탄!', harpoon: '작살!', donut: '도넛 폭발!', cage: '고리 감옥!', cross: '십자 폭발!', chain: '연쇄 폭발!', meteor: '운석 낙하!', poison: '독 장판!', swamp: '늪!', ice: '얼음 바닥!', safe: '피할 곳은 하나뿐!', tentacle: '촉수!', sweep: '휩쓸기!', spin: '회전 칼날!', leap: '도약!', burrow: '땅굴!', stealth: '투명!', tele: '순간이동!', kick: '걷어차기!', bash: '밀치기!', headbutt: '박치기!', turret: '포탑 설치!', phalanx: '병사 돌격!', shadow: '그림자!', healer: '회복 정령!', orbit: '위성 구슬!', shieldup: '보호막!', guard: '방패!', rewind: '되감기!', drain: '흡혈!', bloodpool: '피 웅덩이!', dark: '어둠!', deathmark: '데스마크!', mend: '부하 회복!', laser: '빛줄기!', hook: '끌어당기기!', whirl: '소용돌이!', mines: '지뢰를 깐다!', bomb: '시한폭탄!', barrage: '전체 폭격!', gaze: '보면 굳는다!', clones: '분신술!', blink: '순간이동!', windwall: '바람 장벽!', realm: '결투장!', charge3: '3연속 돌진!' };
       /* v173 보스 기술 다양화 (선생님 11/21 · 롤에서 아이디어) — 새 기술 11가지 + 체력 단계 패턴 + 쿨타임↓ 범위↑
        *  laser 직선 레이저 · hook 끌어당기기 · whirl 소용돌이 끌림 · mines 지뢰 · bomb 시간차 폭탄 · barrage 전체 예고 폭격 · gaze 보면 굳기
@@ -2048,6 +2053,7 @@
         if (m.stealth > 0) { m.stealth -= dt; if (Math.floor(m.stealth * 4) !== Math.floor((m.stealth + dt) * 4)) Fx.dust(m.x, m.y, 'rgba(255,255,255,.7)'); if (m.stealth <= 0 || Math.hypot(G.px - m.x, G.py - m.y) < 70) { m.stealth = 0; m.spd = m.spdB || m.spd; m.slam = { t: 0.3, x: m.x, y: m.y - 20 }; m.slamRo = 110; } }
         if (m.poolT > 0) { m.poolT -= dt; if (m.poolT <= 0) m.spd = m.spdB || m.spd; }
         if (m.shieldT > 0) { m.shieldT -= dt; if (m.shieldT <= 0) m.shieldHp = 0; }
+        if (m.shCd > 0) m.shCd -= dt;   // v271 보호막 기술 따로 쿨타임 (기술 쓰는 중에도 시간이 흐름)
         if (m.guard) { m.guard.t -= dt; if (m.guard.t <= 0) m.guard = null; }
         if (m.drainT > 0) m.drainT -= dt;
         if (m.shadow) { m.shadow.t -= dt; if (m.shadow.t <= 0) m.shadow = null; }
@@ -2106,7 +2112,8 @@
         // v173 체력 단계 패턴: 100~70% 앞의 기본 기술(nb개, 기본 2)만 · 70% 아래 대표 기술까지 · 같은 기술 두 번 연속 안 씀 · 30% 아래 40% 확률로 바로 이어서(연계)
         const hpK = m.hp / m.max, all = m.skl || m.def.skills, nb = m.def.nb || 2; let pool = hpK > 0.7 ? all.slice(0, Math.min(nb, all.length)) : all.slice();
         if (pool.length > 1 && m.lastSk) pool = pool.filter(q => q !== m.lastSk);
-        const k = pick(pool); m.lastSk = k; m.skCd = m.def.skCd ? rand(m.def.skCd[0], m.def.skCd[1]) : H ? rand(1.1, 1.6) : rand(2.0, 2.8);   // v173 쿨타임 3.2~4.4→2.0~2.8 · 1.5~2.2→1.1~1.6
+        if (m.shCd > 0 && pool.some(q => SHIELD_CD[q])) { let p2 = pool.filter(q => !SHIELD_CD[q]); if (!p2.length) p2 = all.filter(q => !SHIELD_CD[q]); if (!p2.length) { m.skCd = 1; return; } pool = p2; }   // v271 선생님 12/1: 보호막·방패는 쓰고 나서 30초(방패 들기 20초) 동안 다시 안 씀 (모든 맵)
+        const k = pick(pool); m.lastSk = k; if (SHIELD_CD[k]) m.shCd = SHIELD_CD[k]; m.skCd = m.def.skCd ? rand(m.def.skCd[0], m.def.skCd[1]) : H ? rand(1.1, 1.6) : rand(2.0, 2.8);   // v173 쿨타임 3.2~4.4→2.0~2.8 · 1.5~2.2→1.1~1.6
         if (hpK < 0.3 && Math.random() < 0.4) m.skCd = Math.min(m.skCd, 0.45);
         float(m.x, m.y - m.spr.h - 26, (rage ? '분노! ' : '') + ((m.def.skName && m.def.skName[k]) || SKILL_NAME[k] || k), '#FF8A8E', true);
         const a0 = Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x), bg = BIG(m);
@@ -5104,16 +5111,22 @@
             const list = Object.values(SKILLS).filter(s => s.village <= ri).sort((a, b) => b.lv - a.lv);   // v221 높은 레벨부터
             h += `<p class="sub">이 마을까지의 마법을 배울 수 있어요. 다음 마을에 가면 더 강한 마법이 있어요.</p><ul class="rg-list">${list.map(s => { const has = S.skills.includes(s.id), ok = S.lv >= s.lv, sk = skill(s.id); return `<li class="rg-row${ok || has ? '' : ' off'}" style="--c:${(ELEM[(sk.els || [])[0]] || {}).color || '#C9A24A'}"><img class="rg-sk" src="${Fx.iconURL(sk)}" alt=""><span class="grow"><span class="nm">${s.name} <small style="color:#AEB7E0">Lv.${s.lv} · ${fmtN(s.price)} G</small></span><span class="ds">${describe(sk)}</span></span>${has ? '<span class="rg-mini on">배움</span>' : `<button type="button" class="rg-mini" data-learn="${s.id}" ${ok && S.gold >= s.price ? '' : 'disabled'}>${ok ? '배우기' : 'Lv.' + s.lv}</button>`}</li>`; }).join('')}</ul>`;
           } else {
-            const base = byLv(S.skills.filter(id => SKILLS[id]));   // v221 재료 고르기도 레벨 높은 순서
-            const a = tab.fa && base.includes(tab.fa) ? tab.fa : base[0], b = tab.fb && base.includes(tab.fb) ? tab.fb : base.find(x => SKILLS[x].el !== (SKILLS[a] || {}).el);
-            tab.fa = a; tab.fb = b;
-            h += `<p class="sub">서로 <b>다른 원소</b> 마법 2개를 섞으면 새 마법이 생겨요. 재료 마법은 그대로 남아요. (원소 짝 15가지)</p>`;
-            if (base.length < 2) h += '<div class="rg-fuse">배운 마법이 2개 이상 있어야 융합할 수 있어요.</div>';
+            /* v271 선생님 12/1: 재료 두 개를 고르는 대신, 배운 마법으로 만들 수 있는 융합 마법을 모두 목록으로 (기본 마법 배우기처럼 눌러서 융합) */
+            const base = S.skills.filter(id => SKILLS[id]), pk = (x, y) => [SKILLS[x].el, SKILLS[y].el].sort().join('+'), all = [];
+            for (let i = 0; i < base.length; i++) for (let k = i + 1; k < base.length; k++) { const a = base[i], b = base[k]; if (SKILLS[a].el === SKILLS[b].el) continue; const r = skill(fuseId(a, b)); if (r) all.push({ a: SKILLS[a].lv >= SKILLS[b].lv ? a : b, b: SKILLS[a].lv >= SKILLS[b].lv ? b : a, r, pair: pk(a, b), has: S.skills.includes(r.id), price: fusePrice(a, b) }); }
+            const ownNm = {}; S.skills.forEach(id => { if (String(id).startsWith('fu:')) { const r = skill(id); if (r) ownNm[r.name] = 1; } });   // 같은 이름(예: 섬광 돌진 Ⅴ)은 재료가 달라도 한 줄만 — 가장 센 것
+            const best = {}; all.forEach(x => { x.has = x.has || !!ownNm[x.r.name]; const o = best[x.r.name]; if (!o || x.r.lv > o.r.lv || (x.r.lv === o.r.lv && (x.r.pow || 0) > (o.r.pow || 0))) best[x.r.name] = x; });
+            all.length = 0; Object.values(best).forEach(x => all.push(x));
+            all.sort((x, y) => (x.has - y.has) || (y.r.lv - x.r.lv) || ((y.r.pow || 0) - (x.r.pow || 0)) || String(x.r.name).localeCompare(String(y.r.name), 'ko'));
+            const pairs = D.FUSION.map(f => [f[0], f[1]].sort().join('+')).filter(q => all.some(x => x.pair === q));
+            if (tab.fpair && !pairs.includes(tab.fpair)) tab.fpair = '';
+            const shown = all.filter(x => (tab.fown || !x.has) && (!tab.fpair || x.pair === tab.fpair)), nNew = all.filter(x => !x.has).length;
+            const pairNm = q => q.split('+').map(e => `<b style="color:${ELEM[e].color}">${ELEM[e].name}</b>`).join('+');
+            h += `<p class="sub">배운 마법 중 <b>서로 다른 원소</b> 2개를 섞어 만들 수 있는 마법이에요. 재료 마법은 그대로 남아요. 새로 만들 수 있는 것 <b style="color:#FFD23F">${nNew}</b>개 · 높은 레벨부터</p>`;
+            if (base.length < 2 || !all.length) h += '<div class="rg-fuse">서로 다른 원소의 마법을 2개 이상 배워야 융합할 수 있어요.</div>';
             else {
-              const opt = sel => base.map(id => `<option value="${id}" ${id === sel ? 'selected' : ''}>${SKILLS[id].name} (${ELEM[SKILLS[id].el].name} · Lv.${SKILLS[id].lv})</option>`).join('');
-              const res = a && b && SKILLS[a].el !== SKILLS[b].el ? skill(fuseId(a, b)) : null, has = res && S.skills.includes(res.id), price = res ? fusePrice(a, b) : 0;
-              h += `<div class="rg-fuse"><label>재료 1 <select data-fa>${opt(a)}</select></label><label>재료 2 <select data-fb>${opt(b)}</select></label>
-                ${res ? `<div class="rg-row"><img class="rg-sk" src="${Fx.iconURL(res)}" alt=""><span class="grow"><span class="nm">→ ${res.name}</span><span class="ds">${describe(res)}</span></span>${has ? '<span class="rg-mini on">이미 있음</span>' : `<button type="button" class="rg-mini" data-fuse="${a}+${b}" ${S.gold >= price ? '' : 'disabled'}>융합 ${fmtN(price)} G</button>`}</div>` : '<div class="rg-row">같은 원소끼리는 섞을 수 없어요. 다른 원소를 골라 주세요.</div>'}</div>`;
+              h += `<div class="rg-fuchips"><button type="button" class="rg-mini${tab.fpair ? '' : ' on'}" data-fpair="">전체</button>${pairs.map(q => `<button type="button" class="rg-mini${tab.fpair === q ? ' on' : ''}" data-fpair="${q}">${pairNm(q)}</button>`).join('')}<button type="button" class="rg-mini${tab.fown ? ' on' : ''}" data-fown="1">${tab.fown ? '✔ 이미 있는 것도 보기' : '이미 있는 것도 보기'}</button></div>`;
+              h += shown.length ? `<ul class="rg-list">${shown.map(x => `<li class="rg-row" style="--c:${(ELEM[(x.r.els || [])[0]] || {}).color || '#C9A24A'}"><img class="rg-sk" src="${Fx.iconURL(x.r)}" alt=""><span class="grow"><span class="nm">${x.r.name} <small style="color:#AEB7E0">Lv.${x.r.lv} · ${SKILLS[x.a].name} + ${SKILLS[x.b].name}</small></span><span class="ds">${describe(x.r)}</span></span>${x.has ? '<span class="rg-mini on">배움</span>' : `<button type="button" class="rg-mini" data-fuse="${x.a}+${x.b}" ${S.gold >= x.price ? '' : 'disabled'}>융합 ${fmtN(x.price)} G</button>`}</li>`).join('')}</ul>` : `<div class="rg-fuse">${nNew ? '이 원소 짝으로 새로 만들 수 있는 마법이 없어요.' : '만들 수 있는 융합 마법을 모두 배웠어요! 다음 마을에서 새 마법을 배우면 더 생겨요.'}</div>`;
             }
             h += `<p class="sub">원소 짝 결과표</p><ul class="rg-list">${D.FUSION.map(f => `<li class="rg-row" style="padding:4px 8px"><span class="grow"><b style="color:${ELEM[f[0]].color}">${ELEM[f[0]].name}</b> + <b style="color:${ELEM[f[1]].color}">${ELEM[f[1]].name}</b> = ${f[2]} <small style="color:#AEB7E0">(${KIND_TXT[f[3]]})</small></span></li>`).join('')}</ul>`;
           }
@@ -5579,6 +5592,8 @@
           const s = SKILLS[d.learn]; if (S.lv < s.lv || S.gold < s.price || S.skills.includes(s.id)) return;
           S.gold -= s.price; S.skills.push(s.id); const free = S.slots.indexOf(null); if (free >= 0) S.slots[free] = s.id;
           say(`'${s.name}' 배움!${free >= 0 ? ` ${free + 1}번 키로 써 보세요` : ' 마법 창(K)에서 칸에 넣어요'}`, 3); markDirty(true);
+        } else if ('fpair' in d) { tab.fpair = d.fpair || ''; renderPanel(); return;   // v271 융합 목록 원소 짝 거르기
+        } else if (d.fown) { tab.fown = !tab.fown; renderPanel(); return;   // v271 이미 있는 융합 마법도 보기
         } else if (d.fuse) {
           const [a, bb] = d.fuse.split('+'), id = fuseId(a, bb), price = fusePrice(a, bb);
           if (S.gold < price || S.skills.includes(id) || !skill(id)) return;
