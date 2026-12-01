@@ -351,7 +351,7 @@
         if (SET.get(g.id) && SET.get(g.id).rebRank) {   // v144 RPG 카드 3줄: 스테이지 1위(가장 멀리 · 같으면 먼저 깬 사람) · 환생 1위 · 10초 딜 1위
           const xt = k => (Hub.extraTop ? Hub.extraTop(g.id, k).catch(() => null) : Promise.resolve(null));
           if (g.id === HERO) {   // v256 선생님 12/1: 대표 카드 오른쪽 랭킹 = ① 대전 계급 ② 10초 딜 ③ 던전 보스 빨리 잡기 (광개토대왕 · 와키자카) · 각 1~3위
-            const lim = pr => Promise.race([pr, new Promise(r => setTimeout(() => r([]), 9000))]);   // v257 한 칸이 늦어도 9초 뒤엔 나머지를 보여 줌
+            const lim = pr => Promise.race([pr, new Promise(r => setTimeout(() => r([]), 15000))]);   // v257 한 칸이 늦어도 15초 뒤엔 나머지를 보여 줌 (v259 9→15초)
             const tn = k => lim(Hub.extraTopN ? Hub.extraTopN(g.id, k, 3).catch(() => []) : Promise.resolve([]));
             const [rk, dp, kt, yt] = await Promise.all([lim(Hub.rankTop ? Hub.rankTop(3).catch(() => []) : Promise.resolve([])), tn('dps'), tn('kingT'), tn('ysT')]);
             if (!foot.isConnected) return;

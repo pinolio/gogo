@@ -726,12 +726,15 @@
         if (error) throw error;
         return data || [];
       },
-      async extraTopN(game, key, n) {   // v176 상위 n명 (한 사람 한 번)
-        const { data, error } = await sb.from('play_records').select('user_id,extra,played_at').eq('game_id', game).gt('extra->' + key, 0)   // v257 값 있는 기록만 (없는 줄까지 정렬하면 25초 넘게 걸림)
-          .order('extra->' + key, { ascending: false, nullsFirst: false }).order('played_at', { ascending: true }).limit(400);
-        if (error) throw error;
-        const seen = new Set(), top = [];
-        (data || []).forEach(r => { const v = r.extra ? +r.extra[key] || 0 : 0; if (!v || seen.has(r.user_id) || top.length >= (n || 10)) return; seen.add(r.user_id); top.push({ user_id: r.user_id, value: v }); });
+      async extraTopN(game, key, n) {   // v176 상위 n명 (한 사람 한 번) · v259 값 칸만 · 80줄씩 나눠 받기 (한 번에 400줄은 3~25초 걸림)
+        const seen = new Set(), top = []; n = n || 10;
+        for (let off = 0; off < 400 && top.length < n; off += 80) {
+          const { data, error } = await sb.from('play_records').select('user_id,played_at,v:extra->' + key).eq('game_id', game).gt('extra->' + key, 0)
+            .order('extra->' + key, { ascending: false, nullsFirst: false }).order('played_at', { ascending: true }).range(off, off + 79);
+          if (error) throw error;
+          (data || []).forEach(r => { const v = +r.v || 0; if (!v || seen.has(r.user_id) || top.length >= n) return; seen.add(r.user_id); top.push({ user_id: r.user_id, value: v }); });
+          if (!data || data.length < 80) break;
+        }
         if (!top.length) return [];
         const { data: ps } = await sb.from('profiles').select('id,nickname').in('id', top.map(t => t.user_id));
         const nm = {}; (ps || []).forEach(p => { nm[p.id] = p.nickname; });

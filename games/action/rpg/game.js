@@ -130,7 +130,7 @@
     if (!MAPBY[s.home] || MAPBY[s.home].kind !== 'village') s.home = 'v1'; if (!MAPBY[s.map]) { s.map = s.home; s.x = 0; }   // v134 특별 지역이 없어지면(비공개·삭제) 마지막 마을로
     // v60 장비 하나하나 등록 → 가방·장비 확인 → 예전 기본 장비는 +0 장비로 바꿈 → 안 쓰는 정보 지움
     s.gear = s.gear && typeof s.gear === 'object' && !Array.isArray(s.gear) ? s.gear : {};
-    Object.keys(s.gear).forEach(u => { const g = /^[a-z0-9]{4,16}$/.test(u) && validGear(s.gear[u]); if (g) { s.gear[u] = g; regGear(u, g); } else delete s.gear[u]; });
+    Object.keys(s.gear).forEach(u => { const g = /^[a-z0-9]{4,16}$/.test(u) && validGear(s.gear[u]); if (g) { const B = D.ITEMS[g.b]; if (B && B.set && g.op && g.op[0] && g.op[0][1] < 0) g.op[0][1] = Math.abs(g.op[0][1]); s.gear[u] = g; regGear(u, g); } else delete s.gear[u]; });   // v260 이미 가진 세트 장비의 ④ 마이너스도 플러스로
     s.inv = (Array.isArray(s.inv) ? s.inv : []).filter(x => x && ITEMS[x.id] && x.n > 0).slice(0, 120);   // v73 가방 늘리기(최대 80칸) 때문에 60 → 120 (예전엔 61칸째부터 불러올 때 사라질 뻔)
     if (!s.eq || typeof s.eq !== 'object') s.eq = {};
     Object.keys(s.eq).forEach(k => { if (!ITEMS[s.eq[k]] || ITEMS[s.eq[k]].slot !== k) delete s.eq[k]; });
@@ -2150,11 +2150,11 @@
       // 왕을 죽인 검: 광개토대왕 방에서만 화려한 모양 · 설명
       const kingSwordOn = () => { const w = S.eq.weapon && ITEMS[S.eq.weapon]; return !!(w && (w.kingSword || (ITEMS[w.base] || {}).kingSword)); };
       const inKingRoom = () => !!(G.map && G.map.M.sx === 'king');
-      /* v252 전설(세트) 한 개 만들기: 세트 sk 의 부위 하나 무작위 · 옵션 = 무작위 1개, 언제나 마이너스 (세트 효과 ①②③ 은 D.SETS 에서 · 장비에 안 적음) */
+      /* v252 전설(세트) 한 개 만들기: 세트 sk 의 부위 하나 무작위 · 옵션 = 무작위 1개, 언제나 플러스(v260 · 예전 마이너스) (세트 효과 ①②③ 은 D.SETS 에서 · 장비에 안 적음) */
       function makeSetGear(sk) {
         const parts = Object.keys(ITEMS).filter(k => ITEMS[k].set === sk && !ITEMS[k].base); if (!parts.length) return null;
         const b = parts[Math.floor(Math.random() * parts.length)], o = rollOpts(9, 1)[0];
-        o[1] = -Math.max(0.5, r1(Math.abs(o[1])));
+        o[1] = Math.max(0.5, r1(Math.abs(o[1])));   // v260 선생님 12/1: ④ 는 언제나 플러스 (세트 효과는 세트당 한 번이라 ④ 마이너스가 개수만큼 쌓여서)
         const u = newUid(); S.gear[u] = { b, en: 0, q: rollQ(), op: [o] }; return regGear(u, S.gear[u]);
       }
       function sasinKill(m) {
@@ -4838,7 +4838,7 @@
         const g = B.legend ? ' 전설 단계 — 아주 드물게 얻는 최고 장비예요.' : B.rare ? ' 정예 — 같은 단계 보통 장비보다 강해요.' : '';
         return (BLURB[k] || '') + g + sw;
       }
-      const optList = it => {   // v252 전설(세트): ①②③ 세트 효과(2·3·5개 · 켜지면 녹색) + ④ 마이너스 옵션
+      const optList = it => {   // v252 전설(세트): ①②③ 세트 효과(2·3·5개 · 켜지면 녹색) + ④ 무작위 옵션(v260 언제나 플러스)
         const sk = setOf(it), SS = sk && D.SETS[sk];
         let pre = '';
         if (SS) { const n = ((ST && ST.setN) || {})[sk] || 0; pre = `<div class="rg-setbox"><b style="color:${SS.color}">${SS.name} 세트 (${n}/5)</b><span class="rg-setdots" style="--sc:${SS.color}">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span></div><ul class="rg-opts rg-setopts">${SS.fx.map((f, i) => `<li class="${n >= f.n ? 'son' : 'soff'}">${n >= f.n ? '✔ ' : ''}${'①②③'[i]} [${f.n}세트] ${f.txt}</li>`).join('')}</ul>`; }
