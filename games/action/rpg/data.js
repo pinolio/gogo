@@ -330,7 +330,10 @@
   /* v252 선생님 11/30: 전설을 '전설(기본)·전설(특별)·전설(세트)' 로 나눔
    *  특별 = 던전 최종 보스 10% · 1.2배 + 강한 고정 옵션 · 세트로 안 셈 / 세트 = 던전 최종 보스 30%(부위 무작위) · 전설(기본)과 같은 능력치
    *  세트 옵션 ①②③ = 같은 세트를 2·3·5개 끼면 켜짐(꺼지면 흐린 남색 · 켜지면 녹색) · ④ = 무작위 옵션 1개, 언제나 플러스(v260 선생님 12/1 · 예전 마이너스) · 거래 안 됨 */
-  ITEMS.rgKing.special = ITEMS.arJJ.special = ITEMS.btYi.special = true;
+  /* v261 선생님 12/1: 전륜대왕의 면류관 (전설 특별 투구) — 저승 10-5 오도전륜대왕 10% · 전설 투구(hm10)의 1.2배 · ① 마력 +12% 고정(선생님: 18은 너무 높아 → 추천 12) ② 좋은 옵션 1개 최대치(마력 빼고) ③④ 무작위 · 거래 안 됨 */
+  ITEMS.hmJR = { id: 'hmJR', slot: 'helmet', name: '전륜대왕의 면류관', tier: 9, rare: true, legend: true, req: 100, st: { def: Math.round(ITEMS.hm10.st.def * 1.2), hp: Math.round(ITEMS.hm10.st.hp * 1.2) }, price: ITEMS.hm10.price,
+    noTrade: true, icon79: 'ic_hm_jr', worn: 'jr', desc: '저승의 마지막 심판관이 쓰던 면류관. 오도전륜대왕을 이기면 10% 확률로.', goodOpts: ['dmg', 'atkP', 'critD', 'crit', 'mpP'], fixOpt: { magP: 12 } };
+  ITEMS.rgKing.special = ITEMS.arJJ.special = ITEMS.btYi.special = ITEMS.hmJR.special = true;
   const LEG_KIND = { base: { name: '전설(기본)', color: '#FFD23F' }, sp: { name: '전설(특별)', color: '#FF8A3D' }, set: { name: '전설(세트)', color: '#3DE0D0' } };
   const SETS = {
     cr: { id: 'cr', name: '청룡 수호', color: '#3DE0D0', boss: '광개토대왕', drop: 0.30, spDrop: 0.10,
@@ -341,6 +344,11 @@
      *  ③ 5개 순풍: 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15% (대전엔 몬스터가 없어 안 켜짐) · ④ 무작위 옵션(v260 언제나 플러스) */
     wh: { id: 'wh', name: '바람 사냥꾼', color: '#9EDCFF', boss: '와키자카 야스하루', drop: 0.30, spDrop: 0.10, gustK: 0.5, tailSec: 5,
       fx: [{ n: 2, key: 'setSpd', v: 8, txt: '이동 속도 +8%' }, { n: 3, key: 'setGust', v: 20, txt: '돌풍 — 공격이 맞으면 20% 확률로 바람 칼날 한 번 더 (공격력·마력 중 큰 쪽의 50%, 바람 속성)' }, { n: 5, key: 'setTail', v: 15, txt: '순풍 — 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15%' }],
+      pvpHalf: true },
+    /* v261 선생님 12/1: 저승 세트 「현자」 = 마법·마나 (저승 10-5 오도전륜대왕 30%)
+     *  ① 2개 마나 회복 +30 (mpRegen) ② 3개 마법 재사용 시간 −10% (검 −20% 와 곱함) ③ 5개 10초마다 다음 마법 하나 피해 +50% (평타 빼고 · 대전 +25%) */
+    sg: { id: 'sg', name: '현자', color: '#C79BFF', boss: '오도전륜대왕', drop: 0.30, spDrop: 0.10, sageSec: 10,
+      fx: [{ n: 2, key: 'setMpReg', v: 30, txt: '마나 회복 +30%' }, { n: 3, key: 'setCdCut', v: 10, txt: '마법 재사용 시간 −10%' }, { n: 5, key: 'setSage', v: 50, txt: '10초마다 다음 마법 하나의 피해 +50% (평타 제외)' }],
       pvpHalf: true }
   };
   [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {
@@ -352,6 +360,11 @@
     const B = ITEMS[k + '10'];
     ITEMS[k + 'WH'] = Object.assign({ id: k + 'WH', slot, name: '바람 사냥꾼 ' + nm, tier: 9, rare: true, legend: true, set: 'wh', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
       icon79: 'set_wh_' + k, desc: '바다 바람을 부리는 흰 은빛 장비 (전설 세트). 와키자카 야스하루를 이기면 30% 확률로 하나.' }, k !== 'rg' ? { worn: 'wh' } : {}, ex || {});
+  });
+  [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {   // v261 현자 6부위
+    const B = ITEMS[k + '10'];
+    ITEMS[k + 'SG'] = Object.assign({ id: k + 'SG', slot, name: '현자 ' + nm, tier: 9, rare: true, legend: true, set: 'sg', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
+      icon79: 'set_sg_' + k, desc: '저승의 이치를 깨친 현자의 보라 비단 장비 (전설 세트). 오도전륜대왕을 이기면 30% 확률로 하나.' }, k !== 'rg' ? { worn: 'sg' } : {}, ex || {});
   });
 
   /* ---------------- v60 장비 옵션 (떨어질 때 무작위로 붙음) ----------------
