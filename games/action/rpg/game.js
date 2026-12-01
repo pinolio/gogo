@@ -1230,7 +1230,7 @@
        *  규칙: HP·MP 가득 · 물약 2개까지(v247) · 귀환·주문서 못 씀 · 져도 아이템·경험치 안 잃음 · HP 저절로 안 참 · 시간 제한 없음
        *  피해: 공격하는 쪽이 '맞혔다'(dhit, 방어 전 피해) → 맞은 쪽이 내 방어·속성 방어·보호막으로 줄여서 받고 남은 HP 를 알려 줌(dhp) */
       const DUEL_POT = 2;   // v247 대전에서 쓸 수 있는 물약 수 (체력·마나 합쳐)
-      const DCFG = Object.assign({ dmgMul: 0.5, rankMul: 0.25, countSec: 3, waitSec: 15, backSec: 3, goneSec: 5 }, CFG.duel || {});
+      const DCFG = Object.assign({ dmgMul: 0.5, rankMul: 0.1, countSec: 3, waitSec: 15, backSec: 3, goneSec: 5 }, CFG.duel || {});
       const DUEL_MSG = ['dreq', 'dyes', 'dno', 'dbusy', 'dgo', 'dhit', 'dhp', 'dend'];
       let arenaMap = null;
       function getArena() {
@@ -1284,7 +1284,7 @@
         let raw = base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + uiDmg(true)) / 100);   // v262 의병 ①③ (대전 절반)
         if ((els || []).some(e => ELEM[e].fx === 'heavy')) raw *= 1.2;
         const crit = Math.random() < ST.crit / 100; if (crit) raw *= ST.critD || D.STAT.critDmg;
-        raw = Math.max(1, Math.round(raw * (D2.rank ? DCFG.rankMul : DCFG.dmgMul)));   // v263 선생님 12/1: 계급 대전 피해 감소 50% → 75% (친선 결투는 50% 그대로)
+        raw = Math.max(1, Math.round(raw * (D2.rank ? DCFG.rankMul : DCFG.dmgMul)));   // v263 선생님 12/1: 계급 대전 피해 감소 50% → 75% · v265 → 90% (친선 결투는 50% 그대로)
         const el = (els || []).find(e => ELEM[e]) || '';
         net.trade({ k: 'dhit', to: D2.opp, d: raw, el, lv: S.lv, c: crit ? 1 : 0, x: Math.round(G.px), y: Math.round(G.py) });
         Fx.hit(m.x, m.y - m.spr.h / 2, els, crit); m.flash = 0.12;
