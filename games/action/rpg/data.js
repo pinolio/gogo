@@ -1031,6 +1031,14 @@
         { a: 9.2, b: 12.1, who: '황진 장군의 넋', role: '파란 불', col: '#5AB8FF', text: '체력이 <b>60·40·20%</b>가 되면 놈의 머리 위에 색 링이 뜰 것이오. <b>같은 색 링</b> 안으로 피하시오!' },
         { a: 12.1, b: 14.9, who: '김시민 장군의 넋', role: '초록 불', col: '#5AD88A', text: '<b>50·30·10%</b>에는 성 전체를 휩쓰는 총공격이 오오. 놈과 나 사이에 <b>바위</b>가 오도록 숨으시오!' }
       ] },
+    /* v268 ② 진주성 승리 (14.5초 · 우키타가 재가 되어 사라짐 → 새벽 남강 · 세 넋이 인사하고 빛이 되어 올라감 → 새벽 촉석루와 등불 셋 · 어둡게 끝남) */
+    { id: 'jj_win', name: '진주성 · 진주성을 되찾다', sub: '우키타를 이긴 뒤 · 세 넋의 인사', src: 'jj_win.mp4', thumb: 'jj_win_thumb.jpg',
+      subs: [
+        { a: 0.3, b: 3.7, text: '우키타의 원령이 무너지자, 진주성을 덮던 <b>보랏빛 소용돌이</b>가 걷혔다…' },
+        { a: 3.9, b: 6.6, who: '김시민 장군의 넋', role: '초록 불', col: '#5AD88A', text: '고맙소. 이제야 진주성에 평화가 찾아왔구려.' },
+        { a: 6.7, b: 9.4, who: '황진 장군의 넋', role: '파란 불', col: '#5AB8FF', text: '그대의 용기를 이 성벽이 오래 기억할 것이오.' },
+        { a: 9.5, b: 13.4, who: '의암 주논개의 넋', role: '빨간 불', col: '#FF7A6B', text: '남강이 다시 맑게 흐르는구려. 이 성을 지킨 <b>우리의 마음</b>을 오래 기억해 주시오.' }
+      ] },
   ];
   window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();

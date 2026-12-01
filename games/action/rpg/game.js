@@ -2305,12 +2305,10 @@
         S.jjg = [0, 0, 0]; S.jjl = [0, 0, 0]; S.jjWin = (S.jjWin || 0) + 1; if (!S.jjAt) { S.jjAt = Date.now(); setTimeout(() => say('🏅 타이틀 「진주성 던전을 토벌한 자」를 얻었어요! (스탯 창에서 고를 수 있어요)', 6), 7000); setTimeout(() => { if (Hub.extraTop) Hub.extraTop(GAME, 'jj').then(t => { G.jjFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {}); }, 6000); }
         G.title = { t: 0, text: '우키타 히데이에를 이겼다!', sub: !gid ? '이번에는 장비가 나오지 않았어요 (무한 갑옷 10% · 의병 세트 30%)' : got ? jjNm + '을(를) 얻었다!' : '가방이 가득 차서 ' + jjNm + '을(를) 창고에 넣었어요 (마을 창고에서 꺼내세요)' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
         save(true); setTimeout(() => submitRank(0, true), 800);
-        setTimeout(() => { if (G.map && G.map.M.jj === 'boss' && toonEl) showToon([
-          { kind: 'say', img: 'jj_soul0', name: '김시민 장군의 넋', role: '초록 불', text: '고맙소. 이제야 진주성에 평화가 찾아왔구려.', side: 'l', col: JJ.ARM[0].col, wait: 2800 },
-          { kind: 'say', img: 'jj_soul1', name: '황진 장군의 넋', role: '파란 불', text: '그대의 용기를 이 성벽이 오래 기억할 것이오.', side: 'r', col: JJ.ARM[1].col, wait: 2800 },
-          { kind: 'say', img: 'jj_soul2', name: '의암 주논개의 넋', role: '빨간 불', text: '남강이 다시 맑게 흐르는구려. 우리 세 사람의 마음을 담은 <b>진주성의 무한 갑옷</b>을 받아 주시오.', side: 'l', col: JJ.ARM[2].col, wait: 3400 },
+        /* v268 선생님 12/1: 승리 웹툰(세 넋 말풍선) → 애니메이션 13초 (자막) · 그 뒤 '역사 이야기' 한 장은 그대로 · 무한 갑옷이 10% 라 논개 대사 바꿈 */
+        setTimeout(() => { if (!(G.map && G.map.M.jj === 'boss')) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('jj_win', { first: true }).then(() => { G.paused = false; if (G.map && G.map.M.jj === 'boss' && toonEl) showToon([
           { kind: 'nar2', bg: 'jj_shrine1.png?v=224', col: '#FFD23F', small: '역사 이야기', big: '그 뒤의 우키타 히데이에', text: '실제 우키타 히데이에는 1600년 세키가하라 전투에서 지고 <b>하치조지마</b> 섬으로 유배되어, 50년 가까이 섬을 떠나지 못하고 84세에 세상을 떠났다.', wait: 4200 }
-        ], { title: '🏯 진주성을 되찾았다!', go: '확인', auto: 6000, done: () => { if (G.map && G.map.M.jj === 'boss') { enter(JJ.entry, { from: JJ.home }); say('진주성 던전이 처음으로 돌아갔어요. 왜장 셋을 다시 이기고 등불을 켜면 또 도전할 수 있어요', 5); } } }); }, 3500);
+        ], { title: '🏯 진주성을 되찾았다!', go: '확인', auto: 6000, done: () => { if (G.map && G.map.M.jj === 'boss') { enter(JJ.entry, { from: JJ.home }); say('진주성 던전이 처음으로 돌아갔어요. 왜장 셋을 다시 이기고 등불을 켜면 또 도전할 수 있어요', 5); } } }); }); }, 3500);
       }
       // ── 즉사기 ──
       const jjRocks = () => { const map = G.map, cx = map.w >> 1, cy = map.h >> 1; return JJ.BOSS_ROCK.map(([dx, dy]) => ({ x: (cx + dx) * TS, y: (cy + dy) * TS, r: 44 })); };
