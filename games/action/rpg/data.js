@@ -951,6 +951,84 @@
     const npc = { name: '진주성 의병', color: '#9AE6FF' };
     return { on: true, rows, gens, boss, ARM, GEN, DOOM, RINGS, HUB_LAMP, BOSS_ROCK, castTime: 4, only: ['파워복복'], openAt: OPEN_1204, minReb: 5 /* v224 선생님 11/28 15:56: 환생 5번 이상만 입장 (최대 레벨 100 · 환생 10번) */, home: 'v6', entry: 'jj_in', hub: 'jj_hub', bossMap: 'jj_boss', top: [3, 6], lv: { boss: 600 }, npc };
   })();
+  /* ── v269 선생님 12/1: 충주 「탄금대 용소」 던전 (요괴 던전 · 구슬 5) ──
+   *  충주(v4) 위쪽 → 탄금대 숲길 → 열두대 바위 ①(우륵) ─ 서 구미호 · 동 도깨비 장군 → 열두대 바위 ② ─ 서 어둑시니 · 동 불가사리 → 용소(이무기 · 다음 버전)
+   *  요괴 장군 Lv.500 · 이무기 Lv.800 · 입장 = 환생 10번 이상 · 공개 전에는 관리자('파워복복')만 · 장군마다 받는 피해 규칙(cjRule) · 기술 10개 */
+  const CJ = (() => {
+    const W2 = 40, H2 = 28;
+    // [아이디, 이름, 속성, 색, 등장 대사, 기술 10, 기술 이름, 받는 피해 규칙, 방 이름]
+    const GEN = [
+      ['cj_g0', '구미호', 'fire', '#7FD8FF', '천 년 묵은 구미호가 꼬리 아홉 개를 펼쳤다! 우륵의 가야금 줄 세 개를 물고 있다…',
+        ['orbit', 'homing', 'boomer', 'charm', 'split', 'foxdash', 'shadowleap', 'tailchain', 'tele', 'drain'],
+        { orbit: '여우불 고리', homing: '여우불 셋', boomer: '여우 구슬 던지기', charm: '홀림', split: '아홉 꼬리 분신', foxdash: '혼령 질주', shadowleap: '그림자 도약', tailchain: '꼬리 사슬', tele: '순간이동 할퀴기', drain: '정기 흡수' },
+        { only: ['dark', 'fire'], cut: 0.2, txt: '어둠·불 마법만 통해요' }, '달빛 여우 고개'],
+      ['cj_g1', '도깨비 장군', 'earth', '#FF5A4A', '"씨름 한 판 하자!" 외뿔 도깨비 장군이 방망이를 휘두른다!',
+        ['chargeslam', 'bash', 'goblinshield', 'roar', 'charge', 'donut', 'harpoon', 'healer', 'homing', 'leap'],
+        { chargeslam: '방망이 모아 내려치기', bash: '금 나와라 뚝딱!', goblinshield: '도깨비 방패', roar: '도깨비 고함', charge: '멈출 수 없는 돌진', donut: '방망이 회전', harpoon: '씨름 메치기', healer: '졸개 나와라 뚝딱!', homing: '도깨비불', leap: '씨름판 뛰어들기' },
+        { basic: true, cut: 0.3, txt: '기본 마법만 통해요 (평타·융합 마법 무효)' }, '도깨비 씨름판'],
+      ['cj_g2', '불가사리', 'earth', '#C9A878', '쇠를 먹는 괴물 불가사리가 무기고의 칼과 창을 씹어 삼키고 있다!',
+        ['tongue', 'volley', 'burrow', 'ironeat', 'headbutt', 'shieldup', 'quake', 'meteor', 'chain', 'spin'],
+        { tongue: '쇠혀 채찍', volley: '쇠바늘 뿜기', burrow: '땅굴 여행', ironeat: '쇠 삼키기', headbutt: '가시 공 굴러가기', shieldup: '가시 갑옷', quake: '땅 울리기', meteor: '쇠무더기 떨어뜨리기', chain: '쇳조각 연쇄 폭발', spin: '쇠꼬리 휘두르기' },
+        { fu: true, cut: 0.4, txt: '융합 마법만 통해요 (평타·기본 마법 무효)' }, '무너진 충주 무기고'],
+      ['cj_g3', '어둑시니', 'dark', '#9A7AFF', '그믐 동굴의 어둠이 일어선다… 쳐다볼수록 커지는 요괴, 어둑시니!',
+        ['tentacle', 'dark', 'cage', 'grave', 'mist', 'mother', 'fearhand', 'crows', 'shadow', 'deathmark'],
+        { tentacle: '그림자 손', dark: '칠흑', cage: '어둠의 고리', grave: '그림자 무덤', mist: '슬픈 안개', mother: '어둠 어멈', fearhand: '공포의 손길', crows: '까마귀 떼', shadow: '그림자 분신', deathmark: '시선 표시' },
+        { only: ['fire', 'light'], cut: 0.2, txt: '불·빛 마법만 통해요' }, '그믐 동굴']
+    ];
+    // 엑셀 배치 (열, 행)
+    const cells = [
+      ['cj_in', 3, 5, '탄금대 숲길', 'path'], ['cj_h1', 3, 4, '열두대 바위 · 우륵의 가야금', 'hub', 0],
+      ['cj_r0', 2, 4, '여우 고개 오르막', 'path'], ['cj_g0', 1, 4, GEN[0][8], 'gen', 0],
+      ['cj_r1', 4, 4, '씨름판 가는 길', 'path'], ['cj_g1', 5, 4, GEN[1][8], 'gen', 1],
+      ['cj_r2', 3, 3, '남한강 나루 · 징검다리', 'path'], ['cj_h2', 3, 2, '열두대 절벽 위', 'hub', 1],
+      ['cj_r3', 2, 2, '그믐 동굴 어귀', 'path'], ['cj_g3', 1, 2, GEN[3][8], 'gen', 3],
+      ['cj_r4', 4, 2, '무기고 가는 길', 'path'], ['cj_g2', 5, 2, GEN[2][8], 'gen', 2],
+      ['cj_boss', 3, 1, '탄금대 용소', 'boss']];
+    const LINKS = [['cj_in', 'cj_h1'], ['cj_h1', 'cj_r0'], ['cj_r0', 'cj_g0'], ['cj_h1', 'cj_r1'], ['cj_r1', 'cj_g1'], ['cj_h1', 'cj_r2'], ['cj_r2', 'cj_h2'],
+      ['cj_h2', 'cj_r3'], ['cj_r3', 'cj_g3'], ['cj_h2', 'cj_r4'], ['cj_r4', 'cj_g2'], ['cj_h2', 'cj_boss']];
+    const at = {}; cells.forEach(c => { at[c[1] + ',' + c[2]] = c[0]; }); const linked = (a, b) => LINKS.some(([p, q]) => (p === a && q === b) || (p === b && q === a));
+    const PATH = {   // 길 칸: Lv.300~350 · 한양 늪 몬스터(도깨비불·안개 등)
+      cj_in: { lv: 300, mob: ['f24', 'f23', 'f25'], tree: 6, rock: 5, pond: 3 }, cj_r0: { lv: 320, mob: ['f25', 'f26', 'f24'], tree: 7, rock: 4, pond: 2 },
+      cj_r1: { lv: 320, mob: ['f26', 'f27', 'f25'], tree: 4, rock: 7, pond: 2 }, cj_r2: { lv: 335, mob: ['f27', 'f28', 'f26'], tree: 3, rock: 5, pond: 7 },
+      cj_r3: { lv: 350, mob: ['f28', 'f29', 'f27'], tree: 6, rock: 8, pond: 1 }, cj_r4: { lv: 350, mob: ['f29', 'f30', 'f28'], tree: 3, rock: 9, pond: 2 }
+    };
+    function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    function grid(id, ex, kind) {
+      const r = seeded('cj-' + id), t = new Array(W2 * H2).fill(0), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W2 && y < H2) t[y * W2 + x] = v; }, get = (x, y) => (x < 0 || y < 0 || x >= W2 || y >= H2 ? 2 : t[y * W2 + x]);
+      for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (x < 2 || y < 2 || x >= W2 - 2 || y >= H2 - 2) set(x, y, r() < 0.5 ? 2 : 3);
+      const cx = W2 >> 1, cy = H2 >> 1, room = kind !== 'path';
+      Object.keys(ex).forEach(sd => {
+        if (sd === 'u' || sd === 'd') { for (let x = cx - 3; x <= cx + 2; x++) for (let k = 0; k < 3; k++) set(x, sd === 'u' ? k : H2 - 1 - k, 0); for (let y = (sd === 'u' ? 0 : cy); y <= (sd === 'u' ? cy : H2 - 1); y++) for (let x = cx - 1; x <= cx; x++) set(x, y, 1); }
+        else { for (let y = cy - 3; y <= cy + 2; y++) for (let k = 0; k < 3; k++) set(sd === 'l' ? k : W2 - 1 - k, y, 0); for (let x = (sd === 'l' ? 0 : cx); x <= (sd === 'l' ? cx : W2 - 1); x++) for (let y = cy - 1; y <= cy; y++) set(x, y, 1); }
+      });
+      const big = kind === 'boss' || kind === 'hub' || kind === 'gen', rx = big ? 15 : 11, ry = big ? 10 : 8;
+      if (room) for (let y = cy - ry; y <= cy + ry - 1; y++) for (let x = cx - rx; x <= cx + rx - 1; x++) if (get(x, y) !== 1) set(x, y, 0);
+      const near = (x, y, d) => { for (let b = -d; b <= d; b++) for (let a = -d; a <= d; a++) if (get(x + a, y + b) === 1) return true; return false; };
+      const P = PATH[id] || { tree: 4, rock: 4, pond: 1 }, nClu = room ? 14 : P.tree + P.rock + 4;
+      for (let k = 0; k < nClu; k++) {
+        const x0 = 3 + Math.floor(r() * (W2 - 6)), y0 = 3 + Math.floor(r() * (H2 - 6)), n = 3 + Math.floor(r() * 6), v = room ? (r() < 0.7 ? 2 : 3) : (k < P.tree + 4 ? 2 : 3);
+        if (room && Math.abs(x0 - cx) < rx - 1 && Math.abs(y0 - cy) < ry - 1) continue;
+        for (let i = 0; i < n; i++) { const x = x0 + Math.floor(r() * 3) - 1, y = y0 + Math.floor(r() * 3) - 1; if (get(x, y) === 0 && !near(x, y, 2)) set(x, y, v); }
+      }
+      const nPond = room ? (kind === 'hub' ? 2 : 0) : P.pond;   // 남한강 물웅덩이
+      for (let k = 0; k < nPond; k++) { const x0 = 5 + Math.floor(r() * (W2 - 10)), y0 = 5 + Math.floor(r() * (H2 - 10)); if (room && Math.abs(x0 - cx) < rx + 1 && Math.abs(y0 - cy) < ry + 1) continue; const rr = 1 + Math.floor(r() * 2); for (let b = -rr; b <= rr; b++) for (let a = -rr - 1; a <= rr + 1; a++) if (get(x0 + a, y0 + b) === 0 && !near(x0 + a, y0 + b, 1)) set(x0 + a, y0 + b, 4); }
+      for (let y = 2; y < H2 - 2; y++) for (let x = 2; x < W2 - 2; x++) if (get(x, y) === 0 && r() < 0.05) set(x, y, 5);
+      return t;
+    }
+    const rows = cells.map(([id, cx, cy, name, kind, gi]) => {
+      const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });
+      if (id === 'cj_in') ex.d = 'v4';   // 맨 아래 → 충주
+      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
+      return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 2, t: grid(id, ex, kind), exits: ex, mons, pub: false /* 공개 전 관리자만 */, noBack: id === 'cj_in', cj: kind, ci: gi,
+        rec: P ? P.lv : kind === 'boss' ? 800 : kind === 'gen' ? 500 : 300 } };
+    });
+    // 요괴 장군 (보스 틀 = 진주성 왜장과 같은 모양 · 그림 img/v79/cj_g0~3[_atk·_cast·_hit·_walk1·_walk2].png)
+    const gens = GEN.map((g, i) => ({ name: g[1], img: g[0], h: 150, el: g[2], immune: null, light: g[3], shape: 'golem', colors: { a: g[3], b: '#1D2340', c: '#FFFFFF', d: '#FF4A3A' }, kind: 'boss', say: g[4], skills: g[5], skName: g[6],
+      noKnock: true, hard: true, bh: 300, aura: true, baseCol: g[3], cjGen: i, cjKey: g[0], cjRule: g[7], spdK: i === 0 ? 1.8 : 1.4, aspd: 2, nb: 3, skCd: [1.1, 1.8],
+      undying: i === 1, undyT: 6 /* 도깨비: 죽어도 한 판 더 */,
+      frames: { idle: g[0], atk1: g[0] + '_atk', atk2: g[0] + '_atk', cast: g[0] + '_cast', hit: g[0] + '_hit', walk: (i === 2 ? [1, 2] : [1, 2, 3, 4]).map(n => g[0] + '_walk' + n) } }));   // v269 걷기 4장 (Gemini · 불가사리는 2장 + 기본 사이사이)
+    return { on: true, rows, gens, GEN, only: ['파워복복'], openAt: Infinity, minReb: 10, home: 'v4', entry: 'cj_in', hub: 'cj_h1', hub2: 'cj_h2', bossMap: 'cj_boss', name: '탄금대 용소', lv: { gen: 500, boss: 800 } };
+  })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
    *  cap = 저장 값 최대(시계가 틀린 기기에서도 환생 횟수가 깎이지 않게 20 고정) · max = 지금 환생할 수 있는 최대 */
@@ -1040,5 +1118,5 @@
         { a: 9.5, b: 13.4, who: '의암 주논개의 넋', role: '빨간 불', col: '#FF7A6B', text: '남강이 다시 맑게 흐르는구려. 이 성을 지킨 <b>우리의 마음</b>을 오래 기억해 주시오.' }
       ] },
   ];
-  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, CJ, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
