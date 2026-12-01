@@ -713,7 +713,7 @@
       },
       // v134 기록의 extra 안 숫자(예: RPG 환생 횟수 reb) 1위 — 같은 값이면 먼저 낸 사람
       async extraTop(game, key) {
-        const { data, error } = await sb.from('play_records').select('user_id,extra,played_at').eq('game_id', game)
+        const { data, error } = await sb.from('play_records').select('user_id,extra,played_at').eq('game_id', game).gt('extra->' + key, 0)   // v257 값 있는 기록만 (없는 줄까지 정렬하면 25초 넘게 걸림)
           .order('extra->' + key, { ascending: false, nullsFirst: false }).order('played_at', { ascending: true }).limit(1);
         if (error) throw error;
         const r = data && data[0], v = r && r.extra ? +r.extra[key] || 0 : 0;
@@ -727,7 +727,7 @@
         return data || [];
       },
       async extraTopN(game, key, n) {   // v176 상위 n명 (한 사람 한 번)
-        const { data, error } = await sb.from('play_records').select('user_id,extra,played_at').eq('game_id', game)
+        const { data, error } = await sb.from('play_records').select('user_id,extra,played_at').eq('game_id', game).gt('extra->' + key, 0)   // v257 값 있는 기록만 (없는 줄까지 정렬하면 25초 넘게 걸림)
           .order('extra->' + key, { ascending: false, nullsFirst: false }).order('played_at', { ascending: true }).limit(400);
         if (error) throw error;
         const seen = new Set(), top = [];

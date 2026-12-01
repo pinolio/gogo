@@ -106,6 +106,10 @@
               <li><b>12월 시즌 1위</b>에게 보상 포인트 · 최고 점수가 오른쪽 랭킹에 올라가요</li></ul></div>
             ${Hub.user ? '' : '<p class="ev-guest">손님 플레이 · 로그인하면 랭킹에 올라가요</p>'}</div>`;
         }
+        else if (window.GoEvResult) ov.innerHTML = window.GoEvResult({ ribbon: '게임 끝!', big: `<span class="evr-score">${A.fmt(st.score)}</span><small>점</small>`,   // v258 이벤트 결과 화면 (Gemini)
+          msg: `${st.level}단계 · 낱말 ${st.cleared}개 · 분당 <b>${st.cpm}</b>타 · 정확도 ${st.acc}% · ${A.dur(st.sec)}`,
+          hint: `${st.newBest ? '<b class="evr-nb">✨ 최고 점수 갱신! ✨</b> ' : ''}내 최고 점수 <b>${A.fmt(best.best)}</b>`, note: page.noteHTML(st.saved),
+          btns: [['gold', 'data-go', '다시 도전 ▶'], ['green', 'href="#home"', '다른 게임']] });
         else ov.innerHTML = `<div class="ov-box result"><div class="ov-title">게임 끝!</div><div class="ult-score num">${A.fmt(st.score)}</div>
           <p class="ov-hint">${st.level}단계 · 낱말 ${st.cleared}개 · 분당 <b>${st.cpm}</b>타 · 정확도 ${st.acc}% · ${A.dur(st.sec)}</p>
           <p class="ov-note">${st.newBest ? '<b class="ult-nb">최고 점수 갱신!</b> ' : ''}내 최고 점수 <b class="num">${A.fmt(best.best)}</b></p>

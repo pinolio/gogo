@@ -351,8 +351,9 @@
         if (SET.get(g.id) && SET.get(g.id).rebRank) {   // v144 RPG 카드 3줄: 스테이지 1위(가장 멀리 · 같으면 먼저 깬 사람) · 환생 1위 · 10초 딜 1위
           const xt = k => (Hub.extraTop ? Hub.extraTop(g.id, k).catch(() => null) : Promise.resolve(null));
           if (g.id === HERO) {   // v256 선생님 12/1: 대표 카드 오른쪽 랭킹 = ① 대전 계급 ② 10초 딜 ③ 던전 보스 빨리 잡기 (광개토대왕 · 와키자카) · 각 1~3위
-            const tn = k => (Hub.extraTopN ? Hub.extraTopN(g.id, k, 3).catch(() => []) : Promise.resolve([]));
-            const [rk, dp, kt, yt] = await Promise.all([Hub.rankTop ? Hub.rankTop(3).catch(() => []) : [], tn('dps'), tn('kingT'), tn('ysT')]);
+            const lim = pr => Promise.race([pr, new Promise(r => setTimeout(() => r([]), 9000))]);   // v257 한 칸이 늦어도 9초 뒤엔 나머지를 보여 줌
+            const tn = k => lim(Hub.extraTopN ? Hub.extraTopN(g.id, k, 3).catch(() => []) : Promise.resolve([]));
+            const [rk, dp, kt, yt] = await Promise.all([lim(Hub.rankTop ? Hub.rankTop(3).catch(() => []) : Promise.resolve([])), tn('dps'), tn('kingT'), tn('ysT')]);
             if (!foot.isConnected) return;
             const kf = v => { v = Math.round(v || 0); return v >= 1e12 ? Math.floor(v / 1e11) / 10 + '조' : v >= 1e8 ? Math.floor(v / 1e7) / 10 + '억' : v >= 1e4 ? Math.floor(v / 1e3) / 10 + '만' : fmt(v); };
             const st = v => { const ms = Math.max(0, 9e9 - v), m = Math.floor(ms / 60000), sec = (ms % 60000) / 1000; return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1); };
@@ -873,6 +874,31 @@
       </dl>`;
     AV.paintAll(el);
   }
+  /* v258 선생님 12/1: 이벤트 게임(닷지·한글 타자연습) 게임 끝 화면을 Gemini 그림으로 화려하게
+   *  그림: img/xmas/res_frame.png (금 테 · 위 빨간 리본 · 안쪽 남색 = border-image) · res_btn_gold/red/green.png
+   *  o = { ribbon, av, big, msg, hint, note, btns: [[색, 속성, 글]] } — 타자연습(games/study/typing)도 window.GoEvResult 로 같이 씀 */
+  const evImg = n => new URL('img/xmas/' + n + '?v=258', location.href).href;
+  function evSaveNote(s, r) {
+    if (!s || !s.status) return '';
+    if (s.status === 'saving') return '<p class="evr-note">기록 저장 중…</p>';
+    if (s.status === 'saved' && s.queued) return '<p class="evr-note">지금은 오프라인이에요. 연결되면 자동으로 저장돼요.</p>';
+    if (s.status === 'saved') return `<p class="evr-note ok">${pointText(s.gained, s.delta)} · 전적에 저장했어요</p>`;
+    if (s.status === 'error') return `<p class="evr-note bad">${esc(s.msg)}</p>`;
+    if (s.status === 'guest') return `<p class="evr-note">로그인하면 이 기록과 포인트가 남아요.</p><button class="btn btn-primary" type="button" data-ov="save">로그인하고 기록 저장</button>`;
+    return '';
+  }
+  function evResultHtml(o) {
+    return `<div class="ov-box ov-evres"><div class="evr-panel" style="--evr:url('${evImg('res_frame.png')}')">
+      <div class="evr-ribbon" style="--evrb:url('${evImg('res_ribbon.png')}')"><span>${o.ribbon}</span></div>
+      <div class="evr-in">
+        ${o.av ? avCanvas(Hub.user ? Hub.user.avatar : {}, 4, 'full', 'ov-avatar evr-av') : ''}
+        <div class="evr-big">${o.big}</div>
+        ${o.msg ? `<p class="evr-msg">${o.msg}</p>` : ''}${o.hint ? `<p class="evr-hint">${o.hint}</p>` : ''}
+        ${o.note || ''}
+        <div class="evr-btns">${o.btns.map(([c, at, t]) => at.startsWith('href') ? `<a class="evr-btn" ${at} style="--evb:url('${evImg('res_btn_' + c + '.png')}')"><span>${t}</span></a>` : `<button class="evr-btn" type="button" ${at} style="--evb:url('${evImg('res_btn_' + c + '.png')}')"><span>${t}</span></button>`).join('')}</div>
+      </div></div></div>`;
+  }
+  window.GoEvResult = (o) => evResultHtml(o);
   function renderBoardOverlay() {
     const ov = $('#ov'); if (!ov || !session) return;
     const g = gameById(session.id), cfg = SET.get(session.id), st = session.state;
@@ -907,6 +933,10 @@
         </div>
         ${session.mode === 'online' ? netPanelHTML(cfg) : `<button class="btn btn-primary" type="button" data-ov="start">${cfg.startLabel ? (session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') : '') : session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') + (cfg.subModes ? ' · ' + esc(subName(session.sub).split(' ')[0]) : '') : lvName(session.level) + (np > 2 ? ' · ' + np + '명' : '')} 시작 ▶</button>`}
         <p class="ov-note">${cfg.noteText ? cfg.noteText(session.mode) : session.mode === 'local' ? '포인트 없이 기록만 남아요' : session.mode === 'online' ? `온라인 승리 +${cfg.points.win}P / 패배 ${cfg.points.lose}P` : rankPointText(cfg, np)}${Hub.user ? '' : ' · 손님 플레이'}</p></div>`;
+    } else if (st === 'over' && cfg.soloStart) {   // v258 12월 이벤트 게임 결과 화면 (Gemini 금 테 판 · 리본 · 버튼 셋)
+      const r = session.result || {}, s = session.save || {};
+      ov.innerHTML = evResultHtml({ ribbon: '게임 끝!', av: true, big: esc(r.title || '수고했어요!'), msg: esc(r.message || ''), hint: '', note: evSaveNote(s, r),
+        btns: [['gold', 'data-ov="again"', '다시 하기 ▶'], ['red', 'data-ov="menu"', '처음 화면'], ['green', 'href="#home"', '다른 게임']] });
     } else if (st === 'over') {
       const r = session.result || {}, s = session.save || {};
       let note = '';
