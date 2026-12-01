@@ -1230,7 +1230,7 @@
        *  규칙: HP·MP 가득 · 물약 2개까지(v247) · 귀환·주문서 못 씀 · 져도 아이템·경험치 안 잃음 · HP 저절로 안 참 · 시간 제한 없음
        *  피해: 공격하는 쪽이 '맞혔다'(dhit, 방어 전 피해) → 맞은 쪽이 내 방어·속성 방어·보호막으로 줄여서 받고 남은 HP 를 알려 줌(dhp) */
       const DUEL_POT = 2;   // v247 대전에서 쓸 수 있는 물약 수 (체력·마나 합쳐)
-      const DCFG = Object.assign({ dmgMul: 0.5, rankMul: 0.1, countSec: 3, waitSec: 15, backSec: 3, goneSec: 5 }, CFG.duel || {});
+      const DCFG = Object.assign({ dmgMul: 0.1, rankMul: 0.1, countSec: 3, waitSec: 15, backSec: 3, goneSec: 5 }, CFG.duel || {});
       const DUEL_MSG = ['dreq', 'dyes', 'dno', 'dbusy', 'dgo', 'dhit', 'dhp', 'dend'];
       let arenaMap = null;
       function getArena() {
@@ -1284,7 +1284,7 @@
         let raw = base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + uiDmg(true)) / 100);   // v262 의병 ①③ (대전 절반)
         if ((els || []).some(e => ELEM[e].fx === 'heavy')) raw *= 1.2;
         const crit = Math.random() < ST.crit / 100; if (crit) raw *= ST.critD || D.STAT.critDmg;
-        raw = Math.max(1, Math.round(raw * (D2.rank ? DCFG.rankMul : DCFG.dmgMul)));   // v263 선생님 12/1: 계급 대전 피해 감소 50% → 75% · v265 → 90% (친선 결투는 50% 그대로)
+        raw = Math.max(1, Math.round(raw * (D2.rank ? DCFG.rankMul : DCFG.dmgMul)));   // v263 선생님 12/1: 계급 대전 피해 감소 50% → 75% · v265 → 90% · v266 친선 결투도 90% (dmgMul 0.5 → 0.1)
         const el = (els || []).find(e => ELEM[e]) || '';
         net.trade({ k: 'dhit', to: D2.opp, d: raw, el, lv: S.lv, c: crit ? 1 : 0, x: Math.round(G.px), y: Math.round(G.py) });
         Fx.hit(m.x, m.y - m.spr.h / 2, els, crit); m.flash = 0.12;
@@ -4945,7 +4945,7 @@
           ['', 'r'].forEach(rr => {
             h += `<h4 class="rg-dexh">${rr ? '⭐ 정예' : '보통'}</h4><div class="rg-dexg">` + DEX_PART.map(([k]) => dexCard(k + (ti + 1) + rr, own, '', `--c:${T.color}`)).join('') + `</div>`;
           });
-          const K = ITEMS.swKing; if (K) h += `<h4 class="rg-dexh">❓ 숨은 장비</h4><div class="rg-dexg">${dexCard('swKing', own, `<p class="ds">${K.desc} 어디서 얻는지는 비밀이에요.</p><p class="fx">옵션: 일반 장비처럼 1~4개</p>`, '--c:#8FD3FF')}</div>`;
+          // v266 선생님 12/1: 왕을 죽인 검(숨은 장비)은 도감에서 뺌
           h += `<div class="rg-dexrule"><b>일반 장비 옵션 규칙</b><ul><li>옵션 개수: 1개 45% · 2개 35% · 3개 15% · 4개 5% (정예 +1개 · 보스가 떨어뜨리면 +1개 · 최대 4개)</li><li>개수에 따라 등급: 1개 <b style="color:#FFFFFF">일반</b> · 2개 <b style="color:#9AF0B0">고급</b> · 3개 <b style="color:#7FC8FF">희귀</b> · 4개 <b style="color:#D8A8FF">영웅</b></li><li>첫 옵션은 언제나 <b class="pos">플러스</b> · 나머지는 35% 확률로 <b class="neg">마이너스</b></li><li>기본 능력은 떨어질 때마다 <b>−5% ~ +5%</b> 조금씩 달라요 · 강화 1번마다 기본 능력 <b>+10%</b> (최대 +20 = 3배)</li></ul></div>`;
           return h;
         }
