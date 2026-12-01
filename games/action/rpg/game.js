@@ -476,6 +476,14 @@
   .rg-mv-skip { position: absolute; right: 14px; bottom: 14px; padding: 8px 16px; border-radius: 20px; border: 2px solid #FFD23F; background: rgba(10,14,36,.8); color: #FFE9A8; font-family: 'Jua', sans-serif; font-size: 16px; cursor: pointer; }
   .rg-mv-cap { position: absolute; left: 14px; top: 12px; padding: 5px 12px; border-radius: 6px; background: rgba(10,14,36,.75); color: #FFE9A8; font-family: 'Jua', sans-serif; font-size: 15px; }
   .rg-mv-cap:empty { display: none; }
+  /* v267 영상 자막 (대사·공략 힌트를 영상 위 글자로 · D.MOVIES[].subs = [{ a, b, who, role, col, text }]) */
+  .rg-mv-sub { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); width: min(760px, 88%); padding: 10px 18px 12px; border-radius: 16px; border: 3px solid var(--sc, #FFD23F); background: rgba(10,14,36,.86); color: #FFFFFF; font-size: 17px; line-height: 1.55; box-shadow: 0 0 18px color-mix(in srgb, var(--sc, #FFD23F) 50%, transparent); animation: mvSubIn .35s ease-out both; }
+  .rg-mv-sub[hidden] { display: none; }
+  .rg-mv-sub .who { display: inline-block; margin-bottom: 3px; padding: 1px 10px; border-radius: 10px; background: var(--sc, #FFD23F); color: #1D2340; font-family: 'Jua', sans-serif; font-size: 15px; }
+  .rg-mv-sub .who small { margin-left: 5px; font-size: 12px; }
+  .rg-mv-sub p { margin: 0; } .rg-mv-sub b { color: #FFE45C; }
+  @keyframes mvSubIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @media (max-width: 760px) { .rg-mv-sub { font-size: 13.5px; padding: 7px 12px 9px; } .rg-mv-sub .who { font-size: 13px; } }
   .rg-vidlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 10px; }
   .rg-vidlist button { position: relative; display: grid; gap: 4px; text-align: left; padding: 8px; border-radius: 10px; border: 2px solid #C9A24A; background: linear-gradient(180deg, #1E2A55, #0E1532); color: #FFF4D0; cursor: pointer; font-family: 'Jua', sans-serif; }
   .rg-vidlist button:hover { border-color: #FFD23F; }
@@ -915,7 +923,7 @@
                 <button type="button" class="rg-tt-start" id="rgStart">START</button>
                 <div class="rg-tt-bar"><b id="rgStartBar"></b></div><div class="rg-tt-pct" id="rgStartPct">준비 0%</div>
               </div>
-              <div class="rg-movie" id="rgMovie" hidden><video id="rgMovieVid" playsinline preload="auto"></video><div class="rg-mv-cap" id="rgMovieCap"></div><button type="button" class="rg-mv-skip" id="rgMovieSkip">건너뛰기 ▶▶</button></div>
+              <div class="rg-movie" id="rgMovie" hidden><video id="rgMovieVid" playsinline preload="auto"></video><div class="rg-mv-cap" id="rgMovieCap"></div><div class="rg-mv-sub" id="rgMovieSub" hidden></div><button type="button" class="rg-mv-skip" id="rgMovieSkip">건너뛰기 ▶▶</button></div>
             </div></div>
             <div class="rg-bar">
               <button type="button" class="btn rg-mb" data-rg="stat"><i style="--ic:url(games/action/rpg/img/v79/mb_stat.png)"></i><span>스탯</span><kbd>C</kbd></button>
@@ -2254,11 +2262,9 @@
           G.px = cx; G.py = (G.map.h - 4) * TS;
           const m = mk(Object.assign({}, JJ.boss), JJ.lv.boss, 0, -5 * TS); m.aggro = true; G.mons.push(m);
           G.title = { t: 0, text: `${JJ.boss.name} (Lv.${JJ.lv.boss})`, sub: '체력 60·40·20% = 같은 색 링으로 · 50·30·10% = 바위 뒤에 숨기' }; say('우키타에게는 융합 마법이 통하지 않아요! 기본 마법·평타로 싸우세요', 5); G.shake = 12; G.flash = 0.4;
-          if (toonEl) setTimeout(() => { if (G.map && G.map.M.jj === 'boss') showToon([
-            { kind: 'say', img: 'jj_boss', name: '우키타 히데이에', role: '왜군 총대장의 원령', text: '나는 우키타 히데이에, 조선을 침략한 총대장이다! 진주성은 다시 내 것이다. 세 넋의 불 따위로 나를 막을 수 있을 것 같으냐!', side: 'l', king: true, col: '#B07AFF', wait: 3600 },
-            { kind: 'say', img: 'jj_soul1', name: '황진 장군의 넋', role: '파란 불', text: '체력이 <b>60·40·20%</b>가 되면 놈의 머리 위에 색 링이 뜰 것이오. <b>같은 색 링</b> 안으로 피하시오!', side: 'r', col: JJ.ARM[1].col, wait: 3400 },
-            { kind: 'say', img: 'jj_soul0', name: '김시민 장군의 넋', role: '초록 불', text: '<b>50·30·10%</b>에는 성 전체를 휩쓰는 총공격이 오오. 놈과 나 사이에 <b>바위</b>가 오도록 숨으시오!', side: 'l', col: JJ.ARM[0].col, wait: 3400 }
-          ], { title: '🏯 촉석루 본진', go: '⚔ 싸우기', auto: 5000 }); }, 700);
+          /* v267 선생님 12/1: 웹툰 → 애니메이션 (15초 · 대사·공략은 자막 · 메뉴 🎬 영상에서도 다시 보기) · 보는 동안 게임 멈춤
+           *  선생님 12/1 '던전·지옥도 영상은 매번 들어갈 때마다' → 본진에 들어갈 때마다 재생 (건너뛰기 · Esc 로 바로 넘김) */
+          setTimeout(() => { if (!G.map || G.map.M.jj !== 'boss') return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('jj_ukita', { first: true }).then(() => { G.paused = false; }); }, 700);
         }
       }
       function jjBlock(to) {
@@ -5727,7 +5733,7 @@
       ttProgress();
       [0, 200, 800].forEach(ms => setTimeout(() => { if (!TSC.go && window.GoUpdates) GoUpdates.hide(); }, ms));   // v248 업데이트 띠는 시작 화면을 가리지 않게 → 게임이 시작되면 보여 줌
       /* 이야기 영상: id(D.MOVIES) 재생 · 끝나거나 건너뛰면 S.vid[id] = 1 (메뉴 '영상' 에서 다시 보기) */
-      const mvEl = $('#rgMovie'), mvVid = $('#rgMovieVid'), mvSkip = $('#rgMovieSkip'), mvCap = $('#rgMovieCap');
+      const mvEl = $('#rgMovie'), mvVid = $('#rgMovieVid'), mvSkip = $('#rgMovieSkip'), mvCap = $('#rgMovieCap'), mvSub = $('#rgMovieSub');
       function playMovie(id, opt) {
         opt = opt || {};
         return new Promise(res => {
@@ -5737,10 +5743,15 @@
           mvSkip.textContent = M.loop ? '닫기 ✕' : opt.first ? '건너뛰기 ▶▶' : '닫기 ✕';
           mvVid.loop = !!M.loop; mvVid.muted = false; mvVid.src = 'games/action/rpg/vid/' + M.src + '?v=248';
           mvVid.play().catch(() => { mvVid.muted = true; mvVid.play().catch(() => {}); });
+          let subI = -2; const subs = M.subs || [];   // v267 자막: 지금 시간에 맞는 한 줄만
+          const subTick = () => { if (!mvSub) return; const t = mvVid.currentTime, i = subs.findIndex(x => t >= x.a && t < x.b); if (i === subI) return; subI = i; const x = subs[i];
+            if (!x) { mvSub.hidden = true; mvSub.innerHTML = ''; return; }
+            mvSub.style.setProperty('--sc', x.col || '#FFD23F'); mvSub.innerHTML = (x.who ? `<span class="who">${x.who}${x.role ? `<small>${x.role}</small>` : ''}</span>` : '') + `<p>${x.text}</p>`; mvSub.hidden = false; mvSub.style.animation = 'none'; void mvSub.offsetWidth; mvSub.style.animation = ''; };
+          mvVid.ontimeupdate = subs.length ? subTick : null;
           let done = false;
           const fin = () => {
             if (done) return; done = true;
-            mvVid.onended = null; mvSkip.onclick = null; window.removeEventListener('keydown', onK, true);
+            mvVid.onended = null; mvVid.ontimeupdate = null; if (mvSub) { mvSub.hidden = true; mvSub.innerHTML = ''; } mvSkip.onclick = null; window.removeEventListener('keydown', onK, true);
             try { mvVid.pause(); mvVid.removeAttribute('src'); mvVid.load(); } catch (e) { /* noop */ }
             mvEl.hidden = true;
             if (S) { S.vid = S.vid || {}; if (!S.vid[id]) { S.vid[id] = 1; markDirty(true); } }
@@ -5783,7 +5794,7 @@
         if (Hub.extraTop) Hub.extraTop(GAME, 'jj').then(t => { G.jjFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {});   // v232 '최초로 진주성 던전을 토벌한 자' (관리자 기록은 빼고 서버 1위)   // v182 '처음으로 이순신과 함께한 자'
         if (Hub.extraTop) Hub.extraTop(GAME, 'king').then(t => { G.kingFirst = t ? t.user_id : ''; if (net) net.retrack(); if (pane === 'stat') renderPanel(); }).catch(() => {});   // v176 '최초로 광개토대왕을 죽인 자' 타이틀 (서버 기록 1위)
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       // v248 BGM 은 시작 화면에서 START 를 누를 때 (ttStart)

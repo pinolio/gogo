@@ -1023,6 +1023,14 @@
   const MOVIES = [
     { id: 'title', name: '일곱 구슬의 밤하늘', sub: '게임 시작 화면', src: 'title_loop.mp4', thumb: 'title_thumb.jpg', always: true, loop: true },
     { id: 'prologue', name: '프롤로그 · 국립중앙박물관', sub: '박물관에서 지진 → 1592년 4월, 의주', src: 'prologue.mp4', thumb: 'prologue_thumb.jpg' },
+    /* v267 선생님 12/1: 웹툰 → 애니메이션 ① 진주성 우키타 등장 (15초 · Gemini 동영상 2편 이음 · 대사·공략은 자막) · 던전·지옥도 영상은 들어갈 때마다 재생 */
+    { id: 'jj_ukita', name: '진주성 · 우키타 히데이에 등장', sub: '촉석루 본진 · 세 넋이 나타나다', src: 'jj_ukita.mp4', thumb: 'jj_ukita_thumb.jpg',
+      subs: [
+        { a: 0.4, b: 3.9, text: '세 등불이 모두 켜지자, 촉석루 앞 마당의 땅이 갈라지며 <b>보랏빛 소용돌이</b>가 열렸다…' },
+        { a: 4.2, b: 8.9, who: '우키타 히데이에', role: '왜군 총대장의 원령', col: '#B07AFF', text: '나는 조선을 침략한 총대장 우키타 히데이에다! 진주성은 다시 내 것이다. 세 넋의 불 따위로 나를 막을 수 있을 것 같으냐!' },
+        { a: 9.2, b: 12.1, who: '황진 장군의 넋', role: '파란 불', col: '#5AB8FF', text: '체력이 <b>60·40·20%</b>가 되면 놈의 머리 위에 색 링이 뜰 것이오. <b>같은 색 링</b> 안으로 피하시오!' },
+        { a: 12.1, b: 14.9, who: '김시민 장군의 넋', role: '초록 불', col: '#5AD88A', text: '<b>50·30·10%</b>에는 성 전체를 휩쓰는 총공격이 오오. 놈과 나 사이에 <b>바위</b>가 오도록 숨으시오!' }
+      ] },
   ];
   window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
