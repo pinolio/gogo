@@ -367,6 +367,35 @@
   .rg-rkmid { display: grid; gap: 10px; align-content: start; }
   .rg-rkgo { font-family: var(--f-display); font-size: 24px; padding: 18px 12px; border-radius: 12px; border: 3px solid #FFB0A0; color: #FFFFFF; background: linear-gradient(180deg, #E8503F, #9A1A22); box-shadow: 0 0 0 3px #0A0E24, 0 6px 0 #4A0A12; cursor: pointer; text-shadow: 0 2px 0 #4A0A12; }
   .rg-rkgo:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  /* v264 장비 도감 */
+  .rg-dexchips { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 8px; }
+  .rg-dexchips button { font-family: var(--f-display); font-size: 13px; padding: 4px 9px; border-radius: 999px; border: 2px solid var(--tc); background: #0E1532; color: #FFFFFF; cursor: pointer; }
+  .rg-dexchips button[aria-pressed="true"] { background: #FFD23F; border-color: #FFD23F; color: #1D2340; }
+  .rg-dexnote { margin: 4px 0 8px; color: #DDE6FF; font-size: 13px; line-height: 1.55; } .rg-dexnote b { color: #FFE45C; }
+  .rg-dexh { margin: 10px 0 5px; font-family: var(--f-display); font-size: 15px; color: #FFD23F; }
+  .rg-dexg { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 7px; }
+  .rg-dexg.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .rg-dexc { display: flex; gap: 8px; align-items: flex-start; padding: 7px; border-radius: 10px; border: 2px solid var(--c, #5A6CA8); background: linear-gradient(180deg, #1E2A55, #0E1532); }
+  .rg-dexc.own { box-shadow: 0 0 0 2px #3DDC84 inset; }
+  .rg-dexc img { width: 44px; height: 44px; image-rendering: pixelated; flex: 0 0 44px; background: rgba(10,14,36,.6); border-radius: 8px; }
+  .rg-dexc .tx { display: grid; gap: 2px; min-width: 0; }
+  .rg-dexc .nm { font-family: var(--f-display); font-size: 14px; color: #FFFFFF; } .rg-dexc .nm .ok { font-style: normal; color: #3DDC84; margin-right: 3px; }
+  .rg-dexc .dlv { color: #9AE6FF; font-size: 12px; background: none; padding: 0; }
+  .rg-dexc .sts { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 12px; color: #DDE6FF; } .rg-dexc .sts b { color: #FFE45C; }
+  .rg-dexc .ds { margin: 2px 0; font-size: 12px; color: #FFE9A8; } .rg-dexc .fx { margin: 0; font-size: 12px; color: #9AF0B0; }
+  .rg-dexrule { margin-top: 10px; padding: 8px 12px; border-radius: 10px; border: 1px dashed #F3D27A; background: rgba(10,14,36,.55); color: #DDE6FF; font-size: 13px; }
+  .rg-dexrule > b { color: #FFD23F; font-family: var(--f-display); } .rg-dexrule ul { margin: 4px 0 0; padding-left: 18px; line-height: 1.6; }
+  .rg-dexrule .pos { color: #9AF0B0; } .rg-dexrule .neg { color: #FF8A8E; }
+  .rg-dexset { margin-bottom: 9px; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--sc); background: linear-gradient(180deg, #1E2A55, #0E1532); }
+  .rg-dexset .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; } .rg-dexset .top b { font-family: var(--f-display); font-size: 16px; color: var(--sc); } .rg-dexset .top small { color: #9AE6FF; }
+  .rg-dexset .rg-opts li.off { color: #8FA0D8; }
+  .rg-dexset .parts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .rg-dexset .pt { display: grid; justify-items: center; gap: 1px; width: 62px; padding: 3px; border-radius: 8px; border: 1px solid #2A3266; background: rgba(10,14,36,.6); }
+  .rg-dexset .pt.own { border-color: #3DDC84; } .rg-dexset .pt img { width: 40px; height: 40px; image-rendering: pixelated; } .rg-dexset .pt small { font-size: 11px; color: #FFFFFF; }
+  .rg-dext { width: 100%; border-collapse: collapse; font-size: 13px; color: #FFFFFF; }
+  .rg-dext th { background: #F3D27A; color: #1D2340; padding: 4px; text-align: center; font-family: var(--f-display); font-weight: 400; } .rg-dext th small { font-size: 11px; }
+  .rg-dext td { padding: 3px 6px; border-bottom: 1px solid #2A3266; text-align: center; } .rg-dext td.nm { text-align: left; color: #FFE45C; }
+  .rg-dext tr:nth-child(even) td { background: rgba(255,255,255,.04); }
   .rg-rkrule { margin: 0; padding-left: 18px; color: #DDE6FF; font-size: 13px; line-height: 1.6; } .rg-rkrule b { color: #FFD23F; }
   .rg-rkfind { display: grid; gap: 6px; justify-items: center; text-align: center; padding: 16px 10px; border-radius: 12px; border: 2px solid #FFD23F; background: rgba(10,14,36,.6); color: #9AE6FF; animation: rgRkPulse 1.2s ease-in-out infinite; }
   .rg-rkfind .big { font-family: var(--f-display); font-size: 22px; color: #FFD23F; }
@@ -897,6 +926,7 @@
               <button type="button" class="btn rg-mb" data-rg="help"><i style="--ic:url(games/action/rpg/img/v79/mb_help.png)"></i><span>도움말</span></button>
               <button type="button" class="btn rg-mb" data-rg="full"><i style="--ic:url(games/action/rpg/img/v79/mb_full.png)"></i><span>크게 보기</span></button>
               <button type="button" class="btn rg-mb" data-rg="video"><i style="--ic:url(games/action/rpg/img/v79/mb_video.png?v=248)"></i><span>영상</span></button>
+              <button type="button" class="btn rg-mb" data-rg="dex"><i style="--ic:url(games/action/rpg/img/v79/mb_dex.png?v=264)"></i><span>장비 도감</span></button>
               <button type="button" class="btn rg-mb rg-mb-rank" data-rg="rank"><i style="--ic:url(games/action/rpg/img/v79/rank6.png?v=245)"></i><span>계급 대전</span></button>
               <a class="btn rg-mb rg-mb-fight" href="#scfight"><i style="--ic:url(games/action/rpg/img/v79/mb_duel.png)"></i><span>Fight 대결</span></a>
               <button type="button" class="btn rg-mb" data-rg="bgm" id="rgBgm"><i style="--ic:url(games/action/rpg/img/v79/mb_music.png)"></i><span>음악 끄기</span></button>
@@ -4566,7 +4596,7 @@
       }
       /* v173 지도 아래 「☰ 메뉴」 (선생님 11/21): 누르면 3×3 — 스탯·가방·마법·펫·서버·도움말·Fight 대결·음악·저장 (크게 보기 뺌)
        *  건물 안(작은 지도 없음)에서는 오른쪽 위 · 펼친 동안에도 게임은 계속 진행 · 하나 고르거나 밖을 누르면 닫힘 */
-      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '마법'], ['pet', 'mb_pet', '펫'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['rank', 'rank6', '계급 대전'], ['fight', 'mb_duel', 'Fight 대결'], ['bgm', 'mb_music', '음악'], ['video', 'mb_video', '영상'], ['save', 'mb_save', '지금 저장']];
+      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '마법'], ['pet', 'mb_pet', '펫'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['rank', 'rank6', '계급 대전'], ['dex', 'mb_dex', '장비 도감'], ['fight', 'mb_duel', 'Fight 대결'], ['bgm', 'mb_music', '음악'], ['video', 'mb_video', '영상'], ['save', 'mb_save', '지금 저장']];
       function menuGeo() {
         const mb = G.miniBox, x = W - 168, tw = 158, ty = !G.room && mb ? mb.y + mb.h + 22 : 12, cw = 78, ch = 64, gap = 6, pw = cw * 3 + gap * 4, ph = ch * Math.ceil(MENU.length / 3) + gap * (Math.ceil(MENU.length / 3) + 1);   // v245 줄 수는 메뉴 개수대로
         return { tab: { x, y: ty, w: tw, h: 28 }, pop: { x: x + tw - pw, y: ty + 34, w: pw, h: ph }, cw, ch, gap };
@@ -4897,6 +4927,55 @@
       const stOf = it => Object.entries(it.st || {}).map(([k, v]) => ({ atk: '공격', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '속도%' }[k] + ' +' + v)).join(' · ');
       // v221 마법 목록을 레벨 높은 것부터 (선생님 11/27 · 같은 레벨이면 기본 마법 먼저 → 이름 순) · 저장된 S.skills 순서는 그대로
       const byLv = ids => ids.slice().sort((a, b) => { const A = skill(a), B = skill(b); return (B.lv - A.lv) || ((A.fusion ? 1 : 0) - (B.fusion ? 1 : 0)) || String(A.name).localeCompare(String(B.name), 'ko'); });
+      /* ---------- v264 장비 도감 (선생님 12/1 '어떤 장비가 있고 기본 능력이 무엇이며 어떤 옵션이 있는지 · 전설(세트·특별·일반)도 다') ----------
+       *  자료는 모두 data.js 에서 그대로 읽음 (ITEMS · TIER · OPTS · SETS) → 장비를 새로 넣으면 도감에도 저절로 나옴 */
+      const DEX_PART = [['sw', '검'], ['st', '지팡이'], ['hm', '투구'], ['ar', '갑옷'], ['bt', '신발'], ['rg', '반지']];
+      const DEX_ST = { atk: '공격', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '이동 속도 %' };
+      const dexOwned = () => { const o = {}; Object.values(S.gear || {}).forEach(g => { if (g && g.b) o[g.b] = 1; }); return o; };
+      const dexSt = B => Object.entries(B.st || {}).map(([k, v]) => `<span class="st">${DEX_ST[k] || k} <b>+${v}</b></span>`).join('');
+      const dexCard = (id, own, extra, sty) => { const B = ITEMS[id]; if (!B) return ''; return `<div class="rg-dexc${own[id] ? ' own' : ''}" style="${sty || ''}"><img src="${P.itemImg(id)}" alt=""><div class="tx"><b class="nm">${own[id] ? '<i class="ok">✔</i>' : ''}${B.name}</b><small class="dlv">착용 Lv.${B.req} · ${SLOT_NAME_K[B.slot] || ''}</small><div class="sts">${dexSt(B)}</div>${extra || ''}</div></div>`; };
+      const SLOT_NAME_K = D.SLOT_NAME || { weapon: '무기', helmet: '투구', armor: '갑옷', boots: '신발', ring: '장신구' };
+      const dexOpt = (q, v) => OPTS[q] ? (OPTS[q].txt ? OPTS[q].txt(v) : `${OPTS[q].name} +${v}%`) : q;
+      function dexHtml(t) {
+        const own = dexOwned(), TIER = D.TIER;
+        if (t === 'nor') {
+          const ti = clamp(+(tab.dexT || 0), 0, 8), T = TIER[ti], R = (D.REGIONS || [])[ti], cap = Math.round((0.25 + 0.75 * ti / 9) * 100);
+          let h = `<div class="rg-dexchips">${TIER.slice(0, 9).map((x, i) => `<button type="button" data-dext="${i}" aria-pressed="${i === ti}" style="--tc:${x.color}">${i + 1}. ${x.name}</button>`).join('')}</div>`;
+          h += `<p class="rg-dexnote"><b style="color:${T.color === '#F3F6FF' ? '#9AE6FF' : T.color}">${ti + 1}단계 「${T.name}」</b> — ${R ? `<b>${R.name}</b> 지역 사냥터` : '그 지역 사냥터'}에서 떨어져요 · 정예 장비는 같은 단계에서 더 강해요 · 이 단계 옵션은 최대치의 <b>${cap}%</b>까지</p>`;
+          ['', 'r'].forEach(rr => {
+            h += `<h4 class="rg-dexh">${rr ? '⭐ 정예' : '보통'}</h4><div class="rg-dexg">` + DEX_PART.map(([k]) => dexCard(k + (ti + 1) + rr, own, '', `--c:${T.color}`)).join('') + `</div>`;
+          });
+          const K = ITEMS.swKing; if (K) h += `<h4 class="rg-dexh">❓ 숨은 장비</h4><div class="rg-dexg">${dexCard('swKing', own, `<p class="ds">${K.desc} 어디서 얻는지는 비밀이에요.</p><p class="fx">옵션: 일반 장비처럼 1~4개</p>`, '--c:#8FD3FF')}</div>`;
+          h += `<div class="rg-dexrule"><b>일반 장비 옵션 규칙</b><ul><li>옵션 개수: 1개 45% · 2개 35% · 3개 15% · 4개 5% (정예 +1개 · 보스가 떨어뜨리면 +1개 · 최대 4개)</li><li>개수에 따라 등급: 1개 <b style="color:#FFFFFF">일반</b> · 2개 <b style="color:#9AF0B0">고급</b> · 3개 <b style="color:#7FC8FF">희귀</b> · 4개 <b style="color:#D8A8FF">영웅</b></li><li>첫 옵션은 언제나 <b class="pos">플러스</b> · 나머지는 35% 확률로 <b class="neg">마이너스</b></li><li>기본 능력은 떨어질 때마다 <b>−5% ~ +5%</b> 조금씩 달라요 · 강화 1번마다 기본 능력 <b>+10%</b> (최대 +20 = 3배)</li></ul></div>`;
+          return h;
+        }
+        if (t === 'leg') {
+          const T = TIER[9];
+          let h = `<p class="rg-dexnote"><b style="color:#FFD23F">전설(기본)</b> — Lv.100 · 마지막 보스와 마지막 사냥터에서 아주 드물게 떨어져요 · 일반 장비보다 기본 능력 ×1.18</p><div class="rg-dexg">` + DEX_PART.map(([k]) => dexCard(k + '10', own, '', `--c:${T.color}`)).join('') + `</div>`;
+          h += `<div class="rg-dexrule"><b>전설(기본) 옵션</b><ul><li>옵션은 언제나 <b>4개</b> · 값은 최대치까지 (100%)</li><li>첫 옵션은 언제나 <b class="pos">플러스</b> · 나머지는 35% 확률로 <b class="neg">마이너스</b></li><li>거래할 수 있어요</li></ul></div>`;
+          return h;
+        }
+        if (t === 'sp') {
+          const SP = Object.values(ITEMS).filter(B => B.special && B.slot && !B.base);
+          let h = `<p class="rg-dexnote"><b style="color:#FF8A3D">전설(특별)</b> — 던전 마지막 보스만 떨어뜨려요 · 전설(기본)의 <b>1.2배</b> 기본 능력 + 강한 고정 옵션 · 거래 안 됨 (팔기만) · 세트로는 세지 않아요</p><div class="rg-dexg wide">`;
+          h += SP.map(B => { const fx = Object.entries(B.fixOpt || {}).map(([q, v]) => `<li class="pos">① ${dexOpt(q, v)} <small>(고정)</small></li>`).join(''); const gd = (B.goodOpts || []).map(q => OPTS[q] ? OPTS[q].name : q).join(' · ');
+            return dexCard(B.id, own, `<p class="ds">${B.desc || ''}</p><ul class="rg-opts">${fx}<li class="pos">② 좋은 옵션 1개 <b>최대치</b> <small>(${gd} 중)</small></li><li>③④ 무작위 옵션 2개 <small>(마이너스도 나올 수 있어요)</small></li></ul>`, '--c:#FF8A3D'); }).join('');
+          return h + `</div>`;
+        }
+        if (t === 'set') {
+          let h = `<p class="rg-dexnote"><b style="color:#3DE0D0">전설(세트)</b> — 던전 마지막 보스가 <b>30%</b> 확률로 6부위 중 하나 · 기본 능력은 전설(기본)과 같아요 · 같은 세트를 2·3·5개 끼면 ①②③ 효과가 켜져요 (세트마다 한 번만) · ④ 무작위 옵션 1개는 언제나 플러스 · 계급 대전·결투에서는 효과 절반 · 거래 안 됨</p>`;
+          Object.values(D.SETS).forEach(SS => {
+            const n = ((ST && ST.setN) || {})[SS.id] || 0, ids = Object.values(ITEMS).filter(B => B.set === SS.id && B.slot && !B.base).map(B => B.id);
+            h += `<div class="rg-dexset" style="--sc:${SS.color}"><div class="top"><b>${SS.name} 세트</b><small>${SS.boss} · ${Math.round(SS.drop * 100)}% · 지금 낀 것 ${n}/5</small></div><ul class="rg-opts">${SS.fx.map((f, i) => `<li class="${n >= f.n ? 'pos' : 'off'}">${'①②③'[i]} ${f.n}개: ${f.txt}</li>`).join('')}<li class="pos">④ 무작위 옵션 1개 (언제나 플러스)</li></ul><div class="parts">${ids.map(id => `<span class="pt${own[id] ? ' own' : ''}" title="${ITEMS[id].name}"><img src="${P.itemImg(id)}" alt=""><small>${own[id] ? '✔ ' : ''}${ITEMS[id].name.replace(SS.name + ' ', '')}</small></span>`).join('')}</div></div>`;
+          });
+          return h;
+        }
+        // 옵션 목록
+        const rows = Object.entries(OPTS).filter(([q, O]) => !O.special).map(([q, O]) => `<tr><td class="nm">${O.name}</td>${[0, 3, 6, 8, 9].map(ti => `<td>${r1(O.max * (0.25 + 0.75 * ti / 9))}%</td>`).join('')}</tr>`).join('');
+        return `<p class="rg-dexnote">장비에 붙을 수 있는 옵션이에요. 단계가 높을수록 더 큰 값이 붙어요 (표의 값 = 그 단계에서 나올 수 있는 <b>가장 큰 값</b>, 실제로는 그 값의 20~100%).</p>
+          <table class="rg-dext"><thead><tr><th>옵션</th><th>1단계<br><small>가죽</small></th><th>4단계<br><small>철</small></th><th>7단계<br><small>자수정</small></th><th>9단계<br><small>불꽃 용</small></th><th>전설</th></tr></thead><tbody>${rows}</tbody></table>
+          <div class="rg-dexrule"><b>특별한 옵션</b><ul>${Object.values(OPTS).filter(O => O.special).map(O => `<li><b>${O.name}</b> — ${O.txt ? O.txt(2) : ''} <small>(진주성의 무한 갑옷에만)</small></li>`).join('')}<li>고정 옵션은 보통 최대치를 넘을 수 있어요 (광개토대왕의 반지: 모든 속성 방어 +15%)</li></ul></div>`;
+      }
       function renderPanel() {
         const k = pane; let h = '';
         if (k === 'inv') {   // v41 가방 창: 왼쪽 = 내 캐릭터 + 장비 칸 5개 + 능력치 · 오른쪽 = 가방 40칸 + 고른 물건 자세히
@@ -5187,6 +5266,9 @@
           if (!paneArg.risk) h += `<p class="rg-vanish-note">💚 사냥터 1~100 에서는 쓰러져도 장비가 사라지지 않아요.</p>`;
           else if (!gone.length) h += `<div class="rg-vanish"><b class="t">🔥 장비 증발 위험 지역 (권장 Lv.101 이상)</b><p class="ok">다행히 사라진 장비가 없어요! (장비마다 ${Math.round((CFG.deathVanish != null ? CFG.deathVanish : 0.02) * 100)}% 확률)</p></div>`;
           else h += `<div class="rg-vanish"><b class="t">🔥 쓰러지며 장비 ${gone.length}개가 증발했어요</b><ul class="rg-list">${gone.map(g => { const it = ITEMS[g.id] || { name: '장비' }, gd = it.grade != null ? GRADE[it.grade] : null; return `<li class="rg-row">${itemIcon(g.id)}<span class="grow"><span class="nm"${gd ? ` style="color:${gd.color}"` : ''}>${it.name}${gd ? `<span class="rg-grade">${gd.name}</span>` : ''}</span><small class="wh">${g.where}</small></span></li>`; }).join('')}</ul><p class="sub2">권장 Lv.101 이상 사냥터에서는 쓰러질 때마다 착용 장비 · 가방 속 장비가 하나하나 ${Math.round((CFG.deathVanish != null ? CFG.deathVanish : 0.02) * 100)}% 확률로 사라져요.</p></div>`;
+        } else if (k === 'dex') {   // v264 선생님 12/1: 메뉴 → 장비 도감 (어떤 장비 · 기본 능력 · 옵션 · 전설 기본·특별·세트)
+          h = head('📖 장비 도감', '게임에 있는 모든 장비와 기본 능력·옵션을 볼 수 있어요 · ✔ = 지금 가지고 있는 것') + tabs('dex', [['nor', '⚔ 일반 장비'], ['leg', '🌟 전설(기본)'], ['sp', '🔶 전설(특별)'], ['set', '💠 전설(세트)'], ['opt', '📜 옵션']]);
+          h += dexHtml(tab.dex || 'nor');
         } else if (k === 'help') {
           // v213 선생님 11/25: 도움말 = '🧭 어디로 갈까?'(초보 길잡이, 처음 보이는 탭) + '🎮 조작·규칙'(예전 도움말)
           const ht = tab.help || 'go';
@@ -5360,6 +5442,7 @@
         if ('rkstop' in d) { rankStop(); return; }
         if ('rkbgo' in d || 'rkbstop' in d) { const a = paneArg; pane = null; panel.hidden = true; G.paused = false; if ('rkbstop' in d) rankStop(); else G.rkPass = true; enter(a.id, a.side, a.quiet); return; }   // v245
         if ('rkbno' in d) { closePanel(); return; }
+        if (d.dext != null) { tab.dexT = +d.dext; renderPanel(); return; }   // v264 도감 단계
         if (d.tab) { const [k, v] = d.tab.split(':'); tab[k] = v; if (k === 'potion' && v === 'xchg') xchgLoad(); renderPanel(); return; }
         if ('yss' in d) { ysSlide(+d.yss); renderPanel(); return; }   // v172 벽화 퍼즐
         if (d.stput || d.stget) { storeMove(d.stput ? 'put' : 'get', d.stput || d.stget); renderPanel(); return; }   // v222 창고
