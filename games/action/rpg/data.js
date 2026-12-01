@@ -1117,6 +1117,14 @@
         { a: 6.7, b: 9.4, who: '황진 장군의 넋', role: '파란 불', col: '#5AB8FF', text: '그대의 용기를 이 성벽이 오래 기억할 것이오.' },
         { a: 9.5, b: 13.4, who: '의암 주논개의 넋', role: '빨간 불', col: '#FF7A6B', text: '남강이 다시 맑게 흐르는구려. 이 성을 지킨 <b>우리의 마음</b>을 오래 기억해 주시오.' }
       ] },
+    { id: 'ys_mural', name: '이순신 던전 · 벽화의 장군님', sub: '벽화를 다 맞춘 뒤 · 이순신의 축복', src: 'ys_mural.mp4', thumb: 'ys_mural_thumb.jpg',   // v270 선생님 12/1: 벽화 웹툰 → 애니메이션
+      subs: [
+        { a: 0.3, b: 3.0, text: '마지막 조각이 맞춰지자, 벽화가 <b>금빛</b>으로 빛나기 시작했다…' },
+        { a: 3.2, b: 6.8, who: '이순신', role: '삼도수군통제사', col: '#FFD23F', text: '죽고자 하는 자는 살 것이고, 살고자 하는 자는 죽을 것이다.' },
+        { a: 7.0, b: 10.0, who: '이순신', role: '삼도수군통제사', col: '#FFD23F', text: '용감한 그대여, 그대를 위해 <b>나도 함께 하겠다.</b>' },
+        { a: 10.2, b: 12.6, who: '{nick}', col: '#9AE6FF', text: '장군님…! 함께 싸우겠습니다!' },
+        { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
+      ] },
   ];
   window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, CJ, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();

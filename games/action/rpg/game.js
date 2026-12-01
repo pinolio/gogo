@@ -2589,7 +2589,7 @@
         const P = tab.ysPz; if (!P || P.done) return; const e = P.b.indexOf(8), ex = e % 3, ey = Math.floor(e / 3), x = i % 3, y = Math.floor(i / 3);
         if (Math.abs(ex - x) + Math.abs(ey - y) !== 1) return;
         P.b[e] = P.b[i]; P.b[i] = 8; P.moves++;
-        if (P.b.every((v, k) => v === k)) { P.done = true; S.ysMural = 1; S.ysAll = 0; save(true); setTimeout(() => { if (pane === 'ysmural') closePanel(); showToon(ysCuts(), { title: '⚓ 이순신 장군님 벽화', go: '⚔ 왜장들의 회합으로', done: () => { G.flash = 0.5; say('이순신의 축복을 받았어요! (이 던전 안에서만) 아래쪽 왜장들의 회합이 열렸어요', 5); } }); }, 1400); }   // v173 벽화 완성 → 이순신 장군 웹툰
+        if (P.b.every((v, k) => v === k)) { P.done = true; S.ysMural = 1; S.ysAll = 0; save(true); setTimeout(() => { if (pane === 'ysmural') closePanel(); G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('ys_mural', { first: true }).then(() => { G.paused = false; G.flash = 0.5; say('이순신의 축복을 받았어요! (이 던전 안에서만) 아래쪽 왜장들의 회합이 열렸어요', 5); }); }, 1400); }   // v270 선생님 12/1: 웹툰 → 애니메이션 (벽화를 완성할 때마다) · v173 벽화 완성 → 이순신 장군 웹툰
       }
       /* v173 선생님 11/20: 벽화를 완성하면 벽화에서 이순신 장군이 나와 축복 (웹툰 · Gemini 그림 img/v79/toon_ys1~3.jpg · ys_yi.png) */
       const ysCuts = () => {
@@ -5798,7 +5798,7 @@
           let subI = -2; const subs = M.subs || [];   // v267 자막: 지금 시간에 맞는 한 줄만
           const subTick = () => { if (!mvSub) return; const t = mvVid.currentTime, i = subs.findIndex(x => t >= x.a && t < x.b); if (i === subI) return; subI = i; const x = subs[i];
             if (!x) { mvSub.hidden = true; mvSub.innerHTML = ''; return; }
-            mvSub.style.setProperty('--sc', x.col || '#FFD23F'); mvSub.innerHTML = (x.who ? `<span class="who">${x.who}${x.role ? `<small>${x.role}</small>` : ''}</span>` : '') + `<p>${x.text}</p>`; mvSub.hidden = false; mvSub.style.animation = 'none'; void mvSub.offsetWidth; mvSub.style.animation = ''; };
+            mvSub.style.setProperty('--sc', x.col || '#FFD23F'); const nk = Hub.user ? Hub.user.nickname : '나', T = v => String(v || '').replace(/\{nick\}/g, nk); mvSub.innerHTML = (x.who ? `<span class="who">${T(x.who)}${x.role ? `<small>${x.role}</small>` : ''}</span>` : '') + `<p>${T(x.text)}</p>`; mvSub.hidden = false; mvSub.style.animation = 'none'; void mvSub.offsetWidth; mvSub.style.animation = ''; };   // v270 {nick} = 내 닉네임
           mvVid.ontimeupdate = subs.length ? subTick : null;
           let done = false;
           const fin = () => {
