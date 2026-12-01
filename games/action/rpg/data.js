@@ -336,11 +336,22 @@
     cr: { id: 'cr', name: '청룡 수호', color: '#3DE0D0', boss: '광개토대왕', drop: 0.30, spDrop: 0.10,
       fx: [{ n: 2, key: 'setDr', v: 8, txt: '받는 피해 −8%' }, { n: 3, key: 'setRefl', v: 10, txt: '받은 피해의 10%를 공격한 몬스터에게 되돌림' }, { n: 5, key: 'setShield', v: 15, txt: '30초마다 5초 동안 보호막 (최대 체력의 15%)' }],
       pvpHalf: true },   // 계급 대전·결투에서는 ①③ 절반 · ②(되돌림)는 몬스터만
+    /* v255 선생님 12/1: 이순신 장군님 던전 세트 「바람 사냥꾼」 = 청룡(방어)과 반대로 공격·속도 (A안)
+     *  ① 2개 이동 속도 +8% (대전 절반) ② 3개 돌풍: 공격이 맞으면 20% 확률로 바람 칼날 한 번 더 = 공격력·마력 중 큰 쪽 50% · 바람 속성 (대전 10%)
+     *  ③ 5개 순풍: 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15% (대전엔 몬스터가 없어 안 켜짐) · ④ 무작위 마이너스(이동 속도 − 도 나옴, 선생님 12/1) */
+    wh: { id: 'wh', name: '바람 사냥꾼', color: '#9EDCFF', boss: '와키자카 야스하루', drop: 0.30, spDrop: 0.10, gustK: 0.5, tailSec: 5,
+      fx: [{ n: 2, key: 'setSpd', v: 8, txt: '이동 속도 +8%' }, { n: 3, key: 'setGust', v: 20, txt: '돌풍 — 공격이 맞으면 20% 확률로 바람 칼날 한 번 더 (공격력·마력 중 큰 쪽의 50%, 바람 속성)' }, { n: 5, key: 'setTail', v: 15, txt: '순풍 — 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15%' }],
+      pvpHalf: true }
   };
   [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {
     const B = ITEMS[k + '10'];
     ITEMS[k + 'CR'] = Object.assign({ id: k + 'CR', slot, name: '청룡 수호 ' + nm, tier: 9, rare: true, legend: true, set: 'cr', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
       icon79: 'set_cr_' + k, desc: '청룡이 지키는 푸른 비늘 장비 (전설 세트). 광개토대왕을 이기면 30% 확률로 하나.' }, k !== 'rg' ? { worn: 'cr' } : {}, ex || {});
+  });
+  [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {   // v255 바람 사냥꾼 6부위
+    const B = ITEMS[k + '10'];
+    ITEMS[k + 'WH'] = Object.assign({ id: k + 'WH', slot, name: '바람 사냥꾼 ' + nm, tier: 9, rare: true, legend: true, set: 'wh', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
+      icon79: 'set_wh_' + k, desc: '바다 바람을 부리는 흰 은빛 장비 (전설 세트). 와키자카 야스하루를 이기면 30% 확률로 하나.' }, k !== 'rg' ? { worn: 'wh' } : {}, ex || {});
   });
 
   /* ---------------- v60 장비 옵션 (떨어질 때 무작위로 붙음) ----------------

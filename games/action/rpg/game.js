@@ -458,7 +458,7 @@
   .rg-lk-sp { background: #6A2A10 !important; color: #FFD9B0 !important; border: 1px solid #FF8A3D; }
   .rg-lk-base { background: #5A4410 !important; color: #FFF0B0 !important; border: 1px solid #FFD23F; }
   .rg-setbox { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 14px; }
-  .rg-setdots { display: inline-flex; gap: 4px; } .rg-setdots i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #3DE0D0; } .rg-setdots i.f { background: #3DE0D0; box-shadow: 0 0 6px #3DE0D0; }
+  .rg-setdots { display: inline-flex; gap: 4px; } .rg-setdots i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--sc, #3DE0D0); } .rg-setdots i.f { background: var(--sc, #3DE0D0); box-shadow: 0 0 6px var(--sc, #3DE0D0); }
   .rg-setopts li.son { color: #3DDC84; border-color: #3DDC84; background: rgba(61,220,132,.12); } .rg-setopts li.soff { color: #5A6CA8; border-style: dashed; border-color: #3A4A80; }
   /* v130 저승 웹툰 (관문 소개 · 보스 등장 컷) */
   .rg-toon { position: absolute; inset: 0; z-index: 6; background: rgba(6,4,14,.84); display: flex; justify-content: center; }
@@ -942,8 +942,9 @@
         ['atk', 'mag', 'def', 'hp', 'mp'].forEach(k => { st[k] = Math.max(1, Math.round(st[k])); });
         st.atkCd = T.atkCd;
         st.swordOn = !!st.swordOn;
-        st.setN = setN; st.setDr = 0; st.setRefl = 0; st.setShield = 0;   // v252 세트 효과 (2·3·5개)
+        st.setN = setN; st.setDr = 0; st.setRefl = 0; st.setShield = 0; st.setSpd = 0; st.setGust = 0; st.setTail = 0;   // v252 세트 효과 (2·3·5개) · v255 바람 사냥꾼 setSpd·setGust·setTail
         Object.keys(setN).forEach(sk => { const SS = D.SETS[sk]; if (SS) SS.fx.forEach(f => { if (setN[sk] >= f.n) st[f.key] += f.v; }); });
+        if (st.setSpd) st.spd = Math.min(T.spdMax || 100, r1(st.spd + st.setSpd));   // v255 ① 이동 속도 (대전에서는 움직일 때 절반 뺌)
         return st;
       }
       /* v176 무적 아이디 (선생님 11/22): 관리자 + 닉네임 '파워복복' 만 · 어디서든 피해 0 · 스탯 창에서 켜고 끌 수 있음(S.godOff) */
@@ -1255,6 +1256,7 @@
         net.trade({ k: 'dhit', to: D2.opp, d: raw, el, lv: S.lv, c: crit ? 1 : 0, x: Math.round(G.px), y: Math.round(G.py) });
         Fx.hit(m.x, m.y - m.spr.h / 2, els, crit); m.flash = 0.12;
         if (crit) { G.shake = Math.max(G.shake, 4); G.hitstop = 0.05; }
+        gustTry(m, opt, true);   // v255 돌풍 (대전은 확률 절반)
         if ((els || []).some(e => ELEM[e].fx === 'holy')) S.hp = Math.min(ST.hp, S.hp + Math.max(1, Math.round(raw * 0.03)));
         return raw;
       }
@@ -2467,16 +2469,17 @@
       function ysKill(m) {
         const d = m.def;
         if (d.ysBoss) {   // v173 이순신 장군의 신발 + 던전 처음으로 (조각·벽화·회합 모두 지움 — 선생님 11/20)
-          let got = false; const ysSp = Math.random() < 0.10;   // v252 선생님 11/30: 이순신 장군의 신발(전설 특별) 10% (예전 100%) · 바람 사냥꾼 세트는 다음에
+          /* v252 선생님 11/30: 이순신 장군의 신발(전설 특별) 10% (예전 100%) · v255 선생님 12/1: 바람 사냥꾼(전설 세트, 부위 무작위) 30% · 나머지 60% 는 없음 */
+          const WS = D.SETS.wh, roll = Math.random(); let got = false, gotNm = ''; const ysSp = roll < WS.spDrop;
           if (ysSp) {
           const u = newUid(), base = ITEMS.btYi, good = base.goodOpts.slice().sort(() => Math.random() - 0.5).slice(0, 1), rest = rollOpts(9, 6).filter(o => !good.includes(o[0]) && o[0] !== 'spdP').slice(0, 2);
           S.gear[u] = { b: 'btYi', en: 0, q: rollQ(), op: [['spdP', base.spdOpt]].concat(good.map(q => [q, OPTS[q].max]), rest) };
-          got = addItem(regGear(u, S.gear[u]), 1);
-          }
+          got = addItem(regGear(u, S.gear[u]), 1); gotNm = '이순신 장군의 신발';
+          } else if (roll < WS.spDrop + WS.drop) { const id = makeSetGear('wh'); got = !!id && addItem(id, 1); gotNm = id ? ITEMS[id].name.replace(/^\+\d+ /, '') : ''; }
           S.ysp = S.ysp.map(() => 0); S.ysMural = 0; S.ysAll = 0; S.ysWin = (S.ysWin || 0) + 1;
           const firstYs = !S.ysAt; if (firstYs) S.ysAt = Date.now(); if (!S.petOpen.ysY) { S.petOpen.ysY = 1; setTimeout(() => say('👑 이장 댁 펫 뽑기에 「이순신」(전설) · 「거북선」(영웅)이 나오기 시작해요! · 타이틀 「이순신과 함께한 자」를 얻었어요', 6), 2500); }   // v182 첫 공략 시각 · 이순신 펫 · 타이틀
           setTimeout(() => submitRank(0, true), 800); setTimeout(() => { G.ysTop = null; }, 4500);
-          G.title = { t: 0, text: '와키자카 야스하루를 이겼다!', sub: !ysSp ? '이번에는 이순신 장군의 신발이 나오지 않았어요 (10%)' : got ? '이순신 장군의 신발을 얻었다!' : '가방이 가득 차서 신발을 못 받았어요…' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
+          G.title = { t: 0, text: '와키자카 야스하루를 이겼다!', sub: !gotNm ? '이번에는 특별한 장비가 나오지 않았어요' : got ? `${gotNm}을(를) 얻었다!` : `가방이 가득 차서 ${gotNm}을(를) 못 받았어요…` }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
           save(true); setTimeout(() => { if (!G.dead && G.map && G.map.M.ys === 'boss') { enter(YS.entry, { from: YS.home }); say('이순신 장군님 던전이 처음으로 돌아갔어요. 왜장 아홉을 다시 이기면 또 도전할 수 있어요', 5); } }, 6000);
           return;
         }
@@ -2716,6 +2719,24 @@
 
       function immTxt(m, t, col) { if ((m.immT || 0) > performance.now()) return; m.immT = performance.now() + 400; G.texts.push({ x: m.x + rand(-10, 10), y: m.y - m.spr.h - 10, text: t, color: col, t: 0 }); }
       /* ---------- 전투: 피해 계산 ---------- */
+      // v255 바람 사냥꾼: 이동 속도(① 대전 절반 · ③ 순풍 +15%) · ② 돌풍 (공격이 맞으면 확률로 바람 칼날 한 번 더)
+      function windSpd() {
+        let v = ST.spd || 0;
+        if (ST.setSpd && G.duel && G.duel.st !== 'end') v -= ST.setSpd / 2;
+        if (G.tailT > 0 && ST.setTail) v += ST.setTail;
+        return Math.min(D.STAT.spdMax || 100, v);
+      }
+      function gustTry(m, opt, pvp) {
+        if (!ST.setGust || (opt && (opt.refl || opt.gust))) return;
+        if (Math.random() >= ST.setGust / 100 * (pvp ? 0.5 : 1)) return;
+        const base = Math.max(ST.atk, ST.mag) * ((D.SETS.wh || {}).gustK || 0.5);
+        setTimeout(() => {
+          if (m.dead || (!m.pvp && !G.mons.includes(m))) return;
+          float(m.x, m.y - (m.spr ? m.spr.h : 40) - 34, '돌풍!', '#9EDCFF');
+          Fx.burst(m.x, m.y - (m.spr ? m.spr.h / 2 : 20), 12, Fx.pal('wind'), { min: 60, max: 160 });
+          hitMon(m, base, ['wind'], { gust: true, noStun: true });
+        }, 160);
+      }
       function hitMon(m, base, els, opt) {
         if (m.dead) return 0;
         if (m.ysInv) { immTxt(m, '무적!', '#FF4A8A'); return 0; }
@@ -2725,7 +2746,7 @@
         if (m.pvp) return duelHit(m, base, els, opt);   // v143 결투 상대
         opt = opt || {};
         const diff = m.lvl - S.lv, lvF = diff > 0 ? Math.max(0.4, 1 - 0.06 * diff) : 1 + Math.min(0.3, -diff * 0.03);
-        let dmg = (base * rand(0.9, 1.1) * (1 + (ST.dmg || 0) / 100) - m.mdef * 0.5) * lvF;   // v44 힘 → 주는 피해 +%
+        let dmg = (base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + (G.tailT > 0 ? ST.setTail || 0 : 0)) / 100) - m.mdef * 0.5) * lvF;   // v44 힘 → 주는 피해 +% · v255 순풍
         if ((els || []).some(e => ELEM[e].fx === 'heavy')) dmg *= 1.2;
         if (m.curse > 0) dmg *= 1.2;   // v87 저주 걸린 적
         const imm = m.def.immune;   // v150 사신의 땅: 사방신 = 자기 속성(기본·융합 마법에 그 속성) 피해 0 · 광개토대왕 = 왕을 죽인 검이 없으면 0, 있으면 ×1 (v171 · 예전 ×2)
@@ -2744,6 +2765,7 @@
         G.texts.push({ x: m.x + rand(-8, 8), y: m.y - m.spr.h - 4, text: (crit ? '치명! ' : '') + (weakHit ? '약점! ' : '') + dmg, color: crit ? '#FFD23F' : elc, t: 0, big: crit, dmg: true });
         Fx.hit(m.x, m.y - m.spr.h / 2, els, crit);
         if (crit) { G.shake = Math.max(G.shake, 4); G.hitstop = 0.05; }
+        gustTry(m, opt);   // v255 바람 사냥꾼 ② 돌풍
         (els || []).forEach(e => {
           const fx = ELEM[e].fx;
           if (m.def.noCC && fx !== 'holy') { if (fx !== 'heavy' && !m.ccTxt) { m.ccTxt = 1; setTimeout(() => { m.ccTxt = 0; }, 1500); float(m.x, m.y - m.spr.h - 30, '상태 이상 무시!', '#FF4A8A'); } return; }   // v177 와키자카
@@ -2767,6 +2789,7 @@
         if (m.def.egg && !m.eggUsed) { m.dead = false; m.eggUsed = true; m.eggT = 6; m.cast = null; m.slam = null; m.hp = Math.round(m.max * 0.2); float(m.x, m.y - m.spr.h - 30, '알이 되었다! 6초 안에 깨세요', '#FF9A3D', true); return; }   // v173 59 알 부활
         if (m.def.ysBoss && !m.ysPh) { ysNavStart(m); return; }   // v173 불 등으로 한 번에 쓰러져도 먼저 왜선 단계
         m.dead = true; m.respawn = m.boss ? (CFG.bossRespawnSec || 30) : (CFG.respawnSec || 3); S.kills++;
+        if (ST.setTail && !m.dummy) { if (!(G.tailT > 0)) { float(G.px, G.py - 90, '순풍!', '#9EDCFF'); Fx.burst(G.px, G.py - 28, 12, Fx.pal('wind')); } G.tailT = (D.SETS.wh || {}).tailSec || 5; }   // v255 바람 사냥꾼 ③ 순풍
         if (m.boss || m.def.kind === 'boss') { const bk = m.def.name; if (bk && !m.allRoom) { const W = S.bossWon || (S.bossWon = {}); W[bk] = Math.max(W[bk] || 0, m.lvl || 1); } }   // v174 Fight 보스 도전 열림   // v43 다시 나오는 시간 단축
         if (G.map.M.hell) hellKill(m);   // v69 저승 단계 진행
         if (G.map.M.sx) sasinKill(m);   // v150 사신의 땅
@@ -3266,6 +3289,7 @@
         S.play += dt; G.saveT += dt; G.srvT += dt; if (msgT > 0 && (msgT -= dt) <= 0) msgEl.hidden = true;
         if ((G.trackT = (G.trackT || 0) - dt) <= 0) { G.trackT = 0.5; bgmPick(M); }   // v190 지역·보스 음악
         G.atkCd -= dt; G.inv -= dt; G.lastHit += dt; if (G.toolCd > 0) G.toolCd -= dt;   // v229
+        if (G.tailT > 0) G.tailT -= dt;   // v255 순풍 시간
         if (ST.setShield) { if (G.setSh) { G.setSh.t -= dt; if (G.setSh.t <= 0) G.setSh = null; } else if ((G.setShCd = (G.setShCd == null ? 30 : G.setShCd) - dt) <= 0) { G.setShCd = 30; G.setSh = { hp: Math.round(ST.hp * ST.setShield / 100), max: Math.round(ST.hp * ST.setShield / 100), t: 5 }; G.texts.push({ x: G.px, y: G.py - 84, text: '청룡의 보호막!', color: '#7FF5E6', t: 0 }); } }   // v252 세트 ③ 30초마다 5초
         else { G.setSh = null; G.setShCd = null; }
         if (G.setCd > 0) G.setCd -= dt;   // v215
@@ -3298,7 +3322,7 @@
           G.mons.forEach(m => { if (!m.dead && !G.dash.hit.has(m) && mDist(m, G.px, G.py - 20) < 40) { G.dash.hit.add(m); hitMon(m, G.dash.dmg, G.dash.els); } });
           if (G.dash.left <= 0) G.dash = null;
         } else if (ml > 0.15) {
-          const sp = 150 * (1 + ST.spd / 100) * dt * Math.min(1, ml) * (G.pst && G.pst.slow > 0 ? 0.6 : 1) * (G.pst && (G.pst.stun > 0 || G.pst.root > 0) ? 0 : 1);   // v87 느려짐 · 기절 · v173 속박
+          const sp = 150 * (1 + windSpd() / 100) * dt * Math.min(1, ml) * (G.pst && G.pst.slow > 0 ? 0.6 : 1) * (G.pst && (G.pst.stun > 0 || G.pst.root > 0) ? 0 : 1);   // v87 느려짐 · 기절 · v173 속박
           G.fx = mx / ml; G.fy = my / ml; if (Math.abs(mx) > 0.2) G.face = mx < 0 ? -1 : 1;
           { const ay = Math.abs(G.fy), ax = Math.abs(G.fx), cur = G.view || 'f';   // v107 아래 = 앞 · 위 = 뒤 · 옆 = 옆 · v218 대각선에서 왔다 갔다 하지 않게 (문턱 둘)
             if (cur === 's' ? ay > ax * 1.5 : ax > ay * 1.5) G.view = ay > ax ? (G.fy > 0 ? 'f' : 'b') : 's'; else if (cur !== 's' && ay > ax) G.view = G.fy > 0 ? 'f' : 'b'; }
@@ -4794,7 +4818,7 @@
       const optList = it => {   // v252 전설(세트): ①②③ 세트 효과(2·3·5개 · 켜지면 녹색) + ④ 마이너스 옵션
         const sk = setOf(it), SS = sk && D.SETS[sk];
         let pre = '';
-        if (SS) { const n = ((ST && ST.setN) || {})[sk] || 0; pre = `<div class="rg-setbox"><b style="color:${SS.color}">${SS.name} 세트 (${n}/5)</b><span class="rg-setdots">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span></div><ul class="rg-opts rg-setopts">${SS.fx.map((f, i) => `<li class="${n >= f.n ? 'son' : 'soff'}">${n >= f.n ? '✔ ' : ''}${'①②③'[i]} [${f.n}세트] ${f.txt}</li>`).join('')}</ul>`; }
+        if (SS) { const n = ((ST && ST.setN) || {})[sk] || 0; pre = `<div class="rg-setbox"><b style="color:${SS.color}">${SS.name} 세트 (${n}/5)</b><span class="rg-setdots" style="--sc:${SS.color}">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'f' : ''}"></i>`).join('')}</span></div><ul class="rg-opts rg-setopts">${SS.fx.map((f, i) => `<li class="${n >= f.n ? 'son' : 'soff'}">${n >= f.n ? '✔ ' : ''}${'①②③'[i]} [${f.n}세트] ${f.txt}</li>`).join('')}</ul>`; }
         return pre + (it && it.op && it.op.length ? `<ul class="rg-opts">${it.op.map(o => `<li class="${o[1] > 0 ? 'pos' : 'neg'}">${SS ? '④ ' : ''}${optTxt(o)}</li>`).join('')}</ul>` : '');
       };
       const stOf = it => Object.entries(it.st || {}).map(([k, v]) => ({ atk: '공격', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '속도%' }[k] + ' +' + v)).join(' · ');
@@ -5603,7 +5627,7 @@
         if (Hub.extraTop) Hub.extraTop(GAME, 'jj').then(t => { G.jjFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {});   // v232 '최초로 진주성 던전을 토벌한 자' (관리자 기록은 빼고 서버 1위)   // v182 '처음으로 이순신과 함께한 자'
         if (Hub.extraTop) Hub.extraTop(GAME, 'king').then(t => { G.kingFirst = t ? t.user_id : ''; if (net) net.retrack(); if (pane === 'stat') renderPanel(); }).catch(() => {});   // v176 '최초로 광개토대왕을 죽인 자' 타이틀 (서버 기록 1위)
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), ysKill: m => ysKill(m), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       // v248 BGM 은 시작 화면에서 START 를 누를 때 (ttStart)
