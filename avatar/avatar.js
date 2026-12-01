@@ -204,6 +204,7 @@
   for (let t = 0; t < 10; t++) ['', 'r'].forEach(r => { CLOTH['t_rpg' + t + r] = { c: [150, 150, 160], f: 'rpg' + t + r }; CLOTH['b_rpg' + t + r] = { c: [150, 150, 160], f: 'rpg' + t + r }; });   // v153 skillcom RPG 갑옷 (상점에는 없음 · bodyComp 의 av.rpgAr)
   CLOTH.t_rpgc = { c: [24, 130, 200], f: 'rpgc' }; CLOTH.b_rpgc = { c: [24, 130, 200], f: 'rpgc' };   // v252 청룡 수호 세트 갑옷 (파란 용 비늘)
   CLOTH.t_rpgw = { c: [60, 200, 170], f: 'rpgw' }; CLOTH.b_rpgw = { c: [60, 200, 170], f: 'rpgw' };
+  CLOTH.t_rpgu = { c: [236, 226, 206], f: 'rpgu' }; CLOTH.b_rpgu = { c: [236, 226, 206], f: 'rpgu' };   // v262 촉석루 의병 세트 (흰 무명 · 붉은 띠)
   CLOTH.t_rpgs = { c: [108, 36, 170], f: 'rpgs' }; CLOTH.b_rpgs = { c: [108, 36, 170], f: 'rpgs' };   // v261 현자 세트 도포 (보라 · 금 테)   // v255 바람 사냥꾼 세트 갑옷 (흰 은빛 · 민트 바람)
   const CLOTH_GV = ['m_f', 'm_s', 'm_b', 'f_f', 'f_s', 'f_b'];
   let clothAt = null, clothLoading = false; const clothCbs = [];
@@ -326,6 +327,8 @@
     { R: RMP.azure, rim: RMP.gold, dk: RMP.navy, gem: RMP.emerald, grain: true, spike: RMP.ice, glow: [120, 230, 255], spark: [150, 240, 255] },   // 10 = v252 청룡 수호 (세트)
     { R: RMP.mint, rim: RMP.white, dk: RMP.silver, gem: RMP.gold, grain: true, spike: RMP.white, glow: [140, 240, 220], spark: [200, 255, 240] },   // 11 = v255 바람 사냥꾼 (세트 · 은빛 판 + 민트 · 흰 티셔츠와 구분되게)
     { R: RMP.purple, rim: RMP.gold, dk: RMP.black, gem: RMP.magenta, grain: true, spike: RMP.gold, glow: [200, 160, 255], spark: [230, 200, 255] }   // 12 = v261 현자 (세트 · 보라 비단 + 금 테)
+,
+    { R: RMP.white, rim: RMP.red, dk: RMP.bark, gem: RMP.gold, grain: true, spike: RMP.gold, glow: [255, 140, 120], spark: [255, 190, 150] }   // 13 = v262 촉석루 의병 (세트 · 흰 무명 + 붉은 띠 · 금 장식)
   ];
   const rmp = (r, t) => { t = Math.max(0, Math.min(0.999, Math.round(t * 8) / 8)) * (r.length - 1); const i = Math.floor(t); return mixc(r[i], r[i + 1], t - i); };
   const SAEK = [[230, 40, 50], [250, 200, 40], [60, 170, 80], [50, 110, 220], [240, 120, 180], [250, 250, 250]];
@@ -407,8 +410,8 @@
       const r = Math.round(y - by) % 3; return r === 1 ? rmp(R, t + 0.28) : r === 0 ? rmp(dk || R, t - 0.15) : null;
     }, 2);
     const D = kind;
-    if (/^rpg[\dcws]/.test(D)) {   // ===== v153 skillcom RPG 갑옷 (단계마다 재질) — 상의 = 가슴판·어깨 보호대·소매, 하의 = 다리 갑옷·무릎 보호대 (몸 모양에 딱 맞음)
-      const tier = D[3] === 'c' ? 10 : D[3] === 'w' ? 11 : D[3] === 's' ? 12 : +D[3], rare = D.endsWith('r'), A = RPG_AR[tier] || RPG_AR[3], R = A.R, RIM = A.rim, DK = A.dk || R, GEM = A.gem;
+    if (/^rpg[\dcwsu]/.test(D)) {   // ===== v153 skillcom RPG 갑옷 (단계마다 재질) — 상의 = 가슴판·어깨 보호대·소매, 하의 = 다리 갑옷·무릎 보호대 (몸 모양에 딱 맞음)
+      const tier = D[3] === 'c' ? 10 : D[3] === 'w' ? 11 : D[3] === 's' ? 12 : D[3] === 'u' ? 13 : +D[3], rare = D.endsWith('r'), A = RPG_AR[tier] || RPG_AR[3], R = A.R, RIM = A.rim, DK = A.dk || R, GEM = A.gem;
       if (part === 'b') {
         const skirt = g === 'f';
         const botY = x => { for (let y = y1; y >= y0; y--) if (inM(x, y)) return y; return -1; };

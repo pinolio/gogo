@@ -323,7 +323,7 @@
     noTrade: true, icon79: 'ic_rg_king', desc: '사방신을 거느린 대왕의 반지. 잡을 때마다 하나씩.', goodOpts: ['dmg', 'atkP', 'magP', 'critD', 'crit'], fixOpt: { e_all: 15 } };   // v187 fixOpt = 고정 옵션 (보통 최대치 8 을 넘어도 그대로)
   /* v224 진주성의 무한 갑옷 (선생님 11/27): 우키타 히데이에를 이기면 · 전설 갑옷(ar10)의 1.2배 · 옵션 4개 = ① 불사(체력 1 → 2초 무적 · 쿨 5분 · v235 3→2초) 고정 ② 좋은 옵션 1개 최대치 ③④ 무작위 · 거래 안 됨 */
   ITEMS.arJJ = { id: 'arJJ', slot: 'armor', name: '진주성의 무한 갑옷', tier: 9, rare: true, legend: true, req: 100, st: { def: Math.round(ITEMS.ar10.st.def * 1.2), hp: Math.round(ITEMS.ar10.st.hp * 1.2) }, price: ITEMS.ar10.price,
-    noTrade: true, icon79: 'ic_ar_jj', desc: '진주성을 지킨 넋들의 갑옷. 우키타 히데이에를 이길 때마다 하나씩.', goodOpts: ['dmg', 'atkP', 'magP', 'critD', 'crit', 'hpP'], fixOpt: { undy: 3 } };
+    noTrade: true, icon79: 'ic_ar_jj', desc: '진주성을 지킨 넋들의 갑옷. 우키타 히데이에를 이기면 10% 확률로.', goodOpts: ['dmg', 'atkP', 'magP', 'critD', 'crit', 'hpP'], fixOpt: { undy: 3 } };
   /* v173 이순신 장군의 신발 (선생님 11/20): 와키자카 야스하루를 이기면 · 전설 신발(bt10)의 1.2배 · 옵션 4개 = ① 이동 속도 고정(spd, 선생님이 정함) ② 좋은 옵션 1개 최대치 ③④ 무작위 · 거래 안 됨 */
   ITEMS.btYi = { id: 'btYi', slot: 'boots', name: '이순신 장군의 신발', tier: 9, rare: true, legend: true, req: 100, st: { def: Math.round(ITEMS.bt10.st.def * 1.2), spd: Math.round(ITEMS.bt10.st.spd * 1.2) }, price: ITEMS.bt10.price /* v182 선생님 11/23: 팔 때 전설과 같은 값 */,
     noTrade: true, icon79: 'ic_bt_yi', desc: '바다를 지킨 장군의 신발. 와키자카를 이길 때마다 하나씩.', spdOpt: 10, goodOpts: ['dmg', 'atkP', 'magP', 'critD', 'crit'], fixOpt: { spdP: 10 } };
@@ -349,6 +349,11 @@
      *  ① 2개 마나 회복 +30 (mpRegen) ② 3개 마법 재사용 시간 −10% (검 −20% 와 곱함) ③ 5개 10초마다 다음 마법 하나 피해 +50% (평타 빼고 · 대전 +25%) */
     sg: { id: 'sg', name: '현자', color: '#C79BFF', boss: '오도전륜대왕', drop: 0.30, spDrop: 0.10, sageSec: 10,
       fx: [{ n: 2, key: 'setMpReg', v: 30, txt: '마나 회복 +30%' }, { n: 3, key: 'setCdCut', v: 10, txt: '마법 재사용 시간 −10%' }, { n: 5, key: 'setSage', v: 50, txt: '10초마다 다음 마법 하나의 피해 +50% (평타 제외)' }],
+      pvpHalf: true },
+    /* v262 선생님 12/1: 진주성 세트 「촉석루 의병」 = 역전형 (우키타 히데이에 30% · 무한 갑옷은 100% → 10%)
+     *  ① 2개 체력 50% 아래일 때 주는 피해 +10 (대전 +5) ② 3개 몬스터를 잡으면 체력 5% 회복 ③ 5개 체력 30% 아래가 되면 5초 동안 받는 피해 −30% · 주는 피해 +20% (60초마다 · 대전 절반) */
+    ui: { id: 'ui', name: '촉석루 의병', color: '#FF7A6B', boss: '우키타 히데이에', drop: 0.30, spDrop: 0.10, rallySec: 5, rallyCd: 60, rallyDr: 30,
+      fx: [{ n: 2, key: 'setLowDmg', v: 10, txt: '체력 50% 아래일 때 주는 피해 +10%' }, { n: 3, key: 'setKillHeal', v: 5, txt: '몬스터를 잡으면 체력 5% 회복' }, { n: 5, key: 'setRally', v: 20, txt: '체력이 30% 아래가 되면 5초 동안 받는 피해 −30% · 주는 피해 +20% (60초마다)' }],
       pvpHalf: true }
   };
   [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {
@@ -365,6 +370,11 @@
     const B = ITEMS[k + '10'];
     ITEMS[k + 'SG'] = Object.assign({ id: k + 'SG', slot, name: '현자 ' + nm, tier: 9, rare: true, legend: true, set: 'sg', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
       icon79: 'set_sg_' + k, desc: '저승의 이치를 깨친 현자의 보라 비단 장비 (전설 세트). 오도전륜대왕을 이기면 30% 확률로 하나.' }, k !== 'rg' ? { worn: 'sg' } : {}, ex || {});
+  });
+  [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {   // v262 촉석루 의병 6부위
+    const B = ITEMS[k + '10'];
+    ITEMS[k + 'UI'] = Object.assign({ id: k + 'UI', slot, name: '촉석루 의병 ' + nm, tier: 9, rare: true, legend: true, set: 'ui', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
+      icon79: 'set_ui_' + k, desc: '진주성을 끝까지 지킨 의병들의 흰 무명 장비 (전설 세트). 우키타 히데이에를 이기면 30% 확률로 하나.' }, k !== 'rg' ? { worn: 'ui' } : {}, ex || {});
   });
 
   /* ---------------- v60 장비 옵션 (떨어질 때 무작위로 붙음) ----------------
