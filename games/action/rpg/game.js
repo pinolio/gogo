@@ -2290,7 +2290,7 @@
           G.title = { t: 0, text: `${JJ.boss.name} (Lv.${JJ.lv.boss})`, sub: '체력 60·40·20% = 같은 색 링으로 · 50·30·10% = 바위 뒤에 숨기' }; say('우키타에게는 융합 마법이 통하지 않아요! 기본 마법·평타로 싸우세요', 5); G.shake = 12; G.flash = 0.4;
           /* v267 선생님 12/1: 웹툰 → 애니메이션 (15초 · 대사·공략은 자막 · 메뉴 🎬 영상에서도 다시 보기) · 보는 동안 게임 멈춤
            *  선생님 12/1 '던전·지옥도 영상은 매번 들어갈 때마다' → 본진에 들어갈 때마다 재생 (건너뛰기 · Esc 로 바로 넘김) */
-          setTimeout(() => { if (!G.map || G.map.M.jj !== 'boss') return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('jj_ukita', { first: true }).then(() => { G.paused = false; }); }, 700);
+          setTimeout(() => { if (!G.map || G.map.M.jj !== 'boss') return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('jj_ukita', { first: true, once: true }).then(() => { G.paused = false; }); }, 700);
         }
       }
       // ── v269 탄금대 용소 (충주 · 요괴 던전) ──
@@ -2369,7 +2369,7 @@
         G.title = { t: 0, text: '우키타 히데이에를 이겼다!', sub: !gid ? '이번에는 장비가 나오지 않았어요 (무한 갑옷 10% · 의병 세트 30%)' : got ? jjNm + '을(를) 얻었다!' : '가방이 가득 차서 ' + jjNm + '을(를) 창고에 넣었어요 (마을 창고에서 꺼내세요)' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
         save(true); setTimeout(() => submitRank(0, true), 800);
         /* v268 선생님 12/1: 승리 웹툰(세 넋 말풍선) → 애니메이션 13초 (자막) · 그 뒤 '역사 이야기' 한 장은 그대로 · 무한 갑옷이 10% 라 논개 대사 바꿈 */
-        setTimeout(() => { if (!(G.map && G.map.M.jj === 'boss')) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('jj_win', { first: true }).then(() => { G.paused = false; if (G.map && G.map.M.jj === 'boss' && toonEl) showToon([
+        setTimeout(() => { if (!(G.map && G.map.M.jj === 'boss')) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('jj_win', { first: true, once: true }).then(() => { G.paused = false; if (G.map && G.map.M.jj === 'boss' && toonEl) showToon([
           { kind: 'nar2', bg: 'jj_shrine1.png?v=224', col: '#FFD23F', small: '역사 이야기', big: '그 뒤의 우키타 히데이에', text: '실제 우키타 히데이에는 1600년 세키가하라 전투에서 지고 <b>하치조지마</b> 섬으로 유배되어, 50년 가까이 섬을 떠나지 못하고 84세에 세상을 떠났다.', wait: 4200 }
         ], { title: '🏯 진주성을 되찾았다!', go: '확인', auto: 6000, done: () => { if (G.map && G.map.M.jj === 'boss') { enter(JJ.entry, { from: JJ.home }); say('진주성 던전이 처음으로 돌아갔어요. 왜장 셋을 다시 이기고 등불을 켜면 또 도전할 수 있어요', 5); } } }); }); }, 3500);
       }
@@ -2607,7 +2607,7 @@
         const P = tab.ysPz; if (!P || P.done) return; const e = P.b.indexOf(8), ex = e % 3, ey = Math.floor(e / 3), x = i % 3, y = Math.floor(i / 3);
         if (Math.abs(ex - x) + Math.abs(ey - y) !== 1) return;
         P.b[e] = P.b[i]; P.b[i] = 8; P.moves++;
-        if (P.b.every((v, k) => v === k)) { P.done = true; S.ysMural = 1; S.ysAll = 0; save(true); setTimeout(() => { if (pane === 'ysmural') closePanel(); G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('ys_mural', { first: true }).then(() => { G.paused = false; G.flash = 0.5; say('이순신의 축복을 받았어요! (이 던전 안에서만) 아래쪽 왜장들의 회합이 열렸어요', 5); }); }, 1400); }   // v270 선생님 12/1: 웹툰 → 애니메이션 (벽화를 완성할 때마다) · v173 벽화 완성 → 이순신 장군 웹툰
+        if (P.b.every((v, k) => v === k)) { P.done = true; S.ysMural = 1; S.ysAll = 0; save(true); setTimeout(() => { if (pane === 'ysmural') closePanel(); G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('ys_mural', { first: true, once: true }).then(() => { G.paused = false; G.flash = 0.5; say('이순신의 축복을 받았어요! (이 던전 안에서만) 아래쪽 왜장들의 회합이 열렸어요', 5); }); }, 1400); }   // v270 선생님 12/1: 웹툰 → 애니메이션 (벽화를 완성할 때마다) · v173 벽화 완성 → 이순신 장군 웹툰
       }
       /* v173 선생님 11/20: 벽화를 완성하면 벽화에서 이순신 장군이 나와 축복 (웹툰 · Gemini 그림 img/v79/toon_ys1~3.jpg · ys_yi.png) */
       const ysCuts = () => {
@@ -5845,6 +5845,7 @@
         opt = opt || {};
         return new Promise(res => {
           const M = (D.MOVIES || []).find(m => m.id === id); if (!M || !mvEl || !mvVid) { res(); return; }
+          if (opt.once && S.vid && S.vid[id]) { res(); return; }   // v273 선생님 12/2: 던전·보스 영상은 처음 한 번만 (다시 보기는 '영상' 메뉴에서)
           const bgmWas = BGM.wanted; BGM.pause();
           mvEl.hidden = false; mvCap.textContent = opt.cap === false ? '' : M.name;
           mvSkip.textContent = M.loop ? '닫기 ✕' : opt.first ? '건너뛰기 ▶▶' : '닫기 ✕';
