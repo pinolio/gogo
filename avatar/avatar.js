@@ -205,6 +205,7 @@
   CLOTH.t_rpgc = { c: [24, 130, 200], f: 'rpgc' }; CLOTH.b_rpgc = { c: [24, 130, 200], f: 'rpgc' };   // v252 청룡 수호 세트 갑옷 (파란 용 비늘)
   CLOTH.t_rpgw = { c: [60, 200, 170], f: 'rpgw' }; CLOTH.b_rpgw = { c: [60, 200, 170], f: 'rpgw' };
   CLOTH.t_rpgu = { c: [236, 226, 206], f: 'rpgu' }; CLOTH.b_rpgu = { c: [236, 226, 206], f: 'rpgu' };   // v262 촉석루 의병 세트 (흰 무명 · 붉은 띠)
+  CLOTH.t_rpgy = { c: [236, 244, 252], f: 'rpgy' }; CLOTH.b_rpgy = { c: [236, 244, 252], f: 'rpgy' };   // v272 열두 줄 가야금 세트 (흰 비단 · 쪽빛 띠)
   CLOTH.t_rpgs = { c: [108, 36, 170], f: 'rpgs' }; CLOTH.b_rpgs = { c: [108, 36, 170], f: 'rpgs' };   // v261 현자 세트 도포 (보라 · 금 테)   // v255 바람 사냥꾼 세트 갑옷 (흰 은빛 · 민트 바람)
   const CLOTH_GV = ['m_f', 'm_s', 'm_b', 'f_f', 'f_s', 'f_b'];
   let clothAt = null, clothLoading = false; const clothCbs = [];
@@ -328,7 +329,8 @@
     { R: RMP.mint, rim: RMP.white, dk: RMP.silver, gem: RMP.gold, grain: true, spike: RMP.white, glow: [140, 240, 220], spark: [200, 255, 240] },   // 11 = v255 바람 사냥꾼 (세트 · 은빛 판 + 민트 · 흰 티셔츠와 구분되게)
     { R: RMP.purple, rim: RMP.gold, dk: RMP.black, gem: RMP.magenta, grain: true, spike: RMP.gold, glow: [200, 160, 255], spark: [230, 200, 255] }   // 12 = v261 현자 (세트 · 보라 비단 + 금 테)
 ,
-    { R: RMP.white, rim: RMP.red, dk: RMP.bark, gem: RMP.gold, grain: true, spike: RMP.gold, glow: [255, 140, 120], spark: [255, 190, 150] }   // 13 = v262 촉석루 의병 (세트 · 흰 무명 + 붉은 띠 · 금 장식)
+    { R: RMP.white, rim: RMP.red, dk: RMP.bark, gem: RMP.gold, grain: true, spike: RMP.gold, glow: [255, 140, 120], spark: [255, 190, 150] },   // 13 = v262 촉석루 의병 (세트 · 흰 무명 + 붉은 띠 · 금 장식)
+    { R: RMP.white, rim: RMP.azure, dk: RMP.navy, gem: RMP.cyan, grain: true, spike: RMP.gold, glow: [120, 200, 255], spark: [160, 220, 255] }   // 14 = v272 열두 줄 가야금 (세트 · 흰 비단 + 쪽빛 띠 · 금 줄)
   ];
   const rmp = (r, t) => { t = Math.max(0, Math.min(0.999, Math.round(t * 8) / 8)) * (r.length - 1); const i = Math.floor(t); return mixc(r[i], r[i + 1], t - i); };
   const SAEK = [[230, 40, 50], [250, 200, 40], [60, 170, 80], [50, 110, 220], [240, 120, 180], [250, 250, 250]];
@@ -410,8 +412,8 @@
       const r = Math.round(y - by) % 3; return r === 1 ? rmp(R, t + 0.28) : r === 0 ? rmp(dk || R, t - 0.15) : null;
     }, 2);
     const D = kind;
-    if (/^rpg[\dcwsu]/.test(D)) {   // ===== v153 skillcom RPG 갑옷 (단계마다 재질) — 상의 = 가슴판·어깨 보호대·소매, 하의 = 다리 갑옷·무릎 보호대 (몸 모양에 딱 맞음)
-      const tier = D[3] === 'c' ? 10 : D[3] === 'w' ? 11 : D[3] === 's' ? 12 : D[3] === 'u' ? 13 : +D[3], rare = D.endsWith('r'), A = RPG_AR[tier] || RPG_AR[3], R = A.R, RIM = A.rim, DK = A.dk || R, GEM = A.gem;
+    if (/^rpg[\dcwsuy]/.test(D)) {   // ===== v153 skillcom RPG 갑옷 (단계마다 재질) — 상의 = 가슴판·어깨 보호대·소매, 하의 = 다리 갑옷·무릎 보호대 (몸 모양에 딱 맞음)
+      const tier = D[3] === 'c' ? 10 : D[3] === 'w' ? 11 : D[3] === 's' ? 12 : D[3] === 'u' ? 13 : D[3] === 'y' ? 14 : +D[3], rare = D.endsWith('r'), A = RPG_AR[tier] || RPG_AR[3], R = A.R, RIM = A.rim, DK = A.dk || R, GEM = A.gem;
       if (part === 'b') {
         const skirt = g === 'f';
         const botY = x => { for (let y = y1; y >= y0; y--) if (inM(x, y)) return y; return -1; };
@@ -831,6 +833,68 @@
   }
   const vOf = view => (view === 'b' || view === 's' ? view : 'f');
   // 몸 그림 (피부·성별·방향 + 옷 색) — 아직 못 받았으면 null
+  /* v272 선생님 12/2 '투구는 레고처럼': 투구를 쓰면 투구 밖으로 삐져나오는 머리(윗머리·옆머리·긴 뒷머리)를 깎고,
+   *  남은 머리는 원래 머리색으로 짧고 둥글게(두피 모자) — 얼굴(눈·코·입)·귀는 그대로 · 몸 그림마다 한 번(캐시) */
+  const capCv = new WeakMap();
+  function capHair(im, view) {
+    if (!im) return im; let mm = capCv.get(im); if (mm && mm[view]) return mm[view]; if (!mm) capCv.set(im, mm = {});
+    const W = im.width || im.naturalWidth, H0 = im.height || im.naturalHeight; if (!W || !H0) return im;
+    const c = document.createElement('canvas'); c.width = W; c.height = H0; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    ['pad', 'top', 'bw', 'bh'].forEach(k => { if (im[k] != null) c[k] = im[k]; });
+    if (c.bw == null) c.bw = W; if (c.bh == null) c.bh = H0;   // fitBody 는 canvas 에 naturalWidth 가 없어 bw·bh 를 씀
+    let d; try { d = x.getImageData(0, 0, W, H0); } catch (e) { return (mm[view] = im); }
+    const p = d.data, H = im.bh || H0, A = i => p[i * 4 + 3] > 0;
+    let top = -1; for (let y = 0; y < H0 && top < 0; y++) for (let xx = 0; xx < W; xx++) if (A(y * W + xx)) { top = y; break; }
+    if (top < 0) return (mm[view] = im);
+    const wid = y => { let n = 0; for (let xx = 0; xx < W; xx++) if (A(y * W + xx)) n++; return n; };
+    const r0 = top + Math.floor(0.25 * H), r1 = Math.min(H0 - 1, top + Math.floor(0.42 * H)); let neck = r0, mw = 1e9;
+    for (let y = r0; y < r1; y++) { const w = wid(y); if (w < mw) { mw = w; neck = y; } }
+    let hx0 = W, hx1 = -1; for (let y = top; y < neck; y++) for (let xx = 0; xx < W; xx++) if (A(y * W + xx)) { if (xx < hx0) hx0 = xx; if (xx > hx1) hx1 = xx; }
+    if (hx1 < 0) return (mm[view] = im);
+    const hw = hx1 - hx0 + 1, hh = neck - top, v = view === 'b' ? 'b' : view === 's' ? 's' : 'f';
+    const col = (xx, y) => { const i = (y * W + xx) * 4; return [p[i], p[i + 1], p[i + 2]]; };
+    // 피부 색 표본 (앞 = 얼굴 가운데 · 옆 = 얼굴 오른쪽 · 뒤 = 목)
+    let sy, sx; if (v === 'b') { sy = neck + 1; let n = 0, t = 0; for (let xx = 0; xx < W; xx++) if (A(sy * W + xx)) { t += xx; n++; } sx = Math.round(n ? t / n : W / 2); }
+    else { sy = top + Math.floor(0.70 * hh); sx = v === 'f' ? Math.floor((hx0 + hx1) / 2) : Math.floor(hx0 + 0.62 * hw); }
+    const sk = [0, 0, 0]; { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const q = col(sx + dx, sy + dy); sk[0] += q[0]; sk[1] += q[1]; sk[2] += q[2]; n++; } sk[0] /= n; sk[1] /= n; sk[2] /= n; }
+    // 머리카락 색 = 맨 위 줄들 가운데의 중앙값
+    const hs = []; for (let y = top + 1; y < top + 5; y++) for (let xx = hx0 + (hw >> 2); xx < hx1 - (hw >> 2); xx++) if (A(y * W + xx)) hs.push(col(xx, y));
+    const med = k => { const a = hs.map(q => q[k]).sort((u, w) => u - w); return a.length ? a[a.length >> 1] : 60; };
+    const hc = [med(0), med(1), med(2)];
+    const lum = q => (q[0] + q[1] + q[2]) / 3, sklum = lum(sk), chr = q => { const t = q[0] + q[1] + q[2] + 1; return [q[0] / t, q[1] / t, q[2] / t]; }, skc = chr(sk);
+    const N = W * H0, head = new Uint8Array(N), skin = new Uint8Array(N), hairl = new Uint8Array(N), face = new Uint8Array(N), inner = new Uint8Array(N), keep = new Uint8Array(N), erase = new Uint8Array(N);
+    const fcx = v === 'f' ? (hx0 + hx1) / 2 : hx0 + 0.64 * hw, fcy = top + 0.66 * hh, frx = v === 'f' ? hw * 0.36 : hw * 0.32, fry = hh * 0.42;
+    const icx = v === 'f' ? fcx : fcx + hw * 0.04, irx = hw * (v === 'f' ? 0.27 : 0.22), icy = top + 0.74 * hh, iry = hh * 0.26, eye = top + 0.52 * hh;
+    for (let y = top; y < neck; y++) for (let xx = 0; xx < W; xx++) {
+      const k = y * W + xx; if (!A(k)) continue; head[k] = 1; const q = col(xx, y), qc = chr(q);
+      const cd = Math.hypot(qc[0] - skc[0], qc[1] - skc[1], qc[2] - skc[2]); if (cd < 0.045 && lum(q) > sklum * 0.55) skin[k] = 1;
+      if (Math.hypot(q[0] - hc[0], q[1] - hc[1], q[2] - hc[2]) < 55 && cd > 0.03) hairl[k] = 1;
+      if (v !== 'b') { if (((xx - fcx) / frx) ** 2 + ((y - fcy) / fry) ** 2 <= 1) face[k] = 1; if (((xx - icx) / irx) ** 2 + ((y - icy) / iry) ** 2 <= 1) inner[k] = 1; }
+    }
+    const ears = new Uint8Array(N);
+    for (let y = top; y < neck; y++) for (let xx = 0; xx < W; xx++) { const k = y * W + xx; if (!head[k]) continue;
+      let kp = face[k] && y >= eye - 0.10 * hh && !(hairl[k] && y < eye + 0.02 * hh && !skin[k]); if (face[k] && skin[k]) kp = true;
+      if (v !== 'b' && hairl[k] && !inner[k] && !skin[k]) kp = false;
+      if (skin[k] && !face[k] && y > top + 0.45 * hh) { ears[k] = 1; kp = true; }
+      keep[k] = kp ? 1 : 0; }
+    const near = (arr, k) => { const xx = k % W, y = (k - xx) / W; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x2 = xx + dx, y2 = y + dy; if (x2 >= 0 && x2 < W && y2 >= 0 && y2 < H0 && arr[y2 * W + x2]) return true; } return false; };
+    const scx = v === 's' ? hx0 + 0.55 * hw : (hx0 + hx1) / 2, scy = top + 0.62 * hh, sry = Math.max(4, scy - (top + 4)), srx = hw * 0.42;
+    const inSc = (xx, y) => y < neck && ((xx - scx) / srx) ** 2 + ((y - scy) / sry) ** 2 <= 1;
+    for (let y = top; y < neck; y++) for (let xx = 0; xx < W; xx++) { const k = y * W + xx; if (!head[k]) continue;
+      let e = !keep[k]; if (v !== 'b' && lum(col(xx, y)) < sklum * 0.72 && !inner[k] && !near(ears, k) && y < top + 0.80 * hh) e = true;
+      if (e && hairl[k] && inSc(xx, y)) e = false;   // 두피 안의 원래 머리카락은 무늬 그대로 남김
+      erase[k] = e ? 1 : 0; }
+    for (let k = 0; k < N; k++) if (erase[k]) p[k * 4 + 3] = 0;
+    // 두피 모자: 지운 자리 중 두피 타원 안을 머리카락 색으로 (위가 밝고 아래·오른쪽이 조금 어둡게) · 가장자리는 진한 테두리
+    for (let y = Math.max(0, Math.floor(scy - sry)); y < neck; y++) for (let xx = 0; xx < W; xx++) {
+      if (!inSc(xx, y)) continue; const k = y * W + xx, i = k * 4; if (p[i + 3]) continue;
+      const edge = !inSc(xx - 1, y) || !inSc(xx + 1, y) || !inSc(xx, y - 1) || (y + 1 < neck && !inSc(xx, y + 1));
+      const sh = Math.max(0.7, Math.min(1.12, 1.08 - 0.25 * ((y - (scy - sry)) / (2 * sry)) - 0.12 * ((xx - scx) / srx))), m = edge ? 0.45 : sh;
+      p[i] = Math.min(255, hc[0] * m); p[i + 1] = Math.min(255, hc[1] * m); p[i + 2] = Math.min(255, hc[2] * m); p[i + 3] = 255;
+    }
+    x.putImageData(d, 0, 0);
+    return (mm[view] = c);
+  }
   function bodyComp(av, view, cb) {
     const n = bodyNorm(av), bi = bodyImg(n.g, view, cb, n.skin);
     if (av && av.rpgAr && CLOTH['t_' + av.rpgAr]) { n.top = 't_' + av.rpgAr; n.bottom = 'b_' + av.rpgAr; }   // v153 skillcom RPG 갑옷을 입으면 상의·하의 자리에 갑옷을 그림
@@ -1166,7 +1230,7 @@
   { let tries = 0, lastK = ''; const iv = setInterval(() => { const u = window.GameHub && window.GameHub.user; if (u && u.avatar) { const k = JSON.stringify(u.avatar); if (k !== lastK) { lastK = k; preload(u.avatar); } } if (++tries > 60) clearInterval(iv); }, 500); }
   window.GoAvatar = {
     preload,
-    SLOTS, DEFAULT, OPTIONAL, ITEMS: SHOP_I, ALL_ITEMS: I, byId, bodyImg, useBody, bodyNorm, bodySrc, bodyCanvas, bodyComp, fitBody, BODY_SKINS, CLOTH, SHOES,
+    SLOTS, DEFAULT, OPTIONAL, ITEMS: SHOP_I, ALL_ITEMS: I, byId, bodyImg, useBody, bodyNorm, bodySrc, bodyCanvas, bodyComp, capHair, fitBody, BODY_SKINS, CLOTH, SHOES,
     THEMES: [['all', '전체'], ['basic', '기본'], ['school', '학교·일상'], ['job', '직업'], ['fantasy', '판타지'], ['season', '동물·계절']], size: { w: GW, h: GH },
     normalize, draw, paint, paintAll, random, legs, OUT, rig, rigSide, armBox: im => armSplit(im, im.height / GH), step, turnK, viewOf,
     walkP: t => t * Math.PI * 2,   // 걸음 수(바퀴) → 위상

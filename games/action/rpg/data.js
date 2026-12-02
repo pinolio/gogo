@@ -333,7 +333,14 @@
   /* v261 선생님 12/1: 전륜대왕의 면류관 (전설 특별 투구) — 저승 10-5 오도전륜대왕 10% · 전설 투구(hm10)의 1.2배 · ① 마력 +12% 고정(선생님: 18은 너무 높아 → 추천 12) ② 좋은 옵션 1개 최대치(마력 빼고) ③④ 무작위 · 거래 안 됨 */
   ITEMS.hmJR = { id: 'hmJR', slot: 'helmet', name: '전륜대왕의 면류관', tier: 9, rare: true, legend: true, req: 100, st: { def: Math.round(ITEMS.hm10.st.def * 1.2), hp: Math.round(ITEMS.hm10.st.hp * 1.2) }, price: ITEMS.hm10.price,
     noTrade: true, icon79: 'ic_hm_jr', worn: 'jr', desc: '저승의 마지막 심판관이 쓰던 면류관. 오도전륜대왕을 이기면 10% 확률로.', goodOpts: ['dmg', 'atkP', 'critD', 'crit', 'mpP'], fixOpt: { magP: 12 } };
-  ITEMS.rgKing.special = ITEMS.arJJ.special = ITEMS.btYi.special = ITEMS.hmJR.special = true;
+  /* v272 선생님 12/1·12/2: 충주 「탄금대 용소」 이무기 전설(특별) 무기 둘 — 이무기 10%(둘 중 하나) · 전설 무기(sw10·st10)의 1.2배 · 거래 안 됨
+   *  여의주 지팡이: ① 마력 +12% 고정 ② 특수 = 마법을 쓸 때 10% 확률로 마나가 줄지 않음(대전 5%) ③ 좋은 옵션 1개 최대치 ④ 무작위
+   *  비늘 검: ① 공격력 +12% 고정 ② 특수 = 맞힐 때 10% 확률로 독 3초(보스에도 · 맞힌 피해의 10%씩 0.5초마다) ③ 좋은 옵션 1개 최대치 ④ 무작위 */
+  ITEMS.stIm = { id: 'stIm', slot: 'weapon', name: '이무기의 여의주 지팡이', tier: 9, rare: true, legend: true, req: 100, st: Object.assign({}, ...Object.entries(ITEMS.st10.st).map(([k, v]) => ({ [k]: Math.round(v * 1.2) }))), price: ITEMS.st10.price, look: 'staff',
+    noTrade: true, icon79: 'ic_st_im', worn: 'im', imStaff: 10, desc: '승천하지 못한 이무기가 물고 있던 여의주의 지팡이. 마법을 쓸 때 10% 확률로 마나가 줄지 않아요. 이무기를 이기면 10% 확률로(검·지팡이 중 하나).', goodOpts: ['dmg', 'critD', 'crit', 'mpP', 'hpP'], fixOpt: { magP: 12 } };
+  ITEMS.swIm = { id: 'swIm', slot: 'weapon', name: '이무기 비늘 검', tier: 9, rare: true, legend: true, req: 100, st: Object.assign({}, ...Object.entries(ITEMS.sw10.st).map(([k, v]) => ({ [k]: Math.round(v * 1.2) }))), price: ITEMS.sw10.price, look: 'sword',
+    noTrade: true, icon79: 'ic_sw_im', worn: 'im', imSword: 10, desc: '검은 이무기 비늘로 벼린 검. 맞힐 때 10% 확률로 독(3초)이 퍼져요. 이무기를 이기면 10% 확률로(검·지팡이 중 하나).', goodOpts: ['dmg', 'critD', 'crit', 'hpP', 'magP'], fixOpt: { atkP: 12 } };
+  ITEMS.rgKing.special = ITEMS.arJJ.special = ITEMS.btYi.special = ITEMS.hmJR.special = ITEMS.stIm.special = ITEMS.swIm.special = true;
   const LEG_KIND = { base: { name: '전설(기본)', color: '#FFD23F' }, sp: { name: '전설(특별)', color: '#FF8A3D' }, set: { name: '전설(세트)', color: '#3DE0D0' } };
   const SETS = {
     cr: { id: 'cr', name: '청룡 수호', color: '#3DE0D0', boss: '광개토대왕', drop: 0.30, spDrop: 0.10,
@@ -354,6 +361,12 @@
      *  ① 2개 체력 50% 아래일 때 주는 피해 +10 (대전 +5) ② 3개 몬스터를 잡으면 체력 5% 회복 ③ 5개 체력 30% 아래가 되면 5초 동안 받는 피해 −30% · 주는 피해 +20% (60초마다 · 대전 절반) */
     ui: { id: 'ui', name: '촉석루 의병', color: '#FF7A6B', boss: '우키타 히데이에', drop: 0.30, spDrop: 0.10, rallySec: 5, rallyCd: 60, rallyDr: 30,
       fx: [{ n: 2, key: 'setLowDmg', v: 10, txt: '체력 50% 아래일 때 주는 피해 +10%' }, { n: 3, key: 'setKillHeal', v: 5, txt: '몬스터를 잡으면 체력 5% 회복' }, { n: 5, key: 'setRally', v: 20, txt: '체력이 30% 아래가 되면 5초 동안 받는 피해 −30% · 주는 피해 +20% (60초마다)' }],
+      pvpHalf: true },
+    /* v272 선생님 12/1 A안: 충주 세트 「열두 줄 가야금」 = 음표 쌓기 (이무기 30% · 요괴 장군 넷 5%)
+     *  ① 2개 마법을 맞힐 때마다 음표 1개(최대 12 · 0.4초에 하나 · 5초 동안 못 맞히면 1초마다 하나씩 사라짐) · 음표마다 주는 피해 +1% (대전 절반)
+     *  ② 3개 음표 6개 이상이면 받는 피해 −10% (대전 절반) ③ 5개 음표 12개 → 「탄금!」 둘레 적 2초 기절 + 큰 피해(공격력·마력 중 큰 쪽 ×3) · 음표 0 (몬스터만) */
+    gy: { id: 'gy', name: '열두 줄 가야금', color: '#5AB8FF', boss: '이무기', drop: 0.30, spDrop: 0.10, genDrop: 0.05, noteMax: 12, noteGap: 0.4, noteKeep: 5, noteDr: 10, noteDrAt: 6, tanK: 3, tanR: 230, tanStun: 2,
+      fx: [{ n: 2, key: 'setNote', v: 1, txt: '마법을 맞힐 때마다 음표 1개(최대 12) · 음표마다 주는 피해 +1%' }, { n: 3, key: 'setNoteDr', v: 10, txt: '음표 6개 이상이면 받는 피해 −10%' }, { n: 5, key: 'setTan', v: 1, txt: '음표 12개가 모이면 「탄금!」 — 둘레 적 2초 기절 + 큰 피해 · 음표 0으로' }],
       pvpHalf: true }
   };
   [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {
@@ -375,6 +388,11 @@
     const B = ITEMS[k + '10'];
     ITEMS[k + 'UI'] = Object.assign({ id: k + 'UI', slot, name: '촉석루 의병 ' + nm, tier: 9, rare: true, legend: true, set: 'ui', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
       icon79: 'set_ui_' + k, desc: '진주성을 끝까지 지킨 의병들의 흰 무명 장비 (전설 세트). 우키타 히데이에를 이기면 30% 확률로 하나.' }, k !== 'rg' ? { worn: 'ui' } : {}, ex || {});
+  });
+  [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '갓'], ['ar', 'armor', '도포'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {   // v272 열두 줄 가야금 6부위
+    const B = ITEMS[k + '10'];
+    ITEMS[k + 'GY'] = Object.assign({ id: k + 'GY', slot, name: '열두 줄 가야금 ' + nm, tier: 9, rare: true, legend: true, set: 'gy', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
+      icon79: 'set_gy_' + k, desc: '우륵의 가야금 줄을 엮은 흰 비단·쪽빛 장비 (전설 세트). 이무기를 이기면 30% · 요괴 장군을 이기면 5% 확률로 하나.' }, k !== 'rg' ? { worn: 'gy' } : {}, ex || {});
   });
 
   /* ---------------- v60 장비 옵션 (떨어질 때 무작위로 붙음) ----------------

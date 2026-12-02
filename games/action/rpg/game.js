@@ -986,7 +986,7 @@
         ['atk', 'mag', 'def', 'hp', 'mp'].forEach(k => { st[k] = Math.max(1, Math.round(st[k])); });
         st.atkCd = T.atkCd;
         st.swordOn = !!st.swordOn;
-        st.setN = setN; st.setDr = 0; st.setRefl = 0; st.setShield = 0; st.setSpd = 0; st.setGust = 0; st.setTail = 0; st.setMpReg = 0; st.setCdCut = 0; st.setSage = 0; st.setLowDmg = 0; st.setKillHeal = 0; st.setRally = 0;   // v261 현자 · v262 의병   // v252 세트 효과 (2·3·5개) · v255 바람 사냥꾼 setSpd·setGust·setTail
+        st.setN = setN; st.setDr = 0; st.setRefl = 0; st.setShield = 0; st.setSpd = 0; st.setGust = 0; st.setTail = 0; st.setMpReg = 0; st.setCdCut = 0; st.setSage = 0; st.setLowDmg = 0; st.setKillHeal = 0; st.setRally = 0; st.setNote = 0; st.setNoteDr = 0; st.setTan = 0;   /* v272 가야금 */ // v261 현자 · v262 의병   // v252 세트 효과 (2·3·5개) · v255 바람 사냥꾼 setSpd·setGust·setTail
         Object.keys(setN).forEach(sk => { const SS = D.SETS[sk]; if (SS) SS.fx.forEach(f => { if (setN[sk] >= f.n) st[f.key] += f.v; }); });
         if (st.setSpd) st.spd = Math.min(T.spdMax || 100, r1(st.spd + st.setSpd));
         if (st.setMpReg) st.mpRegen = r1(st.mpRegen + st.setMpReg);   // v261 현자 ① 마나 회복   // v255 ① 이동 속도 (대전에서는 움직일 때 절반 뺌)
@@ -1294,7 +1294,7 @@
       function duelHit(m, base, els, opt) {   // 내가 상대를 맞힘 → 방어 전 피해를 보냄 (상대 게임이 방어를 빼고 받음)
         const D2 = G.duel; if (!D2 || D2.st !== 'fight') return 0;
         if (m.hitCd > 0) return 0; m.hitCd = 0.12;   // 한 번에 여러 갈래가 맞으면 하나만
-        let raw = base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + uiDmg(true)) / 100);   // v262 의병 ①③ (대전 절반)
+        let raw = base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + uiDmg(true) + gyDmg(true)) / 100);   // v262 의병 ①③ (대전 절반)
         if ((els || []).some(e => ELEM[e].fx === 'heavy')) raw *= 1.2;
         const crit = Math.random() < ST.crit / 100; if (crit) raw *= ST.critD || D.STAT.critDmg;
         raw = Math.max(1, Math.round(raw * (D2.rank ? DCFG.rankMul : DCFG.dmgMul)));   // v263 선생님 12/1: 계급 대전 피해 감소 50% → 75% · v265 → 90% · v266 친선 결투도 90% (dmgMul 0.5 → 0.1)
@@ -1303,6 +1303,7 @@
         Fx.hit(m.x, m.y - m.spr.h / 2, els, crit); m.flash = 0.12;
         if (crit) { G.shake = Math.max(G.shake, 4); G.hitstop = 0.05; }
         gustTry(m, opt, true);   // v255 돌풍 (대전은 확률 절반)
+        if (els && els.length) gyNote(m, opt);   // v272 가야금 음표 (대전: 피해 절반 · 탄금 없음)
         if ((els || []).some(e => ELEM[e].fx === 'holy')) S.hp = Math.min(ST.hp, S.hp + Math.max(1, Math.round(raw * 0.03)));
         return raw;
       }
@@ -2303,9 +2304,19 @@
         if (k === 'hub') { const n = cjStr(); G.title = { t: 0, text: M.name, sub: n >= 12 ? '가야금 열두 줄이 모두 모였다! 용소의 이무기는 다음 업데이트에서 만나요' : `되찾은 가야금 줄 ${n}/12 · ${M.ci === 0 ? '서쪽 구미호 · 동쪽 도깨비 장군' : '서쪽 어둑시니 · 동쪽 불가사리'}` }; return; }
         if (k === 'boss') { say(cjStr() >= 12 ? '용소의 이무기는 다음 업데이트에서 만나요!' : `가야금 줄 12개를 모아야 용소에 들어갈 수 있어요 (지금 ${cjStr()}/12)`, 4); setTimeout(() => enter(CJ.hub2, { from: CJ.bossMap }), 300); }
       }
+      /* v272 이무기 보상 (이무기 만들 때 부름): 특별 10%(지팡이·검 중 하나) · 세트 30% · 없음 60% */
+      function imugiDrop() {
+        const SS = D.SETS.gy, roll = Math.random(); let nm = '', got = false;
+        if (roll < SS.spDrop) { const bb = Math.random() < 0.5 ? 'stIm' : 'swIm', base = ITEMS[bb], fq = Object.keys(base.fixOpt)[0], good = base.goodOpts.slice().sort(() => Math.random() - 0.5).slice(0, 1), rest = rollOpts(9, 6).filter(o => !good.includes(o[0]) && o[0] !== fq).slice(0, 2);
+          const u = newUid(); S.gear[u] = { b: bb, en: 0, q: rollQ(), op: [[fq, base.fixOpt[fq]]].concat(good.map(q => [q, OPTS[q].max]), rest) }; const id = regGear(u, S.gear[u]); got = addItem(id, 1); nm = base.name; }
+        else if (roll < SS.spDrop + SS.drop) { const id = makeSetGear('gy'); got = !!id && addItem(id, 1); nm = id ? ITEMS[id].name.replace(/^\+\d+ /, '') : ''; }
+        return { nm, got };
+      }
       function cjKill(m) {
         const d = m.def; if (d.cjGen == null) return; const i = d.cjGen; if (S.cjg[i]) return;
-        S.cjg[i] = 1; const n = cjStr(); G.title = { t: 0, text: `${d.name}을(를) 이겼다!`, sub: `우륵의 가야금 줄 3개를 되찾았다 (${n}/12)` + (n >= 12 ? ' · 열두 줄이 모두 모였다!' : '') }; G.flash = 0.45; save(true);
+        S.cjg[i] = 1; const n = cjStr();
+        let gyNm = ''; if (Math.random() < ((D.SETS.gy || {}).genDrop || 0.05)) { const id = makeSetGear('gy'); gyNm = id ? (addItem(id, 1) ? ' · ' + ITEMS[id].name.replace(/^\+\d+ /, '') + '을(를) 얻었다!' : ' · 가방이 가득 차서 세트 장비를 못 받았어요…') : ''; }   // v272 요괴 장군 세트 5%
+        G.title = { t: 0, text: `${d.name}을(를) 이겼다!`, sub: `우륵의 가야금 줄 3개를 되찾았다 (${n}/12)` + (n >= 12 ? ' · 열두 줄이 모두 모였다!' : '') + gyNm }; G.flash = 0.45; save(true);
       }
       // v270 선생님 12/1: 통하는 공격을 알려 주지 않고 '?·? 데미지에 취약' 으로만 — 학생이 직접 찾기 · 한 번 통하면(찾으면) 이름이 보임
       function cjHint(d) {
@@ -2864,6 +2875,30 @@
         G.title = { t: 0, text: '의병의 함성!', sub: `${G.rallyT}초 동안 받는 피해 −${SS.rallyDr || 30}% · 주는 피해 +${ST.setRally}%` }; G.shake = Math.max(G.shake, 6);
         Fx.burst(G.px, G.py - 30, 18, Fx.pal('fire'));
       }
+      /* v272 열두 줄 가야금 (세트) · 이무기 특별 무기 둘 */
+      const wpnB = () => { const w = S.eq && S.eq.weapon && ITEMS[S.eq.weapon]; return w ? (ITEMS[w.base] || w) : null; };   // 낀 무기의 바탕 장비(stIm·swIm 확인)
+      function gyDmg(pvp) { const v = ST.setNote ? (G.notes || 0) * ST.setNote : 0; return pvp || (G.duel && G.duel.st !== 'end') ? v / 2 : v; }
+      function gyNote(m, opt) {
+        if (!ST.setNote || (opt && (opt.gust || opt.refl || opt.tan || opt.psn))) return;
+        const SS = D.SETS.gy || {}, now = performance.now(); G.noteT = 0;
+        if (now < (G.noteAt || 0) + (SS.noteGap || 0.4) * 1000) return; G.noteAt = now;
+        G.notes = Math.min(SS.noteMax || 12, (G.notes || 0) + 1);
+        G.texts.push({ x: G.px + rand(-10, 10), y: G.py - 78, text: '♪' + G.notes, color: '#5AB8FF', t: 0 });
+        if (G.notes >= (SS.noteMax || 12) && ST.setTan && !(G.duel && G.duel.st !== 'end')) gyTan();
+      }
+      function gyTan() {   // 「탄금!」 둘레 적 2초 기절 + 공격력·마력 중 큰 쪽 ×3 · 음표 0
+        const SS = D.SETS.gy || {}; G.notes = 0;
+        G.title = { t: 0, text: '탄금(彈琴)!', sub: '열두 줄이 한꺼번에 울린다' }; G.shake = Math.max(G.shake, 8); G.flash = Math.max(G.flash || 0, 0.25);
+        Fx.nova(G.px, G.py - 30, SS.tanR || 230, ['water', 'light']); Fx.burst(G.px, G.py - 40, 24, Fx.pal('water'), { min: 80, max: 260 });
+        const base = Math.max(ST.atk, ST.mag) * (SS.tanK || 3);
+        G.mons.slice().forEach(m => { if (m.dead) return; if (Math.hypot(m.x - G.px, m.y - G.py) > (SS.tanR || 230)) return;
+          if (!m.def.noCC) m.stun = Math.max(m.stun || 0, SS.tanStun || 2); hitMon(m, base, [], { tan: true, noStun: true }); });
+      }
+      function imPsn(m, dmg, opt) {   // 이무기 비늘 검: 맞힐 때 10% 독 3초 (0.5초마다 맞힌 피해의 6%)
+        if (opt && (opt.psn || opt.tan || opt.refl)) return; const B = wpnB(); if (!B || !B.imSword || m.dead) return;
+        if (Math.random() >= B.imSword / 100) return;
+        m.psn = { t: 3, dps: dmg * 0.06, tick: 0.5 }; float(m.x, m.y - (m.spr ? m.spr.h : 40) - 30, '독!', '#7DFF6A');
+      }
       // v261 현자 ③: 10초마다 준비되는 '현자의 깨달음' — 다음 공격 마법 하나 피해 +50% (대전 +25%) · 회복·보호막 마법은 안 씀
       function sageMul(sk) {
         if (!ST.setSage || !G.sageReady || sk.kind === 'heal' || sk.kind === 'shield') return 1;
@@ -2903,7 +2938,7 @@
         if (m.pvp) return duelHit(m, base, els, opt);   // v143 결투 상대
         opt = opt || {};
         const diff = m.lvl - S.lv, lvF = diff > 0 ? Math.max(0.4, 1 - 0.06 * diff) : 1 + Math.min(0.3, -diff * 0.03);
-        let dmg = (base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + (G.tailT > 0 ? ST.setTail || 0 : 0) + uiDmg(false)) / 100) - m.mdef * 0.5) * lvF;   // v262 의병 ①③   // v44 힘 → 주는 피해 +% · v255 순풍
+        let dmg = (base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + (G.tailT > 0 ? ST.setTail || 0 : 0) + uiDmg(false) + gyDmg(false)) / 100) - m.mdef * 0.5) * lvF;   // v262 의병 ①③   // v44 힘 → 주는 피해 +% · v255 순풍
         if ((els || []).some(e => ELEM[e].fx === 'heavy')) dmg *= 1.2;
         if (m.curse > 0) dmg *= 1.2;   // v87 저주 걸린 적
         const imm = m.def.immune;   // v150 사신의 땅: 사방신 = 자기 속성(기본·융합 마법에 그 속성) 피해 0 · 광개토대왕 = 왕을 죽인 검이 없으면 0, 있으면 ×1 (v171 · 예전 ×2)
@@ -2924,6 +2959,7 @@
         Fx.hit(m.x, m.y - m.spr.h / 2, els, crit);
         if (crit) { G.shake = Math.max(G.shake, 4); G.hitstop = 0.05; }
         gustTry(m, opt);   // v255 바람 사냥꾼 ② 돌풍
+        if (els && els.length) gyNote(m, opt); imPsn(m, dmg, opt);   // v272 가야금 음표 · 비늘 검 독
         (els || []).forEach(e => {
           const fx = ELEM[e].fx;
           if (m.def.noCC && fx !== 'holy') { if (fx !== 'heavy' && !m.ccTxt) { m.ccTxt = 1; setTimeout(() => { m.ccTxt = 0; }, 1500); float(m.x, m.y - m.spr.h - 30, '상태 이상 무시!', '#FF4A8A'); } return; }   // v177 와키자카
@@ -3026,7 +3062,8 @@
         if (G.shield) dmg *= 1 - G.shield.pow;
         if (ST.swordOn) dmg *= 1 - D.STAT.sword.dmgCut;   // v237 검을 끼면 받는 피해 −15%
         if (ST.setDr) dmg *= 1 - ST.setDr / 100 * (src && src.pvp ? 0.5 : 1);   // v252 세트 ① 받는 피해 감소 (대전은 절반)
-        if (G.rallyT > 0) dmg *= 1 - ((D.SETS.ui || {}).rallyDr || 30) / 100 * (src && src.pvp ? 0.5 : 1);   // v262 의병 ③ 받는 피해 −30%
+        if (G.rallyT > 0) dmg *= 1 - ((D.SETS.ui || {}).rallyDr || 30) / 100 * (src && src.pvp ? 0.5 : 1);
+        if (ST.setNoteDr && (G.notes || 0) >= ((D.SETS.gy || {}).noteDrAt || 6)) dmg *= 1 - ST.setNoteDr / 100 * (src && src.pvp ? 0.5 : 1);   // v272 가야금 ② 음표 6개 이상 받는 피해 −10%   // v262 의병 ③ 받는 피해 −30%
         if (el && ELEM[el] && ELEM[el].fx === 'heavy') dmg *= 1.15;   // v87 땅 속성 공격
         if (G.pst && G.pst.curse > 0) dmg *= 1.15;   // v87 저주 걸린 나
         dmg = Math.max(1, Math.round(dmg));
@@ -3136,7 +3173,8 @@
           say(G.room ? '건물 안에서는 공격 마법을 쓸 수 없어요' : '마을에서는 공격 마법을 쓸 수 없어요'); return; }
         if ((G.cds[id] || 0) > 0) return;
         if (S.mp < sk.mp) { say('마나가 부족해요 (X: 마나 포션)'); return; }
-        S.mp -= sk.mp; G.cds[id] = sk.cd * cdK(); Fx.castCircle(G.px, G.py, sk.els, !!sk.fusion || sk.lv >= 60); G.poseK = 'c'; G.poseUntil = performance.now() + 380;   // v79 마법 동작
+        { const B = wpnB(); if (B && B.imStaff && Math.random() < B.imStaff / 100 * (G.duel && G.duel.st !== 'end' ? 0.5 : 1)) float(G.px, G.py - 88, '여의주! 마나 그대로', '#9AF0FF'); else S.mp -= sk.mp; }   // v272 이무기의 여의주 지팡이: 10%(대전 5%) 마나가 줄지 않음
+        G.cds[id] = sk.cd * cdK(); Fx.castCircle(G.px, G.py, sk.els, !!sk.fusion || sk.lv >= 60); G.poseK = 'c'; G.poseUntil = performance.now() + 380;   // v79 마법 동작
         G.mot = Fx.motionFor ? Fx.motionFor(sk) : null; G.motEl = sk.els[0];   // v153 마법마다 몸 동작 (vfx.js)
         if (G.mot) { G.poseUntil = performance.now() + Math.max(380, G.mot.dur * 800); if (G.mot.k === 'ult') G.flash = Math.max(G.flash || 0, 0.35); if (G.mot.k === 'slam') setTimeout(() => { G.shake = Math.max(G.shake || 0, 9); }, G.mot.dur * 620); }
         if (net && net.joined) { const [adx, ady] = aimDir(sk.len || 420); net.cast({ id, x: Math.round(G.px), y: Math.round(G.py - 22), dx: +adx.toFixed(2), dy: +ady.toFixed(2) }); }
@@ -3453,6 +3491,7 @@
         G.atkCd -= dt; G.inv -= dt; G.lastHit += dt; if (G.toolCd > 0) G.toolCd -= dt;   // v229
         if (G.tailT > 0) G.tailT -= dt;   // v256 순풍 시간
         if (G.rallyT > 0) G.rallyT -= dt;   // v262 의병의 함성
+        if (G.notes > 0) { if (!ST.setNote) G.notes = 0; else if ((G.noteT = (G.noteT || 0) + dt) > ((D.SETS.gy || {}).noteKeep || 5)) { G.noteT -= 1; G.notes--; } }   // v272 가야금: 5초 동안 못 맞히면 1초마다 음표 하나씩 사라짐
         if (ST.setSage) { if (!G.sageReady && (G.sageT = (G.sageT == null ? 0 : G.sageT) - dt) <= 0) { G.sageReady = true; Fx.burst(G.px, G.py - 60, 8, Fx.pal('dark')); } } else { G.sageReady = false; G.sageT = null; }   // v261 현자 ③ 10초마다
         if (ST.setShield) { if (G.setSh) { G.setSh.t -= dt; if (G.setSh.t <= 0) G.setSh = null; } else if ((G.setShCd = (G.setShCd == null ? 30 : G.setShCd) - dt) <= 0) { G.setShCd = 30; G.setSh = { hp: Math.round(ST.hp * ST.setShield / 100), max: Math.round(ST.hp * ST.setShield / 100), t: 5 }; G.texts.push({ x: G.px, y: G.py - 84, text: '청룡의 보호막!', color: '#7FF5E6', t: 0 }); } }   // v252 세트 ③ 30초마다 5초
         else { G.setSh = null; G.setShCd = null; }
@@ -3538,6 +3577,7 @@
           if (m.ysInv) { m.flash -= dt; return; }   // v173 왜선 단계: 와키자카는 멈춰 서서 지켜봄
           m.flash -= dt; m.cd -= dt * (m.def.aspd || 1); if (m.lunge > 0) m.lunge -= dt; if (m.knock) m.knock *= Math.pow(0.001, dt);
           if (m.burn) { m.burn.t -= dt; m.burn.tick -= dt; if (m.burn.tick <= 0) { m.burn.tick = 0.5; let bd = Math.max(1, Math.round(m.burn.dps * 0.5)); if (m.inv2 > 0 || m.hidden) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#FF9A3D'); if (m.hp <= 0) { killMon(m); return; } } } if (m.burn.t <= 0) m.burn = null; }   // v187 고침: 화상이 '죽지 않는 분노'·땅속·보호막을 뚫고 피해를 주던 것
+          if (m.psn) { m.psn.t -= dt; m.psn.tick -= dt; if (m.psn.tick <= 0) { m.psn.tick = 0.5; let bd = Math.max(1, Math.round(m.psn.dps)); if (m.inv2 > 0 || m.hidden || m.ysInv || m.jd) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#7DFF6A'); if (m.hp <= 0) { killMon(m); return; } } } if (m.psn && m.psn.t <= 0) m.psn = null; }   // v272 이무기 비늘 검 독
           if (m.curse > 0) m.curse -= dt;
           if (m.ghost > 0) { m.ghost -= dt; if (m.ghost <= 0 && (solidAt(G.map, m.x, m.y) || solidAt(G.map, m.x - 8, m.y - 2) || solidAt(G.map, m.x + 8, m.y - 2))) m.ghost = 0.15; }   // v202 통과가 끝날 때 나무·바위 속이면 빠져나올 때까지 조금 더
           if (m.def.noCC) { m.stun = 0; m.slow = 0; m.burn = null; m.curse = 0; }   // v177 와키자카: 어디서 걸려도 바로 풀림
@@ -5861,7 +5901,7 @@
         if (Hub.extraTop) Hub.extraTop(GAME, 'jj').then(t => { G.jjFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {});   // v232 '최초로 진주성 던전을 토벌한 자' (관리자 기록은 빼고 서버 1위)   // v182 '처음으로 이순신과 함께한 자'
         if (Hub.extraTop) Hub.extraTop(GAME, 'king').then(t => { G.kingFirst = t ? t.user_id : ''; if (net) net.retrack(); if (pane === 'stat') renderPanel(); }).catch(() => {});   // v176 '최초로 광개토대왕을 죽인 자' 타이틀 (서버 기록 1위)
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       // v248 BGM 은 시작 화면에서 START 를 누를 때 (ttStart)

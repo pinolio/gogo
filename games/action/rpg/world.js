@@ -1535,7 +1535,7 @@
   /* v80 Meshy 그림 2차 (img/v79/ · 126장): 필요할 때 불러옴. 아직이면 null → 다 불러오면 cb() */
   const V79 = {};
   setTimeout(() => { D.REGIONS.forEach(R => { if (R.castle && R.castle.img) img79(R.castle.img); }); LANDMARKS.forEach(a => a.forEach(L => img79(L.n))); }, 0);
-  setTimeout(() => { Object.values(D.ITEMS).forEach(it => { if (it.icon79) img79(it.icon79); if (it.worn) ['3_sw', '3_st', '3_bt', '3_btb', '3_btf'].forEach(q => img79(it.worn + q)); }); }, 0);   // v252 세트·특별 장비 그림 미리   // v169 성·명소 그림 미리 불러 둠
+  setTimeout(() => { Object.values(D.ITEMS).forEach(it => { if (it.icon79) img79(it.icon79); if (it.worn) (it.slot === 'weapon' ? [it.look === 'staff' ? '3_st' : '3_sw'] : it.slot === 'boots' ? ['3_bt', '3_btb', '3_btf'] : []).forEach(q => img79(it.worn + q)); }); /* v272 부위에 맞는 그림만 (투구·갑옷·반지는 입은 그림이 없어 404 나던 것) */ }, 0);   // v252 세트·특별 장비 그림 미리   // v169 성·명소 그림 미리 불러 둠
   function img79(n, cb) {
     let e = V79[n];
     if (!e) {
@@ -1667,26 +1667,31 @@
    *  갑옷 = 아이콘을 몸통에 붙이지 않고 몸 그림의 옷 자리(소매·바지까지)에 단계 재질로 직접 그림 (avatar.js RPG_AR · paintFancy 'rpgN')
    *  투구 = 얼굴이 보이는 새 투구 그림 img/hw/hmN.png (Gemini · 앞·옆·뒤 3칸) · 그림이 없는 단계는 예전 아이콘 투구 */
   const nOfIt = o => (o.legend ? 9 : o.rare ? 10 + o.tier : o.tier);
-  const arKind = o => o.worn === 'cr' ? 'rpgc' : o.worn === 'wh' ? 'rpgw' : o.worn === 'sg' ? 'rpgs' : o.worn === 'ui' ? 'rpgu' : 'rpg' + (o.legend ? 9 : o.tier) + (o.rare && !o.legend ? 'r' : '');
+  const arKind = o => o.worn === 'cr' ? 'rpgc' : o.worn === 'wh' ? 'rpgw' : o.worn === 'sg' ? 'rpgs' : o.worn === 'ui' ? 'rpgu' : o.worn === 'gy' ? 'rpgy' : 'rpg' + (o.legend ? 9 : o.tier) + (o.rare && !o.legend ? 'r' : '');
   const HW = {};
   function hwImg(n) {   // 새 투구 그림 (앞·옆·뒤 가로 3칸, 칸마다 투명 바탕) — 받는 중·없으면 null
     let e = HW[n];
     if (!e) { e = HW[n] = { ok: false, bad: false, im: new Image() }; e.im.onload = () => { e.ok = true; }; e.im.onerror = () => { e.bad = true; }; e.im.src = IMG_DIR + 'hw/hm' + n + '.png?v=153'; }
     return e.ok ? e.im : null;
   }
-  function hwDraw(x, im, view, cx, k) {   // 칸(360×400 점, 아래 끝 맞춤)을 같은 배율로: 22.7점 = 1칸 · 세로는 0.86배(작은 머리에 맞춰 납작하게) · 아래 끝 = 턱 (13.9칸)
+  /* v272 선생님 12/2 '투구마다 위치를 따로': 투구 그림마다 크기(s)·높이(dy, 칸 · 음수 = 위로) 고침 — 모두 같은 자리에 그리던 것 */
+  const HW_FIT = { sg: { s: 1.55, sy: 0.52, dy: -2.1 }, jr: { s: 1.15, dy: 0.3 }, wh: { vs: { dx: 1.4 }, vf: { s: 1.25, sy: 0.88, dy: 0.5 } }, ui: { vf: { dx: 0.7, dy: 0.11 } } };   // 선생님 12/2: 현자 3안 · 전륜대왕 ×1.15 · 바람 사냥꾼 옆 오른쪽 1.4칸 · 앞 ×1.25 높이 ×0.88 · 촉석루 의병 앞 오른쪽 0.7칸 아래 0.11칸 (남·여 같음 · girl 로 여자만 따로 줄 수 있음)
+  function hwDraw(x, im, view, cx, k, n, g) {
+    const F0 = (window.__HWFIT && window.__HWFIT[n]) || HW_FIT[n], F1 = F0 && (F0.vf || F0.vs || F0.vb ? F0[view === 's' ? 'vs' : view === 'b' ? 'vb' : 'vf'] : F0), F = F1 && g === 'f' && F1.girl ? Object.assign({}, F1, F1.girl) : F1;   // girl = 여자 아바타만 다르게   // 앞·옆·뒤를 따로 고칠 수도 ({ vs: {...} } = 옆모습만)
+    const fs = F ? F.s || 1 : 1, fsy = F ? F.sy || 1 : 1, fdy = F ? (F.dy || 0) * k : 0, fdx = F ? (F.dx || 0) * k : 0;   // dx = 가로(칸 · 음수 = 왼쪽 · 옆모습은 왼쪽 = 뒤통수 쪽)   // s = 크기 · sy = 세로만 · dy = 높이(칸)   // 칸(360×400 점, 아래 끝 맞춤)을 같은 배율로: 22.7점 = 1칸 · 세로는 0.86배(작은 머리에 맞춰 납작하게) · 아래 끝 = 턱 (13.9칸)
     const ci = view === 's' ? 1 : view === 'b' ? 2 : 0, cw = im.naturalWidth / 3, ch = im.naturalHeight, U = 22.7;
-    const ww = cw / U * k, hh = ch / U * 0.86 * k, by = 13.9 * k;
+    const ww = cw / U * k * fs, hh = ch / U * 0.86 * k * fs * fsy, by = 13.9 * k + fdy;
     const sm = x.imageSmoothingEnabled; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    x.drawImage(im, ci * cw, 0, cw, ch, Math.round(cx - ww / 2 + (view === 's' ? -0.3 * k : 0)), Math.round(by - hh), Math.round(ww), Math.round(hh));
+    x.drawImage(im, ci * cw, 0, cw, ch, Math.round(cx - ww / 2 + (view === 's' ? -0.3 * k : 0) + fdx), Math.round(by - hh), Math.round(ww), Math.round(hh));
     x.imageSmoothingEnabled = sm;
   }
-  const bodyOf = (av, view, eq, hide) => {
+  const bodyOf = (av, view, eq, hide, cap) => {
     if (!AV.useBody || !AV.useBody(av)) return null;
     if (!hide && eq && eq.armor && D.ITEMS[eq.armor]) av = Object.assign({}, av, { rpgAr: arKind(D.ITEMS[eq.armor]) });   // v153 갑옷은 몸 그림에 직접
     // v120 장비 그림을 아직 못 받았어도 새 몸 그림 (예전 도트 몸은 안 씀 · 장비는 받는 대로 그려짐)
     if (!hide && eq && eq.helmet && D.ITEMS[eq.helmet] && av && av.hat) av = Object.assign({}, av, { hat: null });   // v114 투구를 쓰면 모자 그림은 빼기
-    return AV.bodyComp ? AV.bodyComp(av, view, null) : AV.bodyImg(av.g, view, null, AV.normalize(av).skin);   // v114 피부마다 다른 그림 + 상점 머리 얹기
+    const bi = AV.bodyComp ? AV.bodyComp(av, view, null) : AV.bodyImg(av.g, view, null, AV.normalize(av).skin);   // v114 피부마다 다른 그림 + 상점 머리 얹기
+    return cap && bi && AV.capHair ? AV.capHair(bi, view) : bi;   // v272 투구 = 레고처럼 (삐져나온 머리를 깎고 머리색으로 짧게)
   };
   function drawBody(x, im, cx, k) {
     if (AV.fitBody) { AV.fitBody(x, im, cx, k); x.imageSmoothingEnabled = false; return; }   // v114 머리 얹은 그림(여백 있음)도 같은 크기로
@@ -1748,9 +1753,9 @@
    *  part: 옆모습 걷기용으로 'noArm'(팔 뺀 몸) · 'arm'(가까운 팔 + 무기) 따로 */
   let blankC = null; const blankSp = k => { if (!blankC) blankC = mk(GW * k, GH * k)[0]; return blankC; };
   function dirSprite(av, eq, hide, view, part) {
-    const bodyI = bodyOf(av, view, eq, hide);
-    if (!bodyI) return blankSp(view === 's' ? 2 : 2);   // v120 몸 그림을 받는 중이면 잠깐 빈 그림 (도트 안 씀)
     const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? (D.ITEMS[eq.helmet].worn || nOfIt(D.ITEMS[eq.helmet])) : -1, hwI = hwN !== -1 ? hwImg(hwN) : null;
+    const bodyI = bodyOf(av, view, eq, hide, !!hwI);   // v272 투구 그림이 있으면 머리를 깎음
+    if (!bodyI) return blankSp(view === 's' ? 2 : 2);   // v120 몸 그림을 받는 중이면 잠깐 빈 그림 (도트 안 씀)
     const key = JSON.stringify([av, hide ? {} : eq, view, part || '', !!bodyI, !!hwI, kingKey(), wornKey(hide ? null : eq), !!imgOk('ic3_sw'), !!imgOk('ic3_st'), !!imgOk('ic3_bt'), !!imgOk('ic3_btb'), !!imgOk('ic3_btf'), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_hm_b'), !!imgOk('ic_hm_s'), !!imgOk('ic_ar_b'), !!imgOk('ic_ar_s'), !!imgOk('ic_bt_b'), !!imgOk('ic_bt_s'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
     if (avCache[key]) return avCache[key];
     const k = 2, side = view === 's', arm = part === 'arm', noArm = part === 'noArm';
@@ -1796,7 +1801,7 @@
         x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
         x.drawImage(arI, b.ox, b.y, b.w, b.h, Math.round(CX * k + PAD - ww / 2), Math.round(11.6 * k), ww, Math.round(hh));
       }
-      if (hwI) hwDraw(x, hwI, view, CX * k + PAD, k);   // v153 얼굴이 보이는 새 투구
+      if (hwI) hwDraw(x, hwI, view, CX * k + PAD, k, hwN, av && av.g);   // v153 얼굴이 보이는 새 투구
       else if (hmI) {
         const n = nOf(hmIt), b = swBox(hmI, n, hmNm);
         let ww = Math.round(12 * k * HM_GROW); const hh = Math.max(Math.round(11 * k * HM_GROW), Math.round(b.h * ww / b.w)); if (side && hmNm === 'ic_hm') ww = Math.round(ww * 0.82);   // 옆 그림이 없을 때만 앞 그림을 좁힘
@@ -1822,9 +1827,9 @@
   }
   function avatarSprite0(av, eq, hide, frame, view, part) {
     if (view === 'b' || view === 's') return dirSprite(av, eq, hide, view, part);
-    const bodyI = bodyOf(av, 'f', eq, hide);
-    if (!bodyI) return blankSp(2);   // v120
     const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? (D.ITEMS[eq.helmet].worn || nOfIt(D.ITEMS[eq.helmet])) : -1, hwI = hwN !== -1 ? hwImg(hwN) : null;
+    const bodyI = bodyOf(av, 'f', eq, hide, !!hwI);   // v272
+    if (!bodyI) return blankSp(2);   // v120
     const key = JSON.stringify([av, hide ? {} : eq, frame, part || '', !!bodyI, !!hwI, kingKey(), wornKey(hide ? null : eq), !!imgOk('ic3_sw'), !!imgOk('ic3_st'), !!imgOk('ic3_bt'), !!imgOk('ic3_btb'), !!imgOk('ic3_btf'), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
     if (avCache[key]) return avCache[key];
     const pose = frame, leg = typeof frame === 'number' ? frame : 0;   // 'c'·'a' 는 다리는 서 있기
@@ -1857,7 +1862,7 @@
       x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
       x.drawImage(arI, b.ox, b.y, b.w, b.h, Math.round(cx - ww / 2), Math.round(ty), ww, Math.round(hh));
     }
-    if (hwI) hwDraw(x, hwI, 'f', 8.875 * k + PAD, k);   // v153 얼굴이 보이는 새 투구
+    if (hwI) hwDraw(x, hwI, 'f', 8.875 * k + PAD, k, hwN, av && av.g);   // v153 얼굴이 보이는 새 투구
     else if (hmI) {
       const h = D.ITEMS[eq.helmet], n = h.legend ? 9 : h.rare ? 10 + h.tier : h.tier, b = swBox(hmI, n, 'ic_hm');
       const ww = Math.round(12 * k * HM_GROW), hh = Math.max(Math.round(11 * k * HM_GROW), Math.round(b.h * ww / b.w)), cx = 8.875 * k + PAD, by = 12.8 * k;
