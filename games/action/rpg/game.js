@@ -2924,6 +2924,20 @@
           hitMon(m, base, ['wind'], { gust: true, noStun: true });
         }, 160);
       }
+      /* v274 타격감 3종 (선생님 12/4 쇼츠 「때리는 맛 없는 게임, 이것만 켜 보세요」)
+       *  ① 히트 스톱: 맞는 순간 화면을 아주 잠깐 멈춤 (보통 0.04초 · 약점 0.06 · 치명 0.09 · 영상은 0.1초) · 연속으로 맞혀도 끊기지 않게 0.25초에 한 번만 (치명은 0.12초)
+       *  ② 넉백: 일반 몬스터를 내 반대쪽으로 0.12초 동안 밀어냄 (보통 14점 · 치명/약점 30점) · 보스·사방신·넉백 면역은 예전처럼 제자리 움찔만
+       *  ③ 쇼크웨이브: 맞은 자리에서 흰 고리 + 바닥 고리가 퍼짐 (치명·약점·보스일수록 크게)
+       *  ④ 마지막 한 방: 보스를 쓰러뜨리면 0.7초 동안 0.3배 느리게 + 큰 쇼크웨이브 (killMon) */
+      const HITFX = { stop: 0.04, stopWeak: 0.06, stopCrit: 0.09, gap: 0.25, gapCrit: 0.12, kb: 14, kbBig: 30, kbT: 0.12, slow: 0.7, slowK: 0.3 };
+      function punch(m, crit, weakHit, fq, col) {
+        const now = performance.now(), big = crit || weakHit;
+        if (now - (G.hsAt || 0) > (crit ? HITFX.gapCrit : HITFX.gap) * 1000) { G.hitstop = Math.max(G.hitstop || 0, crit ? HITFX.stopCrit : weakHit ? HITFX.stopWeak : HITFX.stop); G.hsAt = now; }
+        if (crit) G.shake = Math.max(G.shake, 4);
+        const canKb = !m.boss && m.def.kind !== 'boss' && fq !== 0 && !m.def.noFx && !m.def.noKnock && !m.def.fxQ && !m.hidden && !m.dummy;
+        if (canKb) { const a = Math.atan2(m.y - G.py, m.x - G.px), d = big ? HITFX.kbBig : HITFX.kb, v = d / HITFX.kbT; m.kb = { vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: HITFX.kbT }; }
+        Fx.shock(m.x, m.y - m.spr.h / 2, m.y, (crit ? 0.8 : weakHit ? 0.55 : 0.25) + (m.boss ? 0.15 : 0), col);
+      }
       function hitMon(m, base, els, opt) {
         if (m.dead) return 0;
         if (m.ysInv) { immTxt(m, '무적!', '#FF4A8A'); return 0; }
@@ -2957,7 +2971,7 @@
         const elc = els && els.length ? Fx.pal(els[0])[1] : '#FFFFFF';
         G.texts.push({ x: m.x + rand(-8, 8), y: m.y - m.spr.h - 4, text: (crit ? '치명! ' : '') + (weakHit ? '약점! ' : '') + dmg, color: crit ? '#FFD23F' : elc, t: 0, big: crit, dmg: true });
         Fx.hit(m.x, m.y - m.spr.h / 2, els, crit);
-        if (crit) { G.shake = Math.max(G.shake, 4); G.hitstop = 0.05; }
+        punch(m, crit, weakHit, fq, elc);   // v274 타격감 3종 (히트 스톱 · 넉백 · 쇼크웨이브)
         gustTry(m, opt);   // v255 바람 사냥꾼 ② 돌풍
         if (els && els.length) gyNote(m, opt); imPsn(m, dmg, opt);   // v272 가야금 음표 · 비늘 검 독
         (els || []).forEach(e => {
@@ -2994,7 +3008,7 @@
         const low = m.lvl < S.lv - 10 ? 0.2 : 1;
         const gold = Math.round(m.gold * (1 + (ST.goldP || 0) / 100)); gainExp(Math.round(m.exp * low * (1 + (ST.expP || 0) / 100))); S.gold += gold; float(m.x, m.y - m.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F');
         Fx.death(m.x, m.y - m.spr.h / 2, m.def.colors, m.boss); Fx.coins(m.x, m.y - m.spr.h / 2, m.boss ? 14 : Math.min(6, 2 + Math.floor(m.gold / 40)));
-        if (m.boss) { G.shake = 10; G.flash = 0.35; G.hitstop = 0.12; G.title = { t: 0, text: '보스 처치!', sub: m.name }; }
+        if (m.boss) { G.shake = 10; G.flash = 0.35; G.hitstop = 0.12; G.slowmo = HITFX.slow; Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFE45C'); setTimeout(() => Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFFFFF'), 160); G.title = { t: 0, text: '보스 처치!', sub: m.name }; }   // v274 마지막 한 방 슬로 모션 + 큰 쇼크웨이브
         // 떨어뜨리는 물건
         const M = G.map.M, t = M.dropR != null ? M.dropR : M.region, k = ((M.dropNo || M.no) - 1) % 10, drops = [];   // v134 특별 지역은 고른 몬스터의 사냥터 기준
         // v60 장비는 떨어질 때마다 새 장비(옵션 무작위) · 드랍률 올림: 보통 6% · 정예 2.5%(사냥터 4번째부터) · 물약 10%
@@ -3573,9 +3587,10 @@
         G.mons.forEach(m => {
           if (m.pvp) return;   // v143 결투 상대 자리 (움직임은 상대 위치)
           if (m.dummy) { dummyTick(m, dt); return; }   // v144 허수아비
-          if (m.dead) { if (m.noRespawn) return; if ((m.respawn -= dt) <= 0) { const n = makeMon(m.def, m.lvl, m.boss); Object.assign(m, n); } return; }
+          if (m.dead) { if (m.noRespawn) return; if ((m.respawn -= dt) <= 0) { const n = makeMon(m.def, m.lvl, m.boss); Object.assign(m, n); m.kb = null; } return; }
           if (m.ysInv) { m.flash -= dt; return; }   // v173 왜선 단계: 와키자카는 멈춰 서서 지켜봄
           m.flash -= dt; m.cd -= dt * (m.def.aspd || 1); if (m.lunge > 0) m.lunge -= dt; if (m.knock) m.knock *= Math.pow(0.001, dt);
+          if (m.kb) { const k = Math.min(dt, m.kb.t); moveMon(m, m.kb.vx * k, m.kb.vy * k); if ((m.kb.t -= dt) <= 0) m.kb = null; }   // v274 넉백 (부드럽게 밀림)
           if (m.burn) { m.burn.t -= dt; m.burn.tick -= dt; if (m.burn.tick <= 0) { m.burn.tick = 0.5; let bd = Math.max(1, Math.round(m.burn.dps * 0.5)); if (m.inv2 > 0 || m.hidden) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#FF9A3D'); if (m.hp <= 0) { killMon(m); return; } } } if (m.burn.t <= 0) m.burn = null; }   // v187 고침: 화상이 '죽지 않는 분노'·땅속·보호막을 뚫고 피해를 주던 것
           if (m.psn) { m.psn.t -= dt; m.psn.tick -= dt; if (m.psn.tick <= 0) { m.psn.tick = 0.5; let bd = Math.max(1, Math.round(m.psn.dps)); if (m.inv2 > 0 || m.hidden || m.ysInv || m.jd) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#7DFF6A'); if (m.hp <= 0) { killMon(m); return; } } } if (m.psn && m.psn.t <= 0) m.psn = null; }   // v272 이무기 비늘 검 독
           if (m.curse > 0) m.curse -= dt;
@@ -4848,7 +4863,7 @@
         rankTick(dt);   // v245 계급 대전 찾기·소개
         hellWaitTick();   // v250
         if (G.hitstop > 0) G.hitstop -= dt;
-        else if (!G.paused && !G.dead && !document.hidden && !G.rintro) update(dt);
+        else if (!G.paused && !G.dead && !document.hidden && !G.rintro) { let ud = dt; if (G.slowmo > 0) { G.slowmo -= dt; ud = dt * HITFX.slowK; } update(ud); }   // v274 보스 마지막 한 방 슬로 모션
         draw(t); drawRankIntro(ctx);
       }
 

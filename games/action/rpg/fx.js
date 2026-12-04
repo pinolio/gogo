@@ -168,6 +168,13 @@
     if (el === 'water') burst(x, y, 6, P, { min: 60, max: 160, up: -120, g: 500, shape: 'drop', add: false, lmin: 0.3, lmax: 0.5, smin: 3, smax: 6 });
     if (el === 'earth') burst(x, y, 5, P, { min: 60, max: 160, up: -140, g: 600, shape: 'rock', add: false, lmin: 0.4, lmax: 0.7, smin: 3, smax: 6 });
   }
+  // v274 쇼크웨이브: 맞은 자리에서 퍼지는 고리 (공중 고리 + 바닥 납작 고리) · power 0~1 (치명·약점·보스일수록 큼)
+  function shock(x, y, gy, power, color) {
+    const p = clamp(power == null ? 0.4 : power, 0, 1), R = 26 + p * 54, col = color || '#FFFFFF', dur = 0.22 + p * 0.16;
+    add({ dur, draw(c, k) { const e = 1 - Math.pow(1 - k, 3); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.95; c.strokeStyle = '#FFFFFF'; c.lineWidth = (3 + p * 5) * (1 - k) + 1; c.beginPath(); c.arc(x, y, 6 + R * e, 0, TAU); c.stroke();
+      if (p >= 0.5) { c.globalAlpha = (1 - k) * 0.7; c.strokeStyle = col; c.lineWidth = 2 + p * 3; c.beginPath(); c.arc(x, y, 4 + R * 0.62 * e, 0, TAU); c.stroke(); } } });
+    if (gy != null) add({ dur: dur + 0.1, under: true, draw(c, k) { const e = 1 - Math.pow(1 - k, 2); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.8; c.strokeStyle = col; c.lineWidth = 2 + p * 3; c.beginPath(); c.ellipse(x, gy, 10 + R * 1.3 * e, (10 + R * 1.3 * e) * 0.38, 0, 0, TAU); c.stroke(); } });
+  }
   function death(x, y, colors, big) {
     const P = [colors.c || '#FFFFFF', colors.a, colors.b, colors.d || '#FFFFFF'];
     burst(x, y, big ? 60 : 22, P, { min: 60, max: big ? 380 : 220, lmin: 0.4, lmax: big ? 1.4 : 0.8, shape: 'sq', add: false, smin: 3, smax: big ? 9 : 6, g: 200, up: -100 });
@@ -917,7 +924,7 @@
 
   function reset() { parts.length = 0; fxs.length = 0; amb.length = 0; }
 
-  const Fx = { PAL, pal, glow, drawGlow, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, afterimage, slamWarn, strokeBolt, boltPath,
+  const Fx = { PAL, pal, glow, drawGlow, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, afterimage, slamWarn, strokeBolt, boltPath,
     ambient, drawAmbient, icon, iconURL, reset, use, shotHit, shieldCast, dash, SFX, onBoom: null, count: () => parts.length + fxs.length };
   window.GoRPGFx = Fx;
 })();
