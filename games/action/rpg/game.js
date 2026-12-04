@@ -3018,7 +3018,8 @@
         sfxHit(crit, weakHit, m.boss);   // v275 타격음
         const canKb = !m.boss && m.def.kind !== 'boss' && fq !== 0 && !m.def.noFx && !m.def.noKnock && !m.def.fxQ && !m.hidden && !m.dummy;
         if (canKb) { const a = Math.atan2(m.y - G.py, m.x - G.px), d = big ? HITFX.kbBig : HITFX.kb, v = d / HITFX.kbT; m.kb = { vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: HITFX.kbT }; }
-        Fx.shock(m.x, m.y - m.spr.h / 2, m.y, (crit ? 0.8 : weakHit ? 0.55 : 0.25) + (m.boss ? 0.15 : 0), col);
+        const big2 = crit || weakHit || m.boss;   // v276 렉 줄이기: 고리는 0.1초에 4개까지 (치명·약점·보스는 늘) · 보통 타격은 바닥 고리 없이 공중 고리만
+        if (big2 || (now - (G.shkT || 0) > 100 ? (G.shkT = now, G.shkN = 1) : ++G.shkN) <= 4) Fx.shock(m.x, m.y - m.spr.h / 2, big2 ? m.y : null, (crit ? 0.8 : weakHit ? 0.55 : 0.25) + (m.boss ? 0.15 : 0), col);
       }
       function hitMon(m, base, els, opt) {
         if (m.dead) return 0;

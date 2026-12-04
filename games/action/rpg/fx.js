@@ -162,7 +162,8 @@
   /* ---------- 맞음 · 사라짐 · 레벨 업 ---------- */
   function hit(x, y, els, crit) {
     const el = (els && els[0]) || null, P = el ? pal(el) : ['#FFFFFF', '#FFF6C2', '#FFD23F', '#FF9A3D'];
-    burst(x, y, crit ? 16 : 8, P, { min: 80, max: crit ? 320 : 220, lmin: 0.15, lmax: 0.35, shape: 'spark', smin: 2, smax: 4, drag: 4 });
+    const nb = parts.length > 500 ? (crit ? 5 : 2) : parts.length > 250 ? (crit ? 9 : 4) : (crit ? 16 : 8);   // v276 렉 줄이기: 조각이 많을 땐 맞을 때 불꽃 조각을 줄임
+    if (nb) burst(x, y, nb, P, { min: 80, max: crit ? 320 : 220, lmin: 0.15, lmax: 0.35, shape: 'spark', smin: 2, smax: 4, drag: 4 });
     add({ dur: 0.18, draw(c, k) { c.globalCompositeOperation = 'lighter'; drawGlow(c, x, y, (crit ? 40 : 26) * (1 - k * 0.5), P[1], 1 - k); c.strokeStyle = P[0]; c.globalAlpha = 1 - k; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 8 + k * (crit ? 30 : 18), 0, TAU); c.stroke(); } });
     if (el === 'fire') burst(x, y, 5, P, { min: 20, max: 80, up: -60, g: -60, shape: 'glow', lmin: 0.3, lmax: 0.6 });
     if (el === 'water') burst(x, y, 6, P, { min: 60, max: 160, up: -120, g: 500, shape: 'drop', add: false, lmin: 0.3, lmax: 0.5, smin: 3, smax: 6 });
