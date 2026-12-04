@@ -904,6 +904,7 @@
   window.GoRPG = {
     render(el, A) {
       BGM.load(GAME);
+      const syncSfx = () => { const b = el.querySelector('#rgSfx'); if (b) (b.querySelector('span') || b).textContent = SND.muted ? '효과음 켜기' : '효과음 끄기'; };   // v275
       const syncBgm = () => { const b = el.querySelector('#rgBgm'); if (b) (b.querySelector('span') || b).textContent = BGM.isMuted() ? '음악 켜기' : '음악 끄기'; };   // v73 · v164 아이콘은 두고 글자만
       if (!document.getElementById('rgCss')) { const st = document.createElement('style'); st.id = 'rgCss'; st.textContent = CSS; document.head.appendChild(st); }
       el.innerHTML = `
@@ -943,6 +944,7 @@
               <button type="button" class="btn rg-mb rg-mb-rank" data-rg="rank"><i style="--ic:url(games/action/rpg/img/v79/rank6.png?v=245)"></i><span>계급 대전</span></button>
               <a class="btn rg-mb rg-mb-fight" href="#scfight"><i style="--ic:url(games/action/rpg/img/v79/mb_duel.png)"></i><span>Fight 대결</span></a>
               <button type="button" class="btn rg-mb" data-rg="bgm" id="rgBgm"><i style="--ic:url(games/action/rpg/img/v79/mb_music.png)"></i><span>음악 끄기</span></button>
+              <button type="button" class="btn rg-mb" data-rg="sfx" id="rgSfx"><i style="--ic:url(games/action/rpg/img/v79/mb_music.png)"></i><span>효과음 끄기</span></button>
               <button type="button" class="btn rg-mb rg-mb-save" data-rg="save"><i style="--ic:url(games/action/rpg/img/v79/mb_save.png)"></i><span>지금 저장</span></button>
             </div>
             <div class="rg-side">
@@ -2924,6 +2926,85 @@
           hitMon(m, base, ['wind'], { gust: true, noStun: true });
         }, 160);
       }
+      /* v275 효과음 (선생님 12/4 "효과음 넣자 · 너무 크지 않게") — 파일 없이 Web Audio 로 그때그때 만듦
+       *  · v275b 선생님 "띵 하는 고주파·가벼움 → 묵직하게": 높은 음 모두 뺌 · 전체 2.6kHz 위 깎음 · 살짝 포화 · 갈색 잡음
+       *  · 타격음: 낮은 '퍽' (둔탁한 잡음 + 쿵) · 높낮이 ±8% 무작위 · 치명은 '쾅' 이 한 번 더 · 0.05초 안에 여러 번 맞으면 한 번만
+       *  · 마법 소리: 원소마다 다름 (불 화르륵 · 물 철썩 · 바람 휘익 · 땅 쿠궁 · 번개 콰직 · 빛 웅 · 어둠 우웅) · 융합·큰 마법은 바닥 울림 더함
+       *  · v275c 선생님 "가벼운 것과 묵직한 것을 상황에 맞게 섞어": 평타·기본 마법 = 가벼움(처음 소리) · 치명·보스·큰 마법·융합 = 묵직함 (sfxHit·sfxCast 위 설명)
+       *  · 크기: SND.vol (묵직한 길 포화 앞 0.22) · SND.volL (가벼운 길 0.4) · SND.fin (마지막 0.5 · 가장 큰 소리가 최대치의 약 40%) · 메뉴 「효과음 끄기」 로 끔 (이 기기에 기억 · gogogogo.sfxMuted) */
+      const SND = { vol: 0.22, volL: 0.4, fin: 0.5, ac: null, out: null, noise: null, last: {} };
+      SND.muted = (() => { try { return localStorage.getItem('gogogogo.sfxMuted') === '1'; } catch (e) { return false; } })();
+      function sndCtx() {
+        if (SND.muted || document.hidden) return null;
+        if (!SND.ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { SND.ac = new AC(); } catch (e) { return null; }
+          sndChain(SND.ac); }
+        if (SND.ac.state === 'suspended') SND.ac.resume().catch(() => {});
+        return SND.ac;
+      }
+      function sndChain(ac) {   // v275c 소리 길 두 개 — 가벼운 길(L: 깨끗 · 6kHz 위만 깎음) · 묵직한 길(H: 2.6kHz 위 깎음 + 살짝 포화)
+        const fin = ac.createGain(); fin.gain.value = SND.fin; const cp = ac.createDynamicsCompressor(); cp.threshold.value = -18; cp.ratio.value = 4; cp.connect(fin); fin.connect(ac.destination);
+        SND.outL = ac.createGain(); SND.outL.gain.value = SND.volL; const lpL = ac.createBiquadFilter(); lpL.type = 'lowpass'; lpL.frequency.value = 6000; SND.outL.connect(lpL); lpL.connect(cp);
+        SND.outH = ac.createGain(); SND.outH.gain.value = SND.vol; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.5;
+        const ws = ac.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); } ws.curve = cv;
+        SND.outH.connect(ws); ws.connect(lp); lp.connect(cp); SND.out = SND.outH;
+        const n = ac.sampleRate, mk = () => ac.createBuffer(1, n, n), bw = mk(), bb = mk(), w = bw.getChannelData(0), d = bb.getChannelData(0); let br = 0;
+        for (let i = 0; i < n; i++) { w[i] = Math.random() * 2 - 1; br = br * 0.96 + w[i] * 0.3; d[i] = br; } SND.noiseL = bw; SND.noiseH = bb; SND.noise = bb;   // 흰 잡음(가벼움) · 갈색 잡음(묵직)
+      }
+      function sndMode(heavy) { SND.out = heavy ? SND.outH : SND.outL; SND.noise = heavy ? SND.noiseH : SND.noiseL; }
+      function sndGap(k, ms) { const now = performance.now(); if (now - (SND.last[k] || 0) < ms) return false; SND.last[k] = now; return true; }
+      function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+      function tone(t, type, f0, f1, a, d, peak) { const ac = SND.ac, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + a + d); env(g, t, a, peak, d); o.connect(g); g.connect(SND.out); o.start(t); o.stop(t + a + d + 0.05); }
+      function hiss(t, ftype, f0, f1, q, a, d, peak) { const ac = SND.ac, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = SND.noise; s.playbackRate.value = 0.8 + Math.random() * 0.4; f.type = ftype; f.Q.value = q; f.frequency.setValueAtTime(f0, t); if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, t + a + d); env(g, t, a, peak, d); s.connect(f); f.connect(g); g.connect(SND.out); s.start(t, Math.random() * 0.5); s.stop(t + a + d + 0.05); }
+      /* 상황별로 섞기 (선생님 12/4 09:30 "평타는 가볍게, 치명타는 묵직하게")
+       *  가벼움: 보통 타격 · 약점 타격(가벼움 + 작은 쿵) · Lv.60 아래 기본 마법 · 회복 · 보호막
+       *  묵직함: 치명타 · 보스를 때릴 때 · Lv.60 이상·융합·넓은 마법(nova·rain) · 보스 처치 */
+      function sfxHit(crit, weak, boss) {
+        if (!sndGap('hit', crit ? 30 : 50)) return; const ac = sndCtx(); if (!ac) return; const t = ac.currentTime + 0.005, p = 0.92 + Math.random() * 0.16;
+        if (crit || boss) {   // 묵직한 '퍽' (치명은 '쾅' 한 번 더)
+          sndMode(true);
+          hiss(t, 'lowpass', 900 * p, 250, 0.8, 0.002, crit ? 0.14 : 0.08, crit ? 0.9 : 0.6);
+          tone(t, 'sine', (boss ? 95 : 130) * p, 42, 0.003, crit ? 0.24 : 0.13, crit ? 0.95 : 0.7);
+          tone(t, 'triangle', (boss ? 70 : 90) * p, 40, 0.003, crit ? 0.2 : 0.1, crit ? 0.4 : 0.25);
+          if (crit) { tone(t + 0.045, 'sine', 80 * p, 35, 0.004, 0.28, 0.8); hiss(t + 0.04, 'lowpass', 500, 120, 0.7, 0.004, 0.22, 0.6); }
+          return;
+        }
+        sndMode(false);   // 가벼운 '탁'
+        hiss(t, 'bandpass', 1800 * p, 700 * p, 1.2, 0.002, 0.07, 0.4);
+        tone(t, 'sine', 170 * p, 60, 0.003, 0.1, 0.5);
+        if (weak) { sndMode(true); tone(t, 'sine', 120 * p, 45, 0.003, 0.12, 0.5); }   // 약점: 작은 쿵을 받침으로
+      }
+      function sfxElL(e, t, k) {   // 가벼운 원소 소리 (v275 처음 것)
+        const p = 0.94 + Math.random() * 0.12;
+        if (e === 'fire') { hiss(t, 'lowpass', 600, 2400, 0.7, 0.04, 0.32, 0.5 * k); tone(t, 'sawtooth', 90 * p, 60, 0.02, 0.25, 0.08 * k); }
+        else if (e === 'water') { tone(t, 'sine', 320 * p, 900 * p, 0.005, 0.12, 0.35 * k); tone(t + 0.07, 'sine', 500 * p, 1200 * p, 0.005, 0.1, 0.22 * k); }
+        else if (e === 'wind') hiss(t, 'bandpass', 500, 3000, 2.5, 0.06, 0.3, 0.55 * k);
+        else if (e === 'earth') { tone(t, 'sine', 110 * p, 45, 0.005, 0.3, 0.7 * k); hiss(t, 'lowpass', 400, 150, 0.7, 0.005, 0.2, 0.35 * k); }
+        else if (e === 'thunder') { hiss(t, 'highpass', 2500, 1200, 0.7, 0.002, 0.18, 0.4 * k); tone(t, 'square', 140 * p, 70, 0.002, 0.15, 0.06 * k); tone(t + 0.05, 'square', 180 * p, 60, 0.002, 0.12, 0.05 * k); }
+        else if (e === 'light') { tone(t, 'sine', 1320 * p, 1320 * p, 0.005, 0.45, 0.22 * k); tone(t + 0.04, 'sine', 1980 * p, 1980 * p, 0.005, 0.35, 0.12 * k); }
+        else if (e === 'dark') { tone(t, 'sawtooth', 220 * p, 90, 0.04, 0.4, 0.07 * k); tone(t, 'sine', 110 * p, 55, 0.04, 0.4, 0.35 * k); }
+        else hiss(t, 'bandpass', 1200, 600, 1, 0.01, 0.15, 0.3 * k);
+      }
+      function sfxElH(e, t, k) {   // 묵직한 원소 소리 (v275b)
+        const p = 0.94 + Math.random() * 0.12;
+        if (e === 'fire') { hiss(t, 'lowpass', 300, 1400, 0.8, 0.05, 0.36, 0.75 * k); tone(t, 'sawtooth', 70 * p, 45, 0.03, 0.3, 0.1 * k); }
+        else if (e === 'water') { tone(t, 'sine', 160 * p, 420 * p, 0.01, 0.14, 0.5 * k); hiss(t, 'lowpass', 700, 300, 1.5, 0.01, 0.18, 0.35 * k); }
+        else if (e === 'wind') hiss(t, 'bandpass', 250, 1100, 1.6, 0.07, 0.32, 0.8 * k);
+        else if (e === 'earth') { tone(t, 'sine', 85 * p, 32, 0.005, 0.38, 0.95 * k); hiss(t, 'lowpass', 350, 90, 0.7, 0.005, 0.3, 0.6 * k); }
+        else if (e === 'thunder') { hiss(t, 'lowpass', 1600, 300, 0.7, 0.002, 0.25, 0.7 * k); tone(t, 'sawtooth', 75 * p, 40, 0.002, 0.3, 0.12 * k); tone(t + 0.06, 'sine', 60 * p, 30, 0.004, 0.35, 0.6 * k); }
+        else if (e === 'light') { tone(t, 'sine', 196 * p, 196 * p, 0.04, 0.4, 0.4 * k); tone(t, 'sine', 294 * p, 294 * p, 0.05, 0.35, 0.22 * k); hiss(t, 'lowpass', 900, 400, 0.7, 0.03, 0.25, 0.25 * k); }
+        else if (e === 'dark') { tone(t, 'sawtooth', 110 * p, 55, 0.05, 0.42, 0.1 * k); tone(t, 'sine', 70 * p, 38, 0.05, 0.45, 0.6 * k); }
+        else hiss(t, 'lowpass', 700, 250, 0.8, 0.01, 0.18, 0.5 * k);
+      }
+      function sfxCast(sk) {   // 마법 소리
+        if (!sk || !sndGap('cast', 60)) return; const ac = sndCtx(); if (!ac) return; const t = ac.currentTime + 0.005, els = sk.els || [];
+        if (sk.kind === 'heal') { sndMode(false); [660, 880, 1100].forEach((f, i) => tone(t + i * 0.07, 'sine', f, f, 0.01, 0.3, 0.18)); return; }
+        if (sk.kind === 'shield') { sndMode(false); tone(t, 'triangle', 440, 660, 0.02, 0.35, 0.2); hiss(t, 'bandpass', 800, 1600, 3, 0.03, 0.3, 0.2); return; }
+        const big = sk.fusion || sk.lv >= 60 || sk.kind === 'nova' || sk.kind === 'rain', el = big ? sfxElH : sfxElL, k = big ? 1 : 0.75;
+        sndMode(big); el(els[0], t, k); if (els.length > 1 && els[1] !== els[0]) el(els[1], t + 0.03, k * 0.75);
+        if (big) tone(t, 'sine', 70, 35, 0.01, 0.35, 0.5);   // 큰 마법은 바닥 울림
+      }
+      function sfxBoom() { if (!sndGap('boom', 300)) return; const ac = sndCtx(); if (!ac) return; const t = ac.currentTime + 0.005; sndMode(true); tone(t, 'sine', 70, 25, 0.005, 1.1, 1); tone(t, 'triangle', 55, 28, 0.005, 0.9, 0.4); hiss(t, 'lowpass', 600, 80, 0.7, 0.005, 0.9, 0.8); }   // 보스 처치
+      function sfxToggle() { SND.muted = !SND.muted; try { localStorage.setItem('gogogogo.sfxMuted', SND.muted ? '1' : '0'); } catch (e) { /* noop */ } if (SND.muted && SND.ac) SND.ac.suspend().catch(() => {}); syncSfx(); say(SND.muted ? '효과음을 껐어요' : '효과음을 켰어요'); }
       /* v274 타격감 3종 (선생님 12/4 쇼츠 「때리는 맛 없는 게임, 이것만 켜 보세요」)
        *  ① 히트 스톱: 맞는 순간 화면을 아주 잠깐 멈춤 (보통 0.04초 · 약점 0.06 · 치명 0.09 · 영상은 0.1초) · 연속으로 맞혀도 끊기지 않게 0.25초에 한 번만 (치명은 0.12초)
        *  ② 넉백: 일반 몬스터를 내 반대쪽으로 0.12초 동안 밀어냄 (보통 14점 · 치명/약점 30점) · 보스·사방신·넉백 면역은 예전처럼 제자리 움찔만
@@ -2934,6 +3015,7 @@
         const now = performance.now(), big = crit || weakHit;
         if (now - (G.hsAt || 0) > (crit ? HITFX.gapCrit : HITFX.gap) * 1000) { G.hitstop = Math.max(G.hitstop || 0, crit ? HITFX.stopCrit : weakHit ? HITFX.stopWeak : HITFX.stop); G.hsAt = now; }
         if (crit) G.shake = Math.max(G.shake, 4);
+        sfxHit(crit, weakHit, m.boss);   // v275 타격음
         const canKb = !m.boss && m.def.kind !== 'boss' && fq !== 0 && !m.def.noFx && !m.def.noKnock && !m.def.fxQ && !m.hidden && !m.dummy;
         if (canKb) { const a = Math.atan2(m.y - G.py, m.x - G.px), d = big ? HITFX.kbBig : HITFX.kb, v = d / HITFX.kbT; m.kb = { vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: HITFX.kbT }; }
         Fx.shock(m.x, m.y - m.spr.h / 2, m.y, (crit ? 0.8 : weakHit ? 0.55 : 0.25) + (m.boss ? 0.15 : 0), col);
@@ -3008,7 +3090,7 @@
         const low = m.lvl < S.lv - 10 ? 0.2 : 1;
         const gold = Math.round(m.gold * (1 + (ST.goldP || 0) / 100)); gainExp(Math.round(m.exp * low * (1 + (ST.expP || 0) / 100))); S.gold += gold; float(m.x, m.y - m.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F');
         Fx.death(m.x, m.y - m.spr.h / 2, m.def.colors, m.boss); Fx.coins(m.x, m.y - m.spr.h / 2, m.boss ? 14 : Math.min(6, 2 + Math.floor(m.gold / 40)));
-        if (m.boss) { G.shake = 10; G.flash = 0.35; G.hitstop = 0.12; G.slowmo = HITFX.slow; Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFE45C'); setTimeout(() => Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFFFFF'), 160); G.title = { t: 0, text: '보스 처치!', sub: m.name }; }   // v274 마지막 한 방 슬로 모션 + 큰 쇼크웨이브
+        if (m.boss) { G.shake = 10; G.flash = 0.35; G.hitstop = 0.12; G.slowmo = HITFX.slow; sfxBoom(); Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFE45C'); setTimeout(() => Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFFFFF'), 160); G.title = { t: 0, text: '보스 처치!', sub: m.name }; }   // v274 마지막 한 방 슬로 모션 + 큰 쇼크웨이브
         // 떨어뜨리는 물건
         const M = G.map.M, t = M.dropR != null ? M.dropR : M.region, k = ((M.dropNo || M.no) - 1) % 10, drops = [];   // v134 특별 지역은 고른 몬스터의 사냥터 기준
         // v60 장비는 떨어질 때마다 새 장비(옵션 무작위) · 드랍률 올림: 보통 6% · 정예 2.5%(사냥터 4번째부터) · 물약 10%
@@ -3188,7 +3270,7 @@
         if ((G.cds[id] || 0) > 0) return;
         if (S.mp < sk.mp) { say('마나가 부족해요 (X: 마나 포션)'); return; }
         { const B = wpnB(); if (B && B.imStaff && Math.random() < B.imStaff / 100 * (G.duel && G.duel.st !== 'end' ? 0.5 : 1)) float(G.px, G.py - 88, '여의주! 마나 그대로', '#9AF0FF'); else S.mp -= sk.mp; }   // v272 이무기의 여의주 지팡이: 10%(대전 5%) 마나가 줄지 않음
-        G.cds[id] = sk.cd * cdK(); Fx.castCircle(G.px, G.py, sk.els, !!sk.fusion || sk.lv >= 60); G.poseK = 'c'; G.poseUntil = performance.now() + 380;   // v79 마법 동작
+        G.cds[id] = sk.cd * cdK(); sfxCast(sk); Fx.castCircle(G.px, G.py, sk.els, !!sk.fusion || sk.lv >= 60); G.poseK = 'c'; G.poseUntil = performance.now() + 380;   // v79 마법 동작
         G.mot = Fx.motionFor ? Fx.motionFor(sk) : null; G.motEl = sk.els[0];   // v153 마법마다 몸 동작 (vfx.js)
         if (G.mot) { G.poseUntil = performance.now() + Math.max(380, G.mot.dur * 800); if (G.mot.k === 'ult') G.flash = Math.max(G.flash || 0, 0.35); if (G.mot.k === 'slam') setTimeout(() => { G.shake = Math.max(G.shake || 0, 9); }, G.mot.dur * 620); }
         if (net && net.joined) { const [adx, ady] = aimDir(sk.len || 420); net.cast({ id, x: Math.round(G.px), y: Math.round(G.py - 22), dx: +adx.toFixed(2), dy: +ady.toFixed(2) }); }
@@ -4716,7 +4798,7 @@
       }
       /* v173 지도 아래 「☰ 메뉴」 (선생님 11/21): 누르면 3×3 — 스탯·가방·마법·펫·서버·도움말·Fight 대결·음악·저장 (크게 보기 뺌)
        *  건물 안(작은 지도 없음)에서는 오른쪽 위 · 펼친 동안에도 게임은 계속 진행 · 하나 고르거나 밖을 누르면 닫힘 */
-      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '마법'], ['pet', 'mb_pet', '펫'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['rank', 'rank6', '계급 대전'], ['dex', 'mb_dex', '장비 도감'], ['fight', 'mb_duel', 'Fight 대결'], ['bgm', 'mb_music', '음악'], ['video', 'mb_video', '영상'], ['save', 'mb_save', '지금 저장']];
+      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '마법'], ['pet', 'mb_pet', '펫'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['rank', 'rank6', '계급 대전'], ['dex', 'mb_dex', '장비 도감'], ['fight', 'mb_duel', 'Fight 대결'], ['bgm', 'mb_music', '음악'], ['sfx', 'mb_music', '효과음'], ['video', 'mb_video', '영상'], ['save', 'mb_save', '지금 저장']];
       function menuGeo() {
         const mb = G.miniBox, x = W - 168, tw = 158, ty = !G.room && mb ? mb.y + mb.h + 22 : 12, cw = 78, ch = 64, gap = 6, pw = cw * 3 + gap * 4, ph = ch * Math.ceil(MENU.length / 3) + gap * (Math.ceil(MENU.length / 3) + 1);   // v245 줄 수는 메뉴 개수대로
         return { tab: { x, y: ty, w: tw, h: 28 }, pop: { x: x + tw - pw, y: ty + 34, w: pw, h: ph }, cw, ch, gap };
@@ -4735,7 +4817,7 @@
             const cols = k === 'rank' ? ['#D9443A', '#8A1A22', '#FFB0A0', '#FFFFFF'] : k === 'fight' ? ['#8A5AE8', '#5A2FB0', '#C9A8FF', '#FFFFFF'] : k === 'save' ? ['#F3D27A', '#C8922E', '#6B4A12', '#1D2340'] : ['#2C3A66', '#1A2446', '#5A6CA8', '#FFF4D0'];
             const gb = c.createLinearGradient(0, y, 0, y + g.ch); gb.addColorStop(0, cols[0]); gb.addColorStop(1, cols[1]); c.fillStyle = gb; rr(c, x, y, g.cw, g.ch, 8); c.fill(); c.strokeStyle = cols[2]; c.lineWidth = 2; rr(c, x, y, g.cw, g.ch, 8); c.stroke();
             const im = img79(ic); if (im) { c.imageSmoothingEnabled = false; c.drawImage(im, x + g.cw / 2 - 15, y + 7, 30, 30); c.imageSmoothingEnabled = true; }
-            c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.fillStyle = cols[3]; c.fillText(k === 'bgm' ? (bgmOff ? '음악 켜기' : '음악 끄기') : lb, x + g.cw / 2, y + g.ch - 13);
+            c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.fillStyle = cols[3]; c.fillText(k === 'bgm' ? (bgmOff ? '음악 켜기' : '음악 끄기') : k === 'sfx' ? (SND.muted ? '효과음 켜기' : '효과음 끄기') : lb, x + g.cw / 2, y + g.ch - 13);
           });
         }
         c.restore();
@@ -5698,14 +5780,15 @@
         else if ('revive' in d) { G.dead = false; pane = null; panel.hidden = true; G.paused = false; restat(); S.hp = ST.hp; S.mp = ST.mp; if (G.map && G.map.M.sx) enter(SX.home, { from: SX.entry }); else if (G.map && G.map.M.ys) enter(YS.home, { from: YS.entry }); else if (G.map && G.map.M.jj) enter(JJ.home, { from: JJ.entry }); else enter(S.home, 'door'); return; }   // v150 사신의 땅에서 쓰러지면 18번 사냥터
         renderPanel();
       });
-      syncBgm();
+      syncBgm(); syncSfx();
       $('#rgChBtn').addEventListener('click', e => { e.currentTarget.blur(); if (!S || G.dead) return; if (pane === 'chan') closePanel(); else openPanel('chan'); });   // v104
       el.querySelector('.rg-bar').addEventListener('click', e => {
         const b = e.target.closest('[data-rg]'); if (!b || !S) return; b.blur();
         const k = b.dataset.rg;
         if (k === 'save') { save(true).then(ok => say(ok || !Store.online() ? '저장했어요' : '이 기기에 저장했어요 (서버 저장은 준비 중)')); return; }
         if (k === 'full') { toggleFull(); return; }
-        if (k === 'bgm') { BGM.toggleMute(); syncBgm(); return; }   // v73 학생 의견: BGM 끌 수 있게
+        if (k === 'bgm') { BGM.toggleMute(); syncBgm(); return; }
+        if (k === 'sfx') { sfxToggle(); return; }   // v275 효과음 끄기·켜기   // v73 학생 의견: BGM 끌 수 있게
         if (G.dead) return;
         if (pane === k) closePanel(); else openPanel(k);
       });
@@ -5917,7 +6000,7 @@
         if (Hub.extraTop) Hub.extraTop(GAME, 'jj').then(t => { G.jjFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {});   // v232 '최초로 진주성 던전을 토벌한 자' (관리자 기록은 빼고 서버 1위)   // v182 '처음으로 이순신과 함께한 자'
         if (Hub.extraTop) Hub.extraTop(GAME, 'king').then(t => { G.kingFirst = t ? t.user_id : ''; if (net) net.retrack(); if (pane === 'stat') renderPanel(); }).catch(() => {});   // v176 '최초로 광개토대왕을 죽인 자' 타이틀 (서버 기록 1위)
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { sfx: { SND, sfxHit, sfxCast, sfxBoom, sfxToggle, sndChain }, hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       // v248 BGM 은 시작 화면에서 START 를 누를 때 (ttStart)
