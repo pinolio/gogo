@@ -942,7 +942,6 @@
               <button type="button" class="btn rg-mb" data-rg="video"><i style="--ic:url(games/action/rpg/img/v79/mb_video.png?v=248)"></i><span>영상</span></button>
               <button type="button" class="btn rg-mb" data-rg="dex"><i style="--ic:url(games/action/rpg/img/v79/mb_dex.png?v=264)"></i><span>장비 도감</span></button>
               <button type="button" class="btn rg-mb rg-mb-rank" data-rg="rank"><i style="--ic:url(games/action/rpg/img/v79/rank6.png?v=245)"></i><span>계급 대전</span></button>
-              <a class="btn rg-mb rg-mb-fight" href="#scfight"><i style="--ic:url(games/action/rpg/img/v79/mb_duel.png)"></i><span>Fight 대결</span></a>
               <button type="button" class="btn rg-mb" data-rg="bgm" id="rgBgm"><i style="--ic:url(games/action/rpg/img/v79/mb_music.png)"></i><span>음악 끄기</span></button>
               <button type="button" class="btn rg-mb" data-rg="sfx" id="rgSfx"><i style="--ic:url(games/action/rpg/img/v79/mb_music.png)"></i><span>효과음 끄기</span></button>
               <button type="button" class="btn rg-mb rg-mb-save" data-rg="save"><i style="--ic:url(games/action/rpg/img/v79/mb_save.png)"></i><span>지금 저장</span></button>
@@ -4800,7 +4799,8 @@
       }
       /* v173 지도 아래 「☰ 메뉴」 (선생님 11/21): 누르면 3×3 — 스탯·가방·마법·펫·서버·도움말·Fight 대결·음악·저장 (크게 보기 뺌)
        *  건물 안(작은 지도 없음)에서는 오른쪽 위 · 펼친 동안에도 게임은 계속 진행 · 하나 고르거나 밖을 누르면 닫힘 */
-      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '마법'], ['pet', 'mb_pet', '펫'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['rank', 'rank6', '계급 대전'], ['dex', 'mb_dex', '장비 도감'], ['fight', 'mb_duel', 'Fight 대결'], ['bgm', 'mb_music', '음악'], ['sfx', 'mb_music', '효과음'], ['video', 'mb_video', '영상'], ['save', 'mb_save', '지금 저장']];
+      /* v280 선생님 12/4: 메뉴에서 'Fight 대결'(skillcom-fight) 뺌 · 계급 대전은 그대로 */
+      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '마법'], ['pet', 'mb_pet', '펫'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['rank', 'rank6', '계급 대전'], ['dex', 'mb_dex', '장비 도감'], ['bgm', 'mb_music', '음악'], ['sfx', 'mb_music', '효과음'], ['video', 'mb_video', '영상'], ['save', 'mb_save', '지금 저장']];
       function menuGeo() {
         const mb = G.miniBox, x = W - 168, tw = 158, ty = !G.room && mb ? mb.y + mb.h + 22 : 12, cw = 78, ch = 64, gap = 6, pw = cw * 3 + gap * 4, ph = ch * Math.ceil(MENU.length / 3) + gap * (Math.ceil(MENU.length / 3) + 1);   // v245 줄 수는 메뉴 개수대로
         return { tab: { x, y: ty, w: tw, h: 28 }, pop: { x: x + tw - pw, y: ty + 34, w: pw, h: ph }, cw, ch, gap };
