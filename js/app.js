@@ -64,16 +64,16 @@
 
   /* v113 상점 잠시 쉬기 (선생님 11/10): true 면 메뉴 '상점' 앞에 자물쇠 · 누를 수 없음 · 주소로 들어와도 안내만 (관리자는 들어갈 수 있음)
    *  다시 열려면 false 로 바꾸고 버전 올리기 */
-  const SHOP_CLOSED = false;   // v123 선생님 11/12: 상점 다시 엶
+  const SHOP_CLOSED = true;   // v277 선생님 12/4: 새 아바타(레고식) 만드는 동안 상점 '업데이트 중' (v123 11/12 에 다시 열었던 것을 다시 잠금)
   const shopLocked = () => SHOP_CLOSED && !Hub.isAdmin();
   function lockShopNav() {
     const a = document.querySelector('.nav a[data-nav="shop"]'); if (!a) return;
     a.classList.toggle('nav-locked', SHOP_CLOSED);
-    if (SHOP_CLOSED) { a.innerHTML = '<span class="nav-lock" aria-hidden="true">🔒</span>상점'; a.setAttribute('aria-disabled', String(shopLocked())); a.title = shopLocked() ? '상점은 잠시 쉬고 있어요' : '상점은 잠시 쉬는 중 (관리자만 들어갈 수 있어요)'; }
+    if (SHOP_CLOSED) { a.innerHTML = '<span class="nav-lock" aria-hidden="true">🔒</span>상점<span class="nav-upd">업데이트중</span>'; a.setAttribute('aria-disabled', String(shopLocked())); a.title = shopLocked() ? '상점은 업데이트 중이에요' : '상점 업데이트 중 (관리자만 들어갈 수 있어요)'; }
   }
   document.addEventListener('click', e => {   // 잠긴 상점 메뉴·링크 누르면 안내만
     const a = e.target.closest('a[href^="#shop"]'); if (!a || !shopLocked()) return;
-    e.preventDefault(); toast('🔒 상점은 잠시 쉬고 있어요. 곧 다시 열게요!');
+    e.preventDefault(); toast('🔒 상점은 업데이트 중이에요. 새 아바타와 함께 다시 열게요!');
   }, true);
 
   /* ---------- 헤더 ---------- */
@@ -1273,7 +1273,7 @@
     }
     else if ((h === 'shop' || h.startsWith('shop/')) && shopLocked()) {   // v113 상점 잠시 쉬기
       current = 'shopoff'; setNav('shop');
-      view().innerHTML = `<div class="page-head"><a class="back" href="#home">← 게임 목록</a><h1>🔒 상점 잠시 쉬는 중</h1><p>상점을 새로 꾸미고 있어요. 곧 다시 열게요! 가지고 있는 옷은 <a href="#closet">옷장</a>에서 갈아입을 수 있어요.</p></div>`;
+      view().innerHTML = `<div class="page-head"><a class="back" href="#home">← 게임 목록</a><h1>🔒 상점 업데이트 중</h1><p>새 아바타와 새 옷을 만들고 있어요. 다 만들면 다시 열게요! 전에 산 아바타 물건은 산 값 그대로 포인트로 돌려드렸어요.</p></div>`;
     }
     else if (h === 'shop' || h === 'shop/furn' || h === 'shop/music' || h === 'shop/nick') {
       current = 'shop'; setNav('shop');
