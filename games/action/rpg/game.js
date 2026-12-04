@@ -168,7 +168,7 @@
     { const pc = {}; if (s.petCd && typeof s.petCd === 'object') ['l1', 'l2', 'h1', 'h2', 'h3', 'h4', 'h5'].forEach(k => { const v = +s.petCd[k]; if (v > 0 && isFinite(v)) pc[k] = Math.min(v, Date.now() + 600000); }); s.petCd = pc; }   // v213
     s.petOpen = { hero: s.petOpen && s.petOpen.hero ? 1 : 0, legend: s.petOpen && s.petOpen.legend ? 1 : 0, ysT: (s.petOpen && s.petOpen.ysT) || s.ysAll || s.ysAt || (s.petOpen && s.petOpen.ysY) ? 1 : 0, ysY: s.petOpen && s.petOpen.ysY ? 1 : 0 };   // v214 거북선 = 회합을 한 번이라도 깨면 (이미 깬 사람도)   // v182 거북선·이순신 펫
     s.ysAt = +s.ysAt || 0;   // v182 이순신 던전을 처음 깬 때(ms) — 메인 카드 '이순신 던전 첫 공략자' · 10명 순위
-    s.kingBest = +s.kingBest || 0; s.ysBest = +s.ysBest || 0;   // v256 보스 빨리 잡기 내 최고 (ms)
+    s.kingBest = +s.kingBest || 0; s.ysBest = +s.ysBest || 0; s.jjBest = +s.jjBest || 0;   // v279 진주성(우키타) 최단   // v256 보스 빨리 잡기 내 최고 (ms)
     s.kingAt = +s.kingAt || (s.petOpen.legend ? Date.now() : 0);   // v158 광개토대왕을 처음 이긴 때(ms) — 예전에 이긴 사람(전설 펫 열림)은 지금 시각으로 · 메인 카드 '광개토대왕 최초 토벌자'
     const sa = s.sasin && typeof s.sasin === 'object' ? s.sasin : {}; s.sasin = {}; D.SASIN.gods.forEach(k => { s.sasin[k] = sa[k] ? 1 : 0; }); s.sasinAll = s.sasinAll ? 1 : 0;
     const yp = Array.isArray(s.ysp) ? s.ysp : []; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0].map((_, i) => yp[i] ? 1 : 0); s.ysMural = s.ysMural ? 1 : 0; s.ysAll = s.ysAll ? 1 : 0;   // v172
@@ -1100,7 +1100,7 @@
         G.rkPass = false;
         const map = getMap(id); G.ysNav = null; G.bfx = []; G.dmark = null; G.stackN = 0; G.slideV = null;
         window.GoRPGKingRoom = M.sx === 'king';   // v150 왕을 죽인 검 아이콘: 전당 안에서만 화려한 그림
-        G.bossT0 = M.sx === 'king' || M.ys === 'boss' ? Date.now() : 0;   // v256 보스 빨리 잡기 시계 (방에 들어간 때부터)
+        G.bossT0 = M.sx === 'king' || M.ys === 'boss' || M.jj === 'boss' ? Date.now() : 0;   // v256 보스 빨리 잡기 시계 (방에 들어간 때부터)
         G.map = map; S.map = id; G.room = null; G.npcs = M.kind === 'village' ? villagers(map).concat(smithNpc(map), stationNpc(map), hellNpc(map), storeNpc(map)) : []; if (map.paintV) G.npcs.forEach(n => { if (n.chest || n.stall || !solidAt(map, n.x, n.y - 4)) return; const tx0 = Math.floor(n.x / TS), ty0 = Math.floor(n.y / TS); for (let r = 1; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = (tx0 + dx + 0.5) * TS, y = (ty0 + dy + 0.8) * TS; if (!solidAt(map, x, y - 4) && !solidAt(map, x, y - 20)) { n.x = x; n.y = y; if (n.home) { n.home.x = x; n.home.y = y; } if (n.hx != null) { n.hx = x; n.hy = y; } return; } } });   /* v233 그림 마을: 건물·숲 안에 선 사람은 가까운 빈칸으로 */ G.hellRun = null; G.hellWait = null; G.onNpc = null; G.pst = null; G.shots = []; G.fxs = []; G.pools = []; G.texts = []; Fx.reset(); G.hpGhost = null;
         if (!quiet) G.title = { t: 0, text: M.kind === 'village' ? M.name : M.name, sub: M.custom ? `특별 지역 · 권장 Lv.${M.lvMin < M.rec ? M.lvMin + '~' + M.rec : M.rec}${M.boss ? ' · 보스' : ''}${M.test ? ' · 🔒 시험 중 (관리자만)' : ''}` : M.hell ? `저승 ${M.gate}관문 · 몬스터 Lv.${100 + (M.gate - 1) * 5 + M.stage}${M.stage >= 5 ? ' · 대왕 Lv.' + M.rec : M.stage >= 3 ? ` · ${D.HELL.kills}마리 뒤 ${M.stage === 3 ? '옥졸' : '판관'}` : ` · ${D.HELL.kills}마리 잡으면 통과`}` : M.kind === 'village' ? (M.region === D.REGIONS.length - 1 ? '마지막 마을 · 부산진성 도원수' : `마을 ${M.region + 1}${D.REGIONS[M.region].castle ? ' · 성' : ''}`) : `사냥터 ${M.no} · 권장 Lv.${M.rec}${M.boss ? ' · 보스' : ''}` };
         const p = side && typeof side === 'object' ? (side.from != null ? arrivePos(map, side.from) || map.startL : side) : side === 'R' ? map.startR : side === 'door' ? doorFront(map) : side === 'pos' && S.x ? { x: S.x, y: S.y } : map.startL;
@@ -2292,7 +2292,7 @@
           G.title = { t: 0, text: `${JJ.boss.name} (Lv.${JJ.lv.boss})`, sub: '체력 60·40·20% = 같은 색 링으로 · 50·30·10% = 바위 뒤에 숨기' }; say('우키타에게는 융합 마법이 통하지 않아요! 기본 마법·평타로 싸우세요', 5); G.shake = 12; G.flash = 0.4;
           /* v267 선생님 12/1: 웹툰 → 애니메이션 (15초 · 대사·공략은 자막 · 메뉴 🎬 영상에서도 다시 보기) · 보는 동안 게임 멈춤
            *  선생님 12/1 '던전·지옥도 영상은 매번 들어갈 때마다' → 본진에 들어갈 때마다 재생 (건너뛰기 · Esc 로 바로 넘김) */
-          setTimeout(() => { if (!G.map || G.map.M.jj !== 'boss') return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('jj_ukita', { first: true, once: true }).then(() => { G.paused = false; }); }, 700);
+          setTimeout(() => { if (!G.map || G.map.M.jj !== 'boss') return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('jj_ukita', { first: true, once: true }).then(() => { G.paused = false; if (G.map && G.map.M.jj === 'boss') G.bossT0 = Date.now(); /* v279 진주성 최단 = 영상이 끝난 때부터 */ }); }, 700);
         }
       }
       // ── v269 탄금대 용소 (충주 · 요괴 던전) ──
@@ -2368,7 +2368,8 @@
         const got = gid ? addItem(gid, 1) : false;
         if (gid && !got) S.store.push({ id: gid, n: 1 });   // v224 가방이 가득 차면 창고로 (보상이 사라지지 않게 · 창고가 차 있어도 넣음)
         S.jjg = [0, 0, 0]; S.jjl = [0, 0, 0]; S.jjWin = (S.jjWin || 0) + 1; if (!S.jjAt) { S.jjAt = Date.now(); setTimeout(() => say('🏅 타이틀 「진주성 던전을 토벌한 자」를 얻었어요! (스탯 창에서 고를 수 있어요)', 6), 7000); setTimeout(() => { if (Hub.extraTop) Hub.extraTop(GAME, 'jj').then(t => { G.jjFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {}); }, 6000); }
-        G.title = { t: 0, text: '우키타 히데이에를 이겼다!', sub: !gid ? '이번에는 장비가 나오지 않았어요 (무한 갑옷 10% · 의병 세트 30%)' : got ? jjNm + '을(를) 얻었다!' : '가방이 가득 차서 ' + jjNm + '을(를) 창고에 넣었어요 (마을 창고에서 꺼내세요)' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
+        const jT = bossTimeRec('jj');   // v279 선생님 12/4: 진주성 던전 최단 기록 (보스 방 영상이 끝난 때부터 우키타를 이길 때까지)
+        G.title = { t: 0, text: '우키타 히데이에를 이겼다!', sub: jT + (!gid ? '이번에는 장비가 나오지 않았어요 (무한 갑옷 10% · 의병 세트 30%)' : got ? jjNm + '을(를) 얻었다!' : '가방이 가득 차서 ' + jjNm + '을(를) 창고에 넣었어요 (마을 창고에서 꺼내세요)') }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
         save(true); setTimeout(() => submitRank(0, true), 800);
         /* v268 선생님 12/1: 승리 웹툰(세 넋 말풍선) → 애니메이션 13초 (자막) · 그 뒤 '역사 이야기' 한 장은 그대로 · 무한 갑옷이 10% 라 논개 대사 바꿈 */
         setTimeout(() => { if (!(G.map && G.map.M.jj === 'boss')) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('jj_win', { first: true, once: true }).then(() => { G.paused = false; if (G.map && G.map.M.jj === 'boss' && toonEl) showToon([
@@ -2848,7 +2849,7 @@
        *  서버 extra: kingT·ysT = 9e9 − 가장 빠른 ms (클수록 빠름 → extraTopN 큰 순서 그대로) · 관리자 시험은 기록 안 함 */
       const SPD_K = 9e9;
       const spdTxt = ms => { ms = Math.max(0, Math.round(ms)); const m = Math.floor(ms / 60000), sec = (ms % 60000) / 1000; return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1); };
-      function bossTimeRec(key) {   // key = 'king' | 'ys' → S.kingBest / S.ysBest · 돌려주는 글 = 이긴 화면 아래 줄
+      function bossTimeRec(key) {   // key = 'king' | 'ys' | 'jj' → S.kingBest / S.ysBest / S.jjBest · 돌려주는 글 = 이긴 화면 아래 줄
         if (!G.bossT0) return '';
         const ms = Date.now() - G.bossT0; G.bossT0 = 0; if (ms < 1000) return '';
         const k = key + 'Best', best = S[k] || 0, isNew = !best || ms < best;
@@ -4971,7 +4972,7 @@
         if (!Hub.user) return;
         const now = Date.now(); if (now - G.lastSubmit < 4000 && !pd && !force) return; G.lastSubmit = now;
         const sec = Math.min(86400, Math.round(S.play - G.playMark)); G.playMark = S.play;
-        try { await Hub.submitScore({ game_id: GAME, score: rankScore(), duration_sec: Math.max(0, sec), result: null, points_delta: pd || 0, extra: { lv: S.lv, map: S.map, kills: S.kills, hell: S.hell ? hellTxt(S.hell) : null, reb: S.reb || 0, dps: Math.min(1e13, Math.round(S.dpsBest || 0)), king: S.kingAt ? 9e12 - S.kingAt : 0, ys: S.ysAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.ysAt : 0, jj: S.jjAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.jjAt : 0, kingT: S.kingBest ? SPD_K - S.kingBest : 0, ysT: S.ysBest ? SPD_K - S.ysBest : 0 } });   /* v256 kingT·ysT = 9e9 − 가장 빠른 보스 잡기(ms) */   /* v182 ys = 9조 − 이순신 던전을 처음 깬 시각 (관리자는 기록에서 뺌 — 선생님 시험이 '첫 공략자'가 되지 않게) */   /* v158 king = 9조 − 처음 이긴 시각 → 클수록 먼저 이김 (extraTop 이 큰 값 1위) */ loadRank(); } catch (e) { console.warn('[rpg] 랭킹 저장 실패', e.message); }   // v134 환생 횟수(reb)도 기록 (메인 카드 '환생 1위')
+        try { await Hub.submitScore({ game_id: GAME, score: rankScore(), duration_sec: Math.max(0, sec), result: null, points_delta: pd || 0, extra: { lv: S.lv, map: S.map, kills: S.kills, hell: S.hell ? hellTxt(S.hell) : null, reb: S.reb || 0, dps: Math.min(1e13, Math.round(S.dpsBest || 0)), king: S.kingAt ? 9e12 - S.kingAt : 0, ys: S.ysAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.ysAt : 0, jj: S.jjAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.jjAt : 0, kingT: S.kingBest ? SPD_K - S.kingBest : 0, ysT: S.ysBest ? SPD_K - S.ysBest : 0, jjT: S.jjBest ? SPD_K - S.jjBest : 0 } });   /* v279 jjT = 9e9 − 진주성 최단(ms) */   /* v256 kingT·ysT = 9e9 − 가장 빠른 보스 잡기(ms) */   /* v182 ys = 9조 − 이순신 던전을 처음 깬 시각 (관리자는 기록에서 뺌 — 선생님 시험이 '첫 공략자'가 되지 않게) */   /* v158 king = 9조 − 처음 이긴 시각 → 클수록 먼저 이김 (extraTop 이 큰 값 1위) */ loadRank(); } catch (e) { console.warn('[rpg] 랭킹 저장 실패', e.message); }   // v134 환생 횟수(reb)도 기록 (메인 카드 '환생 1위')
       }
       function bossReward() { const p = (CFG.points && CFG.points.boss) || 0; if (p) { submitRank(p); A.toast(`보스 처치! +${p}P`); } }
       async function loadRank() {

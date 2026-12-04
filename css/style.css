@@ -2073,6 +2073,7 @@ a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: mi
 .card-hero .card-foot .rc { padding: 6px 8px; gap: 2px; }
 .card-hero .card-foot .rc-kg { background: #FFF1C9; } .card-hero .card-foot .rc-kg .rc-t { background: #B8860B; } .card-hero .card-foot .rc-kg .rc-v { color: #8A5A00 !important; }
 .card-hero .card-foot .rc-ys { background: #DDF6FF; } .card-hero .card-foot .rc-ys .rc-t { background: #1C8FB8; } .card-hero .card-foot .rc-ys .rc-v { color: #10708F !important; }
+.card-hero .card-foot .rc-jj { background: #FFE4DA; } .card-hero .card-foot .rc-jj .rc-t { background: #C8452A; } .card-hero .card-foot .rc-jj .rc-v { color: #A3321A !important; }   /* v279 진주성 최단 */
 .card-hero .card-foot .rc-t { font-size: 12px; }
 .card-hero .card-foot .rc-row { font-size: 13px; grid-template-columns: 20px 1fr; padding: 2px 0; }
 .card-hero .card-foot .rc-n { font-size: 15px; text-align: center; }

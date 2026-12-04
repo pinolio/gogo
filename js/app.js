@@ -350,16 +350,16 @@
       try {
         if (SET.get(g.id) && SET.get(g.id).rebRank) {   // v144 RPG 카드 3줄: 스테이지 1위(가장 멀리 · 같으면 먼저 깬 사람) · 환생 1위 · 10초 딜 1위
           const xt = k => (Hub.extraTop ? Hub.extraTop(g.id, k).catch(() => null) : Promise.resolve(null));
-          if (g.id === HERO) {   // v256 선생님 12/1: 대표 카드 오른쪽 랭킹 = ① 대전 계급 ② 10초 딜 ③ 던전 보스 빨리 잡기 (광개토대왕 · 와키자카) · 각 1~3위
+          if (g.id === HERO) {   // v256 선생님 12/1: 대표 카드 오른쪽 랭킹 = ① 대전 계급 ② 10초 딜 ③ 던전 보스 빨리 잡기 (와키자카 · 진주성 — v279 광개토대왕 뺌) · 각 1~3위
             const lim = pr => Promise.race([pr, new Promise(r => setTimeout(() => r([]), 15000))]);   // v257 한 칸이 늦어도 15초 뒤엔 나머지를 보여 줌 (v259 9→15초)
             const tn = k => lim(Hub.extraTopN ? Hub.extraTopN(g.id, k, 3).catch(() => []) : Promise.resolve([]));
-            const [rk, dp, kt, yt] = await Promise.all([lim(Hub.rankTop ? Hub.rankTop(3).catch(() => []) : Promise.resolve([])), tn('dps'), tn('kingT'), tn('ysT')]);
+            const [rk, dp, yt, jt] = await Promise.all([lim(Hub.rankTop ? Hub.rankTop(3).catch(() => []) : Promise.resolve([])), tn('dps'), tn('ysT'), tn('jjT')]);   // v279 선생님 12/4: 광개토대왕 최단 → 진주성 최단(jjT)
             if (!foot.isConnected) return;
             const kf = v => { v = Math.round(v || 0); return v >= 1e12 ? Math.floor(v / 1e11) / 10 + '조' : v >= 1e8 ? Math.floor(v / 1e7) / 10 + '억' : v >= 1e4 ? Math.floor(v / 1e3) / 10 + '만' : fmt(v); };
             const st = v => { const ms = Math.max(0, 9e9 - v), m = Math.floor(ms / 60000), sec = (ms % 60000) / 1000; return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1); };
             const rows = (arr, f) => [0, 1, 2].map(i => { const r = (arr || [])[i]; return r ? f(r, i) : null; });
             foot.classList.add('rec3', 'hero-rk');
-            foot.innerHTML = `<div class="rec4col">${col2('⚔ 대전 계급', 'rk', rows(rk, (r, i) => ({ who: r.nick, ic: rkTier(+r.pts || 0, i + 1), val: fmt(+r.pts || 0) + '점' })))}${col2('🎯 10초 딜', 'dp', rows(dp, r => ({ who: r.nickname, val: kf(r.value) + '/초' })))}${col2('👑 광개토대왕 최단', 'kg', rows(kt, r => ({ who: r.nickname, val: '⏱ ' + st(r.value) })))}${col2('⚓ 와키자카 최단', 'ys', rows(yt, r => ({ who: r.nickname, val: '⏱ ' + st(r.value) })))}</div>`;
+            foot.innerHTML = `<div class="rec4col">${col2('⚔ 대전 계급', 'rk', rows(rk, (r, i) => ({ who: r.nick, ic: rkTier(+r.pts || 0, i + 1), val: fmt(+r.pts || 0) + '점' })))}${col2('🎯 10초 딜', 'dp', rows(dp, r => ({ who: r.nickname, val: kf(r.value) + '/초' })))}${col2('⚓ 와키자카 최단', 'ys', rows(yt, r => ({ who: r.nickname, val: '⏱ ' + st(r.value) })))}${col2('🏯 진주성 최단', 'jj', rows(jt, r => ({ who: r.nickname, val: '⏱ ' + st(r.value) })))}</div>`;
             return;
           }
           const NR = g.id === HERO ? 5 : 3;   // v256 대표 카드는 1~5위
