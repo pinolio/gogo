@@ -3655,7 +3655,7 @@
         if (map.M.jj === 'hub' && jjHole(map)) return;   // v224 블랙홀 → 보스 방
         // v60 대장장이 가까이 → 강화 창 (멀어졌다가 다시 오면 또 열림)
         for (const sm of (!G.room && G.npcs ? G.npcs.filter(n => n.smith) : [])) {   // v69 대장장이 · 저승차사 (가까이 가면 창)
-          const nearS = sm.mural ? Math.abs(G.px - sm.x) < 125 && G.py > sm.y - 40 && G.py < sm.y + 46 : Math.hypot(G.px - sm.x, G.py - sm.y) < 40; /* v180 벽화 틀은 틀 앞 어디든 다가가면 열림 */ if (nearS && G.onNpc !== sm) { G.onNpc = sm; talk(sm); return; } if (!nearS && G.onNpc === sm) G.onNpc = null;
+          const nearS = sm.mural ? Math.abs(G.px - sm.x) < 125 && G.py > sm.y - 40 && G.py < sm.y + 46 : Math.hypot(G.px - sm.x, G.py - sm.y) < 40; /* v180 벽화 틀은 틀 앞 어디든 다가가면 열림 */ if (nearS && !sm.met) { G.npcs.forEach(o => { if (o.smith && !o.mural && Math.hypot(G.px - o.x, G.py - o.y) < 40) o.met = true; }); sm.met = true; G.onNpc = sm; talk(sm); return; } if (!nearS) { sm.met = false; if (G.onNpc === sm) G.onNpc = null; }   /* v281 피드백 12/1: 둘이 가까운 마을(창고·대장간 등)에서 닫으면 다른 쪽이 번갈아 열리던 것 — NPC 마다 '이미 열었음'을 따로 기억(그때 같이 가까운 NPC 도), 멀어져야 다시 열림 */
         }
         // 건물 문
         //  문 칸에 들어가거나, 문 바로 아래 칸에서 위(↑)로 걸으면 들어감
