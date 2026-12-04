@@ -23,11 +23,15 @@
 
   let words = null;
   const SEEN = window.GoStudy.recent('typing', 1500);   // v70 이 기기에서 최근 1500낱말은 뒤로
-  const loadWords = () => words ? Promise.resolve(words) : fetch(CFG.folder + '/words.txt').then(r => r.text()).then(t => {
-    const all = t.split('\n').map(s => s.trim()).filter(Boolean);
-    words = { 2: all.filter(w => w.length === 2), 3: all.filter(w => w.length === 3), 4: all.filter(w => w.length === 4) };
-    return words;
-  });
+  // v283 낱말 파일을 못 받으면(서버 '요청이 너무 많음' 등) 'undefined' 가 떨어지던 것 → 한글 낱말만 쓰고, 모자라면 한 번 더 받기 · 그래도 안 되면 비상 낱말
+  const SPARE = '사과 바다 나무 하늘 구름 우산 기차 사탕 눈썹 토끼 거울 겨울 선물 양말 장갑 썰매 쿠키 촛불 별빛 종소리 눈사람 크리스마스 선물상자 산타 루돌프 트리 학교 친구 연필 공책 책상 의자 칠판 운동장 도서관 무지개 바람개비 고양이 강아지 다람쥐 호랑이 거북이 코끼리 기린 사자 여우 오리 펭귄 딸기 수박 포도 참외 감자 고구마 옥수수 김밥 떡국 만두 호떡 붕어빵 어묵 군밤 눈송이 얼음 썰매장 스케이트 목도리 털모자 장화 난로 담요 이불 베개 시계 달력 편지 엽서 리본 상자 초콜릿 케이크 촛대 방울 반짝이 별님 달님 해님 꽃잎 나비 잠자리 매미 개미 거미 벌꿀 우유 주스 물병 가방 신발 운동화 모자 안경 우체국 소방서 경찰서 병원 시장 공원 놀이터 미끄럼틀 그네 시소 축구공 농구공 배구공 줄넘기 훌라후프 피아노 기타 북소리 노래 춤추기 그림 색종이 가위 풀칠 지우개 자석 나침반 지도 보물 해적 기사 공주 왕자 마법사 용사 성벽 다리 강물 시냇물 폭포 동굴 바위 모래 조개 소라 파도 등대 배꼽 손가락 발가락 무릎 어깨 이마 볼살'.split(' ');
+  const HANGUL = /^[가-힣]{2,4}$/;
+  const pack = all => ({ 2: all.filter(w => w.length === 2), 3: all.filter(w => w.length === 3), 4: all.filter(w => w.length === 4) });
+  const getWords = n => fetch(CFG.folder + '/words.txt?v=283', { cache: n ? 'reload' : 'default' }).then(r => { if (!r.ok) throw new Error('words ' + r.status); return r.text(); })
+    .then(t => { const all = t.split('\n').map(s => s.trim()).filter(w => HANGUL.test(w)); if (all.length < 300) throw new Error('words short ' + all.length); return all; });
+  const loadWords = () => words ? Promise.resolve(words)
+    : getWords(0).catch(() => new Promise(ok => setTimeout(ok, 1500)).then(() => getWords(1))).then(all => (words = pack(all)))
+      .catch(() => pack(SPARE));   // 비상 낱말은 이번 판만 (다음 판에 다시 받아 봄)
 
   window.GoTyping = {
     render(el, A) {
@@ -41,14 +45,17 @@
       const ctx = window.GoPixel.setup(page.canvas, W, H), best = T.bestKeeper('typing');
       let st = { phase: 'ready' }, raf = 0, last = 0, lastSubmit = { v: '', t: 0 };
 
+      let WL = null;   // v283 이번 판 낱말 묶음
       function start() {
-        if (st.phase === 'play') return;
-        loadWords().then(() => {
+        if (st.phase === 'play' || st.loading) return;
+        st.loading = 1;
+        loadWords().then(wl => { WL = wl; st.loading = 0;
           st = { phase: 'play', usedW: new Set(), drops: [], fx: [], score: 0, level: 1, cleared: 0, lives: CFG.lives, combo: 0, spawn: 0.4, t0: performance.now(), hits: 0, tries: 0, keys: 0, saved: null };
           page.ov.hidden = true; inp.value = ''; inp.focus({ preventScroll: true }); T.fitView(page.canvas.closest('.ult-stage'), inp); BGM.restart();   // v34: 입력칸으로 스크롤하면서 게임판 위(점수·방어막)가 맨 위 메뉴에 가려지던 문제
         });
       }
-      function pool() {
+      function pool() { const w = pool0(); return typeof w === 'string' && w ? w : SPARE[Math.floor(Math.random() * SPARE.length)]; }   // v283 낱말이 비면 'undefined' 대신 비상 낱말
+      function pool0() {
         const L = st.level;
         const PF = CFG.proverbFrom || 6, r = Math.random;
         if (L >= PF && r() < Math.min(0.4, 0.08 * (L - PF + 1))) { const pv = PROVERBS.filter(x => !st.usedW.has(x)); const p2 = pv.length ? pv[Math.floor(r() * pv.length)] : PROVERBS[Math.floor(r() * PROVERBS.length)]; st.usedW.add(p2); return p2; }
@@ -56,8 +63,8 @@
         const len = L <= 1 ? (r() < 0.6 ? 2 : 3) : L <= 3 ? (r() < 0.5 ? 3 : 2) : L <= 5 ? (r() < 0.45 ? 3 : r() < 0.55 ? 4 : 2) : (r() < 0.45 ? 3 : r() < 0.6 ? 4 : 2);
         // v70 3단계부터 사자성어도 가끔 (4글자) · 한 판 안에서 같은 낱말은 다시 안 나옴 · 이 기기에서 최근 낱말은 뒤로
         if (L >= 3 && window.GoIdioms && r() < 0.12) { const id = T.recentPick(window.GoIdioms.filter(x => !st.usedW.has(x[0])), x => x[0], SEEN, 3); if (id) { st.usedW.add(id[0]); SEEN.add(id[0]); return id[0]; } }
-        const list = (words[len] || words[2]).filter(w => !st.usedW.has(w));
-        const w = T.recentPick(list.length ? list : words[len] || words[2], x => x, SEEN, 20); st.usedW.add(w); SEEN.add(w);
+        const src = (WL[len] && WL[len].length ? WL[len] : WL[2]) || [], list = src.filter(w => !st.usedW.has(w));
+        const w = T.recentPick(list.length ? list : src, x => x, SEEN, 20); st.usedW.add(w); SEEN.add(w);
         return w;
       }
       function spawn() {

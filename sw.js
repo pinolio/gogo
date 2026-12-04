@@ -2,7 +2,7 @@
  * gogo?gogo! 서비스 워커 — 앱 설치와 오프라인 플레이를 담당합니다.
  * 파일을 고친 뒤 배포할 때는 VERSION 숫자를 올려 주세요. (설치된 앱이 새 버전을 받습니다)
  */
-const VERSION = 'gogogogo-v282';
+const VERSION = 'gogogogo-v283';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/style.css',
@@ -92,6 +92,7 @@ const SHELL = [
   './js/pwa.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'
 ];
+const MEDIA = /\.(png|jpe?g|gif|webp|svg|mp3|ogg|wav|m4a|mp4|webm|glb|gltf|bin)$/i;   // v283
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 
 self.addEventListener('install', e => {
@@ -110,14 +111,25 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // 우리 사이트 파일: 인터넷 우선(항상 최신) → 끊기면 저장본
+  // 우리 사이트 파일
   if (url.origin === self.location.origin) {
+    // v283 그림·소리·영상처럼 잘 안 바뀌는 큰 파일: 저장본 먼저 (학교에서 여럿이 한꺼번에 접속할 때 GitHub 에 보내는 요청 줄이기)
+    if (req.mode !== 'navigate' && MEDIA.test(url.pathname) && !req.headers.has('range')) {
+      e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+        if (res.ok && res.status !== 206) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)).catch(() => {}); }
+        return res;
+      })));
+      return;
+    }
+    // 나머지(html·js·css·txt): 인터넷 우선(항상 최신) → 끊기거나 서버가 거절(429 '요청이 너무 많음'·5xx)하면 저장본
+    const fromCache = res => caches.match(req, { ignoreSearch: true }).then(r => r || res || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()));
     e.respondWith(
-      (req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req)).then(res => {   // v197 첫 화면(html)은 늘 서버에 새 것인지 물어봄 (예전엔 브라우저가 10분 동안 옛 화면을 줄 수 있었음)
+      (req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req)).then(res => {   // v197 첫 화면(html)은 늘 서버에 새 것인지 물어봄
+        if (res.status === 429 || res.status >= 500) return fromCache(res);   // v283
         // 배경음악처럼 나눠 받는 파일(206)은 저장하지 않음
         if (res.ok && res.status !== 206 && !req.headers.has('range')) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)).catch(() => {}); }
         return res;
-      }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
+      }).catch(() => fromCache(null))   // v283 그림·낱말 파일 자리에 index.html 을 주지 않음 (첫 화면만)
     );
     return;
   }
