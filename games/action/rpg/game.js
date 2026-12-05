@@ -229,7 +229,7 @@
   const CSS = `
   .rg-page .rg-wrap { display: grid; gap: 12px; justify-items: center; }
   .rg-page .rg-cm { max-width: 960px; margin: 14px auto 0; }
-  .rg-page .cabinet { max-width: min(calc(960px + 32px), max(320px, calc((100svh - 190px) * 1.7778 + 32px))); padding: 12px; }
+  .rg-page .cabinet { max-width: min(calc(960px + 32px), max(320px, calc((100svh - 262px) * 1.7778 + 32px))); padding: 12px; }   /* v286 190 → 262: 노트북(1366×768)에서도 게임판 + 아래 메뉴 두 줄이 한 화면에 */
   .rg-page .screen { outline: none; }
   .rg-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   .rg-bar .btn { min-width: 0; padding: 8px 12px; font-size: 14px; }
@@ -898,7 +898,13 @@
   .rg-petgo:disabled, .rg-petenh .go:disabled { background: #2A325E; color: #9AE6FF; cursor: default; }
   .rg-petenh { position: relative; } .rg-petenh .big { display: flex; gap: 12px; align-items: center; } .rg-petenh .big .rg-pcard { width: 150px; } .rg-petenh .grow { display: grid; gap: 4px; } .rg-petenh .grow b { color: #FFFFFF; } .rg-petenh .grow small { color: #FFE48A; }
   .rg-petenh .up { color: #3DDC84; }
-  @media (max-width: 640px) { .rg-petrates { grid-template-columns: repeat(3, 1fr); } }`;
+  @media (max-width: 640px) { .rg-petrates { grid-template-columns: repeat(3, 1fr); } }
+  /* v286 휴대폰 가로(낮은 화면): 창 안 여백·제목을 줄이고 '아래로 더 있어요' 띠를 얇게 (마법 칸·가방 칸을 가리지 않게) */
+  @media (max-height: 520px) {
+    .rg-panel { inset: 4px 4% 4px 4%; padding: 8px 10px; font-size: 13px; }
+    .rg-panel h3 { font-size: 18px; margin-bottom: 2px; }
+    .rg-panel.rg-more::after { height: 24px; margin: -24px -10px -8px; padding-top: 7px; font-size: 11px; background: linear-gradient(180deg, rgba(12,16,40,0), rgba(12,16,40,.92) 55%); }
+  }`;
 
   /* ================= 본체 ================= */
   window.GoRPG = {
@@ -981,7 +987,8 @@
         { const w = ITEMS[S.eq.weapon], wl = w && (w.look || (ITEMS[w.base] || {}).look); st.swordOn = wl === 'sword'; if (st.swordOn && w.st && w.st.atk) st.mag += w.st.atk * D.STAT.sword.magK; }   // v237 선생님 11/29: 검 = 공격력 60% 가 마법에도 · 쿨 −20% · 받는 피해 −15%
         st.atk *= 1 + o('atkP') / 100; st.mag *= 1 + o('magP') / 100; st.hp *= 1 + o('hpP') / 100; st.mp *= 1 + o('mpP') / 100;
         st.spd = Math.min(T.spdMax || 100, r1(st.spd + o('spdP')));   /* v149 이동 속도 최대 +100% */ st.crit = r1(st.crit + o('crit')); st.dmg = r1(st.dmg + o('dmg')); st.mpRegen = r1(st.mpRegen + o('mpReg'));
-        st.goldP = o('goldP'); st.expP = o('expP'); st.undy = o('undy');   // v224 진주성의 무한 갑옷 st.critD = T.critDmg + o('critD') / 100;
+        st.goldP = o('goldP'); st.expP = o('expP'); st.undy = o('undy');   // v224 진주성의 무한 갑옷
+        st.critD = Math.round(((T.critDmg || 1.6) + o('critD') / 100) * 100) / 100;   // v286 고침: v224 부터 주석 안에 들어가 '치명타 피해' 옵션이 안 먹고 스탯 창이 ×NaN 이던 것
         const cap = v => clamp(r1(v), -50, T.defCap);
         st.pdef = cap(st.pdef + o('pdef')); st.edefs = {}; Object.keys(ELEM).forEach(e => { st.edefs[e] = cap(st.edef + o('e_all') + o('e_' + e)); });
         ['atk', 'mag', 'def', 'hp', 'mp'].forEach(k => { st[k] = Math.max(1, Math.round(st[k])); });
@@ -1621,7 +1628,7 @@
       function peerFx(m, p) {
         const sk = skill(m.id); if (!sk) return;
         const els = sk.els, x = m.x, y = m.y, dx = m.dx || 1, dy = m.dy || 0, col = ELEM[els[0]].color, col2 = ELEM[els[els.length - 1]].light;
-        Fx.castCircle(p.x, p.y, els, !!sk.fusion); Fx.use(sk.fusion ? null : sk.id); if (sk.fusion && Fx.useV) Fx.useV('f:' + sk.name);
+        Fx.castCircle(p.x, p.y, els, !!sk.fusion); Fx.use(sk.fusion ? null : sk.id); if (sk.fusion && Fx.useV) { if (Fx.fuAt) Fx.fuAt(p.x, p.y); Fx.useV('f:' + sk.name, els); }
         if (sk.kind === 'bolt') { const n = sk.count || 1, sp = 430 * (sk.speed || 1); for (let i = 0; i < n; i++) { const a = Math.atan2(dy, dx) + (i - (n - 1) / 2) * 0.18; G.shots.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.1, dmg: 0, els, pierce: true, hit: new Set(), r: 9, color: col, color2: col2, mine: false, ghost: true, sid: sk.fusion ? null : sk.id, vid: sk.fusion ? 'f:' + sk.name : sk.id }); } }
         else if (sk.kind === 'nova') Fx.nova(x, y, sk.radius || 120, els);
         else if (sk.kind === 'beam') Fx.beam(x, y, dx, dy, sk.len || 300, sk.w || 30, els);
@@ -3280,7 +3287,7 @@
         const els = sk.fusion ? Object.assign(sk.els.slice(), { fu: true }) : sk.els, col = ELEM[els[0]].color, col2 = ELEM[els[els.length - 1]].light, base = ST.mag * sk.pow * sageMul(sk);   // v261 현자 ③   // v224 융합 마법 표시 (진주성 왜장·우키타는 융합 마법 피해 0)
         const ox = G.px, oy = G.py - 22;
         Fx.use(sk.fusion ? null : sk.id);   // v102 기본 마법마다 다른 효과
-        if (sk.fusion && Fx.useV) Fx.useV('f:' + sk.name);   // v153 융합 마법은 비슷한 기본 마법 그림을 빌려 씀
+        if (sk.fusion && Fx.useV) { if (Fx.fuAt) Fx.fuAt(G.px, G.py); Fx.useV('f:' + sk.name, sk.els); }   // v153 융합 마법은 비슷한 기본 마법 그림을 빌려 씀 · v286 융합 전용 연출(두 원소 구슬·이름·둘째 그림)
         if (sk.kind === 'bolt') {
           const [dx, dy] = aimDir(420), n = sk.count || 1, sp = 430 * (sk.speed || 1);
           for (let i = 0; i < n; i++) { const a = Math.atan2(dy, dx) + (i - (n - 1) / 2) * 0.18; G.shots.push({ x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.1, dmg: base, els, pierce: !!sk.pierce, hit: new Set(), r: 9, color: col, color2: col2, mine: true, sid: sk.fusion ? null : sk.id, vid: sk.fusion ? 'f:' + sk.name : sk.id }); }
@@ -3300,14 +3307,14 @@
           }
         } else if (sk.kind === 'pool') {
           const m = nearest(360), p = m ? { x: m.x, y: m.y - 8 } : { x: ox + G.fx * 120, y: G.py + G.fy * 120 };
-          G.pools.push({ x: p.x, y: p.y, r: sk.radius || 90, t: 0, dur: sk.dur || 4, tick: 0, dmg: base * 0.35, els, color: col, color2: col2 });
+          G.pools.push({ x: p.x, y: p.y, r: sk.radius || 90, t: 0, dur: sk.dur || 4, tick: 0, dmg: base * 0.35, els, color: col, color2: col2, vid: sk.fusion ? 'f:' + sk.name : null });   // v286 vid = 융합 장판 그림
         } else if (sk.kind === 'dash') {
           const [dx, dy] = aimDir(sk.len || 220); G.dash = { dx, dy, left: sk.len || 220, hit: new Set(), dmg: base, els, color: col }; G.inv = 0.45; Fx.dash(G.px, G.py - 22, dx, dy, sk.len || 220);
         } else if (sk.kind === 'heal') {
           const v = Math.round(ST.hp * sk.pow); S.hp = Math.min(ST.hp, S.hp + v); float(G.px, G.py - 70, '+' + v, '#3DDC84', true);
           Fx.heal(G.px, G.py - 28, sk.pow > 0.4);
         } else if (sk.kind === 'shield') {
-          G.shield = { pow: sk.pow, t: sk.dur || 6, color: col, el: els[0], sid: sk.fusion ? null : sk.id }; if (!Fx.shieldCast(G.px, G.py - 28, sk.id)) Fx.burst(G.px, G.py - 28, 20, Fx.pal(els[0]), { min: 60, max: 160, shape: 'star', lmin: 0.4, lmax: 0.7 }); say(`${sk.name}: 받는 피해 ${Math.round(sk.pow * 100)}% 감소`, 1.6);
+          G.shield = { pow: sk.pow, t: sk.dur || 6, color: col, el: els[0], sid: sk.fusion ? 'f:' + sk.name : sk.id };   // v286 융합 보호막도 그림 (vfx.js) if (!Fx.shieldCast(G.px, G.py - 28, sk.id)) Fx.burst(G.px, G.py - 28, 20, Fx.pal(els[0]), { min: 60, max: 160, shape: 'star', lmin: 0.4, lmax: 0.7 }); say(`${sk.name}: 받는 피해 ${Math.round(sk.pow * 100)}% 감소`, 1.6);
         }
         Fx.use(null);
       }

@@ -172,7 +172,7 @@
   // v274 쇼크웨이브: 맞은 자리에서 퍼지는 고리 (공중 고리 + 바닥 납작 고리) · power 0~1 (치명·약점·보스일수록 큼)
   function shock(x, y, gy, power, color) {
     const p = clamp(power == null ? 0.4 : power, 0, 1), R = 26 + p * 54, col = color || '#FFFFFF', dur = 0.22 + p * 0.16;
-    add({ dur, draw(c, k) { const e = 1 - Math.pow(1 - k, 3); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.95; c.strokeStyle = '#FFFFFF'; c.lineWidth = (3 + p * 5) * (1 - k) + 1; c.beginPath(); c.arc(x, y, 6 + R * e, 0, TAU); c.stroke();
+    add({ dur, draw(c, k) { const e = 1 - Math.pow(1 - k, 3); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.9; c.strokeStyle = col; c.lineWidth = (2 + p * 5) * (1 - k) + 1; c.beginPath(); c.arc(x, y, 6 + R * e, 0, TAU); c.stroke(); c.globalAlpha = (1 - k) * (0.25 + p * 0.5); c.strokeStyle = '#FFFFFF'; c.lineWidth = 1 + p * 1.5; c.stroke();   /* v286 흰 고리 → 원소 색 고리 + 가는 흰 줄 (화면이 흰 동그라미로 덮이지 않게) */
       if (p >= 0.5) { c.globalAlpha = (1 - k) * 0.7; c.strokeStyle = col; c.lineWidth = 2 + p * 3; c.beginPath(); c.arc(x, y, 4 + R * 0.62 * e, 0, TAU); c.stroke(); } } });
     if (gy != null) add({ dur: dur + 0.1, under: true, draw(c, k) { const e = 1 - Math.pow(1 - k, 2); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.8; c.strokeStyle = col; c.lineWidth = 2 + p * 3; c.beginPath(); c.ellipse(x, gy, 10 + R * 1.3 * e, (10 + R * 1.3 * e) * 0.38, 0, 0, TAU); c.stroke(); } });
   }
