@@ -1892,6 +1892,7 @@
           else if (f.k === 'barrage') { const n = Math.ceil(f.dur - f.t); if (Fx.bBarrage) Fx.bBarrage(c, f, now, f.m && f.m.el); c.setTransform(1, 0, 0, 1, 0, 0); c.font = 'bold 64px "Jua", sans-serif'; c.textAlign = 'center'; c.lineWidth = 8; c.strokeStyle = '#1D2340'; c.fillStyle = '#FF4A3A'; c.strokeText(n, W / 2, H * 0.32); c.fillText(n, W / 2, H * 0.32); c.font = 'bold 20px "Jua", sans-serif'; c.lineWidth = 5; c.fillStyle = '#FFD23F'; c.strokeText('전체 폭격이 온다! 체력을 채워 버티세요', W / 2, H * 0.32 + 38); c.fillText('전체 폭격이 온다! 체력을 채워 버티세요', W / 2, H * 0.32 + 38); }
           else if (f.k === 'wall' && Fx.bWall) Fx.bWall(c, f.x, f.y, f.a, f.L, Math.min(1, f.t / 0.3) * Math.min(1, (f.dur - f.t) / 0.5), now);
           else if (f.k === 'wall') { const k = Math.min(1, f.t / 0.3) * Math.min(1, (f.dur - f.t) / 0.5); c.globalAlpha = 0.75 * k; c.strokeStyle = '#9AF0B0'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(f.x - Math.cos(f.a) * f.L / 2, f.y - Math.sin(f.a) * f.L / 2); c.lineTo(f.x + Math.cos(f.a) * f.L / 2, f.y + Math.sin(f.a) * f.L / 2); c.stroke(); c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.stroke(); }
+          else if (f.k === 'realm' && Fx.bRealm) Fx.bRealm(c, f.x, f.y, f.r, Math.min(1, f.t / 0.5) * Math.min(1, (f.dur - f.t) / 0.5), now);
           else if (f.k === 'realm') { const k = Math.min(1, f.t / 0.5) * Math.min(1, (f.dur - f.t) / 0.5); c.globalAlpha = 0.6 * k; c.fillStyle = '#140A24'; c.beginPath(); c.rect(f.x - 3000, f.y - 3000, 6000, 6000); c.arc(f.x, f.y, f.r, 0, Math.PI * 2, true); c.fill('evenodd'); c.globalAlpha = k; c.strokeStyle = '#B07AFF'; c.lineWidth = 4; c.beginPath(); c.arc(f.x, f.y, f.r, 0, Math.PI * 2); c.stroke(); }
           c.restore();
         });
@@ -1904,7 +1905,7 @@
             if (!fire) { c.globalAlpha = 0.3 + 0.4 * Math.abs(Math.sin(now / 90)); c.strokeStyle = q.k === 'laser' ? '#FF4A3A' : '#FFD23F'; c.lineWidth = q.k === 'laser' ? q.w * 2 : 8; c.stroke(); }
             else if (q.k === 'laser') { c.globalAlpha = 0.9; c.strokeStyle = Fx.pal(m.el || 'fire')[1] || '#FF9A3D'; c.lineWidth = q.w * 2; c.stroke(); c.strokeStyle = '#FFFFFF'; c.lineWidth = q.w * 0.7; c.stroke(); }
             else { c.strokeStyle = '#B0B8C8'; c.lineWidth = 5; c.setLineDash([10, 6]); c.stroke(); } }
-          if (q.k === 'gaze' && q.t < 1.2) { const y = m.y - m.spr.h - 50; c.font = 'bold 40px sans-serif'; c.textAlign = 'center'; c.fillText('👁', m.x, y); c.font = 'bold 16px "Jua", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.fillStyle = '#C8A8FF'; c.strokeText('등을 돌려요!', m.x, y + 26); c.fillText('등을 돌려요!', m.x, y + 26); }
+          if (q.k === 'gaze' && q.t < 1.2) { const y = m.y - m.spr.h - 50; c.textAlign = 'center'; if (Fx.bGaze) Fx.bGaze(c, m.x, y - 6, now); else { c.font = 'bold 40px sans-serif'; c.fillText('👁', m.x, y); } c.font = 'bold 16px "Jua", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.fillStyle = '#C8A8FF'; c.strokeText('등을 돌려요!', m.x, y + 26); c.fillText('등을 돌려요!', m.x, y + 26); }
           c.restore(); });
       }
       /* ================= v173 보스 기술 사전 (선생님 11/21: 쉬움·보통만 미리 준비 · 아직 보스에 안 붙임) =================
@@ -2083,16 +2084,24 @@
         return dmg;
       }
       function drawBossFx2(c, f, now) {
+        if (f.k === 'zone' && Fx.bZoneFill && !f.safe) { const k = Math.min(1, f.t / f.warn), el = f.m && f.m.el;   // v290 바닥 예고 그림 연출 (bossfx.js)
+          if (f.shape === 'circle') { Fx.slamWarn(c, f.x, f.y, f.r, k, now, el); return true; }
+          const R = f.shape === 'rect' ? f.L + f.w : f.shape === 'inv' ? 700 : f.r; c.save(); drawZoneShape(c, f); c.clip('evenodd'); Fx.bZoneFill(c, f.x, f.y, R, k, now, el); c.restore();
+          c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6 + 0.4 * k; c.strokeStyle = Math.floor(now / 90) % 2 ? '#FFE45C' : '#FF3D4A'; c.lineWidth = 3 + 2 * k; drawZoneShape(c, f); c.stroke(); return true; }
         if (f.k === 'zone') { const k = Math.min(1, f.t / f.warn); c.globalAlpha = 0.25 + 0.4 * k; c.fillStyle = f.safe ? 'rgba(255,74,58,.35)' : 'rgba(255,74,58,.28)'; c.strokeStyle = '#FF4A3A'; c.lineWidth = 3; drawZoneShape(c, f); c.fill('evenodd'); c.stroke();
           if (f.safe) { c.globalAlpha = 1; c.strokeStyle = '#3DDC84'; c.lineWidth = 5; c.beginPath(); c.ellipse(f.x, f.y, f.r, f.r * 0.62, 0, 0, Math.PI * 2); c.stroke(); c.font = 'bold 18px "Jua", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.fillStyle = '#3DDC84'; c.strokeText('여기로!', f.x, f.y - 10); c.fillText('여기로!', f.x, f.y - 10); }
           if (f.shape === 'circle' && !f.safe) { c.globalAlpha = 0.6; c.fillStyle = 'rgba(255,210,63,.45)'; c.beginPath(); c.ellipse(f.x, f.y, f.r * k, f.r * 0.62 * k, 0, 0, Math.PI * 2); c.fill(); } return true; }
+        if (f.k === 'cage' && Fx.bCage) { Fx.bCage(c, f.x, f.y, f.r, f.t > f.warn, Math.min(1, f.t / f.warn), now); return true; }
         if (f.k === 'cage') { const on = f.t > f.warn; c.globalAlpha = on ? 0.9 : 0.4; c.strokeStyle = '#B07AFF'; c.lineWidth = on ? 10 : 4; c.beginPath(); c.arc(f.x, f.y, f.r, 0, Math.PI * 2); c.stroke(); if (on) { c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.stroke(); } return true; }
+        if (f.k === 'field' && Fx.bField) { Fx.bField(c, f.x, f.y, f.r, f.sub === 'poison' && f.m && f.m.def.el === 'fire' ? 'fire' : f.sub, Math.min(1, (f.dur - f.t) / 0.6, f.t / 0.3), now); return true; }
         if (f.k === 'field') { const col = f.sub === 'poison' && f.m && f.m.def.el === 'fire' ? ['rgba(255,110,40,.34)', '#FF8A3D'] : { poison: ['rgba(140,220,60,.32)', '#8CDC3C'], swamp: ['rgba(90,70,40,.38)', '#7A5A2A'], ice: ['rgba(154,230,255,.35)', '#9AE6FF'] }[f.sub]; /* v224 고바야카와(불) = 불길 장판 */ const fade = Math.min(1, (f.dur - f.t) / 0.6); c.globalAlpha = fade; c.fillStyle = col[0]; c.strokeStyle = col[1]; c.lineWidth = 2; c.beginPath(); c.ellipse(f.x, f.y, f.r, f.r * 0.62, 0, 0, Math.PI * 2); c.fill(); c.stroke(); return true; }
+        if (f.k === 'spin' && Fx.bSpin) { Fx.bSpin(c, f.m.x, f.m.y, f.r, now, f.m.el); return true; }
         if (f.k === 'spin') { c.globalAlpha = 0.5; c.strokeStyle = '#FFFFFF'; c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(f.m.x, f.m.y, f.r, f.r * 0.62, 0, now / 120 + i * 2.1, now / 120 + i * 2.1 + 0.9); c.stroke(); } return true; }
         if (f.k === 'phalanx' && f.ox != null) { const px = -Math.sin(f.a), py = Math.cos(f.a); for (let i = -5; i <= 5; i++) { const x = f.ox + px * i * f.L / 11, y = f.oy + py * i * f.L / 11; c.globalAlpha = 1; c.fillStyle = '#5A3A22'; c.fillRect(x - 8, y - 34, 16, 30); c.fillStyle = '#C0A060'; c.fillRect(x - 10, y - 40, 20, 8); c.strokeStyle = '#E0E8F0'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 30); c.lineTo(x + Math.cos(f.a) * 34, y - 30 + Math.sin(f.a) * 34); c.stroke(); } return true; }
+        if (f.k === 'orbit' && f.ox != null && Fx.bOrbit) { Fx.bOrbit(c, f.ox, f.oy, now); return true; }
         if (f.k === 'orbit' && f.ox != null) { c.globalAlpha = 1; const g = c.createRadialGradient(f.ox, f.oy, 2, f.ox, f.oy, 24); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, 'rgba(255,210,63,0)'); c.fillStyle = g; c.beginPath(); c.arc(f.ox, f.oy, 24, 0, Math.PI * 2); c.fill(); return true; }
         if (f.k === 'dark') { const k = Math.min(1, f.t / 0.4) * Math.min(1, (f.dur - f.t) / 0.4); c.globalAlpha = 0.92 * k; c.fillStyle = '#05060F'; c.beginPath(); c.rect(G.px - 3000, G.py - 3000, 6000, 6000); c.arc(G.px, G.py - 24, 170, 0, Math.PI * 2, true); c.fill('evenodd'); return true; }
-        if (f.k === 'dmark') { c.globalAlpha = 1; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText('☠', G.px, G.py - 104); c.font = 'bold 14px "Jua", sans-serif'; c.lineWidth = 3; c.strokeStyle = '#1D2340'; c.fillStyle = '#FF4A3A'; const t = '데스마크 ' + Math.max(0, f.dur - f.t).toFixed(1); c.strokeText(t, G.px, G.py - 128); c.fillText(t, G.px, G.py - 128); return true; }
+        if (f.k === 'dmark') { if (Fx.bMark) Fx.bMark(c, G.px, G.py, f.dur - f.t, now); c.globalAlpha = 1; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText('☠', G.px, G.py - 104); c.font = 'bold 14px "Jua", sans-serif'; c.lineWidth = 3; c.strokeStyle = '#1D2340'; c.fillStyle = '#FF4A3A'; const t = '데스마크 ' + Math.max(0, f.dur - f.t).toFixed(1); c.strokeText(t, G.px, G.py - 128); c.fillText(t, G.px, G.py - 128); return true; }
         return false;
       }
       function drawMonFx2(c, m, now) {   // 보스 위에 그리는 것 (보호막·방패·알·그림자·회복 줄·도약 그림자)

@@ -217,4 +217,76 @@
       c.beginPath(); c.moveTo(px - ca * 30, py - sa * 30 - 8); c.quadraticCurveTo(px, py - 18, px + ca * 30, py + sa * 30 - 8); c.stroke(); }
     c.restore();
   };
+
+  /* ================= v290 덜 쓰는 기술 (선생님 12/5 "응 해줘") — 바닥 폭발 예고(도넛·십자·부채꼴·직선) · 장판(독·늪·얼음·불) · 고리 감옥 · 회전 칼날 · 결투장 · 보면 굳기 · 위성 구슬 · 데스마크 ================= */
+  // 바닥 예고 (원이 아닌 모양): game.js 가 모양 길(path)을 잘라 둔 상태에서 부름 → 안쪽에 흐르는 빗금 + 차오르는 빛
+  Fx.bZoneFill = (c, x, y, R, k, now, el) => {
+    const P = el ? pal(el) : null, g = c.createRadialGradient(x, y, 0, x, y, Math.max(1, R));
+    g.addColorStop(0, 'rgba(255,74,58,' + (0.18 + 0.3 * k) + ')'); g.addColorStop(1, 'rgba(255,40,40,' + (0.35 + 0.3 * k) + ')');
+    c.fillStyle = g; c.fillRect(x - R - 10, y - R - 10, R * 2 + 20, R * 2 + 20);
+    c.globalAlpha = 0.16 + 0.24 * k; c.strokeStyle = Math.floor(now / 110) % 2 ? '#FFE45C' : '#FF8A3D'; c.lineWidth = 6; const off = (now / 25) % 28;
+    c.beginPath(); for (let i = -R * 2; i < R * 2; i += 28) { c.moveTo(x + i + off - R, y - R); c.lineTo(x + i + off + R, y + R); } c.stroke();
+    if (P) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 * k; c.fillStyle = P[2]; c.fillRect(x - R - 10, y - R - 10, R * 2 + 20, R * 2 + 20); }
+  };
+  // 장판: 독(초록 거품+독안개) · 늪(진흙 물결+거품) · 얼음(빛나는 얼음판+결정) · 불(불꽃 바닥)
+  const FIELD = { poison: ['#8CDC3C', 'rgba(110,200,40,', 'cursefog'], swamp: ['#9A7A4A', 'rgba(90,64,30,', null], ice: ['#BDE8FF', 'rgba(150,220,255,', null], fire: ['#FF8A3D', 'rgba(255,100,30,', 'firering'] };
+  Fx.bField = (c, x, y, r, sub, fade, now) => {
+    const F = FIELD[sub] || FIELD.poison, ry = r * 0.62, seed = (x * 7 + y * 13) % 100;
+    c.save(); c.globalAlpha = fade;
+    const g = c.createRadialGradient(x, y, r * 0.1, x, y, r); g.addColorStop(0, F[1] + '.55)'); g.addColorStop(0.8, F[1] + '.4)'); g.addColorStop(1, F[1] + '0)');
+    c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, TAU); c.fill();
+    c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, TAU); c.clip();
+    const im = F[2] && (sub === 'poison' ? tint('cursefog', '#8CDC3C') : img(F[2]));
+    if (im) { c.save(); c.translate(x, y); c.scale(1, 0.62); sprite(c, im, 0, 0, r * 2.2, r * 2.2, { ang: now / 2400, a: 0.45 * fade, lit: true }); c.restore(); }
+    if (sub === 'swamp') { c.strokeStyle = 'rgba(200,170,110,.55)'; c.lineWidth = 2; for (let i = 0; i < 3; i++) { const q = ((now / 1400) + i / 3) % 1; c.globalAlpha = fade * (1 - q); c.beginPath(); c.ellipse(x, y, r * q, ry * q, 0, 0, TAU); c.stroke(); } }
+    if (sub === 'ice') { c.globalAlpha = fade * 0.8; c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.5; c.beginPath();
+      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + seed, l = r * (0.5 + 0.4 * Math.sin(i * 3.1 + seed)); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l * 0.5, y + Math.sin(a) * l * 0.31 + 4); c.lineTo(x + Math.cos(a + 0.2) * l, y + Math.sin(a + 0.2) * l * 0.62); } c.stroke();
+      c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const a = i * 2.4 + seed, d = r * (0.2 + 0.7 * ((i * 0.37 + seed * 0.01) % 1)), tw = 0.5 + 0.5 * Math.sin(now / 160 + i * 1.7); Fx.drawGlow(c, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.62, 6 + 6 * tw, '#FFFFFF', 0.7 * tw * fade); } }
+    if (sub === 'poison' || sub === 'swamp' || sub === 'fire') {   // 거품·불씨가 올라와 터짐 (시간으로만 정함 → 입자 안 만듦)
+      for (let i = 0; i < 9; i++) { const q = ((now / (sub === 'fire' ? 500 : 900)) + i * 0.137 + seed * 0.01) % 1, a = i * 2.39 + seed, d = r * (0.15 + 0.75 * ((i * 0.61) % 1)), bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d * 0.62 - (sub === 'fire' ? q * 26 : 0);
+        c.globalAlpha = fade * (q < 0.8 ? 0.85 : (1 - q) * 4); c.globalCompositeOperation = sub === 'fire' ? 'lighter' : 'source-over';
+        if (sub === 'fire') Fx.drawGlow(c, bx, by, 8 + 6 * (1 - q), '#FFB03A', 0.8 * (1 - q));
+        else { c.fillStyle = sub === 'poison' ? '#B8FF6A' : '#C8A070'; c.strokeStyle = sub === 'poison' ? '#3A7A10' : '#4A3418'; c.lineWidth = 1.5; c.beginPath(); c.arc(bx, by, 2 + 5 * q, 0, TAU); c.fill(); c.stroke(); } } }
+    c.restore();
+    c.save(); c.globalAlpha = fade; c.globalCompositeOperation = 'lighter'; c.strokeStyle = F[0]; c.lineWidth = 2.5; c.setLineDash([10, 6]); c.lineDashOffset = -now / 40; c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, TAU); c.stroke(); c.restore();
+  };
+  Fx.bCage = (c, x, y, r, on, k, now) => {   // 고리 감옥: 빛 기둥 창살이 둘러섬
+    c.save(); c.globalCompositeOperation = 'lighter'; const n = 16, h = on ? 70 : 70 * k;
+    c.globalAlpha = on ? 0.85 : 0.35 + 0.3 * k; c.strokeStyle = '#B07AFF'; c.lineWidth = on ? 6 : 3; c.beginPath(); c.ellipse(x, y, r, r * 0.62, 0, 0, TAU); c.stroke();
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + now / 2000, bx = x + Math.cos(a) * r, by = y + Math.sin(a) * r * 0.62, g = c.createLinearGradient(bx, by - h, bx, by);
+      g.addColorStop(0, 'rgba(176,122,255,0)'); g.addColorStop(1, on ? 'rgba(220,190,255,.95)' : 'rgba(176,122,255,.6)'); c.strokeStyle = g; c.lineWidth = on ? 5 : 3; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx, by - h); c.stroke();
+      if (on) Fx.drawGlow(c, bx, by, 9, '#E8D8FF', 0.6); }
+    c.restore();
+  };
+  Fx.bSpin = (c, x, y, r, now, el) => {   // 회전 칼날: 바람 칼날 그림 셋이 돌며 잔상
+    const im = img('windblade'), P = pal(el || 'wind');
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++) { const a0 = now / 140 + i * TAU / 3;
+      for (let j = 3; j >= 0; j--) { const a = a0 - j * 0.16, bx = x + Math.cos(a) * r, by = y - 20 + Math.sin(a) * r * 0.62;
+        if (im) sprite(c, im, bx, by, 70 - j * 8, Hh(im, 70 - j * 8), { ang: a + Math.PI / 2, a: j ? 0.25 / j : 1, lit: true });
+        else { c.globalAlpha = j ? 0.2 : 0.9; c.strokeStyle = '#FFFFFF'; c.lineWidth = 4; c.beginPath(); c.arc(bx, by, 8, 0, TAU); c.stroke(); } } }
+    c.globalAlpha = 0.25; c.strokeStyle = P[2]; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y - 20, r, r * 0.62, 0, 0, TAU); c.stroke();
+    c.restore();
+  };
+  Fx.bRealm = (c, x, y, r, k, now) => {   // 결투장: 바깥은 어둠 · 경계에 보라 불꽃 기둥
+    c.save(); c.globalAlpha = 0.6 * k; c.fillStyle = '#140A24'; c.beginPath(); c.rect(x - 3000, y - 3000, 6000, 6000); c.arc(x, y, r, 0, TAU, true); c.fill('evenodd');
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = k; c.strokeStyle = '#B07AFF'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
+    const n = 24; for (let i = 0; i < n; i++) { const a = i / n * TAU + now / 3000, fx = x + Math.cos(a) * r, fy = y + Math.sin(a) * r, fl = 18 + 10 * Math.sin(now / 90 + i * 1.3);
+      const g = c.createLinearGradient(fx, fy, fx, fy - fl * 2); g.addColorStop(0, 'rgba(200,150,255,.9)'); g.addColorStop(1, 'rgba(120,60,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(fx - 6, fy); c.quadraticCurveTo(fx, fy - fl * 2.4, fx + 6, fy); c.fill(); }
+    c.restore();
+  };
+  Fx.bGaze = (c, x, y, now) => {   // 보면 굳기: 빛나는 큰 눈 + 퍼지는 빛살
+    c.save(); c.globalCompositeOperation = 'lighter'; const p = 1 + 0.08 * Math.sin(now / 80);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + now / 900; c.globalAlpha = 0.35; c.strokeStyle = '#C8A8FF'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + Math.cos(a) * 30, y + Math.sin(a) * 18); c.lineTo(x + Math.cos(a) * 70 * p, y + Math.sin(a) * 42 * p); c.stroke(); }
+    Fx.drawGlow(c, x, y, 50 * p, '#9A5AF0', 0.7); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    c.fillStyle = '#F5ECFF'; c.strokeStyle = '#3A1A6A'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 30 * p, y); c.quadraticCurveTo(x, y - 22 * p, x + 30 * p, y); c.quadraticCurveTo(x, y + 22 * p, x - 30 * p, y); c.fill(); c.stroke();
+    c.fillStyle = '#7A3ED0'; c.beginPath(); c.arc(x, y, 11 * p, 0, TAU); c.fill(); c.fillStyle = '#14082A'; c.beginPath(); c.ellipse(x, y, 3.5, 9 * p, 0, 0, TAU); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(x - 4, y - 4, 2.5, 0, TAU); c.fill();
+    c.restore();
+  };
+  Fx.bOrbit = (c, x, y, now) => { const im = img('sunburst'); c.save(); if (im) sprite(c, im, x, y, 64, 64, { ang: now / 300, a: 0.85, lit: true }); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, y, 26, '#FFE45C', 0.9); Fx.drawGlow(c, x, y, 10, '#FFFFFF', 1); c.restore(); };
+  Fx.bMark = (c, x, y, left, now) => {   // 데스마크: 발밑 붉은 표식이 돌며 좁혀짐
+    const q = clamp(left / 6, 0, 1); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6 + 0.3 * Math.sin(now / 100);
+    const im = tint('circle', '#FF3D4A'); if (im) { c.save(); c.translate(x, y); c.scale(1, 0.6); sprite(c, im, 0, 0, 60 + 50 * q, 60 + 50 * q, { ang: -now / 400, a: 0.8, lit: true }); c.restore(); }
+    else { c.strokeStyle = '#FF3D4A'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, 40, 24, 0, 0, TAU); c.stroke(); } c.restore();
+  };
 })();
