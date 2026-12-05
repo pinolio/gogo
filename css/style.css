@@ -2158,3 +2158,11 @@ a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: mi
   .top .nav:has(.nav-admin:not([hidden])) a::before { width: 18px; height: 18px; background-size: 13px 13px; }
   .top .nav:has(.nav-admin:not([hidden])) .nav-upd { display: none; }
 }
+
+/* v285 가입 창 닉네임 '중복 확인' 버튼 */
+.form .nick-row { display: flex; gap: 6px; align-items: stretch; }
+.form .nick-row input { flex: 1; min-width: 0; }
+.form .nick-row .nick-chk { margin-top: 0; white-space: nowrap; background: #4C7DFF; color: #FFFFFF; border-color: #1D2340; font-weight: 700; }
+.form .nick-row .nick-chk:disabled { opacity: .7; }
+.nick-msg { margin: 0; font-size: 13px; font-weight: 700; }
+.nick-msg.ok { color: #138A3E; } .nick-msg.bad { color: #D6202A; } .nick-msg.warn { color: #C2410C; } .nick-msg.wait { color: #3B5BDB; }

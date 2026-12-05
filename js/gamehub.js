@@ -74,6 +74,13 @@
   // v284 닉네임: 보이지 않는 글자(폭 0 공백·한글 채움 문자 등)는 지우고, 여러 칸 띄어쓰기는 한 칸으로
   const cleanNick = n => String(n || '').replace(/[\u0000-\u001F\u007F\u00AD\u034F\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0]/g, '').replace(/\s+/g, ' ').trim();
   Hub.cleanNick = cleanNick;
+  // v285 닉네임 글자 검사만 (길이·금지어) → 고친 닉네임 돌려줌
+  function nickRule(n) {
+    const nickname = cleanNick(n);
+    if (nickname.length < 2 || nickname.length > 10) throw new Error('닉네임은 2~10자로 정해 주세요.');
+    if (window.GoFilter && window.GoFilter.has(nickname)) throw new Error('닉네임에 쓸 수 없는 말이 들어 있어요.');
+    return nickname;
+  }
   function check({ username, password, nickname, signup }) {
     username = String(username || '').trim().toLowerCase();
     if (!ID_RE.test(username)) throw new Error('아이디는 영문 소문자·숫자·밑줄(_)로 4~16자여야 해요.');
@@ -226,6 +233,7 @@
         write(SKEY, u.id); setUser(pub(u));
       },
       async signOut() { write(SKEY, null); setUser(null); },
+      async nickTaken(nickname) { return Object.values(db().users).some(u => String(u.nickname).toLowerCase() === String(nickname).toLowerCase()); },   // v285
       async submitScore(rec) {
         const d = db(), u = me();
         if (u.banned) throw new Error('이용이 정지된 계정이에요.');
@@ -665,10 +673,7 @@
         const { username, password, nickname } = check({ ...a, signup: true });
         const { data: taken } = await sb.from('profiles').select('id').eq('username', username).maybeSingle();
         if (taken) throw new Error('이미 사용 중인 아이디예요.');
-        {   // v284 닉네임 중복 (대소문자 무시) — ilike 의 % _ \ 는 글자 그대로 찾게 앞에 \ 붙임
-          const { data: same } = await sb.from('profiles').select('id').ilike('nickname', nickname.replace(/[\\%_]/g, c => '\\' + c)).limit(1);
-          if (same && same.length) throw new Error('이미 다른 사람이 쓰는 닉네임이에요.');
-        }
+        if (await this.nickTaken(nickname)) throw new Error('이미 다른 사람이 쓰는 닉네임이에요.');   // v284·v285
         const { data, error } = await sb.auth.signUp({ email: email(username), password, options: { data: { username, nickname } } });
         if (error) throw new Error(/registered|exists/i.test(error.message) ? '이미 사용 중인 아이디예요.' : '가입하지 못했어요: ' + error.message);
         if (!data.session) throw new Error('가입은 됐지만 로그인되지 않았어요. Supabase에서 이메일 확인(Confirm email)을 꺼 주세요.');
@@ -684,6 +689,11 @@
         flush();
       },
       async signOut() { await sb.auth.signOut(); lsSet(PKEY, null); setUser(null); },
+      async nickTaken(nickname) {   // v285 대소문자 무시 · ilike 의 % _ \ 는 글자 그대로
+        const { data, error } = await sb.from('profiles').select('id').ilike('nickname', String(nickname).replace(/[\\%_]/g, c => '\\' + c)).limit(1);
+        if (error) throw new Error(isNet(error) ? '인터넷에 연결되어 있지 않아요.' : '닉네임을 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+        return !!(data && data.length);
+      },
       async submitScore(rec) {
         if (!Hub.user) throw new Error('로그인이 필요해요.');
         const prevBest = (await this.myBest(rec.game_id)) || 0, before = Hub.user.points, r = row(rec);
@@ -1208,6 +1218,13 @@
   const online = !!(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
   Hub.mode = online ? 'online' : 'demo';
   Object.assign(Hub, online ? Online() : Demo());
+  // v285 가입 창 '중복 확인' 버튼: { ok, nickname, msg }
+  Hub.checkNick = async function (n) {
+    let nickname; try { nickname = nickRule(n); } catch (e) { return { ok: false, msg: e.message }; }
+    try { if (await Hub.nickTaken(nickname)) return { ok: false, nickname, msg: '이미 다른 사람이 쓰는 닉네임이에요.' }; }
+    catch (e) { return { ok: false, nickname, msg: e.message }; }
+    return { ok: true, nickname, msg: '쓸 수 있는 닉네임이에요!' };
+  };
   // v58: 게임 랭킹을 다른 기록 이름으로 보여 줄 때 (settings.js 의 rankId). 예: 블록 대전 랭킹 = 랭킹 대전 점수('battle-rank')
   // v75: 시즌 = 매월 1일 0시(한국 시간)에 새로 시작
   Hub.season = function (now) {

@@ -104,7 +104,7 @@
   }
   window.GoOpenAuth = (tab, cb) => openAuth(tab, cb);   // v203 RPG 손님 경고에서 로그인 창 열기
   // 창을 닫으면 입력한 아이디·비밀번호를 지움 (학교 공용 PC 대비)
-  function closeAuth() { $('#authModal').hidden = true; afterAuth = null; $('#loginForm').reset(); $('#signupForm').reset(); $('#loginErr').hidden = true; $('#signupErr').hidden = true; }
+  function closeAuth() { $('#authModal').hidden = true; afterAuth = null; $('#loginForm').reset(); $('#signupForm').reset(); $('#loginErr').hidden = true; $('#signupErr').hidden = true; const nm = $('#suNickMsg'); if (nm) nm.hidden = true; }
   function setTab(t) {
     $('#tabLogin').setAttribute('aria-selected', String(t === 'login'));
     $('#tabSignup').setAttribute('aria-selected', String(t === 'signup'));
@@ -157,11 +157,23 @@
       const ok = await doLogin($('#li-id').value, $('#li-pw').value, $('#loginErr'), e.submitter || $('#loginForm button'));
       if (ok) { const cb = afterAuth; closeAuth(); $('#li-pw').value = ''; cb && cb(); }
     });
+    // v285 닉네임 중복 확인 버튼: 확인한 닉네임(nickOk)과 지금 칸이 같아야 가입됨
+    let nickOk = null;
+    const nickMsg = (t, cls) => { const m = $('#suNickMsg'); m.textContent = t; m.className = 'nick-msg' + (cls ? ' ' + cls : ''); m.hidden = !t; };
+    $('#su-nick').addEventListener('input', () => { if (nickOk !== null) { nickOk = null; nickMsg('닉네임이 바뀌었어요. [중복 확인]을 다시 눌러 주세요.', 'warn'); } });
+    $('#suNickChk').addEventListener('click', async () => {
+      const b = $('#suNickChk'); if (b.disabled) return;
+      b.disabled = true; nickMsg('확인하는 중…', 'wait'); nickOk = null;
+      try { const r = await Hub.checkNick($('#su-nick').value); if (r.ok) { nickOk = r.nickname.toLowerCase(); $('#signupErr').hidden = true; } nickMsg((r.ok ? '✔ ' : '✖ ') + (r.nickname && r.ok ? '‘' + r.nickname + '’ ' : '') + r.msg, r.ok ? 'ok' : 'bad'); }
+      finally { b.disabled = false; }
+    });
+    $('#su-nick').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#suNickChk').click(); } });
     $('#signupForm').addEventListener('submit', async e => {
       e.preventDefault();
       const err = $('#signupErr'), btn = e.submitter || $('#signupForm button');
       if ($('#su-pw').value !== $('#su-pw2').value) return showErr(err, '비밀번호 확인이 일치하지 않아요.');
       const sg = $('#suGender [aria-checked="true"]'); if (!sg) return showErr(err, '기본 아바타(남자·여자)를 골라 주세요.');   // v112
+      if (nickOk !== Hub.cleanNick($('#su-nick').value).toLowerCase()) { nickMsg('', ''); return showErr(err, '닉네임 옆 [중복 확인] 버튼을 눌러 주세요.'); }   // v285
       gAsked = true;   // 가입 중에는 '처음 고르기' 창을 띄우지 않음
       btn.disabled = true;
       try {
