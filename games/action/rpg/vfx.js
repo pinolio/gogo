@@ -363,5 +363,5 @@
     c.restore();
     if (m.k === 'ult' && Math.random() < 0.5) Fx.emit({ x: x + rand(-20, 20), y: y - rand(0, 60), vx: rand(-30, 30), vy: rand(-120, -40), life: 0.6, size: rand(3, 5), color: P[Math.floor(rand(0, 3))], shape: 'star', add: true });
   }
-  Object.assign(Fx, { motionFor, motionTf, motionGlow, vfxImg: img, VFX_NAMES: NAMES });
+  Object.assign(Fx, { motionFor, motionTf, motionGlow, vfxImg: img, VFX_NAMES: NAMES, novaBase: O.nova });   // v289 novaBase = 보스 폭발용 (bossfx.js)
 })();
