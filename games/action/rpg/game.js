@@ -4245,6 +4245,17 @@
        *  quad 네 발(짐승·구미호·전갈·용·기마): 다리 네 조각을 짝지어 번갈아 · float 유령·박쥐: 둥실 + 날갯짓 · plant 식물: 줄기째 흔들림
        *  blob 슬라임·버섯 / hop 장승: 예전처럼 통통 튀며 찌그러짐 */
       const RIG = { ashigaru: 'biped', gunner: 'biped', samurai: 'biped', skeleton: 'biped', imp: 'biped', golem: 'biped', beast: 'quad', gumiho: 'quad', scorpion: 'quad', dragon: 'quad', ghost: 'float', bat: 'flap', plant: 'plant', slime: 'blob', mushroom: 'blob', jangseung: 'hop' };
+      /* v288 선생님 12/5 "몬스터가 너무 빨라 그림이 미끄러지는지": 예전엔 다리 박자가 시간(now/125)이라 돌아다닐 때(40px/s)는 맞고 쫓아올 때(80px/s)는 몸이 발보다 1.5~2.2배 빨리 나감 ·
+       *  옆에 붙어 공격하는 동안에도 다리가 걸음(싸우는 시간의 60~92%). → 한 걸음(π) = 키의 0.30(두 발)·0.32(네 발) 만큼 실제로 움직였을 때 · 거의 안 움직이면 다리 멈춤 */
+      function monGait(m, now, h, kind) {
+        const W = m._gw || (m._gw = { t: now, x: m.x, y: m.y, ph: (m.hx || 0) * 3, v: 0, mv: false });
+        const dt = Math.min(0.1, Math.max(0, (now - W.t) / 1000)); W.t = now;
+        const d = Math.hypot(m.x - W.x, m.y - W.y); W.x = m.x; W.y = m.y;
+        if (d > 60) return W;   // 순간이동·다시 나타남
+        if (dt > 0) { W.v += (d / dt - W.v) * (1 - Math.exp(-dt * 12)); W.mv = W.v > (W.mv ? 6 : 10); }
+        W.ph += d / Math.max(8, h * (kind === 'quad' ? 0.32 : 0.30)) * Math.PI;
+        return W;
+      }
       const rigKind = def => (def.rig || (def.img79 === 'wae_cavalry' ? 'quad' : RIG[def.shape] || 'blob'));
       /* v286 렉 줄이기 (선생님 12/5 '렉 점검'): 두 발·네 발 몬스터는 다리를 24~32개 띠로 나눠 그려서 몬스터 하나에 그리기 ~30번 (사냥터 36마리면 한 화면에 ~1,000번)
        *  → 걸음 한 바퀴를 16장으로 나눠 미리 그려 두고(그림·크기·걷는지·화면 배율마다) 한 번에 붙임. 공격 중·유령·박쥐·식물은 예전처럼 바로 그림 */
@@ -4416,7 +4427,7 @@
           bossBody(c, m, now, RF, fim, fd, 0.5, m.flash > 0);
           if (m._fr === 'cast') { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1; Fx.drawGlow(c, 0, -fd.h * 0.55, 50 + 10 * Math.sin(now / 110), m.def.colors.d || '#FFE45C', 0.4); }
         } else if (bounce) c.drawImage(m.flash > 0 ? sp.flash : sp.img, 0, 0, w, h);
-        else rig(c, m.flash > 0 ? sp.flash : sp.img, w, h, kind, moving ? wp : now / 700 + m.hx, moving, atk);
+        else { const GW2 = monGait(m, now, h, kind); rig(c, m.flash > 0 ? sp.flash : sp.img, w, h, kind, GW2.mv ? GW2.ph : now / 700 + m.hx, GW2.mv, atk); }   // v288 걸음 = 실제로 간 거리 (쫓아올 때 미끄러짐·붙어서 제자리걸음 없앰)
         c.restore();
         if (m.stun > 0) for (let i = 0; i < 3; i++) { const a = now / 150 + i * 2.1; c.fillStyle = '#FFE45C'; c.fillRect(MX + Math.cos(a) * 14 - 2, y - 6 + Math.sin(a) * 4, 4, 4); }
         if (m.slow > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; c.drawImage(Fx.glow('#5AB8F5', 24), MX - 24, MY - sp.h / 2 - 24); c.restore(); if (Math.random() < 0.1) Fx.emit({ x: MX + rand(-10, 10), y: MY - rand(0, sp.h), vx: 0, vy: 20, life: 0.5, size: 2, color: '#BDE8FF', shape: 'star', add: true }); }
@@ -4502,7 +4513,7 @@
       /* v218 아바타 걸음 부드럽게: 걸음 위상 = 간 거리 (37px 에 반 걸음) · 흔들림 크기(wamp)는 출발 0.08초·멈춤 0.15초 동안 서서히
        *  돌아설 때 0.1초 살짝 좁아졌다 펴짐 (turnK) */
       function stepAnim(o, dist, dt, moving) {
-        const ph0 = o.wph || 0; o.wph = ph0 + dist / 37 * Math.PI;
+        const ph0 = o.wph || 0; o.wph = ph0 + dist / 26 * Math.PI;   // v288 37 → 26 (옆모습 발보다 몸이 3배 빨리 나가 미끄러지던 것)
         o.stepped = moving && Math.floor(o.wph / Math.PI) !== Math.floor(ph0 / Math.PI);
         const tg = moving && dist > 0.01 ? 1 : 0, a = o.wamp || 0; o.wamp = a + (tg - a) * (1 - Math.exp(-dt * (tg > a ? 14 : 9)));
         if (!moving && o.wamp < 0.03) { o.wamp = 0; o.wph = Math.round(o.wph / Math.PI) * Math.PI; }   // 멈추면 두 발 모은 자세로
@@ -4522,7 +4533,7 @@
         // R·L·S = 팔 각도(라디안: 앞모습 오른팔·왼팔, 옆모습 팔) · bf·bs = 칼날 방향(도, 위=0 · 시계 방향) — null 이면 들고 있던 기울기 그대로
         if (o._pk === 'a') return { k: 'a', t, R: keyf(t, [[0, 0], [0.3, -1.0], [0.55, -0.35], [1, 0]]), L: keyf(t, [[0, 0], [0.3, 0.3], [0.55, -0.12], [1, 0]]), S: keyf(t, [[0, 0], [0.3, -2.7], [0.55, -0.35], [1, 0]]),
           bf: [[0.3, 5], [0.55, 125]], bs: [[0.3, -55], [0.55, 85]] };
-        return { k: 'c', t, R: keyf(t, [[0, 0], [0.22, -1.25], [0.78, -1.25], [1, 0]]), L: keyf(t, [[0, 0], [0.22, 1.25], [0.78, 1.25], [1, 0]]),   // 앞모습은 팔을 옆으로 비스듬히 (더 들면 어깨에서 떨어져 보임)
+        return { k: 'c', t, R: keyf(t, [[0, 0], [0.22, -0.85], [0.78, -0.85], [1, 0]]), L: keyf(t, [[0, 0], [0.22, 0.85], [0.78, 0.85], [1, 0]]),   // v288 1.25 → 0.85 (옆으로 들면 팔이 막대처럼 가늘어 보임)   // 앞모습은 팔을 옆으로 비스듬히 (더 들면 어깨에서 떨어져 보임)
           S: keyf(t, [[0, 0], [0.22, -1.35], [0.78, -1.35], [1, 0]]),
           bf: [[0.22, 0], [0.78, 0]], bs: [[0.22, 38], [0.78, 38]] };
       }
@@ -4531,7 +4542,7 @@
       function drawFig(c, img, x, y, w, h, face, ph, mv, arms, side, amp, tk, ex) {
         c.save(); if (face < 0) { c.translate(x + w, y); c.scale(-1, 1); } else c.translate(x, y);
         if (tk && tk < 1) { c.translate(w / 2, 0); c.scale(tk, 1); c.translate(-w / 2, 0); }
-        const ps = ex && ex.pose, wp = ex && ex.wp, o = amp == null && !ps && !wp ? undefined : { amp: amp == null ? 1 : amp, arms: wp ? 'left' : arms };
+        const ps = ex && ex.pose, wp = ex && ex.wp, o = amp == null && !ps && !wp ? undefined : { amp: (amp == null ? 1 : amp) * (side && mv && amp != null ? 1.45 : 1), arms: wp ? 'left' : arms };   // v288 옆으로 걸을 때 보폭 1.45배
         if (o && wp) o.wp = wp;
         if (o && ps) {
           o.armR = ps.R; o.armL = arms === true || wp ? ps.L : 0; o.armAng = ps.S;
