@@ -2138,3 +2138,23 @@ a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: mi
   .study-page .ov-evres .evr-panel { padding-top: 26px; }
   .study-page .ov-evres .evr-btn span { font-size: 14px; }
 }
+
+/* v284 가로 넘침 고침: ① 폭 561~640px(휴대폰 가로) 맨 위 메뉴 줄이기 ② 좁은 휴대폰 관리자 메뉴(테스트) ③ 770~960px 크리스마스 화환 */
+@media (min-width: 561px) and (max-width: 640px) {
+  .top .nav { gap: 4px; }
+  .top .nav a, .top .nav:has(.nav-admin:not([hidden])) a { padding: 5px 6px 4px 4px; gap: 3px; font-size: 13px; }
+  .top .nav a::before { width: 18px; height: 18px; background-size: 13px 13px; }
+  .top .nav .nav-upd { display: none; }
+}
+@media (max-width: 560px) {
+  .top .nav:has(.nav-admin:not([hidden])) { gap: 3px; }
+  .top .nav:has(.nav-admin:not([hidden])) a { padding-inline: 1px; font-size: 12px; min-width: 0; }
+  .top .nav:has(.nav-admin:not([hidden])) .nav-upd { display: none; }
+}
+@media (min-width: 761px) and (max-width: 960px) { .xdeco .x-wreath { right: -10px; } }
+@media (min-width: 641px) and (max-width: 800px) {   /* 관리자(메뉴 2개 더) */
+  .top .nav:has(.nav-admin:not([hidden])) { gap: 4px; }
+  .top .nav:has(.nav-admin:not([hidden])) a { padding: 5px 6px 4px 4px; gap: 3px; font-size: 13px; }
+  .top .nav:has(.nav-admin:not([hidden])) a::before { width: 18px; height: 18px; background-size: 13px 13px; }
+  .top .nav:has(.nav-admin:not([hidden])) .nav-upd { display: none; }
+}

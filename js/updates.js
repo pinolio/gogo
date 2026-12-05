@@ -234,6 +234,7 @@
     { g: 'rpg', at: '2026-12-04 18:10', t: '🛠 창고·대장간 창 고침', d: ['창고와 대장간(역참·잡화상)이 가까운 마을에서 닫기를 눌러도 창이 번갈아 계속 열리던 문제를 고쳤어요', '창을 닫으면 그 자리에서 멀어졌다가 다시 와야 열려요'] },
     { g: 'rpg', at: '2026-12-04 18:20', t: '🎬 김시민 장군 사당 애니메이션', d: ['진주성 창렬사1(김시민 장군 사당)의 웹툰을 15초 애니메이션으로 바꿨어요', '처음 한 번만 나오고, 다시 보기는 \'영상\' 메뉴에서 할 수 있어요'] },
     { g: 'typing', at: '2026-12-04 20:30', t: '🛠 타자연습 undefined 고침 · 접속 안정', d: ['낱말 파일을 못 받았을 때 \'undefined\' 가 떨어지던 문제를 고쳤어요 (한 번 더 받아 보고, 그래도 안 되면 비상 낱말로 시작)', '그림·소리 파일은 기기에 저장된 것을 먼저 써서 접속이 몰릴 때 덜 막혀요'] },
+    { g: '*', at: '2026-12-05 15:00', t: '🛠 화면·닉네임 고침', d: ['휴대폰을 가로로 눕혔을 때 맨 위 메뉴가 화면 밖으로 밀리던 문제를 고쳤어요', '게임을 시작하면 업데이트 안내가 바로 닫혀 게임판을 가리지 않아요', '회원가입 때 다른 사람과 같은 닉네임·보이지 않는 글자 닉네임은 쓸 수 없어요'] },
   ];
   const MAX = 3, SHOW_MS = 5000, PER_LINE_MS = 1500, MAX_MS = 16000, KEY = 'gogo.upd.';
   const NAMES = { shop: '상점', maker: '메이커', closet: '옷장' };
@@ -253,6 +254,13 @@
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let el = null, timer = 0;
+  // v284 게임을 시작하면(시작 버튼 · Enter · 스페이스) 안내 띠를 바로 닫음 → 게임판을 가리지 않게
+  const START_SEL = '[data-ov="start"], [data-go], [data-play], [id$="Start"], .ev-start';
+  function onStart(e) {
+    if (!el) return;
+    if (e.type === 'keydown' ? (e.key === 'Enter' || e.key === ' ') : (e.target.closest && e.target.closest(START_SEL))) hide();
+  }
+  document.addEventListener('click', onStart, true); document.addEventListener('keydown', onStart, true);
   function hide() { clearTimeout(timer); if (el) { el.classList.remove('on'); const e = el; setTimeout(() => e.remove(), 300); el = null; } }
   function show(g, opt) {
     opt = opt || {}; hide();

@@ -71,12 +71,15 @@
   }
   Hub.normRoom = normRoom;
 
+  // v284 닉네임: 보이지 않는 글자(폭 0 공백·한글 채움 문자 등)는 지우고, 여러 칸 띄어쓰기는 한 칸으로
+  const cleanNick = n => String(n || '').replace(/[\u0000-\u001F\u007F\u00AD\u034F\u115F\u1160\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0]/g, '').replace(/\s+/g, ' ').trim();
+  Hub.cleanNick = cleanNick;
   function check({ username, password, nickname, signup }) {
     username = String(username || '').trim().toLowerCase();
     if (!ID_RE.test(username)) throw new Error('아이디는 영문 소문자·숫자·밑줄(_)로 4~16자여야 해요.');
     if (!password || password.length < 6) throw new Error('비밀번호는 6자 이상이어야 해요.');
     if (signup) {
-      nickname = String(nickname || '').trim();
+      nickname = cleanNick(nickname);
       if (nickname.length < 2 || nickname.length > 10) throw new Error('닉네임은 2~10자로 정해 주세요.');
       if (window.GoFilter && window.GoFilter.has(nickname)) throw new Error('닉네임에 쓸 수 없는 말이 들어 있어요.');
     }
@@ -211,6 +214,7 @@
         const { username, password, nickname } = check({ ...a, signup: true });
         const d = db();
         if (Object.values(d.users).some(u => u.username === username)) throw new Error('이미 사용 중인 아이디예요.');
+        if (Object.values(d.users).some(u => String(u.nickname).toLowerCase() === nickname.toLowerCase())) throw new Error('이미 다른 사람이 쓰는 닉네임이에요.');   // v284
         const id = 'u' + Date.now().toString(36);
         d.users[id] = { id, username, nickname, pw: await hash(password), points: 0, earned: 0, avatar: AV.normalize({}), owned: [], created_at: new Date().toISOString() };
         persist(); write(SKEY, id); setUser(pub(d.users[id]));
@@ -307,7 +311,7 @@
       // v98 닉네임 변경권 (100P)
       async changeNickname(n) {
         const u = me(); if (!u) throw new Error('로그인이 필요해요.');
-        const nickname = String(n || '').trim();
+        const nickname = cleanNick(n);
         if (nickname.length < 2 || nickname.length > 10) throw new Error('닉네임은 2~10자로 정해 주세요.');
         if (window.GoFilter && window.GoFilter.has(nickname)) throw new Error('닉네임에 쓸 수 없는 말이 들어 있어요.');
         if (nickname === u.nickname) throw new Error('지금 닉네임과 같아요.');
@@ -451,7 +455,7 @@
         if (action === 'ban') { if (uid === Hub.user.id) throw new Error('자기 자신은 정지할 수 없어요'); u.banned = true; }
         else if (action === 'unban') u.banned = false;
         else if (action === 'points') { const v = parseInt(value, 10) || 0; u.points = Math.max(0, u.points + v); u.earned = (u.earned || 0) + Math.max(0, v); }
-        else if (action === 'nickname') { const n = String(value || '').trim(); if (n.length < 2 || n.length > 10) throw new Error('닉네임은 2~10자'); u.nickname = n; }
+        else if (action === 'nickname') { const n = cleanNick(value); if (n.length < 2 || n.length > 10) throw new Error('닉네임은 2~10자'); u.nickname = n; }
         else if (action === 'reset_records') d.records = d.records.filter(r => r.user_id !== uid);
         else if (action === 'make_admin') u.role = 'admin';
         else if (action === 'remove_admin') { if (uid === Hub.user.id) throw new Error('자기 자신의 관리자 권한은 뺄 수 없어요'); u.role = 'user'; }
@@ -661,6 +665,10 @@
         const { username, password, nickname } = check({ ...a, signup: true });
         const { data: taken } = await sb.from('profiles').select('id').eq('username', username).maybeSingle();
         if (taken) throw new Error('이미 사용 중인 아이디예요.');
+        {   // v284 닉네임 중복 (대소문자 무시) — ilike 의 % _ \ 는 글자 그대로 찾게 앞에 \ 붙임
+          const { data: same } = await sb.from('profiles').select('id').ilike('nickname', nickname.replace(/[\\%_]/g, c => '\\' + c)).limit(1);
+          if (same && same.length) throw new Error('이미 다른 사람이 쓰는 닉네임이에요.');
+        }
         const { data, error } = await sb.auth.signUp({ email: email(username), password, options: { data: { username, nickname } } });
         if (error) throw new Error(/registered|exists/i.test(error.message) ? '이미 사용 중인 아이디예요.' : '가입하지 못했어요: ' + error.message);
         if (!data.session) throw new Error('가입은 됐지만 로그인되지 않았어요. Supabase에서 이메일 확인(Confirm email)을 꺼 주세요.');
@@ -809,7 +817,7 @@
       },
       async changeNickname(n) {
         if (!Hub.user) throw new Error('로그인이 필요해요.');
-        const nickname = String(n || '').trim();
+        const nickname = cleanNick(n);
         if (nickname.length < 2 || nickname.length > 10) throw new Error('닉네임은 2~10자로 정해 주세요.');
         if (window.GoFilter && window.GoFilter.has(nickname)) throw new Error('닉네임에 쓸 수 없는 말이 들어 있어요.');
         const { error } = await sb.rpc('change_nickname', { p_nick: nickname });
