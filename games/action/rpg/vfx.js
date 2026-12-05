@@ -231,7 +231,7 @@
   const elsOf = f => { const e = f.els && f.els.length ? f.els : ['light']; return [e[0], e[e.length - 1]]; };
   /* 특수 입자 (k) */
   function fuParts(k, x, y, r, n) {
-    n = n || 14; const R = r || 60;
+    n = n || 14; const R = r || 60; const busyN = Fx.count ? Fx.count() : 0; n = Math.round(n * (busyN > 500 ? 0.2 : busyN > 250 ? 0.5 : 1)); if (!n) return;   // 렉 줄이기: 조각이 많으면 덜 뿌림
     for (let i = 0; i < n; i++) {
       const a = Math.random() * TAU, d = Math.random() * R, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.55;
       if (k === 'steam') Fx.emit({ x: px, y: py, vx: rand(-20, 20), vy: rand(-90, -40), life: rand(0.7, 1.2), size: rand(6, 12), color: '#EAF4FF', shape: 'glow', grow: 2.5, add: false });

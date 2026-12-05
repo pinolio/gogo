@@ -4246,7 +4246,25 @@
        *  blob 슬라임·버섯 / hop 장승: 예전처럼 통통 튀며 찌그러짐 */
       const RIG = { ashigaru: 'biped', gunner: 'biped', samurai: 'biped', skeleton: 'biped', imp: 'biped', golem: 'biped', beast: 'quad', gumiho: 'quad', scorpion: 'quad', dragon: 'quad', ghost: 'float', bat: 'flap', plant: 'plant', slime: 'blob', mushroom: 'blob', jangseung: 'hop' };
       const rigKind = def => (def.rig || (def.img79 === 'wae_cavalry' ? 'quad' : RIG[def.shape] || 'blob'));
+      /* v286 렉 줄이기 (선생님 12/5 '렉 점검'): 두 발·네 발 몬스터는 다리를 24~32개 띠로 나눠 그려서 몬스터 하나에 그리기 ~30번 (사냥터 36마리면 한 화면에 ~1,000번)
+       *  → 걸음 한 바퀴를 16장으로 나눠 미리 그려 두고(그림·크기·걷는지·화면 배율마다) 한 번에 붙임. 공격 중·유령·박쥐·식물은 예전처럼 바로 그림 */
+      let RIGC = new WeakMap(), RIG_PX = 0; const RIG_N = 16, RIG_MAX = 9e6;   // 미리 그린 그림 전체가 900만 픽셀(약 36MB)을 넘으면 비우고 다시 (휴대폰 메모리)
       function rig(c, im, w, h, kind, p, mv, atk) {
+        if (atk || !(kind === 'biped' || kind === 'quad') || !im || !im.width || w < 4 || h < 4) return rigLive(c, im, w, h, kind, p, mv, atk);
+        const T = c.getTransform(), sc = Math.max(1, Math.min(3, Math.round(Math.hypot(T.a, T.b) * 2) / 2));
+        const fr = ((Math.round(p / (Math.PI * 2) * RIG_N) % RIG_N) + RIG_N) % RIG_N;
+        let M = RIGC.get(im); if (!M) { M = new Map(); RIGC.set(im, M); }
+        const key = kind + '|' + Math.round(w) + '|' + Math.round(h) + '|' + (mv ? 1 : 0) + '|' + fr + '|' + sc + '|' + (c.imageSmoothingEnabled ? 1 : 0);
+        let cv = M.get(key);
+        if (!cv) {
+          if (RIG_PX > RIG_MAX) { RIGC = new WeakMap(); RIG_PX = 0; M = new Map(); RIGC.set(im, M); }
+          const pad = Math.ceil(Math.max(w, h) * 0.35); cv = document.createElement('canvas'); cv.width = Math.ceil((w + pad * 2) * sc); cv.height = Math.ceil((h + pad * 2) * sc);
+          const x = cv.getContext('2d'); x.imageSmoothingEnabled = c.imageSmoothingEnabled; x.imageSmoothingQuality = c.imageSmoothingQuality || 'low'; x.scale(sc, sc); x.translate(pad, pad);
+          rigLive(x, im, w, h, kind, fr / RIG_N * Math.PI * 2, mv, 0); cv.pad = pad; M.set(key, cv); RIG_PX += cv.width * cv.height;
+        }
+        c.drawImage(cv, -cv.pad, -cv.pad, cv.width / sc, cv.height / sc);
+      }
+      function rigLive(c, im, w, h, kind, p, mv, atk) {
         const SW = im.width, SH = im.height, kx = w / SW, ky = h / SH;
         // 조각 그리기: 그림의 (x0~x1, y0~y1) 비율 부분을, 기준선 ay(비율) 를 축으로 sh 만큼 기울이고 (dx, dy) 옮김
         const pc = (x0, y0, x1, y1, sh, ay, dx, dy) => {

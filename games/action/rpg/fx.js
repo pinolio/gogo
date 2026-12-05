@@ -313,10 +313,15 @@
       for (let i = 0; i < 10; i++) { const a = ang + rand(-1.1, 0.9), r = rand(30, 60); emit({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: Math.cos(a) * rand(40, 120), vy: Math.sin(a) * rand(40, 120) - 40, g: 120, life: rand(0.35, 0.7), size: rand(2, 4), color: ['#FFD23F', '#FF8A3D', '#FFFFFF', '#FF4A1A'][i % 4], shape: 'glow', add: true }); }
       return;
     }
-    add({ dur: 0.18, draw(c, k) {
-      c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.rotate(ang); upright(c, ang); const a0 = -1.3 + k * 1.6;   // v146 왼쪽 공격도 위→아래로 휘두름
-      [[44, 10, col[2]], [44, 4, col[0]]].forEach(([r, lw, cc]) => { c.globalAlpha = 1 - k; c.strokeStyle = cc; c.lineWidth = lw; c.beginPath(); c.arc(0, 0, r, a0, a0 + 1.6); c.stroke(); });
+    add({ dur: 0.22, draw(c, k) {   // v286 칼 궤적을 초승달 모양(가운데 두껍고 끝이 가늘게)으로 · 끝에 반짝임
+      c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.rotate(ang); upright(c, ang);
+      const e = 1 - Math.pow(1 - Math.min(1, k / 0.55), 3), a1 = -1.5 + e * 2.3, a0 = a1 - 1.5 * (1 - k * 0.6), R = 48, a = (1 - k) * (1 - k * 0.3);
+      c.globalAlpha = a * 0.55; c.fillStyle = col[3]; c.beginPath(); c.arc(0, 0, R + 6, a0, a1); c.arc(-7, 3, R - 10, a1, a0, true); c.closePath(); c.fill();
+      c.globalAlpha = a * 0.9; c.fillStyle = col[2]; c.beginPath(); c.arc(0, 0, R + 2, a0 + 0.15, a1); c.arc(-4, 2, R - 5, a1, a0 + 0.15, true); c.closePath(); c.fill();
+      c.globalAlpha = a; c.strokeStyle = col[0]; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, R + 1, a0 + 0.5, a1); c.stroke();
+      drawGlow(c, Math.cos(a1) * R, Math.sin(a1) * R, 14, col[1], a * 0.9);
     } });
+    if (!busy()) for (let i = 0; i < 4; i++) { const a = ang + rand(-0.6, 0.8); emit({ x: x + Math.cos(a) * 46, y: y + Math.sin(a) * 46, vx: Math.cos(a) * rand(60, 160), vy: Math.sin(a) * rand(60, 160), life: rand(0.15, 0.3), size: rand(2, 3), color: col[i % 2], shape: 'spark', add: true }); }
   }
   function afterimage(img, x, y, w, h, flip, color) {
     add({ dur: 0.28, draw(c, k) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.45; if (flip) { c.translate(x + w, y); c.scale(-1, 1); } else c.translate(x, y); c.drawImage(img, 0, 0, w, h); } });
