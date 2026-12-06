@@ -2392,6 +2392,9 @@
       function cjBossTick(m, dt) {
         const now = performance.now();
         if ((G.imPsn || 0) > 0) { G.imPsn -= dt; if ((G.imPsnTk -= dt) <= 0) { G.imPsnTk = 0.5; if (!G.dead) hitPlayer(m.atk * 0.08, m.lvl, null, null); } if (Math.random() < 0.3) Fx.emit({ x: G.px + rand(-12, 12), y: G.py - rand(10, 50), vx: 0, vy: -30, life: 0.6, size: 3, color: '#7DFF6A', shape: 'glow', add: true }); }
+        /* 잠수(burrow): 처음 0.5초는 검은 물에 잠기는 그림을 보여 주고 숨음 · 솟아오른 뒤 0.5초도 같은 그림 (Gemini 12/6 imugi_dive) */
+        if (m.cast && m.cast.k === 'burrow') { m._dv = 1; if (m.cast.t < 0.5) { m.hidden = false; m._hold = { k: 'dive', until: now + 150 }; } else if (m.cast.t < 2.0) m.hidden = true; }
+        else if (m._dv) { m._dv = 0; m._hold = { k: 'dive', until: now + 500 }; }
         if (m.cjDown > 0) { m.cjDown -= dt; m.cjLift = Math.max(0, (m.cjLift || 0) - dt * 600); m.cast = null; m._hold = { k: 'hit', until: now + 150 }; if (m.cjDown <= 0) float(m.x, m.y - m.spr.h - 30, '이무기가 다시 일어났다!', '#FF8A8E', true); return true; }
         if (!m.cjd) {   // 천천히 돌아섬 (1.2초 · 반룡 0.8초) — 머리 쪽 = 비늘 −30%
           const want = G.px < m.x ? -1 : 1; if (!m.ifc) m.ifc = want;
@@ -3160,7 +3163,7 @@
           const F = S.cjFound || (S.cjFound = {}), K = m.def.cjKey;
           if (cr.only) { const got = Array.isArray(F[K]) ? F[K] : (F[K] = []), nw = e.filter(x => cr.only.includes(x) && !got.includes(x)); if (nw.length) { got.push(...nw); float(m.x, m.y - m.spr.h - 50, '약점을 찾았다! ' + cjHint(m.def), '#FFE45C', true); } }
           else if (!F[K]) { F[K] = 1; float(m.x, m.y - m.spr.h - 50, '약점을 찾았다! ' + cjHint(m.def), '#FFE45C', true); } }
-        if (m.inv2 > 0) { immTxt(m, m.def.cjBoss ? (m.hidden ? '물속에 잠겨 있다!' : '여의주의 힘! (무적)') : '죽지 않는다!', '#FF4A3A'); return 0; }   // v173 죽지 않는 분노   // v173 와키자카: 왜선이 둘러싼 10초 동안 무적
+        if (m.inv2 > 0) { immTxt(m, m.def.cjBoss ? (m.hidden || (m.cast && m.cast.k === 'burrow') ? '물속에 잠겨 있다!' : '여의주의 힘! (무적)') : '죽지 않는다!', '#FF4A3A'); return 0; }   // v173 죽지 않는 분노   // v173 와키자카: 왜선이 둘러싼 10초 동안 무적
         if (m.pvp) return duelHit(m, base, els, opt);   // v143 결투 상대
         opt = opt || {};
         const diff = m.lvl - S.lv, lvF = diff > 0 ? Math.max(0.4, 1 - 0.06 * diff) : 1 + Math.min(0.3, -diff * 0.03);
@@ -4582,7 +4585,7 @@
       const BIG_CAST = { ring: 1, laser: 1, mines: 1, windwall: 1, whirl: 1, bomb: 1, realm: 1, hook: 1, barrage: 1 };
       function kingFrame(m, now, F) {
         F = F || m.def.frames; const c = m.cast;
-        if (!m._pre) { m._pre = 1; [F.idle, F.atk1, F.atk2, F.cast, F.hit, F.melee, F.cast2, F.half, F.sweep].concat(F.walk || []).forEach(n => n && img79(n)); }
+        if (!m._pre) { m._pre = 1; [F.idle, F.atk1, F.atk2, F.cast, F.hit, F.melee, F.cast2, F.half, F.sweep, F.dive, F.rise, F.down].concat(F.walk || []).forEach(n => n && img79(n)); }
         /* v192 선생님 11/23: 기본 공격·마법 공격 그림 더 넣음 — melee(돌진·박치기·순간이동·몸통 박치기) · cast2(큰 마법: 고리·레이저·지뢰·바람벽 …) · 그림이 없으면 예전대로 */
         let k = 'idle', held = false;   // v230 held = 잠깐 유지 중인 자세 (유지 시간을 다시 늘리지 않음)
         if (c && F.melee && (c.k === 'charge' || c.k === 'blink' || c.k === 'kick')) k = 'melee';
