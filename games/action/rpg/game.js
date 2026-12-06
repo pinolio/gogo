@@ -168,7 +168,7 @@
     { const pc = {}; if (s.petCd && typeof s.petCd === 'object') ['l1', 'l2', 'h1', 'h2', 'h3', 'h4', 'h5'].forEach(k => { const v = +s.petCd[k]; if (v > 0 && isFinite(v)) pc[k] = Math.min(v, Date.now() + 600000); }); s.petCd = pc; }   // v213
     s.petOpen = { hero: s.petOpen && s.petOpen.hero ? 1 : 0, legend: s.petOpen && s.petOpen.legend ? 1 : 0, ysT: (s.petOpen && s.petOpen.ysT) || s.ysAll || s.ysAt || (s.petOpen && s.petOpen.ysY) ? 1 : 0, ysY: s.petOpen && s.petOpen.ysY ? 1 : 0 };   // v214 거북선 = 회합을 한 번이라도 깨면 (이미 깬 사람도)   // v182 거북선·이순신 펫
     s.ysAt = +s.ysAt || 0;   // v182 이순신 던전을 처음 깬 때(ms) — 메인 카드 '이순신 던전 첫 공략자' · 10명 순위
-    s.kingBest = +s.kingBest || 0; s.ysBest = +s.ysBest || 0; s.jjBest = +s.jjBest || 0;   // v279 진주성(우키타) 최단   // v256 보스 빨리 잡기 내 최고 (ms)
+    s.kingBest = +s.kingBest || 0; s.ysBest = +s.ysBest || 0; s.jjBest = +s.jjBest || 0; s.cjBest = +s.cjBest || 0;   /* v295 이무기 최단 */   // v279 진주성(우키타) 최단   // v256 보스 빨리 잡기 내 최고 (ms)
     s.kingAt = +s.kingAt || (s.petOpen.legend ? Date.now() : 0);   // v158 광개토대왕을 처음 이긴 때(ms) — 예전에 이긴 사람(전설 펫 열림)은 지금 시각으로 · 메인 카드 '광개토대왕 최초 토벌자'
     const sa = s.sasin && typeof s.sasin === 'object' ? s.sasin : {}; s.sasin = {}; D.SASIN.gods.forEach(k => { s.sasin[k] = sa[k] ? 1 : 0; }); s.sasinAll = s.sasinAll ? 1 : 0;
     const yp = Array.isArray(s.ysp) ? s.ysp : []; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0].map((_, i) => yp[i] ? 1 : 0); s.ysMural = s.ysMural ? 1 : 0; s.ysAll = s.ysAll ? 1 : 0;   // v172
@@ -1952,6 +1952,15 @@
       function newSkill2(m, k, a0, big) {
         const cx = m.x, cy = m.y - m.spr.h / 2, pa = Math.atan2(G.py - 24 - cy, G.px - cx), R = (big ? 1.25 : 1) * HK(m, 'range');
         switch (k) {
+          // ── v295 이무기 새 기술 (충주던전_시안_v2 5-1) ──
+          case 'wpillar': for (let i = 0; i < 3; i++) G.bfx.push({ k: 'later', m, t: 0, at: i * 0.45, fn: () => zone(m, { x: G.px, y: G.py, r: 85 * R, warn: 1.0, dmgK: 1.3, eff: ['air', 0.6] }) }); return true;   // 물기둥 (발밑 세 번)
+          case 'venom': zone(m, { x: G.px, y: G.py, r: 115 * R, warn: 0.6, dmgK: 1.1, onHit: () => imPoison(3) }); return true;   // 맹독 폭발 (맞으면 3초 중독)
+          case 'fangs': for (let i = 0; i < 3; i++) G.bfx.push({ k: 'later', m, t: 0, at: i * 0.3, fn: () => zone(m, { shape: 'sector', x: m.x, y: m.y, a: Math.atan2(G.py - m.y, G.px - m.x), sp: 0.55, r: 230 * R, warn: 0.35, dmgK: 0.8, onHit: () => { if ((G.imPsn || 0) > 0) { hitPlayer(m.atk * 0.8, m.lvl, m.el, m); float(G.px, G.py - 96, '독니 ×2!', '#7DFF6A'); } } }) }); return true;   // 독니 연타 (중독이면 피해 ×2)
+          case 'tsunami': { const L = G.map.w * TS, lf = Math.random() < 0.5; zone(m, { shape: 'rect', x: lf ? 2 * TS : L - 2 * TS, y: G.py, a: lf ? 0 : Math.PI, L: L - 4 * TS, w: 170, warn: 1.4, dmgK: 1.8, eff: ['stun', 1], big: true }); return true; }   // 대해일 (방을 가로지르는 띠 · 위아래로 피함)
+          case 'bubble': for (const o of fanA(3, 0.3, m)) eShot(m, cx, cy, pa + o, 240, 0.7, { r: 16, life: 3, color: '#9AE6FF', color2: '#FFFFFF', onHit: () => pCC('air', 1.5, m) }); return true;   // 물방울 감옥 (공중에 뜸)
+          case 'fishes': zone(m, { x: G.px, y: G.py, r: 150 * R, warn: 2.0, dmgK: 1.7, eff: ['air', 0.8], big: true }); return true;   // 검은 물고기 떼 (2초 뒤 솟구침)
+          case 'breath': { const a = Math.atan2(G.py - m.y, G.px - m.x), rr2 = 430 * R; zone(m, { shape: 'sector', x: m.x, y: m.y, a, sp: 0.42, r: rr2, warn: 0.8, dmgK: 1.6, big: true }); [0.45, 0.8].forEach(f => G.bfx.push({ k: 'later', m, t: 0, at: 0.85, fn: () => G.bfx.push({ k: 'field', sub: 'poison', m, x: m.x + Math.cos(a) * rr2 * f, y: m.y + Math.sin(a) * rr2 * f * 0.62, r: 95, t: 0, dur: 3, tick: 0 }) })); return true; }   // 흑룡의 숨결 (지나간 자리 3초 독불)
+          case 'riverquake': for (let i = 0; i < 5; i++) G.bfx.push({ k: 'later', m, t: 0, at: i * 0.5, fn: () => zone(m, { x: G.px, y: G.py, r: 75, warn: 0.55, dmgK: i === 4 ? 1.4 : 0.9, eff: i === 4 ? ['air', 0.8] : null, tent: true }) }); return true;   // 강바닥 지진 (따라오며 5번 · 마지막에 띄움)
           // ── 투사체 ──
           case 'snipe': m.cast = { k: 'laser', t: 0, a: a0, x: cx, y: cy, L: 2400, w: 22, fast: true }; return true;   // 4 화면 끝 저격 (예고 1초 → 빠른 직선)
           case 'boomer': for (const o of fanA(3, 0.35, m)) eShot(m, cx, cy, pa + o, 420, 1.0, { r: 12, life: 2.6, upd: (s, dt) => { s.age = (s.age || 0) + dt; if (s.age > 1.05 && !s.back) { s.back = true; s.vx = -s.vx * 1.1; s.vy = -s.vy * 1.1; } } }); return true;   // 5 부메랑 (돌아올 때 또 맞음)
@@ -2040,7 +2049,7 @@
         if (f.k === 'zone') {
           if (f.t >= f.warn && !f.done) { f.done = true; const hit = inZone(f, G.px, G.py);
             if (f.tele) { m.x = f.x; m.y = f.y; Fx.nova(f.x, f.y - 40, 80, [m.el || 'dark', 'dark']); }
-            if (hit) { hitPlayer(m.atk * f.dmgK, m.lvl, m.el, m); if (f.eff) pCC(f.eff[0], f.eff[1], m); }
+            if (hit) { hitPlayer(m.atk * f.dmgK, m.lvl, m.el, m); if (f.eff) pCC(f.eff[0], f.eff[1], m); if (f.onHit) f.onHit(m); }   // v295 onHit (이무기 맹독·독니)
             if (f.shape !== 'inv') Fx.nova(f.x, f.y - 10, Math.min(260, f.r || f.L || 100), [m.el || 'fire', 'fire']); else { G.flash = 0.3; for (let i = 0; i < 8; i++) Fx.nova(G.px + rand(-W / 2, W / 2), G.py + rand(-H / 2, H / 2), 60, [m.el || 'fire', 'fire']); }
             if (f.big) G.shake = Math.max(G.shake, 10); }
           return f.t < f.warn + 0.25;
@@ -2140,6 +2149,7 @@
         if (hpK < 0.3 && Math.random() < 0.4) m.skCd = Math.min(m.skCd, 0.45);
         float(m.x, m.y - m.spr.h - 26, (rage ? '분노! ' : '') + ((m.def.skName && m.def.skName[k]) || SKILL_NAME[k] || k), '#FF8A8E', true);
         const a0 = Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x), bg = BIG(m);
+        if (m.def.cjBoss) imugiPose(m, k);   // v295 이무기 기술 그림
         if (newSkill(m, k, a0)) return;
         if (k === 'slam') m.slam = { t: 0, x: m.x, y: m.y - 20 };
         else if (k === 'blades') m.cast = { k, t: 0, pts: Array.from({ length: (bg ? (rage ? 9 : 7) : (rage ? 7 : 5)) + (H ? 3 : 0) }, (_, i) => ({ x: G.px + (i ? rand(-120, 120) * (m.def.bladeSpread || 1) : 0), y: G.py - 20 + (i ? rand(-80, 80) * (m.def.bladeSpread || 1) : 0) })) };
@@ -2323,8 +2333,15 @@
           if (S.cjg[i]) { say(`${g.name}은(는) 이미 이겼어요 · 가야금 줄 3개를 되찾았어요`, 3.5); return; }
           const m = makeMon(Object.assign({}, g), M.rec, true); m.noRespawn = true; if (i === 1) { m.max *= 2; m.hp = m.max; }   /* 도깨비 장군 체력 2배 */ m.x = m.hx = cx; m.y = m.hy = cy + 60; G.mons.push(m);
           G.title = { t: 0, text: `${g.name} (Lv.${M.rec})`, sub: `${cjHint(g)} · 받는 피해 −${Math.round(g.cjRule.cut * 100)}%` }; G.shake = 6; say(g.say, 5); return; }
-        if (k === 'hub') { const n = cjStr(); G.title = { t: 0, text: M.name, sub: n >= 12 ? '가야금 열두 줄이 모두 모였다! 용소의 이무기는 다음 업데이트에서 만나요' : `되찾은 가야금 줄 ${n}/12 · ${M.ci === 0 ? '서쪽 구미호 · 동쪽 도깨비 장군' : '서쪽 어둑시니 · 동쪽 불가사리'}` }; return; }
-        if (k === 'boss') { say(cjStr() >= 12 ? '용소의 이무기는 다음 업데이트에서 만나요!' : `가야금 줄 12개를 모아야 용소에 들어갈 수 있어요 (지금 ${cjStr()}/12)`, 4); setTimeout(() => enter(CJ.hub2, { from: CJ.bossMap }), 300); }
+        if (k === 'hub') { const n = cjStr(); G.title = { t: 0, text: M.name, sub: n >= 12 ? '가야금 열두 줄이 모두 모였다! 북쪽 용소로 가서 이무기와 싸우세요' : `되찾은 가야금 줄 ${n}/12 · ${M.ci === 0 ? '서쪽 구미호 · 동쪽 도깨비 장군' : '서쪽 어둑시니 · 동쪽 불가사리'}` }; return; }
+        if (k === 'boss') {
+          if (cjStr() < 12) { say(`가야금 줄 12개를 모아야 용소에 들어갈 수 있어요 (지금 ${cjStr()}/12)`, 4); setTimeout(() => enter(CJ.hub2, { from: CJ.bossMap }), 300); return; }
+          /* v295 이무기 보스 (A안 · 선생님 12/6) — 들어오면 아래쪽에서 시작 · 이무기는 방 위쪽 가운데 */
+          G.px = cx; G.py = (G.map.h - 4) * TS;
+          const m = makeMon(Object.assign({}, CJ.boss), CJ.lv.boss, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy - 3 * TS; m.aggro = true; G.mons.push(m);
+          G.title = { t: 0, text: `${CJ.boss.name} (Lv.${CJ.lv.boss})`, sub: `${cjHint(CJ.boss)} · 받는 피해 −50% · 머리 쪽은 비늘이 단단해요` }; G.shake = 12; G.flash = 0.4; say(CJ.boss.say, 5);
+          G.bossT0 = Date.now();   // 최단 기록 (영상이 생기면 영상이 끝난 때부터로)
+        }
       }
       /* v272 이무기 보상 (이무기 만들 때 부름): 특별 10%(지팡이·검 중 하나) · 세트 30% · 없음 60% */
       function imugiDrop() {
@@ -2335,10 +2352,99 @@
         return { nm, got };
       }
       function cjKill(m) {
-        const d = m.def; if (d.cjGen == null) return; const i = d.cjGen; if (S.cjg[i]) return;
+        const d = m.def; if (d.cjBoss) return imugiWin(m); if (d.cjGen == null) return; const i = d.cjGen; if (S.cjg[i]) return;
         S.cjg[i] = 1; const n = cjStr();
         let gyNm = ''; if (Math.random() < ((D.SETS.gy || {}).genDrop || 0.05)) { const id = makeSetGear('gy'); gyNm = id ? (addItem(id, 1) ? ' · ' + ITEMS[id].name.replace(/^\+\d+ /, '') + '을(를) 얻었다!' : ' · 가방이 가득 차서 세트 장비를 못 받았어요…') : ''; }   // v272 요괴 장군 세트 5%
         G.title = { t: 0, text: `${d.name}을(를) 이겼다!`, sub: `우륵의 가야금 줄 3개를 되찾았다 (${n}/12)` + (n >= 12 ? ' · 열두 줄이 모두 모였다!' : '') + gyNm }; G.flash = 0.45; save(true);
+      }
+      /* ── v295 이무기 (용소 보스) ── 이기면 imugiDrop() (특별 10% · 세트 30%) · 가야금 줄은 다시 0 (다시 도전하려면 요괴 장군 넷을 또 이김) */
+      function imugiWin(m) {
+        const r = imugiDrop(); S.cjg = [0, 0, 0, 0]; S.cjWin = (S.cjWin || 0) + 1; G.imPsn = 0;
+        if (!S.cjAt) { S.cjAt = Date.now(); setTimeout(() => say('🏅 탄금대 용소의 이무기를 처음으로 물리쳤어요!', 6), 7000); }
+        const t = bossTimeRec('cj');
+        G.title = { t: 0, text: '용소의 이무기를 물리쳤다!', sub: t + (r.nm ? (r.got ? r.nm + '을(를) 얻었다!' : '가방이 가득 차서 ' + r.nm + '을(를) 받지 못했어요…') : '이번에는 장비가 나오지 않았어요 (특별 10% · 열두 줄 가야금 세트 30%)') };
+        G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py); save(true); setTimeout(() => submitRank(0, true), 800);
+        setTimeout(() => { if (G.map && G.map.M.cj === 'boss') { enter(CJ.entry, { from: CJ.home }); say('용소가 다시 잠잠해졌어요. 요괴 장군 넷을 다시 이기고 가야금 줄 12개를 모으면 또 도전할 수 있어요', 5); } }, 9000);
+      }
+      function imPoison(sec) { G.imPsn = Math.max(G.imPsn || 0, sec); G.imPsnTk = 0.5; float(G.px, G.py - 80, '중독! (독니에 두 배)', '#7DFF6A'); }
+      /* 기술 쓸 때 그림: 꼬리 = 꼬리 휩쓸기 그림 · 입 = 공격(뿜기) 그림 · 나머지 = 마법 그림 */
+      function imugiPose(m, k) {
+        const P = { sweep: 'sweep', harpoon: 'sweep', fangs: 'sweep', cage: 'sweep', breath: 'atk1', venom: 'atk1', bubble: 'atk1', wpillar: 'atk1' };
+        m._hold = { k: P[k] || 'cast', until: performance.now() + (k === 'breath' || k === 'tsunami' ? 1100 : 700) };
+      }
+      const cjRocks = () => { const mp = G.map, cx = mp.w >> 1, cy = mp.h >> 1; return CJ.ROCK12.map(([dx, dy]) => ({ x: (cx + dx) * TS, y: (cy + dy) * TS, r: 70 })); };
+      function cjDoomStart(m, k) {
+        const mp = G.map, cx = (mp.w >> 1) * TS, cy = (mp.h >> 1) * TS;
+        m.cast = null; m.slam = null; m.hidden = false; G.bfx = G.bfx.filter(f => f.m !== m);
+        const J = m.cjd = { k, t: 0 };
+        Fx.burst(m.x, m.y - 60, 30, Fx.pal('water'), { min: 60, max: 180 }); m.x = cx; m.y = cy - 2 * TS;
+        if (k === 'flood') G.title = { t: 0, text: '남한강 대홍수!', sub: '4초 안에 열두대 바위(돌 발판) 위로 올라가라!' };
+        else {
+          const top = cy - 8 * TS, gap = 16 * TS / 11; J.lines = Array.from({ length: 12 }, (_, i) => ({ y: top + i * gap, x0: cx - 13 * TS, x1: cx + 13 * TS, lit: false }));
+          const near = J.lines.reduce((b, q, i) => Math.abs(q.y - G.py) < Math.abs(J.lines[b].y - G.py) ? i : b, 0);
+          const far = J.lines.map((q, i) => i).filter(i => Math.abs(i - near) > 2).sort(() => Math.random() - 0.5).slice(0, 3);
+          far.forEach(i => { J.lines[i].lit = true; }); J.lines[Math.max(0, Math.min(11, near + (Math.random() < 0.5 ? -2 : 2)))].lit = true;   // 가까운 줄 하나(바로 옆은 아님) + 먼 줄 셋
+          G.title = { t: 0, text: '승천의 번개!', sub: '이무기가 하늘로 오른다! 빛나는 가야금 줄 위에 서라!' };
+        }
+        G.shake = 10; G.flash = 0.3; float(m.x, m.y - m.spr.h - 40, k === 'flood' ? '남한강 대홍수!' : '승천의 번개!', '#FFD23F', true);
+      }
+      /* 매 프레임 (true = 이번 프레임 행동 끝): 돌아서기 · 중독 · 60% 반룡 · 즉사기 · 떨어져 기절 */
+      function cjBossTick(m, dt) {
+        const now = performance.now();
+        if ((G.imPsn || 0) > 0) { G.imPsn -= dt; if ((G.imPsnTk -= dt) <= 0) { G.imPsnTk = 0.5; if (!G.dead) hitPlayer(m.atk * 0.08, m.lvl, null, null); } if (Math.random() < 0.3) Fx.emit({ x: G.px + rand(-12, 12), y: G.py - rand(10, 50), vx: 0, vy: -30, life: 0.6, size: 3, color: '#7DFF6A', shape: 'glow', add: true }); }
+        if (m.cjDown > 0) { m.cjDown -= dt; m.cjLift = Math.max(0, (m.cjLift || 0) - dt * 600); m.cast = null; m._hold = { k: 'hit', until: now + 150 }; if (m.cjDown <= 0) float(m.x, m.y - m.spr.h - 30, '이무기가 다시 일어났다!', '#FF8A8E', true); return true; }
+        if (!m.cjd) {   // 천천히 돌아섬 (1.2초 · 반룡 0.8초) — 머리 쪽 = 비늘 −30%
+          const want = G.px < m.x ? -1 : 1; if (!m.ifc) m.ifc = want;
+          if (want !== m.ifc) { m.ifcT = (m.ifcT || 0) + dt; if (m.ifcT > (m.cjHalf ? 0.8 : 1.2)) { m.ifc = want; m.ifcT = 0; } } else m.ifcT = 0;
+        }
+        if (m.cjHalfT > 0) { m.cjHalfT -= dt; m.inv2 = Math.max(m.inv2 || 0, 0.2); m.cast = null; m._hold = { k: 'half', until: now + 200 }; if (Math.random() < 0.6) Fx.emit({ x: m.x + rand(-80, 80), y: m.y - rand(0, 40), vx: rand(-20, 20), vy: rand(-160, -60), life: 0.8, size: rand(4, 7), color: pick(['#B08AFF', '#FF4A3A', '#7A3AFF']), shape: 'glow', add: true }); return true; }
+        if (!m.cjHalf && m.hp <= m.max * CJ.halfAt) {   // 60% 반룡 변신
+          m.cjHalf = true; m.cjHalfT = 1.8; m.spd *= 1.3; m.cjCol = '#FF4A3A'; m.skl = CJ.boss.skills.concat(['gaze', 'tsunami', 'breath']); m.cast = null; G.bfx = G.bfx.filter(f => f.m !== m);
+          G.title = { t: 0, text: '반룡(半龍)!', sub: '뿔이 붉게 자라고 더 빨라졌다! 석화의 응시·대해일·흑룡의 숨결을 조심하세요' }; G.shake = 14; G.flash = 0.5; Fx.nova(m.x, m.y - 60, 220, ['dark', 'thunder']); return true;
+        }
+        if (!m.cjQ) m.cjQ = CJ.DOOM.slice();
+        if (!m.cjd) { if (m.cjQ.length && m.hp <= m.max * m.cjQ[0].at) { cjDoomStart(m, m.cjQ.shift().k); return true; } return false; }
+        const J = m.cjd; J.t += dt; m.cast = null; m.slam = null; m.inv2 = Math.max(m.inv2 || 0, 0.2);
+        if (J.k === 'ascend') { m.cjLift = Math.min(140, J.t * 90); m._hold = { k: 'half', until: now + 200 }; if (Math.random() < dt * 3) Fx.nova(G.px + rand(-300, 300), G.py + rand(-200, 200), 50, ['thunder', 'light']); }
+        else m._hold = { k: 'cast', until: now + 200 };
+        if (Math.random() < 0.5) Fx.emit({ x: m.x + rand(-80, 80), y: m.y - rand(0, 160), vx: rand(-20, 20), vy: rand(-80, -20), g: -10, life: 0.8, size: 3, color: J.k === 'flood' ? pick(['#3C9BFF', '#9AE6FF', '#1D2340']) : pick(['#FFE45C', '#FFFFFF', '#B08AFF']) });
+        if (J.t < CJ.castTime) return true;
+        const safe = J.k === 'flood' ? cjRocks().some(r => Math.hypot(G.px - r.x, (G.py - r.y) / 0.62) < r.r) : J.lines.some(q => q.lit && Math.abs(G.py - q.y) < 24 && G.px > q.x0 && G.px < q.x1);
+        m.cjd = null; m.skCd = 1.4; G.flash = 0.8; G.shake = 18; m.inv2 = 0;
+        Fx.nova(m.x, m.y - 30, 520, J.k === 'flood' ? ['water', 'dark'] : ['thunder', 'light']);
+        if (J.k === 'ascend' && safe) { m.cjDown = 5; float(m.x, m.y - m.spr.h - 30, '승천 실패! 이무기가 떨어졌다 (5초 · 피해 ×2)', '#FFE45C', true); }
+        else if (J.k === 'ascend') m.cjLift = 0;
+        if (G.dead) return true;
+        if (safe) float(G.px, G.py - 90, '피했다!', '#9AF0B0', true);
+        else if (godOn()) float(G.px, G.py - 90, '즉사기! (무적 아이디라 버팀)', '#FF4A3A', true);
+        else { G.inv = 0; S.hp = 0; G.texts.push({ x: G.px, y: G.py - 70, text: '즉사!', color: '#FF4A3A', t: 0, big: true }); die(); }
+        return true;
+      }
+      function drawCjGround(c, now) {
+        if (G.map.M.cj !== 'boss') return;
+        const pulse = 0.5 + 0.5 * Math.sin(now / 120), m = G.mons.find(q => q.def.cjBoss && !q.dead), J = m && m.cjd;
+        // 열두대 바위 (돌 발판 4개 · 늘 보임 · 대홍수 때 빛남)
+        cjRocks().forEach(r => { c.save(); c.globalAlpha = 0.95; c.fillStyle = '#6A6A7A'; c.beginPath(); c.ellipse(r.x, r.y, r.r, r.r * 0.62, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#8A8A9A'; c.beginPath(); c.ellipse(r.x, r.y - 6, r.r - 8, (r.r - 8) * 0.62, 0, 0, Math.PI * 2); c.fill();
+          c.lineWidth = J && J.k === 'flood' ? 5 : 3; c.strokeStyle = J && J.k === 'flood' ? '#3DDC84' : '#1D2340'; c.beginPath(); c.ellipse(r.x, r.y, r.r, r.r * 0.62, 0, 0, Math.PI * 2); c.stroke(); c.restore(); });
+        if (!J) return;
+        const k = Math.min(1, J.t / CJ.castTime);
+        c.save();
+        if (J.k === 'flood') { c.globalAlpha = 0.18 + 0.3 * k; c.fillStyle = '#1D3A8A'; c.fillRect(0, 0, G.map.w * TS, G.map.h * TS);   // 물이 차오름
+          cjRocks().forEach(r => { c.globalAlpha = 0.5 + 0.3 * pulse; c.fillStyle = '#3DDC84'; c.beginPath(); c.ellipse(r.x, r.y, r.r, r.r * 0.62, 0, 0, Math.PI * 2); c.fill(); }); }
+        else J.lines.forEach(q => { c.globalAlpha = q.lit ? 0.75 + 0.25 * pulse : 0.35; c.strokeStyle = q.lit ? '#FFE45C' : '#C8A878'; c.lineWidth = q.lit ? 7 : 3; c.beginPath(); c.moveTo(q.x0, q.y); c.lineTo(q.x1, q.y); c.stroke();
+          if (q.lit) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3; c.lineWidth = 22; c.beginPath(); c.moveTo(q.x0, q.y); c.lineTo(q.x1, q.y); c.stroke(); c.globalCompositeOperation = 'source-over'; } });
+        c.restore();
+      }
+      function drawCjHud(c, now) {
+        const m = G.mons.find(q => q.def.cjBoss && q.cjd && !q.dead); if (!m) return; const J = m.cjd, left = Math.max(0, CJ.castTime - J.t), n = Math.ceil(left);
+        const col = J.k === 'flood' ? '#3C9BFF' : '#FFE45C', msg = J.k === 'flood' ? '돌 발판 위로 올라가라!' : '빛나는 가야금 줄 위로!';
+        c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillStyle = 'rgba(14,18,44,.78)'; rr(c, W / 2 - 170, 64, 340, 84, 12); c.fill(); c.strokeStyle = col; c.lineWidth = 3; rr(c, W / 2 - 170, 64, 340, 84, 12); c.stroke();
+        const pop = 1 + 0.25 * (1 - (left - Math.floor(left)));
+        c.font = Math.round(44 * pop) + 'px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 6; c.strokeStyle = '#1D2340'; c.strokeText(String(n), W / 2 - 120, 106); c.fillStyle = '#FFD23F'; c.fillText(String(n), W / 2 - 120, 106);
+        c.font = '22px "Jua", "Malgun Gothic", sans-serif'; c.strokeText(msg, W / 2 + 26, 96); c.fillStyle = col; c.fillText(msg, W / 2 + 26, 96);
+        c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.fillStyle = '#FFFFFF'; c.fillText(J.k === 'flood' ? '남한강 대홍수 · 즉사기' : '승천의 번개 · 즉사기', W / 2 + 26, 124);
+        c.restore();
       }
       // v270 선생님 12/1: 통하는 공격을 알려 주지 않고 '?·? 데미지에 취약' 으로만 — 학생이 직접 찾기 · 한 번 통하면(찾으면) 이름이 보임
       function cjHint(d) {
@@ -3054,7 +3160,7 @@
           const F = S.cjFound || (S.cjFound = {}), K = m.def.cjKey;
           if (cr.only) { const got = Array.isArray(F[K]) ? F[K] : (F[K] = []), nw = e.filter(x => cr.only.includes(x) && !got.includes(x)); if (nw.length) { got.push(...nw); float(m.x, m.y - m.spr.h - 50, '약점을 찾았다! ' + cjHint(m.def), '#FFE45C', true); } }
           else if (!F[K]) { F[K] = 1; float(m.x, m.y - m.spr.h - 50, '약점을 찾았다! ' + cjHint(m.def), '#FFE45C', true); } }
-        if (m.inv2 > 0) { immTxt(m, '죽지 않는다!', '#FF4A3A'); return 0; }   // v173 죽지 않는 분노   // v173 와키자카: 왜선이 둘러싼 10초 동안 무적
+        if (m.inv2 > 0) { immTxt(m, m.def.cjBoss ? (m.hidden ? '물속에 잠겨 있다!' : '여의주의 힘! (무적)') : '죽지 않는다!', '#FF4A3A'); return 0; }   // v173 죽지 않는 분노   // v173 와키자카: 왜선이 둘러싼 10초 동안 무적
         if (m.pvp) return duelHit(m, base, els, opt);   // v143 결투 상대
         opt = opt || {};
         const diff = m.lvl - S.lv, lvF = diff > 0 ? Math.max(0.4, 1 - 0.06 * diff) : 1 + Math.min(0.3, -diff * 0.03);
@@ -3068,7 +3174,9 @@
         let weakHit = false;
         if (m.el && !m.def.immune) { if ((els || []).includes(m.el)) dmg *= D.HELL.resist; if ((els || []).includes(D.HELL.weak[m.el])) { dmg *= D.HELL.weakMul; weakHit = true; } }   // v69 저승 몬스터 속성: 같은 원소 ×0.7 · 약점 ×1.3
         const crit = Math.random() < ST.crit / 100; if (crit) dmg *= ST.critD || D.STAT.critDmg;
-        if (m.def.cjRule) dmg *= (1 - m.def.cjRule.cut) * (1 - (m.cjCut || 0));   // v269 받는 피해 −20·30·40% · 불가사리 쇠 삼키기 −5%씩
+        if (m.def.cjRule) dmg *= (1 - m.def.cjRule.cut) * (1 - (m.cjCut || 0));
+        if (m.def.cjBoss) { if (m.ifc && Math.sign(G.px - m.x) === m.ifc) { dmg *= 0.7; immTxt(m, '비늘! −30% (꼬리 쪽을 노려요)', '#9AE6FF'); } if (m.cjDown > 0) dmg *= 2;   // v295 이무기 비늘(정면) · 승천 실패로 떨어지면 ×2
+          const q = (m.cjQ || CJ.DOOM)[0]; if (q && m.hp - dmg < m.max * q.at - 1) dmg = Math.max(1, Math.round(m.hp - (m.max * q.at - 1))); }   // 즉사기 단계를 건너뛰지 않게   // v269 받는 피해 −20·30·40% · 불가사리 쇠 삼키기 −5%씩
         dmg = Math.max(1, Math.round(dmg));
         if (m.dummy) return dummyHit(m, dmg, crit, weakHit, els);   // v144 훈련장 허수아비
         if (m.hidden) return 0; dmg = monGuard(m, dmg); if (dmg <= 0) return 0;   // v173 땅속·방패·보호막
@@ -3093,7 +3201,7 @@
           else if (fx === 'curse') m.curse = 4 * q;   // v87 어둠: 4초 동안 받는 피해 +20%
         });
         if (m.def.ysBoss && !m.ysPh && m.hp <= m.max * 0.1) { ysNavStart(m); return dmg; }
-        if (m.def.undying && !m.undyUsed && m.hp <= 0) { m.hp = 1; m.undyUsed = true; m.inv2 = m.def.undyT || 4; float(m.x, m.y - m.spr.h - 26, m.def.jjBoss ? '총대장의 군기! (5초 무적)' : '죽지 않는 분노!', '#FF4A3A', true); Fx.nova(m.x, m.y - 40, 120, ['fire', 'fire']); G.shake = 10; return dmg; }   // v173 피 1에서 4초 무적   // v173 와키자카 피 10% → 속박 + 왜선 대포
+        if (m.def.undying && !m.undyUsed && m.hp <= 0) { m.hp = 1; m.undyUsed = true; m.inv2 = m.def.undyT || 4; float(m.x, m.y - m.spr.h - 26, m.def.jjBoss ? '총대장의 군기! (5초 무적)' : m.def.cjBoss ? '여의주의 힘! (5초 무적)' : '죽지 않는 분노!', '#FF4A3A', true); Fx.nova(m.x, m.y - 40, 120, ['fire', 'fire']); G.shake = 10; return dmg; }   // v173 피 1에서 4초 무적   // v173 와키자카 피 10% → 속박 + 왜선 대포
         if (m.hp <= 0) killMon(m);
         return dmg;
       }
@@ -3114,7 +3222,7 @@
         const low = m.lvl < S.lv - 10 ? 0.2 : 1;
         const gold = Math.round(m.gold * (1 + (ST.goldP || 0) / 100)); gainExp(Math.round(m.exp * low * (1 + (ST.expP || 0) / 100))); S.gold += gold; float(m.x, m.y - m.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F');
         Fx.death(m.x, m.y - m.spr.h / 2, m.def.colors, m.boss); Fx.coins(m.x, m.y - m.spr.h / 2, m.boss ? 14 : Math.min(6, 2 + Math.floor(m.gold / 40)));
-        if (m.boss) { G.shake = 10; G.flash = 0.35; G.hitstop = 0.12; G.slowmo = HITFX.slow; sfxBoom(); Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFE45C'); setTimeout(() => Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFFFFF'), 160); G.title = { t: 0, text: '보스 처치!', sub: m.name }; }   // v274 마지막 한 방 슬로 모션 + 큰 쇼크웨이브
+        if (m.boss) { G.shake = 10; G.flash = 0.35; G.hitstop = 0.12; G.slowmo = HITFX.slow; sfxBoom(); Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFE45C'); setTimeout(() => Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFFFFF'), 160); if (!m.def.cjBoss) G.title = { t: 0, text: '보스 처치!', sub: m.name }; }   /* v295 이무기는 이긴 화면 글(보상)을 그대로 */   // v274 마지막 한 방 슬로 모션 + 큰 쇼크웨이브
         // 떨어뜨리는 물건
         const M = G.map.M, t = M.dropR != null ? M.dropR : M.region, k = ((M.dropNo || M.no) - 1) % 10, drops = [];   // v134 특별 지역은 고른 몬스터의 사냥터 기준
         // v60 장비는 떨어질 때마다 새 장비(옵션 무작위) · 드랍률 올림: 보통 6% · 정예 2.5%(사냥터 4번째부터) · 물약 10%
@@ -3703,7 +3811,8 @@
           if (m.curse > 0) m.curse -= dt;
           if (m.ghost > 0) { m.ghost -= dt; if (m.ghost <= 0 && (solidAt(G.map, m.x, m.y) || solidAt(G.map, m.x - 8, m.y - 2) || solidAt(G.map, m.x + 8, m.y - 2))) m.ghost = 0.15; }   // v202 통과가 끝날 때 나무·바위 속이면 빠져나올 때까지 조금 더
           if (m.def.noCC) { m.stun = 0; m.slow = 0; m.burn = null; m.curse = 0; }   // v177 와키자카: 어디서 걸려도 바로 풀림
-          if (m.def.jjBoss) { if (!G.dead) m.aggro = true; if (jjDoomTick(m, dt)) return; }   // v224 우키타: 즉사기 (체력 단계)
+          if (m.def.jjBoss) { if (!G.dead) m.aggro = true; if (jjDoomTick(m, dt)) return; }
+          if (m.def.cjBoss) { if (!G.dead) m.aggro = true; if (cjBossTick(m, dt)) return; }   // v295 이무기: 반룡·즉사기·돌아서기   // v224 우키타: 즉사기 (체력 단계)
           if (m.stun > 0) { m.stun -= dt; return; }
           if (monTick2(m, dt) && !(m.hidden && m.cast)) return;   // v173 알·땅굴·투명·포탑·정령·2단계
           const slowF = m.slow > 0 ? 0.5 : 1; if (m.slow > 0) m.slow -= dt;
@@ -3812,7 +3921,8 @@
         Fx.drawFx(c, true, now);
         G.pools.forEach(p => Fx.drawPool(c, p, now));
         G.mons.forEach(m => { if (m.slam) Fx.slamWarn(c, m.slam.x, m.slam.y + 20, slamRo(m), Math.min(1, m.slam.t / 0.9), now, m.el); });
-        if (map.M.jj) drawJjGround(c, now);   // v224 즉사기 바닥 (색 링 · 바위 뒤 안전 그림자)
+        if (map.M.jj) drawJjGround(c, now);
+        if (map.M.cj) drawCjGround(c, now);   // v295 용소: 열두대 바위 · 대홍수 물 · 가야금 줄   // v224 즉사기 바닥 (색 링 · 바위 뒤 안전 그림자)
         G.mons.forEach(m => {   // v69 보스 기술 예고: 칼비 자리 · 돌진 방향
           const k = m.cast; if (!k || m.dead) return;
           if (k.k === 'blades') k.pts.forEach(q => { Fx.slamWarn(c, q.x, q.y + 20, 46, Math.min(1, k.t / 1.0), now, m.el); if (Fx.bBlade) Fx.bBlade(c, q.x, q.y + 20, Math.min(1, k.t / 1.0), now, m.el); });   // v289 칼이 하늘에서 내려옴
@@ -3887,6 +3997,7 @@
         if (G.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + (G.flash * 1.5).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
         drawHud(c, now);
         if (map.M.ys && S.ysMural && !G.room) drawYsBless(c, now);
+        if (map.M.cj && !G.room) drawCjHud(c, now);   // v295 이무기 즉사기 초읽기
         if (map.M.jj && !G.room) drawJjHud(c, now);   // v224 즉사기 초읽기   // v173 이순신의 축복 (이 던전 안에서만)
         if (G.touch) drawTouch(c);
         if (pane === 'ysmural' && G.map.M.ys) { c.save(); c.fillStyle = 'rgba(60,120,240,.16)'; c.fillRect(0, 0, W, H); c.font = '16px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.fillStyle = '#9AE6FF'; c.strokeText('⏳ 벽화를 맞추는 동안 시간이 멈췄다', W / 2, H - 92); c.fillText('⏳ 벽화를 맞추는 동안 시간이 멈췄다', W / 2, H - 92); c.restore(); }   // v180
@@ -4338,7 +4449,7 @@
         const tgt = Math.min(1, M.spd / 30); M.mv += (tgt - M.mv) * (1 - Math.exp(-dt * (tgt > M.mv ? 8 : 5)));
         if (md < 120) M.ph += md / Math.max(18, stride) * Math.PI;   // 한 걸음(π) = stride px
         if (M.mv < 0.05) M.ph += dt * 0.6;   // 멈추면 숨쉬기 쪽으로 천천히
-        const want = (m.aggro || M.spd < 12 ? G.px < m.x : (m.x - (M.px == null ? m.x : M.px)) < 0) ? -1 : 1; M.px = m.x;
+        const want = m.ifc ? m.ifc : (m.aggro || M.spd < 12 ? G.px < m.x : (m.x - (M.px == null ? m.x : M.px)) < 0) ? -1 : 1; M.px = m.x;   // v295 이무기는 천천히 돌아섬(ifc)
         if (!M.face) M.face = want; M.face += (want - M.face) * (1 - Math.exp(-dt * 20)); if (Math.abs(want - M.face) < 0.02) M.face = want;
         const st = Math.floor(M.ph / Math.PI); M.stepped = st !== M.step && M.mv > 0.45; M.step = st;
         return M;
@@ -4471,7 +4582,7 @@
       const BIG_CAST = { ring: 1, laser: 1, mines: 1, windwall: 1, whirl: 1, bomb: 1, realm: 1, hook: 1, barrage: 1 };
       function kingFrame(m, now, F) {
         F = F || m.def.frames; const c = m.cast;
-        if (!m._pre) { m._pre = 1; [F.idle, F.atk1, F.atk2, F.cast, F.hit, F.melee, F.cast2].concat(F.walk || []).forEach(n => n && img79(n)); }
+        if (!m._pre) { m._pre = 1; [F.idle, F.atk1, F.atk2, F.cast, F.hit, F.melee, F.cast2, F.half, F.sweep].concat(F.walk || []).forEach(n => n && img79(n)); }
         /* v192 선생님 11/23: 기본 공격·마법 공격 그림 더 넣음 — melee(돌진·박치기·순간이동·몸통 박치기) · cast2(큰 마법: 고리·레이저·지뢰·바람벽 …) · 그림이 없으면 예전대로 */
         let k = 'idle', held = false;   // v230 held = 잠깐 유지 중인 자세 (유지 시간을 다시 늘리지 않음)
         if (c && F.melee && (c.k === 'charge' || c.k === 'blink' || c.k === 'kick')) k = 'melee';
@@ -4493,12 +4604,12 @@
       }
       function drawFloater(c, m, now) {
         const MO = motion(m, now, (m.spr.h || 380) * 0.3), MX = MO.x, MY = MO.y;   // v218 부드러운 자리·걸음·돌아서기
-        const sp = m.spr, d = m.def, t = now / 1000, col = d.baseCol || '#9AE6FF';
-        const fly = !!d.float, bob = fly ? Math.sin(t * 1.6 + m.hx) * 9 : 0, lift = fly ? 26 + bob : 0, flip = G.px < m.x, breath = fly ? 1 : 1 + 0.018 * Math.sin(t * 2.1 + m.hx);   // v150 aura = 땅을 딛고 숨 쉬듯 들썩
+        const sp = m.spr, d = m.def, t = now / 1000, col = m.cjCol || d.baseCol || '#9AE6FF';   // v295 반룡 = 붉은 기운
+        const fly = !!d.float, bob = fly ? Math.sin(t * 1.6 + m.hx) * 9 : 0, lift = (fly ? 26 + bob : 0) + (m.cjLift || 0),   /* v295 이무기 승천 */ flip = G.px < m.x, breath = fly ? 1 : 1 + 0.018 * Math.sin(t * 2.1 + m.hx);   // v150 aura = 땅을 딛고 숨 쉬듯 들썩
         const lunge = m.lunge > 0 ? Math.sin(m.lunge / 0.25 * Math.PI) * 14 : 0, la = Math.atan2(G.py - MY, G.px - MX);
         const bx = MX + Math.cos(la) * lunge, by = MY + Math.sin(la) * lunge * 0.4;
         // 발밑 소용돌이 (그림 + 일렁임 + 퍼지는 물결)
-        const pool = img79(d.base);
+        const pool = d.base ? img79(d.base) : null;   // v295 발밑 그림이 없는 보스(요괴 장군·이무기)는 undefined.png 를 부르지 않게
         if (pool) {
           const pw = sp.w * 1.08, ph = pw * pool.naturalHeight / pool.naturalWidth, sx = 1 + 0.035 * Math.sin(t * 2.2), sy = 1 + 0.06 * Math.sin(t * 2.2 + 1.3);
           c.save(); c.translate(bx, by); c.globalAlpha = 0.95; c.scale(sx * (flip ? -1 : 1), sy); c.drawImage(pool, -pw / 2, -ph * 0.62, pw, ph);

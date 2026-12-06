@@ -1045,7 +1045,21 @@
       noKnock: true, hard: true, bh: 300, aura: true, baseCol: g[3], cjGen: i, cjKey: g[0], cjRule: g[7], spdK: i === 0 ? 1.8 : 1.4, aspd: 2, nb: 3, skCd: [1.1, 1.8],
       undying: i === 1, undyT: 6 /* 도깨비: 죽어도 한 판 더 */,
       frames: { idle: g[0], atk1: g[0] + '_atk', atk2: g[0] + '_atk', cast: g[0] + '_cast', hit: g[0] + '_hit', walk: (i === 2 ? [1, 2] : [1, 2, 3, 4]).map(n => g[0] + '_walk' + n) } }));   // v269 걷기 4장 (Gemini · 불가사리는 2장 + 기본 사이사이)
-    return { on: true, rows, gens, GEN, only: ['파워복복'], openAt: Infinity, minReb: 10, home: 'v4', entry: 'cj_in', hub: 'cj_h1', hub2: 'cj_h2', bossMap: 'cj_boss', name: '탄금대 용소', lv: { gen: 500, boss: 800 } };
+    /* v295 선생님 12/6: 보스 「용소의 이무기」 (A안 = Gemini v3 통그림 6동작 · img/v79/imugi[_atk·_cast·_hit·_sweep·_half].png)
+     *  Lv.800 · 빛 마법만 통함(빛이 섞인 융합 마법 포함) · 받는 피해 −50% · 비늘: 머리 쪽(정면)에서 때리면 −30% (이무기는 천천히 돌아섬 → 꼬리 쪽을 노리기)
+     *  60% 반룡(半龍) 변신: 뿔이 붉어지고 빨라짐(×1.3) · 석화의 응시·대해일·흑룡의 숨결을 더 자주
+     *  즉사기(시전 4초 · 보스 무적): 50·20% 남한강 대홍수 → 열두대 바위(돌 발판 4곳) 위로 · 30% 승천의 번개 → 빛나는 가야금 줄 위로 (버티면 이무기가 떨어져 5초 기절 · 받는 피해 ×2)
+     *  체력 1 → 여의주의 힘 5초 무적 (undying) · 몸 움직임 = 청룡처럼 세로 띠 물결(serpent) */
+    const ISK = ['wpillar', 'cage', 'sweep', 'burrow', 'poison', 'meteor', 'gaze', 'venom', 'fangs', 'tsunami', 'bubble', 'fishes', 'orbit', 'breath', 'harpoon', 'riverquake'];
+    const ISKN = { wpillar: '물기둥', cage: '휘감기', sweep: '꼬리 휩쓸기', burrow: '잠수!', poison: '독안개', meteor: '번개 부르기', gaze: '석화의 응시', venom: '맹독 폭발', fangs: '독니 연타', tsunami: '대해일', bubble: '물방울 감옥', fishes: '검은 물고기 떼', orbit: '여의주 궤도', breath: '흑룡의 숨결', harpoon: '꼬리 갈고리', riverquake: '강바닥 지진' };
+    const boss = { name: '용소의 이무기', img: 'imugi', h: 150, el: 'water', immune: null, light: '#B08AFF', shape: 'golem', colors: { a: '#2A2A3A', b: '#1D2340', c: '#C8A8FF', d: '#B08AFF' }, kind: 'boss',
+      say: '용소의 검은 물이 끓어오른다… 용이 되지 못한 천 년의 이무기가 여의주를 물고 일어선다!', skills: ISK, skName: ISKN, motion: 'serpent',
+      noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#B08AFF', cjBoss: true, cjKey: 'cj_boss', cjRule: { only: ['light'], cut: 0.5, txt: '빛 마법만 통해요' },
+      spdK: 1.4, aspd: 2.25, nb: 6, skCd: [0.9, 1.5], noCC: true, undying: true, undyT: 5,
+      frames: { idle: 'imugi', atk1: 'imugi_atk', atk2: 'imugi_atk', cast: 'imugi_cast', cast2: 'imugi_cast', hit: 'imugi_hit', melee: 'imugi_sweep', sweep: 'imugi_sweep', half: 'imugi_half' } };
+    const DOOM = [{ at: 0.5, k: 'flood' }, { at: 0.3, k: 'ascend' }, { at: 0.2, k: 'flood' }];
+    const ROCK12 = [[-9, -5], [9, -5], [-9, 5], [9, 5]];   // 열두대 바위 (돌 발판 · 방 가운데 기준 칸)
+    return { on: true, rows, gens, GEN, boss, DOOM, ROCK12, castTime: 4, halfAt: 0.6, only: ['파워복복'], openAt: Infinity, minReb: 10, home: 'v4', entry: 'cj_in', hub: 'cj_h1', hub2: 'cj_h2', bossMap: 'cj_boss', name: '탄금대 용소', lv: { gen: 500, boss: 800 } };
   })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
