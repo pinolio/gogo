@@ -8,7 +8,7 @@
  */
 (function () {
   'use strict';
-  const S = window.GoSport;
+  const S = window.GoSport, X = window.GoFx;
   const W = 960, H = 540, FLOOR = 492, BW = 48, BH = 112, SCALE = 4.5;   // v39: 아바타 그림 4 → 4.5배 (판정 크기는 그대로)
   const SPEED = 4.6, JUMP = -13.2, GRAV = 0.78, DOUBLE_TAP = 400;
   const DIR = 'games/sports/fight/';
@@ -133,16 +133,17 @@
       function attack(f, type) {
         if (f.hp <= 0 || f.attacking || f.stun > 0 || f.guardT > 0) return;
         f.attacking = true; f.type = type; f.hitList = []; f.atkT = type === 1 ? 15 : 30;
+        addFx({ kind: 'swing', i: f.i, type, life: type === 1 ? 10 : 16 });   // v291 휘두르는 궤적
       }
-      function skill1(f) { f.attacking = true; f.type = 3; f.hitList = []; f.atkT = Math.floor(15 * 2.5); f.skillCd = 30; say(f, SKILLS[0]); }
+      function skill1(f) { f.attacking = true; f.type = 3; f.hitList = []; f.atkT = Math.floor(15 * 2.5); f.skillCd = 30; say(f, SKILLS[0]); addFx({ kind: 'swing', i: f.i, type: 3, life: 20 }); }
       function skill2(f) {
         const tg = closest(f); if (!tg) return;
         const nx = tg.faceLeft ? tg.x + BW + 10 : tg.x - BW - 10;
-        burst(f.x, f.y - BH / 2, '#A66BFF', 16);
+        burst(f.x, f.y - BH / 2, '#A66BFF', 16); addFx({ kind: 'portal', x: f.x, y: f.y - BH / 2, life: 22 });
         f.x = Math.max(BW / 2, Math.min(W - BW / 2, nx)); f.y = tg.y; f.vy = tg.vy; f.air = tg.air;
-        f.skillCd = 30 * 2 + 60; burst(f.x, f.y - BH / 2, '#A66BFF', 16); say(f, SKILLS[1]);
+        f.skillCd = 30 * 2 + 60; burst(f.x, f.y - BH / 2, '#A66BFF', 16); addFx({ kind: 'portal', x: f.x, y: f.y - BH / 2, life: 22, inn: 1 }); say(f, SKILLS[1]);
       }
-      function skill3(f) { f.vy = JUMP; f.doubled = true; burst(f.x, f.y, '#3BC8F5', 10); say(f, SKILLS[2]); }
+      function skill3(f) { f.vy = JUMP; f.doubled = true; burst(f.x, f.y, '#3BC8F5', 10); addFx({ kind: 'jring', x: f.x, y: f.y, life: 18 }); say(f, SKILLS[2]); }
       function say(f, sk) { banner = { text: f.name + ' · ' + sk.name + '!', color: sk.color, t: 50 }; }
       // 효과: 방장은 손님 기기에도 같은 효과를 보내 줌
       function addFx(e) { fx.push(e); if (net && net.host && (e.kind !== 'dot')) net.fx.push(e); }
@@ -321,14 +322,18 @@
         if (!P.length) { ctx.restore(); return; }
         P.forEach(f => {
           S.shadow(ctx, f.x, FLOOR + 4, 84);
-          if (f.attacking && f.type === 3) { ctx.save(); ctx.globalAlpha = 0.35 + 0.25 * Math.sin(frames / 2); ctx.fillStyle = '#FF9A3D'; const hb = hitbox(f, 1); ctx.fillRect(hb.x - 4, hb.y - 4, hb.w + 8, hb.h + 8); ctx.restore(); }
+          if (f.attacking && f.type === 3) { const hb = hitbox(f, 1), cx = hb.x + hb.w / 2, cy = hb.y + hb.h / 2, fl = 0.8 + 0.2 * Math.sin(frames / 2); X.glow(ctx, cx, cy, 46 * fl, '#FF7A2F', 0.9); X.glow(ctx, cx, cy, 24 * fl, '#FFD23F', 1); for (let q = 0; q < 4; q++) { const ph = (frames / 14 + q / 4) % 1; X.glow(ctx, cx + Math.sin(q * 2.1 + frames / 5) * 10, cy - ph * 46, 12 * (1 - ph) + 3, q % 2 ? '#FFD23F' : '#FF5A3D', 1 - ph); } }   // v291 불꽃 주먹
           S.drawFighter(ctx, f.av, poseOf(f), f.x, f.y, SCALE, f.faceLeft ? -1 : 1, f.hp <= 0 ? 0.5 : 1, f.walk ? f.walk * Math.PI : null);
           S.text(ctx, tagOf(f), f.x, f.y - BH - 22, 14, f.color);
         });
         fx.forEach(p => {
           const a = Math.max(0, p.life / 26);
-          if (p.kind === 'dot') { ctx.globalAlpha = a; ctx.fillStyle = p.color; ctx.fillRect(p.x - 3, p.y - 3, 6, 6); }
-          else if (p.kind === 'star') { ctx.globalAlpha = 1; const r = (p.big ? 30 : 18) * (1 - p.life / 20); ctx.fillStyle = p.big ? '#FFD23F' : '#FFFFFF'; for (let q = 0; q < 8; q++) { const an = q * Math.PI / 4; ctx.fillRect(p.x + Math.cos(an) * r - 3, p.y + Math.sin(an) * r - 3, 6, 6); } ctx.fillRect(p.x - 6, p.y - 6, 12, 12); }
+          ctx.globalAlpha = 1; if (p.max == null) p.max = p.life; const t = 1 - p.life / (p.max || 1);   // v291 빛 효과 (fxkit.js)
+          if (p.kind === 'dot') X.spark(ctx, p.x, p.y, p.vx || 0, p.vy || 0, p.color, a, 3);
+          else if (p.kind === 'star') { const R = p.big ? 70 : 42, col = p.big ? '#FFB020' : '#FFFFFF'; X.glow(ctx, p.x, p.y, R * (0.7 + 0.5 * t), col, 1 - t); X.shock(ctx, p.x, p.y, R, p.big ? '#FFD23F' : '#BFE3FF', t); for (let q = 0; q < 8; q++) { const an = q * Math.PI / 4 + 0.3, d0 = R * (0.15 + 0.6 * t), d1 = d0 + R * 0.45 * (1 - t); X.streak(ctx, p.x + Math.cos(an) * d0, p.y + Math.sin(an) * d0, p.x + Math.cos(an) * d1, p.y + Math.sin(an) * d1, col, 2.5, 1 - t); } }
+          else if (p.kind === 'swing') { const f = P[p.i]; if (f) { const dir = f.faceLeft ? -1 : 1, kick = p.type === 2, col = p.type === 3 ? '#FF9A3D' : kick ? '#7FD8FF' : '#FFFFFF'; const cx = f.x - dir * 6, cy = f.y - BH * (kick ? 0.38 : 0.62), R = kick ? 64 : 52, ang = dir > 0 ? (kick ? 0.15 : -0.1) : Math.PI - (kick ? 0.15 : -0.1); X.slash(ctx, cx, cy, R, ang, kick ? 1.9 : 1.3, col, t, kick ? 0.75 : 0.55); } }
+          else if (p.kind === 'portal') { const g = p.inn ? t : 1 - t, h = 70 * (0.3 + 0.7 * (p.inn ? 1 - t : 1)), w = 30 * (1 - t * 0.6); X.glow(ctx, p.x, p.y, 70, '#A66BFF', 1 - t); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = X.rgba('#C99BFF', 0.9 * (1 - t)); ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(p.x, p.y, w, h, 0, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,' + (1 - t) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(p.x, p.y, w * 0.7, h * 0.85, 0, frames / 4, frames / 4 + 4); ctx.stroke(); ctx.restore(); for (let q = 0; q < 6; q++) { const an = q * 1.05 + frames / 6, d = 40 * (p.inn ? 1 - t : t) + 6; X.glow(ctx, p.x + Math.cos(an) * d * 0.5, p.y + Math.sin(an) * d, 8, '#E3C9FF', (1 - t) * g + 0.2 * (1 - t)); } }
+          else if (p.kind === 'jring') X.shock(ctx, p.x, p.y + 4, 60, '#3BC8F5', t, 0.35);
           else if (p.kind === 'txt') { ctx.globalAlpha = Math.min(1, p.life / 15); S.text(ctx, p.text, p.x, p.y, 20, p.color); }
         });
         ctx.globalAlpha = 1;
@@ -385,7 +390,7 @@
         tickAcc = Math.min(3.25, tickAcc + dt * 60); let k = Math.floor(tickAcc + 0.25); tickAcc -= k;
         if (!isHost()) { if (phase !== 'over') { clientPose(); clientInput(); } }
         else if (phase === 'intro') { intro -= k; if (intro <= 0) { phase = 'fight'; banner = null; } }
-        else if (phase === 'fight') { while (k-- > 0 && phase === 'fight') step(); }
+        else if (phase === 'fight') { let n = k; while (n-- > 0 && phase === 'fight') step(); }   // v291: k 를 그대로 둬야 효과·흔들림·알림이 줄어듦 (전에는 싸우는 동안 안 사라짐)
         else if (phase === 'ko') { for (let i = 0; i < k && phase === 'ko'; i++) { if (--slow % 3 === 0) { P.forEach(f => { f.vy += GRAV; f.y = Math.min(FLOOR, f.y + f.vy); }); } if (slow <= 0) finish(); } }
         if (net && net.host && phase !== 'over' && phase !== 'pick' && phase !== 'waitpick' && ts - net.lastSnap >= SNAP_MS) { net.lastSnap = ts; hostSnap(); }
         for (let i = 0; i < k; i++) {
