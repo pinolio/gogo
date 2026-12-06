@@ -2166,3 +2166,8 @@ a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: mi
 .form .nick-row .nick-chk:disabled { opacity: .7; }
 .nick-msg { margin: 0; font-size: 13px; font-weight: 700; }
 .nick-msg.ok { color: #138A3E; } .nick-msg.bad { color: #D6202A; } .nick-msg.warn { color: #C2410C; } .nick-msg.wait { color: #3B5BDB; }
+
+/* v292: 메이커 화면이 좁은 휴대폰(320px)에서 162px 넘치던 것 (카드 최소 300px · 단추 줄 안 바뀜) */
+.maker .maker-cards { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.maker .maker-card .row { flex-wrap: wrap; }
+.maker .maker-card, .maker .maker-card > * { min-width: 0; }

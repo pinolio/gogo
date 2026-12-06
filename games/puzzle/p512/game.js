@@ -396,7 +396,7 @@
       </div>`;
     AV.paintAll(root);
     $('#pzLeave').addEventListener('click', () => leaveRoom());
-    if ($('#pzCopy')) $('#pzCopy').addEventListener('click', () => { try { navigator.clipboard.writeText(room.code).then(() => A.toast('방 코드 ' + room.code + '를 복사했어요.')); } catch (e) { A.toast('방 코드: ' + room.code); } });
+    if ($('#pzCopy')) $('#pzCopy').addEventListener('click', () => { try { navigator.clipboard.writeText(room.code).then(() => A.toast('방 코드 ' + room.code + '를 복사했어요.'), () => A.toast('방 코드: ' + room.code)); }   /* v292 복사 권한 없을 때(휴대폰) 오류 대신 코드 보여 주기 */ catch (e) { A.toast('방 코드: ' + room.code); } });
     if (!host) return;
     $$('[data-addbot]', root).forEach(b => b.addEventListener('click', () => {
       if (totalCount() >= MAX) return;
