@@ -16,7 +16,7 @@
       <h3>채팅 <small id="chatPeers">연결 중…</small></h3>
       <ol class="chat-log" id="chatLog" aria-live="polite" aria-label="채팅 내용"><li class="chat-empty">불러오는 중…</li></ol>
       <div id="chatForm"></div>
-      <p class="chat-note">욕설·비속어는 자동으로 가려져요.</p>
+      <p class="chat-note">욕설·비속어는 자동으로 가려져요. 채팅은 2시간이 지나면 사라져요.</p>
     </div>`;
   }
   function mountChat(game, ui) {
@@ -26,7 +26,7 @@
     const seen = new Set();
     const line = m => {
       const mine = Hub.user && m.user_id === Hub.user.id;
-      return `<li class="${mine ? 'mine' : ''}"><b class="chat-nick">${ui.esc(m.nickname || '?')}</b><span class="chat-body">${F.html(m.body)}</span><time datetime="${ui.esc(m.created_at)}">${hhmm(m.created_at)}</time></li>`;
+      return `<li class="${mine ? 'mine' : ''}" data-t="${new Date(m.created_at).getTime() || Date.now()}"><b class="chat-nick">${ui.esc(m.nickname || '?')}</b><span class="chat-body">${F.html(m.body)}</span><time datetime="${ui.esc(m.created_at)}">${hhmm(m.created_at)}</time></li>`;
     };
     const atBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 30;
     function add(m) {
@@ -67,7 +67,14 @@
     } catch (e) { peersEl.textContent = '연결 안 됨'; }
     renderForm();
     const off = Hub.onChange(renderForm);
-    return () => { alive = false; off(); if (room) room.leave(); };
+    // v293: 화면을 켜 둔 채로 있어도 2시간 지난 채팅은 30초마다 지움
+    const prune = setInterval(() => {
+      if (!alive || !log.isConnected) return;
+      const cut = Date.now() - 2 * 3600 * 1000;
+      log.querySelectorAll('li[data-t]').forEach(li => { if (+li.dataset.t < cut) li.remove(); });
+      if (!log.children.length) log.innerHTML = '<li class="chat-empty">아직 대화가 없어요. 먼저 인사해 보세요!</li>';
+    }, 30000);
+    return () => { alive = false; clearInterval(prune); off(); if (room) room.leave(); };
   }
 
   /* ---------------- 댓글 · 피드백 ---------------- */

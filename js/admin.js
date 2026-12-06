@@ -59,7 +59,7 @@
           <div class="tile"><span class="lbl">오늘 플레이</span><b class="num">${ui.fmt(o.plays_today)}판</b><span class="small">전체 ${ui.fmt(o.plays)}판</span></div>
           <div class="tile"><span class="lbl">7일 활동 회원</span><b class="num">${ui.fmt(o.players_7d)}명</b></div>
           <div class="tile"><span class="lbl">총 플레이 시간</span><b class="num" style="font-size:15px">${ui.dur(o.total_sec || 0)}</b></div>
-          <div class="tile"><span class="lbl">댓글 · 피드백</span><b class="num">${ui.fmt(o.comments)} · ${ui.fmt(o.feedback)}</b><span class="small">7일 채팅 ${ui.fmt(o.chats_7d)}개</span></div>
+          <div class="tile"><span class="lbl">댓글 · 피드백</span><b class="num">${ui.fmt(o.comments)} · ${ui.fmt(o.feedback)}</b><span class="small">최근 2시간 채팅 ${ui.fmt(o.chats_7d)}개</span></div>
         </div>
         <div class="panel"><h3>최근 14일 플레이 <small>한국 시간 기준</small></h3>
           <div class="bars" role="img" aria-label="최근 14일 하루 플레이 수">${days.map(d => `<div class="bar" title="${d.day} · ${d.plays}판 · ${d.players}명"><span class="bar-v">${d.plays || ''}</span><i style="height:${Math.round(d.plays / max * 100)}%"></i><span class="bar-d">${+d.day.slice(8)}</span></div>`).join('')}</div>
@@ -179,7 +179,7 @@
       const box = e.target.closest('[data-res]'); if (!box) return;
       const row = box.closest(rowSel), id = isNaN(+row.dataset.id) ? row.dataset.id : +row.dataset.id;
       box.disabled = true;
-      try { await Hub.setResolved(kind, id, box.checked); row.classList.toggle('is-resolved', box.checked); const cnt = $(kind === 'chat' ? '#tCount' : '#cCount'); if (cnt) cnt.textContent = cnt.textContent.replace(/반영 \d+개/, '반영 ' + $$('[data-res]:checked', body).length + '개'); ui.toast(box.checked ? '반영됨으로 표시했어요.' : '반영 표시를 지웠어요.'); }
+      try { await Hub.setResolved(kind, id, box.checked); row.classList.toggle('is-resolved', box.checked); const cnt = $(kind.startsWith('chat') ? '#tCount' : '#cCount'); if (cnt) cnt.textContent = cnt.textContent.replace(/(반영|처리) \d+개/, '$1 ' + $$('[data-res]:checked', body).length + '개'); ui.toast(kind === 'chatbad' ? (box.checked ? '처리함으로 표시했어요.' : '처리 표시를 지웠어요.') : box.checked ? '반영됨으로 표시했어요.' : '반영 표시를 지웠어요.'); }
       catch (err) { box.checked = !box.checked; ui.toast(err.message); }
       box.disabled = false;
     }
@@ -367,33 +367,42 @@
       });
     }
 
-    /* ---------- 채팅 기록 ---------- */
-    let tg = '', tbad = false;
+    /* ---------- 채팅 기록 ----------
+     * v293 선생님 12/6: 채팅은 2시간 뒤 서버에서 지워짐. 비속어가 들어간 채팅은 보낸 순간 '비속어 보관함'(chat_flagged)에 복사돼 계속 남음 */
+    let tg = '', tbad = false, tmode = 'recent';
     async function chat() {
+      const kept = tmode === 'kept', kind = kept ? 'chatbad' : 'chat';
       body.innerHTML = `
         <div class="panel">
           <div class="admin-tools">
+            <label class="sr-only" for="tMode">보기</label><select id="tMode"><option value="recent" ${kept ? '' : 'selected'}>최근 2시간 대화</option><option value="kept" ${kept ? 'selected' : ''}>비속어 보관함 (지워지지 않음)</option></select>
             <label class="sr-only" for="tGame">게임</label><select id="tGame">${gameOpts(tg)}</select>
-            <label class="chk"><input type="checkbox" id="tBad" ${tbad ? 'checked' : ''}> 비속어 포함만</label>
-            <span class="small" id="tCount"></span><span class="small">30일이 지난 대화는 자동으로 지워져요.</span>
+            ${kept ? '' : `<label class="chk"><input type="checkbox" id="tBad" ${tbad ? 'checked' : ''}> 비속어 포함만</label>`}
+            <span class="small" id="tCount"></span><span class="small">${kept ? '욕·비속어가 들어간 채팅은 보낸 순간 여기에 따로 남아요. 관리자만 볼 수 있어요.' : '채팅은 2시간이 지나면 자동으로 지워져요. 비속어 채팅은 \'비속어 보관함\'에 남아요.'}</span>
           </div>
           <div id="tNote"></div>
-          <div class="tbl-wrap"><table class="admin-tbl"><thead><tr><th>시각</th><th>게임</th><th>보낸 사람</th><th class="c">반영여부</th><th>내용 (원문)</th><th></th></tr></thead><tbody id="tRows"><tr><td colspan="6" class="empty">불러오는 중…</td></tr></tbody></table></div>
+          <div class="tbl-wrap"><table class="admin-tbl"><thead><tr><th>시각</th><th>게임</th><th>보낸 사람</th><th class="c">${kept ? '처리함' : '반영여부'}</th><th>내용 (원문)</th><th></th></tr></thead><tbody id="tRows"><tr><td colspan="6" class="empty">불러오는 중…</td></tr></tbody></table></div>
         </div>`;
+      $('#tMode').addEventListener('change', e => { tmode = e.target.value; chat(); });
       $('#tGame').addEventListener('change', e => { tg = e.target.value; chat(); });
-      $('#tBad').addEventListener('change', e => { tbad = e.target.checked; chat(); });
-      let rows = await Hub.adminChat({ game: tg || null, limit: 500 }); if (!alive || tab !== 'chat') return;
-      if (tbad) rows = rows.filter(m => F.has(m.body));
-      $('#tCount').textContent = rows.length + '개' + (Hub.noResolved ? '' : ` · 반영 ${rows.filter(m => m.resolved).length}개`);
-      const tn = $('#tNote'); if (tn) tn.innerHTML = resNote();
+      if (!kept) $('#tBad').addEventListener('change', e => { tbad = e.target.checked; chat(); });
+      let rows;
+      try { rows = kept ? await Hub.adminChatFlagged({ game: tg || null, limit: 500 }) : await Hub.adminChat({ game: tg || null, limit: 500 }); }
+      catch (err) { if (alive && tab === 'chat') $('#tRows').innerHTML = `<tr><td colspan="6" class="empty">${ui.esc(err.message)}</td></tr>`; return; }
+      if (!alive || tab !== 'chat') return;
+      if (tbad && !kept) rows = rows.filter(m => F.has(m.body));
+      const noRes = kept ? false : Hub.noResolved;
+      $('#tCount').textContent = rows.length + '개' + (noRes ? '' : ` · ${kept ? '처리' : '반영'} ${rows.filter(m => m.resolved).length}개`);
+      const tn = $('#tNote'); if (tn) tn.innerHTML = kept ? '' : resNote();
+      const box = m => kept ? `<label class="res-chk only"><input type="checkbox" data-res ${m.resolved ? 'checked' : ''} aria-label="처리함"></label>` : resBox(m, true);
       const el = $('#tRows');
-      el.innerHTML = rows.map(m => `<tr data-id="${m.id}" class="${m.resolved ? 'is-resolved' : ''}"><td>${day(m.created_at)} ${new Date(m.created_at).toTimeString().slice(0, 5)}</td><td>${ui.esc(ui.nameOf(m.game_id))}</td><td><b>${ui.esc(m.nickname)}</b> <span class="small">@${ui.esc(m.username || '')}</span></td><td class="c">${resBox(m, true)}</td><td>${F.html(m.body, true)}</td><td><button class="link" type="button" data-del>지우기</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">대화가 없어요.</td></tr>';
-      el.addEventListener('change', e => resToggle(e, 'chat', 'tr'));
+      el.innerHTML = rows.map(m => `<tr data-id="${m.id}" class="${m.resolved ? 'is-resolved' : ''}"><td>${day(m.created_at)} ${new Date(m.created_at).toTimeString().slice(0, 5)}</td><td>${ui.esc(ui.nameOf(m.game_id))}</td><td><b>${ui.esc(m.nickname || '(지워진 계정)')}</b> <span class="small">@${ui.esc(m.username || '')}</span></td><td class="c">${box(m)}</td><td>${F.html(m.body, true)}</td><td><button class="link" type="button" data-del>지우기</button></td></tr>`).join('') || `<tr><td colspan="6" class="empty">${kept ? '보관된 비속어 채팅이 없어요.' : '최근 2시간 동안 대화가 없어요.'}</td></tr>`;
+      el.addEventListener('change', e => resToggle(e, kind, 'tr'));
       el.addEventListener('click', async e => {
         const del = e.target.closest('[data-del]'); if (!del) return;
         const tr = del.closest('tr'), id = isNaN(+tr.dataset.id) ? tr.dataset.id : +tr.dataset.id;
         if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = '정말 지울까요?'; return; }
-        try { await Hub.adminDeleteChat(id); tr.remove(); } catch (err) { ui.toast(err.message); }
+        try { await (kept ? Hub.adminDeleteFlagged(id) : Hub.adminDeleteChat(id)); tr.remove(); } catch (err) { ui.toast(err.message); }
       });
     }
 

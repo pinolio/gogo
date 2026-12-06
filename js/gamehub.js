@@ -23,6 +23,9 @@
     subs.forEach(fn => { try { fn(u); } catch (e) { console.error(e); } });
   }
   const COMMENT_MAX = 300, CHAT_MAX = 120;
+  // v293 선생님 12/6: 채팅은 2시간 뒤 사라짐 (서버는 pg_cron 5분마다 삭제 · supabase/chat_2h_v293.sql). 비속어 채팅은 chat_flagged 에 관리자용 보관
+  const CHAT_TTL = 2 * 3600 * 1000, chatSince = () => new Date(Date.now() - CHAT_TTL).toISOString();
+  const isBad = t => !!(window.GoFilter && window.GoFilter.has(t));
   function cleanText(body, max) {
     body = String(body || '').replace(/\s+/g, ' ').trim();
     if (!body) throw new Error('내용을 입력해 주세요.');
@@ -419,7 +422,7 @@
       // v32: 관리자 '반영여부' 체크 (kind: 'comments' 댓글·피드백 | 'chat' 채팅)
       async setResolved(kind, id, v) {
         if (!Hub.isAdmin()) throw new Error('관리자만 할 수 있어요.');
-        const d = db(), list = kind === 'chat' ? (d.chat || []) : (d.comments || []), c = list.find(x => x.id === id);
+        const d = db(), list = kind === 'chat' ? (d.chat || []) : kind === 'chatbad' ? (d.chatBad || []) : (d.comments || []), c = list.find(x => x.id === id);
         if (c) { c.resolved = !!v; persist(); }
       },
       async adminComments(f) {
@@ -431,7 +434,8 @@
       /* ---- 채팅 ---- */
       async chatHistory(game, limit) {
         const d = db();
-        return (d.chat || []).filter(m => m.game_id === game).slice(-(limit || 40)).map(m => withUser(d, m));
+        const since = chatSince();
+        return (d.chat || []).filter(m => m.game_id === game && m.created_at >= since).slice(-(limit || 40)).map(m => withUser(d, m));
       },
       async chatSend(game, body) {
         const d = db(), u = me();
@@ -440,13 +444,23 @@
         const list = d.chat || (d.chat = []), recent = list.filter(m => m.user_id === u.id && Date.now() - new Date(m.created_at).getTime() < 10000);
         if (recent.length >= 5) throw new Error('채팅을 너무 빨리 보내고 있어요. 잠시 뒤에 보내 주세요');
         const row = { id: Date.now(), game_id: game, user_id: u.id, body, created_at: new Date().toISOString() };
-        list.push(row); d.chat = list.slice(-500); persist(); return withUser(d, row);
+        const since = chatSince();
+        list.push(row); d.chat = list.filter(m => m.created_at >= since).slice(-500);
+        if (isBad(body)) { const w = withUser(d, row); (d.chatBad || (d.chatBad = [])).push({ ...row, nickname: w.nickname, username: w.username, resolved: false }); }
+        persist(); return withUser(d, row);
       },
       async adminChat(f) {
         if (!Hub.isAdmin()) throw new Error('관리자만 볼 수 있어요.');
         f = f || {}; const d = db();
-        return (d.chat || []).filter(m => !f.game || m.game_id === f.game).slice().reverse().slice(0, f.limit || 300).map(m => withUser(d, m));
+        const since = chatSince();
+        return (d.chat || []).filter(m => (!f.game || m.game_id === f.game) && m.created_at >= since).slice().reverse().slice(0, f.limit || 300).map(m => withUser(d, m));
       },
+      async adminChatFlagged(f) {
+        if (!Hub.isAdmin()) throw new Error('관리자만 볼 수 있어요.');
+        f = f || {};
+        return (db().chatBad || []).filter(m => !f.game || m.game_id === f.game).slice().reverse().slice(0, f.limit || 500);
+      },
+      async adminDeleteFlagged(id) { if (!Hub.isAdmin()) throw new Error('관리자만 할 수 있어요.'); const d = db(); d.chatBad = (d.chatBad || []).filter(m => m.id !== id); persist(); },
       async adminDeleteChat(id) { if (!Hub.isAdmin()) throw new Error('관리자만 할 수 있어요.'); const d = db(); d.chat = (d.chat || []).filter(m => m.id !== id); persist(); },
       /* ---- 관리자 ---- */
       async adminMembers() {
@@ -926,7 +940,7 @@
       },
       // v32: 관리자 '반영여부' 체크. 서버에 resolved 열이 없으면(supabase/feedback_v32.sql 실행 전) 안내
       async setResolved(kind, id, v) {
-        const { error } = await sb.from(kind === 'chat' ? 'chat_messages' : 'comments').update({ resolved: !!v }).eq('id', id);
+        const { error } = await sb.from(kind === 'chat' ? 'chat_messages' : kind === 'chatbad' ? 'chat_flagged' : 'comments').update({ resolved: !!v }).eq('id', id);
         if (error) throw new Error(/resolved/.test(error.message || '') ? '반영여부 칸이 아직 없어요. supabase/feedback_v32.sql 을 먼저 실행해 주세요.' : friendly(error, '바꾸지 못했어요'));
       },
       async adminComments(f) {
@@ -940,7 +954,7 @@
       },
       /* ---- 채팅 ---- */
       async chatHistory(game, limit) {
-        const { data, error } = await sb.from('chat_messages').select(MCOLS).eq('game_id', game).order('created_at', { ascending: false }).limit(limit || 40);
+        const { data, error } = await sb.from('chat_messages').select(MCOLS).eq('game_id', game).gte('created_at', chatSince()).order('created_at', { ascending: false }).limit(limit || 40);
         if (error) throw new Error(friendly(error, '채팅을 불러오지 못했어요'));
         return data.map(flat).reverse();
       },
@@ -952,7 +966,7 @@
       },
       async adminChat(f) {
         f = f || {};
-        const run = cols => { let q = sb.from('chat_messages').select(cols).order('created_at', { ascending: false }).limit(f.limit || 300); if (f.game) q = q.eq('game_id', f.game); return q; };
+        const run = cols => { let q = sb.from('chat_messages').select(cols).gte('created_at', chatSince()).order('created_at', { ascending: false }).limit(f.limit || 300); if (f.game) q = q.eq('game_id', f.game); return q; };
         let { data, error } = await run(MCOLS + ',resolved');   // v32 반영여부 (열이 없으면 예전처럼)
         Hub.noResolved = !!error;
         if (error) ({ data, error } = await run(MCOLS));
@@ -961,6 +975,19 @@
       },
       async adminDeleteChat(id) {
         const { error } = await sb.from('chat_messages').delete().eq('id', id);
+        if (error) throw new Error(friendly(error, '지우지 못했어요'));
+      },
+      // v293 비속어 채팅 보관함 (서버 표 chat_flagged · 관리자만). 표가 없으면(SQL 실행 전) 안내
+      async adminChatFlagged(f) {
+        f = f || {};
+        let q = sb.from('chat_flagged').select('id,game_id,user_id,nickname,username,body,words,created_at,resolved').order('created_at', { ascending: false }).limit(f.limit || 500);
+        if (f.game) q = q.eq('game_id', f.game);
+        const { data, error } = await q;
+        if (error) throw new Error(/chat_flagged/.test(error.message || '') ? '비속어 보관함이 아직 없어요. supabase/chat_2h_v293.sql 을 먼저 실행해 주세요.' : friendly(error, '보관함을 불러오지 못했어요'));
+        return data;
+      },
+      async adminDeleteFlagged(id) {
+        const { error } = await sb.from('chat_flagged').delete().eq('id', id);
         if (error) throw new Error(friendly(error, '지우지 못했어요'));
       },
       /* ---- 관리자 ---- */

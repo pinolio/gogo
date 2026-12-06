@@ -465,7 +465,7 @@ begin
   if (select count(*) from public.chat_messages where user_id = new.user_id and created_at > now() - interval '10 seconds') >= 5 then
     raise exception '채팅을 너무 빨리 보내고 있어요. 잠시 뒤에 보내 주세요';
   end if;
-  delete from public.chat_messages where created_at < now() - interval '30 days';
+  delete from public.chat_messages where created_at < now() - interval '2 hours';   -- v293: 2시간 (비속어 보관·pg_cron 은 chat_2h_v293.sql)
   return new;
 end; $$;
 drop trigger if exists before_chat on public.chat_messages;
