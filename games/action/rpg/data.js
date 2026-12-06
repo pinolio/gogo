@@ -1056,7 +1056,7 @@
       say: '용소의 검은 물이 끓어오른다… 용이 되지 못한 천 년의 이무기가 여의주를 물고 일어선다!', skills: ISK, skName: ISKN, motion: 'serpent',
       noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#B08AFF', cjBoss: true, cjKey: 'cj_boss', cjRule: { only: ['light'], cut: 0.5, txt: '빛 마법만 통해요' },
       spdK: 1.4, aspd: 2.25, nb: 6, skCd: [0.9, 1.5], noCC: true, undying: true, undyT: 5,
-      frames: { idle: 'imugi', atk1: 'imugi_atk', atk2: 'imugi_atk', cast: 'imugi_cast', cast2: 'imugi_cast', hit: 'imugi_hit', melee: 'imugi_sweep', sweep: 'imugi_sweep', half: 'imugi_half', dive: 'imugi_dive' } };
+      frames: { idle: 'imugi', atk1: 'imugi_atk', atk2: 'imugi_atk', cast: 'imugi_cast', cast2: 'imugi_cast', hit: 'imugi_hit', melee: 'imugi_sweep', sweep: 'imugi_sweep', half: 'imugi_half', dive: 'imugi_dive', rise: 'imugi_rise' } };
     const DOOM = [{ at: 0.5, k: 'flood' }, { at: 0.3, k: 'ascend' }, { at: 0.2, k: 'flood' }];
     const ROCK12 = [[-9, -5], [9, -5], [-9, 5], [9, 5]];   // 열두대 바위 (돌 발판 · 방 가운데 기준 칸)
     return { on: true, rows, gens, GEN, boss, DOOM, ROCK12, castTime: 4, halfAt: 0.6, only: ['파워복복'], openAt: Infinity, minReb: 10, home: 'v4', entry: 'cj_in', hub: 'cj_h1', hub2: 'cj_h2', bossMap: 'cj_boss', name: '탄금대 용소', lv: { gen: 500, boss: 800 } };

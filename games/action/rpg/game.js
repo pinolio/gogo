@@ -2408,7 +2408,7 @@
         if (!m.cjQ) m.cjQ = CJ.DOOM.slice();
         if (!m.cjd) { if (m.cjQ.length && m.hp <= m.max * m.cjQ[0].at) { cjDoomStart(m, m.cjQ.shift().k); return true; } return false; }
         const J = m.cjd; J.t += dt; m.cast = null; m.slam = null; m.inv2 = Math.max(m.inv2 || 0, 0.2);
-        if (J.k === 'ascend') { m.cjLift = Math.min(140, J.t * 90); m._hold = { k: 'half', until: now + 200 }; if (Math.random() < dt * 3) Fx.nova(G.px + rand(-300, 300), G.py + rand(-200, 200), 50, ['thunder', 'light']); }
+        if (J.k === 'ascend') { m.cjLift = Math.min(140, J.t * 90); m._hold = { k: 'rise', until: now + 200 };   /* Gemini 12/6 승천 그림 */ if (Math.random() < dt * 3) Fx.nova(G.px + rand(-300, 300), G.py + rand(-200, 200), 50, ['thunder', 'light']); }
         else m._hold = { k: 'cast', until: now + 200 };
         if (Math.random() < 0.5) Fx.emit({ x: m.x + rand(-80, 80), y: m.y - rand(0, 160), vx: rand(-20, 20), vy: rand(-80, -20), g: -10, life: 0.8, size: 3, color: J.k === 'flood' ? pick(['#3C9BFF', '#9AE6FF', '#1D2340']) : pick(['#FFE45C', '#FFFFFF', '#B08AFF']) });
         if (J.t < CJ.castTime) return true;
