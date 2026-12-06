@@ -8,7 +8,7 @@ require('../js/filter.js');
 const F = window.GoFilter;
 const q = s => "'" + String(s).replace(/'/g, "''") + "'";
 const arr = a => 'array[' + a.map(q).join(',') + ']::text[]';
-const extra = F.EXTRA.map(re => `  if p ${re.flags.includes('i') ? '~*' : '~'} ${q(re.source)} then res := res || ${q(re.source)}; end if;`).join('\n');
+const extra = F.EXTRA.map(re => `  if p ${re.flags.includes('i') ? '~*' : '~'} ${q(re.source)} then res := res || ${q(re.source)}::text; end if;`).join('\n');
 console.log(`-- 자동 생성: node tools/badwords_sql.js (js/filter.js 와 같은 목록 · ${new Date().toISOString().slice(0, 10)})
 -- 단어 ${F.WORDS.length + F.JAMO.length}개 · 허용 말 ${F.ALLOW.length}개 · 정규식 ${F.EXTRA.length}개
 create or replace function public.chat_bad_words(p text)
