@@ -2425,7 +2425,27 @@
         else { G.inv = 0; S.hp = 0; G.texts.push({ x: G.px, y: G.py - 70, text: '즉사!', color: '#FF4A3A', t: 0, big: true }); die(); }
         return true;
       }
+      /* v296 선생님 12/7: 열두대 절벽 위(cj_h2) 북쪽 입구 = 「가야금 봉인문」 · 요괴 장군 하나 이길 때마다 줄 3개가 금빛으로 · 12줄 = 문이 열림 (빛나며 줄이 떨림) */
+      function drawCjGate(c, now) {
+        const cx = (G.map.w >> 1) * TS, y0 = 2.6 * TS, y1 = 5.2 * TS, gw = 7 * TS, x0 = cx - gw / 2, n = cjStr(), open = n >= 12, t = now / 1000;
+        c.save();
+        if (open) { c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, cx, (y0 + y1) / 2, gw * 0.75, '#FFE45C', 0.35 + 0.15 * Math.sin(t * 3)); c.globalCompositeOperation = 'source-over'; }
+        else { c.fillStyle = 'rgba(29,35,64,.55)'; c.fillRect(x0, y0, gw, y1 - y0); }   // 닫힌 문 = 어두운 막
+        c.fillStyle = '#7A4A22'; c.strokeStyle = '#1D2340'; c.lineWidth = 3;   // 위·아래 나무 틀 (가야금 몸통)
+        [y0 - 14, y1 - 4].forEach(y => { rr(c, x0 - 18, y, gw + 36, 18, 6); c.fill(); rr(c, x0 - 18, y, gw + 36, 18, 6); c.stroke(); });
+        c.fillStyle = '#C8A26A'; [x0 - 26, x0 + gw + 10].forEach(x => { rr(c, x, y0 - 22, 16, y1 - y0 + 40, 5); c.fill(); rr(c, x, y0 - 22, 16, y1 - y0 + 40, 5); c.stroke(); });   // 양쪽 기둥
+        for (let i = 0; i < 12; i++) {   // 줄 12개 (왼쪽부터 3개씩 = 구미호·도깨비 장군·어둑시니·불가사리 순서와 상관없이 모은 수만큼)
+          const x = x0 + gw * (i + 0.5) / 12, lit = i < n, wob = open ? Math.sin(t * 18 + i) * 3 : 0;
+          c.strokeStyle = lit ? '#FFE45C' : '#6A5A48'; c.lineWidth = lit ? 3.5 : 2; c.beginPath(); c.moveTo(x, y0 + 4); c.quadraticCurveTo(x + wob, (y0 + y1) / 2, x, y1 - 4); c.stroke();
+          if (lit) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 + 0.15 * Math.sin(t * 4 + i); c.lineWidth = 10; c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+          c.fillStyle = lit ? '#FFF3B0' : '#B89A70'; c.beginPath(); c.moveTo(x - 6, y0 + (y1 - y0) * (0.55 + 0.08 * Math.sin(i * 1.7)) + 6); c.lineTo(x + 6, y0 + (y1 - y0) * (0.55 + 0.08 * Math.sin(i * 1.7)) + 6); c.lineTo(x, y0 + (y1 - y0) * (0.55 + 0.08 * Math.sin(i * 1.7)) - 5); c.closePath(); c.fill();   // 안족(줄 받침)
+        }
+        c.font = '17px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 5; c.strokeStyle = '#1D2340';
+        const tx = open ? '가야금 봉인문이 열렸다! 북쪽 용소로' : `가야금 봉인문 🔒 ${n}/12줄`; c.strokeText(tx, cx, y1 + 30); c.fillStyle = open ? '#FFE45C' : '#FFFFFF'; c.fillText(tx, cx, y1 + 30);
+        c.restore();
+      }
       function drawCjGround(c, now) {
+        if (G.map.M.cj === 'hub' && G.map.M.ci === 1) return drawCjGate(c, now);
         if (G.map.M.cj !== 'boss') return;
         const pulse = 0.5 + 0.5 * Math.sin(now / 120), m = G.mons.find(q => q.def.cjBoss && !q.dead), J = m && m.cjd;
         // 열두대 바위 (돌 발판 4개 · 늘 보임 · 대홍수 때 빛남)
@@ -2460,6 +2480,7 @@
       function cjBlock(to) {
         const T = MAPBY[to]; if (!T || !T.cj) return '';
         if (!(Hub.user && CJ.only.includes(Hub.user.nickname)) && Date.now() < CJ.openAt) return '탄금대 용소는 아직 준비 중이에요';
+        if (T.cj === 'boss' && cjStr() < 12) return `가야금 봉인문이 닫혀 있어요 · 요괴 장군 넷을 이기고 가야금 줄 12개를 모아야 열려요 (지금 ${cjStr()}/12)`;   // v296 선생님 12/7: 용소 입구 잠금
         if ((S.reb || 0) < CJ.minReb) return `탄금대 용소는 환생 ${CJ.minReb}번 이상부터 들어갈 수 있어요 (지금 환생 ${S.reb || 0}번)`;   // v269 선생님 12/1: 환생 10번 이상
         return '';
       }
@@ -3763,6 +3784,7 @@
           { const ay = Math.abs(G.fy), ax = Math.abs(G.fx), cur = G.view || 'f';   // v107 아래 = 앞 · 위 = 뒤 · 옆 = 옆 · v218 대각선에서 왔다 갔다 하지 않게 (문턱 둘)
             if (cur === 's' ? ay > ax * 1.5 : ax > ay * 1.5) G.view = ay > ax ? (G.fy > 0 ? 'f' : 'b') : 's'; else if (cur !== 's' && ay > ax) G.view = G.fy > 0 ? 'f' : 'b'; }
           const ox = G.px, oy = G.py; movePlayer(G.fx * sp, G.fy * sp); G.moving = true; G.walk += dt;
+          if (M.cj === 'hub' && M.ci === 1 && cjStr() < 12 && G.py < 5.6 * TS && Math.abs(G.px - (G.map.w >> 1) * TS) < 4 * TS) { G.py = 5.6 * TS; if (!G._gateMsg || performance.now() - G._gateMsg > 3500) { G._gateMsg = performance.now(); say(`가야금 봉인문이 닫혀 있어요 · 요괴 장군을 이겨 줄을 모으세요 (${cjStr()}/12)`, 3); } }   // v296 봉인문에 막힘
           stepAnim(G, Math.hypot(G.px - ox, G.py - oy), dt, true);   // v218 걸음은 간 거리로 (벽에 막히면 다리도 멈춤)
           if (G.stepped) Fx.dust(G.px, G.py, M.region === 5 ? 'rgba(255,255,255,.8)' : 'rgba(255,240,210,.55)');
         } else { G.moving = false; G.walk = 0; stepAnim(G, 0, dt, false); }
