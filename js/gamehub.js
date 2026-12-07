@@ -173,6 +173,8 @@
   /* ---------------- 체험 모드 (localStorage) ---------------- */
   function Demo() {
     const KEY = 'gogogogo.demo.v2', SKEY = 'gogogogo.demo.session';
+    const rkDb = () => { let r = null; try { r = JSON.parse(localStorage.getItem('gogogogo.demo.rank')); } catch (e) { r = null; } r = r || {}; r.rank = r.rank || {}; r.q = r.q || {}; r.m = r.m || {}; return r; };   // v296 체험 모드 계급전
+    const rkSave = r => { try { localStorage.setItem('gogogogo.demo.rank', JSON.stringify(r)); } catch (e) { /* noop */ } };
     const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
     const write = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* 저장 불가 환경 */ } };
     const draftsDb = () => { try { return JSON.parse(read('gogo_map_drafts') || '{}') || {}; } catch (e) { return {}; } };   // v125
@@ -272,8 +274,61 @@
         const u = db().users[best.user_id];
         return { user_id: best.user_id, nickname: u ? u.nickname : '?', value: best.value };
       },
-      // v296 대전 게임 8종 계급 카드 (데모: 아직 기록 없음)
-      async gameRankCard(game) { return { top: [], me: null, mePos: 0 }; },
+      // v296 계급전 (체험 모드: 이 브라우저 localStorage 'gogogogo.demo.rank' 로 서버 흉내 — 탭 두 개로 시험용. 진짜 규칙은 supabase/game_rank_v296.sql)
+      async gameRankCard(game) {
+        const R = rkDb(), rows = Object.values(R.rank).filter(r => r.game_id === game && r.w + r.l + r.d > 0).sort((a, b) => b.pts - a.pts);
+        const me = Hub.user ? rows.find(r => r.user_id === Hub.user.id) || null : null;
+        return { top: rows.slice(0, 2), me, mePos: me ? rows.filter(r => r.pts > me.pts).length + 1 : 0 };
+      },
+      async gameRankMe() {
+        if (!Hub.user) return {}; const R = rkDb(), o = {};
+        Object.values(R.rank).filter(r => r.user_id === Hub.user.id).forEach(r => { o[r.game_id] = { pts: r.pts, w: r.w, l: r.l, d: r.d, best: r.pts, pos: 0, ok: true }; });
+        return o;
+      },
+      async gameRankFind(game, size, nick, dev) {
+        me(); const R = rkDb(), now = Date.now(), uid = Hub.user.id;
+        Object.keys(R.q).forEach(k => { if (now - R.q[k].seen > (R.q[k].match ? 60000 : 8000)) delete R.q[k]; });
+        const mine = R.q[uid];
+        if (mine && mine.match) { delete R.q[uid]; rkSave(R); return { match: mine.match }; }
+        R.q[uid] = { game, nick, dev, since: mine && mine.game === game ? mine.since : now, seen: now, match: null };
+        const opp = Object.entries(R.q).find(([k, q]) => k !== uid && !q.match && q.game === game && q.dev !== dev && now - q.seen < 6000);
+        if (!opp) { rkSave(R); return { wait: true, waited: Math.round((now - R.q[uid].since) / 1000), range: 50, n: Object.values(R.q).filter(q => q.game === game && !q.match).length }; }
+        const id = 'd' + now.toString(36) + Math.random().toString(36).slice(2, 6), pts = u => ((R.rank[u + ':' + game] || {}).pts || 0);
+        R.m[id] = { game, at: now, seats: { [uid]: { team: 0, nick, pts: pts(uid) }, [opp[0]]: { team: 1, nick: opp[1].nick, pts: pts(opp[0]) } }, done: false };
+        opp[1].match = id; delete R.q[uid]; rkSave(R);
+        return { match: id };
+      },
+      async gameRankCancel() { if (!Hub.user) return { ok: true }; const R = rkDb(); delete R.q[Hub.user.id]; rkSave(R); return { ok: true }; },
+      async gameRankStart(match) { const R = rkDb(), m = R.m[match]; if (!m || !m.seats[Hub.user.id]) throw new Error('이 판의 선수가 아니에요'); m.seats[Hub.user.id].joined = true; rkSave(R); return { ok: true }; },
+      async gameRankReport(match, result) {
+        const R = rkDb(), m = R.m[match], uid = Hub.user.id, me1 = m && m.seats[uid]; if (!me1) throw new Error('이 판의 선수가 아니에요');
+        const RK = 'gogogogo.demo.rank.rep.' + match + '.';   // 탭끼리 덮어쓰지 않게 결과는 사람마다 따로
+        try { if (!localStorage.getItem(RK + uid)) localStorage.setItem(RK + uid, result); } catch (e) { /* noop */ }
+        Object.keys(m.seats).forEach(u => { let v = null; try { v = localStorage.getItem(RK + u); } catch (e) { /* noop */ } if (v) m.seats[u].rep = v; });
+        const seats = Object.entries(m.seats);
+        if (!m.done && seats.every(([, x]) => x.rep)) {
+          const wt = x => x.rep === 'draw' ? -1 : (x.rep === 'win') === (x.team === 0) ? 0 : 1;
+          const ws = seats.map(([, x]) => wt(x));
+          m.done = true;
+          if (ws.some(w => w !== ws[0])) { m.void = true; m.reason = 'mismatch'; }
+          else seats.forEach(([u, x]) => {
+            const o = seats.find(([k]) => k !== u)[1], e = 1 / (1 + Math.pow(10, (o.pts - x.pts) / 400));
+            const raw = ws[0] === -1 ? 40 * (0.5 - e) : ws[0] === x.team ? Math.max(2, 40 * (1 - e)) : -Math.max(2, 40 * e);
+            const k = u + ':' + m.game, r = R.rank[k] || (R.rank[k] = { user_id: u, game_id: m.game, nick: x.nick, pts: 0, w: 0, l: 0, d: 0 });
+            x.delta = Math.max(Math.round(raw), -r.pts); r.pts += x.delta; r.nick = x.nick;
+            if (ws[0] === -1) r.d++; else if (ws[0] === x.team) r.w++; else r.l++;
+          });
+        }
+        rkSave(R);
+        const r = R.rank[uid + ':' + m.game] || { pts: 0 };
+        return { done: m.done, void: !!m.void, reason: m.reason || '', delta: me1.delta || 0, mul: 1, note: '', pts: r.pts };
+      },
+      async gameRankAi(game, level, result, sec) {
+        if (!Hub.user || level !== 'l10' && level !== 'hard') return { delta: 0, why: 'level' };
+        const R = rkDb(), k = Hub.user.id + ':' + game, r = R.rank[k] || (R.rank[k] = { user_id: Hub.user.id, game_id: game, nick: Hub.user.nickname, pts: 0, w: 0, l: 0, d: 0 });
+        const d = result === 'win' ? Math.min(8, Math.max(0, 450 - r.pts)) : 0; r.pts += d; if (result === 'win') r.w++; else if (result === 'lose') r.l++; else r.d++;
+        rkSave(R); return { delta: d, why: r.pts >= 450 ? 'cap450' : '', pts: r.pts, ai_left: 22 };
+      },
       // v246 RPG 계급 대전 순위 (데모: RPG 가 쓰는 localStorage gogo.rpgRankDemo)
       async rankTop(n) {
         let d = {}; try { d = JSON.parse(localStorage.getItem('gogo.rpgRankDemo')) || {}; } catch (e) { d = {}; }
@@ -755,6 +810,13 @@
         const { data: ps } = await sb.from('profiles').select('nickname').eq('id', r.user_id).limit(1);
         return { user_id: r.user_id, nickname: (ps && ps[0] && ps[0].nickname) || '?', value: v };
       },
+      // v296 계급전 (supabase/game_rank_v296.sql) — 오류 문구는 서버가 한국어로 보냄
+      async gameRankFind(game, size, nick, dev) { const { data, error } = await sb.rpc('game_rank_find', { p_game: game, p_size: size, p_nick: nick, p_dev: dev }); if (error) throw new Error(error.message); return data; },
+      async gameRankCancel() { const { data, error } = await sb.rpc('game_rank_cancel'); if (error) throw new Error(error.message); return data; },
+      async gameRankStart(match) { const { data, error } = await sb.rpc('game_rank_start', { p_match: match }); if (error) throw new Error(error.message); return data; },
+      async gameRankReport(match, result) { const { data, error } = await sb.rpc('game_rank_report', { p_match: match, p_result: result }); if (error) throw new Error(error.message); return data; },
+      async gameRankAi(game, level, result, sec) { const { data, error } = await sb.rpc('game_rank_ai', { p_game: game, p_level: level, p_result: result, p_sec: sec }); if (error) throw new Error(error.message); return data; },
+      async gameRankMe() { const { data, error } = await sb.rpc('game_rank_me'); if (error) throw new Error(error.message); return data || {}; },
       // v296 대전 게임 8종 계급 카드: 1·2등 + 내 계급·등수 (supabase/game_rank_v296.sql 의 game_rank_top · game_rank 표)
       async gameRankCard(game) {
         const { data: top, error } = await sb.rpc('game_rank_top', { p_game: game, p_n: 2 });

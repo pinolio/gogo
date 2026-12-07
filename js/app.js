@@ -714,7 +714,7 @@
     if (cfg.players) { session.players = 2; try { const n = +localStorage.getItem('gogo_players_' + id); if (cfg.players.includes(n)) session.players = n; } catch (e) { /* noop */ } }
     if (cfg.subModes) { session.sub = cfg.subModes[0][0]; try { const v = localStorage.getItem('gogo_sub_' + id); if (cfg.subModes.some(m => m[0] === v)) session.sub = v; } catch (e) { /* noop */ } }   // v49: 둘이서·온라인의 '방식' (예: 닷지 협동/대결)
     session.inst = window.GoGames[id].create($('#gameCanvas'), hooks); session.hooks = hooks;
-    renderOverlay(); refreshGameRank(); renderBoardCard();
+    renderOverlay(); refreshGameRank(); renderBoardCard(); rkLoadMe();
     const musicBtn = $('#btnMusic');
     const syncMusic = () => { if (!musicBtn.isConnected) return; musicBtn.hidden = !BGM.ready; musicBtn.textContent = BGM.isMuted() ? '♪ 음악 켜기' : '♪ 음악 끄기'; };
     musicBtn.addEventListener('click', () => { BGM.toggleMute(); syncMusic(); });
@@ -738,8 +738,123 @@
     });
     cleanups.push(() => clearTimeout(resignTimer));
     $('#btnRestart').addEventListener('click', () => { cleanup(); renderPlay(id); });
+    cleanups.push(() => rkStop(session, true));   // v296 계급전 찾기·알림 멈춤
     cleanups.push(() => { netLeave(); if (session && session.lobby) { session.lobby.ch.leave(); session.lobby = null; } });
     cleanups.push(() => { if (session) { session.inst.destroy(); session = null; } });
+  }
+
+  /* ---------- v296 계급전 (supabase/game_rank_v296.sql) ----------
+   *  ⚔ 계급전 = 자동 짝짓기(1.5초마다 game_rank_find) → 판 번호로 방(broom-게임-R판번호)에 둘이 들어감 → 방장이 바로 시작
+   *  판 도중 20초마다 game_rank_start(살아 있음) · 끝나면 game_rank_report(내 쪽 결과) · 한쪽만 알렸으면 2분 뒤 다시
+   *  컴퓨터 10단계 승패는 전적 저장 뒤 game_rank_ai · 계급 그림 = RPG 와 같은 rank0~8.png */
+  const RANK_LIVE = ['omok'];   // 계급전을 켠 게임 (선생님 12/7: 오목부터 · 장기·체스·알까기 → 스포츠·메카 순서로 늘림)
+  const RK_AI_LV = ['l10', 'hard'];
+  const RK_NAMES = ['해골', '동별', '은별', '금별', '동메달', '은메달', '금메달', '은왕관', '금왕관'];
+  const rkTierOf = (pts, pos) => { const T = [0, 100, 250, 450, 700, 1000, 1400]; let t = 0; T.forEach((m, i) => { if (pts >= m) t = i; }); return t === 6 && pos === 1 ? 8 : t === 6 && pos && pos <= 3 ? 7 : t; };
+  const rkImg = (t, cls) => `<img class="${cls || 'rk-ic'}" src="games/action/rpg/img/v79/rank${t}.png?v=245" alt="${RK_NAMES[t]}">`;
+  const rkOn = id => RANK_LIVE.includes(id) && !!Hub.gameRankFind;   // 체험 모드는 이 브라우저 안에서만 흉내 (탭 두 개로 시험)
+  async function rkLoadMe() {
+    const s = session; if (!s || !rkOn(s.id) || !Hub.user) return;
+    try { const all = await Hub.gameRankMe(); s.rkMe = all[s.id] || { pts: 0, w: 0, l: 0, d: 0, pos: 0, ok: null }; if (session === s && s.state !== 'playing') renderOverlay(); } catch (e) { /* 표가 없으면 조용히 */ }
+  }
+  function rkStop(s, cancelQueue) {
+    if (!s || !s.rk) return;
+    const k = s.rk; clearTimeout(k.timer); clearInterval(k.ping); clearTimeout(k.retry); clearTimeout(k.late);
+    if (cancelQueue && k.finding) Hub.gameRankCancel().catch(() => {});
+    s.rk = null;
+  }
+  function rkFind() {
+    const s = session; if (!s) return;
+    if (!Hub.user) { toast('로그인하면 계급전을 할 수 있어요.'); return; }
+    s.rk = { finding: true, t0: Date.now(), info: null };
+    const tick = async () => {
+      if (session !== s || !s.rk || !s.rk.finding) return;
+      let r;
+      try { r = await Hub.gameRankFind(s.id, 2, netNick(), Hub.clientId); }
+      catch (e) { if (session === s && s.rk && s.rk.finding) { s.rk = null; toast(e.message || '계급전 상대를 찾지 못했어요.'); renderOverlay(); } return; }
+      if (session !== s || !s.rk || !s.rk.finding) return;
+      if (r && r.match) { rkMatched(s, r.match); return; }
+      s.rk.info = r || null; renderOverlay();
+      s.rk.timer = setTimeout(tick, 1500);
+    };
+    renderOverlay(); tick();
+  }
+  async function rkMatched(s, match) {
+    clearTimeout(s.rk.timer);
+    s.rk = { match };
+    netJoin('R' + match);
+    s.net.ranked = match;
+    renderOverlay();
+    try {
+      const st = await Hub.gameRankStart(match);
+      if (session !== s || !s.rk || s.rk.match !== match) return;
+      if (st && st.ok === false) { toast('상대가 늦게 들어와서 이번 계급전은 취소됐어요.'); rkStop(s, false); netLeave(); s.state = 'ready'; renderOverlay(); return; }
+    } catch (e) { toast(e.message || '계급전을 시작하지 못했어요.'); rkStop(s, false); netLeave(); renderOverlay(); return; }
+    s.rk.ping = setInterval(() => { if (session === s && s.rk && s.rk.match === match && !s.rk.reported) Hub.gameRankStart(match).catch(() => {}); }, 20000);   // 판 도중 '아직 하는 중'
+    s.rk.late = setTimeout(() => {   // 30초 안에 상대가 안 들어오면 취소
+      if (session === s && s.rk && s.rk.match === match && s.state === 'ready' && s.net && s.net.peers.length < 2) { toast('상대가 들어오지 않아 계급전을 취소했어요. 다시 찾아 볼까요?'); rkStop(s, false); netLeave(); renderOverlay(); }
+    }, 30000);
+  }
+  function rkReport(s, rep) {
+    const k = s.rk, match = k && k.match; if (!match) return;
+    clearInterval(k.ping); clearTimeout(k.late);
+    if (!rep) { k.res = { void: true, reason: 'early' }; return; }
+    k.reported = true; k.res = { wait: true };
+    const go = async () => {
+      try { const r = await Hub.gameRankReport(match, rep); k.res = r; if (!r.done) k.retry = setTimeout(go, Hub.mode === 'demo' ? 3000 : 125000); else if (!r.void && session === s) rkLoadMe(); }
+      catch (e) { k.res = { err: e.message || '계급 점수를 저장하지 못했어요' }; }
+      if (session === s && s.state === 'over') renderOverlay();
+    };
+    go();
+  }
+  async function rkAi(s) {
+    if (!s || session !== s || !rkOn(s.id) || !RK_AI_LV.includes(s.level) || !s.result || !s.result.result || !s.save || s.save.status !== 'saved') return;
+    try {
+      const r = await Hub.gameRankAi(s.id, s.level, s.result.result, s.result.duration_sec || 0);
+      if (session !== s) return;
+      s.rkAiRes = r; if (r && r.delta) rkLoadMe();
+      if (s.state === 'over') renderOverlay();
+    } catch (e) { /* 계급 표가 없거나 오류면 조용히 */ }
+  }
+  function rkMeLine() {
+    const m = session.rkMe; if (!m) return '';
+    const t = rkTierOf(+m.pts || 0, m.pos);
+    return `<div class="rk-me">${rkImg(t)}<span>내 계급 <b>${RK_NAMES[t]}</b> · ${fmt(+m.pts || 0)}점</span><small>${m.w || 0}승 ${m.l || 0}패${m.d ? ' ' + m.d + '무' : ''}</small></div>`;
+  }
+  function rkReadyHTML(cfg, inRoom) {
+    if (!session || !rkOn(session.id) || inRoom) return '';
+    if (session.rk && session.rk.finding) {
+      const i = session.rk.info || {}, sec = Math.round((Date.now() - session.rk.t0) / 1000);
+      return `<div class="rk-box">${rkMeLine()}<div class="rk-h">⚔ 계급전 상대 찾는 중… <b class="num">${sec}초</b></div>
+        <p class="ov-hint">${i.range === -1 ? '이제 점수와 상관없이 찾아요' : `내 점수 ±${i.range || 50}점 안에서 찾는 중`} · 기다리는 사람 ${i.n != null ? i.n : '?'}명</p>
+        <button class="btn btn-sm" type="button" data-rk="cancel">그만 찾기</button></div>`;
+    }
+    if (session.mode !== 'online') return Hub.user ? `<div class="rk-box rk-mini">${rkMeLine()}</div>` : '';
+    return `<div class="rk-box">${Hub.user ? rkMeLine() : ''}
+      <button class="btn btn-primary rk-go" type="button" data-rk="find" ${Hub.user ? '' : 'disabled'}>⚔ 계급전 (자동 짝짓기)</button>
+      <p class="ov-hint">${Hub.user ? '비슷한 계급의 상대를 찾아 바로 대결해요 · 같은 계급끼리 이기면 +20점' : '로그인하면 계급전을 할 수 있어요'}</p></div>`;
+  }
+  function rkOverHTML() {
+    const s = session; if (!s || !rkOn(s.id)) return '';
+    const NOTE = { pair5: '오늘 이 상대와는 5판을 넘어서 점수 없음', pair7d: '이번 주 이 상대에게서 얻을 점수를 다 얻었어요', day15: '오늘 계급전 15판을 다 해서 점수 없음' };
+    const WHY = { mismatch: '두 사람 결과가 서로 달라요', short: '너무 빨리 끝났어요', nostart: '둘 다 시작하지 않았어요', early: '시작 5초 안에 끝났어요' };
+    if (s.mode === 'online' && s.rk && s.rk.res) {
+      const r = s.rk.res;
+      if (r.wait) return '<p class="ov-note rk-note">⚔ 계급 점수 계산 중…</p>';
+      if (r.err) return `<p class="ov-note bad">⚔ ${esc(r.err)}</p>`;
+      if (r.void) return `<p class="ov-note rk-note">⚔ 이번 판은 계급 점수 없음 (${WHY[r.reason] || '무효'})</p>`;
+      if (!r.done) return '<p class="ov-note rk-note">⚔ 상대 결과를 기다리는 중… (늦어도 2분 뒤 정리돼요)</p>';
+      const t = rkTierOf(+r.pts || 0);
+      return `<p class="ov-note rk-note ${r.delta > 0 ? 'ok' : ''}">${rkImg(t)} 계급 점수 <b>${r.delta > 0 ? '+' : ''}${r.delta}점</b> → ${fmt(+r.pts || 0)}점 (${RK_NAMES[t]})${r.note && NOTE[r.note] ? ' · ' + NOTE[r.note] : ''}</p>`;
+    }
+    if (s.mode === 'ai' && s.rkAiRes && s.result) {
+      const r = s.rkAiRes, t = rkTierOf(+r.pts || 0);
+      if (r.why === 'level' || r.why === 'guest') return '';
+      if (r.why === 'norecord' || r.why === 'short') return '<p class="ov-note rk-note">⚔ 이번 판은 계급 점수 없음</p>';
+      const extra = r.why === 'cap450' ? ' · 컴퓨터로는 금별(450점)까지만 올라요' : r.why === 'day30' ? ' · 오늘 컴퓨터 계급 점수를 다 채웠어요' : '';
+      return `<p class="ov-note rk-note ${r.delta > 0 ? 'ok' : ''}">${rkImg(t)} 계급 점수 <b>${r.delta > 0 ? '+' : ''}${r.delta}점</b> → ${fmt(+r.pts || 0)}점 (${RK_NAMES[t]})${extra}</p>`;
+    }
+    return '';
   }
 
   /* ---------- 보드게임 온라인 대결 (방 코드, 2명) ----------
@@ -757,7 +872,7 @@
     });
   }
   function netAdvertise() {
-    const s = session, n = s && s.net; if (!n || !s.lobby || n.hostId !== Hub.clientId) return;
+    const s = session, n = s && s.net; if (!n || n.ranked || !s.lobby || n.hostId !== Hub.clientId) return;   // v296 계급전 방은 목록에 안 보임
     s.lobby.ch.track({ code: n.code, nick: netNick(), count: n.peers.length, status: s.state === 'playing' ? 'playing' : 'waiting', at: n.joinedAt });
   }
   function netJoin(code) {
@@ -798,6 +913,7 @@
       if (r.id !== Hub.clientId && !r.gone && !n.peers.some(p => p.id === r.id)) { r.gone = true; if (!netEarly(s, r, 'left')) toast(r.nick + ' 님이 나갔어요.'); s.inst.remote({ left: r.id, wasHost: r.id === n.roster[0].id }); }
     });
     netAdvertise();
+    if (n.ranked && !n.rkGo && s.state === 'ready' && n.hostId === Hub.clientId && n.peers.length >= 2) { n.rkGo = true; setTimeout(() => { if (session === s && s.net === n && s.state === 'ready') netHostStart(); }, 1500); }   // v296 계급전: 둘 다 들어오면 방장이 1.5초 뒤 바로 시작
     if (s.state !== 'playing') renderOverlay();
   }
   function netMsg(s, m) {
@@ -877,6 +993,8 @@
         <button class="btn btn-sm" type="button" data-net="back">← 뒤로 (AI 대전 고르기)</button>
       </div>`;
     }
+    if (n.ranked) { const opp = n.peers.find(p => p.id !== Hub.clientId);   // v296 계급전 방
+      return `<div class="net-box rk-box"><div class="rk-h">⚔ 계급전 상대를 찾았어요!</div><p class="ov-hint">${opp ? '<b>' + esc(opp.nick) + '</b> 님과 곧 시작해요…' : '상대가 들어오는 중…'}</p><button class="btn btn-sm" type="button" data-rk="quit">그만두기</button></div>`; }
     const host = n.hostId === Hub.clientId, two = n.peers.length >= 2, max = netMax();
     const mySide = host ? n.round % 2 : 1 - n.round % 2;
     const hostPeer = n.peers.find(p => p.id === n.hostId) || {}, np = host ? (session.players || 2) : (hostPeer.players || 2);
@@ -959,8 +1077,9 @@
           ${cfg.subModes && session.mode !== 'ai' && (!inRoom || roomHost) ? `<div class="mode-row"><span class="mode-lbl">방식</span><div class="mode-btns">${cfg.subModes.map(([v, t]) => `<button class="btn ${session.sub === v ? 'btn-sun' : ''}" type="button" data-sub="${v}">${esc(t)}</button>`).join('')}</div></div>` : ''}
           ${cfg.players && (!inRoom || roomHost) ? `<div class="mode-row"><span class="mode-lbl">인원</span><div class="mode-btns">${cfg.players.map(n => `<button class="btn ${np === n ? 'btn-sun' : ''}" type="button" data-players="${n}">${esc(playersLabel(cfg, n))}</button>`).join('')}</div></div>` : ''}
         </div>
-        ${session.mode === 'online' ? netPanelHTML(cfg) : `<button class="btn btn-primary" type="button" data-ov="start">${cfg.startLabel ? (session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') : '') : session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') + (cfg.subModes ? ' · ' + esc(subName(session.sub).split(' ')[0]) : '') : lvName(session.level) + (np > 2 ? ' · ' + np + '명' : '')} 시작 ▶</button>`}
-        <p class="ov-note">${cfg.noteText ? cfg.noteText(session.mode) : session.mode === 'local' ? '포인트 없이 기록만 남아요' : session.mode === 'online' ? `온라인 승리 +${cfg.points.win}P / 패배 ${cfg.points.lose}P` : rankPointText(cfg, np)}${Hub.user ? '' : ' · 손님 플레이'}</p></div>`;
+        ${rkReadyHTML(cfg, inRoom)}
+        ${session.mode === 'online' && !(session.rk && session.rk.finding) ? netPanelHTML(cfg) : session.mode === 'online' ? '' : `<button class="btn btn-primary" type="button" data-ov="start">${cfg.startLabel ? (session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') : '') : session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') + (cfg.subModes ? ' · ' + esc(subName(session.sub).split(' ')[0]) : '') : lvName(session.level) + (np > 2 ? ' · ' + np + '명' : '')} 시작 ▶</button>`}
+        <p class="ov-note">${cfg.noteText ? cfg.noteText(session.mode) : session.mode === 'local' ? '포인트 없이 기록만 남아요' : session.mode === 'online' ? `온라인 승리 +${cfg.points.win}P / 패배 ${cfg.points.lose}P` : rankPointText(cfg, np)}${rkOn(session.id) && session.mode === 'ai' ? (RK_AI_LV.includes(session.level) ? ' · ⚔ 이기면 계급 점수 +5~8' : ' · ⚔ 계급 점수는 10단계만') : ''}${Hub.user ? '' : ' · 손님 플레이'}</p></div>`;
     } else if (st === 'over' && cfg.soloStart) {   // v258 12월 이벤트 게임 결과 화면 (Gemini 금 테 판 · 리본 · 버튼 셋)
       const r = session.result || {}, s = session.save || {};
       ov.innerHTML = evResultHtml({ ribbon: '게임 끝!', av: true, big: esc(r.title || '수고했어요!'), msg: esc(r.message || ''), hint: '', note: evSaveNote(s, r),
@@ -983,8 +1102,10 @@
         <div class="ov-title">${title}</div>
         <p class="ov-goal">${esc(r.message || '')}</p>
         <p class="ov-hint">${session.mode === 'local' ? (multi ? ex.players + '명이서' : '둘이서') : session.mode === 'online' ? '온라인 · ' + esc(session.net ? session.net.oppNick : '상대') : (cfg.aiLabel ? cfg.aiLabel + ' ' : '컴퓨터 ') + ((cfg.levelNames && cfg.levelNames[session.level]) || LEVEL_NAME[session.level]) + (multi ? ' · ' + ex.players + '명' : '')} · ${r.moves ? r.moves + (cfg.category === 'sports' ? '랠리' : cfg.category === 'study' ? '단어' : '수') + ' · ' : ''}${dur(r.duration_sec || 0)}</p>
-        ${note}
-        ${session.mode === 'online' && session.net
+        ${note}${rkOverHTML()}
+        ${session.mode === 'online' && session.net && session.net.ranked
+          ? `<div class="ov-btns"><button class="btn btn-sun" type="button" data-rk="again">⚔ 다시 계급전</button><button class="btn" type="button" data-rk="quit">나가기</button></div>`
+          : session.mode === 'online' && session.net
           ? `<div class="ov-btns">${session.net.hostId === Hub.clientId ? `<button class="btn btn-sun" type="button" data-net="start" ${session.net.peers.length >= 2 ? '' : 'disabled'}>한 판 더 ▶</button>` : ''}<button class="btn" type="button" data-net="leave">방 나가기</button></div>${session.net.hostId === Hub.clientId ? '' : '<p class="ov-hint">방장이 한 판 더를 누르면 바로 시작돼요.</p>'}`
           : `<div class="ov-btns"><button class="btn btn-sun" type="button" data-ov="again">다시 하기</button><button class="btn" type="button" data-ov="menu">${cfg.soloStart ? '처음 화면' : '방식 바꾸기'}</button><a class="btn" href="#home">다른 게임</a></div>`}</div>`;
     } else ov.innerHTML = '';
@@ -1012,6 +1133,12 @@
         renderOverlay();
       }
     }));
+    $$('[data-rk]', ov).forEach(b => b.addEventListener('click', () => {   // v296 계급전
+      const a = b.dataset.rk;
+      if (a === 'find' || a === 'again') { rkStop(session, false); netLeave(); session.state = 'ready'; rkFind(); }
+      else if (a === 'cancel') { rkStop(session, true); renderOverlay(); }
+      else if (a === 'quit') { rkStop(session, false); netLeave(); session.state = 'ready'; renderOverlay(); }
+    }));
     $$('[data-net-join]', ov).forEach(b => b.addEventListener('click', () => netJoin(b.dataset.netJoin)));
     const nf = $('[data-net-form]', ov);
     if (nf) nf.addEventListener('submit', e => {
@@ -1022,7 +1149,7 @@
     });
     $$('[data-pick]', ov).forEach(b => b.addEventListener('click', () => {
       const [m, l] = b.dataset.pick.split(':');
-      if (m !== 'online') netLeave(); else netLobby();
+      if (m !== 'online') { netLeave(); if (session.rk && session.rk.finding) rkStop(session, true); } else netLobby();
       session.mode = m; if (l) session.level = l;
       try { localStorage.setItem('gogo_board_pick', JSON.stringify({ mode: session.mode, level: session.level })); if (l) localStorage.setItem('gogo_lv_' + session.id, l); } catch (e) { /* noop */ }
       renderOverlay();
@@ -1041,7 +1168,7 @@
   }
   function finishBoard(res) {
     if (!session) return;
-    session.state = 'over'; BGM.pause();
+    session.state = 'over'; BGM.pause(); session.rkAiRes = null;
     const rb = $('#btnResign'); if (rb) { rb.disabled = true; rb.textContent = SET.get(session.id).resignLabel || '기권'; rb.classList.remove('btn-danger'); }
     const cfg = SET.get(session.id), ai = session.mode === 'ai', online = session.mode === 'online' && session.net;
     let result = null, delta = 0, score = 0;
@@ -1073,7 +1200,8 @@
     session.save = { status: early ? 'void' : Hub.user ? 'saving' : (ai || online ? 'guest' : 'none') };
     if (online) netAdvertise();
     renderOverlay();
-    if (Hub.user && !early) saveResult();
+    if (Hub.user && !early) { const s0 = session, p = saveResult(); if (ai) p.then(() => rkAi(s0)); }
+    if (online && session.net.ranked && session.rk && session.rk.match === session.net.ranked) rkReport(session, early ? null : result || 'draw');   // v296 계급전 결과 알리기 (5초 안 이탈 = 알리지 않음 → 서버에서 무효)
     if (ai && cfg.records && res.record) saveRecord(session.id, session.level, res);
     if (ai && cfg.unlockFree && res.winner === 0) {   // v63 이기면 다음 단계 열림
       const n = stepOf(session.level);

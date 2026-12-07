@@ -2173,3 +2173,14 @@ a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: mi
 .maker .maker-cards { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .maker .maker-card .row { flex-wrap: wrap; }
 .maker .maker-card, .maker .maker-card > * { min-width: 0; }
+
+/* v296 계급전 (오목부터) — 회색 안 씀 */
+.rk-box { display: grid; gap: 6px; justify-items: center; margin: 8px auto 4px; padding: 8px 10px; border: 2px solid #FFD84D; border-radius: 10px; background: #FFF8DC; max-width: 340px; }
+.rk-box.rk-mini { padding: 4px 8px; border-width: 1px; }
+.rk-me { display: flex; align-items: center; gap: 6px; color: #1D2340; font-size: 13px; flex-wrap: wrap; justify-content: center; }
+.rk-me small { color: #2F6FE0; font-weight: 700; }
+.rk-ic, .ov-note .rk-ic { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; }
+.rk-h { font-weight: 800; color: #1D2340; }
+.rk-go { min-width: 220px; }
+.rk-note { color: #1D2340; }
+.rk-note.ok b { color: #1F8A3B; }
