@@ -4491,6 +4491,48 @@
           const N = 16, f = Math.sin(t * (5 + 3 * mv)); for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N + 0.004, d = Math.pow(Math.abs((a + b) / 2 - 0.5) * 2, 1.6); pc(a, 0, b, 1, 0, 0, 0, -f * d * h * 0.07); }
         } else c.drawImage(im, 0, 0, w, h);
       }
+      /* v295 이무기 v3.1 휘기 (첫 계정 sim3.html 의 warpDraw 를 옮김): 그림을 12×8 격자로 잘라 꼬리는 물결, 목은 뿌리를 축으로, 머리는 따로 끄덕임
+       *  P3 = [머리, 목 뿌리, 꼬리 끝] (그림 안 비율) · PO = { n 목 각도, h 머리 각도, tailA 꼬리 크기, tailW 꼬리 빠르기 } · 크기는 원본 1322px 폭 기준으로 맞춤 */
+      const wRot = (px, py, cx, cy, a) => { const co = Math.cos(a), si = Math.sin(a), dx = px - cx, dy = py - cy; return [cx + dx * co - dy * si, cy + dx * si + dy * co]; };
+      function warpPt(P3, PO, px, py, W, H, t) {
+        const u = W / 1322, hx = P3[0][0] * W, hy = P3[0][1] * H, nx = P3[1][0] * W, ny = P3[1][1] * H, tx = P3[2][0] * W, ty = P3[2][1] * H;
+        let x0 = px, y0 = py;
+        const d = Math.hypot(px - tx, py - ty) / (511 * u), wt = Math.pow(Math.max(0, 1 - d), 1.6);
+        if (wt > 0) { const ph = PO.tailW * t * 3 - d * 7; x0 += wt * 26 * u * PO.tailA * Math.sin(ph); y0 += wt * 20 * u * PO.tailA * Math.cos(ph * 1.07); }
+        const wb = 1 - wt; y0 += wb * 3.5 * u * Math.sin(t * 2.4 + px / W * 9); x0 += wb * 2 * u * Math.cos(t * 1.9 + py / H * 7);
+        const vx = hx - nx, vy = hy - ny, s = ((px - nx) * vx + (py - ny) * vy) / (vx * vx + vy * vy);
+        const mask = sstep(ny + 0.10 * H, ny - 0.04 * H, py) * sstep(nx - 0.22 * W, nx - 0.05 * W, px), wn = sstep(0, 1, s) * mask;
+        if (wn > 0) {
+          [x0, y0] = wRot(x0, y0, nx, ny, PO.n * wn);
+          const wh = sstep(0.55, 0.9, s) * mask; if (wh > 0) { const q = wRot(nx + vx * 0.68, ny + vy * 0.68, nx, ny, PO.n); [x0, y0] = wRot(x0, y0, q[0], q[1], PO.h * wh); }
+        }
+        return [x0, y0];
+      }
+      function warpDraw(c, im, w, h, P3, PO, t) {
+        const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, kx = w / W, ky = h / H, GX = 12, GY = 8, P = [];
+        for (let j = 0; j <= GY; j++) for (let i = 0; i <= GX; i++) { const sx = W * i / GX, sy = H * j / GY, q = warpPt(P3, PO, sx, sy, W, H, t); P.push([sx, sy, q[0] * kx, q[1] * ky]); }
+        const tri = (a, b, e) => {
+          const [s0x, s0y, d0x, d0y] = a, [s1x, s1y, d1x, d1y] = b, [s2x, s2y, d2x, d2y] = e;
+          const cx = (d0x + d1x + d2x) / 3, cy = (d0y + d1y + d2y) / 3, ex = (px, py) => { const l = Math.hypot(px - cx, py - cy) || 1; return [px + (px - cx) / l * 0.9, py + (py - cy) / l * 0.9]; };   // 틈 안 보이게 살짝 넓힘
+          c.save(); c.beginPath(); let q = ex(d0x, d0y); c.moveTo(q[0], q[1]); q = ex(d1x, d1y); c.lineTo(q[0], q[1]); q = ex(d2x, d2y); c.lineTo(q[0], q[1]); c.closePath(); c.clip();
+          const den = (s1x - s0x) * (s2y - s0y) - (s2x - s0x) * (s1y - s0y);
+          const ma = ((d1x - d0x) * (s2y - s0y) - (d2x - d0x) * (s1y - s0y)) / den, mc = ((d2x - d0x) * (s1x - s0x) - (d1x - d0x) * (s2x - s0x)) / den;
+          const mb = ((d1y - d0y) * (s2y - s0y) - (d2y - d0y) * (s1y - s0y)) / den, md = ((d2y - d0y) * (s1x - s0x) - (d1y - d0y) * (s2x - s0x)) / den;
+          c.transform(ma, mb, mc, md, d0x - ma * s0x - mc * s0y, d0y - mb * s0x - md * s0y); c.drawImage(im, 0, 0); c.restore();
+        };
+        for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) { const a = P[j * (GX + 1) + i], b = P[j * (GX + 1) + i + 1], e = P[(j + 1) * (GX + 1) + i], f = P[(j + 1) * (GX + 1) + i + 1]; tri(a, b, e); tri(b, f, e); }
+      }
+      /* v295 자세별 목·머리·꼬리 (sim3 drawBoss 와 같은 식) · k = 그 자세가 된 뒤 지난 초 */
+      function warpPose(fr, k, t) {
+        const PO = { n: 0.07 * Math.sin(t * 1.6), h: 0.10 * Math.sin(t * 2.5 + 0.8) + 0.04 * Math.sin(t * 5.3), tailA: 1, tailW: 1 };
+        const p = fr === 'atk1' || fr === 'atk2' ? 'atk' : fr === 'cast' || fr === 'cast2' ? 'cast' : fr === 'melee' || fr === 'sweep' ? 'melee' : fr === 'half' ? 'rage' : fr;
+        if (p === 'atk') { if (k < 0.5) { PO.n = -0.16 * (k / 0.5); PO.h = -0.12 * (k / 0.5); } else if (k < 1.3) { const q = Math.min(1, (k - 0.5) / 0.12); PO.n = -0.16 + 0.34 * q; PO.h = -0.12 + 0.30 * q + 0.05 * Math.sin(k * 40) * (1 - q * 0.5); } else { const q = Math.min(1, (k - 1.3) / 0.7); PO.n = 0.18 * (1 - q); PO.h = 0.18 * (1 - q); } PO.tailA = 1.6; PO.tailW = 1.5; }
+        if (p === 'cast') { const q = Math.min(1, k / 0.4); PO.n = -0.10 * q + 0.03 * Math.sin(t * 3); PO.h = -0.14 * q + 0.06 * Math.sin(t * 9) * q; PO.tailA = 1.3; }
+        if (p === 'melee') { PO.tailA = k < 0.45 ? 1 + 2 * (k / 0.45) : 3 * Math.max(0.4, 1 - (k - 0.45)); PO.tailW = 2.2; PO.n = 0.06 * Math.sin(k * 6); PO.h = -0.08; }
+        if (p === 'hit') { const r = k < 0.12 ? k / 0.12 : Math.max(0, 1 - (k - 0.12) / 0.7); PO.n = -0.14 * r; PO.h = -0.22 * r + 0.05 * Math.sin(k * 50) * r; PO.tailA = 1 + 1.5 * r; PO.tailW = 2; }
+        if (p === 'rage') { PO.n = (k < 0.5 ? 0.06 * Math.sin(k * 60) : -0.12 * Math.min(1, (k - 0.5) / 0.4)) + 0.03 * Math.sin(t * 4); PO.h = k < 0.5 ? 0.1 * Math.sin(k * 47) : -0.2 * Math.min(1, (k - 0.5) / 0.4) + 0.07 * Math.sin(t * 7); PO.tailA = 1.8; PO.tailW = 1.8; }
+        return PO;
+      }
       /* 몸 그리기 (지금 자리 = 발밑 가운데): fim = 자세 그림, F = 그림 묶음, fd = 그리는 크기, ax = 발 자리(가로 비율) */
       function bossBody(c, m, now, F, fim, fd, ax, flash) {
         const M = m._mo, mv = M.mv, p = M.ph, kind = motKind(m, F), t = now / 1000;
@@ -4509,7 +4551,9 @@
           if (a <= 0.01 || !im) return; c.globalAlpha = a;
           const d = im === fim ? fd : frameDim(im, F, m.spr), x0 = -d.w * ax;
           c.save(); c.translate(x0, -d.h);
-          if (walking && !F.walk && im === img79(F.idle)) gait(c, im, d.w, d.h, kind, p, mv, t);   // 걷기 그림이 없을 때만 그림을 나눠 다리 움직임
+          const nm = m.def.warp && Object.values(F).find(n => typeof n === 'string' && img79(n) === im), WP = nm && m.def.warp[nm];
+          if (WP) warpDraw(c, im, d.w, d.h, WP, warpPose(m._fr, (now - (m._xf ? m._xf.t : 0)) / 1000, t), t);   // v295 이무기 v3.1 휘기
+          else if (walking && !F.walk && im === img79(F.idle)) gait(c, im, d.w, d.h, kind, p, mv, t);   // 걷기 그림이 없을 때만 그림을 나눠 다리 움직임
           else if (!ground) gait(c, im, d.w, d.h, kind, p, mv, t);
           else c.drawImage(im, 0, 0, d.w, d.h);
           c.restore();
@@ -4526,7 +4570,7 @@
           if (PF.prev) draw(PF.prev, 1);
           draw(fim, PF.prev ? PF.k : 1);
         }
-        if (flash) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; c.drawImage(fim, -fd.w * ax, -fd.h, fd.w, fd.h); }
+        if (flash) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; if (m.def.warp) draw(fim, 0.45); else c.drawImage(fim, -fd.w * ax, -fd.h, fd.w, fd.h); }   // v295 휘는 그림은 번쩍임도 같이 휨
         c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
         if (ground && M.stepped && fd.h > 100) for (let i = 0; i < 5; i++) Fx.emit({ x: M.x + rand(-fd.w * 0.25, fd.w * 0.25), y: M.y + rand(-4, 2), vx: rand(-40, 40), vy: rand(-26, -6), life: rand(0.4, 0.7), size: rand(4, 7), grow: 1.4, color: pick(['#E8DCC0', '#CDBB98', '#F4ECDA']), shape: 'glow' });
       }

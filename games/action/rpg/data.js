@@ -1056,7 +1056,10 @@
       say: '용소의 검은 물이 끓어오른다… 용이 되지 못한 천 년의 이무기가 여의주를 물고 일어선다!', skills: ISK, skName: ISKN, motion: 'serpent',
       noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#B08AFF', cjBoss: true, cjKey: 'cj_boss', cjRule: { only: ['light'], cut: 0.5, txt: '빛 마법만 통해요' },
       spdK: 1.4, aspd: 2.25, nb: 6, skCd: [0.9, 1.5], noCC: true, undying: true, undyT: 5,
-      frames: { idle: 'imugi', atk1: 'imugi_atk', atk2: 'imugi_atk', cast: 'imugi_cast', cast2: 'imugi_cast', hit: 'imugi_hit', melee: 'imugi_sweep', sweep: 'imugi_sweep', half: 'imugi_half', dive: 'imugi_dive', rise: 'imugi_rise' } };
+      frames: { idle: 'imugi', atk1: 'imugi_atk', atk2: 'imugi_atk', cast: 'imugi_cast', cast2: 'imugi_cast', hit: 'imugi_hit', melee: 'imugi_sweep', sweep: 'imugi_sweep', half: 'imugi_half', dive: 'imugi_dive', rise: 'imugi_rise' },
+      // v295 v3.1 휘기 (첫 계정 sim3): 그림마다 [머리, 목 뿌리, 꼬리 끝] 자리 (그림 안 비율)
+      warp: { imugi: [[0.783, 0.262], [0.497, 0.592], [0.165, 0.547]], imugi_atk: [[0.763, 0.244], [0.435, 0.592], [0.04, 0.547]], imugi_cast: [[0.786, 0.273], [0.449, 0.596], [0.078, 0.458]],
+        imugi_hit: [[0.624, 0.225], [0.392, 0.574], [0.113, 0.592]], imugi_sweep: [[0.836, 0.232], [0.47, 0.612], [0.055, 0.469]], imugi_half: [[0.655, 0.195], [0.484, 0.635], [0.298, 0.816]] } };
     const DOOM = [{ at: 0.5, k: 'flood' }, { at: 0.3, k: 'ascend' }, { at: 0.2, k: 'flood' }];
     const ROCK12 = [[-9, -5], [9, -5], [-9, 5], [9, 5]];   // 열두대 바위 (돌 발판 · 방 가운데 기준 칸)
     return { on: true, rows, gens, GEN, boss, DOOM, ROCK12, castTime: 4, halfAt: 0.6, only: ['파워복복'], openAt: Infinity, minReb: 10, home: 'v4', entry: 'cj_in', hub: 'cj_h1', hub2: 'cj_h2', bossMap: 'cj_boss', name: '탄금대 용소', lv: { gen: 500, boss: 800 } };
