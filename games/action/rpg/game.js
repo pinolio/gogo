@@ -2449,7 +2449,11 @@
         if (G.map.M.cj !== 'boss') return;
         const pulse = 0.5 + 0.5 * Math.sin(now / 120), m = G.mons.find(q => q.def.cjBoss && !q.dead), J = m && m.cjd;
         // 열두대 바위 (돌 발판 4개 · 늘 보임 · 대홍수 때 빛남)
-        cjRocks().forEach(r => { c.save(); c.globalAlpha = 0.95; c.fillStyle = '#6A6A7A'; c.beginPath(); c.ellipse(r.x, r.y, r.r, r.r * 0.62, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#8A8A9A'; c.beginPath(); c.ellipse(r.x, r.y - 6, r.r - 8, (r.r - 8) * 0.62, 0, 0, Math.PI * 2); c.fill();
+        cjRocks().forEach((r, i) => { c.save(); c.globalAlpha = 0.95; c.fillStyle = '#2E2A44'; c.beginPath(); c.ellipse(r.x, r.y, r.r, r.r * 0.62, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#4A4568'; c.beginPath(); c.ellipse(r.x, r.y - 6, r.r - 8, (r.r - 8) * 0.62, 0, 0, Math.PI * 2); c.fill();
+          // v300 봉인석 발판: 보랏빛 봉인 글자 고리 (대홍수 때 올라설 곳)
+          c.strokeStyle = '#B08AFF'; c.globalAlpha = 0.55 + 0.3 * Math.sin(now / 400 + i); c.lineWidth = 2; c.beginPath(); c.ellipse(r.x, r.y - 6, r.r - 20, (r.r - 20) * 0.62, 0, 0, Math.PI * 2); c.stroke();
+          c.fillStyle = '#C8A8FF'; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + now / 3000; c.fillRect(r.x + Math.cos(a) * (r.r - 20) - 3, r.y - 6 + Math.sin(a) * (r.r - 20) * 0.62 - 3, 6, 6); }
+          c.globalAlpha = 0.95;
           c.lineWidth = J && J.k === 'flood' ? 5 : 3; c.strokeStyle = J && J.k === 'flood' ? '#3DDC84' : '#1D2340'; c.beginPath(); c.ellipse(r.x, r.y, r.r, r.r * 0.62, 0, 0, Math.PI * 2); c.stroke(); c.restore(); });
         if (!J) return;
         const k = Math.min(1, J.t / CJ.castTime);
@@ -2458,6 +2462,62 @@
           cjRocks().forEach(r => { c.globalAlpha = 0.5 + 0.3 * pulse; c.fillStyle = '#3DDC84'; c.beginPath(); c.ellipse(r.x, r.y, r.r, r.r * 0.62, 0, 0, Math.PI * 2); c.fill(); }); }
         else J.lines.forEach(q => { c.globalAlpha = q.lit ? 0.75 + 0.25 * pulse : 0.35; c.strokeStyle = q.lit ? '#FFE45C' : '#C8A878'; c.lineWidth = q.lit ? 7 : 3; c.beginPath(); c.moveTo(q.x0, q.y); c.lineTo(q.x1, q.y); c.stroke();
           if (q.lit) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3; c.lineWidth = 22; c.beginPath(); c.moveTo(q.x0, q.y); c.lineTo(q.x1, q.y); c.stroke(); c.globalCompositeOperation = 'source-over'; } });
+        c.restore();
+      }
+      /* v300 선생님 12/7 "방마다 특색": 그림 방 분위기 (화면 좌표 · cx, cy = 카메라)
+       *  snow 구미호 = 눈보라 + 서리 가장자리 · fire 도깨비 = 불티 + 붉은 열기 · dark 어둑시니 = 칠흑(내 둘레·내 마법·보스 눈빛만 보임)
+       *  dust 불가사리 = 먼지·쇳빛 · seal 이무기 = 보랏빛 봉인석 빛 + 검은 안개 */
+      const CJ_LIT = {
+        fire: [[4, 3.4], [20, 1.9], [32.5, 2.4], [35.3, 3.4], [3.5, 18.3], [8, 25], [15, 24.4], [25.5, 24.4], [32, 25], [36.5, 16.2], [3.5, 10], [36.8, 10.5]],
+        seal: [[7.6, 3.4], [20, 1.8], [32.4, 3.4], [3, 12.2], [37, 12.2], [7.6, 21], [32, 21]]
+      };
+      let cjDark = null;
+      function drawCjMood(c, now, cx, cy) {
+        const md = G.map.M.def && G.map.M.def.cjMood; if (!md || G.room) return;
+        const t = now / 1000, fl = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+        c.save();
+        if (md === 'snow') {
+          c.fillStyle = 'rgba(170,215,255,.16)'; c.fillRect(0, 0, W, H);
+          const vg = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.9); vg.addColorStop(0, 'rgba(235,248,255,0)'); vg.addColorStop(1, 'rgba(225,245,255,.55)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+          c.fillStyle = '#FFFFFF';
+          for (let i = 0; i < 120; i++) { const sp = 40 + fl(i, 1) * 70, sz = 1.5 + fl(i, 2) * 3, wind = 90 + 40 * Math.sin(t * 0.7);
+            const x = ((fl(i, 3) * (W + 200) + t * wind + Math.sin(t * 1.3 + i) * 18 - cx * 0.2) % (W + 200) + W + 200) % (W + 200) - 100, y = ((fl(i, 4) * (H + 60) + t * sp - cy * 0.2) % (H + 60) + H + 60) % (H + 60) - 30;
+            c.globalAlpha = 0.55 + 0.4 * fl(i, 5); c.fillRect(x, y, sz, sz); }
+          c.globalAlpha = 0.10 + 0.06 * Math.sin(t * 0.9); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, H);   // 눈보라가 몰아침
+        } else if (md === 'fire') {
+          c.globalCompositeOperation = 'lighter';
+          CJ_LIT.fire.forEach(([x, y], i) => { const X = x * TS - cx, Y = y * TS - cy; if (X > -200 && X < W + 200 && Y > -200 && Y < H + 200) Fx.drawGlow(c, X, Y, 120, '#FF7A2A', 0.30 * (0.8 + 0.2 * Math.sin(t * 9 + i * 2.3))); });
+          for (let i = 0; i < 70; i++) { const sp = 30 + fl(i, 1) * 60, life = (t * sp / 260 + fl(i, 2)) % 1, x = ((fl(i, 3) * (W + 80) - cx * 0.3 + Math.sin(t * 2 + i) * 14) % (W + 80) + W + 80) % (W + 80) - 40, y = H + 20 - life * (H + 60);
+            c.globalAlpha = (1 - life) * 0.9; c.fillStyle = fl(i, 4) < 0.5 ? '#FFB13D' : '#FF5A2A'; const sz = 2 + fl(i, 5) * 3; c.fillRect(x, y, sz, sz); }
+          c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+          const vg = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(255,60,10,0)'); vg.addColorStop(1, `rgba(150,20,0,${0.45 + 0.05 * Math.sin(t * 5)})`); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+          c.fillStyle = `rgba(255,90,20,${0.08 + 0.03 * Math.sin(t * 7)})`; c.fillRect(0, 0, W, H);   // 일렁이는 열기
+        } else if (md === 'dark') {
+          if (!cjDark || cjDark.width !== W || cjDark.height !== H) { cjDark = document.createElement('canvas'); cjDark.width = W; cjDark.height = H; }
+          const d = cjDark.getContext('2d'); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, W, H); d.fillStyle = 'rgba(3,1,10,.95)'; d.fillRect(0, 0, W, H);
+          d.globalCompositeOperation = 'destination-out';
+          const hole = (x, y, r, a) => { if (x < -r || y < -r || x > W + r || y > H + r) return; const g = d.createRadialGradient(x, y, r * 0.25, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.fillRect(x - r, y - r, r * 2, r * 2); };
+          hole(G.px - cx, G.py - 30 - cy, 165 + 6 * Math.sin(t * 3), 1);   // 내 둘레만 겨우
+          G.shots.forEach(q => { if (q.mine) hole(q.x - cx, q.y - cy, 90, 0.9); });   // 불·빛 마법이 어둠을 밝힘
+          G.pools.forEach(q => hole(q.x - cx, q.y - cy, q.r * 1.3, 0.55));   // 바닥 공격 자리는 희미하게 보임
+          G.mons.forEach(m => { if (!m.dead && m.def.cjGen != null) hole(m.x - cx, m.y - 70 - cy, 80, 0.35); });   // 어둑시니 눈빛
+          c.drawImage(cjDark, 0, 0);
+          G.mons.forEach(m => { if (m.dead || m.def.cjGen == null) return; const X = m.x - cx, Y = m.y - 110 - cy, b = 0.6 + 0.4 * Math.sin(t * 2.2); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, X - 14, Y, 26, '#C86AFF', 0.5 * b); Fx.drawGlow(c, X + 14, Y, 26, '#C86AFF', 0.5 * b); c.globalCompositeOperation = 'source-over'; });
+        } else if (md === 'dust') {
+          c.fillStyle = 'rgba(120,80,40,.12)'; c.fillRect(0, 0, W, H);
+          for (let i = 0; i < 60; i++) { const x = ((fl(i, 1) * (W + 100) + t * (20 + fl(i, 2) * 25) - cx * 0.25) % (W + 100) + W + 100) % (W + 100) - 50, y = ((fl(i, 3) * H + Math.sin(t * 0.8 + i) * 20 - cy * 0.25) % H + H) % H;
+            c.globalAlpha = 0.25 + 0.3 * fl(i, 4); c.fillStyle = fl(i, 5) < 0.6 ? '#E8C890' : '#B0A090'; c.fillRect(x, y, 2 + fl(i, 6) * 3, 2 + fl(i, 6) * 3); }
+          c.globalAlpha = 1; const vg = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(30,15,5,0)'); vg.addColorStop(1, 'rgba(30,15,5,.55)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+        } else if (md === 'seal') {
+          c.fillStyle = 'rgba(20,8,48,.30)'; c.fillRect(0, 0, W, H);
+          c.globalCompositeOperation = 'lighter';
+          CJ_LIT.seal.forEach(([x, y], i) => { const X = x * TS - cx, Y = y * TS - cy; if (X > -160 && X < W + 160 && Y > -160 && Y < H + 160) Fx.drawGlow(c, X, Y, 95, '#B08AFF', 0.34 * (0.65 + 0.35 * Math.sin(t * 2 + i * 0.9))); });
+          const P = (G.map.w >> 1) * TS - cx, Q = (G.map.h >> 1) * TS - cy; Fx.drawGlow(c, P, Q, 260, '#5A2AA8', 0.18 + 0.06 * Math.sin(t * 1.4));   // 용소 소용돌이 기운
+          c.globalCompositeOperation = 'source-over';
+          for (let i = 0; i < 5; i++) { const y = ((i * 150 + t * 8 - cy * 0.3) % (H + 200) + H + 200) % (H + 200) - 100, x = Math.sin(t * 0.25 + i * 1.7) * 140 - 60 - cx * 0.15 % 200;   // 검은 안개 띠
+            const g = c.createLinearGradient(0, y - 60, 0, y + 60); g.addColorStop(0, 'rgba(40,20,80,0)'); g.addColorStop(0.5, 'rgba(40,20,80,.22)'); g.addColorStop(1, 'rgba(40,20,80,0)'); c.fillStyle = g; c.fillRect(x, y - 60, W + 320, 120); }
+          const vg = c.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.92); vg.addColorStop(0, 'rgba(6,2,18,0)'); vg.addColorStop(1, 'rgba(6,2,18,.70)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+        }
         c.restore();
       }
       function drawCjHud(c, now) {
@@ -4020,6 +4080,7 @@
           const vg = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(10,14,36,0)'); vg.addColorStop(1, 'rgba(10,14,36,.55)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
         } else Fx.drawAmbient(c, map.R === D.REGIONS[map.M.region] ? map.M.region : 0, W, H, { x: cx, y: cy }, now, glowLights, map.paintV ? 0.3 : null);
         if (map.M && map.M.hell && !map.noTint) { c.fillStyle = `rgba(150, 20, 30, ${0.2 + Math.sin(now / 900) * 0.04})`; c.fillRect(0, 0, W, H); }   // v69 저승: 붉은 기운
+        if (map.M.cj) drawCjMood(c, now, cx, cy);   // v300 방마다 분위기 (눈·불·칠흑·먼지·봉인)
         if (G.hurt > 0) { c.fillStyle = 'rgba(255,40,60,' + (G.hurt * 1.2).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
         if (G.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + (G.flash * 1.5).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
         drawHud(c, now);

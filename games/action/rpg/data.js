@@ -1010,17 +1010,30 @@
       cj_r1: { lv: 320, mob: ['f26', 'f27', 'f25'], tree: 4, rock: 7, pond: 2 }, cj_r2: { lv: 335, mob: ['f27', 'f28', 'f26'], tree: 3, rock: 5, pond: 7 },
       cj_r3: { lv: 350, mob: ['f28', 'f29', 'f27'], tree: 6, rock: 8, pond: 1 }, cj_r4: { lv: 350, mob: ['f29', 'f30', 'f28'], tree: 3, rock: 9, pond: 2 }
     };
+    /* v300 선생님 12/7 "맵이 다 비슷한데 특색있게": 요괴 장군 방 4곳 + 용소 = Gemini 바닥 그림 (img/v79/arena_cj_*.png 1280×896 = 40×28칸)
+     *  mood = game.js drawCjMood 분위기 (snow 얼어붙은 겨울 · fire 불 · dark 칠흑 · dust 무기고 · seal 검은 용소) · blk = 그림 속 막힌 곳 [x0, y0, x1, y1] (칸) */
+    const CJ_ART = {
+      cj_g0: { img: 'arena_cj_g0', mood: 'snow', blk: [[5, 18, 6, 21], [33, 18, 34, 21]] },   // 구미호: 얼어붙은 호수 · 여우 석상
+      cj_g1: { img: 'arena_cj_g1', mood: 'fire' },   // 도깨비: 불타는 씨름판
+      cj_g3: { img: 'arena_cj_g3', mood: 'dark' },   // 어둑시니: 칠흑 동굴
+      cj_g2: { img: 'arena_cj_g2', mood: 'dust', blk: [[5, 4, 7, 8], [32, 4, 34, 7], [5, 19, 7, 23], [33, 21, 34, 23]] },   // 불가사리: 무너진 무기고 (네 귀퉁이 건물)
+      cj_boss: { img: 'arena_cj_boss', mood: 'seal', blk: [[7, 4, 8, 5], [31, 4, 33, 5], [7, 20, 8, 23], [31, 20, 33, 23]] }   // 이무기: 검은 소용돌이 + 봉인석 여덟
+    };
     function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
     function grid(id, ex, kind) {
       const r = seeded('cj-' + id), t = new Array(W2 * H2).fill(0), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W2 && y < H2) t[y * W2 + x] = v; }, get = (x, y) => (x < 0 || y < 0 || x >= W2 || y >= H2 ? 2 : t[y * W2 + x]);
       for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (x < 2 || y < 2 || x >= W2 - 2 || y >= H2 - 2) set(x, y, r() < 0.5 ? 2 : 3);
-      const cx = W2 >> 1, cy = H2 >> 1, room = kind !== 'path';
+      const cx = W2 >> 1, cy = H2 >> 1, room = kind !== 'path', art = CJ_ART[id];
+      if (art) {   // v300 선생님 12/7: 그림 방 = 방 안(가로 5~34 · 세로 4~23)만 걷고 바깥 그림(나무·불·건물)은 막음 + 그림 속 장애물
+        for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (x < 5 || x > 34 || y < 4 || y > 23) set(x, y, 2);
+      }
       Object.keys(ex).forEach(sd => {
         if (sd === 'u' || sd === 'd') { for (let x = cx - 3; x <= cx + 2; x++) for (let k = 0; k < 3; k++) set(x, sd === 'u' ? k : H2 - 1 - k, 0); for (let y = (sd === 'u' ? 0 : cy); y <= (sd === 'u' ? cy : H2 - 1); y++) for (let x = cx - 1; x <= cx; x++) set(x, y, 1); }
         else { for (let y = cy - 3; y <= cy + 2; y++) for (let k = 0; k < 3; k++) set(sd === 'l' ? k : W2 - 1 - k, y, 0); for (let x = (sd === 'l' ? 0 : cx); x <= (sd === 'l' ? cx : W2 - 1); x++) for (let y = cy - 1; y <= cy; y++) set(x, y, 1); }
       });
       const big = kind === 'boss' || kind === 'hub' || kind === 'gen', rx = big ? 15 : 11, ry = big ? 10 : 8;
       if (room) for (let y = cy - ry; y <= cy + ry - 1; y++) for (let x = cx - rx; x <= cx + rx - 1; x++) if (get(x, y) !== 1) set(x, y, 0);
+      if (art) { (art.blk || []).forEach(([x0, y0, x1, y1]) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (get(x, y) !== 1) set(x, y, 2); }); return t; }   // 그림 속 장애물(석상·건물·봉인석) · 그림 방은 나무·바위·웅덩이·꽃을 뿌리지 않음 (그림에 다 있음)
       const near = (x, y, d) => { for (let b = -d; b <= d; b++) for (let a = -d; a <= d; a++) if (get(x + a, y + b) === 1) return true; return false; };
       const P = PATH[id] || { tree: 4, rock: 4, pond: 1 }, nClu = room ? 14 : P.tree + P.rock + 4;
       for (let k = 0; k < nClu; k++) {
@@ -1037,7 +1050,7 @@
       const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });
       if (id === 'cj_in') ex.d = 'v4';   // 맨 아래 → 충주
       const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
-      return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 2, t: grid(id, ex, kind), exits: ex, mons, pub: true /* v297 선생님 12/7 17:04 "던전 오픈하자" */, noBack: id === 'cj_in', cj: kind, ci: gi,
+      return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 2, t: grid(id, ex, kind), exits: ex, mons, pub: true /* v297 선생님 12/7 17:04 "던전 오픈하자" */, noBack: id === 'cj_in', cj: kind, ci: gi, art: CJ_ART[id] ? CJ_ART[id].img : null, cjMood: CJ_ART[id] ? CJ_ART[id].mood : null,
         rec: P ? P.lv : kind === 'boss' ? 800 : kind === 'gen' ? 500 : 300 } };
     });
     // 요괴 장군 (보스 틀 = 진주성 왜장과 같은 모양 · 그림 img/v79/cj_g0~3[_atk·_cast·_hit·_walk1·_walk2].png)
