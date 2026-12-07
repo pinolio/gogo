@@ -1037,7 +1037,7 @@
       const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });
       if (id === 'cj_in') ex.d = 'v4';   // 맨 아래 → 충주
       const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
-      return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 2, t: grid(id, ex, kind), exits: ex, mons, pub: false /* 공개 전 관리자만 */, noBack: id === 'cj_in', cj: kind, ci: gi,
+      return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 2, t: grid(id, ex, kind), exits: ex, mons, pub: true /* v297 선생님 12/7 17:04 "던전 오픈하자" */, noBack: id === 'cj_in', cj: kind, ci: gi,
         rec: P ? P.lv : kind === 'boss' ? 800 : kind === 'gen' ? 500 : 300 } };
     });
     // 요괴 장군 (보스 틀 = 진주성 왜장과 같은 모양 · 그림 img/v79/cj_g0~3[_atk·_cast·_hit·_walk1·_walk2].png)
@@ -1062,7 +1062,7 @@
         imugi_hit: [[0.624, 0.225], [0.392, 0.574], [0.113, 0.592]], imugi_sweep: [[0.836, 0.232], [0.47, 0.612], [0.055, 0.469]], imugi_half: [[0.655, 0.195], [0.484, 0.635], [0.298, 0.816]] } };
     const DOOM = [{ at: 0.5, k: 'flood' }, { at: 0.3, k: 'ascend' }, { at: 0.2, k: 'flood' }];
     const ROCK12 = [[-9, -5], [9, -5], [-9, 5], [9, 5]];   // 열두대 바위 (돌 발판 · 방 가운데 기준 칸)
-    return { on: true, rows, gens, GEN, boss, DOOM, ROCK12, castTime: 4, halfAt: 0.6, only: ['파워복복'], openAt: Infinity, minReb: 10, home: 'v4', entry: 'cj_in', hub: 'cj_h1', hub2: 'cj_h2', bossMap: 'cj_boss', name: '탄금대 용소', lv: { gen: 500, boss: 800 } };
+    return { on: true, rows, gens, GEN, boss, DOOM, ROCK12, castTime: 4, halfAt: 0.6, only: ['파워복복'], openAt: 0 /* v297 12/7 공개 */, minReb: 10, home: 'v4', entry: 'cj_in', hub: 'cj_h1', hub2: 'cj_h2', bossMap: 'cj_boss', name: '탄금대 용소', lv: { gen: 500, boss: 800 } };
   })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)

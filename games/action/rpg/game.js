@@ -6111,10 +6111,10 @@
         const cab = cabEl(); if (!cab) return;
         if (fsNow() || cab.classList.contains('rg-max')) {
           if (fsNow()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* noop */ } }
-          cab.classList.remove('rg-max'); setTimeout(onResize, 200); return;
+          cab.classList.remove('rg-max'); fitFullSoon(); setTimeout(onResize, 200); return;
         }
         const req = cab.requestFullscreen || cab.webkitRequestFullscreen;
-        const fallback = () => { cab.classList.add('rg-max'); setTimeout(onResize, 100); };
+        const fallback = () => { cab.classList.add('rg-max'); fitFullSoon(); setTimeout(onResize, 100); };
         if (!req) { fallback(); return; }
         try {
           const pr = req.call(cab, { navigationUI: 'hide' });
@@ -6124,7 +6124,19 @@
       }
       // v157 전체 화면에서 Esc 를 브라우저가 가로채서 바로 작게 되던 것 → Keyboard Lock(크롬·엣지·웨일)으로 Esc 를 게임이 받음. 그래도 Esc 를 길게 누르면 브라우저가 전체 화면을 끔
       function kbLock(on) { try { const k = navigator.keyboard; if (!k) return; if (on) { if (k.lock) k.lock(['Escape']).catch(() => {}); } else if (k.unlock) k.unlock(); } catch (e) { /* noop */ } }
-      const onFs = () => { if (!fsNow()) kbLock(false); setTimeout(onResize, 150); const b = el.querySelector('[data-rg="full"]'); if (b) b.textContent = fsNow() ? '작게 보기' : '크게 보기'; };
+      /* v297 선생님 12/7 (휴대폰 크게 보기에서 위·아래 끝이 잘림): 화면 크기를 CSS(100vh) 대신 실제로 보이는 크기(visualViewport)로 재고 6% 작게 · 노치·둥근 모서리 피함 */
+      function fitFull() {
+        const cab = cabEl(); if (!cab || !screenEl) return;
+        const on = !!(fsNow() || cab.classList.contains('rg-max'));
+        if (!on) { screenEl.style.width = ''; cab.style.padding = ''; return; }
+        const vv = window.visualViewport, vw = Math.min(innerWidth, vv ? vv.width : innerWidth), vh = Math.min(innerHeight, vv ? vv.height : innerHeight);
+        const k = (matchMedia('(pointer: coarse)').matches ? 0.94 : 1);
+        screenEl.style.width = Math.floor(Math.min(vw, vh * 16 / 9) * k) + 'px';
+        cab.style.padding = 'env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+      }
+      const fitFullSoon = () => { fitFull(); setTimeout(fitFull, 250); setTimeout(fitFull, 700); };
+      window.addEventListener('resize', fitFullSoon); if (window.visualViewport) visualViewport.addEventListener('resize', fitFullSoon);
+      const onFs = () => { fitFullSoon(); if (!fsNow()) kbLock(false); setTimeout(onResize, 150); const b = el.querySelector('[data-rg="full"]'); if (b) b.textContent = fsNow() ? '작게 보기' : '크게 보기'; };
       document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs);
       $('#rgFull').addEventListener('click', e => { e.stopPropagation(); toggleFull(); });
       function fitScreen() {
@@ -6274,7 +6286,7 @@
         document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKey);
         document.removeEventListener('visibilitychange', onHide);
         window.removeEventListener('resize', onResize); window.removeEventListener('orientationchange', onOrient);
-        document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('webkitfullscreenchange', onFs); if (fsNow()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* noop */ } } window.removeEventListener('blur', blurKeys); window.removeEventListener('pagehide', onUnload);
+        window.removeEventListener('resize', fitFullSoon); if (window.visualViewport) visualViewport.removeEventListener('resize', fitFullSoon); document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('webkitfullscreenchange', onFs); if (fsNow()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* noop */ } } window.removeEventListener('blur', blurKeys); window.removeEventListener('pagehide', onUnload);
         BGM.stop();
       };
     }
