@@ -1225,6 +1225,8 @@ a.card .card-foot .r-rank b { color: #B4560B; }
 .card-foot .rc-nm { display: flex; align-items: center; gap: 3px; min-width: 0; }
 .card-foot .rc-n { grid-row: span 2; font-size: 15px; }
 .card-foot .rc-ic { flex: none; width: 16px; height: 16px; object-fit: contain; }
+.card-foot.rk-card .rec-v { display: flex; align-items: center; gap: 4px; min-width: 0; }   /* v296 계급 게임 카드 */
+.card-foot.rk-card .rec-v b { white-space: nowrap; }
 .card-foot .rc-who { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #1D2340; }
 .card-foot .rc-none { color: #2F6FE0; font-weight: 600; }
 .card-foot .rc-v { grid-column: 2; justify-self: end; font-size: 12px !important; font-weight: 800; color: #B4560B !important; }

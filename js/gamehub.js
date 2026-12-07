@@ -272,6 +272,8 @@
         const u = db().users[best.user_id];
         return { user_id: best.user_id, nickname: u ? u.nickname : '?', value: best.value };
       },
+      // v296 대전 게임 8종 계급 카드 (데모: 아직 기록 없음)
+      async gameRankCard(game) { return { top: [], me: null, mePos: 0 }; },
       // v246 RPG 계급 대전 순위 (데모: RPG 가 쓰는 localStorage gogo.rpgRankDemo)
       async rankTop(n) {
         let d = {}; try { d = JSON.parse(localStorage.getItem('gogo.rpgRankDemo')) || {}; } catch (e) { d = {}; }
@@ -752,6 +754,18 @@
         if (!v) return null;
         const { data: ps } = await sb.from('profiles').select('nickname').eq('id', r.user_id).limit(1);
         return { user_id: r.user_id, nickname: (ps && ps[0] && ps[0].nickname) || '?', value: v };
+      },
+      // v296 대전 게임 8종 계급 카드: 1·2등 + 내 계급·등수 (supabase/game_rank_v296.sql 의 game_rank_top · game_rank 표)
+      async gameRankCard(game) {
+        const { data: top, error } = await sb.rpc('game_rank_top', { p_game: game, p_n: 2 });
+        if (error) throw error;
+        let me = null, mePos = 0;
+        if (Hub.user) {
+          const { data: mine } = await sb.from('game_rank').select('pts,w,l,d').eq('user_id', Hub.user.id).eq('game_id', game).limit(1);
+          me = mine && mine[0] && (mine[0].w + mine[0].l + mine[0].d) > 0 ? mine[0] : null;
+          if (me) { const { count } = await sb.from('game_rank').select('user_id', { count: 'exact', head: true }).eq('game_id', game).gt('pts', me.pts); mePos = (count || 0) + 1; }
+        }
+        return { top: top || [], me, mePos };
       },
       async rankTop(n) {   // v246 RPG 계급 대전 순위 (supabase/rpg_rank_v245.sql 의 rpg_rank_top)
         const { data, error } = await sb.rpc('rpg_rank_top', { p_n: n || 3 });

@@ -355,6 +355,7 @@
     // v246 RPG 카드 가로 2칸 (대전 계급 1~3등 · 10초 딜 1~3위) · 계급 그림 = games/action/rpg/img/v79/rank0~8.png (data.js RANK 와 같은 기준)
     const rkTier = (pts, pos) => { const T = [0, 100, 250, 450, 700, 1000, 1400]; let t = 0; T.forEach((m, i) => { if (pts >= m) t = i; }); return t === 6 && pos === 1 ? 8 : t === 6 && pos <= 3 ? 7 : t; };
     const RK_NM = ['해골', '동별', '은별', '금별', '동메달', '은메달', '금메달', '은왕관', '금왕관'];
+    const RANK_GAMES = ['omok', 'janggi', 'chess', 'alkkagi', 'volley', 'tennis', 'fight', 'mecha'];   // v296 계급 시스템 게임 8종 (supabase game_rank)
     const col2 = (title, cls, rows) => `<div class="rc rc-${cls}"><span class="rc-t">${title}</span>${rows.map((r, i) => `<div class="rc-row"><span class="rc-n">${['🥇', '🥈', '🥉', '4', '5'][i]}</span>${r ? `<span class="rc-nm">${r.ic != null ? `<img class="rc-ic" src="games/action/rpg/img/v79/rank${r.ic}.png?v=245" alt="${RK_NM[r.ic]}" title="${RK_NM[r.ic]}">` : ''}<span class="rc-who">${esc(r.who || '?')}</span></span><b class="rc-v">${r.val}</b>` : '<span class="rc-who rc-none">아직 없음</span>'}</div>`).join('')}</div>`;
     const recLine = (cls, label, who, val) => `<div class="rec ${cls}"><span class="rec-l">${label}</span><span class="rec-v">${who ? `<span class="rec-who">${esc(who)}</span>` : ''}<b class="num">${val}</b></span></div>`;
     await Promise.all(live.map(async g => {
@@ -389,6 +390,20 @@
           if (!foot.isConnected) return;
           foot.classList.add('rec3');
           foot.innerHTML = ['🥇', '🥈', '🥉'].map((m, i) => recLine('r-rank', `<i>${m} </i>${i + 1}위`, tops[i] && tops[i].nickname, tops[i] ? sfmt(g.id, tops[i].best_score) : '-')).join('');
+          return;
+        }
+        if (RANK_GAMES.includes(g.id) && Hub.gameRankCard) {   // v296 선생님 12/7: 계급 게임 8종 카드 = 1등 · 2등 · 내 계급(그림)과 등수 (신기록·시즌·내 기록 대신)
+          const rc = await Hub.gameRankCard(g.id);
+          if (!foot.isConnected) return;
+          const ic = (pts, pos) => { const t = rkTier(pts, pos); return `<img class="rc-ic" src="games/action/rpg/img/v79/rank${t}.png?v=245" alt="${RK_NM[t]}" title="${RK_NM[t]}">`; };
+          const who = (r, pos) => r ? `<span class="rec-v">${ic(+r.pts || 0, pos)}<span class="rec-who">${esc(r.nick || '?')}</span><b class="num">${fmt(+r.pts || 0)}점</b></span>` : '<span class="rec-v"><b class="num">아직 없음</b></span>';
+          const me = !Hub.user ? '<span class="rec-v"><b class="num">로그인 필요</b></span>'
+            : rc.me ? `<span class="rec-v">${ic(+rc.me.pts || 0, rc.mePos)}<span class="rec-who">${RK_NM[rkTier(+rc.me.pts || 0, rc.mePos)]}</span><b class="num">${rc.mePos}등 · ${fmt(+rc.me.pts || 0)}점</b></span>`
+            : '<span class="rec-v"><b class="num">아직 계급전 기록 없음</b></span>';
+          foot.classList.add('rec3', 'rk-card');
+          foot.innerHTML = `<div class="rec r-rank"><span class="rec-l"><i>🥇 </i>1등</span>${who(rc.top[0], 1)}</div>`
+            + `<div class="rec r-rank"><span class="rec-l"><i>🥈 </i>2등</span>${who(rc.top[1], 2)}</div>`
+            + `<div class="rec r-me"><span class="rec-l"><i>⚔ </i>내 계급</span>${me}</div>`;
           return;
         }
         if (SET.get(g.id) && SET.get(g.id).recSoon) {   // v174 Skillcom Fight 베타테스트: 기록은 추후 예정 (선생님 11/22)
