@@ -1227,6 +1227,14 @@ a.card .card-foot .r-rank b { color: #B4560B; }
 .card-foot .rc-ic { flex: none; width: 16px; height: 16px; object-fit: contain; }
 .card-foot.rk-card .rec-v { display: flex; align-items: center; gap: 4px; min-width: 0; }   /* v296 계급 게임 카드 */
 .card-foot.rk-card .rec-v b { white-space: nowrap; }
+/* v297 휴대폰(카드 2칸)에서 이름이 한 글자로 잘리던 것: 이름 한 줄 · 점수는 아래 줄 */
+@media (max-width: 560px) {
+  .card-foot.rk-card .rec-l i { display: none; }
+  .card-foot.rk-card .rec-l { padding: 2px 5px; }
+  .card-foot.rk-card .rec-v { flex-wrap: wrap; justify-content: flex-end; row-gap: 0; flex: 1 1 auto; }
+  .card-foot.rk-card .rec-v .rec-who { flex: 0 1 auto; }
+  .card-foot.rk-card .rec-v b.num { flex-basis: 100%; text-align: right; font-size: 11px; }
+}
 .card-foot .rc-who { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #1D2340; }
 .card-foot .rc-none { color: #2F6FE0; font-weight: 600; }
 .card-foot .rc-v { grid-column: 2; justify-self: end; font-size: 12px !important; font-weight: 800; color: #B4560B !important; }
@@ -1991,7 +1999,7 @@ html.xmas .home .thumb-wrap .cat, html.xmas .home .thumb-wrap .tag, html.xmas .h
 .event-box.has-art { background: linear-gradient(100deg, rgba(10, 14, 42, .88) 0%, rgba(10, 14, 42, .62) 45%, rgba(10, 14, 42, .12) 100%), var(--ev-art) center / cover no-repeat, #1A1F4D; }
 .event-box.has-art .event-copy h2 { text-shadow: 3px 3px 0 #0A0E24; }
 .event-box.has-art .event-copy p { text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
-.event-box.has-art .event-rank { background: rgba(255, 255, 255, .94); }
+.event-box.has-art .event-rank { background: rgba(255, 255, 255, .94); color: #1D2340; --ink: #1D2340; --ink-2: #2F4A9A; --chip: #FFF3C4; }   /* v297 휴대폰 어두운 모드에서 흰 바탕+흰 글씨로 이벤트 TOP 5 이름·기록이 안 보이던 것 고침 */
 
 /* v213 RPG 도움말 '🧭 어디로 갈까?' 초보 길잡이 */
 .rg-helptabs { margin: 2px 0 10px; }
