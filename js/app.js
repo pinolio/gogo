@@ -476,8 +476,8 @@
   const XMAS = true;
   if (XMAS) document.documentElement.classList.add('xmas');
   const HERO_SLIDES = [
-    // v297 선생님 12/7 17:05: 탄금대 용소 던전 오픈 배너 (그림 = Gemini 이무기 등장 영상 한 장면)
-    { id: 'cjopen', href: '#rpg', art: 'img/hero/cj.jpg', pos: '70% 45%', theme: ['#1A0E3A', '#7A3FC8'], v: 297,
+    // v297 선생님 12/7 17:05: 탄금대 용소 던전 오픈 배너 (v299 그림을 Gemini 로 새로 그림 · 2026gsmhai1 채팅 「이무기와 가요금 문」)
+    { id: 'cjopen', href: '#rpg', art: 'img/hero/cj.jpg', pos: '72% 40%', theme: ['#1A0E3A', '#7A3FC8'], v: 299,   // v299 그림 = Gemini 배너 그림 (이무기 + 가야금 봉인문)
       tag: 'NEW · skillcom RPG 요괴 던전', title: '탄금대 용소 던전 오픈!<br>이무기가 깨어났다', sub: '충주 위쪽(12시) 길로 <b>환생 10번 이상</b>이면 들어갈 수 있어요 · 요괴 장군 넷을 이겨 <b>가야금 줄 12개</b>를 모으면 봉인문이 열려요. 용소의 <b>이무기(Lv.800)</b>에게는 빛 마법만 통해요!', cta: '용소로 출정' },
     // v211 선생님 11/25: 12월 1일 0시부터 맨 앞 — 11월 신호등 구구단 이벤트 1·2·3등 (서버 gugu_event_top) + 정보교육부 상품 안내
     { id: 'guguwin', from: '2026-12-01',   // v212: 내리는 날은 선생님이 알려 주실 때 (until: 'YYYY-MM-DD' 추가)
