@@ -2340,7 +2340,9 @@
           G.px = cx; G.py = (G.map.h - 4) * TS;
           const m = makeMon(Object.assign({}, CJ.boss), CJ.lv.boss, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy - 3 * TS; m.aggro = true; G.mons.push(m);
           G.title = { t: 0, text: `${CJ.boss.name} (Lv.${CJ.lv.boss})`, sub: `${cjHint(CJ.boss)} · 받는 피해 −50% · 머리 쪽은 비늘이 단단해요` }; G.shake = 12; G.flash = 0.4; say(CJ.boss.say, 5);
-          G.bossT0 = Date.now();   // 최단 기록 (영상이 생기면 영상이 끝난 때부터로)
+          G.bossT0 = Date.now();
+          /* v295 선생님 12/7: 등장 영상 (15초 · 용소에 들어갈 때마다 · 건너뛰기 가능) · 최단 기록은 영상이 끝난 때부터 */
+          setTimeout(() => { if (!G.map || G.map.M.cj !== 'boss') return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('cj_imugi', { first: true, once: true }).then(() => { G.paused = false; if (G.map && G.map.M.cj === 'boss') G.bossT0 = Date.now(); }); }, 700);
         }
       }
       /* v272 이무기 보상 (이무기 만들 때 부름): 특별 10%(지팡이·검 중 하나) · 세트 30% · 없음 60% */
