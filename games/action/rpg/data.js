@@ -340,6 +340,11 @@
     noTrade: true, icon79: 'ic_st_im', worn: 'im', imStaff: 10, desc: '승천하지 못한 이무기가 물고 있던 여의주의 지팡이. 마법을 쓸 때 10% 확률로 마나가 줄지 않아요. 이무기를 이기면 10% 확률로(검·지팡이 중 하나).', goodOpts: ['dmg', 'critD', 'crit', 'mpP', 'hpP'], fixOpt: { magP: 12 } };
   ITEMS.swIm = { id: 'swIm', slot: 'weapon', name: '이무기 비늘 검', tier: 9, rare: true, legend: true, req: 100, st: Object.assign({}, ...Object.entries(ITEMS.sw10.st).map(([k, v]) => ({ [k]: Math.round(v * 1.2) }))), price: ITEMS.sw10.price, look: 'sword',
     noTrade: true, icon79: 'ic_sw_im', worn: 'im', imSword: 10, desc: '검은 이무기 비늘로 벼린 검. 맞힐 때 10% 확률로 독(3초)이 퍼져요. 이무기를 이기면 10% 확률로(검·지팡이 중 하나).', goodOpts: ['dmg', 'critD', 'crit', 'hpP', 'magP'], fixOpt: { atkP: 12 } };
+  /* v302 선생님 12/5: 송상현의 붉은 조복 (두 번째 특별 갑옷) — 고니시 유키나가 10% · 전설 갑옷(ar10)의 1.2배 · 거래 안 됨
+   *  ① 특수 고정 「약봉지 꿰뚫기」 = 독에 안 걸림 + 독·약봉지 구름을 밟으면 오히려 체력 회복(0.5초마다 최대 체력의 2%) ② 좋은 옵션 1개 최대치 ③④ 무작위 */
+  ITEMS.arDR = { id: 'arDR', slot: 'armor', name: '송상현의 붉은 조복', tier: 9, rare: true, legend: true, req: 100, st: { def: Math.round(ITEMS.ar10.st.def * 1.2), hp: Math.round(ITEMS.ar10.st.hp * 1.2) }, price: ITEMS.ar10.price,
+    noTrade: true, icon79: 'ic_leg_ar2', desc: '동래부사 송상현이 갑옷 위에 입었던 붉은 조복. 고니시 유키나가를 이기면 10% 확률로.', goodOpts: ['dmg', 'atkP', 'magP', 'critD', 'crit', 'hpP'], fixOpt: { psnHeal: 2 } };
+  ITEMS.arDR.special = true;
   ITEMS.rgKing.special = ITEMS.arJJ.special = ITEMS.btYi.special = ITEMS.hmJR.special = ITEMS.stIm.special = ITEMS.swIm.special = true;
   const LEG_KIND = { base: { name: '전설(기본)', color: '#FFD23F' }, sp: { name: '전설(특별)', color: '#FF8A3D' }, set: { name: '전설(세트)', color: '#3DE0D0' } };
   const SETS = {
@@ -367,6 +372,12 @@
      *  ② 3개 음표 6개 이상이면 받는 피해 −10% (대전 절반) ③ 5개 음표 12개 → 「탄금!」 둘레 적 2초 기절 + 큰 피해(공격력·마력 중 큰 쪽 ×3) · 음표 0 (몬스터만) */
     gy: { id: 'gy', name: '열두 줄 가야금', color: '#5AB8FF', boss: '이무기', drop: 0.30, spDrop: 0.10, genDrop: 0.05, noteMax: 12, noteGap: 0.4, noteKeep: 5, noteDr: 10, noteDrAt: 6, tanK: 3, tanR: 230, tanStun: 2,
       fx: [{ n: 2, key: 'setNote', v: 1, txt: '마법을 맞힐 때마다 음표 1개(최대 12) · 음표마다 주는 피해 +1%' }, { n: 3, key: 'setNoteDr', v: 10, txt: '음표 6개 이상이면 받는 피해 −10%' }, { n: 5, key: 'setTan', v: 1, txt: '음표 12개가 모이면 「탄금!」 — 둘레 적 2초 기절 + 큰 피해 · 음표 0으로' }],
+      pvpHalf: true },
+    /* v302 선생님 12/5: 동래 세트 「동래성 수성(守城)」 = 버티기·반격 (고니시 30% · 장수 넷 5%)
+     *  ① 2개 맞을 때 10% 확률로 기왓장 (둘레 적 1초 기절) ② 3개 2초 이상 제자리면 받는 피해 −12% (대전 절반)
+     *  ③ 5개 「전사이가도난」 반격: 5초 동안 받은 피해의 50% 를 모아 기왓장 비로 되돌림 (20초마다 · 몬스터만) · ④ 무작위 옵션(언제나 플러스) */
+    dr: { id: 'dr', name: '동래성 수성', color: '#E8504A', boss: '고니시 유키나가', drop: 0.30, spDrop: 0.10, genDrop: 0.05, tileR: 120, standSec: 2, ctrSec: 5, ctrCd: 20, ctrR: 320,
+      fx: [{ n: 2, key: 'setTile', v: 10, txt: '맞을 때 10% 확률로 기왓장 — 둘레 적 1초 기절' }, { n: 3, key: 'setStand', v: 12, txt: '2초 이상 제자리에 서 있으면 받는 피해 −12%' }, { n: 5, key: 'setCtr', v: 50, txt: '「전사이가도난」 반격 — 5초 동안 받은 피해의 50%를 모아 기왓장 비로 되돌림 (20초마다)' }],
       pvpHalf: true }
   };
   [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {
@@ -394,6 +405,11 @@
     ITEMS[k + 'GY'] = Object.assign({ id: k + 'GY', slot, name: '열두 줄 가야금 ' + nm, tier: 9, rare: true, legend: true, set: 'gy', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
       icon79: 'set_gy_' + k, desc: '우륵의 가야금 줄을 엮은 흰 비단·쪽빛 장비 (전설 세트). 이무기를 이기면 30% · 요괴 장군을 이기면 5% 확률로 하나.' }, k !== 'rg' ? { worn: 'gy' } : {}, ex || {});
   });
+  [['sw', 'weapon', '환도', { look: 'sword' }], ['st', 'weapon', '지휘봉', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '목화'], ['rg', 'ring', '가락지']].forEach(([k, slot, nm, ex]) => {   // v302 동래성 수성 6부위 (몸에 입은 그림은 다음에 · 지금은 전설 기본 그림)
+    const B = ITEMS[k + '10'];
+    ITEMS[k + 'DR'] = Object.assign({ id: k + 'DR', slot, name: '동래성 수성 ' + nm, tier: 9, rare: true, legend: true, set: 'dr', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
+      icon79: 'set_dr_' + k, desc: '동래성을 지킨 군사와 백성의 붉은 조복·기와 남색 장비 (전설 세트). 고니시 유키나가를 이기면 30% · 왜장 넷을 이기면 5% 확률로 하나.' }, B.worn ? { worn: B.worn } : {}, ex || {});
+  });
 
   /* ---------------- v60 장비 옵션 (떨어질 때 무작위로 붙음) ----------------
    *  max = 가장 높은 단계(전설)에서 나올 수 있는 최댓값(%). 낮은 단계일수록 작게: max × (0.25 + 0.75 × 단계/9) × (0.2~1)
@@ -420,6 +436,7 @@
     mpReg: { name: '마나 회복', max: 30 },
     goldP: { name: '골드 획득', max: 30 },
     expP: { name: '경험치 획득', max: 18 },
+    psnHeal: { name: '약봉지 꿰뚫기', max: 2, special: true, txt: v => `독에 안 걸림 · 독 구름을 밟으면 0.5초마다 체력 ${v}% 회복` },   // v302 송상현의 붉은 조복 고정 옵션
     undy: { name: '불사', max: 2, special: true, txt: v => `체력이 1이 되면 ${Math.min(2, v)}초 동안 무적 (쿨타임 5분 · 즉사기는 못 막음)` }   // v224 진주성의 무한 갑옷 고정 옵션 (무작위로는 안 붙음)
   };
   const GRADE = [
