@@ -1176,13 +1176,19 @@
       noKnock: true, hard: true, bh: 300, aura: true, baseCol: g[3], drGen: i, drKey: g[0], drRule: g[7], drPose: g[10], spdK: i === 2 ? 1.6 : 1.3, aspd: 2, nb: 3, skCd: [1.1, 1.8],
       frames: FR(g[0].slice(3), i === 1 ? { anim: Object.assign(FR('g1').anim, { shield: MV('g1', seq('shield', 4)) }) } : i === 2 ? { anim: Object.assign(FR('g2').anim, { rush: MV('g2', seq('rush', 4)), melee: MV('g2', seq('rush', 4)) }), melee: 'dr_g2_rush2' } : i === 3 ? { anim: Object.assign(FR('g3').anim, { smoke: MV('g3', seq('smoke', 4)) }) } : {}) }));
     // 고니시 유키나가 (1차: 기본 기술 12개 · 받는 피해 늘 −30%) — 목판·되감기·즉사기·고르기 창은 다음 버전
-    const BSK = ['sweep', 'volley', 'charge3', 'poison', 'drsum', 'meteor', 'deathmark', 'mist', 'split', 'spin', 'harpoon', 'rewind'];
-    const BSKN = { sweep: '반달 베기', volley: '조총 삼단 사격', charge3: '선봉 돌격 3연속', poison: '약봉지 던지기', drsum: '1군 부르기', meteor: '가도입명 깃발 (화살 비)', deathmark: '서양 대포', mist: '약재 연기', split: '평양성의 기억', spin: '칼바람', harpoon: '사슬 조총', rewind: '되감기' };
+    const BSK = ['poison', 'charge3', 'volley', 'sweep', 'drsum'];   // = PH[0] (1단계)
+    const BSKN = { sweep: '반달 베기', volley: '조총 삼단 사격', charge3: '선봉 돌격 3연속', poison: '약봉지 던지기', drsum: '1군 부르기', meteor: '가도입명 깃발 (화살 비)', deathmark: '서양 대포', mist: '약재 연기', split: '평양성의 기억', clones: '평양성의 기억', donut: '약봉지 터뜨리기 (독 고리)', spin: '칼바람', harpoon: '사슬 조총', rewind: '되감기' };
+    /* v302 고니시 3단계 (시안 v3 6장): 1 약봉지(100~60%) → 2 목판 넷(60~30% · 목판 곁에서는 받는 피해 −80%) → 3 되감기(30~0% · 한 번)
+     *  즉사기 「대포 집중 포격」 20% (4초 · 기왓장 지붕 밑 3곳만 안전) · 최후의 돌격 10% (빨라짐) */
+    const PH = [['poison', 'charge3', 'volley', 'sweep', 'drsum'],
+      ['meteor', 'mist', 'deathmark', 'donut', 'poison', 'volley', 'sweep', 'drsum'],
+      ['clones', 'charge3', 'spin', 'harpoon', 'volley', 'poison', 'meteor', 'donut']];
+    const SHELTER = [[-8, -3], [8, -3], [0, 6]];   // 목판 방 기왓장 지붕 (방 가운데 기준 칸)
     const boss = { name: '고니시 유키나가', img: 'dr_boss_idle1', h: 150, el: 'dark', immune: null, light: '#B36BFF', shape: 'golem', colors: { a: '#5A2A6A', b: '#1D2340', c: '#FFFFFF', d: '#B36BFF' }, kind: 'boss',
       say: '"싸우려면 싸우고, 싸우지 않으려면 길을 빌려라!" 남문 밖 목판 앞에 고니시 유키나가가 칼을 뽑는다!', skills: BSK, skName: BSKN,
       noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#B36BFF', drBoss: true, drKey: 'dr_boss', drRule: { pos: 'all', cut: 0.3, txt: '받는 피해 늘 −30%' },
       spdK: 1.3, aspd: 2.2, nb: 4, skCd: [0.9, 1.5], noCC: true,
-      drPose: { sweep: 'slash', volley: 'shot', charge3: 'rush', poison: 'bag', drsum: 'cmd', meteor: 'cmd', deathmark: 'cmd', mist: 'bag', split: 'rewind', spin: 'slash', harpoon: 'shot', rewind: 'rewind' },
+      drPose: { sweep: 'slash', volley: 'shot', charge3: 'rush', poison: 'bag', drsum: 'cmd', meteor: 'cmd', deathmark: 'cmd', mist: 'bag', split: 'rewind', clones: 'rewind', donut: 'bag', spin: 'slash', harpoon: 'shot', rewind: 'rewind' },
       frames: { idle: 'dr_boss_idle1', atk1: 'dr_boss_slash1', atk2: 'dr_boss_slash3', cast: 'dr_boss_cmd3', hit: 'dr_boss_hit1', melee: 'dr_boss_rush2', down: 'dr_boss_down2', walk: MV('boss', seq('walk', 8)),
         anim: { idle: MV('boss', ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']), atk1: MV('boss', seq('slash', 3)), atk2: MV('boss', seq('slash', 3)), cast: MV('boss', seq('cmd', 4)), cast2: MV('boss', seq('bag', 4)), melee: MV('boss', seq('rush', 4)), hit: MV('boss', seq('hit', 2)), down: MV('boss', seq('down', 2)),
           slash: MV('boss', seq('slash', 3)), shot: MV('boss', seq('shot', 4)), rush: MV('boss', seq('rush', 4)), bag: MV('boss', seq('bag', 4)), cmd: MV('boss', seq('cmd', 4)), rewind: MV('boss', seq('rewind', 4)) } } };
@@ -1192,7 +1198,7 @@
       dr_mk: { name: '조영규의 넋', role: '양산군수', col: '#FFD23F', anim: MV('soul1', ['idle1', 'bow1', 'bow2', 'bow1', 'idle1', 'sword1']), say: '지붕 위 백성들이 기왓장을 모아 두었소. 지붕을 밟아 기왓장을 챙겨 성문으로 가시오!' },
       dr_wg: { name: '노개방의 넋', role: '동래 교수', col: '#9AE6FF', anim: MV('soul2', ['idle1', 'up1', 'glow1', 'up1', 'idle1', 'bow1']), say: '이 물길로 성 안에 들어갈 수 있다네. 네 문을 모두 지켜야 남문 밖 목판이 열리오.' }
     };
-    return { on: true, rows, gens, GEN, boss, SOULS, WALL, GATE, ROOFS, only: ['파워복복'], openAt: Infinity /* 공개 날짜는 선생님이 정함 */, minReb: 15, home: 'v8', entry: 'dr_in', hub: 'dr_hub', mk: 'dr_mk', bossMap: 'dr_boss', name: '동래성', lv: { gen: 650, boss: 950 } };
+    return { on: true, rows, gens, GEN, boss, SOULS, WALL, GATE, ROOFS, PH, SHELTER, doomT: 4, doomAt: 0.2, only: ['파워복복'], openAt: Infinity /* 공개 날짜는 선생님이 정함 */, minReb: 15, home: 'v8', entry: 'dr_in', hub: 'dr_hub', mk: 'dr_mk', bossMap: 'dr_boss', name: '동래성', lv: { gen: 650, boss: 950 } };
   })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
