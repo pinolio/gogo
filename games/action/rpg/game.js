@@ -2820,8 +2820,8 @@
       }
       function drDrop(boss) {   // 고니시: 붉은 조복 10% · 세트 30% / 왜장: 세트 5%
         const SS = D.SETS.dr, roll = Math.random(); let gid = null, nm = '';
-        if (boss && roll < SS.spDrop) { const u = newUid(), base = ITEMS.arDR, good = base.goodOpts.slice().sort(() => Math.random() - 0.5).slice(0, 1), rest = rollOpts(9, 6).filter(o => !good.includes(o[0]) && o[0] !== 'psnHeal').slice(0, 2);
-          S.gear[u] = { b: 'arDR', en: 0, q: rollQ(), op: [['psnHeal', 2]].concat(good.map(q => [q, OPTS[q].max]), rest) }; gid = regGear(u, S.gear[u]); nm = base.name; }
+        if (boss && roll < SS.spDrop) { const u = newUid(), base = ITEMS.arSH, good = base.goodOpts.slice().sort(() => Math.random() - 0.5).slice(0, 1), rest = rollOpts(9, 6).filter(o => !good.includes(o[0]) && o[0] !== 'psnHeal').slice(0, 2);
+          S.gear[u] = { b: 'arSH', en: 0, q: rollQ(), op: [['psnHeal', 2]].concat(good.map(q => [q, OPTS[q].max]), rest) }; gid = regGear(u, S.gear[u]); nm = base.name; }
         else if (boss ? roll < SS.spDrop + SS.drop : roll < SS.genDrop) { gid = makeSetGear('dr'); nm = gid ? ITEMS[gid].name.replace(/^\+\d+ /, '') : ''; }
         if (!gid) return '';
         if (!addItem(gid, 1)) { S.store.push({ id: gid, n: 1 }); return nm + '을(를) 얻었다! (가방이 가득 차서 창고로)'; }

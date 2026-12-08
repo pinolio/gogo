@@ -342,9 +342,9 @@
     noTrade: true, icon79: 'ic_sw_im', worn: 'im', imSword: 10, desc: '검은 이무기 비늘로 벼린 검. 맞힐 때 10% 확률로 독(3초)이 퍼져요. 이무기를 이기면 10% 확률로(검·지팡이 중 하나).', goodOpts: ['dmg', 'critD', 'crit', 'hpP', 'magP'], fixOpt: { atkP: 12 } };
   /* v302 선생님 12/5: 송상현의 붉은 조복 (두 번째 특별 갑옷) — 고니시 유키나가 10% · 전설 갑옷(ar10)의 1.2배 · 거래 안 됨
    *  ① 특수 고정 「약봉지 꿰뚫기」 = 독에 안 걸림 + 독·약봉지 구름을 밟으면 오히려 체력 회복(0.5초마다 최대 체력의 2%) ② 좋은 옵션 1개 최대치 ③④ 무작위 */
-  ITEMS.arDR = { id: 'arDR', slot: 'armor', name: '송상현의 붉은 조복', tier: 9, rare: true, legend: true, req: 100, st: { def: Math.round(ITEMS.ar10.st.def * 1.2), hp: Math.round(ITEMS.ar10.st.hp * 1.2) }, price: ITEMS.ar10.price,
+  ITEMS.arSH = { id: 'arSH', slot: 'armor', name: '송상현의 붉은 조복', tier: 9, rare: true, legend: true, req: 100, st: { def: Math.round(ITEMS.ar10.st.def * 1.2), hp: Math.round(ITEMS.ar10.st.hp * 1.2) }, price: ITEMS.ar10.price,
     noTrade: true, icon79: 'ic_leg_ar2', desc: '동래부사 송상현이 갑옷 위에 입었던 붉은 조복. 고니시 유키나가를 이기면 10% 확률로.', goodOpts: ['dmg', 'atkP', 'magP', 'critD', 'crit', 'hpP'], fixOpt: { psnHeal: 2 } };
-  ITEMS.arDR.special = true;
+  ITEMS.arSH.special = true;   // v304 id arDR→arSH (세트 「동래성 수성」 갑옷 arDR 과 겹쳐 덮어쓰던 것 고침)
   ITEMS.rgKing.special = ITEMS.arJJ.special = ITEMS.btYi.special = ITEMS.hmJR.special = ITEMS.stIm.special = ITEMS.swIm.special = true;
   const LEG_KIND = { base: { name: '전설(기본)', color: '#FFD23F' }, sp: { name: '전설(특별)', color: '#FF8A3D' }, set: { name: '전설(세트)', color: '#3DE0D0' } };
   const SETS = {
