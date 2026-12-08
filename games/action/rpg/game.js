@@ -2594,18 +2594,20 @@
           G.px = cx; G.py = 4 * TS;
           const m = makeMon(Object.assign({}, DR.boss), DR.lv.boss, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy + 2 * TS; m.aggro = true; G.mons.push(m);
           G.title = { t: 0, text: `${DR.boss.name} (Lv.${DR.lv.boss})`, sub: '받는 피해 늘 −30% · 송상현의 넋: "죽기는 쉬우나 길을 빌려주기는 어렵다!"' }; G.shake = 12; G.flash = 0.4; say(DR.boss.say, 5);
-          G.bossT0 = Date.now();
+          G.bossT0 = Date.now(); G.drLoyal = false;
+          setTimeout(() => { if (G.map && G.map.M.dr === 'boss' && !G.dead) { tab.drNo = false; openPanel('drChoice'); } }, 1200);   // v302 목판 고르기 창
         }
       }
       let drSoulT = {};
       function drSoulSay(id) { const s = DR.SOULS[id]; if (!s || (drSoulT[id] || 0) > Date.now()) return; drSoulT[id] = Date.now() + 60000; setTimeout(() => { if (G.map && G.map.M.id === id) say(`${s.name}: "${s.say}"`, 6); }, 900); }
       function drKill(m) {
-        const d = m.def; if (d.drBoss) return drWin(m); if (d.drGen == null) return; const i = d.drGen;
+        const d = m.def; if (m.drSign) return drSignKill(m); if (d.drBoss) { if (m.isClone) return; return drWin(m); } if (d.drGen == null) return; const i = d.drGen;
         S.drg[i] = 1; S.drGate[i] = 1; const n = drStr(); if (G.drD) G.drD.st = 'done';
         G.mons.forEach(q => { if (q.drMin && !q.dead) { q.dead = true; Fx.death(q.x, q.y - 30, q.def.colors, false); } });
         G.title = { t: 0, text: `${d.name}을(를) 물리쳤다!`, sub: `${DR.GEN[i][8].split(' · ')[0]}을(를) 지켰다 (${n}/4)` + (n >= 4 ? ' · 네 문을 모두 지켰다! 남문 밖 목판이 열렸어요' : '') }; G.flash = 0.45; save(true);
       }
       function drWin(m) {
+        G.mons.forEach(q => { if ((q.isClone || q.drMin || q.drSign) && !q.dead) { q.dead = true; Fx.death(q.x, q.y - 30, q.def.colors, false); } });   // v302 분신·조총병·목판 정리
         S.drg = [0, 0, 0, 0]; S.drWin = (S.drWin || 0) + 1; const first = !S.drAt;
         if (first) S.drAt = Date.now();
         const t = bossTimeRec('dr'); orbSync(true);
@@ -2623,7 +2625,10 @@
       // 장수·고니시 받는 피해 (위치형)
       function drDmg(m, dmg) {
         const r = m.def.drRule, p = r.pos;
-        if (p === 'all') return dmg * (1 - r.cut);
+        if (p === 'all') { let k = 1 - r.cut; if (G.drLoyal) k *= 1.1;   // v302 충렬의 기운
+          if (G.mons.some(q => q.drSign && !q.dead && Math.hypot(q.x - m.x, q.y - m.y) < 230)) { immTxt(m, '목판의 힘! −80% (목판을 먼저 부숴요)', '#FFD23F'); k *= 0.2; }
+          dmg *= k; if (!m.isClone && !m.drDoomDone && m.hp - dmg < m.max * DR.doomAt - 1) dmg = Math.max(1, m.hp - (m.max * DR.doomAt - 1));   // 즉사기 단계를 건너뛰지 않게
+          return dmg; }
         if (p === 'guns') { const n = G.mons.filter(q => q.drMin && !q.dead && Math.hypot(q.x - m.x, q.y - m.y) < 460).length; if (n >= 3) { immTxt(m, `조총병 ${n}명이 지켜요! −50% (조총병 먼저)`, '#FF9A3D'); return dmg * (1 - r.cut); } return dmg; }
         if (p === 'front') { if (m.ifc && Math.sign(G.px - m.x) === m.ifc) { immTxt(m, '큰 방패! −70% (등 뒤·옆을 노려요)', '#FFE45C'); return dmg * (1 - r.cut); } return dmg * 1.1; }
         if (p === 'fence') { if (m.drStun > 0) return dmg * 1.5; if (m.drFence > 0) { m.drFenceHp = (m.drFenceHp || 0) - 1; if (m.drFenceHp <= 0) { m.drFence = 0; float(m.x, m.y - m.spr.h - 40, '창 울타리를 부쉈다!', '#5AD88A', true); Fx.nova(m.x, m.y - 10, 150, ['wind', 'earth']); } else immTxt(m, `창 울타리! −60% (${m.drFenceHp}번 더 때리면 부서져요)`, '#5AD88A'); return dmg * (1 - r.cut); } return dmg; }
@@ -2699,7 +2704,7 @@
         if (M.id === 'dr_br') list.push({ y: -1, drp: c => { const im = drIm('dr_bridge'); if (im) c.drawImage(im, cx - 3.5 * TS, cy - 2.5 * TS, 7 * TS, 7 * TS * im.naturalHeight / im.naturalWidth); } });
         if (M.id === 'dr_wg') P('dr_watergate', cx, 5 * TS, 7 * TS);
         if (M.id === DR.hub) P('dr_hall', cx, cy - 2 * TS, 9 * TS);
-        if (M.dr === 'boss') { P(drStr() >= 0 ? 'dr_sign' : 'dr_sign_broken', cx - 6 * TS, cy - 2 * TS, 4 * TS); P('dr_flag', cx + 7 * TS, cy - 3 * TS, 64); P('dr_cannon', cx + 10 * TS, cy + 6 * TS, 4 * TS); }
+        if (M.dr === 'boss') { drShelters().forEach(q => P('dr_roof2', q.x, q.y + 20, 4.4 * TS, 0.72)); P(G.mons.some(q => q.def.drBoss && !q.dead) ? 'dr_sign' : 'dr_sign_broken', cx - 7 * TS, 5 * TS, 4 * TS); P('dr_flag', cx + 7 * TS, cy - 3 * TS, 64); P('dr_cannon', cx + 10 * TS, cy + 6 * TS, 4 * TS); }
         const s = DR.SOULS[M.id];
         if (s) { const sx = cx + (M.id === DR.hub ? 0 : 5 * TS), sy = cy + (M.id === DR.hub ? 1.5 * TS : -1 * TS); list.push({ y: sy, drp: c => {
           const n = s.anim[Math.floor(now / 380) % s.anim.length], im = drIm(n); const bob = Math.sin(now / 600) * 5;
@@ -2733,6 +2738,70 @@
           c.fillStyle = '#FFD23F'; rr(c, b.x, b.y, b.w, b.h, 9); c.fill(); c.strokeStyle = `rgba(255,255,255,${0.4 + 0.5 * p})`; c.lineWidth = 3; rr(c, b.x, b.y, b.w, b.h, 9); c.stroke(); c.fillStyle = '#1D2340'; c.font = '16px "Jua", "Malgun Gothic", sans-serif'; c.fillText(`🧱 기왓장! (${G.drTile})`, W / 2, b.y + b.h / 2 + 1); }
         else if (D2.st === 'wave' && !D2.tileUsed && !(G.drTile > 0)) { c.fillStyle = '#9AE6FF'; c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.fillText('남쪽 장터 지붕에서 기왓장을 챙겨 오면 도움을 받을 수 있어요', W / 2, y + 34); }
         c.restore();
+      }
+      /* ── v302 고니시 3단계 (시안 v3 6장) ── 1 약봉지 → 2 목판 넷(곁에서 −80%) → 3 되감기·평양성의 기억 · 20% 즉사기 「대포 집중 포격」 · 10% 최후의 돌격 */
+      const drShelters = () => { const mp = G.map, cx = mp.w >> 1, cy = mp.h >> 1; return DR.SHELTER.map(([dx, dy]) => ({ x: (cx + dx) * TS, y: (cy + dy) * TS, r: 78 })); };
+      function drSigns(m) {
+        const cx = (G.map.w >> 1) * TS, cy = (G.map.h >> 1) * TS;
+        [[-6, -5], [6, -5], [-6, 5], [6, 5]].forEach(([dx, dy]) => { const q = makeMon({ name: '왜군 목판', img79: 'dr_sign', h: 76, kind: 'aggro', shape: 'golem', colors: { a: '#C8922E', b: '#6B4A12', c: '#FFF4D0', d: '#FFD23F' } }, m.lvl);
+          q.x = q.hx = cx + dx * TS; q.y = q.hy = cy + dy * TS; q.max = q.hp = Math.round(m.max * 0.035); q.spd = 0; q.noRespawn = true; q.drSign = true; q.exp = 0; q.gold = 0; G.mons.push(q); Fx.nova(q.x, q.y - 20, 70, ['earth', 'earth']); });
+      }
+      function drBossTick(m, dt) {
+        const now = performance.now(), k = m.hp / m.max;
+        if (m.drDoom) {   // 즉사기 시전 (보스 무적 · 기왓장 지붕 밑만 안전)
+          const J = m.drDoom; J.t += dt; m.cast = null; m.slam = null; m.inv2 = Math.max(m.inv2 || 0, 0.2); m._hold = { k: 'cmd', until: now + 200 };
+          if (J.t < DR.doomT) return true;
+          m.drDoom = null; m.skCd = 1.4; G.flash = 0.8; G.shake = 20;
+          drShelters().forEach(s => Fx.nova(s.x, s.y - 10, 60, ['earth', 'light']));
+          for (let i = 0; i < 10; i++) { const x = G.px + rand(-420, 420), y = G.py + rand(-260, 260); Fx.nova(x, y, 120, ['fire', 'fire']); }
+          if (G.dead) return true;
+          const safe = drShelters().some(s => Math.hypot(G.px - s.x, (G.py - s.y) / 0.7) < s.r);
+          if (safe) float(G.px, G.py - 90, '기왓장 지붕 밑에서 버텼다!', '#9AF0B0', true);
+          else if (godOn()) float(G.px, G.py - 90, '즉사기! (무적 아이디라 버팀)', '#FF4A3A', true);
+          else { G.inv = 0; S.hp = 0; G.texts.push({ x: G.px, y: G.py - 70, text: '즉사!', color: '#FF4A3A', t: 0, big: true }); die(); }
+          return true;
+        }
+        if (!m.drPh) { m.drPh = 1; m.skl = DR.PH[0].slice(); }
+        if (m.drPh === 1 && k <= 0.6) { m.drPh = 2; m.skl = DR.PH[1].slice(); m.cast = null; drSigns(m); G.shake = 10;
+          G.title = { t: 0, text: '2단계 · 목판', sub: '고니시가 목판 넷을 꽂았다! 목판 곁에서는 받는 피해 −80% · 목판을 먼저 부숴요' }; say('고니시: "길을 빌려 달라는 글을 네 군데에 세워라!"', 4); }
+        if (m.drPh === 2 && k <= 0.3) { m.drPh = 3; m.skl = DR.PH[2].slice(); m.cast = null; G.shake = 12; G.flash = 0.3;
+          G.title = { t: 0, text: '3단계 · 되감기', sub: '고니시가 시간을 되감는다! 평양성의 기억(분신) · 진짜는 그림자가 있어요' };
+          if (m.hist && m.hist.length >= 10 && !m.rewound) { const h = m.hist[0]; m.rewound = true; Fx.nova(m.x, m.y - 40, 110, ['light', 'dark']); m.x = h.x; m.y = h.y; m.hp = Math.min(m.max * 0.36, Math.max(m.hp, h.hp)); Fx.nova(m.x, m.y - 40, 110, ['light', 'dark']); float(m.x, m.y - m.spr.h - 40, '되감기! (한 번)', '#C8A8FF', true); m._hold = { k: 'rewind', until: now + 700 }; } }
+        if (!m.drDoomDone && k <= DR.doomAt) { m.drDoomDone = true; m.drDoom = { t: 0 }; G.shake = 14;
+          G.title = { t: 0, text: '즉사기 「대포 집중 포격」', sub: `${DR.doomT}초 안에 기왓장 지붕 밑(세 곳)으로!` }; say('송상현의 넋: "지붕 밑으로 피하게! 백성들이 기왓장으로 지붕을 막아 두었네!"', 4); return true; }
+        if (!m.drLast && k <= 0.1) { m.drLast = true; m.spd *= 1.4; m.skl = ['charge3', 'sweep', 'spin', 'charge3']; float(m.x, m.y - m.spr.h - 40, '최후의 돌격!', '#FF4A3A', true); G.shake = 10; }
+        return false;
+      }
+      function drSignKill(q) { const lines = ['길은 빌려줄 수 없다!', '죽기는 쉬우나 길을 빌려주기는 어렵다!', '이 성은 끝까지 지킨다!', '백성의 하루를 돌려 다오!'], n = G.mons.filter(x => x.drSign && !x.dead).length;
+        float(q.x, q.y - 110, '송상현의 넋: "' + lines[(4 - n - 1 + 4) % 4] + '"', '#FF5A5F', true); Fx.nova(q.x, q.y - 30, 90, ['fire', 'light']); if (!n) say('목판 넷을 모두 부쉈다! 이제 고니시를 지키는 힘이 없어요', 3.5); }
+      function drawDrBoss(c, now) {   // 즉사기 바닥 (붉은 바닥 + 지붕 밑만 밝음) · 목판 곁 붉은 고리
+        if (G.map.M.dr !== 'boss') return;
+        const m = G.mons.find(q => q.def.drBoss && !q.isClone && !q.dead); if (!m) return;
+        G.mons.forEach(q => { if (!q.drSign || q.dead) return; c.save(); c.strokeStyle = '#FFD23F'; c.globalAlpha = 0.35 + 0.2 * Math.sin(now / 250); c.lineWidth = 3; c.beginPath(); c.ellipse(q.x, q.y, 230, 230 * 0.62, 0, 0, Math.PI * 2); c.stroke(); c.restore(); });
+        const J = m.drDoom; if (!J) return;
+        c.save();
+        drShelters().forEach(s => { c.strokeStyle = '#3DDC84'; c.lineWidth = 4; c.globalAlpha = 0.6 + 0.4 * Math.sin(now / 120); c.beginPath(); c.ellipse(s.x, s.y, s.r, s.r * 0.7, 0, 0, Math.PI * 2); c.stroke(); });
+        c.restore();
+      }
+      function drawDrBossHud(c, now) {
+        const m = G.map.M.dr === 'boss' && G.mons.find(q => q.def.drBoss && !q.isClone && q.drDoom && !q.dead); if (!m) return;
+        const left = Math.max(0, DR.doomT - m.drDoom.t), k = Math.min(1, m.drDoom.t / DR.doomT);
+        c.save(); c.fillStyle = `rgba(232,64,42,${(0.2 + 0.25 * k + 0.08 * Math.sin(now / 90)).toFixed(3)})`; c.beginPath(); c.rect(0, 0, W, H);   // 바닥 전체 빨강 · 지붕 밑만 구멍
+        drShelters().forEach(q => { const x = q.x - cam.x, y = q.y - cam.y; c.moveTo(x + q.r, y); c.ellipse(x, y, q.r, q.r * 0.7, 0, 0, Math.PI * 2); }); c.fill('evenodd'); c.restore();
+        c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 5; c.strokeStyle = '#1D2340'; c.font = '30px "Jua", "Malgun Gothic", sans-serif'; c.fillStyle = '#FF5A5F';
+        const t = `💣 대포 집중 포격 ${left.toFixed(1)}초 · 기왓장 지붕 밑으로!`; c.strokeText(t, W / 2, 110); c.fillText(t, W / 2, 110); c.restore();
+      }
+      /* 목판 고르기 창: [길을 빌려준다] → 송상현의 넋이 고개를 저음 · [죽기는 쉬우나 길을 빌려주기는 어렵다] → 충렬의 기운(이 싸움에서 공격 +10%) */
+      function drChoiceHtml() {
+        return `<div style="text-align:center"><img src="games/action/rpg/img/v79/dr_sign.png?v=302" alt="" style="width:150px;image-rendering:auto">
+          <p style="font-size:20px;color:#FFE45C;margin:6px 0">戰則戰矣 不戰則假道</p><p style="font-size:16px;color:#FFF4D0;margin:0 0 12px">"싸우려면 싸우고, 싸우지 않으려면 길을 빌려라"</p>
+          ${tab.drNo ? `<p style="color:#FF8A8E;margin:0 0 12px">송상현의 넋이 조용히 고개를 젓는다… "다시 생각해 보게."</p>` : ''}
+          <div style="display:grid;gap:10px;max-width:520px;margin:0 auto"><button type="button" class="btn" data-drc="0">길을 빌려준다</button><button type="button" class="btn btn-primary" data-drc="1">죽기는 쉬우나 길을 빌려주기는 어렵다</button></div></div>`;
+      }
+      function drChoose(v) {
+        if (v === '0') { tab.drNo = true; renderPanel(); return; }
+        tab.drNo = false; G.drLoyal = true; closePanel(); G.flash = 0.4; Fx.levelUp(G.px, G.py);
+        G.title = { t: 0, text: '충렬의 기운!', sub: '송상현의 붉은 기운이 몸을 감싼다 · 이 싸움에서 공격 +10%' }; G.bossT0 = Date.now();
       }
       /* 구슬 창 (7칸) — 이미 깬 던전은 열자마자 구슬을 받음 (S.orbAt[n] = 받은 때) */
       const ORBS = [
@@ -4116,7 +4185,8 @@
           if (m.def.noCC) { m.stun = 0; m.slow = 0; m.burn = null; m.curse = 0; }   // v177 와키자카: 어디서 걸려도 바로 풀림
           if (m.def.jjBoss) { if (!G.dead) m.aggro = true; if (jjDoomTick(m, dt)) return; }
           if (m.def.cjBoss) { if (!G.dead) m.aggro = true; if (cjBossTick(m, dt)) return; }   // v295 이무기: 반룡·즉사기·돌아서기   // v224 우키타: 즉사기 (체력 단계)
-          if ((m.def.drGen != null || m.def.drBoss) && !G.dead) { m.aggro = true; if (drGenTick(m, dt)) return; }   // v301 동래 장수
+          if (m.drSign) { m.flash -= dt; m.stun = 0; return; }   // v302 목판 (움직이지 않음)
+          if ((m.def.drGen != null || m.def.drBoss) && !G.dead) { m.aggro = true; if (m.def.drBoss && !m.isClone && drBossTick(m, dt)) return; if (drGenTick(m, dt)) return; }   // v301 동래 장수 · v302 고니시 3단계
           if (m.stun > 0) { m.stun -= dt; return; }
           if (m.drW && drWaveMon(m, dt)) return;   // v301 성문 지키기 물결
           if (monTick2(m, dt) && !(m.hidden && m.cast)) return;   // v173 알·땅굴·투명·포탑·정령·2단계
@@ -4250,7 +4320,7 @@
         if (G.ysNav) drawYsNav(c, now);   // v173 왜선 · 거북선
         if (G.bfx) drawBossFx(c, now);   // v173 보스 기술 표시
         drawSasinFx(c, map, now);   // v150 사신의 땅 (바위 글씨 · 사방신 불 · 왕을 죽인 검 빛)
-        if (map.M.dr) drTop(c, now);   // v301 창 울타리 · 연막 · 기왓장
+        if (map.M.dr) { drTop(c, now); drawDrBoss(c, now); }   // v301 창 울타리 · 연막 · 기왓장
         if (map.M.jj) drawJjTop(c, now);   // v224 보스 머리 위 링 · 붉은 기운
         sayFlush(c);   // v158 말풍선은 비석보다 위에
         if (G.room) {
@@ -4306,7 +4376,7 @@
         drawHud(c, now);
         if (map.M.ys && S.ysMural && !G.room) drawYsBless(c, now);
         if (map.M.cj && !G.room) drawCjHud(c, now);
-        if (map.M.dr && !G.room) drawDrHud(c, now); else G.drBtn = null;   // v301 성문 체력   // v295 이무기 즉사기 초읽기
+        if (map.M.dr && !G.room) { drawDrHud(c, now); drawDrBossHud(c, now); } else G.drBtn = null;   // v301 성문 체력   // v295 이무기 즉사기 초읽기
         if (map.M.jj && !G.room) drawJjHud(c, now);   // v224 즉사기 초읽기   // v173 이순신의 축복 (이 던전 안에서만)
         if (G.touch) drawTouch(c);
         if (pane === 'ysmural' && G.map.M.ys) { c.save(); c.fillStyle = 'rgba(60,120,240,.16)'; c.fillRect(0, 0, W, H); c.font = '16px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.fillStyle = '#9AE6FF'; c.strokeText('⏳ 벽화를 맞추는 동안 시간이 멈췄다', W / 2, H - 92); c.fillText('⏳ 벽화를 맞추는 동안 시간이 멈췄다', W / 2, H - 92); c.restore(); }   // v180
@@ -6006,6 +6076,8 @@
           if (!paneArg.risk) h += `<p class="rg-vanish-note">💚 사냥터 1~100 에서는 쓰러져도 장비가 사라지지 않아요.</p>`;
           else if (!gone.length) h += `<div class="rg-vanish"><b class="t">🔥 장비 증발 위험 지역 (권장 Lv.101 이상)</b><p class="ok">다행히 사라진 장비가 없어요! (장비마다 ${Math.round((CFG.deathVanish != null ? CFG.deathVanish : 0.02) * 100)}% 확률)</p></div>`;
           else h += `<div class="rg-vanish"><b class="t">🔥 쓰러지며 장비 ${gone.length}개가 증발했어요</b><ul class="rg-list">${gone.map(g => { const it = ITEMS[g.id] || { name: '장비' }, gd = it.grade != null ? GRADE[it.grade] : null; return `<li class="rg-row">${itemIcon(g.id)}<span class="grow"><span class="nm"${gd ? ` style="color:${gd.color}"` : ''}>${it.name}${gd ? `<span class="rg-grade">${gd.name}</span>` : ''}</span><small class="wh">${g.where}</small></span></li>`; }).join('')}</ul><p class="sub2">권장 Lv.101 이상 사냥터에서는 쓰러질 때마다 착용 장비 · 가방 속 장비가 하나하나 ${Math.round((CFG.deathVanish != null ? CFG.deathVanish : 0.02) * 100)}% 확률로 사라져요.</p></div>`;
+        } else if (k === 'drChoice') {   // v302 목판 고르기
+          h = head('남문 밖 목판', '고니시가 세운 목판에 이렇게 적혀 있다…') + drChoiceHtml();
         } else if (k === 'orb') {   // v301 구슬 창 (7칸)
           orbSync(false); h = head('🔮 일곱 구슬', '던전마다 하나씩 · 이미 깬 던전의 구슬은 바로 받아요') + orbHtml();
         } else if (k === 'dex') {   // v264 선생님 12/1: 메뉴 → 장비 도감 (어떤 장비 · 기본 능력 · 옵션 · 전설 기본·특별·세트)
@@ -6179,6 +6251,7 @@
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         const d = b.dataset;
         if ('x' in d) { closePanel(); return; }
+        if ('drc' in d) { drChoose(d.drc); return; }   // v302 목판 고르기
         if ('movie' in d) { const id = d.movie; closePanel(); playMovie(id); return; }   // v248 영상 다시 보기
         if ('rkgo' in d) { rankStart(); return; }   // v245
         if ('rkstop' in d) { rankStop(); return; }
