@@ -953,15 +953,16 @@
     const B = (name, img, el, light, colors, say, skills, more) => Object.assign({ name, img, h: 150, el, immune: el, light, shape: 'golem', colors, kind: 'boss', say, skills, noKnock: true, hard: true, bh: 300, aura: true, baseCol: light,
       frames: { idle: img, atk1: img + '_atk', atk2: img + '_atk', cast: img + '_cast', hit: img + '_hit', walk: [img + '_walk1', img + '_walk2'] } }, more || {});
     const JJH = { shot: 2, fan: 2, range: 1.5, dmg: 1.5 };   // v224 선생님 11/28 16:30: 이순신 던전보다 어렵게 — 기술 1.5배 자주(aspd 1.5→2.25) · 투사체 2배 · 부채꼴 2배 · 범위 1.5배 · 피해 1.5배
+    const JJCD = 1.3;   // v302 선생님 12/8: 진주성 난이도 낮춤 — 왜장 셋·우키타의 마법(기술) 쿨타임 1.3배 (덜 자주 씀 · 기술 종류·패턴·피해·즉사기는 그대로 · game.js bossSkill 의 cdK)
     const GSKN = [
       { charge: '흑룡 돌격', harpoon: '쇠사슬 갈고리', stealth: '어둠 숨기', chain: '연쇄 폭발', dark: '검은 투구의 어둠' },
       { spiral: '소용돌이 물살', boomer: '돌아오는 물칼', swamp: '남강 늪', ice: '얼음 바닥', cage: '물의 감옥' },
       { sweep: '노장의 큰칼', spin: '불꽃 회오리', meteor: '불화살 비', poison: '불길 장판', shieldup: '노장의 방패' }];
-    const gens = GEN.map((g, i) => B(g[1], g[0], g[2], g[3], { a: g[3], b: '#1D2340', c: '#FFFFFF', d: '#FF4A3A' }, g[4], g[5], { jjGen: i, immune: g[6], noFusion: true, spdK: 1.5, aspd: 2.25, jjHard: JJH, skName: GSKN[i], undying: i === 2, undyT: 4 }));   // v224 선생님 11/28 16:25: 왜장 스킬 추천안 · 고바야카와는 체력 1 → 4초 무적
+    const gens = GEN.map((g, i) => B(g[1], g[0], g[2], g[3], { a: g[3], b: '#1D2340', c: '#FFFFFF', d: '#FF4A3A' }, g[4], g[5], { jjGen: i, immune: g[6], noFusion: true, spdK: 1.5, aspd: 2.25, jjHard: JJH, cdK: JJCD, skName: GSKN[i], undying: i === 2, undyT: 4 }));   // v224 선생님 11/28 16:25: 왜장 스킬 추천안 · 고바야카와는 체력 1 → 4초 무적
     // 보스: 기술 8개 = ① 총대장의 군기(체력 1 → 5초 무적, undying) ②~⑥ 아래 skills ⑦⑧ 즉사(체력 단계 · game.js jjDoom)
     const boss = B('우키타 히데이에', 'jj_boss', 'dark', '#B07AFF', { a: '#5A2A8A', b: '#1D2340', c: '#FFD23F', d: '#3CE8D8' }, '왜군 총대장 우키타 히데이에의 원령이 촉석루를 차지했다! 진주성을 다시 불태우겠다고 한다…',
       ['volley', 'meteor', 'phalanx', 'sweep', 'shadow'], { immune: null, frames: { idle: 'jj_boss', atk1: 'jj_boss_atk1', atk2: 'jj_boss_atk2', cast: 'jj_boss_cast', hit: 'jj_boss_hit', walk: ['jj_boss_walk1', 'jj_boss_walk2'] },
-        bh: 380, skCd: [0.9, 1.3], jjBoss: true, noFusion: true, jjHard: JJH, spdK: 2, aspd: 2.25, noCC: true, undying: true, undyT: 5, passAll: true,
+        bh: 380, skCd: [0.9, 1.3], jjBoss: true, noFusion: true, jjHard: JJH, cdK: JJCD, spdK: 2, aspd: 2.25, noCC: true, undying: true, undyT: 5, passAll: true,
         skName: { volley: '철포대 일제 사격', meteor: '대포 포격', phalanx: '창병 돌격', sweep: '비젠의 명검', shadow: '원군의 그림자' } });
     // 즉사 ① 진주성 총공격(바위 뒤) 50·30·10% · ② 세 깃발 군령(같은 색 링) 60·40·20% · 시전 4초(보스 무적)
     const DOOM = [{ at: 0.6, k: 'ring' }, { at: 0.5, k: 'wall' }, { at: 0.4, k: 'ring' }, { at: 0.3, k: 'wall' }, { at: 0.2, k: 'ring' }, { at: 0.1, k: 'wall' }];

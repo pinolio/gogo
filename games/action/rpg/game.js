@@ -2143,7 +2143,7 @@
           } else if (c.t > 0.6) m.cast = null;
           return;
         }
-        m.skCd -= dt * (rage ? 1.5 : 1) * (m.def.aspd || 1);   // v177 이순신 던전 장수·와키자카 공격 속도 1.5배
+        m.skCd -= dt * (rage ? 1.5 : 1) * (m.def.aspd || 1) / (m.def.cdK || 1);   // v302 cdK = 마법 쿨타임 배수 (진주성 1.3)   // v177 이순신 던전 장수·와키자카 공격 속도 1.5배
         if (m.skCd > 0 || d > (H ? 700 : 560) || m.slam || m.isClone && Math.random() < 0.5) return;   // v173 쓰는 거리 460→560 · 620→700
         // v173 체력 단계 패턴: 100~70% 앞의 기본 기술(nb개, 기본 2)만 · 70% 아래 대표 기술까지 · 같은 기술 두 번 연속 안 씀 · 30% 아래 40% 확률로 바로 이어서(연계)
         const hpK = m.hp / m.max, all = m.skl || m.def.skills, nb = m.def.nb || 2; let pool = hpK > 0.7 ? all.slice(0, Math.min(nb, all.length)) : all.slice();
