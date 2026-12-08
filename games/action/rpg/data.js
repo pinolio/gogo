@@ -1077,6 +1077,122 @@
     const ROCK12 = [[-9, -5], [9, -5], [-9, 5], [9, 5]];   // 열두대 바위 (돌 발판 · 방 가운데 기준 칸)
     return { on: true, rows, gens, GEN, boss, DOOM, ROCK12, castTime: 4, halfAt: 0.6, only: ['파워복복'], openAt: 0 /* v297 12/7 공개 */, minReb: 10, home: 'v4', entry: 'cj_in', hub: 'cj_h1', hub2: 'cj_h2', bossMap: 'cj_boss', name: '탄금대 용소', lv: { gen: 500, boss: 800 } };
   })();
+  /* ─────────────────────────────────────────────────────────────────────────────
+   * v301 선생님 12/7~12/8: 동래성 던전 「동래성 — 길은 빌려줄 수 없다」 (구슬 6 · 관리자 '파워복복'만 · openAt Infinity)
+   *  시안 = gogo-work 동래던전_시안_v3.md · 지도 13칸(3장) · 들어가는 곳 = 동래 마을(v8) 위쪽 → 성 밖 들판
+   *  환생 15번 이상 · 길 Lv.600~640 · 장수 넷 Lv.650 (위치형 약점) · 고니시 유키나가 Lv.950 (1차 = 기본 기술 · 3단계·목판·되감기는 다음 버전)
+   *  성문 지키기: 문 방 = 성문 체력 12,000 · 왜군 물결 3번(10·14·18) · 사다리병은 성문 ×2 · 남쪽 장터 지붕 기왓장 도움 → 다 막으면 장수가 성문을 부수고 들어옴
+   *  그림 = img/v79/dr_* (Gemini 동작 그림 · 캐릭터마다 28~39장 · game.js kingFrame 의 F.anim 으로 여러 장 움직임)
+   * ───────────────────────────────────────────────────────────────────────────── */
+  const DR = (() => {
+    const W2 = 40, H2 = 28;
+    const MV = (k, a) => a.map(n => 'dr_' + k + '_' + n);
+    const seq = (p, n) => Array.from({ length: n }, (_, i) => p + (i + 1));
+    // 그림 묶음: idle = 1장(크기 기준) · anim = 자세마다 여러 장 · walk = 8장
+    const FR = (k, ex) => Object.assign({ idle: 'dr_' + k + '_idle1', atk1: 'dr_' + k + '_shot2', atk2: 'dr_' + k + '_bash3', cast: 'dr_' + k + '_cast3', hit: 'dr_' + k + '_hit1', down: 'dr_' + k + '_down2',
+      walk: MV(k, seq('walk', 8)),
+      anim: { idle: MV(k, ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']), atk1: MV(k, seq('shot', 4)), atk2: MV(k, seq('bash', 4)), cast: MV(k, seq('cast', 4)), cast2: MV(k, seq('cast', 4)), melee: MV(k, seq('bash', 4)), hit: MV(k, seq('hit', 2)), down: MV(k, seq('down', 2)), shot: MV(k, seq('shot', 4)), bash: MV(k, seq('bash', 4)) } }, ex || {});
+    // [아이디, 이름, 속성, 색, 등장 대사, 기술 10, 기술 이름, 막는 법(위치형), 방 이름, 성문 밖 방향, 기술 → 동작]
+    const GEN = [
+      ['dr_g0', '마쓰라 시게노부', 'fire', '#FF6A3D', '"조총 부대, 앞으로!" 남문을 부수고 마쓰라 시게노부가 조총병을 이끌고 들어온다!',
+        ['volley', 'snipe', 'drsum', 'bounce', 'meteor', 'deathmark', 'homing', 'leap', 'mist', 'turret'],
+        { volley: '삼단 일제 사격', snipe: '저격 조준', drsum: '조총병 부르기', bounce: '튕기는 탄', meteor: '불화살 비', deathmark: '서양 대포', homing: '불붙은 탄환', leap: '뒤로 뛰며 쏘기', mist: '화승 연기', turret: '덫 화약' },
+        { pos: 'guns', cut: 0.5, txt: '곁에 조총병이 셋 이상이면 받는 피해 −50% · 조총병 먼저!' }, '남문 · 마쓰라 시게노부', 'd',
+        { volley: 'shot', snipe: 'shot', bounce: 'shot', homing: 'shot', drsum: 'cast', meteor: 'cast', deathmark: 'cast', mist: 'cast', turret: 'cast', leap: 'bash' }],
+      ['dr_g1', '아리마 하루노부', 'earth', '#E0B04A', '서양 갑옷에 큰 방패! 아리마 하루노부가 서문을 부수고 들어온다… "앞에서는 나를 뚫을 수 없다!"',
+        ['bash', 'guard', 'snipe', 'headbutt', 'quake', 'leap', 'phalanx', 'shieldup', 'boomer', 'charge'],
+        { bash: '방패 밀치기', guard: '방패 막기', snipe: '창 던지기', headbutt: '남만 투구 박치기', quake: '땅 가르기', leap: '하늘에서 내려찍기', phalanx: '방패 벽 밀기', shieldup: '일식 갑옷', boomer: '방패 던지기', charge: '방패 돌진' },
+        { pos: 'front', cut: 0.7, txt: '앞쪽 피해 −70% · 등 뒤·옆에서 때려요' }, '서문 · 아리마 하루노부', 'l',
+        { bash: 'bash', guard: 'shield', snipe: 'shot', headbutt: 'bash', quake: 'cast', leap: 'bash', phalanx: 'shield', shieldup: 'shield', boomer: 'shot', charge: 'bash' }],
+      ['dr_g2', '오무라 요시아키', 'wind', '#5AD88A', '말발굽 소리가 북문을 울린다! 오무라 요시아키가 창 울타리를 세운다!',
+        ['charge3', 'cage', 'spin', 'fan', 'roar', 'phalanx', 'leap', 'sweep', 'harpoon', 'homing'],
+        { charge3: '기마 돌격 3번', cage: '창 울타리 가두기', spin: '창 휘두르기', fan: '바람 가르기', roar: '군마 울음', phalanx: '유령 기마대', leap: '깃발 꽂고 뛰어들기', sweep: '세 번 찌르기', harpoon: '창 갈고리', homing: '바람 화살' },
+        { pos: 'fence', cut: 0.6, txt: '창 울타리 안에서는 받는 피해 −60% · 울타리를 부수거나 돌진을 벽에 부딪치게!' }, '북문 · 오무라 요시아키', 'u',
+        { charge3: 'rush', cage: 'cast', spin: 'bash', fan: 'shot', roar: 'cast', phalanx: 'rush', leap: 'rush', sweep: 'bash', harpoon: 'shot', homing: 'shot' }],
+      ['dr_g3', '소 요시토시', 'water', '#5AB8F5', '연막 속에서 웃음소리가 들린다… 대마도 도주, 소 요시토시! "동래 길은 내가 잘 알지."',
+        ['mist', 'harpoon', 'burrow', 'split', 'scare', 'tele', 'tsunami', 'deathmark', 'stealth', 'homing'],
+        { mist: '연막탄', harpoon: '갈고리 밧줄', burrow: '물속 숨기', split: '분신 둘', scare: '상자 덫', tele: '등 뒤 찌르기', tsunami: '바닷물 휩쓸기', deathmark: '표식 처형', stealth: '그림자 걸음', homing: '물수리검' },
+        { pos: 'smoke', cut: 0.5, txt: '연막 속에서는 받는 피해 −50% · 연막이 걷힐 때(1.5초) 피해 ×2!' }, '동문 · 소 요시토시', 'r',
+        { mist: 'smoke', harpoon: 'shot', burrow: 'smoke', split: 'smoke', scare: 'cast', tele: 'bash', tsunami: 'cast', deathmark: 'cast', stealth: 'smoke', homing: 'shot' }]
+    ];
+    const cells = [
+      ['dr_in', 3, 5, '성 밖 들판 · 왜군 진영', 'path'], ['dr_br', 3, 4, '해자 다리', 'path'], ['dr_wg', 3, 3, '수구문 · 성 안 물길', 'path'],
+      ['dr_r3', 3, 2, '동쪽 골목', 'path'], ['dr_hub', 2, 2, '동래부 동헌 · 송상현의 넋', 'hub'], ['dr_r1', 1, 2, '서쪽 골목', 'path'], ['dr_r2', 2, 1, '북장대 오르막', 'path'],
+      ['dr_mk', 2, 3, '남쪽 장터 · 백성 지붕', 'path'],
+      ['dr_g0', 2, 4, GEN[0][8], 'gate', 0], ['dr_g1', 0, 2, GEN[1][8], 'gate', 1], ['dr_g2', 2, 0, GEN[2][8], 'gate', 2], ['dr_g3', 4, 2, GEN[3][8], 'gate', 3],
+      ['dr_boss', 2, 5, '남문 밖 목판 · 고니시 유키나가', 'boss']];
+    const LINKS = [['dr_in', 'dr_br'], ['dr_br', 'dr_wg'], ['dr_wg', 'dr_r3'], ['dr_r3', 'dr_hub'], ['dr_r3', 'dr_g3'], ['dr_hub', 'dr_r1'], ['dr_r1', 'dr_g1'], ['dr_hub', 'dr_r2'], ['dr_r2', 'dr_g2'],
+      ['dr_hub', 'dr_mk'], ['dr_mk', 'dr_g0'], ['dr_g0', 'dr_boss']];
+    const at = {}; cells.forEach(c => { at[c[1] + ',' + c[2]] = c[0]; }); const linked = (a, b) => LINKS.some(([p, q]) => (p === a && q === b) || (p === b && q === a));
+    // 길 칸 몬스터 = 왜군 사냥터 몬스터 (f36 조총수 · f18 창병 · f32 상륙병 · f22 척후대(물) · f66 첩자 · f59/f81 왜장 무사 · f74 조총대장(땅) · f79 기마 대장(바람) · f84 조총 정예 · f89 수문장)
+    const PATH = {
+      dr_in: { lv: 600, mob: ['f36', 'f18', 'f84'], tree: 5, rock: 6, pond: 1 }, dr_br: { lv: 610, mob: ['f32', 'f18', 'f59'], tree: 3, rock: 5, pond: 6 },
+      dr_wg: { lv: 620, mob: ['f22', 'f66', 'f36'], tree: 2, rock: 6, pond: 8 }, dr_r3: { lv: 630, mob: ['f59', 'f81', 'f66'], tree: 4, rock: 8, pond: 0 },
+      dr_r1: { lv: 630, mob: ['f74', 'f81', 'f89'], tree: 4, rock: 8, pond: 0 }, dr_r2: { lv: 640, mob: ['f79', 'f32', 'f81'], tree: 7, rock: 5, pond: 0 },
+      dr_mk: { lv: 620, mob: ['f84', 'f57', 'f74'], tree: 2, rock: 4, pond: 0 }
+    };
+    // 성문 지키기 (문 방): 성벽 줄 = 성 밖 쪽(side)에서 몇 칸 · 성문 = 그 줄 가운데 6칸 틈
+    const WALL = { d: 17, u: 10, l: 12, r: 27 };
+    const GATE = { hp: 12000, waves: [10, 14, 18], ladderK: 2, tileSec: 20, mob: ['f36', 'f18', 'f32'], lv: 600 };
+    const ROOFS = [[9, 8], [30, 8], [10, 20]];   // 남쪽 장터 백성 지붕 3곳 (칸) — 밟으면 기왓장을 챙김
+    function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    function grid(id, ex, kind, gi) {
+      const r = seeded('dr-' + id), t = new Array(W2 * H2).fill(0), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W2 && y < H2) t[y * W2 + x] = v; }, get = (x, y) => (x < 0 || y < 0 || x >= W2 || y >= H2 ? 2 : t[y * W2 + x]);
+      for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (x < 2 || y < 2 || x >= W2 - 2 || y >= H2 - 2) set(x, y, r() < 0.5 ? 2 : 3);
+      const cx = W2 >> 1, cy = H2 >> 1, room = kind !== 'path';
+      Object.keys(ex).forEach(sd => {
+        if (sd === 'u' || sd === 'd') { for (let x = cx - 3; x <= cx + 2; x++) for (let k = 0; k < 3; k++) set(x, sd === 'u' ? k : H2 - 1 - k, 0); for (let y = (sd === 'u' ? 0 : cy); y <= (sd === 'u' ? cy : H2 - 1); y++) for (let x = cx - 1; x <= cx; x++) set(x, y, 1); }
+        else { for (let y = cy - 3; y <= cy + 2; y++) for (let k = 0; k < 3; k++) set(sd === 'l' ? k : W2 - 1 - k, y, 0); for (let x = (sd === 'l' ? 0 : cx); x <= (sd === 'l' ? cx : W2 - 1); x++) for (let y = cy - 1; y <= cy; y++) set(x, y, 1); }
+      });
+      if (room) for (let y = 3; y < H2 - 3; y++) for (let x = 3; x < W2 - 3; x++) if (get(x, y) !== 1) set(x, y, 0);   // 문 방·동헌·목판 = 넓은 마당
+      if (kind === 'gate') {   // 성벽 (10 = 막힌 칸 · 그림은 game.js drawDrGround 가 성벽·성문 그림으로)
+        const sd = GEN[gi][9], L = WALL[sd];
+        if (sd === 'u' || sd === 'd') { for (let x = 2; x < W2 - 2; x++) if (x < cx - 3 || x > cx + 2) set(x, L, 10); }
+        else { for (let y = 2; y < H2 - 2; y++) if (y < cy - 3 || y > cy + 2) set(L, y, 10); }
+        return t;
+      }
+      if (room) return t;
+      const near = (x, y, d) => { for (let b = -d; b <= d; b++) for (let a = -d; a <= d; a++) if (get(x + a, y + b) === 1) return true; return false; };
+      const P = PATH[id] || { tree: 4, rock: 4, pond: 1 }, nClu = P.tree + P.rock + 4;
+      const free = (x, y) => !(id === 'dr_mk' && ROOFS.some(([a, b]) => Math.abs(a - x) < 4 && Math.abs(b - y) < 3));
+      for (let k = 0; k < nClu; k++) {
+        const x0 = 3 + Math.floor(r() * (W2 - 6)), y0 = 3 + Math.floor(r() * (H2 - 6)), n = 3 + Math.floor(r() * 6), v = k < P.tree + 4 ? 2 : 3;
+        for (let i = 0; i < n; i++) { const x = x0 + Math.floor(r() * 3) - 1, y = y0 + Math.floor(r() * 3) - 1; if (get(x, y) === 0 && !near(x, y, 2) && free(x, y)) set(x, y, v); }
+      }
+      for (let k = 0; k < P.pond; k++) { const x0 = 5 + Math.floor(r() * (W2 - 10)), y0 = 5 + Math.floor(r() * (H2 - 10)), rr = 1 + Math.floor(r() * 2); for (let b = -rr; b <= rr; b++) for (let a = -rr - 1; a <= rr + 1; a++) if (get(x0 + a, y0 + b) === 0 && !near(x0 + a, y0 + b, 1)) set(x0 + a, y0 + b, 4); }
+      for (let y = 2; y < H2 - 2; y++) for (let x = 2; x < W2 - 2; x++) if (get(x, y) === 0 && r() < 0.04) set(x, y, 5);
+      return t;
+    }
+    const rows = cells.map(([id, cx, cy, name, kind, gi]) => {
+      const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });
+      if (id === 'dr_in') ex.d = 'v8';   // 맨 아래 → 동래 마을
+      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
+      return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 7, t: grid(id, ex, kind, gi), exits: ex, mons, pub: false /* 관리자만 (공개 날짜는 선생님이 정함) */, noBack: id === 'dr_in', dr: kind, di: gi,
+        rec: P ? P.lv : kind === 'boss' ? 950 : kind === 'gate' ? 650 : 600 } };
+    });
+    // 왜장 넷 (보스 틀 = 충주 요괴 장군과 같음 · 그림은 Gemini 동작 그림 여러 장)
+    const gens = GEN.map((g, i) => ({ name: g[1], img: g[0] + '_idle1', h: 150, el: g[2], immune: null, light: g[3], shape: 'golem', colors: { a: g[3], b: '#1D2340', c: '#FFFFFF', d: g[3] }, kind: 'boss', say: g[4], skills: g[5], skName: g[6],
+      noKnock: true, hard: true, bh: 300, aura: true, baseCol: g[3], drGen: i, drKey: g[0], drRule: g[7], drPose: g[10], spdK: i === 2 ? 1.6 : 1.3, aspd: 2, nb: 3, skCd: [1.1, 1.8],
+      frames: FR(g[0].slice(3), i === 1 ? { anim: Object.assign(FR('g1').anim, { shield: MV('g1', seq('shield', 4)) }) } : i === 2 ? { anim: Object.assign(FR('g2').anim, { rush: MV('g2', seq('rush', 4)), melee: MV('g2', seq('rush', 4)) }), melee: 'dr_g2_rush2' } : i === 3 ? { anim: Object.assign(FR('g3').anim, { smoke: MV('g3', seq('smoke', 4)) }) } : {}) }));
+    // 고니시 유키나가 (1차: 기본 기술 12개 · 받는 피해 늘 −30%) — 목판·되감기·즉사기·고르기 창은 다음 버전
+    const BSK = ['sweep', 'volley', 'charge3', 'poison', 'drsum', 'meteor', 'deathmark', 'mist', 'split', 'spin', 'harpoon', 'rewind'];
+    const BSKN = { sweep: '반달 베기', volley: '조총 삼단 사격', charge3: '선봉 돌격 3연속', poison: '약봉지 던지기', drsum: '1군 부르기', meteor: '가도입명 깃발 (화살 비)', deathmark: '서양 대포', mist: '약재 연기', split: '평양성의 기억', spin: '칼바람', harpoon: '사슬 조총', rewind: '되감기' };
+    const boss = { name: '고니시 유키나가', img: 'dr_boss_idle1', h: 150, el: 'dark', immune: null, light: '#B36BFF', shape: 'golem', colors: { a: '#5A2A6A', b: '#1D2340', c: '#FFFFFF', d: '#B36BFF' }, kind: 'boss',
+      say: '"싸우려면 싸우고, 싸우지 않으려면 길을 빌려라!" 남문 밖 목판 앞에 고니시 유키나가가 칼을 뽑는다!', skills: BSK, skName: BSKN,
+      noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#B36BFF', drBoss: true, drKey: 'dr_boss', drRule: { pos: 'all', cut: 0.3, txt: '받는 피해 늘 −30%' },
+      spdK: 1.3, aspd: 2.2, nb: 4, skCd: [0.9, 1.5], noCC: true,
+      drPose: { sweep: 'slash', volley: 'shot', charge3: 'rush', poison: 'bag', drsum: 'cmd', meteor: 'cmd', deathmark: 'cmd', mist: 'bag', split: 'rewind', spin: 'slash', harpoon: 'shot', rewind: 'rewind' },
+      frames: { idle: 'dr_boss_idle1', atk1: 'dr_boss_slash1', atk2: 'dr_boss_slash3', cast: 'dr_boss_cmd3', hit: 'dr_boss_hit1', melee: 'dr_boss_rush2', down: 'dr_boss_down2', walk: MV('boss', seq('walk', 8)),
+        anim: { idle: MV('boss', ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']), atk1: MV('boss', seq('slash', 3)), atk2: MV('boss', seq('slash', 3)), cast: MV('boss', seq('cmd', 4)), cast2: MV('boss', seq('bag', 4)), melee: MV('boss', seq('rush', 4)), hit: MV('boss', seq('hit', 2)), down: MV('boss', seq('down', 2)),
+          slash: MV('boss', seq('slash', 3)), shot: MV('boss', seq('shot', 4)), rush: MV('boss', seq('rush', 4)), bag: MV('boss', seq('bag', 4)), cmd: MV('boss', seq('cmd', 4)), rewind: MV('boss', seq('rewind', 4)) } } };
+    // 넋 (돕는 분 · 싸우지 않음): 송상현 = 동헌 · 조영규 = 남쪽 장터 · 노개방 = 수구문
+    const SOULS = {
+      dr_hub: { name: '송상현의 넋', role: '동래부사', col: '#FF5A5F', anim: MV('soul0', ['float1', 'float2', 'float3', 'float4', 'write1', 'write2', 'write3', 'write4']), say: '이 성은 이미 한 번 무너졌네. 허나 그 하루가 끝나지 않아 백성들이 쉬지 못하고 있지. 네 마음으로 문을 지켜 주게.' },
+      dr_mk: { name: '조영규의 넋', role: '양산군수', col: '#FFD23F', anim: MV('soul1', ['idle1', 'bow1', 'bow2', 'bow1', 'idle1', 'sword1']), say: '지붕 위 백성들이 기왓장을 모아 두었소. 지붕을 밟아 기왓장을 챙겨 성문으로 가시오!' },
+      dr_wg: { name: '노개방의 넋', role: '동래 교수', col: '#9AE6FF', anim: MV('soul2', ['idle1', 'up1', 'glow1', 'up1', 'idle1', 'bow1']), say: '이 물길로 성 안에 들어갈 수 있다네. 네 문을 모두 지켜야 남문 밖 목판이 열리오.' }
+    };
+    return { on: true, rows, gens, GEN, boss, SOULS, WALL, GATE, ROOFS, only: ['파워복복'], openAt: Infinity /* 공개 날짜는 선생님이 정함 */, minReb: 15, home: 'v8', entry: 'dr_in', hub: 'dr_hub', mk: 'dr_mk', bossMap: 'dr_boss', name: '동래성', lv: { gen: 650, boss: 950 } };
+  })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
    *  cap = 저장 값 최대(시계가 틀린 기기에서도 환생 횟수가 깎이지 않게 20 고정) · max = 지금 환생할 수 있는 최대 */
@@ -1190,5 +1306,5 @@
         { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
       ] },
   ];
-  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, CJ, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
