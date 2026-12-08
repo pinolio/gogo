@@ -801,7 +801,7 @@
       ['g5', '구루시마 미치후사', 0, 0, 'wind', '#9AE6FF', '울돌목은 내가 건넌다! 구루시마 미치후사가 달려든다!'],
       ['g1', '도도 다카토라', 0, 0, 'water', '#3C78F0', '수군 대장 도도 다카토라가 명량의 물길을 막는다!'],
       ['g6', '간 미치나가', 0, 0, 'dark', '#8A5AD8', '명량의 물살 속에서 간 미치나가가 검은 배를 몰고 온다!'],
-      ['g8', '소 요시토시', 0, 0, 'light', '#FFD23F', '순천의 고니시 님을 구하러 왔다! 소 요시토시가 앞을 가로막는다!'],
+      ['g8', '데라자와 히로타카', 0, 0, 'light', '#FFD23F', '순천의 고니시 님을 구하러 왔다! 데라자와 히로타카가 앞을 가로막는다!'],   // v304 선생님 12/8: 소 요시토시 → 데라자와 히로타카 (노량 해전 구원군 · 소 요시토시는 동래 동문 장수로)
       ['g7', '다치바나 무네시게', 0, 0, 'thunder', '#FFE45C', '노량 바다에 벼락이 친다! 다치바나 무네시게가 칼을 뽑았다!'],
       ['g9', '시마즈 요시히로', 0, 0, 'fire', '#FF9A3D', '귀신 같은 시마즈 요시히로가 관음포 앞바다에서 칼을 뽑았다!']
     ];
@@ -1258,6 +1258,14 @@
         lines: ['옛날 한산도 통제영에는 이순신 장군님과 거북선을 그린 커다란 벽화가 있었지. 내 스승님께서 평생을 바쳐 그리신 그림이라오.', '그 벽화 앞에 서면 장군님이 금방이라도 걸어 나오실 것 같았지. 왜군들은 그 그림만 봐도 벌벌 떨었다네.', '그런데 얼마 전 왜군이 그 벽화를 몰래 떼어 남쪽 바다로 가져갔다는 소문이 돌더군… 누가 꼭 되찾아 주면 좋으련만.'] }
     ]
   };
+  /* v304 동래 마을(v8) — 동래성 던전 힌트 할머니 (광개토대왕 던전 할아버지처럼 말로만 · 도움말에는 안 씀) · at = [칸 x, 칸 y] (넓은 마을 칸 그대로) */
+  const DRFOLK = {
+    village: 'v8',
+    folk: [
+      { name: '동래 할머니', h: 58, at: [21.5, 5.6], range: 20, color: '#FF9AA0', av: { skin: 's3', hair: 'h_bun', top: 't_hanbok', bottom: 'b_hanbok', shoes: 'sh_black' },
+        lines: ['밤마다 성 쪽에서 북소리가 들려… 그날이 끝나지 않은 게야.', '우리 부사 나리는 붉은 조복을 입고 끝까지 성을 지키셨다지…', '성 위쪽 길은 함부로 가지 마시게. 왜군 깃발이 아직도 펄럭인다네.'] }
+    ]
+  };
   /* v176 타이틀 (선생님 11/22) — 스탯 창 환생 칸 아래에서 고르면 게임 중 이름 위에 보임 (다른 사람 화면에도)
    *  reb10 = 환생 10번을 모두 마침 · king1 = 서버 기록상 가장 먼저 광개토대왕을 이긴 한 사람 (메인 카드 '광개토대왕 최초 토벌자'와 같은 기록) */
   const TITLES = [
@@ -1330,5 +1338,5 @@
         { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
       ] },
   ];
-  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, TITLES, SASIN, YS, JJ, CJ, DR, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();

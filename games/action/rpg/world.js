@@ -749,6 +749,7 @@
     const folk = (map.army || []).map(a => [a.x, a.y]);
     if (D.GURI && ri === D.GURI.region) D.GURI.folk.forEach(f => folk.push([VXf(f.at[0]), VYf(f.at[1])]));
     if (D.YSFOLK && map.M.id === D.YSFOLK.village) D.YSFOLK.folk.forEach(f => folk.push([f.at[0], f.at[1]]));
+    if (D.DRFOLK && map.M.id === D.DRFOLK.village) D.DRFOLK.folk.forEach(f => folk.push([f.at[0], f.at[1]]));   // v304
     const GRASS = [0, 2, 3, 5], placed = [];
     const busy = new Set(), mark = (x0, y0, x1, y1) => { for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) busy.add(x + ',' + y); };
     map.buildings.forEach(b => { const ww = (b.w * TS + (b.type === 'castle' ? 150 : 34)) / TS, hh = ww * (b.type === 'castle' ? 0.75 : 0.8), cx = b.x + b.w / 2, by = b.y + b.h; mark(cx - ww / 2 - 0.5, by - hh, cx + ww / 2 + 0.5, by); });   // 건물 그림이 덮는 곳 (칸보다 큼)
