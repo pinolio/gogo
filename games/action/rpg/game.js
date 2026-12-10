@@ -118,10 +118,15 @@
   const statMax = () => D.STAT.max;   // v149 스탯 최대치 없앰 (Infinity) — 예전: 50 + 환생마다 +10
   const PETBY = {}; D.PETS.forEach(p => { PETBY[p.id] = p; });
   const petVal = p => { const P = PETBY[p.id]; return P ? D.PET_GRADE[P.g].stat * (1 + D.PET.per * (p.en || 0)) : 0; };   // v149 펫 한 마리 올스탯
-  const petBonus = s => {   // 가진 펫 모두 더함 — 같은 펫이 여러 마리면 가장 강화된 한 마리만 (나머지는 강화 재료. 모두 더하면 강화할수록 손해라서)
-    const best = {}; ((s && s.pets) || []).forEach(p => { const v = petVal(p); if (!(best[p.id] >= v)) best[p.id] = v; });
-    return Math.round(Object.values(best).reduce((a, v) => a + v, 0) * 10) / 10;
+  // v306 선생님 12/10: 데리고 다니는 펫 = 올스탯 100% · 창고 펫 = 5% (D.PET.store) — 창고는 같은 펫이 여러 마리면 가장 강화된 한 마리만 (나머지는 강화 재료)
+  //  데리고 다니는 펫과 같은 종류는 창고 몫에서 뺌 (같은 펫을 두 번 세지 않게) · 특수 능력(T)은 전부터 데리고 다니는 펫만
+  const petParts = s => {
+    const pets = (s && s.pets) || [], on = pets.find(p => p.u === s.petOn), best = {};
+    pets.forEach(p => { if (on && p.id === on.id) return; const v = petVal(p); if (!(best[p.id] >= v)) best[p.id] = v; });
+    const full = Object.values(best).reduce((a, v) => a + v, 0), onV = on ? petVal(on) : 0, st = full * ((D.PET && D.PET.store) || 0);
+    return { on: r1(onV), store: r1(st), storeFull: r1(full), n: Object.keys(best).length, total: r1(onV + st) };
   };
+  const petBonus = s => petParts(s).total;
   function fixSave(s) {
     const n = newSave(); if (!s || typeof s !== 'object' || s.v !== SAVE_V) return n;
     const oldStatV = s.statV;   // 기본값을 채우기 전에 기억 (v44 스탯 바뀜 확인용)
@@ -5589,6 +5594,7 @@
       }
       const head = (t, sub) => `<h3>${t}<button type="button" class="x" data-x>닫기 (Esc)</button></h3>${sub ? `<p class="sub">${sub}</p>` : ''}`;
       /* v149 펫 창 HTML */
+      const PSTORE = () => Math.round((D.PET.store || 0) * 100);   // v306 창고 펫 반영 비율(%)
       const petCard = (id, extra, cls) => { const P = PETBY[id], g = PG[P.g], url = petUrl(id); return `<div class="rg-pcard ${cls || ''}" style="--c:${g.color}">${url ? `<img src="${url}" alt="${P.name}">` : '<span class="q">?</span>'}<b>${P.name}</b><small style="color:${g.color}">${g.name}</small>${extra || ''}</div>`; };
       function petShopHtml() {
         const R = petRates(), ok = S.gold >= D.PET.price, r = tab.petRes;
@@ -5606,12 +5612,12 @@
           if (yl.length) h += `<div class="rg-petlock" style="margin:8px 0;padding:9px 12px;border-radius:10px;background:#1D2340;border:2px solid #9AE6FF;line-height:1.55"><b style="color:#9AE6FF">⚓ 이순신 장군님 던전 펫</b><br>${yl.map(p => `<span style="color:${PG[p.g].color}">${p.g === 4 ? '👑' : '🐢'} ${p.name}(${PG[p.g].name})</span> <span style="color:#FFFFFF">— ${p.lockTxt} 뽑기에 나와요</span>`).join('<br>')}</div>`; }
         h += `<div class="rg-srvact" style="justify-content:center"><button type="button" class="go rg-petgo" data-petdraw ${ok ? '' : 'disabled'}>${ok ? `🎁 펫 뽑기 · ${fmtN(D.PET.price)} G` : `골드가 모자라요 (${fmtN(D.PET.price)} G 필요)`}</button></div>`;
         if (r) { const P = PETBY[r.id], g = PG[P.g]; h += `<div class="rg-petres g${P.g}" style="--c:${g.color}" data-age="${Math.round(performance.now() - r.t)}">${petCard(r.id, `<em>올스탯 +${g.stat}${r.dup ? ' · 같은 펫이 있어서 펫 창(P)에서 강화할 수 있어요' : ''}</em>`, 'flip')}</div>`; }
-        h += `<p class="sub" style="text-align:center">뽑은 펫은 모두 스탯에 더해져요 (지금 올스탯 <b>+${petBonus(S)}</b>) · 펫 창(P)에서 데리고 다닐 펫을 골라요</p></div>`;
+        h += `<p class="sub" style="text-align:center">데리고 다니는 펫은 올스탯 <b>100%</b>, 창고 펫은 <b>${PSTORE()}%</b>만 더해져요 (지금 올스탯 <b>+${petBonus(S)}</b>) · 펫 창(P)에서 데리고 다닐 펫을 골라요</p></div>`;
         return h;
       }
       function petPaneHtml() {
-        const t = tab.pet || 'my', pb = petBonus(S);
-        let h = head('🐾 펫', `${S.pets.length}마리 · 가진 펫 모두 더해서 올스탯 <b>+${pb}</b> (힘·민첩·지혜·체력·저항) · 데리고 다니는 펫 1마리 · 이장 댁에서 뽑기`) + tabs('pet', [['my', '내 펫'], ['book', '도감']]);
+        const t = tab.pet || 'my', pb = petBonus(S), pp = petParts(S);
+        let h = head('🐾 펫', `${S.pets.length}마리 · 올스탯 <b>+${pb}</b> (힘·민첩·지혜·체력·저항) = 데리고 다니는 펫 <b style="color:#3DDC84">100%</b> +${pp.on} · 창고 펫 ${pp.n}종 <b style="color:#FFD23F">${PSTORE()}%</b> +${pp.store} · 이장 댁에서 뽑기`) + tabs('pet', [['my', '내 펫'], ['book', '도감']]);
         if (t === 'book') {
           PG.forEach((g, gi) => {
             const on = petOpenOf(g), list = D.PETS.filter(p => p.g === gi);
@@ -5635,7 +5641,7 @@
         const list = Object.values(best).sort((a, b) => PETBY[b.id].g - PETBY[a.id].g || b.en - a.en || (a.id < b.id ? -1 : 1));
         h += `<p class="sub" style="text-align:center;margin:2px 0 6px">데리고 다니는 펫을 바꾸면 <b>10분 뒤에</b> 다시 바꿀 수 있어요${petSwapLeft() > 0 ? ` · 남은 시간 <b>${mmss(petSwapLeft())}</b>` : ''} · 영웅·전설 펫은 <b>T</b> 로 특수 능력</p>`;
         h += `<div class="rg-pgrid">${list.map(p => { const P = PETBY[p.id], same = S.pets.filter(q => q.id === p.id), on = same.some(q => q.u === S.petOn), dup = same.length > 1;
-          return petCard(p.id, `<em>${p.en ? '+' + p.en + ' · ' : ''}올스탯 +${Math.round(petVal(p) * 10) / 10}${dup ? ` · ${same.length}마리` : ''}</em><span class="btns"><button type="button" class="rg-mini${on ? ' on' : ''}" data-peton="${on ? '' : p.u}"${!on && petSwapLeft() > 0 ? ' disabled' : ''}>${on ? '함께 다니는 중' : petSwapLeft() > 0 ? '⏳ ' + mmss(petSwapLeft()) : '데리고 다니기'}</button><button type="button" class="rg-mini ghost" data-petsel="${p.u}" ${dup && p.en < D.PET.max ? '' : 'disabled'}>강화</button></span>`, on ? 'on' : ''); }).join('')}</div>`;
+          return petCard(p.id, `<em>${p.en ? '+' + p.en + ' · ' : ''}${on ? `올스탯 +${r1(petVal(p))} <b style="color:#3DDC84">100%</b>` : `창고 <b style="color:#FFD23F">${PSTORE()}%</b> → +${r1(petVal(p) * (D.PET.store || 0))} <small style="color:#C9D0F0">(데리고 다니면 +${r1(petVal(p))})</small>`}${dup ? ` · ${same.length}마리` : ''}</em><span class="btns"><button type="button" class="rg-mini${on ? ' on' : ''}" data-peton="${on ? '' : p.u}"${!on && petSwapLeft() > 0 ? ' disabled' : ''}>${on ? '함께 다니는 중' : petSwapLeft() > 0 ? '⏳ ' + mmss(petSwapLeft()) : '데리고 다니기'}</button><button type="button" class="rg-mini ghost" data-petsel="${p.u}" ${dup && p.en < D.PET.max ? '' : 'disabled'}>강화</button></span>`, on ? 'on' : ''); }).join('')}</div>`;
         return h;
       }
       const tabs = (key, list) => `<div class="rg-tabs">${list.map(([k, n]) => `<button type="button" data-tab="${key}:${k}" aria-pressed="${(tab[key] || list[0][0]) === k}">${n}</button>`).join('')}</div>`;
@@ -5951,7 +5957,7 @@
         } else if (k === 'stat') {   // v44 스탯 창: 왼쪽 캐릭터 · 오른쪽 힘·민첩·지혜·체력 올리기 · 아래 자세한 능력치
           const T = D.STAT, a = S.stat, PT = stats(true), used = T.keys.reduce((x, q) => x + a[q], 0), per = CFG.statPerLevel || 2;
           const av = Hub.user ? Hub.user.avatar : AV.normalize({}), fig = avatarSprite(av, S.eq, S.hide, 0).toDataURL(), ex = S.lv >= D.MAX_LV ? 100 : S.exp / D.F.need(S.lv) * 100;
-          h = head('스탯', `레벨이 오를 때마다 포인트 ${per}개 · 원하는 스탯에 올려요 · 최대치 없음${petBonus(S) ? ` · 펫 올스탯 +${petBonus(S)}` : ''}`);
+          h = head('스탯', `레벨이 오를 때마다 포인트 ${per}개 · 원하는 스탯에 올려요 · 최대치 없음${petBonus(S) ? (pp => ` · 펫 올스탯 +${pp.total} (데리고 다니는 펫 100% +${pp.on} · 창고 펫 ${Math.round((D.PET.store || 0) * 100)}% +${pp.store})`)(petParts(S)) : ''}`);
           h += `<div class="rg-statui"><div class="rg-statwin"><section class="rg-doll rg-statfig"><div class="rg-fig"><img src="${fig}" alt="내 캐릭터"><span class="lv">Lv.${S.lv}</span></div><b class="nm">${Hub.user ? Hub.user.nickname : '손님'}</b><div class="rg-xp"><i style="width:${ex.toFixed(1)}%"></i></div><small>경험치 ${ex.toFixed(1)}%</small>${rebBox()}${titleBox()}${godAcct() ? `<label class="rg-god"><input type="checkbox" data-god${S.godOff ? '' : ' checked'}> 🛡 무적 (파워복복 전용)</label>` : ''}</section>`;
           h += `<section class="rg-bag rg-alloc"><div class="rg-sp">남은 포인트 <b>${S.sp}</b></div>${T.keys.map(q => { const full = a[q] >= statMax(S), cap = T.defCap, pF = ST.pdef >= cap, eF = Object.values(ST.edefs).every(v => v >= cap), mx = q === 'dex' && ST.spd >= (T.spdMax || 100) ? '최대 도달' : q === 'res' && pF && eF ? '최대 도달' : q === 'res' && pF ? '물리 방어 최대' : q === 'res' && eF ? '속성 방어 최대' : '';   /* v187 선생님 11/23: 효과가 최대에 닿은 스탯 표시 (민첩 = 이동 속도 +100% · 저항 = 방어 75%) */ return `<div class="rg-st" style="--c:${T[q].color}"><div class="lab"><b>${T[q].name}</b><span>${a[q]}${petBonus(S) ? `<small class="mx"> +펫 ${petBonus(S)}</small>` : ''}</span>${mx ? `<em class="rg-stmax" title="더 올려도 효과가 늘지 않아요 (장비·옵션 포함)">${mx}</em>` : ''}</div><small>${T[q].desc}</small><div class="btns"><button type="button" class="rg-mini" data-addst="${q}:1" ${S.sp < 1 || full ? 'disabled' : ''}>+1</button><button type="button" class="rg-mini ghost" data-addst="${q}:5" ${S.sp < 1 || full ? 'disabled' : ''}>+5</button></div></div>`; }).join('')}<div class="rg-srvact"><button type="button" class="rg-mini ghost" data-streset ${used ? '' : 'disabled'}>포인트 다시 나누기 (무료)</button></div></section>${rankCard()}</div>`;   // v245 오른쪽 = 계급·전적
           const OK2 = { atk: 'atkP', mag: 'magP', hp: 'hpP', mp: 'mpP', spd: 'spdP', crit: 'crit', dmg: 'dmg', mpRegen: 'mpReg', pdef: 'pdef' };
@@ -6025,7 +6031,7 @@
             <li>문으로 걸어 들어가면 <b>건물 안</b>이에요. 안에 있는 사람에게 가까이 가면 이야기해요: <b>약방</b> 아씨 · <b>도술 서원</b> 도사(마법 배우기·융합) · <b>이장 댁</b> 이장님(무료 이동·저장). 아래 가운데 문으로 나가요.</li>
             <li>처음부터 <b>마법 화살</b>(1번 키)을 쓸 수 있어요.</li>
             <li><b>스탯</b>: 레벨이 오를 때마다 포인트 2개 — 왼쪽 위 얼굴(또는 C)을 눌러 힘(피해 +2%)·민첩(이동 속도 +0.7%)·지혜(마나 회복 +4%)·체력(최대 체력 +2%)·<b>저항</b>(물리 방어 +0.5% · 속성 방어 +0.5%)에 올려요. 스탯 최대치는 없어요 (이동 속도는 최대 +100%까지).</li>
-            <li><b>펫</b>: 이장 댁에서 이장이 팔아요 (한 번 뽑기 1만 G). 가진 펫 모두의 올스탯이 더해지고, 한 마리를 데리고 다녀요(바꾸면 <b>10분 뒤</b>에 다시 바꿀 수 있어요). <b>영웅·전설 펫</b>을 데리고 다니면 <b>T</b> 로 특수 능력 — 광개토대왕 <b>사방신의 수호</b>(5초 불·물·땅·번개 무시 · 3분) · 이순신 <b>필사즉생</b>(2초 무적 · 5분) · 청룡 번개 · 주작 불 · 백호 땅 · 현무 물 3초 무시(3분) · 거북선 0.5초 무적(5분). Skillcom Fight 에서도 T. 같은 펫이 또 나오면 펫 창(P)에서 강화 (+10까지).</li>
+            <li><b>펫</b>: 이장 댁에서 이장이 팔아요 (한 번 뽑기 1만 G). <b>데리고 다니는 펫 1마리는 올스탯 100%</b>, <b>창고에 있는 나머지 펫은 5%만</b> 더해져요(바꾸면 <b>10분 뒤</b>에 다시 바꿀 수 있어요). <b>영웅·전설 펫</b>을 데리고 다니면 <b>T</b> 로 특수 능력 — 광개토대왕 <b>사방신의 수호</b>(5초 불·물·땅·번개 무시 · 3분) · 이순신 <b>필사즉생</b>(2초 무적 · 5분) · 청룡 번개 · 주작 불 · 백호 땅 · 현무 물 3초 무시(3분) · 거북선 0.5초 무적(5분). Skillcom Fight 에서도 T. 같은 펫이 또 나오면 펫 창(P)에서 강화 (+10까지).</li>
             <li><b>환생</b>: 저승 10-5 오도전륜대왕을 이길 때마다 한 번 (최대 10번) — Lv.1 로 돌아가고 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 남아요.</li>
             <li><b>죽음의 위험</b>: 사냥터 1~100 에서는 쓰러져도 경험치만 조금 잃어요. 권장 <b>Lv.101 이상</b> 사냥터(저승 관문 등)에서 쓰러지면 착용 장비 · 가방 속 장비가 하나하나 <b>2%</b> 확률로 증발해요 (쓰러진 창에 사라진 장비가 나와요).</li>
             <li><b>포인트 교환</b>: 약방의 💱 포인트 교환 탭에서 골드 <b>100 G = 사이트 포인트 1 P</b> (양쪽 모두 · 하루 방향마다 100P 까지).</li>
@@ -6193,7 +6199,7 @@
         if ('peton' in d) {   // v213 선생님 11/25: 펫은 바꾸면 10분 뒤에 다시 바꿀 수 있음 (특수 능력을 번갈아 쓰지 못하게)
           const left = petSwapLeft(); if (d.peton !== S.petOn && left > 0) { say(`펫은 바꾼 뒤 10분이 지나야 다시 바꿀 수 있어요 (${mmss(left)} 남음)`, 2.4); return; }
           if (d.peton !== S.petOn) S.petSwapAt = Date.now();
-          S.petOn = d.peton; markDirty(true); petNet(); renderPanel(); return; }
+          S.petOn = d.peton; restat(); markDirty(true); petNet(); renderPanel(); return; }   // v306 데리고 다니는 펫이 바뀌면 능력치도 바뀜
         if ('skset' in d) { if (+d.skset !== (S.setNo || 1)) swapSet(true); return; }   // v215 스킬 창 세팅 탭 (기다림 없이)
         if ('petsel' in d) { tab.petSel = d.petsel; tab.petEnhRes = null; renderPanel(); return; }
         if ('petenh' in d) { petEnh(d.petenh); renderPanel(); return; }
