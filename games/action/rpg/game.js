@@ -2597,7 +2597,8 @@
           const m = makeMon(Object.assign({}, DR.boss), DR.lv.boss, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy + 2 * TS; m.aggro = true; G.mons.push(m);
           G.title = { t: 0, text: `${DR.boss.name} (Lv.${DR.lv.boss})`, sub: '받는 피해 늘 −30% · 송상현의 넋: "죽기는 쉬우나 길을 빌려주기는 어렵다!"' }; G.shake = 12; G.flash = 0.4; say(DR.boss.say, 5);
           G.bossT0 = Date.now(); G.drLoyal = false;
-          setTimeout(() => { if (G.map && G.map.M.dr === 'boss' && !G.dead) { tab.drNo = false; openPanel('drChoice'); } }, 1200);   // v302 목판 고르기 창
+          setTimeout(() => { if (!(G.map && G.map.M.dr === 'boss') || G.dead) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null;   // v305 고니시 등장 영상(처음 한 번) → 목판 고르기 창
+            playMovie('dr_konishi', { first: true, once: true }).then(() => { G.paused = false; if (G.map && G.map.M.dr === 'boss' && !G.dead) { G.bossT0 = Date.now(); tab.drNo = false; openPanel('drChoice'); } }); }, 1200);   // v302 목판 고르기 창
         }
       }
       let drSoulT = {};
@@ -2615,7 +2616,9 @@
         const t = bossTimeRec('dr'); orbSync(true); const got = drDrop(true);
         G.title = { t: 0, text: '고니시 유키나가를 물리쳤다!', sub: (first ? '🔮 여섯 번째 구슬(주홍)을 얻었다! ' : '') + (got || '이번에는 장비가 나오지 않았어요 (붉은 조복 10% · 동래성 수성 세트 30%)') + (t ? ' · ' + t : '') };
         G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py); save(true);
-        setTimeout(() => { if (G.map && G.map.M.dr === 'boss') { enter(DR.entry, { from: DR.home }); say('되풀이되던 하루가 잠시 멈췄어요. 네 문을 다시 지키면 또 도전할 수 있어요', 5); } }, 9000);
+        const drOut = () => { if (G.map && G.map.M.dr === 'boss') { enter(DR.entry, { from: DR.home }); say('되풀이되던 하루가 잠시 멈췄어요. 네 문을 다시 지키면 또 도전할 수 있어요', 5); } };
+        setTimeout(() => { if (!(G.map && G.map.M.dr === 'boss')) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null;   // v305 승리 영상(처음 한 번) → 성 밖으로
+          playMovie('dr_win', { first: true, once: true }).then(() => { G.paused = false; setTimeout(drOut, 1500); }); }, 6000);
       }
       function drBlock(to) {
         const T = MAPBY[to]; if (!T || !T.dr) return '';
@@ -5996,7 +5999,7 @@
         } else if (k === 'video') {   // v248 이야기 영상 다시 보기
           h = head('🎬 영상', '지나간 이야기 영상을 다시 볼 수 있어요 · 이야기를 진행하면 새 영상이 열려요');
           const seen = S.vid || {};
-          h += `<div class="rg-vidlist">${(D.MOVIES || []).map(M => { const ok = M.always || seen[M.id]; return `<button type="button" ${ok ? `data-movie="${M.id}"` : 'class="lock" disabled'}><img src="games/action/rpg/vid/${M.thumb}?v=248" alt=""><span class="pl">${ok ? '▶' : '🔒'}</span><b>${ok ? M.name : '???'}</b><small>${ok ? M.sub : '이야기를 진행하면 열려요'}</small></button>`; }).join('')}</div>`;
+          h += `<div class="rg-vidlist">${(D.MOVIES || []).filter(M => !/^dr_/.test(M.id) || drOpen() || seen[M.id]).map(M => {   /* v305 동래 영상은 동래성이 열린 사람만 */ const ok = M.always || seen[M.id]; return `<button type="button" ${ok ? `data-movie="${M.id}"` : 'class="lock" disabled'}><img src="games/action/rpg/vid/${M.thumb}?v=248" alt=""><span class="pl">${ok ? '▶' : '🔒'}</span><b>${ok ? M.name : '???'}</b><small>${ok ? M.sub : '이야기를 진행하면 열려요'}</small></button>`; }).join('')}</div>`;
           h += '<p class="sub" style="margin-top:10px">🔜 다음 장 영상은 이야기 업데이트와 함께 하나씩 늘어나요.</p>';
         } else if (k === 'rank') {   // v245 계급 대전
           const Q = G.rq, top = G.rkTop;
