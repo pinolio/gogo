@@ -115,6 +115,7 @@
       // v150 사신의 땅: 이긴 사방신(불) · 사방신 모두 방을 깸   // v149 펫: [{u, id, en}] · 데리고 다니는 펫 u · 열린 등급
     return s;
   }
+  const fmP = v => String(Math.round(v * 10) / 10);   // v305 0.5 → '0.5' · 10 → '10'
   const statMax = () => D.STAT.max;   // v149 스탯 최대치 없앰 (Infinity) — 예전: 50 + 환생마다 +10
   const PETBY = {}; D.PETS.forEach(p => { PETBY[p.id] = p; });
   const petVal = p => { const P = PETBY[p.id]; return P ? D.PET_GRADE[P.g].stat * (1 + D.PET.per * (p.en || 0)) : 0; };   // v149 펫 한 마리 올스탯
@@ -560,6 +561,7 @@
   .rg-king10 { margin-top: 10px; padding: 8px 10px; border: 2px solid #F3D27A; border-radius: 10px; background: #1D2340; } .rg-king10 .tt { color: #FFD23F; display: block; margin-bottom: 6px; } .rg-king10 ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; } .rg-king10 li { display: grid; grid-template-columns: 26px 1fr auto; gap: 6px; align-items: center; font-size: 13px; color: #FFFFFF; } .rg-king10 li .no { color: #FFD23F; font-weight: bold; text-align: center; } .rg-king10 li small { color: #9AE6FF; font-size: 11px; } .rg-king10 li.me b { color: #9AF0B0; } .rg-rec2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .rg-rec2 .rg-king10 { margin-top: 10px; } .rg-rec2 .rg-king10 li small.t { color: #7DFFC4; font-size: 13px; font-weight: bold; } @media (max-width: 640px) { .rg-rec2 { grid-template-columns: 1fr; } }   /* v256 왼쪽 = 먼저 깬 10명 · 오른쪽 = 빨리 잡은 10명 */
   .rg-god { margin-top: 6px; font-size: 12px; color: #FFD23F; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
   .rg-ttl { width: 100%; display: grid; gap: 4px; justify-items: center; margin-top: 6px; } .rg-ttl label { font-size: 12px; color: #F3D27A; display: flex; white-space: nowrap; gap: 6px; align-items: center; } .rg-ttl select { max-width: 150px; font-size: 11px; padding: 2px 4px; border-radius: 6px; border: 1px solid #F3D27A; background: #1D2340; color: #FFE45C; } .rg-ttl small { font-size: 10px; color: #9AE6FF; line-height: 1.4; text-align: left; }
+  .rg-reb .cdc { font-size: 12px; color: #9AE6FF; } .rg-reb .cdc b { color: #5CF0E0; }   /* v305 환생 쿨타임 감소 */
   .rg-reb small { font-size: 11px; color: #AEB7E0; text-align: center; line-height: 1.35; }
   .rg-rebwin { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 12px; }
   .rg-rebinfo, .rg-rebwarn { border: 2px solid #C9A24A; border-radius: 8px; padding: 10px 12px; background: linear-gradient(180deg, #172A47, #0E1A30); }
@@ -3788,7 +3790,8 @@
       }
       const FKEY = ['Q', 'W', 'E', 'R'];
       // slot: 0~3 = 기본 마법(1~4), 4~7 = 융합 마법(Q W E R)
-      const cdK = () => (ST && ST.swordOn ? 1 - D.STAT.sword.cdCut : 1) * (ST && ST.setCdCut ? 1 - ST.setCdCut / 100 : 1);   // v237 검을 끼면 마법 쿨타임 −20% · v261 현자 ② −10% (곱함)
+      const rebCd = (n) => { const R = D.REBIRTH; return Math.min(R.cdCap, Math.max(0, n == null ? S.reb || 0 : n) * R.cdCut); };   // v305 선생님 12/10: 환생 1번마다 마법 쿨타임 −0.5% · 최대 −20% (퍼센트 값)
+      const cdK = () => (ST && ST.swordOn ? 1 - D.STAT.sword.cdCut : 1) * (ST && ST.setCdCut ? 1 - ST.setCdCut / 100 : 1) * (1 - rebCd() / 100);   // v305 환생 몫도 곱함   // v237 검을 끼면 마법 쿨타임 −20% · v261 현자 ② −10% (곱함)
       function cast(slot) {
         const fu = slot >= 4, id = fu ? S.fslots[slot - 4] : S.slots[slot];
         if (!id) { say(fu ? `${FKEY[slot - 4]} 칸이 비어 있어요. 마법 창(K)에서 융합 마법을 넣어 주세요` : `${slot + 1}번 칸이 비어 있어요. 마법 창(K)에서 넣어 주세요`); return; }
@@ -5664,7 +5667,7 @@
         return yy - 10;
       }
       const rebBox = () => { const n = S.reb || 0, max = D.REBIRTH.max, ok = S.rebReady && n < max;   // v131 스탯 창 아바타 아래 환생 칸
-        return `<div class="rg-reb"><span class="cnt">환생 <b>${n}</b> / ${max}</span><button type="button" class="rg-rebbtn" data-rg2="rebirth" ${ok ? '' : 'disabled'}>♻ 환생하기</button><small>${n >= max ? '환생을 모두 마쳤어요' : ok ? '지금 환생할 수 있어요!' : '저승 10-5 오도전륜대왕을 이기면 열려요'}</small></div>`; };
+        return `<div class="rg-reb"><span class="cnt">환생 <b>${n}</b> / ${max}</span><span class="cdc">⏱ 마법 쿨타임 <b>−${fmP(rebCd())}%</b></span><button type="button" class="rg-rebbtn" data-rg2="rebirth" ${ok ? '' : 'disabled'}>♻ 환생하기</button><small>${n >= max ? '환생을 모두 마쳤어요' : ok ? '지금 환생할 수 있어요!' : '저승 10-5 오도전륜대왕을 이기면 열려요'}</small></div>`; };
       function wmapHtml() {
         const M = G.map.M, cur = S.map, vis = new Set(S.visited || []);
         const cls = id => id === cur ? 'cur' : vis.has(id) ? 'vis' : '';
@@ -6040,6 +6043,7 @@
           h += `<div class="rg-rebwin"><div class="rg-rebinfo"><b class="tt">환생하면</b><ul>
             <li>레벨이 <b>Lv.1</b>로 돌아가요 (경험치 0) · 의주에서 다시 시작해요</li>
             <li>스탯을 모두 돌려받고 <b class="g">추가 스탯 포인트 +${B}</b>개를 더 받아요 (환생 ${n + 1}번째 → 시작 포인트 <b class="g">${(n + 1) * B}</b>개)</li>
+            <li><b class="g">마법 쿨타임</b>이 환생 1번마다 <b class="g">0.5%</b>씩 줄어요 (${n >= max ? `지금 <b class="g">−${fmP(rebCd(n))}%</b>` : `지금 −${fmP(rebCd(n))}% → 환생하면 <b class="g">−${fmP(rebCd(n + 1))}%</b>`} · 환생으로는 최대 −${D.REBIRTH.cdCap}%)</li>
             <li>입고 있는 장비 · 가방 물건 · 골드 · 저승 기록은 <b class="g">그대로</b> 가져가요</li>
           </ul></div>
           <div class="rg-rebwarn"><b class="tt">⚠ 꼭 읽어 주세요</b><ul>
@@ -6067,6 +6071,7 @@
             ['이동 속도', '+' + fm(ST.spd || 0) + '%', '', pt('spd', '%'), '#9AF0B0'],
             ['물리 방어', fm(ST.pdef) + '%', `몸통 박치기 피해 −${fm(ST.pdef)}% (최대 ${D.STAT.defCap}%)`, pt('pdef', '%'), '#7FE0F0'],
             ['치명타', fm(ST.crit) + '% · ×' + fm(ST.critD), '치명타 확률 · 치명타 피해 배수', pt('crit', '%'), '#FFD23F'],
+            ['마법 쿨타임', '−' + fm((1 - cdK()) * 100) + '%', '마법 다시 쓰는 시간 (여러 개면 곱해서 줄어요)', [rebCd() ? `<em class="s">환생 −${fm(rebCd())}%</em>` : '', ST.swordOn ? `<em class="g">검 −${fm(D.STAT.sword.cdCut * 100)}%</em>` : '', ST.setCdCut ? `<em class="g">세트 −${fm(ST.setCdCut)}%</em>` : ''].filter(Boolean).join(' · ') || '—', '#5CF0E0'],   // v305
             ['골드 · 경험치', `+${fm(ST.goldP || 0)}% · +${fm(ST.expP || 0)}%`, '장비 옵션으로만 올라요', '', '#FFE45C']
           ];
           h += `<div class="rg-detailgrid">${rows.map(([n, v, d2, parts, c2]) => `<div style="--c:${c2}"><span style="color:${c2}">${n}</span><b>${v}</b>${d2 ? `<small>${d2}</small>` : ''}${parts ? `<small class="pt">${parts}</small>` : ''}</div>`).join('')}</div>`;
@@ -6133,7 +6138,7 @@
             <li>처음부터 <b>마법 화살</b>(1번 키)을 쓸 수 있어요.</li>
             <li><b>스탯</b>: 레벨이 오를 때마다 포인트 2개 — 왼쪽 위 얼굴(또는 C)을 눌러 힘(피해 +2%)·민첩(이동 속도 +0.7%)·지혜(마나 회복 +4%)·체력(최대 체력 +2%)·<b>저항</b>(물리 방어 +0.5% · 속성 방어 +0.5%)에 올려요. 스탯 최대치는 없어요 (이동 속도는 최대 +100%까지).</li>
             <li><b>펫</b>: 이장 댁에서 이장이 팔아요 (한 번 뽑기 1만 G). 가진 펫 모두의 올스탯이 더해지고, 한 마리를 데리고 다녀요(바꾸면 <b>10분 뒤</b>에 다시 바꿀 수 있어요). <b>영웅·전설 펫</b>을 데리고 다니면 <b>T</b> 로 특수 능력 — 광개토대왕 <b>사방신의 수호</b>(5초 불·물·땅·번개 무시 · 3분) · 이순신 <b>필사즉생</b>(2초 무적 · 5분) · 청룡 번개 · 주작 불 · 백호 땅 · 현무 물 3초 무시(3분) · 거북선 0.5초 무적(5분). Skillcom Fight 에서도 T. 같은 펫이 또 나오면 펫 창(P)에서 강화 (+10까지).</li>
-            <li><b>환생</b>: 저승 10-5 오도전륜대왕을 이길 때마다 한 번 (최대 10번) — Lv.1 로 돌아가고 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 남아요.</li>
+            <li><b>환생</b>: 저승 10-5 오도전륜대왕을 이길 때마다 한 번 (최대 ${D.REBIRTH.max}번) — Lv.1 로 돌아가고 스탯 포인트 +20 · <b>마법 쿨타임 환생 1번마다 −0.5%</b> (최대 −20%) · 장비·가방·골드는 그대로 · 마법은 기본 마법만 남아요.</li>
             <li><b>죽음의 위험</b>: 사냥터 1~100 에서는 쓰러져도 경험치만 조금 잃어요. 권장 <b>Lv.101 이상</b> 사냥터(저승 관문 등)에서 쓰러지면 착용 장비 · 가방 속 장비가 하나하나 <b>2%</b> 확률로 증발해요 (쓰러진 창에 사라진 장비가 나와요).</li>
             <li><b>포인트 교환</b>: 약방의 💱 포인트 교환 탭에서 골드 <b>100 G = 사이트 포인트 1 P</b> (양쪽 모두 · 하루 방향마다 100P 까지).</li>
             <li><b>거래</b>: 온라인 서버에서 같은 지도에 있는 사람을 누르거나 가까이 가서 F → 거래 신청. 둘 다 확인을 누르면 아이템·골드가 바뀌어요.</li>
