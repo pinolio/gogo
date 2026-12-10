@@ -340,6 +340,11 @@
     noTrade: true, icon79: 'ic_st_im', worn: 'im', imStaff: 10, desc: '승천하지 못한 이무기가 물고 있던 여의주의 지팡이. 마법을 쓸 때 10% 확률로 마나가 줄지 않아요. 이무기를 이기면 10% 확률로(검·지팡이 중 하나).', goodOpts: ['dmg', 'critD', 'crit', 'mpP', 'hpP'], fixOpt: { magP: 12 } };
   ITEMS.swIm = { id: 'swIm', slot: 'weapon', name: '이무기 비늘 검', tier: 9, rare: true, legend: true, req: 100, st: Object.assign({}, ...Object.entries(ITEMS.sw10.st).map(([k, v]) => ({ [k]: Math.round(v * 1.2) }))), price: ITEMS.sw10.price, look: 'sword',
     noTrade: true, icon79: 'ic_sw_im', worn: 'im', imSword: 10, desc: '검은 이무기 비늘로 벼린 검. 맞힐 때 10% 확률로 독(3초)이 퍼져요. 이무기를 이기면 10% 확률로(검·지팡이 중 하나).', goodOpts: ['dmg', 'critD', 'crit', 'hpP', 'magP'], fixOpt: { atkP: 12 } };
+  /* v302 선생님 12/5: 송상현의 붉은 조복 (두 번째 특별 갑옷) — 고니시 유키나가 10% · 전설 갑옷(ar10)의 1.2배 · 거래 안 됨
+   *  ① 특수 고정 「약봉지 꿰뚫기」 = 독에 안 걸림 + 독·약봉지 구름을 밟으면 오히려 체력 회복(0.5초마다 최대 체력의 2%) ② 좋은 옵션 1개 최대치 ③④ 무작위 */
+  ITEMS.arSH = { id: 'arSH', slot: 'armor', name: '송상현의 붉은 조복', tier: 9, rare: true, legend: true, req: 100, st: { def: Math.round(ITEMS.ar10.st.def * 1.2), hp: Math.round(ITEMS.ar10.st.hp * 1.2) }, price: ITEMS.ar10.price,
+    noTrade: true, icon79: 'ic_leg_ar2', desc: '동래부사 송상현이 갑옷 위에 입었던 붉은 조복. 고니시 유키나가를 이기면 10% 확률로.', goodOpts: ['dmg', 'atkP', 'magP', 'critD', 'crit', 'hpP'], fixOpt: { psnHeal: 2 } };
+  ITEMS.arSH.special = true;   // v304 id arDR→arSH (세트 「동래성 수성」 갑옷 arDR 과 겹쳐 덮어쓰던 것 고침)
   ITEMS.rgKing.special = ITEMS.arJJ.special = ITEMS.btYi.special = ITEMS.hmJR.special = ITEMS.stIm.special = ITEMS.swIm.special = true;
   const LEG_KIND = { base: { name: '전설(기본)', color: '#FFD23F' }, sp: { name: '전설(특별)', color: '#FF8A3D' }, set: { name: '전설(세트)', color: '#3DE0D0' } };
   const SETS = {
@@ -367,6 +372,12 @@
      *  ② 3개 음표 6개 이상이면 받는 피해 −10% (대전 절반) ③ 5개 음표 12개 → 「탄금!」 둘레 적 2초 기절 + 큰 피해(공격력·마력 중 큰 쪽 ×3) · 음표 0 (몬스터만) */
     gy: { id: 'gy', name: '열두 줄 가야금', color: '#5AB8FF', boss: '이무기', drop: 0.30, spDrop: 0.10, genDrop: 0.05, noteMax: 12, noteGap: 0.4, noteKeep: 5, noteDr: 10, noteDrAt: 6, tanK: 3, tanR: 230, tanStun: 2,
       fx: [{ n: 2, key: 'setNote', v: 1, txt: '마법을 맞힐 때마다 음표 1개(최대 12) · 음표마다 주는 피해 +1%' }, { n: 3, key: 'setNoteDr', v: 10, txt: '음표 6개 이상이면 받는 피해 −10%' }, { n: 5, key: 'setTan', v: 1, txt: '음표 12개가 모이면 「탄금!」 — 둘레 적 2초 기절 + 큰 피해 · 음표 0으로' }],
+      pvpHalf: true },
+    /* v302 선생님 12/5: 동래 세트 「동래성 수성(守城)」 = 버티기·반격 (고니시 30% · 장수 넷 5%)
+     *  ① 2개 맞을 때 10% 확률로 기왓장 (둘레 적 1초 기절) ② 3개 2초 이상 제자리면 받는 피해 −12% (대전 절반)
+     *  ③ 5개 「전사이가도난」 반격: 5초 동안 받은 피해의 50% 를 모아 기왓장 비로 되돌림 (20초마다 · 몬스터만) · ④ 무작위 옵션(언제나 플러스) */
+    dr: { id: 'dr', name: '동래성 수성', color: '#E8504A', boss: '고니시 유키나가', drop: 0.30, spDrop: 0.10, genDrop: 0.05, tileR: 120, standSec: 2, ctrSec: 5, ctrCd: 20, ctrR: 320,
+      fx: [{ n: 2, key: 'setTile', v: 10, txt: '맞을 때 10% 확률로 기왓장 — 둘레 적 1초 기절' }, { n: 3, key: 'setStand', v: 12, txt: '2초 이상 제자리에 서 있으면 받는 피해 −12%' }, { n: 5, key: 'setCtr', v: 50, txt: '「전사이가도난」 반격 — 5초 동안 받은 피해의 50%를 모아 기왓장 비로 되돌림 (20초마다)' }],
       pvpHalf: true }
   };
   [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {
@@ -394,6 +405,11 @@
     ITEMS[k + 'GY'] = Object.assign({ id: k + 'GY', slot, name: '열두 줄 가야금 ' + nm, tier: 9, rare: true, legend: true, set: 'gy', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
       icon79: 'set_gy_' + k, desc: '우륵의 가야금 줄을 엮은 흰 비단·쪽빛 장비 (전설 세트). 이무기를 이기면 30% · 요괴 장군을 이기면 5% 확률로 하나.' }, k !== 'rg' ? { worn: 'gy' } : {}, ex || {});
   });
+  [['sw', 'weapon', '환도', { look: 'sword' }], ['st', 'weapon', '지휘봉', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '목화'], ['rg', 'ring', '가락지']].forEach(([k, slot, nm, ex]) => {   // v302 동래성 수성 6부위 (몸에 입은 그림은 다음에 · 지금은 전설 기본 그림)
+    const B = ITEMS[k + '10'];
+    ITEMS[k + 'DR'] = Object.assign({ id: k + 'DR', slot, name: '동래성 수성 ' + nm, tier: 9, rare: true, legend: true, set: 'dr', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
+      icon79: 'set_dr_' + k, desc: '동래성을 지킨 군사와 백성의 붉은 조복·기와 남색 장비 (전설 세트). 고니시 유키나가를 이기면 30% · 왜장 넷을 이기면 5% 확률로 하나.' }, B.worn ? { worn: B.worn } : {}, ex || {});
+  });
 
   /* ---------------- v60 장비 옵션 (떨어질 때 무작위로 붙음) ----------------
    *  max = 가장 높은 단계(전설)에서 나올 수 있는 최댓값(%). 낮은 단계일수록 작게: max × (0.25 + 0.75 × 단계/9) × (0.2~1)
@@ -420,6 +436,7 @@
     mpReg: { name: '마나 회복', max: 30 },
     goldP: { name: '골드 획득', max: 30 },
     expP: { name: '경험치 획득', max: 18 },
+    psnHeal: { name: '약봉지 꿰뚫기', max: 2, special: true, txt: v => `독에 안 걸림 · 독 구름을 밟으면 0.5초마다 체력 ${v}% 회복` },   // v302 송상현의 붉은 조복 고정 옵션
     undy: { name: '불사', max: 2, special: true, txt: v => `체력이 1이 되면 ${Math.min(2, v)}초 동안 무적 (쿨타임 5분 · 즉사기는 못 막음)` }   // v224 진주성의 무한 갑옷 고정 옵션 (무작위로는 안 붙음)
   };
   const GRADE = [
@@ -784,7 +801,7 @@
       ['g5', '구루시마 미치후사', 0, 0, 'wind', '#9AE6FF', '울돌목은 내가 건넌다! 구루시마 미치후사가 달려든다!'],
       ['g1', '도도 다카토라', 0, 0, 'water', '#3C78F0', '수군 대장 도도 다카토라가 명량의 물길을 막는다!'],
       ['g6', '간 미치나가', 0, 0, 'dark', '#8A5AD8', '명량의 물살 속에서 간 미치나가가 검은 배를 몰고 온다!'],
-      ['g8', '소 요시토시', 0, 0, 'light', '#FFD23F', '순천의 고니시 님을 구하러 왔다! 소 요시토시가 앞을 가로막는다!'],
+      ['g8', '데라자와 히로타카', 0, 0, 'light', '#FFD23F', '순천의 고니시 님을 구하러 왔다! 데라자와 히로타카가 앞을 가로막는다!'],   // v304 선생님 12/8: 소 요시토시 → 데라자와 히로타카 (노량 해전 구원군 · 소 요시토시는 동래 동문 장수로)
       ['g7', '다치바나 무네시게', 0, 0, 'thunder', '#FFE45C', '노량 바다에 벼락이 친다! 다치바나 무네시게가 칼을 뽑았다!'],
       ['g9', '시마즈 요시히로', 0, 0, 'fire', '#FF9A3D', '귀신 같은 시마즈 요시히로가 관음포 앞바다에서 칼을 뽑았다!']
     ];
@@ -1176,13 +1193,19 @@
       noKnock: true, hard: true, bh: 300, aura: true, baseCol: g[3], drGen: i, drKey: g[0], drRule: g[7], drPose: g[10], spdK: i === 2 ? 1.6 : 1.3, aspd: 2, nb: 3, skCd: [1.1, 1.8],
       frames: FR(g[0].slice(3), i === 1 ? { anim: Object.assign(FR('g1').anim, { shield: MV('g1', seq('shield', 4)) }) } : i === 2 ? { anim: Object.assign(FR('g2').anim, { rush: MV('g2', seq('rush', 4)), melee: MV('g2', seq('rush', 4)) }), melee: 'dr_g2_rush2' } : i === 3 ? { anim: Object.assign(FR('g3').anim, { smoke: MV('g3', seq('smoke', 4)) }) } : {}) }));
     // 고니시 유키나가 (1차: 기본 기술 12개 · 받는 피해 늘 −30%) — 목판·되감기·즉사기·고르기 창은 다음 버전
-    const BSK = ['sweep', 'volley', 'charge3', 'poison', 'drsum', 'meteor', 'deathmark', 'mist', 'split', 'spin', 'harpoon', 'rewind'];
-    const BSKN = { sweep: '반달 베기', volley: '조총 삼단 사격', charge3: '선봉 돌격 3연속', poison: '약봉지 던지기', drsum: '1군 부르기', meteor: '가도입명 깃발 (화살 비)', deathmark: '서양 대포', mist: '약재 연기', split: '평양성의 기억', spin: '칼바람', harpoon: '사슬 조총', rewind: '되감기' };
+    const BSK = ['poison', 'charge3', 'volley', 'sweep', 'drsum'];   // = PH[0] (1단계)
+    const BSKN = { sweep: '반달 베기', volley: '조총 삼단 사격', charge3: '선봉 돌격 3연속', poison: '약봉지 던지기', drsum: '1군 부르기', meteor: '가도입명 깃발 (화살 비)', deathmark: '서양 대포', mist: '약재 연기', split: '평양성의 기억', clones: '평양성의 기억', donut: '약봉지 터뜨리기 (독 고리)', spin: '칼바람', harpoon: '사슬 조총', rewind: '되감기' };
+    /* v302 고니시 3단계 (시안 v3 6장): 1 약봉지(100~60%) → 2 목판 넷(60~30% · 목판 곁에서는 받는 피해 −80%) → 3 되감기(30~0% · 한 번)
+     *  즉사기 「대포 집중 포격」 20% (4초 · 기왓장 지붕 밑 3곳만 안전) · 최후의 돌격 10% (빨라짐) */
+    const PH = [['poison', 'charge3', 'volley', 'sweep', 'drsum'],
+      ['meteor', 'mist', 'deathmark', 'donut', 'poison', 'volley', 'sweep', 'drsum'],
+      ['clones', 'charge3', 'spin', 'harpoon', 'volley', 'poison', 'meteor', 'donut']];
+    const SHELTER = [[-8, -3], [8, -3], [0, 6]];   // 목판 방 기왓장 지붕 (방 가운데 기준 칸)
     const boss = { name: '고니시 유키나가', img: 'dr_boss_idle1', h: 150, el: 'dark', immune: null, light: '#B36BFF', shape: 'golem', colors: { a: '#5A2A6A', b: '#1D2340', c: '#FFFFFF', d: '#B36BFF' }, kind: 'boss',
       say: '"싸우려면 싸우고, 싸우지 않으려면 길을 빌려라!" 남문 밖 목판 앞에 고니시 유키나가가 칼을 뽑는다!', skills: BSK, skName: BSKN,
       noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#B36BFF', drBoss: true, drKey: 'dr_boss', drRule: { pos: 'all', cut: 0.3, txt: '받는 피해 늘 −30%' },
       spdK: 1.3, aspd: 2.2, nb: 4, skCd: [0.9, 1.5], noCC: true,
-      drPose: { sweep: 'slash', volley: 'shot', charge3: 'rush', poison: 'bag', drsum: 'cmd', meteor: 'cmd', deathmark: 'cmd', mist: 'bag', split: 'rewind', spin: 'slash', harpoon: 'shot', rewind: 'rewind' },
+      drPose: { sweep: 'slash', volley: 'shot', charge3: 'rush', poison: 'bag', drsum: 'cmd', meteor: 'cmd', deathmark: 'cmd', mist: 'bag', split: 'rewind', clones: 'rewind', donut: 'bag', spin: 'slash', harpoon: 'shot', rewind: 'rewind' },
       frames: { idle: 'dr_boss_idle1', atk1: 'dr_boss_slash1', atk2: 'dr_boss_slash3', cast: 'dr_boss_cmd3', hit: 'dr_boss_hit1', melee: 'dr_boss_rush2', down: 'dr_boss_down2', walk: MV('boss', seq('walk', 8)),
         anim: { idle: MV('boss', ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']), atk1: MV('boss', seq('slash', 3)), atk2: MV('boss', seq('slash', 3)), cast: MV('boss', seq('cmd', 4)), cast2: MV('boss', seq('bag', 4)), melee: MV('boss', seq('rush', 4)), hit: MV('boss', seq('hit', 2)), down: MV('boss', seq('down', 2)),
           slash: MV('boss', seq('slash', 3)), shot: MV('boss', seq('shot', 4)), rush: MV('boss', seq('rush', 4)), bag: MV('boss', seq('bag', 4)), cmd: MV('boss', seq('cmd', 4)), rewind: MV('boss', seq('rewind', 4)) } } };
@@ -1192,12 +1215,12 @@
       dr_mk: { name: '조영규의 넋', role: '양산군수', col: '#FFD23F', anim: MV('soul1', ['idle1', 'bow1', 'bow2', 'bow1', 'idle1', 'sword1']), say: '지붕 위 백성들이 기왓장을 모아 두었소. 지붕을 밟아 기왓장을 챙겨 성문으로 가시오!' },
       dr_wg: { name: '노개방의 넋', role: '동래 교수', col: '#9AE6FF', anim: MV('soul2', ['idle1', 'up1', 'glow1', 'up1', 'idle1', 'bow1']), say: '이 물길로 성 안에 들어갈 수 있다네. 네 문을 모두 지켜야 남문 밖 목판이 열리오.' }
     };
-    return { on: true, rows, gens, GEN, boss, SOULS, WALL, GATE, ROOFS, only: ['파워복복'], openAt: Infinity /* 공개 날짜는 선생님이 정함 */, minReb: 15, home: 'v8', entry: 'dr_in', hub: 'dr_hub', mk: 'dr_mk', bossMap: 'dr_boss', name: '동래성', lv: { gen: 650, boss: 950 } };
+    return { on: true, rows, gens, GEN, boss, SOULS, WALL, GATE, ROOFS, PH, SHELTER, doomT: 4, doomAt: 0.2, only: ['파워복복'], openAt: Infinity /* 공개 날짜는 선생님이 정함 */, minReb: 15, home: 'v8', entry: 'dr_in', hub: 'dr_hub', mk: 'dr_mk', bossMap: 'dr_boss', name: '동래성', lv: { gen: 650, boss: 950 } };
   })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
    *  cap = 저장 값 최대(시계가 틀린 기기에서도 환생 횟수가 깎이지 않게 20 고정) · max = 지금 환생할 수 있는 최대 */
-  const REBIRTH = { cap: 20, get max() { return Date.now() >= OPEN_1204 ? 20 : 10; }, bonus: 20, statUp: 10, openAt: OPEN_1204 };   // v131 환생마다 스탯 최대치 +10 (50 → 60 → … → 150)
+  const REBIRTH = { cap: 20, get max() { return Date.now() >= OPEN_1204 ? 20 : 10; }, bonus: 20, statUp: 10, openAt: OPEN_1204, cdCut: 0.5, cdCap: 20 };   /* v305 선생님 12/10: 환생 1번마다 마법 쿨타임 −0.5% (지금 20번 = −10% · 환생이 늘어나도 환생 몫은 최대 −20%) · 검·세트 감소와 곱함 */   // v131 환생마다 스탯 최대치 +10 (50 → 60 → … → 150)
 
   /* v149 구리마을(마을 2, 옛 대숲 마을) — 광개토대왕 이야기를 하는 마을 사람 6명 + 광개토대왕비
    *  그림: 선생님이 주시면 img/v79/gw_kid1·gw_kid2·gw_kid3·gw_grandpa·gw_aunt·gw_scholar·gw_stele.png 로 넣으면 저절로 바뀜
@@ -1233,6 +1256,14 @@
         lines: ['노량 바다에서 장군님은 "싸움이 급하니 나의 죽음을 알리지 마라" 하셨대요…', '장군님 덕분에 이 통영 바다가 지켜졌지요. 국밥 한 그릇 드시고 가요.'] },
       { name: '떠돌이 화공', h: 64, at: [19.5, 28.6], range: 20, color: '#FFE45C', av: { skin: 's1', hair: 'h_topknot', hat: 'hat_gat', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
         lines: ['옛날 한산도 통제영에는 이순신 장군님과 거북선을 그린 커다란 벽화가 있었지. 내 스승님께서 평생을 바쳐 그리신 그림이라오.', '그 벽화 앞에 서면 장군님이 금방이라도 걸어 나오실 것 같았지. 왜군들은 그 그림만 봐도 벌벌 떨었다네.', '그런데 얼마 전 왜군이 그 벽화를 몰래 떼어 남쪽 바다로 가져갔다는 소문이 돌더군… 누가 꼭 되찾아 주면 좋으련만.'] }
+    ]
+  };
+  /* v304 동래 마을(v8) — 동래성 던전 힌트 할머니 (광개토대왕 던전 할아버지처럼 말로만 · 도움말에는 안 씀) · at = [칸 x, 칸 y] (넓은 마을 칸 그대로) */
+  const DRFOLK = {
+    village: 'v8',
+    folk: [
+      { name: '동래 할머니', h: 58, at: [21.5, 5.6], range: 20, color: '#FF9AA0', av: { skin: 's3', hair: 'h_bun', top: 't_hanbok', bottom: 'b_hanbok', shoes: 'sh_black' },
+        lines: ['밤마다 성 쪽에서 북소리가 들려… 그날이 끝나지 않은 게야.', '우리 부사 나리는 붉은 조복을 입고 끝까지 성을 지키셨다지…', '성 위쪽 길은 함부로 가지 마시게. 왜군 깃발이 아직도 펄럭인다네.'] }
     ]
   };
   /* v176 타이틀 (선생님 11/22) — 스탯 창 환생 칸 아래에서 고르면 게임 중 이름 위에 보임 (다른 사람 화면에도)
@@ -1298,6 +1329,21 @@
         { a: 6.2, b: 10.4, who: '용소의 이무기', role: '용이 되지 못한 뱀', col: '#B08AFF', text: '여의주는 내 것이다! 하늘로 오르는 나를 막는 자는 모두 <b>검은 물</b>에 가라앉으리라!' },
         { a: 10.6, b: 14.9, who: '우륵의 넋', role: '가야금의 장인', col: '#FFE45C', text: '이무기에게는 <b>빛 마법</b>만 통하오. <b>꼬리 쪽</b>을 노리고, 물이 차오르면 <b>바위</b> 위로, 하늘로 오르면 <b>빛나는 줄</b>을 밟으시오!' }
       ] },
+    /* v305 동래성 고니시 등장 (15초 · Gemini 동영상 2편 이음) · 남문 밖 목판 방에 처음 들어갈 때 · 다시 보기는 '영상' 메뉴 */
+    { id: 'dr_konishi', name: '동래성 · 고니시 유키나가와 목판', sub: '싸우고 싶으면 싸우고, 아니면 길을 빌려라', src: 'dr_konishi.mp4', thumb: 'dr_konishi_thumb.jpg',
+      subs: [
+        { a: 0.3, b: 3.4, text: '1592년 4월 15일 새벽, 동래성 남문 밖에 고니시가 세운 <b>나무 목판</b>이 서 있었다…' },
+        { a: 3.5, b: 6.9, who: '고니시 유키나가', role: '왜군 1군 대장', col: '#B07AFF', text: '싸우고 싶으면 싸우고, 싸우지 않으려면 <b>길을 빌려라</b>! 이 하루는 영원히 되풀이될 것이다!' },
+        { a: 7.0, b: 10.4, who: '송상현의 넋', role: '동래부사', col: '#FF7A6B', text: '죽기는 쉬우나 길을 빌려주기는 어렵다! 고니시 곁의 <b>목판 넷</b>을 부수어야 칼이 들어가오.' },
+        { a: 10.5, b: 14.9, who: '송상현의 넋', role: '동래부사', col: '#FF7A6B', text: '하늘이 붉어지면 <b>대포 집중 포격</b>이오! 초록 고리가 뜬 <b>기왓장 지붕 밑</b>으로 숨으시오!' }
+      ] },
+    /* v305 동래성 승리 (고니시를 이긴 뒤 · 처음 한 번) */
+    { id: 'dr_win', name: '동래성 · 끝나지 않던 하루가 끝나다', sub: '고니시를 이긴 뒤 · 송상현의 인사', src: 'dr_win.mp4', thumb: 'dr_win_thumb.jpg',
+      subs: [
+        { a: 0.3, b: 3.6, text: '고니시의 원령이 흩어지자, 남문 밖 <b>목판</b>이 가운데로 갈라졌다…' },
+        { a: 3.8, b: 7.0, text: '보랏빛 소용돌이가 걷히고, 동래성 위로 <b>아침 해</b>가 떠올랐다. 되풀이되던 그날이 드디어 끝났다.' },
+        { a: 7.2, b: 10.0, who: '송상현의 넋', role: '동래부사', col: '#FF7A6B', text: '고맙소. 이 성을 지킨 군사와 백성의 마음을 <b>오래 기억</b>해 주시오. 여섯 번째 <b>주홍 구슬</b>을 가져가시오.' }
+      ] },
     { id: 'ys_mural', name: '이순신 던전 · 벽화의 장군님', sub: '벽화를 다 맞춘 뒤 · 이순신의 축복', src: 'ys_mural.mp4', thumb: 'ys_mural_thumb.jpg',   // v270 선생님 12/1: 벽화 웹툰 → 애니메이션
       subs: [
         { a: 0.3, b: 3.0, text: '마지막 조각이 맞춰지자, 벽화가 <b>금빛</b>으로 빛나기 시작했다…' },
@@ -1307,5 +1353,5 @@
         { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
       ] },
   ];
-  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, TITLES, SASIN, YS, JJ, CJ, DR, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
