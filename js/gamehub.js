@@ -33,6 +33,7 @@
     return body;
   }
   Hub.isAdmin = () => !!(Hub.user && Hub.user.role === 'admin');
+  Hub.isMaker = () => !!(Hub.user && (Hub.user.role === 'maker' || Hub.user.role === 'admin'));   // v304 메이커 등급 (관리자도 포함)
   const clampDelta = d => Math.max(-MAX_DELTA, Math.min(MAX_DELTA, Math.round(d || 0)));
   /* v68 무단 이탈: 온라인 대결 시작 QUIT_SEC 초 안에 상대가 나가거나 기권하면 그 판은 무효 (승패·무승부·포인트 없음)
    *  + 관리자만 보는 기록 한 줄 (Hub.logQuit). 숫자를 바꾸려면 여기 QUIT_SEC 만 고치면 됨 */
@@ -538,6 +539,8 @@
         else if (action === 'reset_records') d.records = d.records.filter(r => r.user_id !== uid);
         else if (action === 'make_admin') u.role = 'admin';
         else if (action === 'remove_admin') { if (uid === Hub.user.id) throw new Error('자기 자신의 관리자 권한은 뺄 수 없어요'); u.role = 'user'; }
+        else if (action === 'make_maker') { if (uid === Hub.user.id) throw new Error('자기 자신은 메이커로 바꿀 수 없어요'); if (u.role !== 'admin') u.role = 'maker'; }   // v304
+        else if (action === 'remove_maker') { if (u.role === 'maker') u.role = 'user'; }
         persist(); if (uid === Hub.user.id) setUser(pub(u));
       },
       async adminGameRecords(game) {
@@ -545,6 +548,22 @@
         const d = db();
         return d.records.filter(r => r.game_id === game).map(r => withUser(d, r));
       },
+      /* ---- v304 아바타 작업실 (체험 모드: 이 브라우저에만) ---- */
+      async studioGet() { if (!Hub.user) return null; const all = JSON.parse(read('gogo_avstudio') || '{}'); return all[Hub.user.id] || null; },
+      async studioSave(base, moves) {
+        if (!Hub.isMaker()) throw new Error('메이커만 저장할 수 있어요.');
+        const all = JSON.parse(read('gogo_avstudio') || '{}'); all[Hub.user.id] = { owner: Hub.user.id, base, moves, updated_at: new Date().toISOString() }; write('gogo_avstudio', JSON.stringify(all));
+      },
+      async studioList() {
+        if (!Hub.isAdmin()) throw new Error('관리자만 볼 수 있어요.');
+        const d = db(), all = JSON.parse(read('gogo_avstudio') || '{}');
+        return Object.values(all).map(r => Object.assign({}, r, { profiles: d.users[r.owner] ? { nickname: d.users[r.owner].nickname, username: d.users[r.owner].username } : null })).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+      },
+      async studioApply(row) {
+        if (!Hub.isAdmin()) throw new Error('관리자만 반영할 수 있어요.');
+        const list = JSON.parse(read('gogo_avapplied') || '[]'); list.push({ id: list.length + 1, base: row.base, moves: row.moves, from_owner: row.owner, from_nick: row.profiles ? row.profiles.nickname : '', applied_by: Hub.user.id, applied_at: new Date().toISOString() }); write('gogo_avapplied', JSON.stringify(list));
+      },
+      async avatarApplied() { const list = JSON.parse(read('gogo_avapplied') || '[]'); return list.slice(-10).reverse(); },
       /* ---- v125 메이커: 플레이어 지도 (체험 모드: 이 브라우저에만) ---- */
       async myMaps() { if (!Hub.user) return []; return Object.values(draftsDb()).filter(d => d.owner === Hub.user.id).sort((a, b) => b.id - a.id).map(({ data, ...r }) => r); },
       async draftGet(id) { const d = draftsDb()[id]; return d && (d.owner === (Hub.user && Hub.user.id) || Hub.isAdmin()) ? d : null; },
@@ -1086,6 +1105,31 @@
           out.push(...data.map(flat)); if (data.length < 1000) break;
         }
         return out;
+      },
+      /* ---- v304 아바타 작업실 (supabase/maker_avatar_v304.sql: avatar_studio 메이커 작업본 · avatar_applied 반영 기록) ---- */
+      async studioGet() {
+        if (!Hub.user) return null;
+        const { data, error } = await sb.from('avatar_studio').select('*').eq('owner', Hub.user.id).maybeSingle();
+        if (error) throw new Error(/avatar_studio/.test(error.message || '') ? '아바타 작업실 저장 표가 아직 없어요 (선생님이 준비 중이에요).' : friendly(error, '작업본을 불러오지 못했어요'));
+        return data;
+      },
+      async studioSave(base, moves) {
+        if (!Hub.user) throw new Error('로그인하면 저장할 수 있어요.');
+        const { error } = await sb.from('avatar_studio').upsert({ owner: Hub.user.id, base, moves, updated_at: new Date().toISOString() });
+        if (error) throw new Error(friendly(error, '저장하지 못했어요 (메이커만 저장할 수 있어요)'));
+      },
+      async studioList() {
+        const { data, error } = await sb.from('avatar_studio').select('owner,base,moves,updated_at,profiles(nickname,username)').order('updated_at', { ascending: false });
+        if (error) throw new Error(friendly(error, '작업본 목록을 불러오지 못했어요')); return data || [];
+      },
+      async studioApply(row) {
+        const { error } = await sb.from('avatar_applied').insert({ base: row.base, moves: row.moves, from_owner: row.owner, from_nick: row.profiles ? row.profiles.nickname : null, applied_by: Hub.user && Hub.user.id });
+        if (error) throw new Error(friendly(error, '반영하지 못했어요'));
+      },
+      async avatarApplied() {
+        const { data, error } = await sb.from('avatar_applied').select('id,base,moves,from_nick,applied_at').order('id', { ascending: false }).limit(10);
+        if (error) { console.warn('[hub] avatar_applied', error.message); return []; }
+        return data || [];
       },
       /* ---- v125 메이커: 플레이어 지도 (supabase/rpg_map_drafts_v125.sql) ---- */
       async myMaps() {

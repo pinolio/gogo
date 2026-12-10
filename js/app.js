@@ -81,6 +81,7 @@
     const u = Hub.user, el = $('#userChip');
     const na = $('#navAdmin'); if (na) na.hidden = !Hub.isAdmin();
     const nt = $('#navTest'); if (nt) nt.hidden = !Hub.isAdmin();   // v70 테스트 게임 (관리자만)
+    const nm = $('#navMaker'); if (nm) nm.hidden = !Hub.isMaker();   // v304 메이커 메뉴 (메이커·관리자만)
     lockShopNav();
     if (u) {
       el.innerHTML = `<a class="who" href="#my">${avCanvas(u.avatar, 2.5, 'bust', 'chip-av')}<span class="who-n">${esc(u.nickname)}</span><span class="lv">Lv.${Hub.levelInfo(u.earned).level}</span><span class="pt num">${fmt(u.points)}P</span></a><button class="btn btn-sm chip-out" type="button" data-logout>로그아웃</button>`;
@@ -1460,10 +1461,15 @@
       current = 'admin'; setNav('admin');
       cleanups.push(window.GoAdmin.render(view(), { toast, esc, fmt, dur, ago, nameOf, avCanvas, games: SET.listAll().map(g => ({ id: g.id, name: g.name })) }));
     }
-    else if ((h === 'maker' || h === 'mapedit' || h === 'mapadmin') && window.GoMapEdit) {   // v125 메이커 · 지도 그리기(누구나) · 맵 관리(관리자)
-      current = h; setNav(h === 'mapadmin' ? 'admin' : 'maker');
+    else if ((h === 'maker' || h === 'avstudio') && window.GoAvStudio) {   // v304 메이커(메이커·관리자만) · 아바타 작업실
+      current = h; setNav('maker');
+      cleanups.push(h === 'maker' ? window.GoAvStudio.renderMaker(view()) : window.GoAvStudio.render(view(), { toast, esc, fmt }));
+    }
+    else if ((h === 'mapedit' || h === 'mapadmin') && window.GoMapEdit) {   // v125 지도 그리기 · 맵 관리 → v304 둘 다 관리자만 (메이커 메뉴에서 지도 그리기 뺌)
+      current = h; setNav('admin');
       const ui = { toast, esc, fmt, openAuth };
-      cleanups.push(h === 'maker' ? window.GoMapEdit.renderMaker(view(), ui) : h === 'mapadmin' ? window.GoMapEdit.renderAdmin(view(), ui) : window.GoMapEdit.render(view(), ui));
+      if (h === 'mapedit' && !Hub.isAdmin()) view().innerHTML = '<div class="panel gate"><h2>관리자만 들어올 수 있어요</h2><p>지도 그리기는 이제 관리자의 맵 관리에서만 써요.</p><div class="row" style="justify-content:center"><a class="btn" href="#home">홈으로</a></div></div>';
+      else cleanups.push(h === 'mapadmin' ? window.GoMapEdit.renderAdmin(view(), ui) : window.GoMapEdit.render(view(), ui));
     }
     else if ((h === 'test' || h.startsWith('test-')) && window.GoTestGames) {   // v70 관리자 테스트 게임
       current = h; setNav('test');
@@ -1514,7 +1520,7 @@
       else if (current === 'shop' && window.GoShop.refresh) window.GoShop.refresh();
       else if (current === 'closet' && window.GoCloset.refresh) window.GoCloset.refresh();
       else if (current === 'room' && window.GoRoom.refresh) window.GoRoom.refresh();
-      else if (current === 'admin' || current === 'maker' || current === 'mapadmin' || String(current).startsWith('test')) route();
+      else if (current === 'admin' || current === 'maker' || current === 'avstudio' || current === 'mapadmin' || current === 'mapedit' || String(current).startsWith('test')) route();
     });
     try { await Hub.init(); } catch (e) { console.error(e); }
     renderUserChip();

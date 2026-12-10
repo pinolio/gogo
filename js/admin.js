@@ -112,7 +112,7 @@
         <div class="panel">
           <div class="admin-tools">
             <label class="sr-only" for="mSearch">회원 찾기</label><input id="mSearch" type="search" placeholder="닉네임·아이디로 찾기" value="${ui.esc(mq)}">
-            <div class="mini-tabs">${[['all', '전체'], ['banned', '정지'], ['admin', '관리자']].map(([k, n]) => `<button type="button" data-mf="${k}" aria-pressed="${mf === k}">${n}</button>`).join('')}</div>
+            <div class="mini-tabs">${[['all', '전체'], ['banned', '정지'], ['maker', '메이커'], ['admin', '관리자']].map(([k, n]) => `<button type="button" data-mf="${k}" aria-pressed="${mf === k}">${n}</button>`).join('')}</div>
             <span class="small" id="mCount"></span>
             <button class="btn btn-sm" type="button" id="csvMembers">CSV 내려받기</button>
           </div>
@@ -121,20 +121,20 @@
       const rowsEl = $('#mRows');
       function draw() {
         const q = mq.trim().toLowerCase();
-        const shown = list.filter(m => (!q || (m.nickname || '').toLowerCase().includes(q) || (m.username || '').includes(q)) && (mf === 'all' || (mf === 'banned' ? m.banned : m.role === 'admin')));
+        const shown = list.filter(m => (!q || (m.nickname || '').toLowerCase().includes(q) || (m.username || '').includes(q)) && (mf === 'all' || (mf === 'banned' ? m.banned : m.role === mf)));
         $('#mCount').textContent = shown.length + '명';
         rowsEl.innerHTML = shown.map(m => `<tr data-uid="${m.id}" class="${m.banned ? 'is-banned' : ''}">
           <td><span class="nm">${ui.avCanvas(m.avatar, 1, 'bust', 'rk-av')}<b>${ui.esc(m.nickname)}</b></span>${F.has(m.nickname) ? ' <span class="cm-tag hid">비속어</span>' : ''}</td>
           <td>@${ui.esc(m.username)}</td><td class="n">${Hub.levelInfo(m.earned).level}</td><td class="n">${ui.fmt(m.points)}P</td><td class="n">${ui.fmt(m.plays)}</td><td class="n">${ui.fmt(m.comments)}</td>
           <td>${ui.ago(m.last_played)}</td><td>${m.created_at ? day(m.created_at) : '-'}</td>
-          <td>${m.role === 'admin' ? '<span class="cm-tag fb">관리자</span>' : ''}${m.banned ? '<span class="cm-tag hid">정지</span>' : m.role === 'admin' ? '' : '정상'}</td>
+          <td>${m.role === 'admin' ? '<span class="cm-tag fb">관리자</span>' : m.role === 'maker' ? '<span class="cm-tag mk">메이커</span>' : ''}${m.banned ? '<span class="cm-tag hid">정지</span>' : m.role === 'user' || !m.role ? '회원' : ''}</td>
           <td><button class="btn btn-sm" type="button" data-manage>관리</button></td></tr>`).join('') || '<tr><td colspan="10" class="empty">해당하는 회원이 없어요.</td></tr>';
         AV.paintAll(rowsEl);
       }
       draw();
       $('#mSearch').addEventListener('input', e => { mq = e.target.value; draw(); });
       $$('[data-mf]', body).forEach(b => b.addEventListener('click', () => { mf = b.dataset.mf; $$('[data-mf]', body).forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(); }));
-      $('#csvMembers').addEventListener('click', () => csv('회원목록', ['닉네임', '아이디', '레벨', '포인트', '누적 포인트', '판수', '댓글', '최근 플레이', '가입일', '관리자', '정지'], list.map(m => [m.nickname, m.username, Hub.levelInfo(m.earned).level, m.points, m.earned, m.plays, m.comments, m.last_played || '', m.created_at || '', m.role === 'admin' ? 'O' : '', m.banned ? 'O' : ''])));
+      $('#csvMembers').addEventListener('click', () => csv('회원목록', ['닉네임', '아이디', '레벨', '포인트', '누적 포인트', '판수', '댓글', '최근 플레이', '가입일', '등급', '정지'], list.map(m => [m.nickname, m.username, Hub.levelInfo(m.earned).level, m.points, m.earned, m.plays, m.comments, m.last_played || '', m.created_at || '', m.role === 'admin' ? '관리자' : m.role === 'maker' ? '메이커' : '회원', m.banned ? 'O' : ''])));
       rowsEl.addEventListener('click', e => {
         const b = e.target.closest('[data-manage]'); if (!b) return;
         const tr = b.closest('tr'), m = list.find(x => x.id === tr.dataset.uid);
@@ -147,8 +147,9 @@
           <form class="mg" data-act="nickname"><label>닉네임 바꾸기 <input maxlength="10" value="${ui.esc(m.nickname)}" required></label><button class="btn btn-sm" type="submit">바꾸기</button></form>
           <div class="mg">${m.banned ? '<button class="btn btn-sm" type="button" data-do="unban">정지 풀기</button>' : `<button class="btn btn-sm btn-danger" type="button" data-do="ban" ${me ? 'disabled' : ''}>이용 정지</button>`}
             <button class="btn btn-sm" type="button" data-do="reset_records">전적 모두 지우기</button>
-            ${m.role === 'admin' ? `<button class="btn btn-sm" type="button" data-do="remove_admin" ${me ? 'disabled' : ''}>관리자 해제</button>` : '<button class="btn btn-sm" type="button" data-do="make_admin">관리자로 지정</button>'}</div>
-          <p class="small">이용 정지: 게임 기록 저장·댓글·채팅이 막혀요(게임은 할 수 있음). 비밀번호 초기화·계정 삭제는 Supabase 대시보드 Authentication에서 할 수 있어요.</p>
+            ${m.role === 'admin' ? `<button class="btn btn-sm" type="button" data-do="remove_admin" ${me ? 'disabled' : ''}>관리자 해제</button>` : '<button class="btn btn-sm" type="button" data-do="make_admin">관리자로 지정</button>'}
+            ${m.role === 'maker' ? '<button class="btn btn-sm" type="button" data-do="remove_maker">메이커 해제</button>' : m.role === 'admin' ? '' : '<button class="btn btn-sm btn-sky" type="button" data-do="make_maker">🛠 메이커로 지정</button>'}</div>
+          <p class="small">등급: 관리자 · 메이커 · 회원. 메이커는 메뉴의 '메이커'(아바타 작업실)를 쓸 수 있어요. 이용 정지: 게임 기록 저장·댓글·채팅이 막혀요(게임은 할 수 있음). 비밀번호 초기화·계정 삭제는 Supabase 대시보드 Authentication에서 할 수 있어요.</p>
         </div></td></tr>`);
         const box = tr.nextElementSibling;
         const run = async (act, val, label) => {
@@ -162,7 +163,7 @@
         }));
         $$('[data-do]', box).forEach(btn => btn.addEventListener('click', () => {
           const act = btn.dataset.do, label = btn.textContent;
-          if (['ban', 'reset_records', 'make_admin', 'remove_admin'].includes(act) && btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = '한 번 더 누르면 ' + label; return; }
+          if (['ban', 'reset_records', 'make_admin', 'remove_admin', 'make_maker', 'remove_maker'].includes(act) && btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = '한 번 더 누르면 ' + label; return; }
           run(act, null, label.replace('한 번 더 누르면 ', ''));
         }));
       });
