@@ -240,6 +240,7 @@
       ponds: (d.ponds || []).filter(p => POND[p.k]).map(p => ({ k: p.k, x: +p.x, y: +p.y })), dgs: (d.dungeons || []).filter(q => DUNGEON[q.k]).map(q => ({ k: q.k, x: +q.x, y: +q.y, to: String(q.to || '') })) };
     if (M.jj && D.JJ) jjRoads(map, d.exits || {});   // v224 선생님 11/28 16:31: 진주성 길을 직각 칸 길 대신 굽은 흙길로
     addGates(map);
+    if (M.dr && D.DR) drDeco(map);   // v306 동래성 던전 불타는 집·나무 · 무너진 집 (칸 10 = 못 지나감 · 몬스터 자리보다 먼저)
     // 들어설 자리: 첫 출구 → 없으면 가운데에서 가장 가까운 빈칸
     const free = (x, y) => !SOLID[at(x, y)] && !SOLID[at(x - 1, y)] && !SOLID[at(x + 1, y)];
     let st = map.gates[0] ? gatePos(map, map.gates[0]) : null;
@@ -341,6 +342,7 @@
       used.push([o.tx, o.ty]); drop.add(k); const [im, S] = pickW(L); add.push(mk(im, S * (0.85 + rnd() * 0.3), o.tx, o.ty, v === 3 ? { still: true } : null));   // 바위·소품은 흔들리지 않음
     });
     map.objs = map.objs.filter(o => !(o.alt && o.tx != null && !o.sign && drop.has(o.tx + ',' + o.ty))).concat(add);
+    if (M.dr) drTrees(map);   // v306 동래성 던전: 나무 일부를 불타는·쓰러진 나무로 + 그을린 땅
     // ② 땅에 붙은 것 → 바닥 그림에 굽기 (풀밭 칸만 · 길·물·건물 칸 제외)
     const flat = [];
     T.flat.concat(vil ? [['jj_forsythia', 60, 6]] : [])   /* v227 꽃밭 그림은 작게 줄이면 흙바닥처럼 보여서 개나리·민들레 덤불로 */.forEach(([im, S, n]) => { for (let i = 0, t = 0; i < n && t < n * 10; t++) {
@@ -353,6 +355,51 @@
         g.save(); g.imageSmoothingEnabled = true; g.translate(o.bx, o.by); if (o.flip) g.scale(-1, 1); g.drawImage(im, -w2 / 2, -h2 + 6, w2, h2); g.restore(); });
       if (miss) img79(miss, bake); };
     bake();
+  }
+  /* v306 동래성 던전 꾸미기 (선생님 12/10: "적이 쳐들어오는데 너무 말끔해" → 불타는 집·나무, 무너진 집, 쓰러진 나무, 부서진 수레)
+   *  집 칸 = 10(못 지나감) · 둘레 1칸은 늘 지나갈 수 있게 비워 두어 길이 막히지 않음 · 그림은 map.props → paintGround 가 map.objs 로 (불·연기는 game.js drFireFx) */
+  const DRDECO = { dr_fire_house1: { fw: 4, fh: 2, pw: 152, up: 4, fire: 1 }, dr_fire_house2: { fw: 4, fh: 2, pw: 152, up: 4, fire: 1 }, vh_fire: { fw: 4, fh: 2, pw: 156, up: 4, fire: 1 },
+    dr_ruin: { fw: 4, fh: 2, pw: 150, up: 2, smoke: 1 }, vh_ruin: { fw: 4, fh: 2, pw: 146, up: 3, smoke: 1 }, vh_rubble: { fw: 3, fh: 2, pw: 112, up: 1, smoke: 1 },
+    dr_fire_tree: { fw: 2, fh: 1, pw: 96, up: 3, fire: 1 }, dr_fallen_tree: { fw: 3, fh: 1, pw: 118, up: 1, fire: 1 }, dr_cart: { fw: 2, fh: 1, pw: 90, up: 1, fire: 1 } };
+  function drDeco(map) {
+    const DR = D.DR, M = map.M, { w, h, at, set } = map, cx = w >> 1, cy = h >> 1, id = M.id, kind = M.dr, rnd = seeded('drdeco-' + id), busy = [];
+    const B = (x0, y0, x1, y1) => busy.push([x0, y0, x1, y1]);
+    map.props = map.props || [];
+    (map.gates || []).forEach(g => { const p = gatePos(map, g), X = p.x / TS, Y = p.y / TS; B(X - 5, Y - 5, X + 5, Y + 5); });   // 출구 앞
+    if (DR.SOULS[id]) { const sx = cx + (id === DR.hub ? 0 : 5), sy = cy + (id === DR.hub ? 1.5 : -1); B(sx - 3, sy - 6, sx + 3, sy + 2); }   // 넋 자리
+    if (id === 'dr_in') [[8, 9, 3.5, 5], [32, 10, 3.5, 5], [11, 20, 2.5, 3], [29, 21, 2.5, 3], [15, 7, 1, 3], [25, 7, 1, 3]].forEach(([x, y, r, u]) => B(x - r, y - u, x + r, y + 1));   // 왜군 진영·대포·깃발
+    if (id === 'dr_br') B(cx - 4.5, cy - 3.5, cx + 4.5, cy + 6);   // 해자 다리
+    if (id === 'dr_wg') B(cx - 4.5, 0, cx + 4.5, 7);   // 수구문
+    if (id === DR.hub) B(cx - 6, cy - 10, cx + 6, cy + 4);   // 동헌
+    if (id === DR.mk) DR.ROOFS.forEach(([x, y]) => B(x - 3.5, y - 5, x + 3.5, y + 3));   // 백성 지붕
+    if (kind === 'boss') { DR.SHELTER.forEach(([dx, dy]) => B(cx + dx - 3.5, cy + dy - 5, cx + dx + 3.5, cy + dy + 2)); B(cx - 7, cy - 6, cx + 7, cy + 5); B(cx - 10, 1, cx - 4, 6); B(cx + 7, cy + 3, cx + 13, cy + 8); B(cx + 10, 2, cx + 14, 7); }   // 지붕 셋 · 싸움 마당 · 목판 · 대포 · 깃발
+    if (kind === 'gate') { const sd = DR.GEN[M.di][9], L = DR.WALL[sd]; if (sd === 'u' || sd === 'd') { B(0, L - 6, w, L + 3); B(cx - 7, 0, cx + 7, h); } else { B(L - 5, 0, L + 5, h); B(0, cy - 6, w, cy + 6); } }   // 성벽·망루 · 성문 앞 길
+    const walk = v => v === 0 || v === 5 || v === 1;
+    const ok = (x0, y0, P) => {
+      if (x0 < 3 || y0 < 3 + P.up || x0 + P.fw > w - 3 || y0 + P.fh > h - 3) return false;
+      for (let y = y0 - 1; y <= y0 + P.fh; y++) for (let x = x0 - 1; x <= x0 + P.fw; x++) { const v = at(x, y), inn = y >= y0 && y < y0 + P.fh && x >= x0 && x < x0 + P.fw; if (inn ? !(v === 0 || v === 5) : !walk(v)) return false; }
+      for (let y = y0 - P.up; y < y0; y++) for (let x = x0; x < x0 + P.fw; x++) { const v = at(x, y); if (v === 4 || v >= 6) return false; }
+      const half = P.pw / TS / 2 + 0.3, mx = x0 + P.fw / 2, ix0 = mx - half, ix1 = mx + half, iy0 = y0 - P.up, iy1 = y0 + P.fh;
+      return !busy.some(([a, b, c, d]) => ix0 < c && ix1 > a && iy0 < d && iy1 > b);
+    };
+    const N = kind === 'gate' ? [4, 5] : kind === 'boss' ? [3, 4] : kind === 'hub' || id === DR.mk ? [2, 3] : [4, 5];
+    const put = (names, n) => { const o = Math.floor(rnd() * names.length); for (let i = 0, t = 0; i < n && t < 600; t++) {
+      const nm = names[(o + i) % names.length], P = DRDECO[nm], x0 = 3 + Math.floor(rnd() * (w - 6)), y0 = 3 + Math.floor(rnd() * (h - 6)); if (!ok(x0, y0, P)) continue;
+      for (let y = y0 - P.up; y < y0; y++) for (let x = x0; x < x0 + P.fw; x++) if (at(x, y) === 2 || at(x, y) === 3) set(x, y, 0);   // 지붕 뒤 나무·바위는 치움
+      for (let y = y0; y < y0 + P.fh; y++) for (let x = x0; x < x0 + P.fw; x++) set(x, y, 10);
+      map.props.push({ n: nm, x: x0, y: y0, fw: P.fw, fh: P.fh, pw: P.pw, fire: !!P.fire, smoke: !!P.smoke, dr: true });
+      B(x0 - 1.5, y0 - P.up - 1, x0 + P.fw + 1.5, y0 + P.fh + 1.5); i++; } };
+    put(['dr_fire_house1', 'dr_ruin', 'dr_fire_house2', 'vh_fire', 'vh_ruin'], N[0]);
+    put(['dr_fire_tree', 'dr_cart', 'dr_fallen_tree', 'vh_rubble', 'dr_fire_tree'], N[1]);
+  }
+  function drTrees(map) {   // regionDeco 끝에 · 나무 그림 30% → 불타는 나무 (일부는 쓰러진 나무) · 바닥에 그을린 자국
+    const rnd = seeded('drtree-' + map.id);
+    map.objs.forEach(o => { if (o.jj !== 'deco' || o.still || o.flat || o.pond || rnd() > 0.45) return;
+      const fall = rnd() < 0.25, dw = fall ? 118 : 112, hh = dw * (fall ? 0.7 : 1.3); o.im = fall ? 'dr_fallen_tree' : 'dr_fire_tree'; o.dw = dw; o.drFire = true; o.still = true; o.img = { width: dw, height: hh }; o.x = o.bx - dw / 2; o.y = o.by - hh; });
+    const g = map.ground && map.ground.getContext('2d'); if (!g) return;
+    const { w, h, at } = map, spot = (X, Y, r, a) => { const gr = g.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, `rgba(28,18,14,${a})`); gr.addColorStop(0.6, `rgba(40,26,18,${a * 0.55})`); gr.addColorStop(1, 'rgba(40,26,18,0)'); g.save(); g.translate(X, Y); g.scale(1, 0.62); g.translate(-X, -Y); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); g.restore(); };
+    (map.props || []).forEach(p => { if (p.dr) spot((p.x + p.fw / 2) * TS, (p.y + p.fh) * TS - 6, p.pw * 0.75, 0.5); });   // 불탄 집 둘레 그을음
+    for (let i = 0, t = 0; i < 16 && t < 300; t++) { const x = 3 + Math.floor(rnd() * (w - 6)), y = 3 + Math.floor(rnd() * (h - 6)); if (at(x, y) !== 0 && at(x, y) !== 5) continue; i++; spot((x + 0.5) * TS, (y + 0.5) * TS, 40 + rnd() * 50, 0.22 + rnd() * 0.18); }   // 여기저기 불탄 자국
   }
   function jjProps(map) {   // v224 그림은 game.js drawObj 가 img79 로 늦게 그림 (o.jj = 종류)
     const J = D.JJ, k = map.M.jj, cx = map.w >> 1, cy = map.h >> 1, O = (o, x, y, w, h, sy) => map.objs.push(Object.assign({ img: { width: w, height: h }, x: x - w / 2, y: y - h, sy }, o));
@@ -1298,7 +1345,7 @@
     (map.props || []).forEach(p => {   // v80 진영 소품 (Meshy) — 그림 폭 pw 에 맞춰 칸 아래 가운데에 세움
       const cx0 = (p.x + p.fw / 2) * TS, by = (p.y + p.fh) * TS + 2;
       x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(cx0, by - 6, p.pw * 0.42, 9, 0, 0, Math.PI * 2); x.fill();
-      map.objs.push({ p79: p.n, pw: p.pw, cx: cx0, by, img: { width: p.pw, height: p.pw * 1.4 }, x: cx0 - p.pw / 2, y: by - p.pw * 1.4, sy: by - 3, label: p.label, fire: p.fire });   // v186 집 그림이 높아 1.2→1.4
+      map.objs.push({ p79: p.n, pw: p.pw, cx: cx0, by, img: { width: p.pw, height: p.pw * 1.4 }, x: cx0 - p.pw / 2, y: by - p.pw * 1.4, sy: by - 3, label: p.label, fire: p.fire, smoke: p.smoke, dr: p.dr });   // v186 집 그림이 높아 1.2→1.4
       if (p.fire) map.glows.push({ x: cx0, y: by - p.pw * 0.55, r: 120, col: '#FF8A2A' });   // v186 불타는 집: 어두운 지역에서 둘레가 밝게
     });
     const FX = map.fx, FY = map.fy;   // v158 분수 자리 (넓은 마을)

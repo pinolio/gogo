@@ -2589,7 +2589,7 @@
         const k = M.dr, cx = G.map.w * TS / 2, cy = (G.map.h >> 1) * TS; G.drD = null;
         if (k === 'hub') { const n = drStr(); G.title = { t: 0, text: M.name, sub: n >= 4 ? '네 문을 모두 지켰다! 남문 밖 목판으로 가서 고니시와 싸우세요' : `지킨 문 ${n}/4 · 서문 아리마 · 북문 오무라 · 동문 소 요시토시 · 남문 마쓰라` }; drSoulSay(M.id); return; }
         if (k === 'gate') { const i = M.di, g = DR.gens[i];
-          if (S.drg[i]) { say(`${g.name}은(는) 이미 이겼어요 · 이 문은 지켰어요 (${drStr()}/4)`, 3.5); G.drD = { i, geo: drGeo(i), st: 'done', broken: true, hp: DR.GATE.hp }; return; }
+          if (S.drg[i]) { say(`${g.name}은(는) 이미 이겼어요 · 이 문은 지켰어요 (${drStr()}/4)`, 3.5); G.drD = { i, geo: drGeo(i), st: 'done', broken: true, hp: DR.GATE.hp, drops: [] }; return; }   // v306 drops 빠져 drTick 오류 나던 것 고침
           G.drD = { i, geo: drGeo(i), hp: DR.GATE.hp, wave: 0, st: 'wait', t: 3, left: 0, spT: 0, tileT: 0, drops: [], tileUsed: false };
           if (S.drGate[i]) { G.drD.st = 'gen'; G.drD.broken = true; drGenSpawn(i); return; }   // 한 번 지킨 문 = 바로 장수전
           G.title = { t: 0, text: M.name, sub: `성문을 지켜라! 왜군 물결 3번 (성문 체력 ${fmtN(DR.GATE.hp)}) · 사다리병은 성문을 두 배로 때려요` }; say('성문 밖에서 북소리가 울린다… 왜군이 몰려온다! 성문이 부서지지 않게 막아요!', 4.5); return; }
@@ -2695,12 +2695,68 @@
       }
       const drIm = n => img79(n);
       // 바닥 쪽 그림: 성벽·성문·지붕·진영 소품 (사람보다 뒤에 그리지 않고 아래쪽 y 로 줄 세움 → list 에 넣음)
+      // v306 불타는 집·나무 효과: 일렁이는 불빛 + 피어오르는 연기 + 튀는 불씨 (그림 위에 코드로)
+      function drFireFx(c, x, y, s, now, smokeOnly) {
+        const t = now / 1000, sd = (x * 0.013 + y * 0.007) % 10;
+        c.save();
+        if (!smokeOnly) { const fl = 0.75 + 0.25 * Math.sin(t * 10.5 + sd) * Math.sin(t * 6.3 + sd * 2); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, y + s * 0.15, s * 0.75, '#FF7A2A', 0.34 * fl); Fx.drawGlow(c, x, y + s * 0.1, s * 0.35, '#FFD23F', 0.22 * fl); c.globalCompositeOperation = 'source-over'; }
+        for (let k = 0; k < 5; k++) { const p = (t / 3.2 + k / 5 + sd) % 1, r = s * (0.10 + 0.22 * p), X = x + Math.sin(t * 0.8 + k * 1.7 + sd) * s * 0.12 + p * s * 0.25, Y = y - p * s * 1.5;
+          c.globalAlpha = (smokeOnly ? 0.22 : 0.34) * (1 - p) * Math.min(1, p * 6); c.fillStyle = k % 2 ? '#3A3036' : '#5A4E52'; c.beginPath(); c.arc(X, Y, r, 0, Math.PI * 2); c.fill(); }
+        if (!smokeOnly) { c.globalCompositeOperation = 'lighter'; for (let k = 0; k < 7; k++) { const p = (t / 1.6 + k / 7 + sd * 0.37) % 1, X = x + Math.sin(k * 2.3 + sd) * s * 0.3 + Math.sin(t * 3 + k) * 6, Y = y + s * 0.1 - p * s * 1.1;
+          c.globalAlpha = 0.9 * (1 - p); c.fillStyle = k % 3 ? '#FFB13D' : '#FFE45C'; const z = 2 + (k % 3); c.fillRect(X, Y, z, z); } }
+        c.restore();
+      }
+      // v306 동래성 던전 분위기 (화면 전체): 붉은 하늘빛 가장자리 · 날리는 불씨 · 재
+      function drMood(c, now, cx, cy) {
+        if (G.room) return; const t = now / 1000, fl = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+        c.save();
+        const vg = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(255,90,30,0)'); vg.addColorStop(1, `rgba(150,40,10,${0.30 + 0.04 * Math.sin(t * 1.3)})`); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+        c.fillStyle = 'rgba(255,120,40,.05)'; c.fillRect(0, 0, W, H);
+        c.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 46; i++) { const sp = 30 + fl(i, 1) * 55, life = (t * sp / 300 + fl(i, 2)) % 1, x = ((fl(i, 3) * (W + 80) - cx * 0.35 + Math.sin(t * 1.7 + i) * 16 + life * 60) % (W + 80) + W + 80) % (W + 80) - 40, y = ((H + 20 - life * (H + 60) - cy * 0.35) % (H + 60) + H + 60) % (H + 60) - 30;
+          c.globalAlpha = Math.sin(life * Math.PI) * 0.85; c.fillStyle = fl(i, 4) < 0.5 ? '#FFB13D' : '#FF6A2A'; const z = 2 + fl(i, 5) * 2.5; c.fillRect(x, y, z, z); }
+        c.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 26; i++) { const life = (t * (14 + fl(i, 6) * 18) / 300 + fl(i, 7)) % 1, x = ((fl(i, 8) * (W + 80) - cx * 0.5 + t * 25 + Math.sin(t + i) * 20) % (W + 80) + W + 80) % (W + 80) - 40, y = ((fl(i, 9) * (H + 40) + life * 120 - cy * 0.5) % (H + 40) + H + 40) % (H + 40) - 20;
+          c.globalAlpha = 0.45; c.fillStyle = '#4A4248'; c.fillRect(x, y, 2.5, 2.5); }
+        c.restore();
+      }
+      // v306 동래 마을 12시 던전 입구 표시 (선생님 12/10 '둘 다'): 횃불 둘 + 「동래성」 표지판 + 주홍 소용돌이 + 흔들리는 화살표 · 동래성이 열린 사람만
+      function drGateMark(list, now) {
+        const g = (G.map.gates || []).find(q => q.to === DR.entry); if (!g || !drOpen()) return;
+        const t = now / 1000, gx = (g.a0 + g.a1 + 1) / 2 * TS, L = g.a0 * TS - 14, R = (g.a1 + 1) * TS + 14, ty = 5.4 * TS;
+        list.push({ y: 1.8 * TS, drp: c => {   // 주홍 소용돌이 (땅 위 · 입구 칸)
+          c.save(); c.translate(gx, 1.9 * TS); c.scale(1, 0.55); c.globalCompositeOperation = 'lighter';
+          Fx.drawGlow(c, 0, 0, 120, '#FF6A2A', 0.42 + 0.08 * Math.sin(t * 3));
+          for (let k = 0; k < 4; k++) { c.strokeStyle = k % 2 ? '#FFB13D' : '#FF5A2A'; c.globalAlpha = 0.75 - k * 0.12; c.lineWidth = 6 - k; c.beginPath(); for (let a = 0; a < Math.PI * 3.2; a += 0.12) { const r = 8 + a * 9 + k * 4, A = a + t * (2.2 + k * 0.25) + k * 1.6; a === 0 ? c.moveTo(Math.cos(A) * r, Math.sin(A) * r) : c.lineTo(Math.cos(A) * r, Math.sin(A) * r); } c.stroke(); }
+          c.restore(); } });
+        [L, R].forEach((x, i) => list.push({ y: ty, drp: c => {   // 횃불
+          c.save(); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x, ty, 12, 4, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#3A2410'; c.fillRect(x - 4, ty - 62, 8, 62); c.fillStyle = '#7A4E28'; c.fillRect(x - 3, ty - 62, 3, 62); c.fillStyle = '#5A3A1E'; c.fillRect(x - 9, ty - 68, 18, 9);
+          const f = Math.sin(t * 13 + i * 2) * 0.5 + 0.5; c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, ty - 80, 70, '#FF8A2A', 0.45 + 0.15 * f);
+          c.fillStyle = '#FF5A2A'; c.beginPath(); c.moveTo(x - 10, ty - 68); c.quadraticCurveTo(x - 12, ty - 88, x + Math.sin(t * 9 + i) * 4, ty - 104 - f * 6); c.quadraticCurveTo(x + 12, ty - 86, x + 10, ty - 68); c.fill();
+          c.fillStyle = '#FFD23F'; c.beginPath(); c.moveTo(x - 5, ty - 68); c.quadraticCurveTo(x - 6, ty - 82, x + Math.sin(t * 11 + i) * 3, ty - 92 - f * 4); c.quadraticCurveTo(x + 6, ty - 80, x + 5, ty - 68); c.fill();
+          c.restore(); } }));
+        const sx = L - 2.6 * TS, sy = ty + 6;
+        list.push({ y: sy, drp: c => {   // 나무 표지판
+          c.save(); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(sx, sy, 26, 6, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#5A3A1E'; c.fillRect(sx - 4, sy - 56, 8, 56); c.fillStyle = '#3A2410'; rr(c, sx - 64, sy - 96, 128, 44, 5); c.fill(); c.fillStyle = '#C8955A'; rr(c, sx - 61, sy - 93, 122, 38, 4); c.fill();
+          c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1D2340'; c.fillText('↑ 🏯 동래성', sx, sy - 82); c.font = '11px "Jua", "Malgun Gothic", sans-serif'; c.fillText(`환생 ${DR.minReb} 이상`, sx, sy - 64);
+          c.restore(); } });
+        list.push({ y: 99999, drp: c => {   // 흔들리는 화살표 + 글씨 (맨 위)
+          const b = Math.sin(t * 4) * 8, ay = 4.3 * TS + b; c.save();
+          c.fillStyle = '#FF7A2A'; c.strokeStyle = '#1D2340'; c.lineWidth = 3; c.beginPath(); c.moveTo(gx, ay - 34); c.lineTo(gx - 24, ay - 6); c.lineTo(gx - 9, ay - 6); c.lineTo(gx - 9, ay + 18); c.lineTo(gx + 9, ay + 18); c.lineTo(gx + 9, ay - 6); c.lineTo(gx + 24, ay - 6); c.closePath(); c.fill(); c.stroke();
+          c.font = '16px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeText('동래성 던전', gx + 32, ay - 4); c.fillStyle = '#FFD23F'; c.fillText('동래성 던전', gx + 32, ay - 4);
+          c.restore(); } });
+      }
       function drProps(list, now) {
         const M = G.map.M, mw = G.map.w, mh = G.map.h, cx = (mw >> 1) * TS, cy = (mh >> 1) * TS, P = (n, x, y, w, a) => { list.push({ y, drp: c => { const im = drIm(n); if (!im) return; const h = w * im.naturalHeight / im.naturalWidth; c.save(); if (a != null) c.globalAlpha = a; c.drawImage(im, x - w / 2, y - h, w, h); c.restore(); } }); };
         if (M.dr === 'gate') {
           const D2 = G.drD, i = M.di, g = drGeo(i);
-          if (g.oy) { for (let x = 2; x < mw - 2; x += 4) { const X = (x + 2) * TS; if (Math.abs(X - g.x) < 4 * TS) continue; P('dr_wall', X, (g.L + 1) * TS + 6, 4 * TS + 6); } }
-          else { for (let y = 2; y < mh - 2; y += 2) { const Y = (y + 2) * TS; if (Math.abs(Y - TS - g.y) < 3.5 * TS) continue; P('dr_wall', g.x, Y, 3 * TS); } }
+          if (g.oy) { for (let x = 2; x < mw - 2; x += 4) { const X = (x + 2) * TS; if (Math.abs(X - g.x) < 4 * TS) continue; P('dr_wall', X, (g.L + 1) * TS + 6, 4 * TS + 6); }
+            [2.2 * TS, (mw - 2.2) * TS, g.x - 4.6 * TS, g.x + 4.6 * TS].forEach(X => P('dr_tower', X, (g.L + 1) * TS + 14, 4.2 * TS)); }   // v306 성벽 끝·성문 양옆 망루 (끝이 뚝 끊기던 것 · 이음매 가림)
+          else { const wv = drIm('dr_wallv'), y0 = 2, gy0 = (mh >> 1) - 3, gy1 = (mh >> 1) + 2, WW = 100, PH = 7;   // v306 세로 성벽 = 세로용 그림(dr_wallv)을 한 칸 줄씩 이어 그림 (예전: 가로 성벽 조각을 세워 잘려 보였음)
+            if (wv) for (let y = y0; y < mh - 2; y++) { if (y >= gy0 && y <= gy1) continue; const k = (y - y0) % PH, sh = wv.naturalHeight / PH; list.push({ y: (y + 1) * TS, drp: c => c.drawImage(wv, 0, k * sh, wv.naturalWidth, sh, g.x - WW / 2, y * TS, WW, TS + 0.5) }); }
+            [5 * TS, gy0 * TS + 6, (gy1 + 7.6) * TS, (mh - 1.4) * TS].forEach(Y => P('dr_tower', g.x, Y, 3.8 * TS)); }   // 성벽 끝·성문 위아래 망루
           const broken = !D2 || D2.broken || D2.st === 'gen' || D2.st === 'done';
           P(broken ? 'dr_gate_broken' : 'dr_gate', g.x, (g.oy ? (g.L + 1) * TS : g.y + 3 * TS) + 8, broken ? 6.4 * TS : 6 * TS, g.ox && !broken ? 0.95 : 1);
           if (D2 && D2.st === 'wave') G.mons.forEach(m => { if (m.drW && m.drW.ladder && !m.dead && Math.hypot(m.x - g.x, m.y - g.y) < 120) P('dr_ladder', m.x + 10, m.y - 6, 54); });
@@ -2711,7 +2767,8 @@
         if (M.id === 'dr_br') list.push({ y: -1, drp: c => { const im = drIm('dr_bridge'); if (im) c.drawImage(im, cx - 3.5 * TS, cy - 2.5 * TS, 7 * TS, 7 * TS * im.naturalHeight / im.naturalWidth); } });
         if (M.id === 'dr_wg') P('dr_watergate', cx, 5 * TS, 7 * TS);
         if (M.id === DR.hub) P('dr_hall', cx, cy - 2 * TS, 9 * TS);
-        if (M.dr === 'boss') { drShelters().forEach(q => P('dr_roof2', q.x, q.y + 20, 4.4 * TS, 0.72)); P(G.mons.some(q => q.def.drBoss && !q.dead) ? 'dr_sign' : 'dr_sign_broken', cx - 7 * TS, 5 * TS, 4 * TS); P('dr_flag', cx + 7 * TS, cy - 3 * TS, 64); P('dr_cannon', cx + 10 * TS, cy + 6 * TS, 4 * TS); }
+        if (M.dr === 'boss') { drShelters().forEach(q => { const by = q.y + 20, hw = 2.2 * TS, under = Math.abs(G.px - q.x) < hw + 10 && G.py < by + 6 && G.py > by - 4.4 * TS * 0.8; P('dr_roof2', q.x, by, 4.4 * TS, under ? 0.42 : 1); });   // v306 지붕 = 온전한 집 (밑에 들어가면 비쳐 보임 · 예전엔 늘 반투명이라 잘린 집처럼 보였음)
+          P(G.mons.some(q => q.def.drBoss && !q.dead) ? 'dr_sign' : 'dr_sign_broken', cx - 7 * TS, 5 * TS, 4 * TS); P('dr_flag', cx + 12 * TS, 6 * TS, 64); P('dr_cannon', cx + 10 * TS, cy + 6 * TS, 4 * TS); }
         const s = DR.SOULS[M.id];
         if (s) { const sx = cx + (M.id === DR.hub ? 0 : 5 * TS), sy = cy + (M.id === DR.hub ? 1.5 * TS : -1 * TS); list.push({ y: sy, drp: c => {
           const n = s.anim[Math.floor(now / 380) % s.anim.length], im = drIm(n); const bob = Math.sin(now / 600) * 5;
@@ -3029,7 +3086,7 @@
           if (o.pond) { c.drawImage(im, o.x, o.y, o.pw, o.ph); return; }
           const bm = decoBmp(o.im, im, o.dw, o.flip), w = bm.width, h = bm.height, sway = o.flat || o.still ? 0 : Math.sin(now / 1400 + o.bx * 0.01) * 0.018;   // v227 렉 줄이기: 미리 줄여 둔 그림(크기 그대로 찍기)
           if (!o.flat && !o.noSh) { c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(o.bx, o.by - 2, w * 0.3, w * 0.08, 0, 0, Math.PI * 2); c.fill(); }
-          if (!sway) { c.drawImage(bm, Math.round(o.bx - w / 2), Math.round(o.by - h + 4)); return; }
+          if (!sway) { c.drawImage(bm, Math.round(o.bx - w / 2), Math.round(o.by - h + 4)); if (o.drFire) drFireFx(c, o.bx, o.by - h * 0.62, w * 0.7, now); return; }   // v306 불타는 나무
           c.save(); c.translate(o.bx, o.by); c.transform(1, 0, sway, 1, 0, 0); c.drawImage(bm, -w / 2, -h + 4); c.restore();
           return;
         }
@@ -4347,6 +4404,7 @@
         const pdt = Math.min(0.1, (now - (G.petT || now)) / 1000); G.petT = now;
         const mp = myPetId(); if (mp && !G.duel) { const q = petFollow(G, G.px - (G.face || 1) * 34, G.py - 4, pdt); list.push({ y: q.y, pet: { id: mp, x: q.x, y: q.y, face: G.px >= q.x ? 1 : -1, ph: 0 } }); }
         if (net) net.peers.forEach(pp => { if (!pp.pet || !PETBY[pp.pet]) return; const q = petFollow(pp, pp.x - (pp.face || 1) * 34, pp.y - 4, pdt); list.push({ y: q.y, pet: { id: pp.pet, x: q.x, y: q.y, face: pp.x >= q.x ? 1 : -1, ph: 2 } }); });
+        if (DR && map.M.id === DR.home) drGateMark(list, now);   // v306 동래 12시 던전 입구 표시
         if (map.M.dr) drProps(list, now);   // v301 성벽·성문·지붕·넋
         list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
         list.forEach(e => (e.me ? drawMe(c, now) : e.pet ? drawPetAt(c, e.pet.id, e.pet.x, e.pet.y, e.pet.face, now, e.pet.ph) : e.m ? drawMon(c, e.m, now) : e.n ? drawNpc(c, e.n, now) : e.pp ? drawPeer(c, e.pp, now) : e.drp ? e.drp(c) : drawObj(c, e.o, now)));
@@ -4403,6 +4461,7 @@
           const vg = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(10,14,36,0)'); vg.addColorStop(1, 'rgba(10,14,36,.55)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
         } else Fx.drawAmbient(c, map.R === D.REGIONS[map.M.region] ? map.M.region : 0, W, H, { x: cx, y: cy }, now, glowLights, map.paintV ? 0.3 : null);
         if (map.M && map.M.hell && !map.noTint) { c.fillStyle = `rgba(150, 20, 30, ${0.2 + Math.sin(now / 900) * 0.04})`; c.fillRect(0, 0, W, H); }   // v69 저승: 붉은 기운
+        if (map.M.dr) drMood(c, now, cx, cy);   // v306 불씨·재 · 붉은 가장자리
         if (map.M.cj) drawCjMood(c, now, cx, cy);   // v300 방마다 분위기 (눈·불·칠흑·먼지·봉인)
         if (G.hurt > 0) { c.fillStyle = 'rgba(255,40,60,' + (G.hurt * 1.2).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
         if (G.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + (G.flash * 1.5).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
@@ -4517,7 +4576,8 @@
         }
         if (o.sign) { const ri = D.SASIN.rockImg && img79(D.SASIN.rockImg); if (ri) { const ww = 104, hh = ri.naturalHeight * ww / ri.naturalWidth, cx = o.x + o.img.width / 2; c.drawImage(ri, Math.round(cx - ww / 2), Math.round(o.sy - hh + 8), ww, Math.round(hh)); } else c.drawImage(o.img, Math.round(o.x), Math.round(o.y)); return; }   // v151 입구 바위: Gemini 그림(SASIN.rockImg)이 들어오면 그림   // v150 글씨 새긴 바위
         if (o.p79) { const im = img79(o.p79); if (im) { const hh = im.naturalHeight * o.pw / im.naturalWidth; c.drawImage(im, Math.round(o.cx - o.pw / 2), Math.round(o.by - hh), o.pw, Math.round(hh));
-          if (o.fire) { const fl = 0.7 + 0.3 * Math.sin(performance.now() / 95 + o.cx) * Math.sin(performance.now() / 157); c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, o.cx, o.by - hh * 0.6, o.pw * 0.6, '#FF8A2A', 0.32 * fl); c.restore(); }   // v186 불타는 집: 불빛이 일렁임
+          if (o.dr) { if (o.fire || o.smoke) drFireFx(c, o.cx, o.by - hh * (o.smoke ? 0.5 : 0.62), o.pw * 0.8, now, !o.fire); }   // v306 동래성 던전 불·연기
+          else if (o.fire) { const fl = 0.7 + 0.3 * Math.sin(performance.now() / 95 + o.cx) * Math.sin(performance.now() / 157); c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, o.cx, o.by - hh * 0.6, o.pw * 0.6, '#FF8A2A', 0.32 * fl); c.restore(); }   // v186 불타는 집: 불빛이 일렁임
           if (o.label) { c.font = '13px "Jua", "Malgun Gothic", sans-serif'; const lw = c.measureText(o.label).width + 20, ly = Math.max(o.by - hh - 2, 16), lx = o.cx; c.fillStyle = 'rgba(10,14,36,.82)'; c.fillRect(lx - lw / 2, ly - 11, lw, 22); c.fillStyle = '#5AD1FF'; c.fillRect(lx - lw / 2, ly + 10, lw, 2); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#9AE6FF'; c.fillText(o.label, lx, ly + 1); } } return; }   // v80 진영 소품   // v169 명소 이름표
         // Meshy 그림이 있으면: 장애물은 칸 아래 가운데에 세움, 건물은 건물 칸 폭에 맞춤 (+ 이름표)
         if (o.fountain && imgOk('bld_fountain')) {   // v86 분수: Meshy 그림 (6×4 칸, 가운데 맞춤) + 물 반짝임
