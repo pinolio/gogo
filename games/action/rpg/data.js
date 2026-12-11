@@ -344,7 +344,7 @@
    *  ① 특수 고정 「약봉지 꿰뚫기」 = 독에 안 걸림 + 독·약봉지 구름을 밟으면 오히려 체력 회복(0.5초마다 최대 체력의 2%) ② 좋은 옵션 1개 최대치 ③④ 무작위 */
   ITEMS.arSH = { id: 'arSH', slot: 'armor', name: '송상현의 붉은 조복', tier: 9, rare: true, legend: true, req: 100, st: { def: Math.round(ITEMS.ar10.st.def * 1.2), hp: Math.round(ITEMS.ar10.st.hp * 1.2) }, price: ITEMS.ar10.price,
     noTrade: true, icon79: 'ic_leg_ar2', desc: '동래부사 송상현이 갑옷 위에 입었던 붉은 조복. 고니시 유키나가를 이기면 10% 확률로.', goodOpts: ['dmg', 'atkP', 'magP', 'critD', 'crit', 'hpP'], fixOpt: { psnHeal: 2 } };
-  ITEMS.arSH.special = true;   // v304 id arDR→arSH (세트 「동래성 수성」 갑옷 arDR 과 겹쳐 덮어쓰던 것 고침)
+  ITEMS.arSH.special = true; ITEMS.arSH.worn = 'sh';   // v307 입은 모습 = 붉은 비단 조복 (avatar.js rpgh)   // v304 id arDR→arSH (세트 「동래성 수성」 갑옷 arDR 과 겹쳐 덮어쓰던 것 고침)
   ITEMS.rgKing.special = ITEMS.arJJ.special = ITEMS.btYi.special = ITEMS.hmJR.special = ITEMS.stIm.special = ITEMS.swIm.special = true;
   const LEG_KIND = { base: { name: '전설(기본)', color: '#FFD23F' }, sp: { name: '전설(특별)', color: '#FF8A3D' }, set: { name: '전설(세트)', color: '#3DE0D0' } };
   const SETS = {
@@ -405,10 +405,11 @@
     ITEMS[k + 'GY'] = Object.assign({ id: k + 'GY', slot, name: '열두 줄 가야금 ' + nm, tier: 9, rare: true, legend: true, set: 'gy', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
       icon79: 'set_gy_' + k, desc: '우륵의 가야금 줄을 엮은 흰 비단·쪽빛 장비 (전설 세트). 이무기를 이기면 30% · 요괴 장군을 이기면 5% 확률로 하나.' }, k !== 'rg' ? { worn: 'gy' } : {}, ex || {});
   });
+  const DR_WORN = ['sw', 'st', 'hm', 'ar', 'bt'];   // v307 입은 모습 그림이 있는 부위 (갑옷 = 코드 색 rpgd · 투구·무기·신발은 Gemini 그림이 들어오면 더함)
   [['sw', 'weapon', '환도', { look: 'sword' }], ['st', 'weapon', '지휘봉', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '목화'], ['rg', 'ring', '가락지']].forEach(([k, slot, nm, ex]) => {   // v302 동래성 수성 6부위 (몸에 입은 그림은 다음에 · 지금은 전설 기본 그림)
     const B = ITEMS[k + '10'];
     ITEMS[k + 'DR'] = Object.assign({ id: k + 'DR', slot, name: '동래성 수성 ' + nm, tier: 9, rare: true, legend: true, set: 'dr', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
-      icon79: 'set_dr_' + k, desc: '동래성을 지킨 군사와 백성의 붉은 조복·기와 남색 장비 (전설 세트). 고니시 유키나가를 이기면 30% · 왜장 넷을 이기면 5% 확률로 하나.' }, B.worn ? { worn: B.worn } : {}, ex || {});
+      icon79: 'set_dr_' + k, desc: '동래성을 지킨 군사와 백성의 붉은 조복·기와 남색 장비 (전설 세트). 고니시 유키나가를 이기면 30% · 왜장 넷을 이기면 5% 확률로 하나.' }, k !== 'rg' && DR_WORN.includes(k) ? { worn: 'dr' } : B.worn ? { worn: B.worn } : {}, ex || {});
   });
 
   /* ---------------- v60 장비 옵션 (떨어질 때 무작위로 붙음) ----------------
