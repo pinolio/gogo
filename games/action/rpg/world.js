@@ -1717,7 +1717,7 @@
    *  갑옷 = 아이콘을 몸통에 붙이지 않고 몸 그림의 옷 자리(소매·바지까지)에 단계 재질로 직접 그림 (avatar.js RPG_AR · paintFancy 'rpgN')
    *  투구 = 얼굴이 보이는 새 투구 그림 img/hw/hmN.png (Gemini · 앞·옆·뒤 3칸) · 그림이 없는 단계는 예전 아이콘 투구 */
   const nOfIt = o => (o.legend ? 9 : o.rare ? 10 + o.tier : o.tier);
-  const arKind = o => o.worn === 'cr' ? 'rpgc' : o.worn === 'wh' ? 'rpgw' : o.worn === 'sg' ? 'rpgs' : o.worn === 'ui' ? 'rpgu' : o.worn === 'gy' ? 'rpgy' : 'rpg' + (o.legend ? 9 : o.tier) + (o.rare && !o.legend ? 'r' : '');
+  const arKind = o => o.worn === 'cr' ? 'rpgc' : o.worn === 'wh' ? 'rpgw' : o.worn === 'sg' ? 'rpgs' : o.worn === 'ui' ? 'rpgu' : o.worn === 'gy' ? 'rpgy' : o.worn === 'dr' ? 'rpgd' : o.worn === 'sh' ? 'rpgh' : 'rpg' + (o.legend ? 9 : o.tier) + (o.rare && !o.legend ? 'r' : '');
   const HW = {};
   function hwImg(n) {   // 새 투구 그림 (앞·옆·뒤 가로 3칸, 칸마다 투명 바탕) — 받는 중·없으면 null
     let e = HW[n];
