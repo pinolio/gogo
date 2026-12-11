@@ -1186,7 +1186,7 @@
       const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });
       if (id === 'dr_in') ex.d = 'v8';   // 맨 아래 → 동래 마을
       const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
-      return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 7, t: grid(id, ex, kind, gi), exits: ex, mons, pub: false /* 관리자만 (공개 날짜는 선생님이 정함) */, noBack: id === 'dr_in', dr: kind, di: gi,
+      return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 7, t: grid(id, ex, kind, gi), exits: ex, mons, pub: true /* v308 선생님 12/11 11:16 "동래성도 바로 오픈하자" */, noBack: id === 'dr_in', dr: kind, di: gi,
         rec: P ? P.lv : kind === 'boss' ? 950 : kind === 'gate' ? 650 : 600 } };
     });
     // 왜장 넷 (보스 틀 = 충주 요괴 장군과 같음 · 그림은 Gemini 동작 그림 여러 장)
@@ -1216,7 +1216,7 @@
       dr_mk: { name: '조영규의 넋', role: '양산군수', col: '#FFD23F', anim: MV('soul1', ['idle1', 'bow1', 'bow2', 'bow1', 'idle1', 'sword1']), say: '지붕 위 백성들이 기왓장을 모아 두었소. 지붕을 밟아 기왓장을 챙겨 성문으로 가시오!' },
       dr_wg: { name: '노개방의 넋', role: '동래 교수', col: '#9AE6FF', anim: MV('soul2', ['idle1', 'up1', 'glow1', 'up1', 'idle1', 'bow1']), say: '이 물길로 성 안에 들어갈 수 있다네. 네 문을 모두 지켜야 남문 밖 목판이 열리오.' }
     };
-    return { on: true, rows, gens, GEN, boss, SOULS, WALL, GATE, ROOFS, PH, SHELTER, doomT: 4, doomAt: 0.2, only: ['파워복복'], openAt: Infinity /* 공개 날짜는 선생님이 정함 */, minReb: 15, home: 'v8', entry: 'dr_in', hub: 'dr_hub', mk: 'dr_mk', bossMap: 'dr_boss', name: '동래성', lv: { gen: 650, boss: 950 } };
+    return { on: true, rows, gens, GEN, boss, SOULS, WALL, GATE, ROOFS, PH, SHELTER, doomT: 4, doomAt: 0.2, only: ['파워복복'], openAt: 0 /* v308 12/11 공개 */, minReb: 15, home: 'v8', entry: 'dr_in', hub: 'dr_hub', mk: 'dr_mk', bossMap: 'dr_boss', name: '동래성', lv: { gen: 650, boss: 950 } };
   })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
