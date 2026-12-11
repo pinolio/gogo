@@ -241,7 +241,8 @@
       ponds: (d.ponds || []).filter(p => POND[p.k]).map(p => ({ k: p.k, x: +p.x, y: +p.y })), dgs: (d.dungeons || []).filter(q => DUNGEON[q.k]).map(q => ({ k: q.k, x: +q.x, y: +q.y, to: String(q.to || '') })) };
     if (M.jj && D.JJ) jjRoads(map, d.exits || {});   // v224 선생님 11/28 16:31: 진주성 길을 직각 칸 길 대신 굽은 흙길로
     addGates(map);
-    if (M.dr && D.DR) drDeco(map);   // v306 동래성 던전 불타는 집·나무 · 무너진 집 (칸 10 = 못 지나감 · 몬스터 자리보다 먼저)
+    if (M.dr && D.DR) drDeco(map);
+    if (M.bs && D.BS) bsDeco(map);   // v316 부산왜성 꾸미기 (선생님 12/11 "맵이 단조로워 · 불타는 나무 등으로 화려하게") · 보초 길·장수 자리·숨을 곳은 비워 둠   // v306 동래성 던전 불타는 집·나무 · 무너진 집 (칸 10 = 못 지나감 · 몬스터 자리보다 먼저)
     // 들어설 자리: 첫 출구 → 없으면 가운데에서 가장 가까운 빈칸
     const free = (x, y) => !SOLID[at(x, y)] && !SOLID[at(x - 1, y)] && !SOLID[at(x + 1, y)];
     let st = map.gates[0] ? gatePos(map, map.gates[0]) : null;
@@ -311,7 +312,8 @@
   const SXX = { rock: [['sx_pillar', 90], ['sx_statue', 90], ['sx_brazier', 72]], flat: [['sx_ruinflat', 100, 6]] };
   const YSX = { rock: [['ys_cannon', 100], ['ys_barrels', 96], ['ys_anchor', 90], ['ys_wreck', 130]], flat: [['ys_seaweed', 100, 6]] };
   function regionDeco(map) {
-    const M = map.M; if (!M || M.jj || (M.def && M.def.art) || (M.kind !== 'field' && M.kind !== 'village')) return;
+    const M = map.M; if (M && M.bs && D.BS) { bsFlair(map); return; }   // v316 부산왜성 층·천수각
+    if (!M || M.jj || (M.def && M.def.art) || (M.kind !== 'field' && M.kind !== 'village')) return;
     let T = RDECO[M.region]; if (!T) return;
     if (M.hell) T = HELLDECO[M.gate] || HELLDECO[1];
     else if (M.sx || M.ys) { const X = M.sx ? SXX : YSX; T = { tree: T.tree, rock: X.rock.concat(T.rock), flat: X.flat.concat(T.flat) }; }
@@ -343,7 +345,7 @@
       used.push([o.tx, o.ty]); drop.add(k); const [im, S] = pickW(L); add.push(mk(im, S * (0.85 + rnd() * 0.3), o.tx, o.ty, v === 3 ? { still: true } : null));   // 바위·소품은 흔들리지 않음
     });
     map.objs = map.objs.filter(o => !(o.alt && o.tx != null && !o.sign && drop.has(o.tx + ',' + o.ty))).concat(add);
-    if (M.dr) drTrees(map);   // v306 동래성 던전: 나무 일부를 불타는·쓰러진 나무로 + 그을린 땅
+    if (M.dr || M.bs) drTrees(map);   // v316 부산왜성도   // v306 동래성 던전: 나무 일부를 불타는·쓰러진 나무로 + 그을린 땅
     // ② 땅에 붙은 것 → 바닥 그림에 굽기 (풀밭 칸만 · 길·물·건물 칸 제외)
     const flat = [];
     T.flat.concat(vil ? [['jj_forsythia', 60, 6]] : [])   /* v227 꽃밭 그림은 작게 줄이면 흙바닥처럼 보여서 개나리·민들레 덤불로 */.forEach(([im, S, n]) => { for (let i = 0, t = 0; i < n && t < n * 10; t++) {
@@ -392,6 +394,72 @@
       B(x0 - 1.5, y0 - P.up - 1, x0 + P.fw + 1.5, y0 + P.fh + 1.5); i++; } };
     put(['dr_fire_house1', 'dr_ruin', 'dr_fire_house2', 'vh_fire', 'vh_ruin'], N[0]);
     put(['dr_fire_tree', 'dr_cart', 'dr_fallen_tree', 'vh_rubble', 'dr_fire_tree'], N[1]);
+  }
+  /* v316 부산왜성 꾸미기: 동래 그림(DRDECO)을 그대로 씀 · 보초 길(±2칸)·가운데 길(±5칸)·장수 자리·숨을 곳·불태울 것·가마·깃발 자리·출구 앞은 비움 */
+  function bsDeco(map) {
+    const BS = D.BS, M = map.M, { w, h, at, set } = map, cx = w >> 1, cy = h >> 1, id = M.id, kind = M.bs, rnd = seeded('bsdeco-' + id), busy = [], SN = BS.SNEAK;
+    const B = (x0, y0, x1, y1) => busy.push([x0, y0, x1, y1]);
+    map.props = map.props || [];
+    (map.gates || []).forEach(g => { const p = gatePos(map, g), X = p.x / TS, Y = p.y / TS; B(X - 5, Y - 5, X + 5, Y + 5); });
+    if (BS.SOULS && BS.SOULS[id]) { const sx = cx + (id === BS.hub ? 0 : 5), sy = cy + (id === BS.hub ? 1.5 : -1); B(sx - 3, sy - 6, sx + 3, sy + 2); }
+    if (id === 'bs_in') [[8, 9, 3.5, 5], [31, 20, 2.5, 3], [14, 7, 1, 3], [26, 7, 1, 3]].forEach(([x, y, r, u]) => B(x - r, y - u, x + r, y + 1));   // 진영·대포·깃발
+    if (id === BS.hub) { B(cx - 12, cy - 6, cx - 6, cy); B(cx + 6, cy - 6, cx + 12, cy); }
+    if (id === 'bs_wall') B(0, 0, w, 7);   // 성벽·망루
+    if (id === 'bs_wi') (BS.LETTERS || []).forEach(([, x, y]) => B(x - 2, y - 2, x + 3, y + 3));   // 천자문 글자
+    if (kind === 'floor' || kind === 'boss') {
+      B(0, 0, w, 4);   // 위 성벽
+      B(cx - 3.5, 0, cx + 3.5, h);   // 가운데 길 (입구 → 장수)
+      B(cx - 5, 6, cx + 5, 13);   // 장수 본진
+      ({ 0: [[6, -1]], 1: [[-9, -4], [9, -4], [0, 6]], 2: [[-13, -7], [13, -7], [-13, 7], [13, 7]] }[M.bi] || []).forEach(([dx, dy]) => B(cx + dx - 2.5, cy + dy - 4, cx + dx + 2.5, cy + dy + 2));   // 가마·깃발·호랑이 자리
+      if (kind === 'boss') B(cx - 11, cy - 8, cx + 11, cy + 8);   // 싸움 마당
+      else {
+        (SN.route || []).slice(0, SN.guards[M.bi] || 6).forEach(r => { for (let k = 0; k + 1 < r.length; k++) { const [x0, y0] = r[k], [x1, y1] = r[k + 1]; B(Math.min(x0, x1) - 1.3, Math.min(y0, y1) - 1.6, Math.max(x0, x1) + 1.3, Math.max(y0, y1) + 1.3); } });   // 보초 길 (보초가 지나갈 줄 ±1칸)
+        (SN.cover || []).forEach(([x, y]) => B(x - 1.5, y - 2, x + 3, y + 3));   // 숨을 곳
+        (SN.burn || []).forEach(([, dx, dy]) => B(cx + dx - 3, cy + dy - 4, cx + dx + 3, cy + dy + 2));   // 보급 창고·게시판
+      } }
+    const walk = v => v === 0 || v === 5 || v === 1;
+    const ok = (x0, y0, P) => {
+      if (x0 < 2 || y0 < 2 + P.up || x0 + P.fw > w - 2 || y0 + P.fh > h - 2) return false;
+      for (let y = y0 - 1; y <= y0 + P.fh; y++) for (let x = x0 - 1; x <= x0 + P.fw; x++) { const v = at(x, y), inn = y >= y0 && y < y0 + P.fh && x >= x0 && x < x0 + P.fw; if (inn ? !(v === 0 || v === 5) : !walk(v)) return false; }
+      for (let y = y0 - P.up; y < y0; y++) for (let x = x0; x < x0 + P.fw; x++) { const v = at(x, y); if (v === 4 || v >= 6) return false; }
+      const half = P.pw / TS / 2 + 0.3, mx = x0 + P.fw / 2, ix0 = mx - half, ix1 = mx + half, iy0 = y0 - P.up, iy1 = y0 + P.fh;
+      return !busy.some(([a, b, c, d]) => ix0 < c && ix1 > a && iy0 < d && iy1 > b);
+    };
+    const N = kind === 'floor' ? [4, 10] : kind === 'boss' ? [4, 8] : [3, 6];
+    const put = (names, n) => { const o = Math.floor(rnd() * names.length); for (let i = 0, t = 0; i < n && t < 900; t++) {
+      const nm = names[(o + i) % names.length], P = DRDECO[nm], x0 = 2 + Math.floor(rnd() * (w - 4)), y0 = 2 + Math.floor(rnd() * (h - 4)); if (!ok(x0, y0, P)) continue;
+      for (let y = y0 - P.up; y < y0; y++) for (let x = x0; x < x0 + P.fw; x++) if (at(x, y) === 2 || at(x, y) === 3) set(x, y, 0);
+      for (let y = y0; y < y0 + P.fh; y++) for (let x = x0; x < x0 + P.fw; x++) set(x, y, 10);
+      map.props.push({ n: nm, x: x0, y: y0, fw: P.fw, fh: P.fh, pw: P.pw, fire: !!P.fire, smoke: !!P.smoke, dr: true });
+      B(x0 - 1.5, y0 - P.up - 1, x0 + P.fw + 1.5, y0 + P.fh + 1.5); i++; } };
+    put(['dr_fire_house1', 'vh_fire', 'dr_ruin', 'dr_fire_house2', 'vh_ruin'], N[0]);
+    put(['dr_fire_tree', 'dr_fire_tree', 'dr_cart', 'dr_fire_tree', 'dr_fallen_tree', 'vh_rubble', 'dr_fire_tree'], N[1]);
+  }
+  /* v316 부산왜성 층·천수각: 못 지나가는 칸을 늘리지 않고(보초 시야·길 그대로) 불타는 나무·쓰러진 나무를 그림으로만 둠 · 보초 길·가운데 길·숨을 곳·물건 자리는 피함 */
+  function bsFlair(map) {
+    const BS = D.BS, SN = BS.SNEAK, M = map.M, { w, h, at } = map, cx = w >> 1, cy = h >> 1, rnd = seeded('bsflair-' + map.id);
+    map.objs = (map.objs || []).filter(o => !o.bsF);
+    const segD = (px, py, [x0, y0], [x1, y1]) => { const dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, u = L ? Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / L)) : 0; return Math.hypot(px - x0 - u * dx, py - y0 - u * dy); };
+    const routes = M.bs === 'floor' ? SN.route.slice(0, SN.guards[M.bi] || 6) : [];
+    const spots = ({ 0: [[6, -1]], 1: [[-9, -4], [9, -4], [0, 6]], 2: [[-13, -7], [13, -7], [-13, 7], [13, 7]] }[M.bi] || []).map(([dx, dy]) => [cx + dx, cy + dy]).concat(M.bs === 'floor' ? (SN.burn || []).map(([, dx, dy]) => [cx + dx, cy + dy]) : []).concat(map.id === 'bs_wi' ? BS.LETTERS.map(([, x, y]) => [x, y]) : []).concat(BS.SOULS && BS.SOULS[map.id] ? [[cx + (map.id === BS.hub ? 0 : 5), cy + (map.id === BS.hub ? 1.5 : -1)]] : []).concat(map.id === 'bs_in' ? [[8, 9], [31, 20], [14, 7], [26, 7]] : []).concat(map.id === BS.hub ? [[cx - 9, cy - 3], [cx + 9, cy - 3]] : []);
+    const gp = (map.gates || []).map(g => { const p = gatePos(map, g); return [p.x / TS, p.y / TS]; }), used = [];
+    const free = (x, y) => { const v = at(x, y); if (v !== 0 && v !== 5) return false; if (y < (M.bs === 'path' || M.bs === 'hub' ? 3 : 5) || y > h - 4 || x < 3 || x > w - 4) return false; if ((M.bs === 'floor' || M.bs === 'boss') && Math.abs(x + 0.5 - cx) < 3.2) return false; if (map.id === 'bs_wall' && y < 8) return false;
+      if (M.bs === 'boss' && Math.abs(x - cx) < 9 && Math.abs(y - cy) < 7) return false;
+      if (Math.abs(x - cx) < 5 && y > 6 && y < 13) return false;   // 장수 본진
+      if (routes.some(r => r.some((q, k) => k + 1 < r.length && segD(x + 0.5, y + 0.5, q, r[k + 1]) < 1.6))) return false;
+      if ((SN.cover || []).some(([a, b]) => Math.abs(a + 0.5 - x) < 2 && Math.abs(b + 0.5 - y) < 2)) return false;
+      if (spots.concat(gp).some(([a, b]) => Math.hypot(a - x, b - y) < 3.5)) return false;
+      if (used.some(([a, b]) => Math.hypot(a - x, b - y) < 3.2)) return false;
+      for (let b = 0; b <= 2; b++) for (let a = -1; a <= 1; a++) { const v2 = at(x + a, y - b); if (v2 === 4 || v2 >= 6) return false; }
+      return true; };
+    const n = M.bs === 'boss' ? 12 : M.bs === 'floor' ? 14 : 9;
+    for (let i = 0, t = 0; i < n && t < 2000; t++) { const x = 4 + Math.floor(rnd() * (w - 8)), y = 5 + Math.floor(rnd() * (h - 8)); if (!free(x, y)) continue; used.push([x, y]); i++;
+      const fall = rnd() < 0.25, S = fall ? 104 : 84 + rnd() * 22, bx = x * TS + 16 + (rnd() - 0.5) * 10, by = (y + 1) * TS - 2, hh = S * (fall ? 0.7 : 1.3);
+      map.objs.push({ jj: 'deco', bsF: true, im: fall ? 'dr_fallen_tree' : 'dr_fire_tree', dw: S, flip: rnd() < 0.5, noSh: true, still: true, drFire: true, img: { width: S, height: hh }, x: bx - S / 2, y: by - hh, sy: by, bx, by }); }
+    const g = map.ground && map.ground.getContext('2d'); if (!g) return;   // 그을린 자국
+    const spot = (X, Y, r, a) => { const gr = g.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, `rgba(28,18,14,${a})`); gr.addColorStop(0.6, `rgba(40,26,18,${a * 0.55})`); gr.addColorStop(1, 'rgba(40,26,18,0)'); g.save(); g.translate(X, Y); g.scale(1, 0.62); g.translate(-X, -Y); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); g.restore(); };
+    used.forEach(([x, y]) => spot((x + 0.5) * TS, (y + 1) * TS - 6, 70, 0.45));
+    for (let i = 0, t = 0; i < 12 && t < 300; t++) { const x = 3 + Math.floor(rnd() * (w - 6)), y = 3 + Math.floor(rnd() * (h - 6)); if (at(x, y) !== 0 && at(x, y) !== 5) continue; i++; spot((x + 0.5) * TS, (y + 0.5) * TS, 40 + rnd() * 50, 0.2 + rnd() * 0.15); }
   }
   function drTrees(map) {   // regionDeco 끝에 · 나무 그림 30% → 불타는 나무 (일부는 쓰러진 나무) · 바닥에 그을린 자국
     const rnd = seeded('drtree-' + map.id);
