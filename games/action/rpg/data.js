@@ -1219,7 +1219,8 @@
     return { on: true, rows, gens, GEN, boss, SOULS, WALL, GATE, ROOFS, PH, SHELTER, doomT: 4, doomAt: 0.2, only: ['파워복복'], openAt: 0 /* v308 12/11 공개 */, minReb: 15, home: 'v8', entry: 'dr_in', hub: 'dr_hub', mk: 'dr_mk', bossMap: 'dr_boss', name: '동래성', lv: { gen: 650, boss: 950 } };
   })();
   /* ─────────────────────────────────────────────────────────────────────────────
-   * v309 선생님 12/11 "부산 던전 시작하자": 부산 「반격의 시간 던전」 1차 (구슬 7 · 관리자 '파워복복'만 · openAt Infinity)
+   * v309 선생님 12/11 "부산 던전 시작하자": 부산 「부산왜성 잠입」 1차 (구슬 7 · 관리자 '파워복복'만 · openAt Infinity)
+   *  12/11 선생님: 「반격의 탑」(구슬 반격·반격 게이지)은 최종 보스(시간을 삼킨 요괴왕) 던전에 아껴 둠 → 부산 = ⭐ 잠입 (보초 시야 피하기 · 보급 창고·명령 게시판 불태우기 · 들키면 경보 · 뒤에서 치면 기습)
    *  시안 = gogo-work 부산던전_시안_v2.md · 올라가는 탑(왜성 4층 + 천수각) · 들어가는 곳 = 부산 마을(v9) 부산진성 도원수
    *  환생 20번 + 구슬 6개 · 길 Lv.700 · 장수 넷 Lv.800 (방 안 물건을 먼저 푸는 풀이형) · 도요토미 히데요시의 원혼 Lv.1,100 (3단계)
    *  그림 = img/v79/bs_* (Gemini 동작 그림 216장 · 256색으로 줄임 · game.js kingFrame 의 F.anim) · bs_order = 코드로 그린 명령서
@@ -1270,6 +1271,12 @@
     };
     // 숨은 칸 부탁: 다대포 = 왜군 25명 물리치기 → 이 던전에서 공격 +10% · 옛 뱃길 = 천자문 글자 8개 줍기 → 「천자문 붓」(이시다 명령서 약하게)
     const DD = { need: 25, atk: 0.1 };
+    // 잠입 (층마다): 보초 = 정해진 길을 오감 · 시야 부채꼴(반지름 r · 반각 a) 안에 있으면 의심이 참 → 꽉 차면 경보 (증원 · 장수가 깸)
+    //  불태울 것 2개(보급 창고 · 명령 게시판) = 하나마다 장수 체력 −15% · 들키지 않고 장수에게 가면 기습(3초 어지러움 · 피해 ×2) · 뒤에서 보초를 치면 ×4
+    //  들키지 않고 지난 층마다 히데요시 체력 −10%
+    const SNEAK = { r: 280, a: 0.55, guards: [3, 4, 5, 6], lv: 790, alarm: 15, reinf: 5, burnCut: 0.15, quietCut: 0.1, wake: 7,
+      route: [[[6, 12], [16, 12]], [[33, 14], [23, 14]], [[6, 18], [17, 18], [17, 23]], [[33, 22], [23, 22], [23, 18]], [[10, 24], [29, 24]], [[29, 11], [10, 11]]],
+      cover: [[8, 9], [30, 9], [12, 15], [26, 15], [8, 20], [30, 20], [20, 19]], burn: [['supply', -13, 3], ['board', 13, 3]] };
     const LETTERS = [['天', 7, 6], ['地', 32, 6], ['玄', 6, 20], ['黃', 33, 21], ['宇', 13, 11], ['宙', 27, 11], ['洪', 12, 23], ['荒', 28, 23]];
     function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
     function grid(id, ex, kind) {
@@ -1282,6 +1289,7 @@
       });
       if (room) { for (let y = 3; y < H2 - 3; y++) for (let x = 3; x < W2 - 3; x++) if (get(x, y) !== 1) set(x, y, 0);
         if (kind !== 'hub') for (let y = 3; y < H2 - 3; y++) [3, W2 - 4].forEach(x => { if (y % 4 === 1) set(x, y, 3); });   // 층 = 돌기둥 줄
+        if (kind === 'floor') SNEAK.cover.forEach(([x, y]) => { for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) if (get(x + a, y + b) !== 1) set(x + a, y + b, 3); });   // 잠입: 숨을 돌무더기
         return t; }
       const near = (x, y, d) => { for (let b = -d; b <= d; b++) for (let a = -d; a <= d; a++) if (get(x + a, y + b) === 1) return true; return false; };
       const P = PATH[id], nClu = P.tree + P.rock + 4;
@@ -1313,12 +1321,12 @@
       frames: { idle: 'bs_tiger_idle1', atk1: 'bs_tiger_pounce2', atk2: 'bs_tiger_pounce3', cast: 'bs_tiger_roar1', hit: 'bs_tiger_hit1', melee: 'bs_tiger_pounce3', down: 'bs_tiger_sleep1', walk: MV('tiger', seq('walk', 8)),
         anim: { idle: MV('tiger', ['idle1', 'idle2']), atk1: MV('tiger', seq('pounce', 4)), atk2: MV('tiger', seq('pounce', 4)), cast: MV('tiger', seq('roar', 2)), cast2: MV('tiger', seq('roar', 2)), melee: MV('tiger', seq('pounce', 4)),
           hit: MV('tiger', seq('hit', 2)), down: MV('tiger', seq('sleep', 2)), sleep: MV('tiger', seq('sleep', 2)), pounce: MV('tiger', seq('pounce', 4)), roar: MV('tiger', seq('roar', 2)), run: MV('tiger', seq('run', 4)) } } };
-    // 도요토미 히데요시의 원혼 (3단계 · 받는 피해 늘 −30%) — 즉사기 「천하 통일」·구슬 반격·반격 게이지는 다음 버전
+    // 도요토미 히데요시의 원혼 (3단계 · 받는 피해 늘 −30% · 들키지 않고 지난 층마다 체력 −10%)
     const PH = [['fan', 'volley', 'meteor', 'ice', 'homing', 'phalanx'], ['clones', 'gaze', 'web', 'tentacle', 'barrage', 'orbit'], ['laser', 'charge3', 'donut', 'spiral', 'clones', 'barrage']];
     const BSKN = { fan: '부채 바람', volley: '표주박 깃발 탄', meteor: '금화 비', ice: '황금 다실', homing: '황금 다도 잔', phalanx: '다이묘 호출', clones: '쓰러진 왜장들의 그림자', gaze: '시간 멈춤', web: '검은 연기 그물', tentacle: '원혼 손',
       barrage: '왜선 포격', orbit: '표주박 회전', laser: '시간 비틀기', charge3: '되풀이되는 그날', donut: '보라 구슬 폭주', spiral: '천 개의 표주박' };
     const boss = { name: '도요토미 히데요시의 원혼', img: 'bs_boss_idle1', h: 160, el: 'light', immune: null, light: '#FFD23F', shape: 'golem', colors: { a: '#C8922E', b: '#1D2340', c: '#FFFFFF', d: '#FFD23F' }, kind: 'boss',
-      say: '천수각 꼭대기, 금빛 표주박 깃발 아래에서 원혼이 웃는다… "조선 따위가 감히 반격을? 이 하루는 영원히 되풀이된다!"', skills: PH[0], skName: BSKN,
+      say: '천수각 꼭대기, 금빛 표주박 깃발 아래에서 원혼이 웃는다… "쥐새끼처럼 여기까지 숨어들었느냐? 이 천수각에서는 숨을 곳이 없다!"', skills: PH[0], skName: BSKN,
       noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#FFD23F', bsK: true, bsBoss: true, bsRule: { pos: 'all', cut: 0.3, txt: '받는 피해 늘 −30%' },
       spdK: 1.2, aspd: 2.2, nb: 4, skCd: [0.9, 1.5], noCC: true,
       drPose: { fan: 'fan', volley: 'gourd', meteor: 'coin', ice: 'stop', homing: 'fan', phalanx: 'phase', clones: 'clone', gaze: 'stop', web: 'stop', tentacle: 'phase', barrage: 'gourd', orbit: 'gourd', laser: 'stop', charge3: 'fan', donut: 'phase', spiral: 'coin' },
@@ -1327,11 +1335,11 @@
           hit: MV('boss', seq('hit', 2)), down: MV('boss', seq('die', 2)), fan: MV('boss', seq('fan', 4)), gourd: MV('boss', seq('gourd', 4)), coin: MV('boss', seq('coin', 4)), stop: MV('boss', seq('stop', 4)), phase: MV('boss', seq('phase', 4)), clone: MV('boss', seq('clone', 4)) } } };
     // 넋 (돕는 분 · 싸우지 않음): 정발 = 부산진성 터 · 윤흥신 = 다대포 · 왕인 = 옛 뱃길
     const SOULS = {
-      bs_hub: { name: '정발의 넋', role: '부산진 첨사', col: '#9AE6FF', anim: MV('soul0', ['float1', 'float2', 'float3', 'float4', 'bow1', 'bow2', 'bow3', 'bow4']), say: '여섯 구슬을 모은 그대라면… 이제는 막는 싸움이 아니라 반격할 때요. 탑 꼭대기 천수각까지 오르시오!' },
+      bs_hub: { name: '정발의 넋', role: '부산진 첨사', col: '#9AE6FF', anim: MV('soul0', ['float1', 'float2', 'float3', 'float4', 'bow1', 'bow2', 'bow3', 'bow4']), say: '정면으로는 저 왜성을 넘을 수 없소. 보초의 눈(노란 부채꼴)을 피해 몰래 올라가, 층마다 보급 창고와 명령 게시판을 불태우시오!' },
       bs_dd: { name: '윤흥신의 넋', role: '다대포 첨사', col: '#5AB8F5', anim: MV('soul1', ['float1', 'float2', 'float3', 'float4', 'wave1', 'wave2', 'wave3', 'wave4']), say: `다대포는 첫날 왜군을 물리쳤다오. 이 바닷가의 왜군 ${DD.need}명을 물리쳐 주면 그 기세를 나눠 주겠소.` },
       bs_wi: { name: '왕인 박사의 넋', role: '백제 학자', col: '#FFE45C', anim: MV('soul2', ['float1', 'float2', 'float3', 'float4', 'book1', 'book2', 'book3', 'book4']), say: '글을 전해 준 이웃에게 칼을 들다니… 바닷가에 흩어진 천자문 글자 여덟 자를 모아 오면 붓을 빌려주겠네.' }
     };
-    return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, LETTERS, only: ['파워복복'], openAt: Infinity /* 공개 날짜는 선생님이 정함 */, minReb: 20, needOrbs: 6, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '반격의 시간 던전', lv: { path: 700, gen: 800, boss: 1100 } };
+    return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, SNEAK, LETTERS, only: ['파워복복'], openAt: Infinity /* 공개 날짜는 선생님이 정함 */, minReb: 20, needOrbs: 6, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '부산왜성 잠입', lv: { path: 700, gen: 800, boss: 1100 } };
   })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)

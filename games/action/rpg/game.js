@@ -111,7 +111,7 @@
       inv: [{ id: 'hp1', n: 5 }, { id: 'mp1', n: 3 }, { id: 'scroll', n: 1 }], store: [], eq: {}, gear: {}, hide: false,
       stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0 };
     s.pets = []; s.petOn = ''; s.petOpen = { hero: 0, legend: 0 }; s.petCd = {};   // v213 petCd = 전설 펫 특수 능력 다시 쓸 수 있는 때(ms)
-    s.sasin = { cr: 0, jj: 0, bh: 0, hm: 0 }; s.sasinAll = 0; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0]; s.ysMural = 0; s.ysAll = 0; s.jjg = [0, 0, 0]; s.jjl = [0, 0, 0]; s.cjg = [0, 0, 0, 0]; s.drg = [0, 0, 0, 0]; s.drGate = [0, 0, 0, 0]; s.bsg = [0, 0, 0, 0]; s.orbAt = {};   /* v301 동래성 장수·지킨 문·구슬 */   /* v269 탄금대 용소: 이긴 요괴 장군 */   /* v224 진주성 던전: 이긴 왜장 · 켠 등불 */   // v172 이순신 장군님 던전: 벽화 조각 9 · 벽화 완성 · 왜장 회합을 깸
+    s.sasin = { cr: 0, jj: 0, bh: 0, hm: 0 }; s.sasinAll = 0; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0]; s.ysMural = 0; s.ysAll = 0; s.jjg = [0, 0, 0]; s.jjl = [0, 0, 0]; s.cjg = [0, 0, 0, 0]; s.drg = [0, 0, 0, 0]; s.drGate = [0, 0, 0, 0]; s.bsg = [0, 0, 0, 0]; s.bsQuiet = [0, 0, 0, 0]; s.orbAt = {};   /* v301 동래성 장수·지킨 문·구슬 */   /* v269 탄금대 용소: 이긴 요괴 장군 */   /* v224 진주성 던전: 이긴 왜장 · 켠 등불 */   // v172 이순신 장군님 던전: 벽화 조각 9 · 벽화 완성 · 왜장 회합을 깸
       // v150 사신의 땅: 이긴 사방신(불) · 사방신 모두 방을 깸   // v149 펫: [{u, id, en}] · 데리고 다니는 펫 u · 열린 등급
     return s;
   }
@@ -174,7 +174,7 @@
     const sa = s.sasin && typeof s.sasin === 'object' ? s.sasin : {}; s.sasin = {}; D.SASIN.gods.forEach(k => { s.sasin[k] = sa[k] ? 1 : 0; }); s.sasinAll = s.sasinAll ? 1 : 0;
     const yp = Array.isArray(s.ysp) ? s.ysp : []; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0].map((_, i) => yp[i] ? 1 : 0); s.ysMural = s.ysMural ? 1 : 0; s.ysAll = s.ysAll ? 1 : 0;   // v172
     if (typeof s.tool !== 'string') s.tool = 'firework';   // v229 B 도구 칸 (처음엔 폭죽)
-    { const g = Array.isArray(s.bsg) ? s.bsg : []; s.bsg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.bsWin = +s.bsWin || 0; s.bsAt = +s.bsAt || 0; }   // v309 부산 반격의 시간 던전
+    { const g = Array.isArray(s.bsg) ? s.bsg : []; s.bsg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.bsWin = +s.bsWin || 0; s.bsAt = +s.bsAt || 0; const qq = Array.isArray(s.bsQuiet) ? s.bsQuiet : []; s.bsQuiet = [0, 1, 2, 3].map(i => qq[i] ? 1 : 0); }   // v309 부산왜성 잠입 던전
     { const g = Array.isArray(s.drg) ? s.drg : [], q = Array.isArray(s.drGate) ? s.drGate : []; s.drg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.drGate = [0, 1, 2, 3].map(i => q[i] ? 1 : 0); s.drWin = +s.drWin || 0; s.drAt = +s.drAt || 0; s.drBest = +s.drBest || 0; if (!s.orbAt || typeof s.orbAt !== 'object') s.orbAt = {}; }   // v301 동래성 · 구슬
     { const g = Array.isArray(s.cjg) ? s.cjg : []; s.cjg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); if (!s.cjFound || typeof s.cjFound !== 'object') s.cjFound = {}; }   // v269 탄금대 용소 · v270 찾은 약점
     { const g = Array.isArray(s.jjg) ? s.jjg : [], l = Array.isArray(s.jjl) ? s.jjl : []; s.jjg = [0, 1, 2].map(i => g[i] ? 1 : 0); s.jjl = [0, 1, 2].map(i => l[i] ? 1 : 0); s.jjWin = +s.jjWin || 0; s.jjAt = +s.jjAt || 0; s.undyAt = +s.undyAt || 0; }   // v224
@@ -1791,7 +1791,7 @@
           if (!G.map.ysFrameGlow) { G.map.ysFrameGlow = 1; G.map.glows.push({ x: fx0 - 116, y: fy0 - 62, r: 90, col: '#FFB050' }, { x: fx0 + 116, y: fy0 - 62, r: 90, col: '#FFB050' }, { x: fx0, y: fy0 - 120, r: 170, col: '#FFE9A0' }); }
         }   // v174 빈 벽화 틀 (퍼즐)
         if (M.jj && M.jj !== 'path') return spawnJj(M);   // v224 진주성 던전
-        if (M.bs) { if (M.bs !== 'path') return spawnBs(M); bsSoulSay(M.id); }   // v309 부산 반격의 시간 던전
+        if (M.bs) { if (M.bs !== 'path') return spawnBs(M); bsSoulSay(M.id); }   // v309 부산왜성 잠입 던전
         if (M.dr) { G.drD = null; if (M.dr !== 'path') return spawnDr(M); drSoulSay(M.id); }   // v301 동래성 던전
         if (M.cj && M.cj !== 'path') return spawnCj(M);   // v269 탄금대 용소
         if (M.ys && M.ys !== 'path') return spawnYs(M);   // v172 이순신 장군님 던전 장수·회합·본진·어귀   // v150 사신의 땅 보스 방 · 어귀
@@ -2891,7 +2891,7 @@
         if (!addItem(gid, 1)) { S.store.push({ id: gid, n: 1 }); return nm + '을(를) 얻었다! (가방이 가득 차서 창고로)'; }
         return nm + '을(를) 얻었다!';
       }
-      /* ═══════════════ v309 부산 「반격의 시간 던전」 1차 (구슬 7 · 관리자만) — 시안 gogo-work 부산던전_시안_v2.md ═══════════════
+      /* ═══════════════ v309 부산 「부산왜성 잠입」 1차 (12/11 선생님 컨셉 = 잠입) (구슬 7 · 관리자만) — 시안 gogo-work 부산던전_시안_v2.md ═══════════════
        *  S.bsg[4] = 이번 판에 이긴 층 장수 (아래층을 이겨야 위층 · 넷 다 → 천수각 · 히데요시를 이기면 다시 0) · S.bsAt = 처음 이긴 때 (일곱 번째 구슬)
        *  층 풀이: 1층 호랑이(재우기) · 2층 가마 불 3개 · 3층 깃발 4개 · 4층 날아다니는 명령서
        *  숨은 칸: G.bsDD = 다대포에서 물리친 왜군 (25 → G.bsDrum 공격 +10%) · G.bsLetGot = 주운 천자문 글자 (8 → G.bsBrush 이시다 −60% → −30%) */
@@ -2902,8 +2902,8 @@
       const bsAlive = k => G.mons.filter(q => q.bsObj === k && !q.dead).length;
       function bsBlock(to) {
         const T = MAPBY[to]; if (!T || !T.bs) return '';
-        if (!bsOpen()) return '반격의 시간 던전은 아직 준비 중이에요';
-        if ((S.reb || 0) < BS.minReb) return `반격의 시간 던전은 환생 ${BS.minReb}번을 마친 용사만 들어갈 수 있어요 (지금 환생 ${S.reb || 0}번)`;
+        if (!bsOpen()) return '부산왜성 잠입 던전은 아직 준비 중이에요';
+        if ((S.reb || 0) < BS.minReb) return `부산왜성 잠입 던전은 환생 ${BS.minReb}번을 마친 용사만 들어갈 수 있어요 (지금 환생 ${S.reb || 0}번)`;
         if (bsOrbs() < BS.needOrbs) return `도원수: "아직 때가 아니오. 구슬 ${BS.needOrbs - bsOrbs()}개를 더 모아 오시오." (지금 ${bsOrbs()}/${BS.needOrbs})`;
         if (T.bs === 'floor' && T.bi > 0 && !S.bsg[T.bi - 1]) return `${BS.GEN[T.bi - 1][8]}의 ${BS.gens[T.bi - 1].name}을(를) 이겨야 위층으로 올라갈 수 있어요`;
         if (T.bs === 'boss' && bsStr() < 4) return `네 층의 장수를 모두 이겨야 천수각이 열려요 (지금 ${bsStr()}/4)`;
@@ -2914,26 +2914,69 @@
         if (k === 'hub') { const n = bsStr(); G.title = { t: 0, text: M.name, sub: n >= 4 ? '네 층을 모두 이겼다! 탑 꼭대기 천수각으로 올라가요' : `이긴 층 ${n}/4 · 위 = 왜성 대문(탑) · 왼쪽 다대포 · 오른쪽 옛 뱃길` }; bsSoulSay(M.id); return; }
         if (k === 'floor') { const i = M.bi, g = BS.gens[i];
           if (S.bsg[i]) { say(`${g.name}은(는) 이미 이겼어요 · 위층으로 올라가요 (${bsStr()}/4)`, 3.5); return; }
-          G.title = { t: 0, text: M.name, sub: BS.GEN[i][7].txt };
-          setTimeout(() => { if (G.map && G.map.M.id === M.id && !G.dead && !G.mons.some(q => q.def.bsGen === i && !q.dead)) bsGenSpawn(i); }, 1200); return; }
+          G.bsAlarm = null; bsSneakSetup(i); bsGenSpawn(i);
+          G.title = { t: 0, text: M.name, sub: `🥷 보초 눈(노란 부채꼴)을 피해 몰래 올라가요 · 보급 창고·명령 게시판을 불태우면 ${g.name} 체력 −15%씩 · 뒤에서 치면 ×4` }; return; }
         if (k === 'boss') {
           if (bsStr() < 4) { say(`네 층의 장수를 모두 이겨야 천수각에 올라갈 수 있어요 (지금 ${bsStr()}/4)`, 4); setTimeout(() => enter('bs_g3', { from: BS.bossMap }), 300); return; }
           const m = makeMon(Object.assign({}, BS.boss), BS.lv.boss, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy - 3 * TS; m.aggro = true; G.mons.push(m);
-          G.title = { t: 0, text: `${BS.boss.name} (Lv.${BS.lv.boss})`, sub: '받는 피해 늘 −30% · 정발의 넋: "이제는 반격할 시간이오!"' }; G.shake = 12; G.flash = 0.4; say(BS.boss.say, 5);
+          const nq = (S.bsQuiet || []).filter(Boolean).length; if (nq) { m.max = Math.round(m.max * (1 - SN.quietCut * nq)); m.hp = m.max; }
+          G.title = { t: 0, text: `${BS.boss.name} (Lv.${BS.lv.boss})`, sub: '받는 피해 늘 −30%' + (nq ? ` · 🥷 들키지 않은 층 ${nq}개 → 체력 −${nq * 10}%` : '') + ' · 정발의 넋: "여기서는 숨을 곳이 없소! 정면으로 맞서시오!"' }; G.shake = 12; G.flash = 0.4; say(BS.boss.say, 5);
           G.bossT0 = Date.now();
         }
       }
+      /* ── v309 잠입 (선생님 12/11 고름): 보초 시야 · 경보 · 기습 · 불태우기 ── */
+      const SN = BS.SNEAK;
+      function bsLos(x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 14); for (let k = 1; k < n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; if (solidAt(G.map, x, y)) return false; } return true; }
+      function bsSneakSetup(i) {
+        const { cx, cy } = bsCenter(), lv = SN.lv;
+        SN.burn.forEach(([k, dx, dy]) => { const o = bsObj(k, cx + dx * TS, cy + dy * TS, { lvl: lv, max: D.F.monHp(lv) * 40 }); o.bsBurnT = true; });
+        SN.route.slice(0, SN.guards[i]).forEach((R, j) => { const Fm = MAPBY[j % 2 ? 'f36' : 'f81']; if (!Fm || !Fm.mon) return;
+          const m = makeMon(Object.assign({}, Fm.mon, { name: '왜성 보초' }), lv); const pts = R.map(([x, y]) => [(x + 0.5) * TS, (y + 0.5) * TS]);
+          m.x = m.hx = pts[0][0]; m.y = m.hy = pts[0][1]; m.noRespawn = true; m.bsGuard = { pts, i: 1, face: 0, sus: 0, wait: 0.5 + j * 0.3 }; G.mons.push(m); });
+      }
+      function bsAlarmOn(src) {
+        if (G.bsAlarm && G.bsAlarm.t > 0) return; const M = G.map.M; G.bsAlarm = { t: SN.alarm }; (G.bsSpot = G.bsSpot || {})[M.id] = 1;
+        G.mons.forEach(q => { if (q.bsGuard) { q.bsGuard.alert = true; q.aggro = true; } });
+        if (src) float(src.x, src.y - src.spr.h - 30, '!! 침입자다 !!', '#FF4A3A', true);
+        const Fm = MAPBY['f81']; if (Fm && Fm.mon) for (let k = 0; k < SN.reinf; k++) { const q = makeMon(Object.assign({}, Fm.mon, { name: '왜성 증원병' }), SN.lv); const a = k / SN.reinf * 6.28, x = G.px + Math.cos(a) * 300, y = G.py + Math.sin(a) * 200;
+          q.x = q.hx = canStand(G.map, x, y) ? x : (G.map.w >> 1) * TS; q.y = q.hy = canStand(G.map, x, y) ? y : 4 * TS; q.noRespawn = true; q.aggro = true; q.bsMin = true; G.mons.push(q); Fx.nova(q.x, q.y - 20, 50, ['fire', 'dark']); }
+        G.title = { t: 0, text: '🚨 경보! 들켰다!', sub: `보초가 북을 울린다! 증원 ${SN.reinf}명 · 장수가 깨어남 · 이 층은 기습을 못 해요` }; G.shake = 10; G.flash = 0.25;
+        const g = G.mons.find(q => q.def.bsGen != null && !q.dead && q.bsWait); if (g) bsWake(g, false);
+      }
+      function bsGuardTick(m, dt) {
+        const g = m.bsGuard; if (g.alert || (G.bsAlarm && G.bsAlarm.t > 0)) { g.alert = true; m.aggro = true; return false; }
+        const P = g.pts, tg = P[g.i], dx = tg[0] - m.x, dy = tg[1] - m.y, l = Math.hypot(dx, dy);
+        if (g.wait > 0) { g.wait -= dt; g.face += Math.sin(performance.now() / 500 + m.hx) * dt * 1.2; m.wx = 0; m.wy = 0; }   // 멈춰서 둘러봄
+        else if (l < 6) { g.i = (g.i + 1) % P.length; g.wait = 1.4; }
+        else { const sp = m.spd * 0.45 * dt; moveMon(m, dx / l * Math.min(sp, l), dy / l * Math.min(sp, l)); m.wx = dx / l; m.wy = dy / l; g.face = Math.atan2(dy, dx); if (Math.hypot(m.x - (g.lx || 0), m.y - (g.ly || 0)) < 0.2) g.i = (g.i + 1) % P.length; g.lx = m.x; g.ly = m.y; }
+        const px = G.px - m.x, py = G.py - m.y, d = Math.hypot(px, py); let da = Math.atan2(py, px) - g.face; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+        const see = !G.dead && d < SN.r && Math.abs(da) < SN.a && bsLos(m.x, m.y - 16, G.px, G.py - 16);
+        g.see = see; if (see) g.sus = Math.min(1, g.sus + dt * (d < 130 ? 3 : 1.3)); else g.sus = Math.max(0, g.sus - dt * 0.45);
+        if (g.sus >= 1) bsAlarmOn(m);
+        m.aggro = false; return true;
+      }
+      function bsWake(m, surprise) {
+        if (!m.bsWait) return; m.bsWait = false; m.aggro = true; const M = G.map.M, nb = (G.bsBurn || {})[M.id] || 0;
+        if (nb) { const k = 1 - SN.burnCut * nb; m.max = Math.round(m.max * k); m.hp = Math.min(m.hp, m.max); }
+        if (surprise) { m.bsDaze = 3; m.cast = null; G.shake = 8; float(m.x, m.y - m.spr.h - 40, '기습! 3초 어지러움 · 피해 ×2', '#FFE45C', true); Fx.nova(m.x, m.y - 40, 120, ['light', 'light']); }
+        bsGenStart(m);
+        G.title = { t: 0, text: `${m.def.name} (Lv.${m.lvl})`, sub: (surprise ? '🥷 기습 성공! ' : '') + (nb ? `불태운 것 ${nb}개 → 체력 −${Math.round(SN.burnCut * nb * 100)}% · ` : '') + m.def.bsRule.txt };
+      }
       function bsGenSpawn(i) {
-        const g = BS.gens[i], M = G.map.M, { cx, cy } = bsCenter(), m = makeMon(Object.assign({}, g), M.rec, true);
-        m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy - 3 * TS; m.aggro = true; G.mons.push(m);
+        const g = BS.gens[i], M = G.map.M, { cx } = bsCenter(), m = makeMon(Object.assign({}, g), M.rec, true);
+        m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = 6 * TS; m.aggro = false; m.bsWait = true; G.mons.push(m);   // 잠입: 꼭대기 본진에서 기다림 (가까이 가거나 경보 → 깸)
+      }
+      function bsGenStart(m) {   // 장수가 깨면 그 층 풀이 물건이 나옴
+        const g = m.def, i = g.bsGen, M = G.map.M, { cx, cy } = bsCenter();
         const R = g.bsRule.pos;
         if (R === 'tiger') { const t = makeMon(Object.assign({}, BS.tiger), M.rec - 10, true); t.noRespawn = true; t.max = t.hp = Math.round(m.max * 0.3); t.x = t.hx = cx + 6 * TS; t.y = t.hy = cy - 1 * TS; t.aggro = true; t.bsMin = true; G.mons.push(t); Fx.nova(t.x, t.y - 30, 110, ['earth', 'fire']); }
         if (R === 'kiln') [[-9, -4], [9, -4], [0, 6]].forEach(([dx, dy]) => bsObj('kiln', cx + dx * TS, cy + dy * TS, m));
         if (R === 'flag') [[-13, -7], [13, -7], [-13, 7], [13, 7]].forEach(([dx, dy]) => bsObj('flag', cx + dx * TS, cy + dy * TS, m));
-        G.title = { t: 0, text: `${g.name} (Lv.${M.rec})`, sub: g.bsRule.txt }; G.shake = 10; G.flash = 0.3; say(g.say, 5);
+        G.shake = 10; G.flash = 0.3; say(g.say, 5);
       }
       // 방 안 물건 (움직이지 않음 · 명령서만 날아다님) — 그림 = sx_brazier 가마 · dr_flag 깃발 · bs_order 명령서
-      const BS_OBJ = { kiln: { name: '나베시마의 가마 불', img79: 'sx_brazier', h: 88, hp: 0.04, el: 'fire' }, flag: { name: '모리 군 깃발', img79: 'dr_flag', h: 100, hp: 0.035, el: 'wind' }, order: { name: '날아다니는 명령서', img79: 'bs_order1', h: 64, hp: 0.012, el: 'dark' } };
+      const BS_OBJ = { kiln: { name: '나베시마의 가마 불', img79: 'sx_brazier', h: 88, hp: 0.04, el: 'fire' }, flag: { name: '모리 군 깃발', img79: 'dr_flag', h: 100, hp: 0.035, el: 'wind' }, order: { name: '날아다니는 명령서', img79: 'bs_order1', h: 64, hp: 0.012, el: 'dark' },
+        supply: { name: '왜군 보급 창고', img79: 'dr_cart', h: 90, hp: 0.025, el: 'fire' }, board: { name: '왜군 명령 게시판', img79: 'dr_sign', h: 84, hp: 0.025, el: 'fire' } };
       function bsObj(k, x, y, gm) {
         const o = BS_OBJ[k], q = makeMon({ name: o.name, img79: o.img79, h: o.h, kind: 'aggro', shape: 'golem', colors: { a: '#C8922E', b: '#6B4A12', c: '#FFF4D0', d: '#FFD23F' } }, gm.lvl);
         q.x = q.hx = x; q.y = q.hy = y; q.max = q.hp = Math.max(50, Math.round(gm.max * o.hp)); q.spd = 0; q.noRespawn = true; q.bsObj = k; q.exp = 0; q.gold = 0; q.bsT = 0; q.bsP = Math.random() * 6.28;
@@ -2953,6 +2996,9 @@
       }
       // 받는 피해 (풀이형)
       function bsDmg(m, dmg, els) {
+        if (m.bsGuard) { const g = m.bsGuard; if (!g.alert && !(G.bsAlarm && G.bsAlarm.t > 0) && !g.see) { immTxt(m, '기습! ×4', '#FFE45C'); dmg *= 4; if (m.hp - dmg > 0) { g.alert = true; bsAlarmOn(m); } } return dmg; }
+        if (m.def.bsGen != null && m.bsWait) bsWake(m, !(G.bsAlarm && G.bsAlarm.t > 0) && !(G.bsSpot || {})[G.map.M.id]);
+        if (m.bsDaze > 0 && m.def.bsGen != null) dmg *= 2;
         if (m.bsObj === 'kiln' && (els || []).includes('water')) { immTxt(m, '물로 가마 불을 끈다! ×3', '#5AB8F5'); return dmg * 3; }
         if (m.bsObj) return dmg;
         const d = m.def; if (!d.bsK) return dmg;
@@ -2979,6 +3025,9 @@
             return true; }
           return false;
         }
+        if (d.bsGen != null && m.bsWait) { m.aggro = false; m.cast = null; m.slam = null; m.skCd = 2;
+          if (Math.hypot(G.px - m.x, G.py - m.y) < SN.wake * TS) bsWake(m, !(G.bsSpot || {})[G.map.M.id]); return true; }
+        if (m.bsDaze > 0) { m.bsDaze -= dt; m.cast = null; m.slam = null; m._hold = { k: 'hit', until: now + 150 }; return true; }
         if (d.bsRule && d.bsRule.pos === 'order') {
           if (m.bsStun > 0) { m.bsStun -= dt; m.cast = null; m.slam = null; m._hold = { k: 'hit', until: now + 150 }; return true; }
           if ((m.bsOT = (m.bsOT == null ? 3 : m.bsOT) - dt) <= 0) { m.bsOT = G.bsBrush ? 5 : 7;
@@ -3002,17 +3051,20 @@
         if (M.id === 'bs_dd' && !G.bsDrum && !m.bsObj && !d.bsK) { G.bsDD = (G.bsDD || 0) + 1;
           if (G.bsDD >= BS.DD.need) { G.bsDrum = true; G.title = { t: 0, text: '다대포의 북소리!', sub: '윤흥신의 넋이 기세를 나눠 주었다 · 이 던전에서 공격 +10%' }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
           else if (G.bsDD % 5 === 0) float(G.px, G.py - 90, `다대포 왜군 ${G.bsDD}/${BS.DD.need}`, '#5AB8F5', true); }
+        if (m.bsObj === 'supply' || m.bsObj === 'board') { const B = G.bsBurn || (G.bsBurn = {}); B[M.id] = (B[M.id] || 0) + 1; Fx.nova(m.x, m.y - 30, 130, ['fire', 'fire']); G.shake = 5;
+          float(m.x, m.y - 110, `${m.bsObj === 'supply' ? '보급 창고' : '명령 게시판'}를 불태웠다! 장수 체력 −${Math.round(SN.burnCut * 100)}% (${B[M.id]}/2)`, '#FF9A3D', true); return; }
+        if (m.bsGuard) return;
         if (m.bsObj === 'kiln') { const n = bsAlive('kiln'); float(m.x, m.y - 110, n ? `가마 불이 꺼졌다! (남은 가마 ${n})` : '가마 불이 모두 꺼졌다! 이제 나베시마에게 피해가 그대로!', '#5AB8F5', true); Fx.nova(m.x, m.y - 30, 90, ['water', 'water']); return; }
         if (m.bsObj === 'flag') { const n = bsAlive('flag'); float(m.x, m.y - 120, n ? `깃발을 꺾었다! (남은 깃발 ${n})` : '깃발을 모두 꺾었다! 졸개가 더 나오지 않아요', '#5AD88A', true); return; }
         if (m.bsObj === 'order') { const g = G.mons.find(q => q.def.bsGen === 3 && !q.dead); if (g) { g.bsStun = 2; g.cast = null; g.slam = null; float(g.x, g.y - g.spr.h - 30, '명령서가 찢어졌다! 2초 기절 · 피해 ×1.5', '#FFE45C', true); G.shake = 6; } return; }
         if (d.bsBoss) { if (m.isClone) return; return bsWin(m); }
         if (d.bsGen == null) return; const i = d.bsGen;
-        S.bsg[i] = 1; const n = bsStr();
+        S.bsg[i] = 1; const n = bsStr(), quiet = !(G.bsSpot || {})[M.id]; if (quiet) S.bsQuiet[i] = 1; G.bsAlarm = null;
         G.mons.forEach(q => { if (q !== m && !q.dead) { q.dead = true; Fx.death(q.x, q.y - 30, q.def.colors, false); } });   // 층 방 = 남은 졸개·물건 모두 사라짐
-        G.title = { t: 0, text: `${d.name}을(를) 물리쳤다!`, sub: `${BS.GEN[i][8].split(' · ')[0]}을(를) 이겼다 (${n}/4)` + (n >= 4 ? ' · 천수각이 열렸어요!' : ' · 위층으로 올라가요') }; G.flash = 0.45; save(true);
+        G.title = { t: 0, text: `${d.name}을(를) 물리쳤다!`, sub: `${BS.GEN[i][8].split(' · ')[0]}을(를) 이겼다 (${n}/4)` + (n >= 4 ? ' · 천수각이 열렸어요!' : ' · 위층으로 올라가요') + (quiet ? ' · 🥷 들키지 않았다! (히데요시 체력 −10%)' : '') }; G.flash = 0.45; save(true);
       }
       function bsWin(m) {
-        S.bsg = [0, 0, 0, 0]; S.bsWin = (S.bsWin || 0) + 1; const first = !S.bsAt; if (first) S.bsAt = Date.now();
+        S.bsg = [0, 0, 0, 0]; S.bsQuiet = [0, 0, 0, 0]; S.bsWin = (S.bsWin || 0) + 1; const first = !S.bsAt; if (first) S.bsAt = Date.now();
         G.mons.forEach(q => { if (q !== m && !q.dead) q.dead = true; });
         const t = bossTimeRec('bs'); orbSync(true);
         G.title = { t: 0, text: '도요토미 히데요시의 원혼을 물리쳤다!', sub: (first ? '🔮 일곱 번째 구슬(은빛)을 얻었다! ' : '') + '"꿈 속의 꿈이로다…" ' + t };
@@ -3024,6 +3076,7 @@
       function bsSoulSay(id) { const s = BS.SOULS[id]; if (!s || (bsSoulT[id] || 0) > Date.now()) return; bsSoulT[id] = Date.now() + 60000; setTimeout(() => { if (G.map && G.map.M.id === id) say(`${s.name}: "${bsSoulLine(id, s)}"`, 6); }, 900); }
       function bsTick(dt) {
         const M = G.map && G.map.M; if (!M || !M.bs) return;
+        if (G.bsAlarm && G.bsAlarm.t > 0 && (G.bsAlarm.t -= dt) <= 0) say('경보가 그쳤다… 하지만 보초들은 이제 그대를 알아요', 3);
         if (M.id === 'bs_wi' && !G.bsBrush) { const got = G.bsLetGot || (G.bsLetGot = {});
           BS.LETTERS.forEach(([ch, x, y], k) => { if (got[k]) return; if (Math.hypot(G.px - (x + 0.5) * TS, G.py - (y + 0.5) * TS) < 60) { got[k] = 1; const n = Object.keys(got).length; float(G.px, G.py - 90, `${ch} (${n}/8)`, '#FFE45C', true); Fx.nova((x + 0.5) * TS, (y + 0.5) * TS - 30, 60, ['light', 'light']);
             if (n >= 8) { G.bsBrush = true; G.title = { t: 0, text: '천자문 붓을 얻었다!', sub: '왕인 박사의 넋: "글은 칼보다 오래 남는다네." · 4층 이시다가 받는 피해 −60% → −30%' }; G.flash = 0.4; Fx.levelUp(G.px, G.py); } } }); }
@@ -3053,6 +3106,10 @@
       }
       // 사람 위쪽: 잠든 호랑이 Zzz · 기절한 이시다
       function bsTop(c, now) {
+        G.mons.forEach(m => { if (m.dead || !m.bsGuard || m.bsGuard.alert) return; const g = m.bsGuard, s = g.sus;   // 보초 시야 부채꼴 (노랑 → 빨강)
+          c.save(); c.globalAlpha = 0.16 + 0.22 * s; c.fillStyle = s > 0.5 ? '#FF5A5F' : '#FFE45C'; c.beginPath(); c.moveTo(m.x, m.y - 10); c.arc(m.x, m.y - 10, SN.r, g.face - SN.a, g.face + SN.a); c.closePath(); c.fill();
+          if (s > 0.02) { c.globalAlpha = 1; c.font = '22px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; const t = s > 0.6 ? '!' : '?'; c.strokeText(t, m.x, m.y - m.spr.h - 14); c.fillStyle = s > 0.6 ? '#FF5A5F' : '#FFE45C'; c.fillText(t, m.x, m.y - m.spr.h - 14); }
+          c.restore(); });
         G.mons.forEach(m => { if (m.dead) return;
           if (m.bsSleep > 0) { c.save(); c.font = '22px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; const t = `Zzz ${Math.ceil(m.bsSleep)}`, y = m.y - m.spr.h - 20 + Math.sin(now / 300) * 4; c.strokeText(t, m.x, y); c.fillStyle = '#9AE6FF'; c.fillText(t, m.x, y); c.restore(); }
           if (m.bsStun > 0) { c.save(); c.strokeStyle = '#FFE45C'; c.lineWidth = 3; c.globalAlpha = 0.8; for (let k = 0; k < 3; k++) { const a = now / 200 + k * 2.1; c.beginPath(); c.arc(m.x + Math.cos(a) * 34, m.y - m.spr.h - 10 + Math.sin(a) * 10, 6, 0, Math.PI * 2); c.stroke(); } c.restore(); }
@@ -3063,6 +3120,8 @@
         const M = G.map.M; let t = '', col = '#FFD23F';
         if (M.id === 'bs_dd' && !G.bsDrum) { t = `🥁 다대포 왜군 ${G.bsDD || 0} / ${BS.DD.need}명 물리치기 → 공격 +10%`; col = '#5AB8F5'; }
         else if (M.id === 'bs_wi' && !G.bsBrush) { t = `🖌 천자문 글자 ${Object.keys(G.bsLetGot || {}).length} / 8 줍기 → 천자문 붓`; col = '#FFE45C'; }
+        else if (M.bs === 'floor' && G.bsAlarm && G.bsAlarm.t > 0) { t = `🚨 경보! ${Math.ceil(G.bsAlarm.t)}초 · 증원이 몰려와요`; col = '#FF5A5F'; }
+        else if (M.bs === 'floor' && G.mons.some(q => q.def.bsGen != null && !q.dead && q.bsWait)) { const nb = (G.bsBurn || {})[M.id] || 0; t = `🥷 몰래 올라가요 · 불태운 것 ${nb}/2 · 노란 부채꼴을 피해요 · 뒤에서 치면 ×4` + ((G.bsSpot || {})[M.id] ? ' · (들킴: 기습 없음)' : ''); col = '#9AE6FF'; }
         else if (M.bs === 'floor') { const g = G.mons.find(q => q.def.bsGen != null && !q.dead); if (g) { const p = g.def.bsRule.pos;
           if (p === 'tiger') { const tg = G.mons.find(q => q.def.bsTiger && !q.dead); t = tg && tg.bsSleep > 0 ? `🐯 호랑이 잠 ${Math.ceil(tg.bsSleep)}초 · 지금 가토를! (피해 ×1.2)` : '🐯 호랑이가 깨어 있어요 · 가토 받는 피해 −70%'; col = '#FF9A3D'; }
           if (p === 'kiln') { const n = bsAlive('kiln'); t = n ? `🔥 가마 불 ${n} / 3 · 나베시마 받는 피해 −${n * 30}%` : '🔥 가마 불이 모두 꺼졌다! 나베시마를 공격!'; col = '#FF6A3D'; }
@@ -3077,10 +3136,10 @@
       function bsCastleHtml() {
         const why = bsBlock(BS.entry);
         return `<div style="text-align:center;margin-top:10px;border:2px solid #FFD23F;border-radius:12px;padding:12px;background:rgba(10,14,36,.6)">
-          <b style="font-size:18px;color:#FFD23F">⚔ 반격의 시간 던전</b>
-          <p style="color:#FFF4D0;margin:6px 0">"여섯 구슬을 모은 그대라면… 이제는 막는 싸움이 아니라 반격할 때요. 왜성 탑 꼭대기 천수각까지 오르시오."</p>
+          <b style="font-size:18px;color:#FFD23F">🥷 부산왜성 잠입</b>
+          <p style="color:#FFF4D0;margin:6px 0">"여섯 구슬을 모은 그대라면 해낼 수 있소. 왜군이 쌓은 부산왜성에 몰래 숨어들어, 보급과 명령을 불태우고 천수각의 원혼을 물리치시오."</p>
           <p style="color:#9AE6FF;margin:4px 0">들어가는 조건: 환생 ${BS.minReb}번 + 구슬 ${BS.needOrbs}개 · 지금 환생 ${S.reb || 0}번 · 구슬 ${bsOrbs()}개 · 이긴 층 ${bsStr()}/4</p>
-          ${why ? `<p style="color:#FF8A8E;margin:6px 0">${why}</p>` : '<button type="button" class="btn btn-primary" data-bsgo="1">⚔ 반격의 시간 던전 들어가기</button>'}
+          ${why ? `<p style="color:#FF8A8E;margin:6px 0">${why}</p>` : '<button type="button" class="btn btn-primary" data-bsgo="1">🥷 부산왜성으로 숨어들기</button>'}
           ${Date.now() < BS.openAt ? '<p style="color:#FFE45C;margin:8px 0 0;font-size:13px">🔒 시험 중 (관리자만)</p>' : ''}</div>`;
       }
       /* 구슬 창 (7칸) — 이미 깬 던전은 열자마자 구슬을 받음 (S.orbAt[n] = 받은 때) */
@@ -3091,7 +3150,7 @@
         { n: 4, name: '불꽃 구슬', where: '진주성 던전', who: '김시민', col: '#FF5A2A', has: () => (S.jjWin || 0) > 0 },
         { n: 5, name: '청록 구슬', where: '탄금대 용소', who: '우륵', col: '#3DDCC0', has: () => (S.cjAt || 0) > 0 || (S.cjWin || 0) > 0 },
         { n: 6, name: '주홍 구슬', where: '동래성', who: '송상현', col: '#FF6A3D', has: () => (S.drAt || 0) > 0 },
-        { n: 7, name: '은빛 구슬', where: '부산 · 반격의 시간 던전', who: '정발', col: '#DDE6F5', has: () => (S.bsAt || 0) > 0 }];
+        { n: 7, name: '은빛 구슬', where: '부산 · 부산왜성 잠입', who: '정발', col: '#DDE6F5', has: () => (S.bsAt || 0) > 0 }];
       function orbSync(loud) {
         if (!S || !drOpen()) return; const A = S.orbAt || (S.orbAt = {}); let nw = [];
         ORBS.forEach(o => { if (!A[o.n] && o.has()) { A[o.n] = Date.now(); nw.push(o); } });
@@ -3823,7 +3882,7 @@
         if (m.el && !m.def.immune) { if ((els || []).includes(m.el)) dmg *= D.HELL.resist; if ((els || []).includes(D.HELL.weak[m.el])) { dmg *= D.HELL.weakMul; weakHit = true; } }   // v69 저승 몬스터 속성: 같은 원소 ×0.7 · 약점 ×1.3
         const crit = Math.random() < ST.crit / 100; if (crit) dmg *= ST.critD || D.STAT.critDmg;
         if (m.def.cjRule) dmg *= (1 - m.def.cjRule.cut) * (1 - (m.cjCut || 0));
-        if (m.def.bsK || m.bsObj) dmg = bsDmg(m, dmg, els);   // v309 부산 층 풀이
+        if (m.def.bsK || m.bsObj || m.bsGuard) dmg = bsDmg(m, dmg, els);   // v309 부산 층 풀이
         if (m.def.drRule) dmg = drDmg(m, dmg);   // v301 동래 장수 위치형 약점
         if (m.def.cjBoss) { if (m.ifc && Math.sign(G.px - m.x) === m.ifc) { dmg *= 0.7; immTxt(m, '비늘! −30% (꼬리 쪽을 노려요)', '#9AE6FF'); } if (m.cjDown > 0) dmg *= 2;   // v295 이무기 비늘(정면) · 승천 실패로 떨어지면 ×2
           const q = (m.cjQ || CJ.DOOM)[0]; if (q && m.hp - dmg < m.max * q.at - 1) dmg = Math.max(1, Math.round(m.hp - (m.max * q.at - 1))); }   // 즉사기 단계를 건너뛰지 않게   // v269 받는 피해 −20·30·40% · 불가사리 쇠 삼키기 −5%씩
@@ -4473,7 +4532,8 @@
           if (m.def.jjBoss) { if (!G.dead) m.aggro = true; if (jjDoomTick(m, dt)) return; }
           if (m.def.cjBoss) { if (!G.dead) m.aggro = true; if (cjBossTick(m, dt)) return; }   // v295 이무기: 반룡·즉사기·돌아서기   // v224 우키타: 즉사기 (체력 단계)
           if (m.bsObj) { if (bsObjTick(m, dt)) return; }   // v309 부산 가마·깃발·명령서
-          if (m.def.bsK && !G.dead) { m.aggro = true; if (m.def.bsBoss && !m.isClone && bsBossTick(m, dt)) return; if (bsGenTick(m, dt)) return; }   // v309 부산 장수·호랑이·히데요시
+          if (m.bsGuard && !G.dead) { if (bsGuardTick(m, dt)) return; }   // v309 잠입 보초
+          if (m.def.bsK && !G.dead) { m.aggro = !m.bsWait; if (m.def.bsBoss && !m.isClone && bsBossTick(m, dt)) return; if (bsGenTick(m, dt)) return; }   // v309 부산 장수·호랑이·히데요시
           if (m.drSign) { m.flash -= dt; m.stun = 0; return; }   // v302 목판 (움직이지 않음)
           if ((m.def.drGen != null || m.def.drBoss) && !G.dead) { m.aggro = true; if (m.def.drBoss && !m.isClone && drBossTick(m, dt)) return; if (drGenTick(m, dt)) return; }   // v301 동래 장수 · v302 고니시 3단계
           if (m.stun > 0) { m.stun -= dt; return; }
@@ -6259,7 +6319,7 @@
           h = petPaneHtml();
         } else if (k === 'castle') {
           const C = (D.REGIONS[G.map.M.region] || {}).castle || {};   // v169 성마다 성지기 · 역사 이야기 (퀘스트는 부산진성 도원수)
-          h = C.quest || !C.name ? (bsOpen() ? head('부산진성 · 도원수', '1592년 4월 14일, 임진왜란이 시작된 곳 · 이제는 반격할 때') + npcBox() + bsCastleHtml() : head('부산진성 · 도원수', '퀘스트는 아직 준비 중이에요. 다음 업데이트에서 이곳에서 퀘스트를 받을 수 있어요.') + npcBox()) + (C.info ? `<p class="sub" style="margin-top:8px">📜 ${C.info}</p>` : '')
+          h = C.quest || !C.name ? (bsOpen() ? head('부산진성 · 도원수', '1592년 4월 14일, 임진왜란이 시작된 곳 · 부산왜성 잠입') + npcBox() + bsCastleHtml() : head('부산진성 · 도원수', '퀘스트는 아직 준비 중이에요. 다음 업데이트에서 이곳에서 퀘스트를 받을 수 있어요.') + npcBox()) + (C.info ? `<p class="sub" style="margin-top:8px">📜 ${C.info}</p>` : '')
             : head(`${C.name} · ${C.lord}`, `📜 ${C.info}`) + npcBox() + `<p class="sub" style="margin-top:8px">퀘스트는 마지막 마을 <b style="color:#FFD23F">부산진성</b>의 도원수에게서 받을 수 있어요.</p>`;
         } else if (k === 'video') {   // v248 이야기 영상 다시 보기
           h = head('🎬 영상', '지나간 이야기 영상을 다시 볼 수 있어요 · 이야기를 진행하면 새 영상이 열려요');
@@ -6553,7 +6613,7 @@
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         const d = b.dataset;
         if ('x' in d) { closePanel(); return; }
-        if ('bsgo' in d) { const why = bsBlock(BS.entry); if (why) { say(why, 3.5); return; } closePanel(); enter(BS.entry, { from: BS.home }); return; }   // v309 부산진성 도원수 → 반격의 시간 던전
+        if ('bsgo' in d) { const why = bsBlock(BS.entry); if (why) { say(why, 3.5); return; } closePanel(); enter(BS.entry, { from: BS.home }); return; }   // v309 부산진성 도원수 → 부산왜성 잠입
         if ('drc' in d) { drChoose(d.drc); return; }   // v302 목판 고르기
         if ('movie' in d) { const id = d.movie; closePanel(); playMovie(id); return; }   // v248 영상 다시 보기
         if ('rkgo' in d) { rankStart(); return; }   // v245
