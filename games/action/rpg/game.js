@@ -2898,6 +2898,7 @@
       const BS = D.BS, bsStr = () => (S.bsg || []).filter(Boolean).length;
       const bsOpen = () => !!BS && ((Hub.user && BS.only.includes(Hub.user.nickname)) || Date.now() >= BS.openAt);
       const bsOrbs = () => { const A = S.orbAt || {}; return ORBS.filter(o => o.n <= 6 && (A[o.n] || o.has())).length; };
+      const bsWpnEn = () => { const w = S.eq.weapon && ITEMS[S.eq.weapon]; return w ? +w.en || 0 : 0; };
       const bsCenter = () => ({ cx: (G.map.w >> 1) * TS, cy: (G.map.h >> 1) * TS });
       const bsAlive = k => G.mons.filter(q => q.bsObj === k && !q.dead).length;
       function bsBlock(to) {
@@ -2905,6 +2906,7 @@
         if (!bsOpen()) return '부산왜성 잠입 던전은 아직 준비 중이에요';
         if ((S.reb || 0) < BS.minReb) return `부산왜성 잠입 던전은 환생 ${BS.minReb}번을 마친 용사만 들어갈 수 있어요 (지금 환생 ${S.reb || 0}번)`;
         if (bsOrbs() < BS.needOrbs) return `도원수: "아직 때가 아니오. 구슬 ${BS.needOrbs - bsOrbs()}개를 더 모아 오시오." (지금 ${bsOrbs()}/${BS.needOrbs})`;
+        if (G.bsPend && G.map && G.map.M.id === G.bsPend.id && (T.bs === 'floor' || T.bs === 'boss')) return `들켰기 때문에 이 층의 왜군 ${bsLeft()}명을 모두 물리쳐야 위층으로 올라갈 수 있어요`;
         if (T.bs === 'floor' && T.bi > 0 && !S.bsg[T.bi - 1]) return `${BS.GEN[T.bi - 1][8]}의 ${BS.gens[T.bi - 1].name}을(를) 이겨야 위층으로 올라갈 수 있어요`;
         if (T.bs === 'boss' && bsStr() < 4) return `네 층의 장수를 모두 이겨야 천수각이 열려요 (지금 ${bsStr()}/4)`;
         return '';
@@ -2914,13 +2916,13 @@
         if (k === 'hub') { const n = bsStr(); G.title = { t: 0, text: M.name, sub: n >= 4 ? '네 층을 모두 이겼다! 탑 꼭대기 천수각으로 올라가요' : `이긴 층 ${n}/4 · 위 = 왜성 대문(탑) · 왼쪽 다대포 · 오른쪽 옛 뱃길` }; bsSoulSay(M.id); return; }
         if (k === 'floor') { const i = M.bi, g = BS.gens[i];
           if (S.bsg[i]) { say(`${g.name}은(는) 이미 이겼어요 · 위층으로 올라가요 (${bsStr()}/4)`, 3.5); return; }
-          G.bsAlarm = null; bsSneakSetup(i); bsGenSpawn(i);
+          G.bsAlarm = null; G.bsPend = null; bsSneakSetup(i); bsGenSpawn(i);
           G.title = { t: 0, text: M.name, sub: `🥷 보초 눈(노란 부채꼴)을 피해 몰래 올라가요 · 보급 창고·명령 게시판을 불태우면 ${g.name} 체력 −15%씩 · 뒤에서 치면 ×4` }; return; }
         if (k === 'boss') {
           if (bsStr() < 4) { say(`네 층의 장수를 모두 이겨야 천수각에 올라갈 수 있어요 (지금 ${bsStr()}/4)`, 4); setTimeout(() => enter('bs_g3', { from: BS.bossMap }), 300); return; }
-          const m = makeMon(Object.assign({}, BS.boss), BS.lv.boss, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy - 3 * TS; m.aggro = true; G.mons.push(m);
+          const m = makeMon(Object.assign({}, BS.boss), BS.lv.boss, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy; m.aggro = true; G.mons.push(m);
           const nq = (S.bsQuiet || []).filter(Boolean).length; if (nq) { m.max = Math.round(m.max * (1 - SN.quietCut * nq)); m.hp = m.max; }
-          G.title = { t: 0, text: `${BS.boss.name} (Lv.${BS.lv.boss})`, sub: '받는 피해 늘 −30%' + (nq ? ` · 🥷 들키지 않은 층 ${nq}개 → 체력 −${nq * 10}%` : '') + ' · 정발의 넋: "여기서는 숨을 곳이 없소! 정면으로 맞서시오!"' }; G.shake = 12; G.flash = 0.4; say(BS.boss.say, 5);
+          G.title = { t: 0, text: `${BS.boss.name} (Lv.${BS.lv.boss})`, sub: '받는 피해 늘 −30%' + (nq ? ` · 🥷 들키지 않은 층 ${nq}개 → 체력 −${nq * 10}%` : '') + ' · 정발의 넋: "여기서는 숨을 곳이 없소! 정면으로 맞서시오!"' }; if (bsWpnEn() < BS.minEn) setTimeout(() => say(`⚠ 히데요시는 무기가 +${BS.minEn}강 이상이어야 피해가 들어가요 (지금 무기 +${bsWpnEn()})`, 6), 2500); G.shake = 12; G.flash = 0.4; say(BS.boss.say, 5);
           G.bossT0 = Date.now();
         }
       }
@@ -2964,7 +2966,7 @@
       }
       function bsGenSpawn(i) {
         const g = BS.gens[i], M = G.map.M, { cx } = bsCenter(), m = makeMon(Object.assign({}, g), M.rec, true);
-        m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = 6 * TS; m.aggro = false; m.bsWait = true; G.mons.push(m);   // 잠입: 꼭대기 본진에서 기다림 (가까이 가거나 경보 → 깸)
+        m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = 13 * TS; m.aggro = false; m.bsWait = true; G.mons.push(m);   // 잠입: 층 가운데 본진에서 기다림 (v309 확인: 6칸이면 머리가 화면 위 글자에 가려 13칸으로) (가까이 가거나 경보 → 깸)
       }
       function bsGenStart(m) {   // 장수가 깨면 그 층 풀이 물건이 나옴
         const g = m.def, i = g.bsGen, M = G.map.M, { cx, cy } = bsCenter();
@@ -3048,6 +3050,7 @@
       }
       function bsKill(m) {
         const d = m.def, M = G.map.M;
+        if (G.bsPend && G.bsPend.id === M.id && !m.bsObj && !d.bsK) { const left = bsLeft(m); if (!left) { const p = G.bsPend; G.bsPend = null; G.bsAlarm = null; bsFloorWin(p.i, p.name, false); return; } if (left <= 5 || left % 5 === 0) float(G.px, G.py - 90, `남은 왜군 ${left}명`, '#FF9A3D', true); }
         if (M.id === 'bs_dd' && !G.bsDrum && !m.bsObj && !d.bsK) { G.bsDD = (G.bsDD || 0) + 1;
           if (G.bsDD >= BS.DD.need) { G.bsDrum = true; G.title = { t: 0, text: '다대포의 북소리!', sub: '윤흥신의 넋이 기세를 나눠 주었다 · 이 던전에서 공격 +10%' }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
           else if (G.bsDD % 5 === 0) float(G.px, G.py - 90, `다대포 왜군 ${G.bsDD}/${BS.DD.need}`, '#5AB8F5', true); }
@@ -3058,9 +3061,17 @@
         if (m.bsObj === 'flag') { const n = bsAlive('flag'); float(m.x, m.y - 120, n ? `깃발을 꺾었다! (남은 깃발 ${n})` : '깃발을 모두 꺾었다! 졸개가 더 나오지 않아요', '#5AD88A', true); return; }
         if (m.bsObj === 'order') { const g = G.mons.find(q => q.def.bsGen === 3 && !q.dead); if (g) { g.bsStun = 2; g.cast = null; g.slam = null; float(g.x, g.y - g.spr.h - 30, '명령서가 찢어졌다! 2초 기절 · 피해 ×1.5', '#FFE45C', true); G.shake = 6; } return; }
         if (d.bsBoss) { if (m.isClone) return; return bsWin(m); }
-        if (d.bsGen == null) return; const i = d.bsGen;
-        S.bsg[i] = 1; const n = bsStr(), quiet = !(G.bsSpot || {})[M.id]; if (quiet) S.bsQuiet[i] = 1; G.bsAlarm = null;
-        G.mons.forEach(q => { if (q !== m && !q.dead) { q.dead = true; Fx.death(q.x, q.y - 30, q.def.colors, false); } });   // 층 방 = 남은 졸개·물건 모두 사라짐
+        if (d.bsGen == null) return; const i = d.bsGen, quiet = !(G.bsSpot || {})[M.id]; G.bsAlarm = null;
+        // v309 선생님 12/11: 들켰으면 장수를 이겨도 그 층 왜군(보초·증원·졸개)을 모두 물리쳐야 층을 이김 → 그 전엔 위층 문이 안 열림
+        G.mons.forEach(q => { if (q !== m && !q.dead && (quiet || q.bsObj || q.def.bsK)) { q.dead = true; Fx.death(q.x, q.y - 30, q.def.colors, false); } });   // 물건·호랑이는 사라짐 (안 들켰으면 졸개도 모두)
+        const left = quiet ? 0 : bsLeft(m);
+        if (left) { G.bsPend = { id: M.id, i, name: d.name }; G.mons.forEach(q => { if (!q.dead && !q.bsObj) q.aggro = true; });
+          G.title = { t: 0, text: `${d.name}을(를) 물리쳤다!`, sub: `🚨 하지만 들켰다! 남은 왜군 ${left}명을 모두 물리쳐야 이 층을 이겨요` }; G.flash = 0.35; return; }
+        bsFloorWin(i, d.name, quiet);
+      }
+      const bsLeft = ex => G.mons.filter(q => q !== ex && !q.dead && !q.bsObj && !q.def.bsK).length;   // 들킨 층에 남은 왜군
+      function bsFloorWin(i, name, quiet) {
+        S.bsg[i] = 1; if (quiet) S.bsQuiet[i] = 1; const n = bsStr(), d = { name };
         G.title = { t: 0, text: `${d.name}을(를) 물리쳤다!`, sub: `${BS.GEN[i][8].split(' · ')[0]}을(를) 이겼다 (${n}/4)` + (n >= 4 ? ' · 천수각이 열렸어요!' : ' · 위층으로 올라가요') + (quiet ? ' · 🥷 들키지 않았다! (히데요시 체력 −10%)' : '') }; G.flash = 0.45; save(true);
       }
       function bsWin(m) {
@@ -3120,6 +3131,7 @@
         const M = G.map.M; let t = '', col = '#FFD23F';
         if (M.id === 'bs_dd' && !G.bsDrum) { t = `🥁 다대포 왜군 ${G.bsDD || 0} / ${BS.DD.need}명 물리치기 → 공격 +10%`; col = '#5AB8F5'; }
         else if (M.id === 'bs_wi' && !G.bsBrush) { t = `🖌 천자문 글자 ${Object.keys(G.bsLetGot || {}).length} / 8 줍기 → 천자문 붓`; col = '#FFE45C'; }
+        else if (M.bs === 'floor' && G.bsPend && G.bsPend.id === M.id) { t = `🚨 들켰다! 남은 왜군 ${bsLeft()}명 · 모두 물리쳐야 이 층을 이겨요`; col = '#FF5A5F'; }
         else if (M.bs === 'floor' && G.bsAlarm && G.bsAlarm.t > 0) { t = `🚨 경보! ${Math.ceil(G.bsAlarm.t)}초 · 증원이 몰려와요`; col = '#FF5A5F'; }
         else if (M.bs === 'floor' && G.mons.some(q => q.def.bsGen != null && !q.dead && q.bsWait)) { const nb = (G.bsBurn || {})[M.id] || 0; t = `🥷 몰래 올라가요 · 불태운 것 ${nb}/2 · 노란 부채꼴을 피해요 · 뒤에서 치면 ×4` + ((G.bsSpot || {})[M.id] ? ' · (들킴: 기습 없음)' : ''); col = '#9AE6FF'; }
         else if (M.bs === 'floor') { const g = G.mons.find(q => q.def.bsGen != null && !q.dead); if (g) { const p = g.def.bsRule.pos;
@@ -3129,9 +3141,12 @@
           if (p === 'order') { t = g.bsStun > 0 ? `📜 명령이 끊겼다! ${g.bsStun.toFixed(1)}초 · 피해 ×1.5` : `📜 날아다니는 명령서를 찢어요 · 이시다 받는 피해 −${G.bsBrush ? 30 : 60}%`; col = '#B36BFF'; } } }
         if (!t) return;
         const bf = (G.bsDrum ? ' · 🥁+10%' : '') + (G.bsBrush && M.bs === 'floor' && M.bi === 3 ? ' · 🖌붓' : ''); t += M.bs === 'floor' ? bf : '';
-        c.save(); c.font = '15px "Jua", "Malgun Gothic", sans-serif'; const w = Math.min(W - 20, c.measureText(t).width + 36), x = W / 2 - w / 2, y = 78;
-        c.fillStyle = 'rgba(10,14,36,.85)'; rr(c, x, y, w, 32, 10); c.fill(); c.strokeStyle = col; c.lineWidth = 2; rr(c, x, y, w, 32, 10); c.stroke();
-        c.fillStyle = '#FFF4D0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, W / 2, y + 16); c.restore();
+        // v309 확인: 가운데 위에 두면 장수 머리를 가려서 → 왼쪽 위(내 정보 칸 아래)에 여러 줄로
+        c.save(); c.font = '14px "Jua", "Malgun Gothic", sans-serif'; const mw = 300, ln = []; let cur = '';
+        t.split(' · ').forEach((seg, k) => { const nx = cur ? cur + ' · ' + seg : seg; if (cur && c.measureText(nx).width > mw) { ln.push(cur); cur = seg; } else cur = nx; }); if (cur) ln.push(cur);
+        const w = Math.min(mw, Math.max(...ln.map(q => c.measureText(q).width))) + 24, h = ln.length * 20 + 12, x = 10, y = 92;
+        c.fillStyle = 'rgba(10,14,36,.85)'; rr(c, x, y, w, h, 10); c.fill(); c.strokeStyle = col; c.lineWidth = 2; rr(c, x, y, w, h, 10); c.stroke();
+        c.fillStyle = '#FFF4D0'; c.textAlign = 'left'; c.textBaseline = 'middle'; ln.forEach((q, k) => c.fillText(q, x + 12, y + 16 + k * 20)); c.restore();
       }
       function bsCastleHtml() {
         const why = bsBlock(BS.entry);
@@ -3139,6 +3154,7 @@
           <b style="font-size:18px;color:#FFD23F">🥷 부산왜성 잠입</b>
           <p style="color:#FFF4D0;margin:6px 0">"여섯 구슬을 모은 그대라면 해낼 수 있소. 왜군이 쌓은 부산왜성에 몰래 숨어들어, 보급과 명령을 불태우고 천수각의 원혼을 물리치시오."</p>
           <p style="color:#9AE6FF;margin:4px 0">들어가는 조건: 환생 ${BS.minReb}번 + 구슬 ${BS.needOrbs}개 · 지금 환생 ${S.reb || 0}번 · 구슬 ${bsOrbs()}개 · 이긴 층 ${bsStr()}/4</p>
+          <p style="color:#FFE45C;margin:4px 0">⚠ 마지막 보스 히데요시는 <b>무기 +${BS.minEn}강 이상</b>이어야 피해가 들어가요 (지금 무기 +${bsWpnEn()})</p>
           ${why ? `<p style="color:#FF8A8E;margin:6px 0">${why}</p>` : '<button type="button" class="btn btn-primary" data-bsgo="1">🥷 부산왜성으로 숨어들기</button>'}
           ${Date.now() < BS.openAt ? '<p style="color:#FFE45C;margin:8px 0 0;font-size:13px">🔒 시험 중 (관리자만)</p>' : ''}</div>`;
       }
@@ -3876,6 +3892,7 @@
         if (m.curse > 0) dmg *= 1.2;   // v87 저주 걸린 적
         const imm = m.def.immune;   // v150 사신의 땅: 사방신 = 자기 속성(기본·융합 마법에 그 속성) 피해 0 · 광개토대왕 = 왕을 죽인 검이 없으면 0, 있으면 ×1 (v171 · 예전 ×2)
         if (imm === 'all') { if (!kingSwordOn()) { immTxt(m, '무효! (어떤 공격도 통하지 않는다)', '#FFD23F'); return 0; } }   // v171 선생님 11/20: 왕을 죽인 검 피해 ×2 → ×1 (너무 쉽게 잡음 · 검이 있어야 피해가 들어가는 것만 남김)
+        if (m.def.bsBoss && bsWpnEn() < BS.minEn) { immTxt(m, `무효! 무기가 +${BS.minEn}강 이상이어야 피해가 들어가요 (지금 +${bsWpnEn()})`, '#FFD23F'); return 0; }   // v309 선생님 12/11: 히데요시 = 무기 +12강 이상만
         else if (Array.isArray(imm)) { const hit = (els || []).find(e => imm.includes(e)); if (hit) { immTxt(m, ELEM[hit].name + ' 무효!', ELEM[hit].color); return 0; } }   // v177 이순신 던전 장수: 원소 2가지 무시 (융합 마법에 들어 있어도)
         else if (imm && (els || []).includes(imm)) { immTxt(m, '무효!', ELEM[imm].color); return 0; }
         let weakHit = false;
@@ -4030,10 +4047,11 @@
         if (godOn()) { S.hp = Math.max(1, ST.hp); return; }   // v176 무적 아이디는 쓰러지지 않음
         if (G.duel) { duelLose('ko'); return; }   // v143 결투에서 쓰러짐 = 패배 (경험치 안 잃음)
         G.dead = true; const loss = Math.round(D.F.need(S.lv) * (CFG.deathExpLoss || 0.05));
+        const bsDie = !!(G.map && G.map.M.bs); if (bsDie) { S.bsg = [0, 0, 0, 0]; S.bsQuiet = [0, 0, 0, 0]; G.bsPend = null; G.bsAlarm = null; G.bsSpot = {}; G.bsBurn = {}; save(true); }   // v309 선생님 12/11: 부산왜성에서 쓰러지면 처음부터 (이긴 층 기록 지움)
         S.exp = Math.max(0, S.exp - loss);
         const risk = deathRisk(), gone = risk ? vaporize() : [];
         if (gone.length) { restat(); S.hp = 0; save(true); }   // 바로 저장 (새로 고침으로 피하지 못하게)
-        openPanel('dead', { loss, risk, gone });
+        openPanel('dead', { loss, risk, gone, bs: bsDie });
       }
       /* v145 죽음의 위험: 권장 Lv.101 이상 사냥터(저승 관문 · 지도 만들기 Lv.101~)에서 쓰러지면
        *  착용 장비 · 가방 속 장비가 하나하나 CFG.deathVanish(2%) 확률로 증발. 사냥터 1~100 은 아무것도 안 사라짐 */
@@ -4606,8 +4624,9 @@
         const map = G.map, c = ctx;
         // v150 큰 보스(사방신)가 가까우면 화면 가운데를 플레이어와 보스 몸 사이로 옮겨 보스가 더 잘 보이게
         let fx = G.px, fy = G.py - 30; if (map.M.jj === 'shrine' && G.py < 18 * TS) fy -= 140;   // v224 사당이 다 보이게 화면을 조금 위로
-        const bb = !G.ysNav && G.mons.find(m => m.hr && !m.dead);   // v173 왜선 단계엔 나를 가운데로 (배 8척이 다 보이게)
-        if (bb && Math.hypot(bb.x - G.px, bb.y - G.py) < 760) { const k = 0.5, ty = bb.y - (bb.def.float ? 26 : 0) - bb.spr.h * 0.5; fx += (bb.x - fx) * 0.3; fy += (ty - fy) * k; }
+        const bb = !G.ysNav && G.mons.find(m => (m.hr || (map.M.bs && m.def.bsK && !m.def.bsTiger && !m.isClone)) && !m.dead);   // v309 부산 장수·히데요시도 몸이 화면에 다 들어오게   // v173 왜선 단계엔 나를 가운데로 (배 8척이 다 보이게)
+        if (bb && map.M.bs) { if (Math.hypot(bb.x - G.px, bb.y - G.py) < 760) { fx += (bb.x - fx) * 0.3; fy = Math.min(fy, Math.max(bb.y, G.py - 200)); } }   // v309 부산: 장수 발을 화면 가운데쯤 → 머리가 위 안내 줄에 안 가림 (나는 아래 기술 칸 위)
+        else if (bb && Math.hypot(bb.x - G.px, bb.y - G.py) < 760) { const k = 0.5, ty = bb.y - (bb.def.float ? 26 : 0) - bb.spr.h * 0.5; fx += (bb.x - fx) * 0.3; fy += (ty - fy) * k; }
         G.camF = G.camF && G.camF.m === map && bb ? { m: map, x: G.camF.x + (fx - G.camF.x) * 0.08, y: G.camF.y + (fy - G.camF.y) * 0.08 } : { m: map, x: fx, y: fy };
         cam.x = map.w * TS <= W ? (map.w * TS - W) / 2 : clamp(G.camF.x - W / 2, 0, map.w * TS - W);   // 작은 지도(건물 안)는 화면 가운데
         cam.y = map.h * TS <= H ? (map.h * TS - H) / 2 + 12 : clamp(G.camF.y - H / 2, 0, map.h * TS - H);
@@ -6427,7 +6446,7 @@
             h += `<p class="sub">${rows.length === 1 ? `서버 하나에 모두 모여요 · 같은 지도에서는 ${net.opt.chCap || 5}명씩 채널로 나뉘어 서로 보여요.` : `한 서버에 ${cap}명까지 · 서버 ${rows.length}개.`} 몬스터와 떨어진 물건은 각자 따로예요. ${L.demo ? '(체험 모드: 같은 브라우저의 다른 탭끼리만 연결돼요)' : ''}</p>`;
           }
         } else if (k === 'dead') {
-          h = `<h3>쓰러졌어요…</h3><p class="sub">경험치를 ${fmtN(paneArg.loss)} 잃었어요. (레벨은 그대로)<br>마지막으로 들른 마을(${MAPBY[S.home].name})의 이장 댁 앞에서 다시 시작해요.</p><button type="button" class="btn btn-primary" data-revive>마을에서 다시 시작</button>`;
+          h = `<h3>쓰러졌어요…</h3><p class="sub">경험치를 ${fmtN(paneArg.loss)} 잃었어요. (레벨은 그대로)<br>${paneArg.bs ? '🥷 부산왜성 잠입 실패! 바닷가(입구)에서 처음부터 다시 숨어들어요. 이긴 층 기록은 0/4 로 돌아가요.' : `마지막으로 들른 마을(${MAPBY[S.home].name})의 이장 댁 앞에서 다시 시작해요.`}</p><button type="button" class="btn btn-primary" data-revive>${paneArg.bs ? '부산포 바닷가에서 다시 시작' : '마을에서 다시 시작'}</button>`;
           // v145 증발한 장비 (부활 버튼 바로 아래 · 그림과 함께)
           const gone = paneArg.gone || [];
           if (!paneArg.risk) h += `<p class="rg-vanish-note">💚 사냥터 1~100 에서는 쓰러져도 장비가 사라지지 않아요.</p>`;
@@ -6747,7 +6766,7 @@
         else if ('login' in d) { closePanel(); if (window.GoOpenAuth) window.GoOpenAuth('login'); return; }   // v203 로그인 경고 → 로그인 창
         else if ('solo' in d) { if (net.joined) { net.leave(); say('혼자 하기로 바꿨어요', 2); } closePanel(); return; }
         else if ('savenow' in d) { save(true).then(ok => say(ok || !Store.online() ? '저장했어요' : '이 기기에 저장했어요 (서버 저장은 준비 중)')); return; }
-        else if ('revive' in d) { G.dead = false; pane = null; panel.hidden = true; G.paused = false; restat(); S.hp = ST.hp; S.mp = ST.mp; if (G.map && G.map.M.sx) enter(SX.home, { from: SX.entry }); else if (G.map && G.map.M.ys) enter(YS.home, { from: YS.entry }); else if (G.map && G.map.M.jj) enter(JJ.home, { from: JJ.entry }); else enter(S.home, 'door'); return; }   // v150 사신의 땅에서 쓰러지면 18번 사냥터
+        else if ('revive' in d) { G.dead = false; pane = null; panel.hidden = true; G.paused = false; restat(); S.hp = ST.hp; S.mp = ST.mp; if (G.map && G.map.M.sx) enter(SX.home, { from: SX.entry }); else if (G.map && G.map.M.ys) enter(YS.home, { from: YS.entry }); else if (G.map && G.map.M.jj) enter(JJ.home, { from: JJ.entry }); else if (G.map && G.map.M.bs) { enter(BS.entry, { from: BS.home }); say('부산왜성에서 쓰러졌어요… 바닷가부터 다시 숨어들어요 (이긴 층 0/4)', 5); } else enter(S.home, 'door'); return; }   // v150 사신의 땅에서 쓰러지면 18번 사냥터
         renderPanel();
       });
       syncBgm(); syncSfx();

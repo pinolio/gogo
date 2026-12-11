@@ -1274,7 +1274,7 @@
     // 잠입 (층마다): 보초 = 정해진 길을 오감 · 시야 부채꼴(반지름 r · 반각 a) 안에 있으면 의심이 참 → 꽉 차면 경보 (증원 · 장수가 깸)
     //  불태울 것 2개(보급 창고 · 명령 게시판) = 하나마다 장수 체력 −15% · 들키지 않고 장수에게 가면 기습(3초 어지러움 · 피해 ×2) · 뒤에서 보초를 치면 ×4
     //  들키지 않고 지난 층마다 히데요시 체력 −10%
-    const SNEAK = { r: 280, a: 0.55, guards: [3, 4, 5, 6], lv: 790, alarm: 15, reinf: 5, burnCut: 0.15, quietCut: 0.1, wake: 7,
+    const SNEAK = { r: 280, a: 0.55, guards: [3, 4, 5, 6], lv: 790, alarm: 15, reinf: 5, burnCut: 0.15, quietCut: 0.1, wake: 5,
       route: [[[6, 12], [16, 12]], [[33, 14], [23, 14]], [[6, 18], [17, 18], [17, 23]], [[33, 22], [23, 22], [23, 18]], [[10, 24], [29, 24]], [[29, 11], [10, 11]]],
       cover: [[8, 9], [30, 9], [12, 15], [26, 15], [8, 20], [30, 20], [20, 19]], burn: [['supply', -13, 3], ['board', 13, 3]] };
     const LETTERS = [['天', 7, 6], ['地', 32, 6], ['玄', 6, 20], ['黃', 33, 21], ['宇', 13, 11], ['宙', 27, 11], ['洪', 12, 23], ['荒', 28, 23]];
@@ -1339,7 +1339,7 @@
       bs_dd: { name: '윤흥신의 넋', role: '다대포 첨사', col: '#5AB8F5', anim: MV('soul1', ['float1', 'float2', 'float3', 'float4', 'wave1', 'wave2', 'wave3', 'wave4']), say: `다대포는 첫날 왜군을 물리쳤다오. 이 바닷가의 왜군 ${DD.need}명을 물리쳐 주면 그 기세를 나눠 주겠소.` },
       bs_wi: { name: '왕인 박사의 넋', role: '백제 학자', col: '#FFE45C', anim: MV('soul2', ['float1', 'float2', 'float3', 'float4', 'book1', 'book2', 'book3', 'book4']), say: '글을 전해 준 이웃에게 칼을 들다니… 바닷가에 흩어진 천자문 글자 여덟 자를 모아 오면 붓을 빌려주겠네.' }
     };
-    return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, SNEAK, LETTERS, only: ['파워복복'], openAt: Infinity /* 공개 날짜는 선생님이 정함 */, minReb: 20, needOrbs: 6, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '부산왜성 잠입', lv: { path: 700, gen: 800, boss: 1100 } };
+    return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, SNEAK, LETTERS, only: ['파워복복'], openAt: Infinity /* 공개 날짜는 선생님이 정함 */, minReb: 20, needOrbs: 6, minEn: 12 /* 12/11 선생님: 히데요시는 무기 +12강 이상만 피해 */, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '부산왜성 잠입', lv: { path: 700, gen: 800, boss: 1100 } };
   })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
