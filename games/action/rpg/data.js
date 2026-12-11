@@ -1218,6 +1218,121 @@
     };
     return { on: true, rows, gens, GEN, boss, SOULS, WALL, GATE, ROOFS, PH, SHELTER, doomT: 4, doomAt: 0.2, only: ['파워복복'], openAt: 0 /* v308 12/11 공개 */, minReb: 15, home: 'v8', entry: 'dr_in', hub: 'dr_hub', mk: 'dr_mk', bossMap: 'dr_boss', name: '동래성', lv: { gen: 650, boss: 950 } };
   })();
+  /* ─────────────────────────────────────────────────────────────────────────────
+   * v309 선생님 12/11 "부산 던전 시작하자": 부산 「반격의 시간 던전」 1차 (구슬 7 · 관리자 '파워복복'만 · openAt Infinity)
+   *  시안 = gogo-work 부산던전_시안_v2.md · 올라가는 탑(왜성 4층 + 천수각) · 들어가는 곳 = 부산 마을(v9) 부산진성 도원수
+   *  환생 20번 + 구슬 6개 · 길 Lv.700 · 장수 넷 Lv.800 (방 안 물건을 먼저 푸는 풀이형) · 도요토미 히데요시의 원혼 Lv.1,100 (3단계)
+   *  그림 = img/v79/bs_* (Gemini 동작 그림 216장 · 256색으로 줄임 · game.js kingFrame 의 F.anim) · bs_order = 코드로 그린 명령서
+   * ───────────────────────────────────────────────────────────────────────────── */
+  const BS = (() => {
+    const W2 = 40, H2 = 28;
+    const MV = (k, a) => a.map(n => 'bs_' + k + '_' + n);
+    const seq = (p, n) => Array.from({ length: n }, (_, i) => p + (i + 1));
+    const IDLE = k => MV(k, ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']);
+    // [아이디, 이름, 속성, 색, 등장 대사, 기술 10, 기술 이름, 풀이, 방 이름, 기술 → 동작, 동작 [atk1, atk2, cast, melee, 그 밖의 자세]]
+    const GEN = [
+      ['bs_g0', '가토 기요마사', 'earth', '#E0A04A', '긴 십자창이 번쩍인다! 1층 우리 문이 열리고 가토 기요마사와 호랑이 요괴가 뛰쳐나온다!',
+        ['snipe', 'leap', 'spin', 'roar', 'quake', 'stealth', 'charge', 'sweep', 'phalanx', 'harpoon'],
+        { snipe: '십자창 찌르기', leap: '성벽 오르기', spin: '창 휘두르기', roar: '호랑이 포효', quake: '땅 울리기', stealth: '덤불 매복', charge: '사냥 표식 돌진', sweep: '세 번 찌르기', phalanx: '함경도 진군', harpoon: '창 갈고리' },
+        { pos: 'tiger', cut: 0.7, txt: '호랑이가 깨어 있으면 받는 피해 −70% · 호랑이를 먼저 재워요 (호랑이 체력을 다 깎으면 12초 잠)' }, '1층 · 호랑이 우리',
+        { snipe: 'thrust', leap: 'leap', spin: 'sweep', roar: 'quake', quake: 'quake', stealth: 'leap', charge: 'thrust', sweep: 'sweep', phalanx: 'quake', harpoon: 'thrust' },
+        ['thrust', 'sweep', 'quake', 'leap', ['thrust', 'sweep', 'leap', 'quake']]],
+      ['bs_g1', '나베시마 나오시게', 'fire', '#FF6A3D', '가마 속 불길이 치솟는다! 2층 가마 앞에서 나베시마 나오시게가 도자기를 집어 든다!',
+        ['meteor', 'bounce', 'fan', 'ring', 'mist', 'bomb', 'volley', 'mines', 'homing', 'chain'],
+        { meteor: '가마 불길', bounce: '도자기 폭탄', fan: '부채꼴 불', ring: '불 고리', mist: '가마 연기', bomb: '시간 폭탄', volley: '깨진 조각 비', mines: '불씨 뿌리기', homing: '불붙은 찻잔', chain: '불길 번지기' },
+        { pos: 'kiln', cut: 0.3, txt: '가마 불이 켜진 만큼 받는 피해가 줄어요 (3개 = −90%) · 가마를 먼저 부숴요 (물 마법이면 3배)' }, '2층 · 가마',
+        { meteor: 'pillar', bounce: 'bomb', fan: 'ring', ring: 'ring', mist: 'summon', bomb: 'bomb', volley: 'bomb', mines: 'summon', homing: 'bomb', chain: 'pillar' },
+        ['bomb', 'pillar', 'ring', 'bomb', ['bomb', 'pillar', 'ring', 'summon']]],
+      ['bs_g2', '모리 데루모토', 'wind', '#5AD88A', '깃발 네 개가 바람에 펄럭인다! 3층 깃발 마당에서 모리 데루모토가 3만 군사를 부른다!',
+        ['volley', 'phalanx', 'turret', 'bash', 'whirl', 'fan', 'charge3', 'windwall', 'homing', 'cage'],
+        { volley: '바람 화살', phalanx: '병사 벽', turret: '대포 포대', bash: '돌풍', whirl: '바람 회오리', fan: '병사 찌르기', charge3: '큰 군대 행진', windwall: '진지 쌓기', homing: '깃발 화살', cage: '군대 에워싸기' },
+        { pos: 'flag', cut: 0.85, txt: '깃발이 하나라도 서 있으면 받는 피해 −85% · 깃발마다 졸개가 나와요 · 깃발 넷을 모두 꺾어요' }, '3층 · 깃발 마당',
+        { volley: 'gust', phalanx: 'cmd', turret: 'cmd', bash: 'gust', whirl: 'whirl', fan: 'gust', charge3: 'flag', windwall: 'cmd', homing: 'gust', cage: 'flag' },
+        ['gust', 'whirl', 'cmd', 'flag', ['cmd', 'flag', 'gust', 'whirl']]],
+      ['bs_g3', '이시다 미쓰나리', 'dark', '#B36BFF', '두루마리가 방 안을 날아다닌다… 4층 명령실에서 이시다 미쓰나리가 붓을 든다. "모든 명령은 내 손을 거친다."',
+        ['tele', 'chain', 'ring', 'split', 'poison', 'cage', 'homing', 'deathmark', 'scare', 'spiral'],
+        { tele: '공간 이동', chain: '어둠 사슬', ring: '장부 넘기기', split: '분신', poison: '먹물 웅덩이', cage: '봉인 글자', homing: '운명의 카드', deathmark: '처형 명령서', scare: '보급 끊기', spiral: '두루마리 소용돌이' },
+        { pos: 'order', cut: 0.6, txt: '평소 받는 피해 −60% · 날아다니는 명령서를 찢으면 이시다가 2초 기절하고 피해 ×1.5!' }, '4층 · 명령실',
+        { tele: 'tele', chain: 'seal', ring: 'scroll', split: 'tele', poison: 'brush', cage: 'seal', homing: 'scroll', deathmark: 'brush', scare: 'seal', spiral: 'scroll' },
+        ['scroll', 'brush', 'seal', 'tele', ['scroll', 'brush', 'seal', 'tele']]]
+    ];
+    const cells = [
+      ['bs_in', 2, 7, '부산포 바닷가 · 왜선이 닿는 곳', 'path'], ['bs_hub', 2, 6, '부산진성 터 · 정발의 넋', 'hub'],
+      ['bs_dd', 1, 6, '다대포 · 윤흥신의 넋', 'path'], ['bs_wi', 3, 6, '옛 뱃길 · 왕인 박사의 넋', 'path'], ['bs_wall', 2, 5, '왜성 대문 · 돌성벽 비탈', 'path'],
+      ['bs_g0', 2, 4, GEN[0][8], 'floor', 0], ['bs_g1', 2, 3, GEN[1][8], 'floor', 1], ['bs_g2', 2, 2, GEN[2][8], 'floor', 2], ['bs_g3', 2, 1, GEN[3][8], 'floor', 3],
+      ['bs_boss', 2, 0, '천수각 꼭대기 · 도요토미 히데요시', 'boss']];
+    const LINKS = [['bs_in', 'bs_hub'], ['bs_hub', 'bs_dd'], ['bs_hub', 'bs_wi'], ['bs_hub', 'bs_wall'], ['bs_wall', 'bs_g0'], ['bs_g0', 'bs_g1'], ['bs_g1', 'bs_g2'], ['bs_g2', 'bs_g3'], ['bs_g3', 'bs_boss']];
+    const at = {}; cells.forEach(c => { at[c[1] + ',' + c[2]] = c[0]; }); const linked = (a, b) => LINKS.some(([p, q]) => (p === a && q === b) || (p === b && q === a));
+    // 길 몬스터 (f32 상륙병 · f36 조총수 · f84 조총 정예 · f59 왜장 무사 · f81 정예병 · f89 수문장 · f22 척후대 · f18 창병 · f66 첩자 · f57 조총병)
+    const PATH = {
+      bs_in: { lv: 700, mob: ['f32', 'f36', 'f84'], tree: 2, rock: 6, pond: 9 }, bs_wall: { lv: 720, mob: ['f59', 'f81', 'f89'], tree: 3, rock: 12, pond: 0 },
+      bs_dd: { lv: 710, mob: ['f22', 'f18', 'f32'], tree: 3, rock: 5, pond: 7 }, bs_wi: { lv: 705, mob: ['f66', 'f57', 'f32'], tree: 4, rock: 4, pond: 8 }
+    };
+    // 숨은 칸 부탁: 다대포 = 왜군 25명 물리치기 → 이 던전에서 공격 +10% · 옛 뱃길 = 천자문 글자 8개 줍기 → 「천자문 붓」(이시다 명령서 약하게)
+    const DD = { need: 25, atk: 0.1 };
+    const LETTERS = [['天', 7, 6], ['地', 32, 6], ['玄', 6, 20], ['黃', 33, 21], ['宇', 13, 11], ['宙', 27, 11], ['洪', 12, 23], ['荒', 28, 23]];
+    function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    function grid(id, ex, kind) {
+      const r = seeded('bs-' + id), t = new Array(W2 * H2).fill(0), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W2 && y < H2) t[y * W2 + x] = v; }, get = (x, y) => (x < 0 || y < 0 || x >= W2 || y >= H2 ? 2 : t[y * W2 + x]);
+      for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (x < 2 || y < 2 || x >= W2 - 2 || y >= H2 - 2) set(x, y, kind === 'path' || kind === 'hub' ? (r() < 0.5 ? 2 : 3) : 3);
+      const cx = W2 >> 1, cy = H2 >> 1, room = kind !== 'path';
+      Object.keys(ex).forEach(sd => {
+        if (sd === 'u' || sd === 'd') { for (let x = cx - 3; x <= cx + 2; x++) for (let k = 0; k < 3; k++) set(x, sd === 'u' ? k : H2 - 1 - k, 0); for (let y = (sd === 'u' ? 0 : cy); y <= (sd === 'u' ? cy : H2 - 1); y++) for (let x = cx - 1; x <= cx; x++) set(x, y, 1); }
+        else { for (let y = cy - 3; y <= cy + 2; y++) for (let k = 0; k < 3; k++) set(sd === 'l' ? k : W2 - 1 - k, y, 0); for (let x = (sd === 'l' ? 0 : cx); x <= (sd === 'l' ? cx : W2 - 1); x++) for (let y = cy - 1; y <= cy; y++) set(x, y, 1); }
+      });
+      if (room) { for (let y = 3; y < H2 - 3; y++) for (let x = 3; x < W2 - 3; x++) if (get(x, y) !== 1) set(x, y, 0);
+        if (kind !== 'hub') for (let y = 3; y < H2 - 3; y++) [3, W2 - 4].forEach(x => { if (y % 4 === 1) set(x, y, 3); });   // 층 = 돌기둥 줄
+        return t; }
+      const near = (x, y, d) => { for (let b = -d; b <= d; b++) for (let a = -d; a <= d; a++) if (get(x + a, y + b) === 1) return true; return false; };
+      const P = PATH[id], nClu = P.tree + P.rock + 4;
+      const free = (x, y) => !(id === 'bs_wi' && LETTERS.some(([, a, b]) => Math.abs(a - x) < 2 && Math.abs(b - y) < 2)) && !((id === 'bs_dd' || id === 'bs_wi') && Math.abs(x - 25) < 4 && Math.abs(y - 13) < 5);   // 글자 자리 · 넋 자리 비움
+      for (let k = 0; k < nClu; k++) {
+        const x0 = 3 + Math.floor(r() * (W2 - 6)), y0 = 3 + Math.floor(r() * (H2 - 6)), n = 3 + Math.floor(r() * 6), v = k < P.tree + 4 ? 2 : 3;
+        for (let i = 0; i < n; i++) { const x = x0 + Math.floor(r() * 3) - 1, y = y0 + Math.floor(r() * 3) - 1; if (get(x, y) === 0 && !near(x, y, 2) && free(x, y)) set(x, y, v); }
+      }
+      for (let k = 0; k < P.pond; k++) { const x0 = 5 + Math.floor(r() * (W2 - 10)), y0 = 5 + Math.floor(r() * (H2 - 10)), rr = 1 + Math.floor(r() * 2); for (let b = -rr; b <= rr; b++) for (let a = -rr - 1; a <= rr + 1; a++) if (get(x0 + a, y0 + b) === 0 && !near(x0 + a, y0 + b, 1) && free(x0 + a, y0 + b)) set(x0 + a, y0 + b, 4); }
+      for (let y = 2; y < H2 - 2; y++) for (let x = 2; x < W2 - 2; x++) if (get(x, y) === 0 && r() < 0.04 && free(x, y)) set(x, y, 5);
+      return t;
+    }
+    const rows = cells.map(([id, cx, cy, name, kind, gi]) => {
+      const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });
+      if (id === 'bs_in') ex.d = 'v9';   // 맨 아래 → 부산 마을
+      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
+      return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 8, t: grid(id, ex, kind), exits: ex, mons, pub: false /* 관리자만 (공개 날짜는 선생님이 정함) */, noBack: id === 'bs_in', bs: kind, bi: gi,
+        rec: P ? P.lv : kind === 'boss' ? 1100 : kind === 'floor' ? 800 : 700 } };
+    });
+    const FR = (g) => { const k = g[0].slice(3), [a1, a2, cs, ml, ex] = g[10], an = { idle: IDLE(k), atk1: MV(k, seq(a1, 4)), atk2: MV(k, seq(a2, 4)), cast: MV(k, seq(cs, 4)), cast2: MV(k, seq(cs, 4)), melee: MV(k, seq(ml, 4)), hit: MV(k, seq('hit', 2)), down: MV(k, seq('down', 2)) };
+      ex.forEach(p => { an[p] = MV(k, seq(p, 4)); });
+      return { idle: 'bs_' + k + '_idle1', atk1: 'bs_' + k + '_' + a1 + '2', atk2: 'bs_' + k + '_' + a2 + '3', cast: 'bs_' + k + '_' + cs + '3', hit: 'bs_' + k + '_hit1', melee: 'bs_' + k + '_' + ml + '2', down: 'bs_' + k + '_down2', walk: MV(k, seq('walk', 8)), anim: an }; };
+    const gens = GEN.map((g, i) => ({ name: g[1], img: g[0] + '_idle1', h: 150, el: g[2], immune: null, light: g[3], shape: 'golem', colors: { a: g[3], b: '#1D2340', c: '#FFFFFF', d: g[3] }, kind: 'boss', say: g[4], skills: g[5], skName: g[6],
+      noKnock: true, hard: true, bh: 300, aura: true, baseCol: g[3], bsK: true, bsGen: i, bsRule: g[7], drPose: g[9], spdK: 1.3, aspd: 2, nb: 3, skCd: [1.1, 1.8], frames: FR(g) }));
+    // 가토의 호랑이 요괴 (따로 다니며 공격 · 쓰러지지 않고 잠듦)
+    const tiger = { name: '호랑이 요괴', img: 'bs_tiger_idle1', h: 104, el: 'earth', immune: null, light: '#FF9A3D', shape: 'golem', colors: { a: '#FF9A3D', b: '#1D2340', c: '#FFFFFF', d: '#FF9A3D' }, kind: 'boss',
+      skills: ['charge', 'leap', 'roar', 'charge3'], skName: { charge: '호랑이 덮치기', leap: '뛰어올라 할퀴기', roar: '어흥!', charge3: '사냥 몰이' }, noKnock: true, bh: 200, aura: true, baseCol: '#FF9A3D', bsK: true, bsTiger: true,
+      drPose: { charge: 'pounce', leap: 'pounce', roar: 'roar', charge3: 'run' }, spdK: 1.9, aspd: 1.6, nb: 2, skCd: [1.4, 2.4],
+      frames: { idle: 'bs_tiger_idle1', atk1: 'bs_tiger_pounce2', atk2: 'bs_tiger_pounce3', cast: 'bs_tiger_roar1', hit: 'bs_tiger_hit1', melee: 'bs_tiger_pounce3', down: 'bs_tiger_sleep1', walk: MV('tiger', seq('walk', 8)),
+        anim: { idle: MV('tiger', ['idle1', 'idle2']), atk1: MV('tiger', seq('pounce', 4)), atk2: MV('tiger', seq('pounce', 4)), cast: MV('tiger', seq('roar', 2)), cast2: MV('tiger', seq('roar', 2)), melee: MV('tiger', seq('pounce', 4)),
+          hit: MV('tiger', seq('hit', 2)), down: MV('tiger', seq('sleep', 2)), sleep: MV('tiger', seq('sleep', 2)), pounce: MV('tiger', seq('pounce', 4)), roar: MV('tiger', seq('roar', 2)), run: MV('tiger', seq('run', 4)) } } };
+    // 도요토미 히데요시의 원혼 (3단계 · 받는 피해 늘 −30%) — 즉사기 「천하 통일」·구슬 반격·반격 게이지는 다음 버전
+    const PH = [['fan', 'volley', 'meteor', 'ice', 'homing', 'phalanx'], ['clones', 'gaze', 'web', 'tentacle', 'barrage', 'orbit'], ['laser', 'charge3', 'donut', 'spiral', 'clones', 'barrage']];
+    const BSKN = { fan: '부채 바람', volley: '표주박 깃발 탄', meteor: '금화 비', ice: '황금 다실', homing: '황금 다도 잔', phalanx: '다이묘 호출', clones: '쓰러진 왜장들의 그림자', gaze: '시간 멈춤', web: '검은 연기 그물', tentacle: '원혼 손',
+      barrage: '왜선 포격', orbit: '표주박 회전', laser: '시간 비틀기', charge3: '되풀이되는 그날', donut: '보라 구슬 폭주', spiral: '천 개의 표주박' };
+    const boss = { name: '도요토미 히데요시의 원혼', img: 'bs_boss_idle1', h: 160, el: 'light', immune: null, light: '#FFD23F', shape: 'golem', colors: { a: '#C8922E', b: '#1D2340', c: '#FFFFFF', d: '#FFD23F' }, kind: 'boss',
+      say: '천수각 꼭대기, 금빛 표주박 깃발 아래에서 원혼이 웃는다… "조선 따위가 감히 반격을? 이 하루는 영원히 되풀이된다!"', skills: PH[0], skName: BSKN,
+      noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#FFD23F', bsK: true, bsBoss: true, bsRule: { pos: 'all', cut: 0.3, txt: '받는 피해 늘 −30%' },
+      spdK: 1.2, aspd: 2.2, nb: 4, skCd: [0.9, 1.5], noCC: true,
+      drPose: { fan: 'fan', volley: 'gourd', meteor: 'coin', ice: 'stop', homing: 'fan', phalanx: 'phase', clones: 'clone', gaze: 'stop', web: 'stop', tentacle: 'phase', barrage: 'gourd', orbit: 'gourd', laser: 'stop', charge3: 'fan', donut: 'phase', spiral: 'coin' },
+      frames: { idle: 'bs_boss_idle1', atk1: 'bs_boss_fan2', atk2: 'bs_boss_fan3', cast: 'bs_boss_gourd3', hit: 'bs_boss_hit1', melee: 'bs_boss_fan3', down: 'bs_boss_die2', walk: MV('boss', seq('float', 8)),
+        anim: { idle: MV('boss', ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']), atk1: MV('boss', seq('fan', 4)), atk2: MV('boss', seq('fan', 4)), cast: MV('boss', seq('gourd', 4)), cast2: MV('boss', seq('coin', 4)), melee: MV('boss', seq('fan', 4)),
+          hit: MV('boss', seq('hit', 2)), down: MV('boss', seq('die', 2)), fan: MV('boss', seq('fan', 4)), gourd: MV('boss', seq('gourd', 4)), coin: MV('boss', seq('coin', 4)), stop: MV('boss', seq('stop', 4)), phase: MV('boss', seq('phase', 4)), clone: MV('boss', seq('clone', 4)) } } };
+    // 넋 (돕는 분 · 싸우지 않음): 정발 = 부산진성 터 · 윤흥신 = 다대포 · 왕인 = 옛 뱃길
+    const SOULS = {
+      bs_hub: { name: '정발의 넋', role: '부산진 첨사', col: '#9AE6FF', anim: MV('soul0', ['float1', 'float2', 'float3', 'float4', 'bow1', 'bow2', 'bow3', 'bow4']), say: '여섯 구슬을 모은 그대라면… 이제는 막는 싸움이 아니라 반격할 때요. 탑 꼭대기 천수각까지 오르시오!' },
+      bs_dd: { name: '윤흥신의 넋', role: '다대포 첨사', col: '#5AB8F5', anim: MV('soul1', ['float1', 'float2', 'float3', 'float4', 'wave1', 'wave2', 'wave3', 'wave4']), say: `다대포는 첫날 왜군을 물리쳤다오. 이 바닷가의 왜군 ${DD.need}명을 물리쳐 주면 그 기세를 나눠 주겠소.` },
+      bs_wi: { name: '왕인 박사의 넋', role: '백제 학자', col: '#FFE45C', anim: MV('soul2', ['float1', 'float2', 'float3', 'float4', 'book1', 'book2', 'book3', 'book4']), say: '글을 전해 준 이웃에게 칼을 들다니… 바닷가에 흩어진 천자문 글자 여덟 자를 모아 오면 붓을 빌려주겠네.' }
+    };
+    return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, LETTERS, only: ['파워복복'], openAt: Infinity /* 공개 날짜는 선생님이 정함 */, minReb: 20, needOrbs: 6, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '반격의 시간 던전', lv: { path: 700, gen: 800, boss: 1100 } };
+  })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
    *  cap = 저장 값 최대(시계가 틀린 기기에서도 환생 횟수가 깎이지 않게 20 고정) · max = 지금 환생할 수 있는 최대 */
@@ -1354,5 +1469,5 @@
         { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
       ] },
   ];
-  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, TITLES, SASIN, YS, JJ, CJ, DR, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();

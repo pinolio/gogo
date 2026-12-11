@@ -124,13 +124,13 @@
     Object.keys(LINKS).forEach(k => { delete LINKS[k]; });
     Object.keys(mapCache).forEach(k => { delete mapCache[k]; });
     const list = [];
-    (rows || []).concat(D.SASIN && D.SASIN.on ? D.SASIN.rows : [], D.YS && D.YS.on ? D.YS.rows : [], D.JJ && D.JJ.on ? D.JJ.rows : [], D.CJ && D.CJ.on ? D.CJ.rows : [], D.DR && D.DR.on ? D.DR.rows : []).forEach(r => {   // v269 탄금대 용소 (관리자만)   // v224 진주성 던전 (pub:false = 관리자만)   // v172 이순신 장군님 던전(관리자만 · pub:false)   // v150 숨은 던전 '사신의 땅' 20장은 늘 함께 등록
+    (rows || []).concat(D.SASIN && D.SASIN.on ? D.SASIN.rows : [], D.YS && D.YS.on ? D.YS.rows : [], D.JJ && D.JJ.on ? D.JJ.rows : [], D.CJ && D.CJ.on ? D.CJ.rows : [], D.DR && D.DR.on ? D.DR.rows : [], D.BS && D.BS.on ? D.BS.rows : []).forEach(r => {   // v269 탄금대 용소 (관리자만)   // v224 진주성 던전 (pub:false = 관리자만)   // v172 이순신 장군님 던전(관리자만 · pub:false)   // v150 숨은 던전 '사신의 땅' 20장은 늘 함께 등록
       const d = r && r.data, w = d && +d.w, h = d && +d.h;
       if (!d || !(w >= 20 && w <= 80 && h >= 14 && h <= 60) || !Array.isArray(d.t) || d.t.length !== w * h) return;
       if (!/^[a-z0-9_-]{2,40}$/.test(r.id) || MAPBY[r.id]) return;   // 게임에 원래 있는 맵 아이디(f1·v1…)는 덮어쓰지 않음
       // v182 선생님 11/23 11:33: 이순신 장군님 던전 공개 (예전 v174: 관리자 '파워복복'만)
       if (!d.pub && !admin) return;
-      const mo = d.mons || {}, region = clamp(Math.floor(+d.region || 0), 0, D.REGIONS.length - 1), LV = v => clamp(Math.floor(+v || 1), 1, d.dr ? 1000 : d.cj ? 800 : d.jj ? 700 : d.ys ? 520 : d.sx ? 400 : D.MAX_LV);   /* v150 사신의 땅 Lv.150 */
+      const mo = d.mons || {}, region = clamp(Math.floor(+d.region || 0), 0, D.REGIONS.length - 1), LV = v => clamp(Math.floor(+v || 1), 1, d.bs ? 1100 : d.dr ? 1000 : d.cj ? 800 : d.jj ? 700 : d.ys ? 520 : d.sx ? 400 : D.MAX_LV);   /* v150 사신의 땅 Lv.150 */
       let list = [], boss = null, bossLv = 1;
       if (Array.isArray(mo.list)) {   // v143 몬스터마다 레벨·마릿수 (합쳐서 30마리까지)
         let left = 30;
@@ -151,6 +151,7 @@
       if (d.ys) { M.ys = d.ys; M.yi = d.yi; M.solo = true; M.rec = M.lvMin = +d.rec || M.rec; }
       if (d.cj) { M.cj = d.cj; M.ci = d.ci; M.solo = true; M.rec = M.lvMin = +d.rec || M.rec; }   // v269 탄금대 용소 (혼자)
       if (d.dr) { M.dr = d.dr; M.di = d.di; M.solo = true; M.rec = M.lvMin = +d.rec || M.rec; }   // v301 동래성 던전 (혼자 · 관리자만)
+      if (d.bs) { M.bs = d.bs; M.bi = d.bi; M.solo = true; M.rec = M.lvMin = +d.rec || M.rec; }   // v309 부산 반격의 시간 던전 (혼자 · 관리자만)
       if (d.jj) { M.jj = d.jj; M.ji = d.ji; M.solo = true; M.rec = M.lvMin = +d.rec || M.rec; }   // v224 진주성 던전 (혼자)   // v172 이순신 장군님 던전 (혼자 · 다른 사람 안 보임)   // v150 사신의 땅
       CUSTOM[M.id] = M; MAPBY[M.id] = M; list.push(M);
     });
