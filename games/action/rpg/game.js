@@ -2988,7 +2988,7 @@
       }
       function bsGenSpawn(i) {
         const g = BS.gens[i], M = G.map.M, { cx } = bsCenter(), m = makeMon(Object.assign({}, g), M.rec, true);
-        m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = 13 * TS; m.aggro = false; m.bsWait = true; G.mons.push(m);   // 잠입: 층 가운데 본진에서 기다림 (v309 확인: 6칸이면 머리가 화면 위 글자에 가려 13칸으로) (가까이 가거나 경보 → 깸)
+        m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = 10 * TS; m.aggro = false; m.bsWait = true; G.mons.push(m);   // 잠입: 위쪽 본진에서 기다림 (v309 점검: 6칸 = 머리가 위 글자에 가림 · 13칸 = 잠입 길이 너무 짧음 → 10칸) (가까이 가거나 경보 → 깸)
       }
       function bsGenStart(m) {   // 장수가 깨면 그 층 풀이 물건이 나옴
         const g = m.def, i = g.bsGen, M = G.map.M, { cx, cy } = bsCenter();
@@ -4575,8 +4575,8 @@
           if (m.ysInv) { m.flash -= dt; return; }   // v173 왜선 단계: 와키자카는 멈춰 서서 지켜봄
           m.flash -= dt; m.cd -= dt * (m.def.aspd || 1); if (m.lunge > 0) m.lunge -= dt; if (m.knock) m.knock *= Math.pow(0.001, dt);
           if (m.kb) { const k = Math.min(dt, m.kb.t); moveMon(m, m.kb.vx * k, m.kb.vy * k); if ((m.kb.t -= dt) <= 0) m.kb = null; }   // v274 넉백 (부드럽게 밀림)
-          if (m.burn) { m.burn.t -= dt; m.burn.tick -= dt; if (m.burn.tick <= 0) { m.burn.tick = 0.5; let bd = Math.max(1, Math.round(m.burn.dps * 0.5)); if (m.inv2 > 0 || m.hidden) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#FF9A3D'); if (m.hp <= 0) { killMon(m); return; } } } if (m.burn.t <= 0) m.burn = null; }   // v187 고침: 화상이 '죽지 않는 분노'·땅속·보호막을 뚫고 피해를 주던 것
-          if (m.psn) { m.psn.t -= dt; m.psn.tick -= dt; if (m.psn.tick <= 0) { m.psn.tick = 0.5; let bd = Math.max(1, Math.round(m.psn.dps)); if (m.inv2 > 0 || m.hidden || m.ysInv || m.jd) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#7DFF6A'); if (m.hp <= 0) { killMon(m); return; } } } if (m.psn && m.psn.t <= 0) m.psn = null; }   // v272 이무기 비늘 검 독
+          if (m.burn) { m.burn.t -= dt; m.burn.tick -= dt; if (m.burn.tick <= 0) { m.burn.tick = 0.5; let bd = Math.max(1, Math.round(m.burn.dps * 0.5)); if (m.inv2 > 0 || m.hidden) bd = 0; else if (m.def.bsBoss && bsWpnEn() < BS.minEn) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#FF9A3D'); if (m.hp <= 0) { killMon(m); return; } } } if (m.burn.t <= 0) m.burn = null; }   // v187 고침: 화상이 '죽지 않는 분노'·땅속·보호막을 뚫고 피해를 주던 것
+          if (m.psn) { m.psn.t -= dt; m.psn.tick -= dt; if (m.psn.tick <= 0) { m.psn.tick = 0.5; let bd = Math.max(1, Math.round(m.psn.dps)); if (m.inv2 > 0 || m.hidden || m.ysInv || m.jd) bd = 0; else if (m.def.bsBoss && bsWpnEn() < BS.minEn) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#7DFF6A'); if (m.hp <= 0) { killMon(m); return; } } } if (m.psn && m.psn.t <= 0) m.psn = null; }   // v272 이무기 비늘 검 독
           if (m.curse > 0) m.curse -= dt;
           if (m.ghost > 0) { m.ghost -= dt; if (m.ghost <= 0 && (solidAt(G.map, m.x, m.y) || solidAt(G.map, m.x - 8, m.y - 2) || solidAt(G.map, m.x + 8, m.y - 2))) m.ghost = 0.15; }   // v202 통과가 끝날 때 나무·바위 속이면 빠져나올 때까지 조금 더
           if (m.def.noCC) { m.stun = 0; m.slow = 0; m.burn = null; m.curse = 0; }   // v177 와키자카: 어디서 걸려도 바로 풀림
@@ -4658,7 +4658,7 @@
         // v150 큰 보스(사방신)가 가까우면 화면 가운데를 플레이어와 보스 몸 사이로 옮겨 보스가 더 잘 보이게
         let fx = G.px, fy = G.py - 30; if (map.M.jj === 'shrine' && G.py < 18 * TS) fy -= 140;   // v224 사당이 다 보이게 화면을 조금 위로
         const bb = !G.ysNav && G.mons.find(m => (m.hr || (map.M.bs && m.def.bsK && !m.def.bsTiger && !m.isClone)) && !m.dead);   // v309 부산 장수·히데요시도 몸이 화면에 다 들어오게   // v173 왜선 단계엔 나를 가운데로 (배 8척이 다 보이게)
-        if (bb && map.M.bs) { if (Math.hypot(bb.x - G.px, bb.y - G.py) < 760) { fx += (bb.x - fx) * 0.3; fy = Math.min(fy, Math.max(bb.y, G.py - 200)); } }   // v309 부산: 장수 발을 화면 가운데쯤 → 머리가 위 안내 줄에 안 가림 (나는 아래 기술 칸 위)
+        if (bb && map.M.bs) { if (Math.hypot(bb.x - G.px, bb.y - G.py) < 760) { fx += (bb.x - fx) * 0.3; fy = Math.min(fy, Math.max(bb.y - 40, G.py - 200)); } }   // v309 부산: 장수 발을 화면 가운데쯤 → 머리가 위 안내 줄에 안 가림 (나는 아래 기술 칸 위)
         else if (bb && Math.hypot(bb.x - G.px, bb.y - G.py) < 760) { const k = 0.5, ty = bb.y - (bb.def.float ? 26 : 0) - bb.spr.h * 0.5; fx += (bb.x - fx) * 0.3; fy += (ty - fy) * k; }
         G.camF = G.camF && G.camF.m === map && bb ? { m: map, x: G.camF.x + (fx - G.camF.x) * 0.08, y: G.camF.y + (fy - G.camF.y) * 0.08 } : { m: map, x: fx, y: fy };
         cam.x = map.w * TS <= W ? (map.w * TS - W) / 2 : clamp(G.camF.x - W / 2, 0, map.w * TS - W);   // 작은 지도(건물 안)는 화면 가운데
