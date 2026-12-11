@@ -654,6 +654,7 @@
   .rg-anvil .ladder button { font: inherit; text-align: center; font-size: 11px; border-radius: 5px; padding: 2px 0; background: #141A3C; border: 1px solid #2A3266; color: #C9D0F0; cursor: pointer; line-height: 1.25; }
   .rg-anvil .ladder button:hover { border-color: #FFD23F; }
   .rg-anvil .ladder .risk { box-shadow: inset 0 -4px 0 #FF3A3A; }
+  .rg-anvil .ladder > * { white-space: nowrap; letter-spacing: -0.4px; }   /* v310 "100%" 가 줄바뀜 안 되게 */
   .rg-anvil .ladder .next { background: #FF8A3D; color: #1D2340; border-color: #0A0E24; }
   .rg-anvil .ladder .path { background: #4A2C10; color: #FFE6A8; border-color: #FFB347; }
   .rg-anvil .ladder .next.path { background: #FF8A3D; color: #1D2340; }
@@ -1060,7 +1061,7 @@
         const t = S.pets.find(p => p.u === u); if (!t || t.en >= D.PET.max) return;
         const mats = S.pets.filter(p => p.id === t.id && p.u !== u).sort((a, b) => a.en - b.en); if (!mats.length) { say('같은 펫이 한 마리 더 있어야 강화할 수 있어요'); return; }
         const m = mats[0]; S.pets.splice(S.pets.indexOf(m), 1); if (S.petOn === m.u) S.petOn = u;
-        const i = t.en, ok = Math.random() * 100 < ENH.rate[i], keep = !ok && Math.random() < D.PET.keep(i);
+        const i = t.en, ok = Math.random() * 100 < D.PET.rate[i], keep = !ok && Math.random() < D.PET.keep(i);
         if (ok) t.en++; else if (!keep) t.en = Math.max(0, t.en - 1);
         tab.petEnhRes = { ok, keep, en: t.en, id: t.id };
         restat(); markDirty(true); petNet();
@@ -6066,10 +6067,10 @@
         if (!S.pets.length) return h + '<div class="rg-fuse">아직 펫이 없어요. 마을 <b>이장 댁</b>에서 이장님께 펫을 뽑아 보세요! (한 번 1만 G)</div>';
         const sel = S.pets.find(p => p.u === tab.petSel);
         if (sel) {
-          const P = PETBY[sel.id], g = PG[P.g], en = sel.en, full = en >= D.PET.max, mats = S.pets.filter(p => p.id === sel.id && p.u !== sel.u), rate = full ? 0 : ENH.rate[en], keep = full ? 1 : D.PET.keep(en);
+          const P = PETBY[sel.id], g = PG[P.g], en = sel.en, full = en >= D.PET.max, mats = S.pets.filter(p => p.id === sel.id && p.u !== sel.u), rate = full ? 0 : D.PET.rate[en], keep = full ? 1 : D.PET.keep(en);
           const v0 = petVal(sel), v1 = g.stat * (1 + D.PET.per * (en + 1));
           h += `<section class="rg-anvil rg-petenh"><p class="rg-forgeh">✨ 펫 강화 — 같은 펫 1마리를 재료로 (골드 안 씀 · 부서지지 않음)</p><div class="big">${petCard(sel.id, `<em>+${en} · 올스탯 +${Math.round(v0 * 10) / 10}${full ? '' : ` → <b class="up">+${Math.round(v1 * 10) / 10}</b>`}</em>`)}<div class="grow"><b>재료: 같은 「${P.name}」 ${mats.length}마리 있음</b><small>${full ? '+10 최고 강화!' : `성공 ${rate}% · 실패하면 ${keep >= 1 ? '그대로' : `그대로 ${Math.round(keep * 100)}% · 한 단계 내려감 ${Math.round((1 - keep) * 100)}%`}`}</small></div></div>`;
-          h += `<div class="ladder">${ENH.rate.slice(0, D.PET.max).map((r, i) => `<span class="${i < en ? 'done' : i === en ? 'next' : ''}" title="+${i + 1} 성공 ${r}%">+${i + 1}<br>${r}%</span>`).join('')}</div>`;   /* v209 장비는 +20, 펫은 +10 */
+          h += `<div class="ladder">${D.PET.rate.slice(0, D.PET.max).map((r, i) => `<span class="${i < en ? 'done' : i === en ? 'next' : ''}" title="+${i + 1} 성공 ${r}%">+${i + 1}<br>${r}%</span>`).join('')}</div>`;   /* v209 장비는 +20, 펫은 +10 */
           h += `<div class="rg-srvact" style="justify-content:center"><button type="button" class="go" data-petenh="${sel.u}" ${!full && mats.length ? '' : 'disabled'}>${full ? '최고 강화' : mats.length ? `✨ 강화하기 · 성공 ${rate}%` : '같은 펫이 한 마리 더 필요해요'}</button><button type="button" class="rg-mini ghost" data-petsel="">닫기</button></div>`;
           const R2 = tab.petEnhRes;
           if (R2) h += `<div class="rg-res ${R2.ok ? 'ok' : R2.keep ? 'down' : 'bad'}"><div><div class="ham">${R2.ok ? '★' : R2.keep ? '=' : '▼'}</div><b>${R2.ok ? `강화 성공! +${R2.en}` : R2.keep ? `강화 실패… 그대로 +${R2.en}` : `강화 실패… +${R2.en} 로 내려감`}</b><small>${PETBY[R2.id].name}</small><button type="button" class="rg-mini x2" data-petok>확인</button></div></div>`;
@@ -6487,7 +6488,7 @@
             <li><b>속성 상성</b>: 몬스터마다 속성이 있어요(이름 앞 동그라미). <b>약점 속성</b> 마법은 피해 ×1.3 (‘약점!’), 같은 속성은 ×0.7. 약점: 불←물, 물←번개, 번개←땅, 땅←바람, 바람←불, 빛←번개, 어둠←빛. 원소 효과: 불 화상 · 물 느려짐 · 바람 밀어내기 · 땅 큰 피해 · 번개 기절 · 빛 체력 흡수 · <b>어둠 저주(받는 피해 +20%)</b>. 몬스터의 속성 공격도 나에게 같은 종류의 효과를 줘요(속성 방어로 줄어요).</li>
             <li>장비는 몬스터가 떨어뜨려요(보스는 꼭). 장비마다 <b>옵션</b>이 무작위로 붙어요 (예: 공격력 +12% · 물리 방어 −6%). 같은 장비라도 옵션에 따라 성능이 크게 달라져요. 또 떨어질 때마다 <b>기본 능력치</b>도 −5% ~ +5% 로 조금씩 달라요 (이름 옆 <b style="color:#9AF0B0">기본 +3%</b> 표시). 옵션 수에 따라 일반·고급·희귀·영웅, Lv.100 <b>전설</b> 장비도 있어요. 장비마다 입을 수 있는 레벨이 달라요.</li>
             <li><b>역참</b>(마을마다, 오른쪽 아래)의 역참지기에게 가까이 가면 <b>다른 마을로 한 번에</b> 이동해요. 가는 마을의 시작 레벨 이상이어야 하고, 이용료 = 거리 × 마을 번호 × ${D.STATION.feeUnit} G (예: 의주 → 평양 40 G).</li>
-            <li><b>대장간</b>(마을마다)의 대장장이에게 가까이 가면 <b>강화</b>: +0 → <b>+20</b>, 1강마다 기본 능력치 +10% (+20 = 3배). 골드는 100 G 에서 두 배씩(+10 시도 51,200 G · +20 시도 약 5,243만 G), 성공 확률은 95% → +10 30% → +20 5%. <b>목표 단계를 누르면 한 번에 강화</b>해요: +7 까지는 실패하면 한 단계 내려가고 자동으로 다시, <b>+8 부터는 실패하면 장비가 부서져요!</b></li>
+            <li><b>대장간</b>(마을마다)의 대장장이에게 가까이 가면 <b>강화</b>: +0 → <b>+20</b>, 1강마다 기본 능력치 +10% (+20 = 3배). 골드는 100 G 에서 두 배씩(+10 시도 51,200 G · +20 시도 약 5,243만 G), 성공 확률은 +3 까지 100% → +10 50% → +20 10%. <b>목표 단계를 누르면 한 번에 강화</b>해요: +10 까지는 실패하면 한 단계 내려가고 자동으로 다시, <b>+11 부터는 실패하면 장비가 부서져요!</b></li>
             <li>입으면 아바타 위에 보이고, 가방의 <b>장비 안보이기</b>로 그림만 숨길 수 있어요.</li>
             <li>쓰러지면 경험치가 조금 줄고 마지막 마을에서 다시 시작해요. <b>귀환 주문서</b>로 언제든 마을로 돌아갈 수 있어요.</li>
           </ul><button type="button" class="btn btn-primary" data-x>모험 시작!</button>`;
@@ -6519,14 +6520,14 @@
         S.gold -= cost; if (mn) takeItem('meteor', mn);
         const ok = Math.random() * 100 < enhRate(en, mn > 0), g = S.gear[it.uid]; let r;
         if (ok) { g.en = en + 1; regGear(it.uid, g); r = { ok: true, en: g.en, from: en, cost, name: ITEMS[id].name, met: mn }; }
-        else if (en < ENH.safeTo) { g.en = Math.max(0, en - 1); regGear(it.uid, g); r = { ok: false, down: true, en: g.en, from: en, cost, name: ITEMS[id].name }; }   // v72 +7 까지는 실패해도 한 단계 내려감
+        else if (en < ENH.safeTo) { g.en = Math.max(0, en - 1); regGear(it.uid, g); r = { ok: false, down: true, en: g.en, from: en, cost, name: ITEMS[id].name }; }   // v72 안전 구간(v310 부터 +10 까지)은 실패해도 한 단계 내려감
         else { if (worn) delete S.eq[worn]; else takeItem(id, 1); delete S.gear[it.uid]; r = { ok: false, broke: true, en, from: en, cost, name: it.name, tier: it.tier }; }
         restat(); if (worn && net) net.retrack();
         return r;
       }
       /* v209 선생님 11/25: 목표 단계까지 한 번에 강화
-       *  ① +7 까지(안전 구간)는 그림 없이 한 번에 — 실패하면 한 단계 내려가고 자동으로 다시, 골드가 모자라면 멈춤
-       *  ② +8 부터(위험 구간)는 한 단계씩: '될 듯 말 듯' 그림(2.3초) → 성공/부서짐 그림 → 성공하면 다음 단계, 실패·골드 부족·[멈추기]면 끝 */
+       *  ① +ENH.safeTo(v310: +10) 까지(안전 구간)는 그림 없이 한 번에 — 실패하면 한 단계 내려가고 자동으로 다시, 골드가 모자라면 멈춤
+       *  ② 그다음(v310: +11) 부터(위험 구간)는 한 단계씩: '될 듯 말 듯' 그림(2.3초) → 성공/부서짐 그림 → 성공하면 다음 단계, 실패·골드 부족·[멈추기]면 끝 */
       const ENH_IMG = n => `games/action/rpg/img/${n}.jpg?v=209`;
       let enhT = 0;
       function enhPreload() { ['fx_enh_try', 'fx_enh_ok2', 'fx_enh_break2'].forEach(n => { const im = new Image(); im.src = ENH_IMG(n); }); }
