@@ -328,7 +328,7 @@
   .rg-panel .rg-fuchips .rg-mini { font-size: 12px; padding: 3px 9px; background: #1A2148; color: #FFFFFF; border: 2px solid #5A64A0; box-shadow: none; }
   .rg-panel .rg-fuchips .rg-mini.on { background: #FFD23F; color: #1D2340; border-color: #FFF3B0; }
   .rg-panel .rg-fuchips .rg-mini.on b { color: #1D2340 !important; }
-  .rg-msg { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); background: rgba(10,14,36,.85); color: #FFE45C; border: 2px solid #0A0E24; border-radius: 8px; padding: 6px 14px; font-size: 15px; pointer-events: none; z-index: 2; white-space: nowrap; font-family: var(--f-display); }
+  .rg-msg { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); background: rgba(10,14,36,.85); color: #FFE45C; border: 2px solid #0A0E24; border-radius: 8px; padding: 6px 14px; font-size: 15px; pointer-events: none; z-index: 2; width: max-content; max-width: 92%; white-space: normal; word-break: keep-all; text-align: center; line-height: 1.35; box-sizing: border-box; font-family: var(--f-display); }   /* v318 긴 안내가 휴대폰에서 양옆이 잘려 → 두 줄로 */
   .rg-msg[hidden] { display: none; }
   .rg-side { width: min(100%, 560px); display: grid; grid-template-columns: 1fr; gap: 12px; }
   /* v43 크게 보기 */
@@ -1116,7 +1116,7 @@
 
       /* ---------- 글자 띄우기 ---------- */
       let msgT = 0;
-      function say(t, sec) { msgEl.textContent = t; msgEl.hidden = false; msgT = sec || 2.4; }
+      let msgAt = 0; function say(t, sec) { msgEl.textContent = t; msgEl.hidden = false; msgT = sec || 2.4; msgAt = performance.now(); }
       window.GoRPGGuard = () => say('⚠ 서버에 더 진행된 내 캐릭터가 있어서 저장을 멈췄어요. 새로고침(F5) 해 주세요!', 8);   // v168 덮어쓰기 막음 알림
       const float = (x, y, text, color, big) => { if (G.texts.length >= 40) { const i = G.texts.findIndex(t => !t.big); G.texts.splice(i < 0 ? 0 : i, 1); } G.texts.push({ x, y, text, color: color || '#FFFFFF', t: 0, big }); };   // v174 렉: 떠오르는 글자 최대 40개
 
@@ -1128,6 +1128,7 @@
       const rkBossMap = M => !!M && !!(M.boss || M.bossMon || M.hell || M.cj === 'gen' || M.cj === 'boss' || M.dr === 'gate' || M.dr === 'boss' || M.bs === 'floor' || M.bs === 'boss' || ['cr', 'jj', 'bh', 'hm', 'all', 'king'].includes(M.sx) || ['gen', 'all', 'boss'].includes(M.ys) || ['gen', 'boss'].includes(M.jj));
       function rkBossBack() { const m = G.map, b = 40, edge = G.py < b + 30 || G.py > m.h * TS - b - 30 || G.px < b + 30 || G.px > m.w * TS - b - 30; sxPush(); if (!edge) G.py += 90; G.keys = {}; G.btnDown = {}; G.joy = null; }
       function enter(id, side, quiet) {
+        if (performance.now() - msgAt > 1500) { msgEl.hidden = true; msgT = 0; }   // v318 (막 띄운 '문을 지켜야…' 같은 안내는 그대로) 앞 맵의 안내(넋 대사 등)가 다른 던전까지 남지 않게
         const M = MAPBY[id]; if (!M) return;
         if (G.rq && !G.rkPass && rkBossMap(M) && G.map && !rkBossMap(G.map.M)) { if (pane !== 'rkBoss') openPanel('rkBoss', { id, side, quiet, name: M.name }); return; }
         G.rkPass = false;
@@ -5751,8 +5752,8 @@
         // 보스 체력 (큰 막대)
         const boss = G.mons.find(m => m.boss && !m.isClone && !m.dead && (m.aggro || Math.hypot(m.x - G.px, m.y - G.py) < 420));
         if (boss) {
-          const bw = 420, bx = W / 2 - bw / 2, by = net && net.joined ? 84 : 58, shOn = boss.shieldHp > 0 && boss.shieldMax > 0; panelBox(c, bx - 8, by - 4, bw + 16, shOn ? 50 : 34, 8);   // v245 보호막이 있으면 아래 줄 하나 더
-          c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#FF8A8E'; c.fillText('보스 ' + boss.name + ' Lv.' + boss.lvl + (boss.def && boss.def.cjRule ? ' · ' + cjHint(boss.def) : boss.def && boss.def.immune ? (Array.isArray(boss.def.immune) ? ' · ' + boss.def.immune.map(e => ELEM[e].name).join('·') + ' 공격 무효' : boss.def.immune === 'all' ? ' · 모든 공격 무효' : ' · ' + ELEM[boss.def.immune].name + ' 공격 무효') : boss.el && ELEM[boss.el] ? ' · ' + ELEM[boss.el].name + ' 속성 (약점 ' + ELEM[D.HELL.weak[boss.el]].name + ')' : ''), bx, by + 7);
+          const bw = 372, bx = W / 2 - bw / 2, by = net && net.joined ? 84 : 58, shOn = boss.shieldHp > 0 && boss.shieldMax > 0; panelBox(c, bx - 8, by - 4, bw + 16, shOn ? 50 : 34, 8);   // v245 보호막이 있으면 아래 줄 하나 더
+          c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#FF8A8E'; { const bt = '보스 ' + boss.name + ' Lv.' + boss.lvl + (boss.def && boss.def.cjRule ? ' · ' + cjHint(boss.def) : boss.def && boss.def.immune ? (Array.isArray(boss.def.immune) ? ' · ' + boss.def.immune.map(e => ELEM[e].name).join('·') + ' 공격 무효' : boss.def.immune === 'all' ? ' · 모든 공격 무효' : ' · ' + ELEM[boss.def.immune].name + ' 공격 무효') : boss.el && ELEM[boss.el] ? ' · ' + ELEM[boss.el].name + ' 속성 (약점 ' + ELEM[D.HELL.weak[boss.el]].name + ')' : ''); if (c.measureText(bt).width > bw - 46) c.font = '11px "Jua", "Malgun Gothic", sans-serif'; c.fillText(bt, bx, by + 7, bw - 46); c.font = '13px "Jua", "Malgun Gothic", sans-serif'; }   /* v318 막대를 줄여 내 체력 창과 안 겹치게 · 긴 이름은 작은 글씨 */
           c.textAlign = 'right'; c.fillStyle = '#FFFFFF'; c.fillText(Math.ceil(boss.hp / boss.max * 100) + '%', bx + bw, by + 7);
           boss.hpShow = boss.hpShow == null ? boss.hp / boss.max : Math.max(boss.hp / boss.max, boss.hpShow - 0.3 / 60);
           bar(c, bx, by + 16, bw, 9, boss.hp / boss.max, ['#FF5A5F', '#8A1E22'], null, boss.hpShow);
@@ -6529,7 +6530,7 @@
             h += `<p class="sub">${rows.length === 1 ? `서버 하나에 모두 모여요 · 같은 지도에서는 ${net.opt.chCap || 5}명씩 채널로 나뉘어 서로 보여요.` : `한 서버에 ${cap}명까지 · 서버 ${rows.length}개.`} 몬스터와 떨어진 물건은 각자 따로예요. ${L.demo ? '(체험 모드: 같은 브라우저의 다른 탭끼리만 연결돼요)' : ''}</p>`;
           }
         } else if (k === 'dead') {
-          h = `<h3>쓰러졌어요…</h3><p class="sub">경험치를 ${fmtN(paneArg.loss)} 잃었어요. (레벨은 그대로)<br>${paneArg.bs ? '🥷 부산왜성 잠입 실패! 바닷가(입구)에서 처음부터 다시 숨어들어요. 이긴 층 기록은 0/4 로 돌아가요.' : `마지막으로 들른 마을(${MAPBY[S.home].name})의 이장 댁 앞에서 다시 시작해요.`}</p><button type="button" class="btn btn-primary" data-revive>${paneArg.bs ? '부산포 바닷가에서 다시 시작' : '마을에서 다시 시작'}</button>`;
+          h = `<h3>쓰러졌어요…</h3><p class="sub">경험치를 ${fmtN(paneArg.loss)} 잃었어요. (레벨은 그대로)<br>${paneArg.bs ? '🥷 부산왜성 잠입 실패! 바닷가(입구)에서 처음부터 다시 숨어들어요. 이긴 층 기록은 0/4 로 돌아가요.' : (() => { /* v318 던전에서 쓰러지면 실제로 가는 곳 이름으로 */ const M0 = G.map && G.map.M, to = M0 && M0.sx ? SX.home : M0 && M0.ys ? YS.home : M0 && M0.jj ? JJ.home : S.home, T = MAPBY[to]; return to === S.home ? `마지막으로 들른 마을(${T.name})의 이장 댁 앞에서 다시 시작해요.` : `${T ? T.name : '마을'}에서 다시 시작해요.`; })()}</p><button type="button" class="btn btn-primary" data-revive>${paneArg.bs ? '부산포 바닷가에서 다시 시작' : '마을에서 다시 시작'}</button>`;
           // v145 증발한 장비 (부활 버튼 바로 아래 · 그림과 함께)
           const gone = paneArg.gone || [];
           if (!paneArg.risk) h += `<p class="rg-vanish-note">💚 사냥터 1~100 에서는 쓰러져도 장비가 사라지지 않아요.</p>`;
