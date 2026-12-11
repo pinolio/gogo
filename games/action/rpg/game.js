@@ -1008,14 +1008,14 @@
         { const w = ITEMS[S.eq.weapon], wl = w && (w.look || (ITEMS[w.base] || {}).look); st.swordOn = wl === 'sword'; if (st.swordOn && w.st && w.st.atk) st.mag += w.st.atk * D.STAT.sword.magK; }   // v237 선생님 11/29: 검 = 공격력 60% 가 마법에도 · 쿨 −20% · 받는 피해 −15%
         st.atk *= 1 + o('atkP') / 100; st.mag *= 1 + o('magP') / 100; st.hp *= 1 + o('hpP') / 100; st.mp *= 1 + o('mpP') / 100;
         st.spd = Math.min(T.spdMax || 100, r1(st.spd + o('spdP')));   /* v149 이동 속도 최대 +100% */ st.crit = r1(st.crit + o('crit')); st.dmg = r1(st.dmg + o('dmg')); st.mpRegen = r1(st.mpRegen + o('mpReg'));
-        st.goldP = o('goldP'); st.expP = o('expP'); st.undy = o('undy'); st.psnHeal = o('psnHeal');   /* v302 붉은 조복 */   // v224 진주성의 무한 갑옷
+        st.goldP = o('goldP'); st.expP = o('expP'); st.undy = o('undy'); st.psnHeal = o('psnHeal'); st.glyph = o('glyph');   /* v310 천자문 책갑 */   /* v302 붉은 조복 */   // v224 진주성의 무한 갑옷
         st.critD = Math.round(((T.critDmg || 1.6) + o('critD') / 100) * 100) / 100;   // v286 고침: v224 부터 주석 안에 들어가 '치명타 피해' 옵션이 안 먹고 스탯 창이 ×NaN 이던 것
         const cap = v => clamp(r1(v), -50, T.defCap);
         st.pdef = cap(st.pdef + o('pdef')); st.edefs = {}; Object.keys(ELEM).forEach(e => { st.edefs[e] = cap(st.edef + o('e_all') + o('e_' + e)); });
         ['atk', 'mag', 'def', 'hp', 'mp'].forEach(k => { st[k] = Math.max(1, Math.round(st[k])); });
         st.atkCd = T.atkCd;
         st.swordOn = !!st.swordOn;
-        st.setN = setN; st.setDr = 0; st.setRefl = 0; st.setShield = 0; st.setSpd = 0; st.setGust = 0; st.setTail = 0; st.setMpReg = 0; st.setCdCut = 0; st.setSage = 0; st.setLowDmg = 0; st.setKillHeal = 0; st.setRally = 0; st.setNote = 0; st.setNoteDr = 0; st.setTan = 0; st.setTile = 0; st.setStand = 0; st.setCtr = 0;   /* v302 동래성 수성 */   /* v272 가야금 */ // v261 현자 · v262 의병   // v252 세트 효과 (2·3·5개) · v255 바람 사냥꾼 setSpd·setGust·setTail
+        st.setN = setN; st.setDr = 0; st.setRefl = 0; st.setShield = 0; st.setSpd = 0; st.setGust = 0; st.setTail = 0; st.setMpReg = 0; st.setCdCut = 0; st.setSage = 0; st.setLowDmg = 0; st.setKillHeal = 0; st.setRally = 0; st.setNote = 0; st.setNoteDr = 0; st.setTan = 0; st.setTile = 0; st.setStand = 0; st.setCtr = 0; st.setEva = 0; st.setEvaAtk = 0; st.setMem = 0;   /* v310 흑의장군 */   /* v302 동래성 수성 */   /* v272 가야금 */ // v261 현자 · v262 의병   // v252 세트 효과 (2·3·5개) · v255 바람 사냥꾼 setSpd·setGust·setTail
         Object.keys(setN).forEach(sk => { const SS = D.SETS[sk]; if (SS) SS.fx.forEach(f => { if (setN[sk] >= f.n) st[f.key] += f.v; }); });
         if (st.setSpd) st.spd = Math.min(T.spdMax || 100, r1(st.spd + st.setSpd));
         if (st.setMpReg) st.mpRegen = r1(st.mpRegen + st.setMpReg);   // v261 현자 ① 마나 회복   // v255 ① 이동 속도 (대전에서는 움직일 때 절반 뺌)
@@ -1329,7 +1329,7 @@
       function duelHit(m, base, els, opt) {   // 내가 상대를 맞힘 → 방어 전 피해를 보냄 (상대 게임이 방어를 빼고 받음)
         const D2 = G.duel; if (!D2 || D2.st !== 'fight') return 0;
         if (m.hitCd > 0) return 0; m.hitCd = 0.12;   // 한 번에 여러 갈래가 맞으면 하나만
-        let raw = base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + uiDmg(true) + gyDmg(true)) / 100);   // v262 의병 ①③ (대전 절반)
+        let raw = base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + uiDmg(true) + gyDmg(true) + bkAtk(true)) / 100);   // v262 의병 ①③ (대전 절반)
         if ((els || []).some(e => ELEM[e].fx === 'heavy')) raw *= 1.2;
         const crit = Math.random() < ST.crit / 100; if (crit) raw *= ST.critD || D.STAT.critDmg;
         raw = Math.max(1, Math.round(raw * (D2.rank ? DCFG.rankMul : DCFG.dmgMul)));   // v263 선생님 12/1: 계급 대전 피해 감소 50% → 75% · v265 → 90% · v266 친선 결투도 90% (dmgMul 0.5 → 0.1)
@@ -2891,6 +2891,30 @@
         tab.drNo = false; G.drLoyal = true; closePanel(); G.flash = 0.4; Fx.levelUp(G.px, G.py);
         G.title = { t: 0, text: '충렬의 기운!', sub: '송상현의 붉은 기운이 몸을 감싼다 · 이 싸움에서 공격 +10%' }; G.bossT0 = Date.now();
       }
+      /* v310 왕인의 천자문 책갑 「글자 방패」 · 세트 「흑의장군」(회피형) */
+      function bkDodge(src) {
+        const pvp = !!(src && src.pvp) || !!(G.duel && G.duel.st !== 'end');
+        if (G.glyphSh) { G.glyphSh = false; G.inv = 0.3; float(G.px, G.py - 90, '글자 방패가 막았다!', '#FFE45C'); Fx.nova(G.px, G.py - 30, 60, ['light', 'light']); return true; }
+        if (G.bkMemT > 0) { if (!(G.spTxT > 0)) { G.spTxT = 0.4; G.texts.push({ x: G.px, y: G.py - 64, text: '첫 싸움의 기억', color: '#E8C547', t: 0 }); } return true; }
+        if (ST.setEva && Math.random() < ST.setEva / 100 * (pvp ? 0.5 : 1)) { G.inv = 0.2; G.texts.push({ x: G.px + rand(-8, 8), y: G.py - 64, text: '회피!', color: '#E8C547', t: 0 }); if (ST.setEvaAtk) G.bkNext = true; return true; }
+        return false;
+      }
+      function bkAtk(pvp) { if (!G.bkNext || !ST.setEvaAtk) return 0; G.bkNext = false; return pvp || (G.duel && G.duel.st !== 'end') ? ST.setEvaAtk / 2 : ST.setEvaAtk; }   // ② 피한 뒤 다음 공격 하나
+      function bkMemCheck() {
+        if (!ST.setMem || G.dead || S.hp <= 0) return; const SS = D.SETS.bk || {}; if (S.hp >= ST.hp * (SS.memAt || 0.3) || G.bkMemT > 0) return;
+        if (Date.now() < (G.bkMemAt || 0) + (SS.memCd || 60) * 1000) return;
+        G.bkMemAt = Date.now(); G.bkMemT = (SS.memSec || 3) * (G.duel && G.duel.st !== 'end' ? 0.5 : 1);
+        G.title = { t: 0, text: '첫 싸움의 기억!', sub: `정발 장군의 검은 옷이 감싼다 · ${G.bkMemT}초 동안 모든 공격을 피해요` }; G.shake = Math.max(G.shake, 6); Fx.burst(G.px, G.py - 30, 18, Fx.pal('dark'));
+      }
+      function bsDrop(boss) {   // 히데요시: 천자문 책갑 10% · 세트 30% / 장수: 세트 5%
+        const SS = D.SETS.bk, roll = Math.random(); let gid = null, nm = '';
+        if (boss && roll < SS.spDrop) { const u = newUid(), base = ITEMS.rgWI, good = base.goodOpts.slice().sort(() => Math.random() - 0.5).slice(0, 1), rest = rollOpts(9, 6).filter(o => !good.includes(o[0]) && o[0] !== 'glyph').slice(0, 2);
+          S.gear[u] = { b: 'rgWI', en: 0, q: rollQ(), op: [['glyph', 10]].concat(good.map(q => [q, OPTS[q].max]), rest) }; gid = regGear(u, S.gear[u]); nm = base.name; }
+        else if (boss ? roll < SS.spDrop + SS.drop : roll < SS.genDrop) { gid = makeSetGear('bk'); nm = gid ? ITEMS[gid].name.replace(/^\+\d+ /, '') : ''; }
+        if (!gid) return '';
+        if (!addItem(gid, 1)) { S.store.push({ id: gid, n: 1 }); return nm + '을(를) 얻었다! (가방이 가득 차서 창고로)'; }
+        return nm + '을(를) 얻었다!';
+      }
       /* v302 세트 「동래성 수성」 */
       function drSetHit(dmg, src) {
         if (G.duel && G.duel.st !== 'end') return; const SS = D.SETS.dr || {};
@@ -3093,14 +3117,14 @@
       }
       const bsLeft = ex => G.mons.filter(q => q !== ex && !q.dead && !q.bsObj && !q.def.bsK).length;   // 들킨 층에 남은 왜군
       function bsFloorWin(i, name, quiet) {
-        S.bsg[i] = 1; if (quiet) S.bsQuiet[i] = 1; const n = bsStr(), d = { name };
-        G.title = { t: 0, text: `${d.name}을(를) 물리쳤다!`, sub: `${BS.GEN[i][8].split(' · ')[0]}을(를) 이겼다 (${n}/4)` + (n >= 4 ? ' · 천수각이 열렸어요!' : ' · 위층으로 올라가요') + (quiet ? ' · 🥷 들키지 않았다! (히데요시 체력 −10%)' : '') }; G.flash = 0.45; save(true);
+        S.bsg[i] = 1; if (quiet) S.bsQuiet[i] = 1; const n = bsStr(), d = { name }, got = bsDrop(false);
+        G.title = { t: 0, text: `${d.name}을(를) 물리쳤다!`, sub: `${BS.GEN[i][8].split(' · ')[0]}을(를) 이겼다 (${n}/4)` + (n >= 4 ? ' · 천수각이 열렸어요!' : ' · 위층으로 올라가요') + (quiet ? ' · 🥷 들키지 않았다! (히데요시 체력 −10%)' : '') + (got ? ' · 🎁 ' + got : '') }; G.flash = 0.45; save(true);
       }
       function bsWin(m) {
         S.bsg = [0, 0, 0, 0]; S.bsQuiet = [0, 0, 0, 0]; S.bsWin = (S.bsWin || 0) + 1; const first = !S.bsAt; if (first) S.bsAt = Date.now();
         G.mons.forEach(q => { if (q !== m && !q.dead) q.dead = true; });
-        const t = bossTimeRec('bs'); orbSync(true);
-        G.title = { t: 0, text: '도요토미 히데요시의 원혼을 물리쳤다!', sub: (first ? '🔮 일곱 번째 구슬(은빛)을 얻었다! ' : '') + '"꿈 속의 꿈이로다…" ' + t };
+        const t = bossTimeRec('bs'); orbSync(true); const got = bsDrop(true);
+        G.title = { t: 0, text: '도요토미 히데요시의 원혼을 물리쳤다!', sub: (first ? '🔮 일곱 번째 구슬(은빛)을 얻었다! · 칭호 「일곱 구슬의 주인」 ' : '') + '"꿈 속의 꿈이로다…" ' + t + (got ? ' · 🎁 ' + got : '') };
         G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py); save(true);
         setTimeout(() => { if (G.map && G.map.M.bs === 'boss') { enter(BS.entry, { from: BS.home }); say('끝나지 않던 그날이 잠시 멈췄어요. 네 층을 다시 오르면 또 도전할 수 있어요', 5); } }, 9000);
       }
@@ -3920,7 +3944,7 @@
         if (m.pvp) return duelHit(m, base, els, opt);   // v143 결투 상대
         opt = opt || {};
         const diff = m.lvl - S.lv, lvF = diff > 0 ? Math.max(0.4, 1 - 0.06 * diff) : 1 + Math.min(0.3, -diff * 0.03);
-        let dmg = (base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + (G.tailT > 0 ? ST.setTail || 0 : 0) + uiDmg(false) + gyDmg(false)) / 100) - m.mdef * 0.5) * lvF;   // v262 의병 ①③   // v44 힘 → 주는 피해 +% · v255 순풍
+        let dmg = (base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + (G.tailT > 0 ? ST.setTail || 0 : 0) + uiDmg(false) + gyDmg(false) + bkAtk(false)) / 100) - m.mdef * 0.5) * lvF;   // v262 의병 ①③   // v44 힘 → 주는 피해 +% · v255 순풍
         if ((els || []).some(e => ELEM[e].fx === 'heavy')) dmg *= 1.2;
         if (m.curse > 0) dmg *= 1.2;   // v87 저주 걸린 적
         const imm = m.def.immune;   // v150 사신의 땅: 사방신 = 자기 속성(기본·융합 마법에 그 속성) 피해 0 · 광개토대왕 = 왕을 죽인 검이 없으면 0, 있으면 ×1 (v171 · 예전 ×2)
@@ -4045,6 +4069,7 @@
         if (G.ysNav && G.ysNav.bless && !G.ysNav.done) return;   // v173 거북선 방패 안 = 무적
         if (G.yiGuard && G.yiGuard.t > 0) { if (!(G.spTxT > 0)) { G.spTxT = 0.5; G.texts.push({ x: G.px, y: G.py - 64, text: '무적', color: '#FFE27A', t: 0 }); } return 0; }   // v213 이순신 필사즉생
         if (G.sxGuard && G.sxGuard.t > 0 && el && G.sxGuard.els.includes(el)) { if (!(G.spTxT > 0)) { G.spTxT = 0.4; G.texts.push({ x: G.px, y: G.py - 64, text: ELEM[el].name + ' 무시!', color: ELEM[el].color, t: 0 }); } return 0; }   // v213 사방신의 수호
+        if (bkDodge(src)) return 0;   // v310 천자문 책갑 글자 방패 · 흑의장군 회피
         const diff = lvl - S.lv, lvF = src && src.pvp ? 1 : diff > 0 ? 1 + 0.08 * diff : Math.max(0.5, 1 + 0.05 * diff);   // v187 선생님 11/23: 결투(PvP)는 레벨 차이 보정 없음 (몬스터는 그대로 +8% · −5%)
         let dmg = (dmg0 * rand(0.9, 1.1) - ST.def * 0.5) * lvF;
         dmg *= 1 - (el ? (ST.edefs[el] || 0) : ST.pdef) / 100;
@@ -4068,6 +4093,7 @@
         drSetHit(dmg, src);   // v302 동래성 수성 ① 기왓장 · ③ 반격 모으기
         if (undySave()) return dmg;   // v224 불사 (즉사기는 못 막음)
         uiRallyCheck();   // v262 의병 ③ 체력 30% 아래
+        bkMemCheck();   // v310 흑의장군 ③ 첫 싸움의 기억
         if (S.hp <= 0) { S.hp = 0; die(); return dmg; }
         if (el && !(G.undyT > 0)) pStatus(el, dmg, src);   // v235 갑옷이 살려 준 공격(과 무적 동안)은 화상 등 안 걸림
         return dmg;
@@ -4166,7 +4192,8 @@
           say(G.room ? '건물 안에서는 공격 마법을 쓸 수 없어요' : '마을에서는 공격 마법을 쓸 수 없어요'); return; }
         if ((G.cds[id] || 0) > 0) return;
         if (S.mp < sk.mp) { say('마나가 부족해요 (X: 마나 포션)'); return; }
-        { const B = wpnB(); if (B && B.imStaff && Math.random() < B.imStaff / 100 * (G.duel && G.duel.st !== 'end' ? 0.5 : 1)) float(G.px, G.py - 88, '여의주! 마나 그대로', '#9AF0FF'); else S.mp -= sk.mp; }   // v272 이무기의 여의주 지팡이: 10%(대전 5%) 마나가 줄지 않음
+        { const B = wpnB(); if (B && B.imStaff && Math.random() < B.imStaff / 100 * (G.duel && G.duel.st !== 'end' ? 0.5 : 1)) float(G.px, G.py - 88, '여의주! 마나 그대로', '#9AF0FF'); else S.mp -= sk.mp; }
+        if (ST.glyph && !G.glyphSh && Math.random() < ST.glyph / 100 * (G.duel && G.duel.st !== 'end' ? 0.5 : 1)) { G.glyphSh = true; float(G.px, G.py - 100, '글자 방패! (다음 피해 1번 막음)', '#FFE45C'); }   // v310 왕인의 천자문 책갑   // v272 이무기의 여의주 지팡이: 10%(대전 5%) 마나가 줄지 않음
         G.cds[id] = sk.cd * cdK(); sfxCast(sk); Fx.castCircle(G.px, G.py, sk.els, !!sk.fusion || sk.lv >= 60); G.poseK = 'c'; G.poseUntil = performance.now() + 380;   // v79 마법 동작
         G.mot = Fx.motionFor ? Fx.motionFor(sk) : null; G.motEl = sk.els[0];   // v153 마법마다 몸 동작 (vfx.js)
         if (G.mot) { G.poseUntil = performance.now() + Math.max(380, G.mot.dur * 800); if (G.mot.k === 'ult') G.flash = Math.max(G.flash || 0, 0.35); if (G.mot.k === 'slam') setTimeout(() => { G.shake = Math.max(G.shake || 0, 9); }, G.mot.dur * 620); }
@@ -4484,6 +4511,7 @@
         G.atkCd -= dt; G.inv -= dt; G.lastHit += dt; if (G.toolCd > 0) G.toolCd -= dt;   // v229
         if (G.tailT > 0) G.tailT -= dt;   // v256 순풍 시간
         if (G.rallyT > 0) G.rallyT -= dt;   // v262 의병의 함성
+        if (G.bkMemT > 0) G.bkMemT -= dt;   // v310 흑의장군 ③
         if (G.notes > 0) { if (!ST.setNote) G.notes = 0; else if ((G.noteT = (G.noteT || 0) + dt) > ((D.SETS.gy || {}).noteKeep || 5)) { G.noteT -= 1; G.notes--; } }   // v272 가야금: 5초 동안 못 맞히면 1초마다 음표 하나씩 사라짐
         if (ST.setSage) { if (!G.sageReady && (G.sageT = (G.sageT == null ? 0 : G.sageT) - dt) <= 0) { G.sageReady = true; Fx.burst(G.px, G.py - 60, 8, Fx.pal('dark')); } } else { G.sageReady = false; G.sageT = null; }   // v261 현자 ③ 10초마다
         if (ST.setShield) { if (G.setSh) { G.setSh.t -= dt; if (G.setSh.t <= 0) G.setSh = null; } else if ((G.setShCd = (G.setShCd == null ? 30 : G.setShCd) - dt) <= 0) { G.setShCd = 30; G.setSh = { hp: Math.round(ST.hp * ST.setShield / 100), max: Math.round(ST.hp * ST.setShield / 100), t: 5 }; G.texts.push({ x: G.px, y: G.py - 84, text: '청룡의 보호막!', color: '#7FF5E6', t: 0 }); } }   // v252 세트 ③ 30초마다 5초
@@ -6029,7 +6057,7 @@
       const npcBox = () => { const a = paneArg; if (!a || !a.npc) return ''; const d = a.npc.def; return `<div class="rg-npc"><img src="${npcFace(d)}" alt=""><div><b style="color:${d.color}">${d.name}</b><p>“${a.hello}”</p></div></div>`; };
       /* v176 타이틀: 얻었는지 · 스탯 창 고르기 칸 · 이름 위 표시 */
       const TT = D.TITLES || [], ttBy = id => TT.find(t => t.id === id);
-      const titleHave = id => id === 'reb10' ? (S.reb || 0) >= 10 : id === 'reb20' ? (S.reb || 0) >= 20 : id === 'king' ? !!S.kingAt : id === 'ys' ? !!S.ysAt : id === 'ys1' ? !!(Hub.user && G.ysFirst && G.ysFirst === Hub.user.id) : id === 'jj' ? !!S.jjAt : id === 'jj1' ? !!(Hub.user && G.jjFirst && G.jjFirst === Hub.user.id) : id === 'king1' ? !!(Hub.user && G.kingFirst && G.kingFirst === Hub.user.id) : false;
+      const titleHave = id => id === 'reb10' ? (S.reb || 0) >= 10 : id === 'reb20' ? (S.reb || 0) >= 20 : id === 'king' ? !!S.kingAt : id === 'ys' ? !!S.ysAt : id === 'ys1' ? !!(Hub.user && G.ysFirst && G.ysFirst === Hub.user.id) : id === 'jj' ? !!S.jjAt : id === 'bs' ? !!S.bsAt : id === 'jj1' ? !!(Hub.user && G.jjFirst && G.jjFirst === Hub.user.id) : id === 'king1' ? !!(Hub.user && G.kingFirst && G.kingFirst === Hub.user.id) : false;
       const myTitle = () => (S && S.title && titleHave(S.title) ? S.title : '');
       const titleBox = () => { const have = TT.filter(t => titleHave(t.id));
         return `<div class="rg-ttl"><label>🏅 타이틀 <select data-title${have.length ? '' : ' disabled'}><option value="">${have.length ? '보이지 않기' : '아직 없음'}</option>${have.map(t => `<option value="${t.id}"${myTitle() === t.id ? ' selected' : ''}>${t.name}</option>`).join('')}</select></label><small>${TT.map(t => `${titleHave(t.id) ? '✔' : '·'} ${t.name} — ${t.how}`).join('<br>')}</small></div>`; };

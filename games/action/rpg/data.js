@@ -345,6 +345,10 @@
   ITEMS.arSH = { id: 'arSH', slot: 'armor', name: '송상현의 붉은 조복', tier: 9, rare: true, legend: true, req: 100, st: { def: Math.round(ITEMS.ar10.st.def * 1.2), hp: Math.round(ITEMS.ar10.st.hp * 1.2) }, price: ITEMS.ar10.price,
     noTrade: true, icon79: 'ic_leg_ar2', desc: '동래부사 송상현이 갑옷 위에 입었던 붉은 조복. 고니시 유키나가를 이기면 10% 확률로.', goodOpts: ['dmg', 'atkP', 'magP', 'critD', 'crit', 'hpP'], fixOpt: { psnHeal: 2 } };
   ITEMS.arSH.special = true; ITEMS.arSH.worn = 'sh';   // v307 입은 모습 = 붉은 비단 조복 (avatar.js rpgh)   // v304 id arDR→arSH (세트 「동래성 수성」 갑옷 arDR 과 겹쳐 덮어쓰던 것 고침)
+  /* v310 선생님 12/11 「지금 그대로」: 왕인의 천자문 책갑 (두 번째 특별 장신구) — 히데요시 10% · 전설 반지(rg10)의 1.2배 · 거래 안 됨
+   *  ① 특수 고정 「글자 방패」 = 마법을 쓸 때 10% 확률로 글자 방패(다음 피해 1번 막음 · 대전 5%) ② 좋은 옵션 1개 최대치 ③④ 무작위 */
+  ITEMS.rgWI = { id: 'rgWI', slot: 'ring', name: '왕인의 천자문 책갑', tier: 9, rare: true, legend: true, req: 100, st: Object.assign({}, ...Object.entries(ITEMS.rg10.st).map(([k, v]) => ({ [k]: Math.round(v * 1.2) }))), price: ITEMS.rg10.price,
+    noTrade: true, special: true, icon79: 'ic_leg_rg2', desc: '백제의 학자 왕인이 바다 건너 가져갔다는 천자문을 담은 책갑. 도요토미 히데요시의 원혼을 이기면 10% 확률로.', goodOpts: ['dmg', 'magP', 'atkP', 'critD', 'crit', 'mpP'], fixOpt: { glyph: 10 } };
   ITEMS.rgKing.special = ITEMS.arJJ.special = ITEMS.btYi.special = ITEMS.hmJR.special = ITEMS.stIm.special = ITEMS.swIm.special = true;
   const LEG_KIND = { base: { name: '전설(기본)', color: '#FFD23F' }, sp: { name: '전설(특별)', color: '#FF8A3D' }, set: { name: '전설(세트)', color: '#3DE0D0' } };
   const SETS = {
@@ -378,6 +382,12 @@
      *  ③ 5개 「전사이가도난」 반격: 5초 동안 받은 피해의 50% 를 모아 기왓장 비로 되돌림 (20초마다 · 몬스터만) · ④ 무작위 옵션(언제나 플러스) */
     dr: { id: 'dr', name: '동래성 수성', color: '#E8504A', boss: '고니시 유키나가', drop: 0.30, spDrop: 0.10, genDrop: 0.05, tileR: 120, standSec: 2, ctrSec: 5, ctrCd: 20, ctrR: 320,
       fx: [{ n: 2, key: 'setTile', v: 10, txt: '맞을 때 10% 확률로 기왓장 — 둘레 적 1초 기절' }, { n: 3, key: 'setStand', v: 12, txt: '2초 이상 제자리에 서 있으면 받는 피해 −12%' }, { n: 5, key: 'setCtr', v: 50, txt: '「전사이가도난」 반격 — 5초 동안 받은 피해의 50%를 모아 기왓장 비로 되돌림 (20초마다)' }],
+      pvpHalf: true },
+    /* v310 선생님 12/11 「지금 그대로」: 부산 세트 「흑의장군」 = 회피형 (히데요시 30% · 장수 넷 5%) — 정발 장군의 검은 갑옷
+     *  ① 2개 공격을 6% 확률로 피함 (대전 3%) ② 3개 피한 뒤 다음 공격 하나 피해 +25% (대전 절반)
+     *  ③ 5개 「첫 싸움의 기억」 체력 30% 아래가 되면 3초 동안 모든 공격을 피함 (60초마다 · 대전엔 1.5초) · ④ 무작위 옵션(언제나 플러스) */
+    bk: { id: 'bk', name: '흑의장군', color: '#E8C547', boss: '도요토미 히데요시', drop: 0.30, spDrop: 0.10, genDrop: 0.05, memSec: 3, memCd: 60, memAt: 0.3,
+      fx: [{ n: 2, key: 'setEva', v: 6, txt: '공격을 6% 확률로 피함' }, { n: 3, key: 'setEvaAtk', v: 25, txt: '피한 뒤 다음 공격 하나의 피해 +25%' }, { n: 5, key: 'setMem', v: 3, txt: '「첫 싸움의 기억」 — 체력 30% 아래가 되면 3초 동안 모든 공격을 피함 (60초마다)' }],
       pvpHalf: true }
   };
   [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {
@@ -412,6 +422,12 @@
       icon79: 'set_dr_' + k, desc: '동래성을 지킨 군사와 백성의 붉은 조복·기와 남색 장비 (전설 세트). 고니시 유키나가를 이기면 30% · 왜장 넷을 이기면 5% 확률로 하나.' }, k !== 'rg' && DR_WORN.includes(k) ? { worn: 'dr' } : B.worn ? { worn: B.worn } : {}, ex || {});
   });
 
+  [['sw', 'weapon', '장검', { look: 'sword' }], ['st', 'weapon', '지휘봉', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '목화'], ['rg', 'ring', '가락지']].forEach(([k, slot, nm, ex]) => {   // v310 흑의장군 6부위 (입은 모습 그림은 다음에 · 지금은 전설 기본 모습)
+    const B = ITEMS[k + '10'];
+    ITEMS[k + 'BK'] = Object.assign({ id: k + 'BK', slot, name: '흑의장군 ' + nm, tier: 9, rare: true, legend: true, set: 'bk', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
+      icon79: 'set_bk_' + k, desc: '부산진성을 끝까지 지킨 정발 장군의 검은 옷과 금빛 테 장비 (전설 세트). 도요토미 히데요시를 이기면 30% · 왜성의 장수 넷을 이기면 5% 확률로 하나.' }, B.worn ? { worn: B.worn } : {}, ex || {});
+  });
+
   /* ---------------- v60 장비 옵션 (떨어질 때 무작위로 붙음) ----------------
    *  max = 가장 높은 단계(전설)에서 나올 수 있는 최댓값(%). 낮은 단계일수록 작게: max × (0.25 + 0.75 × 단계/9) × (0.2~1)
    *  v84 옵션 폭 약 3배 · 두 번째 옵션부터 35% 확률로 마이너스 옵션(값 0.5~1배) — 예) 공격력 +12% · 물리 방어 −6%
@@ -437,6 +453,7 @@
     mpReg: { name: '마나 회복', max: 30 },
     goldP: { name: '골드 획득', max: 30 },
     expP: { name: '경험치 획득', max: 18 },
+    glyph: { name: '글자 방패', max: 10, special: true, txt: v => `마법을 쓸 때 ${v}% 확률로 글자 방패 — 다음 피해 1번을 막음 (대전 절반)` },   // v310 왕인의 천자문 책갑 고정 옵션
     psnHeal: { name: '약봉지 꿰뚫기', max: 2, special: true, txt: v => `독에 안 걸림 · 독 구름을 밟으면 0.5초마다 체력 ${v}% 회복` },   // v302 송상현의 붉은 조복 고정 옵션
     undy: { name: '불사', max: 2, special: true, txt: v => `체력이 1이 되면 ${Math.min(2, v)}초 동안 무적 (쿨타임 5분 · 즉사기는 못 막음)` }   // v224 진주성의 무한 갑옷 고정 옵션 (무작위로는 안 붙음)
   };
@@ -1405,7 +1422,8 @@
     { id: 'ys', name: '이순신과 함께한 자', color: '#9AE6FF', how: '이순신 장군님 던전에서 와키자카를 이기면' },
     { id: 'ys1', name: '처음으로 이순신과 함께한 자', color: '#FF9AE0', how: '가장 먼저 이순신 장군님 던전을 깬 단 한 사람' },
     { id: 'jj', name: '진주성 던전을 토벌한 자', color: '#FF6B6B', how: '진주성 던전에서 우키타 히데이에를 이기면' },   /* v232 선생님 11/29 */
-    { id: 'jj1', name: '최초로 진주성 던전을 토벌한 자', color: '#C9A0FF', how: '가장 먼저 진주성 던전을 깬 단 한 사람' }
+    { id: 'jj1', name: '최초로 진주성 던전을 토벌한 자', color: '#C9A0FF', how: '가장 먼저 진주성 던전을 깬 단 한 사람' },
+    { id: 'bs', name: '일곱 구슬의 주인', color: '#E8C547', how: '부산왜성 잠입에서 도요토미 히데요시를 이기면 (일곱 번째 구슬)' }   /* v310 선생님 12/8 ⑥ */
   ];
   /* v245 선생님 11/30 계급 대전 (포트리스 계급처럼) — 점수(포인트)는 서버 표 rpg_rank (supabase/rpg_rank_v245.sql)
    *  해골 0 · 동별 100 · 은별 250 · 금별 450 · 동메달 700 · 은메달 1000 · 금메달 1400 · 은왕관 = 금메달 중 2·3위 · 금왕관 = 1위
