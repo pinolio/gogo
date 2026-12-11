@@ -285,6 +285,7 @@
   .rg-row.off { opacity: .55; }
   .rg-row .nm { font-weight: 700; }
   .rg-row .ds { color: #AEB7E0; font-size: 12px; display: block; font-weight: 400; }
+  .rg-dgtags { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0 2px; } .rg-dgtag { display: inline-flex; align-items: center; gap: 3px; background: #0E1530; color: var(--c); border: 2px solid var(--c); border-radius: 999px; padding: 0 8px 0 4px; font-size: 12px; font-weight: 700; line-height: 20px; } .rg-dgtag i { font-style: normal; font-size: 13px; } .rg-dgtag small { background: #FFD23F; color: #1D2340; border-radius: 999px; padding: 0 5px; font-size: 10px; }   /* v311 역참 던전 표시 */
   .rg-row .grow { flex: 1; min-width: 0; }
   .rg-row .btn, .rg-mini { padding: 4px 10px; font-size: 13px; min-width: 0; border-radius: 6px; cursor: pointer; background: #FFD23F; color: #1D2340; border: 2px solid #0A0E24; white-space: nowrap; }
   .rg-mini.ghost { background: #2A325E; color: #EEF1FF; }
@@ -3168,6 +3169,17 @@
         { n: 5, name: '청록 구슬', where: '탄금대 용소', who: '우륵', col: '#3DDCC0', has: () => (S.cjAt || 0) > 0 || (S.cjWin || 0) > 0 },
         { n: 6, name: '주홍 구슬', where: '동래성', who: '송상현', col: '#FF6A3D', has: () => (S.drAt || 0) > 0 },
         { n: 7, name: '은빛 구슬', where: '부산 · 부산왜성 잠입', who: '정발', col: '#DDE6F5', has: () => (S.bsAt || 0) > 0 }];
+      /* v311 선생님 12/11: 역참(마을 이동) 창에서 마을 이름 아래에 그 마을의 던전 표시 (아이콘 + 이름) · 부산왜성 잠입은 열린 사람(지금은 관리자)만 */
+      const DGMAP = [
+        { v: 2, ic: '👑', name: '광개토대왕 던전', col: '#FFD23F' },
+        { v: 4, ic: '🐉', name: '탄금대 용소 (이무기)', col: '#3DDCC0' },
+        { v: 6, ic: '🔥', name: '진주성 던전', col: '#FF8A5A' },
+        { v: 7, ic: '⚓', name: '이순신 장군님 던전', col: '#5AB8F5' },
+        { v: 8, ic: '🛡', name: '동래성 던전', col: '#FF8A6A' },
+        { v: 9, ic: '👹', name: '저승문 (저승차사)', col: '#C89BFF' },
+        { v: 9, ic: '🌙', name: '부산왜성 잠입', col: '#DDE6F5', ok: () => bsOpen(), adm: () => Date.now() < BS.openAt }];
+      const dgOf = vi => DGMAP.filter(d => d.v === vi && (!d.ok || d.ok()));
+      const dgTags = vi => { const L = dgOf(vi); return L.length ? `<span class="rg-dgtags">${L.map(d => `<span class="rg-dgtag" style="--c:${d.col}"><i>${d.ic}</i>${d.name}${d.adm && d.adm() ? ' <small>관리자만</small>' : ''}</span>`).join('')}</span>` : ''; };
       function orbSync(loud) {
         if (!S || !drOpen()) return; const A = S.orbAt || (S.orbAt = {}); let nw = [];
         ORBS.forEach(o => { if (!A[o.n] && o.has()) { A[o.n] = Date.now(); nw.push(o); } });
@@ -6258,7 +6270,7 @@
           h = head('역참 · 마을 이동', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가는 마을의 <b style="color:#FFD23F">시작 레벨</b> 이상이면 갈 수 있어요 · 이용료 = 거리 × 마을 번호 × ${D.STATION.feeUnit} G`) + npcBox();
           h += `<ul class="rg-list">${D.REGIONS.map((r, i) => { const id = 'v' + (i + 1), need = D.LV_RANGE[i][0], fee = D.stationFee(here, i), lvOk = S.lv >= need, gOk = S.gold >= fee, cur = i === here;
             const why = cur ? '지금 있는 마을' : !lvOk ? `Lv.${need} 부터` : !gOk ? '골드 부족' : '';
-            return `<li class="rg-row${cur ? ' sel' : ''}"><span class="grow"><span class="nm">${i + 1}. ${r.name}${r.castle ? ` <small style="color:#FFD23F">🏯 ${r.castle.name}</small>` : ''} <small style="color:#AEB7E0">Lv.${D.LV_RANGE[i][0]}~${D.LV_RANGE[i][1]}</small></span><span class="ds">${cur ? '여기예요' : `이용료 <b style="color:#FFE45C">${fmtN(fee)} G</b> · 시작 레벨 <b style="color:${lvOk ? '#9AF0B0' : '#FF8A8E'}">Lv.${need}</b>`}</span></span><button type="button" class="rg-mini" data-stgo="${id}" ${why ? 'disabled' : ''}>${why || '출발'}</button></li>`; }).join('')}${godsDone() >= 4 ? (() => { const fee = D.STATION.sxFee || 3000, ok = S.gold >= fee;   // v157 사방신 넷을 이기면 보이는 칸
+            return `<li class="rg-row${cur ? ' sel' : ''}"><span class="grow"><span class="nm">${i + 1}. ${r.name}${r.castle ? ` <small style="color:#FFD23F">🏯 ${r.castle.name}</small>` : ''} <small style="color:#AEB7E0">Lv.${D.LV_RANGE[i][0]}~${D.LV_RANGE[i][1]}</small>${dgTags(i + 1)}</span><span class="ds">${cur ? '여기예요' : `이용료 <b style="color:#FFE45C">${fmtN(fee)} G</b> · 시작 레벨 <b style="color:${lvOk ? '#9AF0B0' : '#FF8A8E'}">Lv.${need}</b>`}</span></span><button type="button" class="rg-mini" data-stgo="${id}" ${why ? 'disabled' : ''}>${why || '출발'}</button></li>`; }).join('')}${godsDone() >= 4 ? (() => { const fee = D.STATION.sxFee || 3000, ok = S.gold >= fee;   // v157 사방신 넷을 이기면 보이는 칸
             return `<li class="rg-row" style="border-color:#FFD23F"><span class="grow"><span class="nm" style="color:#FFD23F">🐉 광개토대왕 던전 어귀 <small style="color:#AEB7E0">사방신 모두 방 바로 앞</small></span><span class="ds">이용료 <b style="color:#FFE45C">${fmtN(fee)} G</b> · 사방신 넷을 모두 이겨서 열렸어요</span></span><button type="button" class="rg-mini" data-stsx="1" ${ok ? '' : 'disabled'}>${ok ? '출발' : '골드 부족'}</button></li>`; })() : ''}</ul>`;
         } else if (k === 'forge') {   // v60 대장간: 장비 강화 · v209 +20 까지 · 목표 단계를 골라 한 번에 강화
           const mine = Object.keys(S.eq).map(sl => ({ id: S.eq[sl], worn: true })).concat(S.inv.filter(x => ITEMS[x.id] && ITEMS[x.id].slot).map(x => ({ id: x.id, worn: false })));
