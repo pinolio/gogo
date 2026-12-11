@@ -110,7 +110,7 @@
     const s = { v: SAVE_V, lv: 1, exp: 0, gold: 50, hp: 0, mp: 0, map: 'v1', x: null, y: null, home: 'v1',
       inv: [{ id: 'hp1', n: 5 }, { id: 'mp1', n: 3 }, { id: 'scroll', n: 1 }], store: [], eq: {}, gear: {}, hide: false,
       stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0 };
-    s.pets = []; s.petOn = ''; s.petOpen = { hero: 0, legend: 0 }; s.petCd = {};   // v213 petCd = 전설 펫 특수 능력 다시 쓸 수 있는 때(ms)
+    s.pets = []; s.petOn = ''; s.petOpen = { hero: 0, legend: 0 }; s.petCd = {}; s.petSoul = [0, 0, 0, 0, 0]; s.petBox = [0, 0, 0, 0, 0];   // v312 펫 영혼석·선택 상자 · v213 petCd = 전설 펫 특수 능력 다시 쓸 수 있는 때(ms)
     s.sasin = { cr: 0, jj: 0, bh: 0, hm: 0 }; s.sasinAll = 0; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0]; s.ysMural = 0; s.ysAll = 0; s.jjg = [0, 0, 0]; s.jjl = [0, 0, 0]; s.cjg = [0, 0, 0, 0]; s.drg = [0, 0, 0, 0]; s.drGate = [0, 0, 0, 0]; s.bsg = [0, 0, 0, 0]; s.bsQuiet = [0, 0, 0, 0]; s.orbAt = {};   /* v301 동래성 장수·지킨 문·구슬 */   /* v269 탄금대 용소: 이긴 요괴 장군 */   /* v224 진주성 던전: 이긴 왜장 · 켠 등불 */   // v172 이순신 장군님 던전: 벽화 조각 9 · 벽화 완성 · 왜장 회합을 깸
       // v150 사신의 땅: 이긴 사방신(불) · 사방신 모두 방을 깸   // v149 펫: [{u, id, en}] · 데리고 다니는 펫 u · 열린 등급
     return s;
@@ -123,6 +123,15 @@
     const best = {}; ((s && s.pets) || []).forEach(p => { const v = petVal(p); if (!(best[p.id] >= v)) best[p.id] = v; });
     return Math.round(Object.values(best).reduce((a, v) => a + v, 0) * 10) / 10;
   };
+  /* v312 선생님 12/11: 펫 영혼석 — +10(최고 강화) 펫과 같은 종류의 남는 펫은 그 등급 영혼석 1개로 · 20개 = 그 등급 선택 상자 1개
+   *  s.petSoul = [일반, 고급, 희귀, 영웅, 전설] 영혼석 · s.petBox = [..] 선택 상자 · 거래 안 됨 · 돌려주는 값 = 이번에 바뀐 펫 수 */
+  function petSoulize(s) {
+    const top = {}; s.pets.forEach(p => { if (p.en >= D.PET.max && !top[p.id]) top[p.id] = p; });
+    let n = 0;
+    s.pets = s.pets.filter(p => { const t = top[p.id]; if (!t || t === p) return true; s.petSoul[PETBY[p.id].g]++; if (s.petOn === p.u) s.petOn = t.u; n++; return false; });
+    for (let g = 0; g < 5; g++) while (s.petSoul[g] >= D.PET.soul) { s.petSoul[g] -= D.PET.soul; s.petBox[g]++; }
+    return n;
+  }
   function fixSave(s) {
     const n = newSave(); if (!s || typeof s !== 'object' || s.v !== SAVE_V) return n;
     const oldStatV = s.statV;   // 기본값을 채우기 전에 기억 (v44 스탯 바뀜 확인용)
@@ -163,7 +172,8 @@
     s.dpsBest = clamp(Math.round(+s.dpsBest || 0), 0, 1e13);   // v144 훈련장 10초 평균 딜량 최고값 (최대 10조)
     s.reb = clamp(Math.floor(+s.reb || 0), 0, D.REBIRTH.cap); s.rebReady = !!s.rebReady;   // v131 환생 횟수 · 이번에 환생할 수 있는지(10-5를 깸)
     // v149 펫 확인 (없는 펫·이상한 값 지움)
-    s.pets = (Array.isArray(s.pets) ? s.pets : []).filter(p => p && PETBY[p.id] && /^[a-z0-9]{4,16}$/.test(String(p.u || ''))).slice(0, D.PET.maxOwn).map(p => ({ u: String(p.u), id: p.id, en: clamp(Math.floor(+p.en || 0), 0, D.PET.max) }));
+    s.pets = (Array.isArray(s.pets) ? s.pets : []).filter(p => p && PETBY[p.id] && /^[a-z0-9]{4,16}$/.test(String(p.u || ''))).map(p => ({ u: String(p.u), id: p.id, en: clamp(Math.floor(+p.en || 0), 0, D.PET.max) }));   // v312 한도 없음
+    { const f = a => [0, 1, 2, 3, 4].map(i => clamp(Math.floor(+(Array.isArray(a) ? a[i] : 0) || 0), 0, 1e6)); s.petSoul = f(s.petSoul); s.petBox = f(s.petBox); petSoulize(s); }   // v312 펫 영혼석 · 선택 상자 (남는 펫은 불러올 때도 바꿈)
     if (!s.pets.some(p => p.u === s.petOn)) s.petOn = '';
     s.petSwapAt = Math.min(Math.max(0, +s.petSwapAt || 0), Date.now());   // v213 펫 바꾼 때 (10분 뒤에 다시 바꿈)
     { const pc = {}; if (s.petCd && typeof s.petCd === 'object') ['l1', 'l2', 'h1', 'h2', 'h3', 'h4', 'h5'].forEach(k => { const v = +s.petCd[k]; if (v > 0 && isFinite(v)) pc[k] = Math.min(v, Date.now() + 600000); }); s.petCd = pc; }   // v213
@@ -904,6 +914,10 @@
   .rg-petgo:disabled, .rg-petenh .go:disabled { background: #2A325E; color: #9AE6FF; cursor: default; }
   .rg-petenh { position: relative; } .rg-petenh .big { display: flex; gap: 12px; align-items: center; } .rg-petenh .big .rg-pcard { width: 150px; } .rg-petenh .grow { display: grid; gap: 4px; } .rg-petenh .grow b { color: #FFFFFF; } .rg-petenh .grow small { color: #FFE48A; }
   .rg-petenh .up { color: #3DDC84; }
+  .rg-soulgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }   /* v312 펫 영혼석 */
+  .rg-soul { display: grid; gap: 5px; padding: 9px 10px; border-radius: 10px; background: #1D2340; border: 2px solid var(--c); text-align: center; }
+  .rg-soul .bar { height: 10px; border-radius: 5px; background: #0A0E24; overflow: hidden; } .rg-soul .bar i { display: block; height: 100%; background: var(--c); }
+  .rg-soul span { color: #FFFFFF; font-weight: 700; }
   @media (max-width: 640px) { .rg-petrates { grid-template-columns: repeat(3, 1fr); } }
   /* v286 휴대폰 가로(낮은 화면): 창 안 여백·제목을 줄이고 '아래로 더 있어요' 띠를 얇게 (마법 칸·가방 칸을 가리지 않게) */
   @media (max-height: 520px) {
@@ -1051,10 +1065,9 @@
       }
       function petDraw() {
         if (S.gold < D.PET.price) { say('골드가 모자라요 (' + fmtN(D.PET.price) + ' G 필요)'); return; }
-        if (S.pets.length >= D.PET.maxOwn) { say('펫이 너무 많아요 (' + D.PET.maxOwn + '마리). 강화에 써서 줄여 주세요'); return; }
         const P = petRoll(), u = newUid();
         S.gold -= D.PET.price; S.pets.push({ u, id: P.id, en: 0 }); if (!S.petOn) S.petOn = u;
-        tab.petRes = { id: P.id, t: performance.now(), dup: S.pets.filter(p => p.id === P.id).length > 1 };
+        tab.petRes = { id: P.id, t: performance.now(), dup: S.pets.filter(p => p.id === P.id).length > 1, soul: petSoulize(S) > 0 };   // v312 이미 +10 인 펫이면 바로 영혼석
         restat(); markDirty(true); petNet();
         if (P.g >= 2) Fx.levelUp && Fx.levelUp(G.px, G.py);
       }
@@ -1064,8 +1077,15 @@
         const m = mats[0]; S.pets.splice(S.pets.indexOf(m), 1); if (S.petOn === m.u) S.petOn = u;
         const i = t.en, ok = Math.random() * 100 < D.PET.rate[i], keep = !ok && Math.random() < D.PET.keep(i);
         if (ok) t.en++; else if (!keep) t.en = Math.max(0, t.en - 1);
-        tab.petEnhRes = { ok, keep, en: t.en, id: t.id };
+        tab.petEnhRes = { ok, keep, en: t.en, id: t.id, soul: t.en >= D.PET.max ? petSoulize(S) : 0 };   // v312 +10 이 되면 남은 같은 펫은 영혼석
         restat(); markDirty(true); petNet();
+      }
+      const petBoxList = g => D.PETS.filter(p => p.g === g && (!p.plock || (S.petOpen && S.petOpen[p.plock])) && !S.pets.some(q => q.id === p.id && q.en >= D.PET.max));   // v312 선택 상자: 그 등급 · 잠긴 펫 빼고 · 이미 +10 인 펫 빼고
+      function petBoxOpen(g, id) {
+        const P = PETBY[id]; if (!P || P.g !== g || !(S.petBox[g] > 0) || !petBoxList(g).includes(P)) return;
+        const u = newUid(); S.petBox[g]--; S.pets.push({ u, id, en: 0 }); if (!S.petOn) S.petOn = u;
+        tab.petBoxRes = { id, t: performance.now() }; tab.petBoxG = null;
+        restat(); markDirty(true); petNet(); if (g >= 2) Fx.levelUp && Fx.levelUp(G.px, G.py);
       }
       setTimeout(() => D.PETS.forEach(p => petSpr(p.id)), 2000);   // 펫 그림 미리 받기
       const petNet = () => { if (net && net.joined) net.retrack(); };   // 다른 사람 화면의 내 펫 바꾸기
@@ -6062,13 +6082,31 @@
         { const yl = D.PETS.filter(p => p.plock && !(S.petOpen && S.petOpen[p.plock]));   // v182 거북선·이순신 펫 잠김 안내
           if (yl.length) h += `<div class="rg-petlock" style="margin:8px 0;padding:9px 12px;border-radius:10px;background:#1D2340;border:2px solid #9AE6FF;line-height:1.55"><b style="color:#9AE6FF">⚓ 이순신 장군님 던전 펫</b><br>${yl.map(p => `<span style="color:${PG[p.g].color}">${p.g === 4 ? '👑' : '🐢'} ${p.name}(${PG[p.g].name})</span> <span style="color:#FFFFFF">— ${p.lockTxt} 뽑기에 나와요</span>`).join('<br>')}</div>`; }
         h += `<div class="rg-srvact" style="justify-content:center"><button type="button" class="go rg-petgo" data-petdraw ${ok ? '' : 'disabled'}>${ok ? `🎁 펫 뽑기 · ${fmtN(D.PET.price)} G` : `골드가 모자라요 (${fmtN(D.PET.price)} G 필요)`}</button></div>`;
-        if (r) { const P = PETBY[r.id], g = PG[P.g]; h += `<div class="rg-petres g${P.g}" style="--c:${g.color}" data-age="${Math.round(performance.now() - r.t)}">${petCard(r.id, `<em>올스탯 +${g.stat}${r.dup ? ' · 같은 펫이 있어서 펫 창(P)에서 강화할 수 있어요' : ''}</em>`, 'flip')}</div>`; }
+        if (r) { const P = PETBY[r.id], g = PG[P.g]; h += `<div class="rg-petres g${P.g}" style="--c:${g.color}" data-age="${Math.round(performance.now() - r.t)}">${petCard(r.id, `<em>올스탯 +${g.stat}${r.soul ? ` · 이미 +${D.PET.max} 이라서 <b style="color:${g.color}">${g.name} 영혼석</b> 1개로 바뀌었어요 (펫 창 P → 영혼석)` : r.dup ? ' · 같은 펫이 있어서 펫 창(P)에서 강화할 수 있어요' : ''}</em>`, 'flip')}</div>`; }
         h += `<p class="sub" style="text-align:center">뽑은 펫은 모두 스탯에 더해져요 (지금 올스탯 <b>+${petBonus(S)}</b>) · 펫 창(P)에서 데리고 다닐 펫을 골라요</p></div>`;
+        return h;
+      }
+      function petSoulHtml() {   // v312 펫 영혼석 · 선택 상자
+        let h = `<p class="sub" style="text-align:center;margin:4px 0 8px;color:#FFFFFF">+${D.PET.max}(최고 강화) 펫과 같은 펫을 더 얻으면 그 등급 <b style="color:#FFE45C">영혼석</b> 1개로 바뀌어요 · 영혼석 <b style="color:#FFE45C">${D.PET.soul}개</b>가 모이면 그 등급 <b style="color:#FFE45C">선택 상자</b> 🎁 (원하는 펫 1마리) · 거래는 안 돼요</p>`;
+        const g = tab.petBoxG;
+        if (g != null && S.petBox[g] > 0) {
+          const G0 = PG[g], list = petBoxList(g);
+          h += `<section class="rg-anvil rg-petenh" style="margin:0 0 10px"><p class="rg-forgeh" style="color:${G0.color}">🎁 ${G0.name} 선택 상자 — 갖고 싶은 펫 1마리를 골라요 (+0 으로 받아요)</p>`;
+          h += list.length ? `<div class="rg-pgrid">${list.map(p => { const own = S.pets.filter(q => q.id === p.id), be = own.reduce((a, q) => Math.max(a, q.en), -1);
+            return petCard(p.id, `<em>${own.length ? `가진 것 ${own.length}마리 · 최고 +${be}` : '아직 없음'}</em><span class="btns"><button type="button" class="rg-mini on" data-petpick="${g}:${p.id}">이 펫 받기</button></span>`); }).join('')}</div>`
+            : `<div class="rg-fuse">이 등급 펫은 모두 +${D.PET.max} 이에요. 고를 수 있는 펫이 생기면(새 펫이 열리면) 열 수 있어요.</div>`;
+          h += `<div class="rg-srvact" style="justify-content:center"><button type="button" class="rg-mini ghost" data-petbox="">닫기</button></div></section>`;
+        }
+        const r = tab.petBoxRes; if (r) h += `<div class="rg-petres g${PETBY[r.id].g}" style="--c:${PG[PETBY[r.id].g].color}" data-age="${Math.round(performance.now() - r.t)}">${petCard(r.id, '<em>선택 상자에서 받았어요! 펫 창 「내 펫」에서 강화할 수 있어요</em>', 'flip')}</div>`;
+        h += `<div class="rg-soulgrid">${PG.map((g, i) => { const n = S.petSoul[i], b = S.petBox[i];
+          return `<div class="rg-soul" style="--c:${g.color}"><b style="color:${g.color}">💠 ${g.name} 영혼석</b><div class="bar"><i style="width:${Math.round(n / D.PET.soul * 100)}%"></i></div><span>${n} / ${D.PET.soul}</span>`
+            + `<button type="button" class="rg-mini${b ? ' on' : ''}" data-petbox="${i}" ${b ? '' : 'disabled'}>🎁 선택 상자 ${b}개${b ? ' · 열기' : ''}</button></div>`; }).join('')}</div>`;
         return h;
       }
       function petPaneHtml() {
         const t = tab.pet || 'my', pb = petBonus(S);
-        let h = head('🐾 펫', `${S.pets.length}마리 · 가진 펫 모두 더해서 올스탯 <b>+${pb}</b> (힘·민첩·지혜·체력·저항) · 데리고 다니는 펫 1마리 · 이장 댁에서 뽑기`) + tabs('pet', [['my', '내 펫'], ['book', '도감']]);
+        let h = head('🐾 펫', `${S.pets.length}마리 · 가진 펫 모두 더해서 올스탯 <b>+${pb}</b> (힘·민첩·지혜·체력·저항) · 데리고 다니는 펫 1마리 · 이장 댁에서 뽑기`) + tabs('pet', [['my', '내 펫'], ['soul', '💠 영혼석' + (S.petBox.some(x => x > 0) ? ' 🎁' : '')], ['book', '도감']]);
+        if (t === 'soul') return h + petSoulHtml();
         if (t === 'book') {
           PG.forEach((g, gi) => {
             const on = petOpenOf(g), list = D.PETS.filter(p => p.g === gi);
@@ -6085,7 +6123,7 @@
           h += `<div class="ladder">${D.PET.rate.slice(0, D.PET.max).map((r, i) => `<span class="${i < en ? 'done' : i === en ? 'next' : ''}" title="+${i + 1} 성공 ${r}%">+${i + 1}<br>${r}%</span>`).join('')}</div>`;   /* v209 장비는 +20, 펫은 +10 */
           h += `<div class="rg-srvact" style="justify-content:center"><button type="button" class="go" data-petenh="${sel.u}" ${!full && mats.length ? '' : 'disabled'}>${full ? '최고 강화' : mats.length ? `✨ 강화하기 · 성공 ${rate}%` : '같은 펫이 한 마리 더 필요해요'}</button><button type="button" class="rg-mini ghost" data-petsel="">닫기</button></div>`;
           const R2 = tab.petEnhRes;
-          if (R2) h += `<div class="rg-res ${R2.ok ? 'ok' : R2.keep ? 'down' : 'bad'}"><div><div class="ham">${R2.ok ? '★' : R2.keep ? '=' : '▼'}</div><b>${R2.ok ? `강화 성공! +${R2.en}` : R2.keep ? `강화 실패… 그대로 +${R2.en}` : `강화 실패… +${R2.en} 로 내려감`}</b><small>${PETBY[R2.id].name}</small><button type="button" class="rg-mini x2" data-petok>확인</button></div></div>`;
+          if (R2) h += `<div class="rg-res ${R2.ok ? 'ok' : R2.keep ? 'down' : 'bad'}"><div><div class="ham">${R2.ok ? '★' : R2.keep ? '=' : '▼'}</div><b>${R2.ok ? `강화 성공! +${R2.en}` : R2.keep ? `강화 실패… 그대로 +${R2.en}` : `강화 실패… +${R2.en} 로 내려감`}</b><small>${PETBY[R2.id].name}${R2.soul ? ` · 남은 같은 펫 ${R2.soul}마리는 영혼석이 됐어요` : ''}</small><button type="button" class="rg-mini x2" data-petok>확인</button></div></div>`;
           h += '</section>';
         }
         const best = {}; S.pets.forEach(p => { const b = best[p.id]; if (!b || p.en > b.en || (p.en === b.en && p.u === S.petOn)) best[p.id] = p; });   // 같은 펫은 한 장(가장 강화된 것) · 나머지는 강화 재료
@@ -6666,6 +6704,8 @@
         if ('petsel' in d) { tab.petSel = d.petsel; tab.petEnhRes = null; renderPanel(); return; }
         if ('petenh' in d) { petEnh(d.petenh); renderPanel(); return; }
         if ('petok' in d) { tab.petEnhRes = null; renderPanel(); return; }
+        if ('petbox' in d) { tab.petBoxG = d.petbox === '' ? null : +d.petbox; tab.petBoxRes = null; renderPanel(); return; }   // v312 선택 상자
+        if (d.petpick) { const [g, id] = d.petpick.split(':'); petBoxOpen(+g, id); renderPanel(); return; }
         if (d.xdir) { const inp = panel.querySelector('#rg-xn-' + d.xdir); xchgDo(d.xdir, inp ? inp.value : 0); return; }   // v145 골드 ↔ 포인트 (왼쪽 g2p · 오른쪽 p2g)
         if (d.xset) { const [xd2, q] = d.xset.split(':'), inp = panel.querySelector('#rg-xn-' + xd2); if (inp) { inp.value = q; xchgCalc(xd2); } return; }
         if ('trash' in d) { tab.trash = !tab.trash; tab.trashAsk = null; tab.trashSel = []; tab.trashMulti = false; renderPanel(); return; }
@@ -7017,7 +7057,7 @@
         if (Hub.extraTop) Hub.extraTop(GAME, 'jj').then(t => { G.jjFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {});   // v232 '최초로 진주성 던전을 토벌한 자' (관리자 기록은 빼고 서버 1위)   // v182 '처음으로 이순신과 함께한 자'
         if (Hub.extraTop) Hub.extraTop(GAME, 'king').then(t => { G.kingFirst = t ? t.user_id : ''; if (net) net.retrack(); if (pane === 'stat') renderPanel(); }).catch(() => {});   // v176 '최초로 광개토대왕을 죽인 자' 타이틀 (서버 기록 1위)
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { sfx: { SND, sfxHit, sfxCast, sfxBoom, sfxToggle, sndChain }, hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { sfx: { SND, sfxHit, sfxCast, sfxBoom, sfxToggle, sndChain }, hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petSoulize: () => petSoulize(S), petBoxOpen, fixSave, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       // v248 BGM 은 시작 화면에서 START 를 누를 때 (ttStart)
