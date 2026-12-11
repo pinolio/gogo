@@ -2970,6 +2970,8 @@
           const nq = (S.bsQuiet || []).filter(Boolean).length; if (nq) { m.max = Math.round(m.max * (1 - SN.quietCut * nq)); m.hp = m.max; }
           G.title = { t: 0, text: `${BS.boss.name} (Lv.${BS.lv.boss})`, sub: '받는 피해 늘 −30%' + (nq ? ` · 🥷 들키지 않은 층 ${nq}개 → 체력 −${nq * 10}%` : '') + ' · 정발의 넋: "여기서는 숨을 곳이 없소! 정면으로 맞서시오!"' }; if (bsWpnEn() < BS.minEn) setTimeout(() => say(`⚠ 히데요시는 무기가 +${BS.minEn}강 이상이어야 피해가 들어가요 (지금 무기 +${bsWpnEn()})`, 6), 2500); G.shake = 12; G.flash = 0.4; say(BS.boss.say, 5);
           G.bossT0 = Date.now();
+          setTimeout(() => { if (!(G.map && G.map.M.bs === 'boss') || G.dead) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null;   // v314 히데요시 등장 영상(처음 한 번)
+            playMovie('bs_intro', { first: true, once: true }).then(() => { G.paused = false; G.bossT0 = Date.now(); }); }, 1200);
         }
       }
       /* ── v309 잠입 (선생님 12/11 고름): 보초 시야 · 경보 · 기습 · 불태우기 ── */
@@ -3126,7 +3128,9 @@
         const t = bossTimeRec('bs'); orbSync(true); const got = bsDrop(true);
         G.title = { t: 0, text: '도요토미 히데요시의 원혼을 물리쳤다!', sub: (first ? '🔮 일곱 번째 구슬(은빛)을 얻었다! · 칭호 「일곱 구슬의 주인」 ' : '') + '"꿈 속의 꿈이로다…" ' + t + (got ? ' · 🎁 ' + got : '') };
         G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py); save(true);
-        setTimeout(() => { if (G.map && G.map.M.bs === 'boss') { enter(BS.entry, { from: BS.home }); say('끝나지 않던 그날이 잠시 멈췄어요. 네 층을 다시 오르면 또 도전할 수 있어요', 5); } }, 9000);
+        const bsOut = () => { if (G.map && G.map.M.bs === 'boss') { enter(BS.entry, { from: BS.home }); say('끝나지 않던 그날이 잠시 멈췄어요. 네 층을 다시 오르면 또 도전할 수 있어요', 5); } };
+        setTimeout(() => { if (!(G.map && G.map.M.bs === 'boss')) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null;   // v314 승리 영상(처음 한 번) → 바닷가로
+          playMovie('bs_win', { first: true, once: true }).then(() => { G.paused = false; setTimeout(bsOut, 1500); }); }, 6000);
       }
       let bsSoulT = {};
       const bsSoulLine = (id, s) => id === 'bs_dd' && G.bsDrum ? '다대포의 북소리가 그대와 함께하리다!' : id === 'bs_wi' && G.bsBrush ? '그 붓이면 이시다의 명령서도 글로 덮을 수 있을 걸세.' : id === BS.hub && bsStr() >= 4 ? '네 장수를 모두 꺾었구려! 천수각의 원혼을 물리쳐 주시오!' : s.say;
@@ -6422,7 +6426,7 @@
         } else if (k === 'video') {   // v248 이야기 영상 다시 보기
           h = head('🎬 영상', '지나간 이야기 영상을 다시 볼 수 있어요 · 이야기를 진행하면 새 영상이 열려요');
           const seen = S.vid || {};
-          h += `<div class="rg-vidlist">${(D.MOVIES || []).filter(M => !/^dr_/.test(M.id) || drOpen() || seen[M.id]).map(M => {   /* v305 동래 영상은 동래성이 열린 사람만 */ const ok = M.always || seen[M.id]; return `<button type="button" ${ok ? `data-movie="${M.id}"` : 'class="lock" disabled'}><img src="games/action/rpg/vid/${M.thumb}?v=248" alt=""><span class="pl">${ok ? '▶' : '🔒'}</span><b>${ok ? M.name : '???'}</b><small>${ok ? M.sub : '이야기를 진행하면 열려요'}</small></button>`; }).join('')}</div>`;
+          h += `<div class="rg-vidlist">${(D.MOVIES || []).filter(M => (!/^dr_/.test(M.id) || drOpen() || seen[M.id]) && (!/^bs_/.test(M.id) || bsOpen() || seen[M.id])).map(M => {   /* v305 동래 영상은 동래성이 열린 사람만 */ const ok = M.always || seen[M.id]; return `<button type="button" ${ok ? `data-movie="${M.id}"` : 'class="lock" disabled'}><img src="games/action/rpg/vid/${M.thumb}?v=248" alt=""><span class="pl">${ok ? '▶' : '🔒'}</span><b>${ok ? M.name : '???'}</b><small>${ok ? M.sub : '이야기를 진행하면 열려요'}</small></button>`; }).join('')}</div>`;
           h += '<p class="sub" style="margin-top:10px">🔜 다음 장 영상은 이야기 업데이트와 함께 하나씩 늘어나요.</p>';
         } else if (k === 'rank') {   // v245 계급 대전
           const Q = G.rq, top = G.rkTop;
