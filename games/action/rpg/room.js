@@ -318,7 +318,11 @@
     // v304 동래 마을: 동래성 힌트 할머니 (data.js DRFOLK)
     const drf = D.DRFOLK && map.M.id === D.DRFOLK.village ? D.DRFOLK.folk.map((d0, i) => ({ key: 'd' + i, def: d0, x: d0.at[0] * TS, y: d0.at[1] * TS, hx: d0.at[0] * TS, hy: d0.at[1] * TS,
       face: 1, ph: i * 1.1, wt: 0.9 + i * 0.4, vx: 0, vy: 0, range: d0.range, spd: 18, walker: true })) : [];
-    return folk.concat(army, gu, ysf, drf);
+    // v317 부산 마을: 부산왜성 잠입 힌트 어부·훈장 (data.js BSFOLK · 부산왜성이 열린 사람만)
+    const H0 = window.GameHub, BS0 = D.BS, bsOk = !!BS0 && (Date.now() >= BS0.openAt || !!(H0 && H0.user && BS0.only.includes(H0.user.nickname)));
+    const bsf = bsOk && D.BSFOLK && map.M.id === D.BSFOLK.village ? D.BSFOLK.folk.map((d0, i) => ({ key: 'b' + i, def: d0, x: d0.at[0] * TS, y: d0.at[1] * TS, hx: d0.at[0] * TS, hy: d0.at[1] * TS,
+      face: i % 2 ? -1 : 1, ph: i * 1.2, wt: 0.9 + i * 0.4, vx: 0, vy: 0, range: d0.range, spd: 18, walker: true })) : [];
+    return folk.concat(army, gu, ysf, drf, bsf);
   }
 
   Object.assign(P, { getRoom, npcSprite, npcPortrait, villagers, ROOM_W: RW, ROOM_H: RH });

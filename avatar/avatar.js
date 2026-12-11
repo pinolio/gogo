@@ -207,7 +207,8 @@
   CLOTH.t_rpgu = { c: [236, 226, 206], f: 'rpgu' }; CLOTH.b_rpgu = { c: [236, 226, 206], f: 'rpgu' };   // v262 촉석루 의병 세트 (흰 무명 · 붉은 띠)
   CLOTH.t_rpgy = { c: [236, 244, 252], f: 'rpgy' }; CLOTH.b_rpgy = { c: [236, 244, 252], f: 'rpgy' };   // v272 열두 줄 가야금 세트 (흰 비단 · 쪽빛 띠)
   CLOTH.t_rpgd = { c: [34, 56, 140], f: 'rpgd' }; CLOTH.b_rpgd = { c: [34, 56, 140], f: 'rpgd' };   // v307 동래성 수성 세트 (남색 비늘 · 붉은 테 · 금 장식)
-  CLOTH.t_rpgh = { c: [184, 26, 40], f: 'rpgh' }; CLOTH.b_rpgh = { c: [184, 26, 40], f: 'rpgh' };   // v307 송상현의 붉은 조복 (붉은 비단 · 금 테)
+  CLOTH.t_rpgh = { c: [184, 26, 40], f: 'rpgh' }; CLOTH.b_rpgh = { c: [184, 26, 40], f: 'rpgh' };
+  CLOTH.t_rpgk = { c: [24, 24, 32], f: 'rpgk' }; CLOTH.b_rpgk = { c: [24, 24, 32], f: 'rpgk' };   // v317 흑의장군 세트 (먹빛 검정 · 금 테)   // v307 송상현의 붉은 조복 (붉은 비단 · 금 테)
   CLOTH.t_rpgs = { c: [108, 36, 170], f: 'rpgs' }; CLOTH.b_rpgs = { c: [108, 36, 170], f: 'rpgs' };   // v261 현자 세트 도포 (보라 · 금 테)   // v255 바람 사냥꾼 세트 갑옷 (흰 은빛 · 민트 바람)
   const CLOTH_GV = ['m_f', 'm_s', 'm_b', 'f_f', 'f_s', 'f_b'];
   let clothAt = null, clothLoading = false; const clothCbs = [];
@@ -335,6 +336,8 @@
     { R: RMP.white, rim: RMP.azure, dk: RMP.navy, gem: RMP.cyan, grain: true, spike: RMP.gold, glow: [120, 200, 255], spark: [160, 220, 255] },   // 14 = v272 열두 줄 가야금 (세트 · 흰 비단 + 쪽빛 띠 · 금 줄)
     { R: [[6, 8, 20], [14, 20, 46], [26, 36, 80], [46, 62, 120], [96, 122, 180]], rim: RMP.red, dk: RMP.black, gem: RMP.red, grain: true, spike: RMP.gold, glow: [255, 110, 90], spark: [255, 160, 120] },   // 15 = v307 동래성 수성 (세트 · 남색 비늘 + 붉은 테 · 금 장식)
     { R: RMP.red, rim: RMP.gold, dk: RMP.red, gem: RMP.gold, grain: true, glow: [255, 200, 120], spark: [255, 220, 150] }   // 16 = v307 송상현의 붉은 조복 (붉은 비단 + 금 테)
+,
+    { R: RMP.black, rim: RMP.gold, dk: RMP.black, gem: RMP.gold, grain: true, spike: RMP.gold, glow: [255, 210, 110], spark: [255, 230, 150] }   // 17 = v317 흑의장군 (세트 · 먹빛 검정 + 금 테)
   ];
   const rmp = (r, t) => { t = Math.max(0, Math.min(0.999, Math.round(t * 8) / 8)) * (r.length - 1); const i = Math.floor(t); return mixc(r[i], r[i + 1], t - i); };
   const SAEK = [[230, 40, 50], [250, 200, 40], [60, 170, 80], [50, 110, 220], [240, 120, 180], [250, 250, 250]];
@@ -416,8 +419,8 @@
       const r = Math.round(y - by) % 3; return r === 1 ? rmp(R, t + 0.28) : r === 0 ? rmp(dk || R, t - 0.15) : null;
     }, 2);
     const D = kind;
-    if (/^rpg[\dcwsuydh]/.test(D)) {   // ===== v153 skillcom RPG 갑옷 (단계마다 재질) — 상의 = 가슴판·어깨 보호대·소매, 하의 = 다리 갑옷·무릎 보호대 (몸 모양에 딱 맞음)
-      const tier = D[3] === 'c' ? 10 : D[3] === 'w' ? 11 : D[3] === 's' ? 12 : D[3] === 'u' ? 13 : D[3] === 'y' ? 14 : D[3] === 'd' ? 15 : D[3] === 'h' ? 16 : +D[3], rare = D.endsWith('r'), A = RPG_AR[tier] || RPG_AR[3], R = A.R, RIM = A.rim, DK = A.dk || R, GEM = A.gem;
+    if (/^rpg[\dcwsuydhk]/.test(D)) {   // ===== v153 skillcom RPG 갑옷 (단계마다 재질) — 상의 = 가슴판·어깨 보호대·소매, 하의 = 다리 갑옷·무릎 보호대 (몸 모양에 딱 맞음)
+      const tier = D[3] === 'c' ? 10 : D[3] === 'w' ? 11 : D[3] === 's' ? 12 : D[3] === 'u' ? 13 : D[3] === 'y' ? 14 : D[3] === 'd' ? 15 : D[3] === 'h' ? 16 : D[3] === 'k' ? 17 : +D[3], rare = D.endsWith('r'), A = RPG_AR[tier] || RPG_AR[3], R = A.R, RIM = A.rim, DK = A.dk || R, GEM = A.gem;
       if (part === 'b') {
         const skirt = g === 'f';
         const botY = x => { for (let y = y1; y >= y0; y--) if (inM(x, y)) return y; return -1; };

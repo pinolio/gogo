@@ -422,10 +422,10 @@
       icon79: 'set_dr_' + k, desc: '동래성을 지킨 군사와 백성의 붉은 조복·기와 남색 장비 (전설 세트). 고니시 유키나가를 이기면 30% · 왜장 넷을 이기면 5% 확률로 하나.' }, k !== 'rg' && DR_WORN.includes(k) ? { worn: 'dr' } : B.worn ? { worn: B.worn } : {}, ex || {});
   });
 
-  [['sw', 'weapon', '장검', { look: 'sword' }], ['st', 'weapon', '지휘봉', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '목화'], ['rg', 'ring', '가락지']].forEach(([k, slot, nm, ex]) => {   // v310 흑의장군 6부위 (입은 모습 그림은 다음에 · 지금은 전설 기본 모습)
+  [['sw', 'weapon', '장검', { look: 'sword' }], ['st', 'weapon', '지휘봉', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '목화'], ['rg', 'ring', '가락지']].forEach(([k, slot, nm, ex]) => {   // v310 흑의장군 6부위 · v317 입은 모습
     const B = ITEMS[k + '10'];
     ITEMS[k + 'BK'] = Object.assign({ id: k + 'BK', slot, name: '흑의장군 ' + nm, tier: 9, rare: true, legend: true, set: 'bk', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
-      icon79: 'set_bk_' + k, desc: '부산진성을 끝까지 지킨 정발 장군의 검은 옷과 금빛 테 장비 (전설 세트). 도요토미 히데요시를 이기면 30% · 왜성의 장수 넷을 이기면 5% 확률로 하나.' }, B.worn ? { worn: B.worn } : {}, ex || {});
+      icon79: 'set_bk_' + k, desc: '부산진성을 끝까지 지킨 정발 장군의 검은 옷과 금빛 테 장비 (전설 세트). 도요토미 히데요시를 이기면 30% · 왜성의 장수 넷을 이기면 5% 확률로 하나.' }, k !== 'rg' ? { worn: 'bk' } : {}, ex || {});   // v317 입은 모습 (투구 hw/hmbk · 무기·목화 v79/bk3_* · 갑옷 avatar.js rpgk)
   });
 
   /* ---------------- v60 장비 옵션 (떨어질 때 무작위로 붙음) ----------------
@@ -1345,11 +1345,11 @@
           hit: MV('tiger', seq('hit', 2)), down: MV('tiger', seq('sleep', 2)), sleep: MV('tiger', seq('sleep', 2)), pounce: MV('tiger', seq('pounce', 4)), roar: MV('tiger', seq('roar', 2)), run: MV('tiger', seq('run', 4)) } } };
     // 도요토미 히데요시의 원혼 (3단계 · 받는 피해 늘 −30% · 들키지 않고 지난 층마다 체력 −10%)
     const PH = [['fan', 'volley', 'meteor', 'ice', 'homing', 'phalanx'], ['clones', 'gaze', 'web', 'tentacle', 'barrage', 'orbit'], ['laser', 'charge3', 'donut', 'spiral', 'clones', 'barrage']];
-    const BSKN = { fan: '부채 바람', volley: '표주박 깃발 탄', meteor: '금화 비', ice: '황금 다실', homing: '황금 다도 잔', phalanx: '다이묘 호출', clones: '쓰러진 왜장들의 그림자', gaze: '시간 멈춤', web: '검은 연기 그물', tentacle: '원혼 손',
-      barrage: '왜선 포격', orbit: '표주박 회전', laser: '시간 비틀기', charge3: '되풀이되는 그날', donut: '보라 구슬 폭주', spiral: '천 개의 표주박' };
-    const boss = { name: '도요토미 히데요시의 원혼', img: 'bs_boss_idle1', h: 160, el: 'light', immune: null, light: '#FFD23F', shape: 'golem', colors: { a: '#C8922E', b: '#1D2340', c: '#FFFFFF', d: '#FFD23F' }, kind: 'boss',
-      say: '천수각 꼭대기, 금빛 표주박 깃발 아래에서 원혼이 웃는다… "쥐새끼처럼 여기까지 숨어들었느냐? 이 천수각에서는 숨을 곳이 없다!"', skills: PH[0], skName: BSKN,
-      noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#FFD23F', bsK: true, bsBoss: true, bsRule: { pos: 'all', cut: 0.3, txt: '받는 피해 늘 −30%' },
+    const BSKN = { fan: '피의 일섬', volley: '검붉은 불화살', meteor: '불타는 기왓장 비', ice: '저주의 결계', homing: '원혼 불꽃', phalanx: '다이묘 호출', clones: '쓰러진 왜장들의 그림자', gaze: '악귀의 눈', web: '검은 연기 그물', tentacle: '원혼 손',
+      barrage: '왜선 포격', orbit: '검붉은 불꽃 회전', laser: '악귀 가면 광선', charge3: '되풀이되는 그날', donut: '검붉은 원혼 폭주', spiral: '천 개의 칼날' };   // v317 선생님 12/11: 금빛·표주박(신격화) 빼고 악귀 가면 검붉은 갑옷으로
+    const boss = { name: '도요토미 히데요시의 원혼', img: 'bs_boss_idle1', h: 172, el: 'dark', immune: null, light: '#FF3A2A', shape: 'golem', colors: { a: '#B0202A', b: '#1D1018', c: '#FFFFFF', d: '#FF3A2A' }, kind: 'boss',
+      say: '천수각 꼭대기, 악귀 가면 속 붉은 눈이 번뜩인다… "쥐새끼처럼 여기까지 숨어들었느냐? 이 천수각에서는 숨을 곳이 없다!"', skills: PH[0], skName: BSKN,
+      noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#FF3A2A', bsK: true, bsBoss: true, bsRule: { pos: 'all', cut: 0.3, txt: '받는 피해 늘 −30%' },
       spdK: 1.2, aspd: 2.2, nb: 4, skCd: [0.9, 1.5], noCC: true,
       drPose: { fan: 'fan', volley: 'gourd', meteor: 'coin', ice: 'stop', homing: 'fan', phalanx: 'phase', clones: 'clone', gaze: 'stop', web: 'stop', tentacle: 'phase', barrage: 'gourd', orbit: 'gourd', laser: 'stop', charge3: 'fan', donut: 'phase', spiral: 'coin' },
       frames: { idle: 'bs_boss_idle1', atk1: 'bs_boss_fan2', atk2: 'bs_boss_fan3', cast: 'bs_boss_gourd3', hit: 'bs_boss_hit1', melee: 'bs_boss_fan3', down: 'bs_boss_die2', walk: MV('boss', seq('float', 8)),
@@ -1410,6 +1410,16 @@
     folk: [
       { name: '동래 할머니', h: 58, at: [21.5, 5.6], range: 20, color: '#FF9AA0', av: { skin: 's3', hair: 'h_bun', top: 't_hanbok', bottom: 'b_hanbok', shoes: 'sh_black' },
         lines: ['밤마다 성 쪽에서 북소리가 들려… 그날이 끝나지 않은 게야.', '우리 부사 나리는 붉은 조복을 입고 끝까지 성을 지키셨다지…', '성 위쪽 길은 함부로 가지 마시게. 왜군 깃발이 아직도 펄럭인다네.'] }
+    ]
+  };
+  /* v317 부산 마을(v9) — 부산왜성 잠입 힌트 (어부 · 훈장) · 부산왜성이 열린 사람에게만 보임 (room.js) */
+  const BSFOLK = {
+    village: 'v9',
+    folk: [
+      { name: '부산포 어부', h: 60, at: [34.5, 28.0], range: 14, color: '#5AD1FF', av: { skin: 's3', hair: 'h_topknot', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
+        lines: ['밤바다에 나가면 왜성 망루에서 등불이 빙글빙글 돌아… 그 노란 불빛에 비치면 금세 들킨다네.', '보초들은 늘 같은 길만 오가더군. 지나가는 걸 지켜보다가 등 뒤로 살금살금 가면 돼.', '들키면 그 층 왜군을 다 쓰러뜨려야 위로 올라갈 수 있다더군. 쓰러지면 바닷가부터 다시 시작이고!'] },
+      { name: '서당 훈장', h: 62, at: [20.5, 25.5], range: 10, color: '#FFE45C', av: { skin: 's2', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
+        lines: ['옛 뱃길에 왕인 박사의 천자문 글자 여덟 자가 흩어졌다는구나. 다 모으면 붓이 되어 명령서를 꺾는다지.', '층마다 보급 창고와 명령 게시판을 불태우면 왜장의 힘이 줄어든다. 싸우기 전에 꼭 태우거라.', '꼭대기의 원혼은 +12강 이상 무기가 아니면 털끝 하나 다치지 않는다. 대장간부터 들르거라.'] }
     ]
   };
   /* v176 타이틀 (선생님 11/22) — 스탯 창 환생 칸 아래에서 고르면 게임 중 이름 위에 보임 (다른 사람 화면에도)
@@ -1515,5 +1525,5 @@
         { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
       ] },
   ];
-  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();

@@ -184,7 +184,7 @@
     const sa = s.sasin && typeof s.sasin === 'object' ? s.sasin : {}; s.sasin = {}; D.SASIN.gods.forEach(k => { s.sasin[k] = sa[k] ? 1 : 0; }); s.sasinAll = s.sasinAll ? 1 : 0;
     const yp = Array.isArray(s.ysp) ? s.ysp : []; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0].map((_, i) => yp[i] ? 1 : 0); s.ysMural = s.ysMural ? 1 : 0; s.ysAll = s.ysAll ? 1 : 0;   // v172
     if (typeof s.tool !== 'string') s.tool = 'firework';   // v229 B 도구 칸 (처음엔 폭죽)
-    { const g = Array.isArray(s.bsg) ? s.bsg : []; s.bsg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.bsWin = +s.bsWin || 0; s.bsAt = +s.bsAt || 0; const qq = Array.isArray(s.bsQuiet) ? s.bsQuiet : []; s.bsQuiet = [0, 1, 2, 3].map(i => qq[i] ? 1 : 0); }   // v309 부산왜성 잠입 던전
+    { const g = Array.isArray(s.bsg) ? s.bsg : []; s.bsg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.bsWin = +s.bsWin || 0; s.bsAt = +s.bsAt || 0; s.bsBest = +s.bsBest || 0; const qq = Array.isArray(s.bsQuiet) ? s.bsQuiet : []; s.bsQuiet = [0, 1, 2, 3].map(i => qq[i] ? 1 : 0); }   // v309 부산왜성 잠입 던전
     { const g = Array.isArray(s.drg) ? s.drg : [], q = Array.isArray(s.drGate) ? s.drGate : []; s.drg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.drGate = [0, 1, 2, 3].map(i => q[i] ? 1 : 0); s.drWin = +s.drWin || 0; s.drAt = +s.drAt || 0; s.drBest = +s.drBest || 0; if (!s.orbAt || typeof s.orbAt !== 'object') s.orbAt = {}; }   // v301 동래성 · 구슬
     { const g = Array.isArray(s.cjg) ? s.cjg : []; s.cjg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); if (!s.cjFound || typeof s.cjFound !== 'object') s.cjFound = {}; }   // v269 탄금대 용소 · v270 찾은 약점
     { const g = Array.isArray(s.jjg) ? s.jjg : [], l = Array.isArray(s.jjl) ? s.jjl : []; s.jjg = [0, 1, 2].map(i => g[i] ? 1 : 0); s.jjl = [0, 1, 2].map(i => l[i] ? 1 : 0); s.jjWin = +s.jjWin || 0; s.jjAt = +s.jjAt || 0; s.undyAt = +s.undyAt || 0; }   // v224
@@ -3085,14 +3085,14 @@
         }
         return false;
       }
-      // 히데요시 3단계 (1 황금 → 2 원혼 60% → 3 끝나지 않는 전쟁 30% · 10% 최후의 발악)
+      // 히데요시 3단계 (1 악귀 갑옷 → 2 원혼 60% → 3 끝나지 않는 전쟁 30% · 10% 최후의 발악)
       function bsBossTick(m, dt) {
         const k = m.hp / m.max, now = performance.now();
         if (!m.bsPh) { m.bsPh = 1; m.skl = BS.PH[0].slice(); }
         if (m.bsPh === 1 && k <= 0.6) { m.bsPh = 2; m.skl = BS.PH[1].slice(); m.cast = null; G.shake = 10; G.flash = 0.3; m._hold = { k: 'phase', until: now + 900 };
-          G.title = { t: 0, text: '2단계 · 원혼', sub: '금빛 갑옷 아래로 검은 연기가 피어오른다! 시간 멈춤 · 원혼 손 · 왜선 포격' }; say('히데요시의 원혼: "쓰러진 장수들아, 다시 일어나라!"', 4); }
+          G.title = { t: 0, text: '2단계 · 원혼', sub: '검붉은 갑옷 틈으로 원혼의 연기가 피어오른다! 시간 멈춤 · 원혼 손 · 왜선 포격' }; say('히데요시의 원혼: "쓰러진 장수들아, 다시 일어나라!"', 4); }
         if (m.bsPh === 2 && k <= 0.3) { m.bsPh = 3; m.skl = BS.PH[2].slice(); m.cast = null; G.shake = 12; G.flash = 0.35; m._hold = { k: 'phase', until: now + 900 };
-          G.title = { t: 0, text: '3단계 · 끝나지 않는 전쟁', sub: '보라 구슬이 원혼의 가슴에 박혔다! 금빛 분신 · 보라 구슬 폭주' }; say('정발의 넋: "끝까지 버티시오! 반격의 때가 왔소!"', 4); }
+          G.title = { t: 0, text: '3단계 · 끝나지 않는 전쟁', sub: '보라 구슬이 원혼의 가슴에 박혔다! 검붉은 분신 · 원혼 폭주' }; say('정발의 넋: "끝까지 버티시오! 반격의 때가 왔소!"', 4); }
         if (!m.bsLast && k <= 0.1) { m.bsLast = true; m.spd *= 1.4; m.skl = ['charge3', 'donut', 'laser', 'charge3']; float(m.x, m.y - m.spr.h - 40, '최후의 발악!', '#FF4A3A', true); G.shake = 10; }
         return false;
       }
@@ -4690,7 +4690,7 @@
         // v150 큰 보스(사방신)가 가까우면 화면 가운데를 플레이어와 보스 몸 사이로 옮겨 보스가 더 잘 보이게
         let fx = G.px, fy = G.py - 30; if (map.M.jj === 'shrine' && G.py < 18 * TS) fy -= 140;   // v224 사당이 다 보이게 화면을 조금 위로
         const bb = !G.ysNav && G.mons.find(m => (m.hr || (map.M.bs && m.def.bsK && !m.def.bsTiger && !m.isClone)) && !m.dead);   // v309 부산 장수·히데요시도 몸이 화면에 다 들어오게   // v173 왜선 단계엔 나를 가운데로 (배 8척이 다 보이게)
-        if (bb && map.M.bs) { if (Math.hypot(bb.x - G.px, bb.y - G.py) < 760) { fx += (bb.x - fx) * 0.3; fy = Math.min(fy, Math.max(bb.y - 40, G.py - 200)); } }   // v309 부산: 장수 발을 화면 가운데쯤 → 머리가 위 안내 줄에 안 가림 (나는 아래 기술 칸 위)
+        if (bb && map.M.bs) { if (Math.hypot(bb.x - G.px, bb.y - G.py) < 760) { fx += (bb.x - fx) * 0.3; fy = Math.min(fy, Math.max(bb.y - 40 - (G.touch ? 60 : 0), G.py - (G.touch ? 150 : 200))); } }   // v309 부산: 장수 발을 화면 가운데쯤 → 머리가 위 안내 줄에 안 가림 (나는 아래 기술 칸 위)
         else if (bb && Math.hypot(bb.x - G.px, bb.y - G.py) < 760) { const k = 0.5, ty = bb.y - (bb.def.float ? 26 : 0) - bb.spr.h * 0.5; fx += (bb.x - fx) * 0.3; fy += (ty - fy) * k; }
         G.camF = G.camF && G.camF.m === map && bb ? { m: map, x: G.camF.x + (fx - G.camF.x) * 0.08, y: G.camF.y + (fy - G.camF.y) * 0.08 } : { m: map, x: fx, y: fy };
         cam.x = map.w * TS <= W ? (map.w * TS - W) / 2 : clamp(G.camF.x - W / 2, 0, map.w * TS - W);   // 작은 지도(건물 안)는 화면 가운데
@@ -6011,7 +6011,7 @@
         if (!Hub.user) return;
         const now = Date.now(); if (now - G.lastSubmit < 4000 && !pd && !force) return; G.lastSubmit = now;
         const sec = Math.min(86400, Math.round(S.play - G.playMark)); G.playMark = S.play;
-        try { await Hub.submitScore({ game_id: GAME, score: rankScore(), duration_sec: Math.max(0, sec), result: null, points_delta: pd || 0, extra: { lv: S.lv, map: S.map, kills: S.kills, hell: S.hell ? hellTxt(S.hell) : null, reb: S.reb || 0, dps: Math.min(1e13, Math.round(S.dpsBest || 0)), king: S.kingAt ? 9e12 - S.kingAt : 0, ys: S.ysAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.ysAt : 0, jj: S.jjAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.jjAt : 0, kingT: S.kingBest ? SPD_K - S.kingBest : 0, ysT: S.ysBest ? SPD_K - S.ysBest : 0, jjT: S.jjBest ? SPD_K - S.jjBest : 0, dr: S.drAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.drAt : 0, drT: S.drBest ? SPD_K - S.drBest : 0 } });   /* v304 동래성 먼저 깬 시각 · 최단 기록 */   /* v279 jjT = 9e9 − 진주성 최단(ms) */   /* v256 kingT·ysT = 9e9 − 가장 빠른 보스 잡기(ms) */   /* v182 ys = 9조 − 이순신 던전을 처음 깬 시각 (관리자는 기록에서 뺌 — 선생님 시험이 '첫 공략자'가 되지 않게) */   /* v158 king = 9조 − 처음 이긴 시각 → 클수록 먼저 이김 (extraTop 이 큰 값 1위) */ loadRank(); } catch (e) { console.warn('[rpg] 랭킹 저장 실패', e.message); }   // v134 환생 횟수(reb)도 기록 (메인 카드 '환생 1위')
+        try { await Hub.submitScore({ game_id: GAME, score: rankScore(), duration_sec: Math.max(0, sec), result: null, points_delta: pd || 0, extra: { lv: S.lv, map: S.map, kills: S.kills, hell: S.hell ? hellTxt(S.hell) : null, reb: S.reb || 0, dps: Math.min(1e13, Math.round(S.dpsBest || 0)), king: S.kingAt ? 9e12 - S.kingAt : 0, ys: S.ysAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.ysAt : 0, jj: S.jjAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.jjAt : 0, kingT: S.kingBest ? SPD_K - S.kingBest : 0, ysT: S.ysBest ? SPD_K - S.ysBest : 0, jjT: S.jjBest ? SPD_K - S.jjBest : 0, dr: S.drAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.drAt : 0, drT: S.drBest ? SPD_K - S.drBest : 0, bs: S.bsAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.bsAt : 0, bsT: S.bsBest ? SPD_K - S.bsBest : 0 } });   /* v317 부산왜성 먼저 깬 시각 · 최단 */   /* v304 동래성 먼저 깬 시각 · 최단 기록 */   /* v279 jjT = 9e9 − 진주성 최단(ms) */   /* v256 kingT·ysT = 9e9 − 가장 빠른 보스 잡기(ms) */   /* v182 ys = 9조 − 이순신 던전을 처음 깬 시각 (관리자는 기록에서 뺌 — 선생님 시험이 '첫 공략자'가 되지 않게) */   /* v158 king = 9조 − 처음 이긴 시각 → 클수록 먼저 이김 (extraTop 이 큰 값 1위) */ loadRank(); } catch (e) { console.warn('[rpg] 랭킹 저장 실패', e.message); }   // v134 환생 횟수(reb)도 기록 (메인 카드 '환생 1위')
       }
       function bossReward() { const p = (CFG.points && CFG.points.boss) || 0; if (p) { submitRank(p); A.toast(`보스 처치! +${p}P`); } }
       async function loadRank() {
@@ -6543,6 +6543,10 @@
             const esc2 = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]), K = G.drTop, fmt = v => { const d = new Date(9e12 - v); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
             if (!K && !G.drTopReq && Hub.extraTopN) { G.drTopReq = 1; Hub.extraTopN(GAME, 'dr', 10).then(r => { G.drTop = r || []; G.drTopReq = 0; if (pane === 'orb') renderPanel(); }).catch(() => { G.drTop = []; G.drTopReq = 0; if (pane === 'orb') renderPanel(); }); }
             h += '<div style="margin-top:14px">' + recPairHtml('dr', '#FF8A8A', '', '고니시를 가장 빨리 이긴 용사 10명', `<div class="rg-king10" style="border-color:#FF8A8A"><b class="tt" style="color:#FF8A8A">🏯 동래성 던전을 먼저 깬 용사 10명</b>${!K ? '<p class="sub">불러오는 중…</p>' : !K.length ? '<p class="sub">아직 아무도 고니시를 이기지 못했어요. 첫 번째 용사가 되어 보세요!</p>' : `<ol>${K.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small>${fmt(r.value)}</small></li>`).join('')}</ol>`}</div>`, fmt, esc2) + '</div>';
+            if (bsOpen()) {   // v317 부산왜성 랭킹 (관리자 시험은 기록 안 됨 · 공개 전에는 열린 사람만 봄)
+              const KB = G.bsTop; if (!KB && !G.bsTopReq && Hub.extraTopN) { G.bsTopReq = 1; Hub.extraTopN(GAME, 'bs', 10).then(r => { G.bsTop = r || []; G.bsTopReq = 0; if (pane === 'orb') renderPanel(); }).catch(() => { G.bsTop = []; G.bsTopReq = 0; if (pane === 'orb') renderPanel(); }); }
+              h += '<div style="margin-top:14px">' + recPairHtml('bs', '#E8C547', '', '히데요시를 가장 빨리 이긴 용사 10명', `<div class="rg-king10" style="border-color:#E8C547"><b class="tt" style="color:#E8C547">🥷 부산왜성 잠입을 먼저 깬 용사 10명</b>${!KB ? '<p class="sub">불러오는 중…</p>' : !KB.length ? '<p class="sub">아직 아무도 히데요시를 이기지 못했어요. 첫 번째 용사가 되어 보세요!</p>' : `<ol>${KB.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small>${fmt(r.value)}</small></li>`).join('')}</ol>`}</div>`, fmt, esc2) + '</div>';
+            }
           }
         } else if (k === 'dex') {   // v264 선생님 12/1: 메뉴 → 장비 도감 (어떤 장비 · 기본 능력 · 옵션 · 전설 기본·특별·세트)
           h = head('📖 장비 도감', '게임에 있는 모든 장비와 기본 능력·옵션을 볼 수 있어요 · ✔ = 지금 가지고 있는 것') + tabs('dex', [['nor', '⚔ 일반 장비'], ['leg', '🌟 전설(기본)'], ['sp', '🔶 전설(특별)'], ['set', '💠 전설(세트)'], ['opt', '📜 옵션']]);

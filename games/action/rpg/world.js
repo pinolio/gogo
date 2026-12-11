@@ -866,6 +866,7 @@
     if (D.GURI && ri === D.GURI.region) D.GURI.folk.forEach(f => folk.push([VXf(f.at[0]), VYf(f.at[1])]));
     if (D.YSFOLK && map.M.id === D.YSFOLK.village) D.YSFOLK.folk.forEach(f => folk.push([f.at[0], f.at[1]]));
     if (D.DRFOLK && map.M.id === D.DRFOLK.village) D.DRFOLK.folk.forEach(f => folk.push([f.at[0], f.at[1]]));   // v304
+    if (D.BSFOLK && map.M.id === D.BSFOLK.village) D.BSFOLK.folk.forEach(f => folk.push([f.at[0], f.at[1]]));   // v317
     const GRASS = [0, 2, 3, 5], placed = [];
     const busy = new Set(), mark = (x0, y0, x1, y1) => { for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) busy.add(x + ',' + y); };
     map.buildings.forEach(b => { const ww = (b.w * TS + (b.type === 'castle' ? 150 : 34)) / TS, hh = ww * (b.type === 'castle' ? 0.75 : 0.8), cx = b.x + b.w / 2, by = b.y + b.h; mark(cx - ww / 2 - 0.5, by - hh, cx + ww / 2 + 0.5, by); });   // 건물 그림이 덮는 곳 (칸보다 큼)
@@ -1786,7 +1787,7 @@
    *  갑옷 = 아이콘을 몸통에 붙이지 않고 몸 그림의 옷 자리(소매·바지까지)에 단계 재질로 직접 그림 (avatar.js RPG_AR · paintFancy 'rpgN')
    *  투구 = 얼굴이 보이는 새 투구 그림 img/hw/hmN.png (Gemini · 앞·옆·뒤 3칸) · 그림이 없는 단계는 예전 아이콘 투구 */
   const nOfIt = o => (o.legend ? 9 : o.rare ? 10 + o.tier : o.tier);
-  const arKind = o => o.worn === 'cr' ? 'rpgc' : o.worn === 'wh' ? 'rpgw' : o.worn === 'sg' ? 'rpgs' : o.worn === 'ui' ? 'rpgu' : o.worn === 'gy' ? 'rpgy' : o.worn === 'dr' ? 'rpgd' : o.worn === 'sh' ? 'rpgh' : 'rpg' + (o.legend ? 9 : o.tier) + (o.rare && !o.legend ? 'r' : '');
+  const arKind = o => o.worn === 'cr' ? 'rpgc' : o.worn === 'wh' ? 'rpgw' : o.worn === 'sg' ? 'rpgs' : o.worn === 'ui' ? 'rpgu' : o.worn === 'gy' ? 'rpgy' : o.worn === 'dr' ? 'rpgd' : o.worn === 'sh' ? 'rpgh' : o.worn === 'bk' ? 'rpgk' : 'rpg' + (o.legend ? 9 : o.tier) + (o.rare && !o.legend ? 'r' : '');
   const HW = {};
   function hwImg(n) {   // 새 투구 그림 (앞·옆·뒤 가로 3칸, 칸마다 투명 바탕) — 받는 중·없으면 null
     let e = HW[n];
