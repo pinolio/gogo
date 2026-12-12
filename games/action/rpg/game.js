@@ -3352,9 +3352,30 @@
       function tgKill(m) {
         if (m.tgElite) { G.tgOrbCd = Math.max(0, (G.tgOrbCd || 0) - 5); float(m.x, m.y - 60, '구슬 쿨타임 −5초', '#FFE45C', true); }
         const i = m.def.tgBoss; if (!i) return;
+        if (i === 8) { tgEnding(m); return; }   // v325 요괴왕 → 엔딩 영상 → 부산진성
         tgB()[i] = 1; markDirty(true); G.tgFall = { x: m.x, y: m.y, im: m.def.frames.down, t: 0 }; G.tgLamp = 0; G.tgHide = 0;
         G.mons.forEach(q => { if (q.tgMin && !q.dead) { q.dead = true; Fx.death(q.x, q.y - 20, q.def.colors, false); } });
         setTimeout(() => { if (!G.map || G.map.M.ti !== i) return; G.title = { t: 0, text: `${m.def.name}을(를) 물리쳤다!`, sub: i < 7 ? '시대의 조각에 색이 돌아왔어요 · 위쪽 다음 조각이 열렸어요' : '일곱 조각을 모두 되찾았어요! 위쪽 요괴왕의 블랙홀이 열렸어요' }; G.flash = 0.6; Fx.nova(tgCx(), tgBy(), 260, [m.el, 'light']); }, 900);
+      }
+      /* v325 선생님 12/12 23:16 「마지막 최종 보스까지 잡으면 영상 넣자 · 다시 현실로 돌아가는 영상 · 다시 접속하면 부산성에서 시작」
+       *  요괴왕을 쓰러뜨리면 → 4초 뒤 영상 tg_end (요괴왕이 일곱 구슬 빛에 부서짐 → 자격루가 다시 돎 → 빛의 터널 → 박물관으로 돌아옴)
+       *  → 영상이 끝나면(건너뛰어도) 부산진성 앞 · 영상 중에 창을 닫아도 S.tgBack 으로 다음 접속 때 부산진성 앞에서 시작 */
+      function castleFront(id) {
+        const map = getMap(id), b = map && map.buildings && map.buildings.find(x => x.type === 'castle');
+        return b ? { x: (b.door.x + 0.5) * TS, y: (b.door.y + 1.9) * TS } : null;
+      }
+      function tgGoHome() {
+        S.tgBack = 0; const p = castleFront(TG.home); enter(TG.home, p || 'door', true);
+        G.title = { t: 0, text: '부산진성', sub: '현실로 돌아갔다가… 다시 이 땅에 섰다' }; markDirty(true);
+      }
+      function tgEnding(m) {
+        if (G.tgEndRun) return; G.tgEndRun = true;
+        const first = !S.tgEnd; S.tgEnd = S.tgEnd || Date.now(); S.tgBack = 1; markDirty(true);
+        G.mons.forEach(q => { if (!q.dead && q !== m) { q.dead = true; Fx.death(q.x, q.y - 20, q.def.colors, false); } });
+        G.tgFall = { x: m.x, y: m.y, im: m.def.frames && m.def.frames.down, t: 0 }; G.flash = 0.8; G.shake = 14;
+        setTimeout(() => { G.title = { t: 0, text: '시간을 삼킨 요괴왕을 쓰러뜨렸다!', sub: first ? '일곱 구슬이 하나로 빛난다… 멈춘 시간이 흐르기 시작했다' : '멈춘 시간이 다시 흐른다' }; }, 80);   // killMon 의 '보스 처치!' 뒤에
+        setTimeout(() => { if (!G.map || G.map.M.tg !== 'boss') { G.tgEndRun = false; return; } G.paused = true;
+          playMovie('tg_end', { first: true }).then(() => { G.paused = false; G.tgEndRun = false; tgGoHome(); }); }, 4000);
       }
       // 쓰러진 3초 (망령) — killMon 에서 부름 · true = 아직 안 죽음
       function tgUndie(m) { if (m.def.tgBoss !== 1 || m.tgSealed) return false; m.dead = false; m.hp = 1; m.tgDown = 3; G.title = { t: 0, text: '망령이 쓰러졌다… 3초 뒤 되살아난다!', sub: '지금! 보라 구슬 「명부 봉인」 (G 키 · 구슬 버튼)' }; return true; }
@@ -6633,7 +6654,7 @@
         } else if (k === 'video') {   // v248 이야기 영상 다시 보기
           h = head('🎬 영상', '지나간 이야기 영상을 다시 볼 수 있어요 · 이야기를 진행하면 새 영상이 열려요');
           const seen = S.vid || {};
-          h += `<div class="rg-vidlist">${(D.MOVIES || []).filter(M => (!/^dr_/.test(M.id) || drOpen() || seen[M.id]) && (!/^bs_/.test(M.id) || bsOpen() || seen[M.id])).map(M => {   /* v305 동래 영상은 동래성이 열린 사람만 */ const ok = M.always || seen[M.id]; return `<button type="button" ${ok ? `data-movie="${M.id}"` : 'class="lock" disabled'}><img src="games/action/rpg/vid/${M.thumb}?v=248" alt=""><span class="pl">${ok ? '▶' : '🔒'}</span><b>${ok ? M.name : '???'}</b><small>${ok ? M.sub : '이야기를 진행하면 열려요'}</small></button>`; }).join('')}</div>`;
+          h += `<div class="rg-vidlist">${(D.MOVIES || []).filter(M => (!/^dr_/.test(M.id) || drOpen() || seen[M.id]) && (!/^bs_/.test(M.id) || bsOpen() || seen[M.id]) && (!/^tg_/.test(M.id) || seen[M.id])).map(M => {   /* v305 동래 영상은 동래성이 열린 사람만 */ const ok = M.always || seen[M.id]; return `<button type="button" ${ok ? `data-movie="${M.id}"` : 'class="lock" disabled'}><img src="games/action/rpg/vid/${M.thumb}?v=248" alt=""><span class="pl">${ok ? '▶' : '🔒'}</span><b>${ok ? M.name : '???'}</b><small>${ok ? M.sub : '이야기를 진행하면 열려요'}</small></button>`; }).join('')}</div>`;
           h += '<p class="sub" style="margin-top:10px">🔜 다음 장 영상은 이야기 업데이트와 함께 하나씩 늘어나요.</p>';
         } else if (k === 'rank') {   // v245 계급 대전
           const Q = G.rq, top = G.rkTop;
@@ -7286,6 +7307,7 @@
         if (!alive) return;
         if (window.GoUpdates) setTimeout(() => { if (alive) GoUpdates.show('rpg'); }, 600);   // v248
         G.touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+        if (S.tgBack && MAPBY[TG.home]) { S.tgBack = 0; const p = castleFront(TG.home); S.map = TG.home; S.x = p ? p.x : 0; S.y = p ? p.y : 0; markDirty(true); }   // v325 요괴왕을 이긴 뒤 다시 접속 = 부산진성 앞
         enter(S.map, S.x ? 'pos' : 'L');
         if (MAPBY[S.map].kind === 'field' && S.x) { /* 그 자리에서 이어서 */ }
         G.paused = false; G.playMark = S.play;
