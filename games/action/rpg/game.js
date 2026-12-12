@@ -184,7 +184,7 @@
     const sa = s.sasin && typeof s.sasin === 'object' ? s.sasin : {}; s.sasin = {}; D.SASIN.gods.forEach(k => { s.sasin[k] = sa[k] ? 1 : 0; }); s.sasinAll = s.sasinAll ? 1 : 0;
     const yp = Array.isArray(s.ysp) ? s.ysp : []; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0].map((_, i) => yp[i] ? 1 : 0); s.ysMural = s.ysMural ? 1 : 0; s.ysAll = s.ysAll ? 1 : 0;   // v172
     if (typeof s.tool !== 'string') s.tool = 'firework';   // v229 B 도구 칸 (처음엔 폭죽)
-    { const g = Array.isArray(s.tgb) ? s.tgb : []; s.tgb = [0, 1, 2, 3, 4, 5, 6, 7].map(i => i && g[i] ? 1 : 0); }   // v323 시간의 틈: 이긴 맵 보스 (1~7)
+    { const g = Array.isArray(s.tgb) ? s.tgb : []; s.tgb = [0, 1, 2, 3, 4, 5, 6, 7].map(i => i && g[i] ? 1 : 0); }   // v324 시간의 틈: 이긴 맵 보스 (1~7)
     { const g = Array.isArray(s.bsg) ? s.bsg : []; s.bsg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.bsWin = +s.bsWin || 0; s.bsAt = +s.bsAt || 0; s.bsBest = +s.bsBest || 0; const qq = Array.isArray(s.bsQuiet) ? s.bsQuiet : []; s.bsQuiet = [0, 1, 2, 3].map(i => qq[i] ? 1 : 0); }   // v309 부산왜성 잠입 던전
     { const g = Array.isArray(s.drg) ? s.drg : [], q = Array.isArray(s.drGate) ? s.drGate : []; s.drg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.drGate = [0, 1, 2, 3].map(i => q[i] ? 1 : 0); s.drWin = +s.drWin || 0; s.drAt = +s.drAt || 0; s.drBest = +s.drBest || 0; if (!s.orbAt || typeof s.orbAt !== 'object') s.orbAt = {}; }   // v301 동래성 · 구슬
     { const g = Array.isArray(s.cjg) ? s.cjg : []; s.cjg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); if (!s.cjFound || typeof s.cjFound !== 'object') s.cjFound = {}; }   // v269 탄금대 용소 · v270 찾은 약점
@@ -3249,7 +3249,7 @@
         if (M.id === TG.gate && S.tgHole && tgReady()) G.tgHole = { x: (G.map.w >> 1) * TS, y: (G.map.h >> 1) * TS };
         if (!M.tg) return;
         const C = TG.CELLS[M.ti]; if (G.title && C) G.title.sub = C[5] + (M.tg === 'orb' ? ` · 권장 Lv.${M.rec}` : M.tg === 'boss' ? ' · 🔒 요괴왕은 다음 업데이트' : '');
-        if (M.tg === 'orb') tgSpawn(M);   // v323 맵 보스 · 정예
+        if (M.tg === 'orb') tgSpawn(M);   // v324 맵 보스 · 정예
         if (M.tg === 'npc' && !S.tgStory) setTimeout(() => { if (G.map && G.map.M.id === TG.entry && !G.dead) tgStory(); }, 900);
       }
       function tgStory() {
@@ -3284,7 +3284,7 @@
           c.save(); c.font = '15px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.strokeText(TG.NPC.name, p.x, p.y - 108); c.fillStyle = TG.NPC.col; c.fillText(TG.NPC.name, p.x, p.y - 108);
           if (!S.tgStory) { c.strokeText('💬', p.x + 34, p.y - 108); c.fillText('💬', p.x + 34, p.y - 108); } c.restore(); } });
       }
-      /* ================= v323 「시간의 틈」 2차: 맵 보스 7 · 구슬 버튼 (선생님 12/12 21:52 · 22:08 "계속해줘. 괜찮다") =================
+      /* ================= v324 「시간의 틈」 2차: 맵 보스 7 · 구슬 버튼 (선생님 12/12 21:52 · 22:08 "계속해줘. 괜찮다") =================
        *  구슬 맵 tg1~7: 위쪽 가운데에 그 맵 보스 · 보스를 이겨야(S.tgb[i]) 위 칸으로 · 화면의 구슬 버튼(G 키) = 그 맵 구슬 1개 · 쿨타임 20초 (헛쓰면 3초)
        *  장치: 1 되살아남(쓰러진 3초 안에 봉인) · 2 사방 즉사기(모으는 5초 안에 방패) · 3 껍데기(깨면 10초 ×1.5) · 4 어둠(등불 15초 · 빛 없으면 0)
        *        5 침묵(풀면 8초 ×1.3) · 6 졸개가 곁에 있으면 −90%(3초 기절시키면 0%) · 7 보는 동안 0(4초 숨어 뒤에서 ×3 · 앞 ×1)
@@ -4158,7 +4158,7 @@
         const crit = Math.random() < ST.crit / 100; if (crit) dmg *= ST.critD || D.STAT.critDmg;
         if (m.def.cjRule) dmg *= (1 - m.def.cjRule.cut) * (1 - (m.cjCut || 0));
         if (m.def.bsK || m.bsObj || m.bsGuard) dmg = bsDmg(m, dmg, els);   // v309 부산 층 풀이
-        if (m.def.tgBoss) { dmg = tgDmg(m, dmg); if (dmg <= 0) return 0; }   // v323 시간의 틈 맵 보스 장치
+        if (m.def.tgBoss) { dmg = tgDmg(m, dmg); if (dmg <= 0) return 0; }   // v324 시간의 틈 맵 보스 장치
         if (m.def.drRule) dmg = drDmg(m, dmg);   // v301 동래 장수 위치형 약점
         if (m.def.cjBoss) { if (m.ifc && Math.sign(G.px - m.x) === m.ifc) { dmg *= 0.7; immTxt(m, '비늘! −30% (꼬리 쪽을 노려요)', '#9AE6FF'); } if (m.cjDown > 0) dmg *= 2;   // v295 이무기 비늘(정면) · 승천 실패로 떨어지면 ×2
           const q = (m.cjQ || CJ.DOOM)[0]; if (q && m.hp - dmg < m.max * q.at - 1) dmg = Math.max(1, Math.round(m.hp - (m.max * q.at - 1))); }   // 즉사기 단계를 건너뛰지 않게   // v269 받는 피해 −20·30·40% · 불가사리 쇠 삼키기 −5%씩
@@ -4192,7 +4192,7 @@
       }
       function killMon(m) {
         if (m.isClone) { m.dead = true; Fx.death(m.x, m.y - 40, m.def.colors, false); float(m.x, m.y - 80, '가짜였다!', '#9AE6FF'); return; }
-        if (m.def.tgBoss && tgUndie(m)) return;   // v323 망령: 3초 뒤 되살아남   // v173 분신 (보상 없음)
+        if (m.def.tgBoss && tgUndie(m)) return;   // v324 망령: 3초 뒤 되살아남   // v173 분신 (보상 없음)
         if (m.def.undying && !m.undyUsed) { m.dead = false; m.hp = 1; m.undyUsed = true; m.inv2 = m.def.undyT || 4; return; }
         if (m.def.egg && !m.eggUsed) { m.dead = false; m.eggUsed = true; m.eggT = 6; m.cast = null; m.slam = null; m.hp = Math.round(m.max * 0.2); float(m.x, m.y - m.spr.h - 30, '알이 되었다! 6초 안에 깨세요', '#FF9A3D', true); return; }   // v173 59 알 부활
         if (m.def.ysBoss && !m.ysPh) { ysNavStart(m); return; }   // v173 불 등으로 한 번에 쓰러져도 먼저 왜선 단계
@@ -4207,7 +4207,7 @@
         if (G.map.M.cj) cjKill(m);   // v269 탄금대 용소
         if (G.map.M.dr) drKill(m);   // v301 동래성
         if (G.map.M.bs) bsKill(m);   // v309 부산
-        if (G.map.M.tg) tgKill(m);   // v323 시간의 틈
+        if (G.map.M.tg) tgKill(m);   // v324 시간의 틈
         const low = m.lvl < S.lv - 10 ? 0.2 : 1;
         const gold = Math.round(m.gold * (1 + (ST.goldP || 0) / 100)); gainExp(Math.round(m.exp * low * (1 + (ST.expP || 0) / 100))); S.gold += gold; float(m.x, m.y - m.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F');
         Fx.death(m.x, m.y - m.spr.h / 2, m.def.colors, m.boss); Fx.coins(m.x, m.y - m.spr.h / 2, m.boss ? 14 : Math.min(6, 2 + Math.floor(m.gold / 40)));
@@ -4798,7 +4798,7 @@
         if (!G.bfx) G.bfx = []; bfxTick(dt);
         if (G.map.M.bs) bsTick(dt);   // v309 천자문 글자
         if (G.tgHole || G.map.M.tg) tgTick();   // v321 화이트홀 · 장영실
-        if (G.map.M.tg) tgTick2(dt);   // v323 구슬 쿨타임 · 등불 · 숨기
+        if (G.map.M.tg) tgTick2(dt);   // v324 구슬 쿨타임 · 등불 · 숨기
         if (G.map.M.dr) drTick(dt);   // v301 성문 지키기 · 기왓장
         drSetTick(dt);   // v302 동래성 수성 (제자리 · 반격)   // v173 보스 기술 바닥 효과
         // 몬스터
@@ -4819,7 +4819,7 @@
           if (m.bsObj) { if (bsObjTick(m, dt)) return; }   // v309 부산 가마·깃발·명령서
           if (m.bsGuard && !G.dead) { if (bsGuardTick(m, dt)) return; }   // v309 잠입 보초
           if (m.def.bsK && !G.dead) { m.aggro = !m.bsWait; if (m.def.bsBoss && !m.isClone && bsBossTick(m, dt)) return; if (bsGenTick(m, dt)) return; }   // v309 부산 장수·호랑이·히데요시
-          if (m.def.tgBoss && !m.isClone && !G.dead) { if (tgBossTick(m, dt)) return; }   // v323 시간의 틈 맵 보스
+          if (m.def.tgBoss && !m.isClone && !G.dead) { if (tgBossTick(m, dt)) return; }   // v324 시간의 틈 맵 보스
           if (m.drSign) { m.flash -= dt; m.stun = 0; return; }   // v302 목판 (움직이지 않음)
           if ((m.def.drGen != null || m.def.drBoss) && !G.dead) { m.aggro = true; if (m.def.drBoss && !m.isClone && drBossTick(m, dt)) return; if (drGenTick(m, dt)) return; }   // v301 동래 장수 · v302 고니시 3단계
           if (m.stun > 0) { m.stun -= dt; return; }
@@ -4951,7 +4951,7 @@
         const mp = myPetId(); if (mp && !G.duel) { const q = petFollow(G, G.px - (G.face || 1) * 34, G.py - 4, pdt); list.push({ y: q.y, pet: { id: mp, x: q.x, y: q.y, face: G.px >= q.x ? 1 : -1, ph: 0 } }); }
         if (net) net.peers.forEach(pp => { if (!pp.pet || !PETBY[pp.pet]) return; const q = petFollow(pp, pp.x - (pp.face || 1) * 34, pp.y - 4, pdt); list.push({ y: q.y, pet: { id: pp.pet, x: q.x, y: q.y, face: pp.x >= q.x ? 1 : -1, ph: 2 } }); });
         if (DR && map.M.id === DR.home) drGateMark(list, now);   // v306 동래 12시 던전 입구 표시
-        if (map.M.tg) tgProps2(list, now);   // v323 껍데기 · 즉사기 · 등불 · 정예
+        if (map.M.tg) tgProps2(list, now);   // v324 껍데기 · 즉사기 · 등불 · 정예
         if (G.tgHole || map.M.tg) tgProps(list, now);   // v321 화이트홀 · 장영실 · 일곱 구슬 제단
         if (map.M.bs) bsProps(list, now);   // v309 부산 소품·넋·천자문 글자
         if (map.M.dr) drProps(list, now);   // v301 성벽·성문·지붕·넋
@@ -5013,7 +5013,7 @@
         if (map.M && map.M.hell && !map.noTint) { c.fillStyle = `rgba(150, 20, 30, ${0.2 + Math.sin(now / 900) * 0.04})`; c.fillRect(0, 0, W, H); }   // v69 저승: 붉은 기운
         if (map.M.dr || map.M.bs) drMood(c, now, cx, cy);   // v316 부산왜성도 불씨·재   // v306 불씨·재 · 붉은 가장자리
         if (map.M.cj) drawCjMood(c, now, cx, cy);
-        if (map.M.tg) tgMood(c, now, cx, cy);   // v323 꺼진 등불의 성 어둠   // v300 방마다 분위기 (눈·불·칠흑·먼지·봉인)
+        if (map.M.tg) tgMood(c, now, cx, cy);   // v324 꺼진 등불의 성 어둠   // v300 방마다 분위기 (눈·불·칠흑·먼지·봉인)
         if (G.hurt > 0) { c.fillStyle = 'rgba(255,40,60,' + (G.hurt * 1.2).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
         if (G.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + (G.flash * 1.5).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
         drawHud(c, now);
@@ -5021,7 +5021,7 @@
         if (map.M.cj && !G.room) drawCjHud(c, now);
         if (map.M.bs && !G.room) drawBsHud(c, now);   // v309 부산 층 풀이 알림
         if (map.M.dr && !G.room) { drawDrHud(c, now); drawDrBossHud(c, now); } else G.drBtn = null;
-        if (map.M.tg && !G.room) drawTgHud(c, now); else G.tgBtn = null;   // v323 구슬 버튼   // v301 성문 체력   // v295 이무기 즉사기 초읽기
+        if (map.M.tg && !G.room) drawTgHud(c, now); else G.tgBtn = null;   // v324 구슬 버튼   // v301 성문 체력   // v295 이무기 즉사기 초읽기
         if (map.M.jj && !G.room) drawJjHud(c, now);   // v224 즉사기 초읽기   // v173 이순신의 축복 (이 던전 안에서만)
         if (G.touch) drawTouch(c);
         if (pane === 'ysmural' && G.map.M.ys) { c.save(); c.fillStyle = 'rgba(60,120,240,.16)'; c.fillRect(0, 0, W, H); c.font = '16px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.fillStyle = '#9AE6FF'; c.strokeText('⏳ 벽화를 맞추는 동안 시간이 멈췄다', W / 2, H - 92); c.fillText('⏳ 벽화를 맞추는 동안 시간이 멈췄다', W / 2, H - 92); c.restore(); }   // v180
@@ -7105,7 +7105,7 @@
         else if (e.code === 'KeyB') useTool();   // v229 B 도구
         else if (e.code === 'KeyT') usePetSp();   // v213 전설 펫 특수 능력
         else if (e.code === 'KeyY') swapSet();
-        else if (e.code === 'KeyG') tgOrbUse();   // v323 시간의 틈 구슬   // v215 마법 세팅 바꾸기
+        else if (e.code === 'KeyG') tgOrbUse();   // v324 시간의 틈 구슬   // v215 마법 세팅 바꾸기
         else if (e.code === 'KeyF' || e.code === 'Enter') {
           if (net && net.peers.size) { let pp = null, bd = 70; net.peers.forEach(q => { const dd = Math.hypot(G.px - q.x, G.py - q.y); if (dd < bd) { bd = dd; pp = q; } }); if (pp) { askTrade(pp); return; } }
           if (G.room) { const n = (G.npcs || []).find(q => Math.hypot(G.px - q.talk.x, G.py - q.talk.y) < q.talk.r * 1.4); if (n) talk(n); return; }
@@ -7125,7 +7125,7 @@
         if (!S || pane) return;
         if (e.pointerType === 'touch' || e.pointerType === 'pen') G.touch = true;
         { const q0 = toC(e); if (!G.dead && menuClick(q0)) { e.preventDefault(); return; } }
-        { const q = toC(e), tb = G.tgBtn; if (tb && !G.dead && Math.hypot(q.x - tb.x, q.y - tb.y) < tb.r) { e.preventDefault(); tgOrbUse(); return; } }   // v323 구슬 버튼
+        { const q = toC(e), tb = G.tgBtn; if (tb && !G.dead && Math.hypot(q.x - tb.x, q.y - tb.y) < tb.r) { e.preventDefault(); tgOrbUse(); return; } }   // v324 구슬 버튼
         { const q = toC(e), db = G.drBtn; if (db && !G.dead && q.x >= db.x && q.x <= db.x + db.w && q.y >= db.y && q.y <= db.y + db.h) { e.preventDefault(); drTileUse(); return; } }   // v301 기왓장 버튼   // v173 메뉴 탭
         { const q = toC(e), mb = G.miniBox; if (mb && !G.room && !G.dead && q.x >= mb.x && q.x <= mb.x + mb.w && q.y >= mb.y && q.y <= mb.y + mb.h + 18) { e.preventDefault(); openPanel('wmap'); return; } }   // v172 작은 지도 누르기 → 큰 지도
         { const q = toC(e); if (q.x < 92 && q.y < 96 && !G.dead) { e.preventDefault(); openPanel('stat'); return; }   // v43 왼쪽 위 얼굴 → 스탯 창
