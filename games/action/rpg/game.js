@@ -1140,6 +1140,9 @@
         const p = side && typeof side === 'object' ? (side.from != null ? arrivePos(map, side.from) || map.startL : side) : side === 'R' ? map.startR : side === 'door' ? doorFront(map) : side === 'pos' && S.x ? { x: S.x, y: S.y } : map.startL;
         G.px = p.x; G.py = p.y;
         if (solidAt(map, G.px, G.py)) { const q = map.startL; G.px = q.x; G.py = q.y; }
+        if (!canStand(map, G.px, G.py)) { const x0 = G.px, y0 = G.py; let best = null;   // v319 선생님 12/12: 남원·통영처럼 도착 자리 발이 막힌 칸에 걸리면 위로만 움직이던 것 → 가장 가까운 설 수 있는 자리로
+          for (let r = 4; r <= 160 && !best; r += 4) for (let dy = -r; dy <= r && !best; dy += 4) for (const dx of [r - Math.abs(dy), Math.abs(dy) - r]) { const x = x0 + dx, y = y0 + dy; if (x > TS && y > TS && x < map.w * TS - TS && y < map.h * TS - TS && canStand(map, x, y)) { best = { x, y }; break; } }
+          if (best) { G.px = best.x; G.py = best.y; } }
         if (!S.visited.includes(id)) S.visited.push(id);
         if (M.kind === 'village') { S.home = id; spawnNone(); }
         else { spawnAll(); if (!M.hell && M.rec > S.lv + 6) say(`권장 Lv.${M.rec} — 지금 레벨로는 위험해요!`, 3); }
