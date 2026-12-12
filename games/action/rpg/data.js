@@ -847,11 +847,11 @@
     // 길 칸: 레벨 (입구 230 → 회합 앞 290) · 왜군 몬스터 3종 · 지역(나무·바위 모양) · 무더기 · 연못(바다 웅덩이)
     const PATH = {   // v190 고리 길 (시계 방향으로 레벨이 오름 · 반대로 돌아도 됨)
       ys_in: { region: 6, lv: 230, mob: ['f66', 'f68', 'f74'], tree: 4, rock: 8, pond: 3 },
-      ys_r1: { region: 6, lv: 240, mob: ['f74', 'f79', 'f68'], tree: 4, rock: 5, pond: 6 }, ys_r2: { region: 7, lv: 248, mob: ['f81', 'f79', 'f74'], tree: 5, rock: 8, pond: 4 },
-      ys_r3: { region: 7, lv: 256, mob: ['f81', 'f84', 'f79'], tree: 3, rock: 14, pond: 3 }, ys_r4: { region: 8, lv: 264, mob: ['f84', 'f89', 'f81'], tree: 2, rock: 4, pond: 9 },
-      ys_r5: { region: 8, lv: 272, mob: ['f89', 'f84', 'f81'], tree: 3, rock: 12, pond: 1 }, ys_r6: { region: 7, lv: 278, mob: ['f89', 'f81', 'f84'], tree: 4, rock: 5, pond: 7 },
-      ys_r7: { region: 8, lv: 284, mob: ['f89', 'f84', 'f81'], tree: 6, rock: 12, pond: 2 }, ys_r8: { region: 8, lv: 290, mob: ['f89', 'f84', 'f81'], tree: 4, rock: 12, pond: 2 },
-      ys_v5: { region: 8, lv: 290, mob: ['f89', 'f84', 'f81'], tree: 4, rock: 12, pond: 2 }
+      ys_r1: { region: 6, lv: 240, mob: ['f74', 'f79', 'f68'], tree: 4, rock: 5, pond: 6 }, ys_r2: { region: 3, sea: 2, lv: 248, mob: ['f81', 'f79', 'f74'], tree: 0, rock: 8, pond: 6 },
+      ys_r3: { region: 3, sea: 1, lv: 256, mob: ['f81', 'f84', 'f79'], tree: 0, rock: 14, pond: 4 }, ys_r4: { region: 3, sea: 2, lv: 264, mob: ['f84', 'f89', 'f81'], tree: 0, rock: 6, pond: 10 },
+      ys_r5: { region: 3, sea: 2, lv: 272, mob: ['f89', 'f84', 'f81'], tree: 0, rock: 10, pond: 5 }, ys_r6: { region: 3, sea: 2, lv: 278, mob: ['f89', 'f81', 'f84'], tree: 0, rock: 6, pond: 7 },
+      ys_r7: { region: 3, sea: 1, lv: 284, mob: ['f89', 'f84', 'f81'], tree: 0, rock: 10, pond: 5 }, ys_r8: { region: 3, sea: 1, lv: 290, mob: ['f89', 'f84', 'f81'], tree: 0, rock: 10, pond: 4 },
+      ys_v5: { region: 3, sea: 1, lv: 290, mob: ['f89', 'f84', 'f81'], tree: 0, rock: 10, pond: 4 }   /* v319 선생님 12/12: 이름은 바다인데 용암 그림 → 모래 갯바위 해변(region 3) + 바다 가장자리(sea = 덮을 쪽 수) */
     };
     function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
     function grid(id, ex, kind) {
@@ -875,6 +875,16 @@
         for (let i = 0; i < n; i++) { const x = x0 + Math.floor(r() * 3) - 1, y = y0 + Math.floor(r() * 3) - 1; if (get(x, y) === 0 && !near(x, y, 2)) set(x, y, v); }
       }
       if (!room) for (let k = 0; k < P.pond; k++) { const x0 = 7 + r() * (W2 - 14), y0 = 6 + r() * (H2 - 12), big = k % 2 === 0, rx = (big ? 3.2 : 2.2) + r() * 1.2, ry = (big ? 2.2 : 1.5) + r() * 0.8; for (let y = Math.floor(y0 - ry); y <= y0 + ry; y++) for (let x = Math.floor(x0 - rx); x <= x0 + rx; x++) if (get(x, y) === 0 && !near(x, y, 2) && ((x + 0.5 - x0) / rx) ** 2 + ((y + 0.5 - y0) / ry) ** 2 <= 1) set(x, y, 4); }
+      if (!room && P.sea) {   // v319 바다 가장자리: 나갈 길이 없는 쪽부터 물결치는 바다 (길·출구는 그대로)
+        const sides = ['u', 'd', 'l', 'r'].filter(sd => !ex[sd]).sort(() => r() - 0.5).slice(0, P.sea);
+        sides.forEach(sd => { const ph = r() * 6, dep = 4 + Math.floor(r() * 2);
+          for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+            const along = sd === 'u' || sd === 'd' ? x : y, d0 = sd === 'u' ? y : sd === 'd' ? H2 - 1 - y : sd === 'l' ? x : W2 - 1 - x;
+            const lim = dep + Math.round(1.6 * Math.sin(along * 0.35 + ph) + 0.8 * Math.sin(along * 0.9 + ph * 2));
+            if (d0 < lim && get(x, y) !== 1) set(x, y, 4);
+          } });
+        for (let i = 0; i < t.length; i++) if (t[i] === 2) t[i] = 3;   // 해변엔 선인장(나무 칸) 대신 갯바위
+      }
       for (let y = 2; y < H2 - 2; y++) for (let x = 2; x < W2 - 2; x++) if (get(x, y) === 0 && r() < 0.04) set(x, y, 5);
       return t;
     }
@@ -1328,7 +1338,7 @@
       const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });
       if (id === 'bs_in') ex.d = 'v9';   // 맨 아래 → 부산 마을
       const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
-      return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 8, t: grid(id, ex, kind), exits: ex, mons, pub: false /* 관리자만 (공개 날짜는 선생님이 정함) */, noBack: id === 'bs_in', bs: kind, bi: gi,
+      return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 8, t: grid(id, ex, kind), exits: ex, mons, pub: true /* v319 선생님 12/12 공개 */, noBack: id === 'bs_in', bs: kind, bi: gi,
         rec: P ? P.lv : kind === 'boss' ? 1100 : kind === 'floor' ? 800 : 700 } };
     });
     const FR = (g) => { const k = g[0].slice(3), [a1, a2, cs, ml, ex] = g[10], an = { idle: IDLE(k), atk1: MV(k, seq(a1, 4)), atk2: MV(k, seq(a2, 4)), cast: MV(k, seq(cs, 4)), cast2: MV(k, seq(cs, 4)), melee: MV(k, seq(ml, 4)), hit: MV(k, seq('hit', 2)), down: MV(k, seq('down', 2)) };
@@ -1361,7 +1371,7 @@
       bs_dd: { name: '윤흥신의 넋', role: '다대포 첨사', col: '#5AB8F5', anim: MV('soul1', ['float1', 'float2', 'float3', 'float4', 'wave1', 'wave2', 'wave3', 'wave4']), say: `다대포는 첫날 왜군을 물리쳤다오. 이 바닷가의 왜군 ${DD.need}명을 물리쳐 주면 그 기세를 나눠 주겠소.` },
       bs_wi: { name: '왕인 박사의 넋', role: '백제 학자', col: '#FFE45C', anim: MV('soul2', ['float1', 'float2', 'float3', 'float4', 'book1', 'book2', 'book3', 'book4']), say: '글을 전해 준 이웃에게 칼을 들다니… 바닷가에 흩어진 천자문 글자 여덟 자를 모아 오면 붓을 빌려주겠네.' }
     };
-    return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, SNEAK, LETTERS, only: ['파워복복'], openAt: Infinity /* 공개 날짜는 선생님이 정함 */, minReb: 20, needOrbs: 6, minEn: 12 /* 12/11 선생님: 히데요시는 무기 +12강 이상만 피해 */, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '부산왜성 잠입', lv: { path: 700, gen: 800, boss: 1100 } };
+    return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, SNEAK, LETTERS, only: ['파워복복'], openAt: 0 /* v319 선생님 12/12 10:58 "부산성 바로 공개" */, minReb: 20, needOrbs: 6, minEn: 12 /* 12/11 선생님: 히데요시는 무기 +12강 이상만 피해 */, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '부산왜성 잠입', lv: { path: 700, gen: 800, boss: 1100 } };
   })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)

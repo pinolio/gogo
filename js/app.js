@@ -477,6 +477,9 @@
   const XMAS = true;
   if (XMAS) document.documentElement.classList.add('xmas');
   const HERO_SLIDES = [
+    // v319 선생님 12/12 10:58: 부산왜성 잠입 공개 (그림 = v317 Gemini 배너 img/hero/bs.jpg · 승리 영상은 다음에)
+    { id: 'bsopen', href: '#rpg', art: 'img/hero/bs.jpg', pos: '50% 45%', theme: ['#14101E', '#B0202A'], v: 319,
+      tag: 'NEW · skillcom RPG 부산왜성 잠입', title: '부산왜성 잠입 오픈!<br>몰래 숨어들어라', sub: '부산 마을 <b>부산진성</b>에서 <b>환생 20번 · 구슬 6개</b>면 들어갈 수 있어요 · 보초의 눈을 피해 네 층 장수를 이기고 <b>무기 +12강</b>으로 히데요시를 쓰러뜨려요!', cta: '부산왜성으로 잠입' },
     // v297 선생님 12/7 17:05: 탄금대 용소 던전 오픈 배너 (v299 그림을 Gemini 로 새로 그림 · 2026gsmhai1 채팅 「이무기와 가요금 문」)
     // v308 선생님 12/11 11:16: 동래성 던전 오픈 · 메인 배너는 이무기·동래성·12월 이벤트만 (그림 = 고니시 등장 영상 한 장면 img/hero/dr.jpg)
     { id: 'dropen', href: '#rpg', art: 'img/hero/dr.jpg', pos: '50% 45%', theme: ['#3A0E14', '#C8452A'], v: 308,
