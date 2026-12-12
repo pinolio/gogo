@@ -1147,6 +1147,7 @@
         if (M.kind === 'village') { S.home = id; spawnNone(); }
         else { spawnAll(); if (!M.hell && M.rec > S.lv + 6) say(`권장 Lv.${M.rec} — 지금 레벨로는 위험해요!`, 3); }
         if ((M.sx === 'king' && S.sasinAll) || (M.ys === 'boss' && (!S.ysMural || S.ysAll))) bagWarn();   // v183 보스 방에 들어갈 때 가방이 가득 차 있으면 경고
+        tgOnEnter(M);   // v321 시간의 틈 (화이트홀 · 장영실)
         G.onDoor = null; markDirty(!quiet); netRoom();
       }
       // v41 건물 안: 문으로 걸어 들어가면 실내 지도 · 아래 가운데 문으로 나가면 그 건물 문 앞
@@ -3232,6 +3233,55 @@
         { v: 9, ic: '🌙', name: '부산왜성 잠입', col: '#DDE6F5', ok: () => bsOpen(), adm: () => Date.now() < BS.openAt }];
       const dgOf = vi => DGMAP.filter(d => d.v === vi && (!d.ok || d.ok()));
       const dgTags = vi => { const L = dgOf(vi); return L.length ? `<span class="rg-dgtags">${L.map(d => `<span class="rg-dgtag" style="--c:${d.col}"><i>${d.ic}</i>${d.name}${d.adm && d.adm() ? ' <small>관리자만</small>' : ''}</span>`).join('')}</span>` : ''; };
+      /* v321 선생님 12/12: 최종 던전 「시간의 틈」 1차 (관리자만) — 구슬 7개로 10-5 오도전륜대왕을 이기면 맵 가운데 화이트홀 · tg0 장영실 이야기 · 쓰러지면 tg0
+       *  S.tgHole = 화이트홀을 처음 연 때 (그 뒤로는 10-5 에 들어가자마자 화이트홀) · S.tgStory = 장영실 이야기를 본 때 */
+      const TG = D.TG;
+      const tgOpen = () => !!TG && ((Hub.user && TG.only.includes(Hub.user.nickname)) || Date.now() >= TG.openAt);
+      const tgOrbs = () => { const A = S.orbAt || {}; return ORBS.filter(o => A[o.n] || o.has()).length; };
+      const tgReady = () => tgOpen() && tgOrbs() >= TG.needOrbs && !!MAPBY[TG.entry];
+      const tgStart = () => { const m = getMap(TG.entry); return { x: (m.w >> 1) * TS, y: ((m.h >> 1) + 3) * TS }; };
+      const tgNpcPos = () => ({ x: ((G.map.w >> 1) + 3) * TS, y: ((G.map.h >> 1) - 1) * TS });
+      let tgSayT = 0;
+      const tgNpcSprite = () => avatarSprite(AV.normalize(TG.NPC.av), {}, true, 0);   // 마을 사람처럼 아바타로 (그림은 avatarSprite 가 저장해 둠)
+      function tgOnEnter(M) {
+        G.tgHole = null; if (TG.NPC.img && (M.tg || M.id === TG.gate)) img79(TG.NPC.img);   // 장영실 그림 미리 불러옴
+        if (M.id === TG.gate && S.tgHole && tgReady()) G.tgHole = { x: (G.map.w >> 1) * TS, y: (G.map.h >> 1) * TS };
+        if (!M.tg) return;
+        const C = TG.CELLS[M.ti]; if (G.title && C) G.title.sub = C[5] + (M.tg === 'orb' ? ` · 권장 Lv.${M.rec} · 맵 보스는 다음 업데이트` : M.tg === 'boss' ? ' · 🔒 요괴왕은 다음 업데이트' : '');
+        if (M.tg === 'npc' && !S.tgStory) setTimeout(() => { if (G.map && G.map.M.id === TG.entry && !G.dead) tgStory(); }, 900);
+      }
+      function tgStory() {
+        const nick = Hub.user ? Hub.user.nickname : '용사', av = Hub.user ? Hub.user.avatar : AV.normalize({}), me = avatarSprite(av, S.eq, S.hide, 0).toDataURL(), src = TG.NPC.img && img79(TG.NPC.img) ? TIMG + TG.NPC.img + '.png?v=80' : tgNpcSprite().toDataURL();
+        const N = TG.NPC, cuts = [{ kind: 'nar2', bg: 'hellfloor10.jpg?v=80', col: '#FFFFFF', small: '최종 던전', big: '시간의 틈', text: '하얀 빛을 지나자 소리가 사라졌다. 거꾸로 흐르는 별 아래, 물방울 하나가 허공에 멈춰 있다…', wait: 3200 },
+          { kind: 'say', src: me, name: nick, role: '나', text: '여기는… 어디지? 박물관에서 봤던 그 하얀 빛이랑 똑같아!', side: 'r', col: '#FFE45C', wait: 2600 }]
+          .concat(N.story.map((t, k) => ({ kind: 'say', src, name: N.name, role: N.role, text: t.replace('{nick}', nick), side: 'l', col: N.col, wait: k === N.story.length - 1 ? 3600 : 3400 })));
+        showToon(cuts, { title: '⏳ 시간의 틈 · 장영실', go: '⬆ 첫 번째 조각으로', done: () => { if (!S.tgStory) { S.tgStory = Date.now(); markDirty(true); } } });
+      }
+      function tgTick() {
+        const H = G.tgHole; if (H && !G.dead && !pane && Math.hypot(G.px - H.x, G.py - H.y) < 56) { G.tgHole = null; G.flash = 0.8; G.shake = 8; enter(TG.entry, tgStart()); return; }
+        const M = G.map.M; if (M.tg === 'npc') { const p = tgNpcPos(); if (Math.hypot(G.px - p.x, G.py - p.y) < 110) { if (!S.tgStory) { if (!toon) tgStory(); } else if (Date.now() > tgSayT) { tgSayT = Date.now() + 30000; const L = TG.NPC.lines; say(`장영실: "${L[Math.floor(Math.random() * L.length)]}"`, 5); } } }
+      }
+      function tgProps(list, now) {
+        const H = G.tgHole;
+        if (H) list.push({ y: H.y - 60, drp: c => {   // 화이트홀: 흰 소용돌이 + 일곱 구슬 빛 고리 + 밖으로 뿜는 빛 알갱이
+          const t = now / 1000, R = 66; c.save(); c.globalCompositeOperation = 'lighter';
+          Fx.drawGlow(c, H.x, H.y, R * 3, '#FFFFFF', 0.35 + 0.1 * Math.sin(t * 3)); Fx.drawGlow(c, H.x, H.y, R * 1.6, '#DDF4FF', 0.6);
+          ORBS.forEach((o, k) => { const a = t * (1.2 + k * 0.15) + k * 0.9; c.strokeStyle = o.col; c.globalAlpha = 0.75; c.lineWidth = 5; c.beginPath(); c.ellipse(H.x, H.y, R * (0.45 + k * 0.09), R * (0.45 + k * 0.09) * 0.62, 0, a, a + Math.PI * 1.25); c.stroke(); });
+          for (let i = 0; i < 18; i++) { const a = i * 2.4 + t * 0.4, d = (t * 70 + i * 41) % (R * 2.2), x = H.x + Math.cos(a) * d, y = H.y + Math.sin(a) * d * 0.62; c.globalAlpha = Math.max(0, 1 - d / (R * 2.2)); c.fillStyle = ORBS[i % 7].col; c.beginPath(); c.arc(x, y, 3.5, 0, Math.PI * 2); c.fill(); }
+          c.globalAlpha = 1; c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(H.x, H.y, R * 0.32, R * 0.2, 0, 0, Math.PI * 2); c.fill(); c.restore();
+          c.save(); c.font = '16px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.strokeText('⏳ 화이트홀 · 시간의 틈', H.x, H.y - R - 18); c.fillStyle = '#FFE45C'; c.fillText('⏳ 화이트홀 · 시간의 틈', H.x, H.y - R - 18); c.restore(); } });
+        const M = G.map.M; if (M.tg !== 'npc') return;
+        const p = tgNpcPos(), ax = p.x - 7 * TS, ay = p.y;
+        list.push({ y: ay, drp: c => {   // 일곱 구슬 제단 (원으로 떠 있음)
+          c.save(); c.fillStyle = '#2A2450'; c.strokeStyle = '#9AE6FF'; c.lineWidth = 3; c.beginPath(); c.ellipse(ax, ay, 62, 24, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.globalCompositeOperation = 'lighter'; ORBS.forEach((o, k) => { const a = now / 1400 + k * Math.PI * 2 / 7, x = ax + Math.cos(a) * 46, y = ay - 46 + Math.sin(a) * 16; Fx.drawGlow(c, x, y, 26, o.col, 0.7); c.fillStyle = o.col; c.beginPath(); c.arc(x, y, 7, 0, Math.PI * 2); c.fill(); }); c.restore();
+          c.save(); c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.strokeText('일곱 구슬 제단', ax, ay + 40); c.fillStyle = '#9AE6FF'; c.fillText('일곱 구슬 제단', ax, ay + 40); c.restore(); } });
+        list.push({ y: p.y, drp: c => {   // 장영실 (아바타 그림 · 푸른 빛)
+          const im = (TG.NPC.img && img79(TG.NPC.img)) || tgNpcSprite(), bob = Math.sin(now / 700) * 3; c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, p.x, p.y - 50, 80, TG.NPC.col, 0.25); c.restore();
+          if (im) { const h = 104, w = h * (im.naturalWidth || im.width) / (im.naturalHeight || im.height); c.drawImage(im, p.x - w / 2, p.y - h + bob, w, h); }
+          c.save(); c.font = '15px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.strokeText(TG.NPC.name, p.x, p.y - 108); c.fillStyle = TG.NPC.col; c.fillText(TG.NPC.name, p.x, p.y - 108);
+          if (!S.tgStory) { c.strokeText('💬', p.x + 34, p.y - 108); c.fillText('💬', p.x + 34, p.y - 108); } c.restore(); } });
+      }
       function orbSync(loud) {
         if (!S || !drOpen()) return; const A = S.orbAt || (S.orbAt = {}); let nw = [];
         ORBS.forEach(o => { if (!A[o.n] && o.has()) { A[o.n] = Date.now(); nw.push(o); } });
@@ -3715,6 +3765,12 @@
         G.title = { t: 0, text: `${H.gate}-${H.stage} 통과!`, sub: last ? (H.gate >= D.HELL.gates.length ? `${D.HELL.gates[H.gate - 1].king}을(를) 이기고 명부를 되찾았어요! 저승의 질서가 돌아왔어요` : `${D.HELL.gates[H.gate - 1].king}의 시험을 이겼어요! 제${H.gate + 1}관문이 열렸어요`) : '잠시 뒤 다음 단계로 내려가요' }; G.flash = 0.4; Fx.levelUp(G.px, G.py);
         const final = last && H.gate >= D.HELL.gates.length;   // v131 마지막 관문 대왕 → 환생할 수 있음
         if (final && (S.reb || 0) < D.REBIRTH.max) S.rebReady = true;
+        if (final && tgReady() && G.map && G.map.M.id === TG.gate) {   // v321 구슬 7개 → 맵 가운데 화이트홀 (나가지 않고 그대로 머묾)
+          const fst = !S.tgHole; if (fst) S.tgHole = Date.now(); G.tgHole = { x: (G.map.w >> 1) * TS, y: (G.map.h >> 1) * TS };
+          setTimeout(() => { if (!G.map || G.map.M.id !== TG.gate || G.dead) return; G.title = { t: 0, text: '일곱 구슬이 함께 울립니다…', sub: '윤회의 바퀴가 거꾸로 돌며 맵 가운데에 화이트홀이 열렸어요! 들어가면 시간의 틈으로 가요' }; G.flash = 0.7; G.shake = 10; Fx.nova(G.tgHole ? G.tgHole.x : G.px, G.tgHole ? G.tgHole.y : G.py, 160, ['light', 'light']); }, 2500);
+          markDirty(true); if (first) submitRank();
+          if (S.rebReady) setTimeout(() => { if (!G.dead && !pane && G.map && G.map.M.id === TG.gate) openPanel('rebirth', { first: true }); }, 6000);
+          return; }
         markDirty(true); if (first) submitRank();
         setTimeout(() => { if (G.hellRun !== H || G.dead || !G.map || !G.map.M.hell) return; if (nx && MAPBY[nx]) enter(nx, 'L'); else { enter('v9', 'door'); if (final && S.rebReady) setTimeout(() => { if (!G.dead && !pane) openPanel('rebirth', { first: true }); }, 1200); } }, 4000);
       }
@@ -3746,7 +3802,7 @@
         return { x: best.x, y: best.y };
       }
       function makeMon(def, lvl, boss) {
-        lvl = clamp(lvl, 1, G.map && G.map.M.hell ? D.HELL.maxMonLv : G.map && G.map.M.bs ? 1100 : G.map && G.map.M.dr ? 1000 : G.map && G.map.M.cj ? 800 : G.map && G.map.M.jj ? 700 : G.map && G.map.M.ys ? 520 : G.map && G.map.M.sx ? D.SASIN.lv.king : D.MAX_LV); /* v150 사신의 땅 Lv.150~400 */ const F = D.F, B = F.boss;   // v69 저승 몬스터는 Lv.100 넘음
+        lvl = clamp(lvl, 1, G.map && G.map.M.hell ? D.HELL.maxMonLv : G.map && G.map.M.tg ? 1500 : G.map && G.map.M.bs ? 1100 : G.map && G.map.M.dr ? 1000 : G.map && G.map.M.cj ? 800 : G.map && G.map.M.jj ? 700 : G.map && G.map.M.ys ? 520 : G.map && G.map.M.sx ? D.SASIN.lv.king : D.MAX_LV); /* v150 사신의 땅 Lv.150~400 */ const F = D.F, B = F.boss;   // v69 저승 몬스터는 Lv.100 넘음
         const p = boss ? bossPoint(def) : spawnPoint();
         const sc = boss ? 6 : 3, spr = monSprite(def, sc);
         const hp = Math.round(F.monHp(lvl) * (boss ? B.hp : 1));
@@ -4504,7 +4560,7 @@
        *  GoBGM 의 audio 하나에서 src 만 바꿈 (음악 끄기·켜기는 그대로) · 보스가 사라져도 4초 동안은 보스 음악 유지 */
       const TRACK = { bgm: 'bgm/bgm.mp3', hell: 'bgm/hell.mp3', sx: 'bgm/sx.mp3', ys: 'bgm/ys.mp3', boss: 'bgm/boss.mp3' };
       function bgmPick(M) {
-        let k = M.hell ? 'hell' : M.bs ? (M.bs === 'floor' || M.bs === 'boss' ? 'boss' : M.bs === 'hub' ? 'hell' : 'ys') : M.dr ? (M.dr === 'gate' || M.dr === 'boss' ? 'boss' : M.dr === 'hub' ? 'hell' : 'ys') : M.cj ? (M.cj === 'gen' || M.cj === 'boss' ? 'boss' : 'ys') : M.sx ? 'sx' : M.jj ? (M.jj === 'boss' ? 'boss' : M.jj === 'shrine' ? 'hell' : 'ys') : M.ys ? 'ys' : 'bgm';   // v228 선생님 11/28: 진주성 = 길·마당·왜장 이순신 던전 음악(같은 임진왜란) · 사당(장군의 넋) 저승 음악 · 보스 방 보스 음악 (진주성 전용 곡은 나중에 Suno)
+        let k = M.hell ? 'hell' : M.tg ? (M.tg === 'npc' ? 'hell' : 'boss') : M.bs ? (M.bs === 'floor' || M.bs === 'boss' ? 'boss' : M.bs === 'hub' ? 'hell' : 'ys') : M.dr ? (M.dr === 'gate' || M.dr === 'boss' ? 'boss' : M.dr === 'hub' ? 'hell' : 'ys') : M.cj ? (M.cj === 'gen' || M.cj === 'boss' ? 'boss' : 'ys') : M.sx ? 'sx' : M.jj ? (M.jj === 'boss' ? 'boss' : M.jj === 'shrine' ? 'hell' : 'ys') : M.ys ? 'ys' : 'bgm';   // v228 선생님 11/28: 진주성 = 길·마당·왜장 이순신 던전 음악(같은 임진왜란) · 사당(장군의 넋) 저승 음악 · 보스 방 보스 음악 (진주성 전용 곡은 나중에 Suno)
         if (!G.room && G.mons.some(m => !m.dead && m.boss && Math.abs(m.x - G.px) < 700 && Math.abs(m.y - G.py) < 500)) G.bossMusic = 4; else G.bossMusic = Math.max(0, (G.bossMusic || 0) - 0.5);
         if (G.bossMusic > 0) k = 'boss';
         const a = BGM.audio; if (!a) return; const cur = ((a.getAttribute('src') || a.src || '').match(/bgm\/(\w+)\.mp3/) || [])[1]; if (!cur || cur === k) return;
@@ -4601,6 +4657,7 @@
         Fx.mon = true;   // v289 이 사이의 Fx.nova = 보스·몬스터 폭발 (내 마법 그림이 섞이지 않게 · bossfx.js)
         if (!G.bfx) G.bfx = []; bfxTick(dt);
         if (G.map.M.bs) bsTick(dt);   // v309 천자문 글자
+        if (G.tgHole || G.map.M.tg) tgTick();   // v321 화이트홀 · 장영실
         if (G.map.M.dr) drTick(dt);   // v301 성문 지키기 · 기왓장
         drSetTick(dt);   // v302 동래성 수성 (제자리 · 반격)   // v173 보스 기술 바닥 효과
         // 몬스터
@@ -4752,6 +4809,7 @@
         const mp = myPetId(); if (mp && !G.duel) { const q = petFollow(G, G.px - (G.face || 1) * 34, G.py - 4, pdt); list.push({ y: q.y, pet: { id: mp, x: q.x, y: q.y, face: G.px >= q.x ? 1 : -1, ph: 0 } }); }
         if (net) net.peers.forEach(pp => { if (!pp.pet || !PETBY[pp.pet]) return; const q = petFollow(pp, pp.x - (pp.face || 1) * 34, pp.y - 4, pdt); list.push({ y: q.y, pet: { id: pp.pet, x: q.x, y: q.y, face: pp.x >= q.x ? 1 : -1, ph: 2 } }); });
         if (DR && map.M.id === DR.home) drGateMark(list, now);   // v306 동래 12시 던전 입구 표시
+        if (G.tgHole || map.M.tg) tgProps(list, now);   // v321 화이트홀 · 장영실 · 일곱 구슬 제단
         if (map.M.bs) bsProps(list, now);   // v309 부산 소품·넋·천자문 글자
         if (map.M.dr) drProps(list, now);   // v301 성벽·성문·지붕·넋
         list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
@@ -6533,7 +6591,7 @@
             h += `<p class="sub">${rows.length === 1 ? `서버 하나에 모두 모여요 · 같은 지도에서는 ${net.opt.chCap || 5}명씩 채널로 나뉘어 서로 보여요.` : `한 서버에 ${cap}명까지 · 서버 ${rows.length}개.`} 몬스터와 떨어진 물건은 각자 따로예요. ${L.demo ? '(체험 모드: 같은 브라우저의 다른 탭끼리만 연결돼요)' : ''}</p>`;
           }
         } else if (k === 'dead') {
-          h = `<h3>쓰러졌어요…</h3><p class="sub">경험치를 ${fmtN(paneArg.loss)} 잃었어요. (레벨은 그대로)<br>${paneArg.bs ? '🥷 부산왜성 잠입 실패! 바닷가(입구)에서 처음부터 다시 숨어들어요. 이긴 층 기록은 0/4 로 돌아가요.' : (() => { /* v318 던전에서 쓰러지면 실제로 가는 곳 이름으로 */ const M0 = G.map && G.map.M, to = M0 && M0.sx ? SX.home : M0 && M0.ys ? YS.home : M0 && M0.jj ? JJ.home : S.home, T = MAPBY[to]; return to === S.home ? `마지막으로 들른 마을(${T.name})의 이장 댁 앞에서 다시 시작해요.` : `${T ? T.name : '마을'}에서 다시 시작해요.`; })()}</p><button type="button" class="btn btn-primary" data-revive>${paneArg.bs ? '부산포 바닷가에서 다시 시작' : '마을에서 다시 시작'}</button>`;
+          h = `<h3>쓰러졌어요…</h3><p class="sub">경험치를 ${fmtN(paneArg.loss)} 잃었어요. (레벨은 그대로)<br>${paneArg.bs ? '🥷 부산왜성 잠입 실패! 바닷가(입구)에서 처음부터 다시 숨어들어요. 이긴 층 기록은 0/4 로 돌아가요.' : (() => { /* v318 던전에서 쓰러지면 실제로 가는 곳 이름으로 */ const M0 = G.map && G.map.M, to = M0 && M0.tg ? TG.entry : M0 && M0.sx ? SX.home : M0 && M0.ys ? YS.home : M0 && M0.jj ? JJ.home : S.home, T = MAPBY[to]; return to === S.home ? `마지막으로 들른 마을(${T.name})의 이장 댁 앞에서 다시 시작해요.` : `${T ? T.name : '마을'}에서 다시 시작해요.`; })()}</p><button type="button" class="btn btn-primary" data-revive>${paneArg.bs ? '부산포 바닷가에서 다시 시작' : '마을에서 다시 시작'}</button>`;
           // v145 증발한 장비 (부활 버튼 바로 아래 · 그림과 함께)
           const gone = paneArg.gone || [];
           if (!paneArg.risk) h += `<p class="rg-vanish-note">💚 사냥터 1~100 에서는 쓰러져도 장비가 사라지지 않아요.</p>`;
@@ -6859,7 +6917,7 @@
         else if ('login' in d) { closePanel(); if (window.GoOpenAuth) window.GoOpenAuth('login'); return; }   // v203 로그인 경고 → 로그인 창
         else if ('solo' in d) { if (net.joined) { net.leave(); say('혼자 하기로 바꿨어요', 2); } closePanel(); return; }
         else if ('savenow' in d) { save(true).then(ok => say(ok || !Store.online() ? '저장했어요' : '이 기기에 저장했어요 (서버 저장은 준비 중)')); return; }
-        else if ('revive' in d) { G.dead = false; pane = null; panel.hidden = true; G.paused = false; restat(); S.hp = ST.hp; S.mp = ST.mp; if (G.map && G.map.M.sx) enter(SX.home, { from: SX.entry }); else if (G.map && G.map.M.ys) enter(YS.home, { from: YS.entry }); else if (G.map && G.map.M.jj) enter(JJ.home, { from: JJ.entry }); else if (G.map && G.map.M.bs) { enter(BS.entry, { from: BS.home }); say('부산왜성에서 쓰러졌어요… 바닷가부터 다시 숨어들어요 (이긴 층 0/4)', 5); } else enter(S.home, 'door'); return; }   // v150 사신의 땅에서 쓰러지면 18번 사냥터
+        else if ('revive' in d) { G.dead = false; pane = null; panel.hidden = true; G.paused = false; restat(); S.hp = ST.hp; S.mp = ST.mp; if (G.map && G.map.M.sx) enter(SX.home, { from: SX.entry }); else if (G.map && G.map.M.ys) enter(YS.home, { from: YS.entry }); else if (G.map && G.map.M.jj) enter(JJ.home, { from: JJ.entry }); else if (G.map && G.map.M.tg) { enter(TG.entry, tgStart()); say('장영실: "괜찮은가? 시간의 틈에서는 내가 자네를 붙잡아 두겠네. 다시 가세!"', 5); } else if (G.map && G.map.M.bs) { enter(BS.entry, { from: BS.home }); say('부산왜성에서 쓰러졌어요… 바닷가부터 다시 숨어들어요 (이긴 층 0/4)', 5); } else enter(S.home, 'door'); return; }   // v150 사신의 땅에서 쓰러지면 18번 사냥터
         renderPanel();
       });
       syncBgm(); syncSfx();

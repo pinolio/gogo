@@ -1373,6 +1373,55 @@
     };
     return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, SNEAK, LETTERS, only: ['파워복복'], openAt: 0 /* v319 선생님 12/12 10:58 "부산성 바로 공개" */, minReb: 20, needOrbs: 6, minEn: 12 /* 12/11 선생님: 히데요시는 무기 +12강 이상만 피해 */, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '부산왜성 잠입', lv: { path: 700, gen: 800, boss: 1100 } };
   })();
+  /* v321 선생님 12/12: 최종 던전 「시간의 틈」 — 시간을 삼킨 요괴왕 (gogo-work 최종던전_시안_v1.md · 1차 = 입구 화이트홀 · 9칸 틀 · 장영실 · 관리자만)
+   *  입구: 구슬 7개로 흑암지옥 10-5 오도전륜대왕을 이기면 맵 가운데 화이트홀 → tg0 (장영실) → tg1~tg7 (구슬 맵 · 맵 보스는 2차) → tg8 (요괴왕 · 3차)
+   *  쓰러지면 tg0 장영실 앞에서 다시 */
+  const TG = (() => {
+    const W2 = 40, H2 = 28;
+    // [아이디, 이름, 구슬 번호, 길 몬스터, 레벨, 이야기 한 줄]
+    const CELLS = [
+      ['tg0', '시간의 틈 · 멈춘 물시계 마당', 0, null, 1150, '멈춘 자격루 옆에 장영실이 기다리고 있어요'],
+      ['tg1', '시간의 틈 · 거꾸로 도는 윤회의 강', 1, ['f78', 'f67', 'f86'], 1150, '보라 구슬이 떨려요 · 되살아나는 그림자 판관이 이 강을 지켜요'],
+      ['tg2', '시간의 틈 · 무너진 고구려 성벽', 2, ['f50', 'f68', 'f43'], 1175, '황금 구슬이 떨려요 · 사방에서 즉사기를 모으는 거인 장수가 있어요'],
+      ['tg3', '시간의 틈 · 얼어붙은 바다', 3, ['f52', 'f53', 'f58'], 1200, '바다 구슬이 떨려요 · 무적 껍데기를 두른 철갑 고래가 있어요'],
+      ['tg4', '시간의 틈 · 꺼진 등불의 성', 4, ['f88', 'f24', 'f63'], 1225, '불꽃 구슬이 떨려요 · 어둠을 마시는 그림자가 숨어 있어요'],
+      ['tg5', '시간의 틈 · 물이 거꾸로 흐르는 호수', 5, ['f21', 'f23', 'f15'], 1250, '청록 구슬이 떨려요 · 소리를 삼키는 요괴가 마법을 막아요'],
+      ['tg6', '시간의 틈 · 끝없이 무너지는 성', 6, ['f81', 'f48', 'f59'], 1275, '주홍 구슬이 떨려요 · 그림자 군사들이 대장을 감싸고 있어요'],
+      ['tg7', '시간의 틈 · 되풀이되는 그날의 부두', 7, ['f32', 'f84', 'f89'], 1300, '은빛 구슬이 떨려요 · 천 개의 눈이 모든 것을 지켜보고 있어요'],
+      ['tg8', '시간의 틈 · 요괴왕의 블랙홀', 0, null, 1500, '일곱 구슬이 함께 울려요 · 시간을 삼킨 요괴왕이 기다려요']];
+    function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+    // 칸: 0 땅 · 1 길 · 2 나무 · 3 바위 · 4 물 · 5 꽃
+    function grid(id, ex, room) {
+      const r = seeded('tg-' + id), t = new Array(W2 * H2).fill(0), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W2 && y < H2) t[y * W2 + x] = v; }, get = (x, y) => (x < 0 || y < 0 || x >= W2 || y >= H2 ? 3 : t[y * W2 + x]);
+      for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (x < 2 || y < 2 || x >= W2 - 2 || y >= H2 - 2) set(x, y, r() < 0.5 ? 2 : 3);
+      const cx = W2 >> 1, cy = H2 >> 1;
+      Object.keys(ex).forEach(sd => { for (let x = cx - 3; x <= cx + 2; x++) for (let k = 0; k < 3; k++) set(x, sd === 'u' ? k : H2 - 1 - k, 0); for (let y = (sd === 'u' ? 0 : cy); y <= (sd === 'u' ? cy : H2 - 1); y++) for (let x = cx - 1; x <= cx; x++) set(x, y, 1); });
+      if (room) return t;   // 장영실 마당 · 보스 방 = 넓게 비움
+      const near = (x, y, d) => { for (let b = -d; b <= d; b++) for (let a = -d; a <= d; a++) if (get(x + a, y + b) === 1) return true; return false; };
+      for (let k = 0; k < 14; k++) { const x0 = 3 + Math.floor(r() * (W2 - 6)), y0 = 3 + Math.floor(r() * (H2 - 6)), n = 3 + Math.floor(r() * 5), v = k < 7 ? 2 : 3;
+        for (let i = 0; i < n; i++) { const x = x0 + Math.floor(r() * 3) - 1, y = y0 + Math.floor(r() * 3) - 1; if (get(x, y) === 0 && !near(x, y, 2) && Math.abs(x - cx) > 3) set(x, y, v); } }
+      for (let k = 0; k < 6; k++) { const x0 = 5 + Math.floor(r() * (W2 - 10)), y0 = 5 + Math.floor(r() * (H2 - 10)), rr = 1 + Math.floor(r() * 2); for (let b = -rr; b <= rr; b++) for (let a = -rr - 1; a <= rr + 1; a++) if (get(x0 + a, y0 + b) === 0 && !near(x0 + a, y0 + b, 1)) set(x0 + a, y0 + b, 4); }
+      for (let y = 2; y < H2 - 2; y++) for (let x = 2; x < W2 - 2; x++) if (get(x, y) === 0 && r() < 0.04) set(x, y, 5);
+      return t;
+    }
+    const rows = CELLS.map(([id, name, orb, mob, lv], i) => {
+      const ex = {}; if (i < CELLS.length - 1) ex.u = CELLS[i + 1][0]; ex.d = i ? CELLS[i - 1][0] : 'v9';   // 위 = 다음 칸 · 아래 = 앞 칸 (tg0 아래 = 부산 마을로 나감)
+      const kind = i === 0 ? 'npc' : i === CELLS.length - 1 ? 'boss' : 'orb';
+      return { id, name, pos: [0, CELLS.length - 1 - i], kind, data: { w: W2, h: H2, region: 8, t: grid(id, ex, kind !== 'orb'), exits: ex, mons: mob ? { list: mob.map((f, k) => ({ f, lv, n: [9, 7, 6][k] })) } : {},
+        pub: false /* 관리자만 (시험) */, noBack: i === 0, tg: kind, ti: i, orb, rec: lv } };
+    });
+    // 장영실 (첫 칸 · 이야기) — 그림이 없으면 아바타로 그림 · {nick} = 학생 닉네임
+    const NPC = { name: '장영실', role: '시간을 재던 사람', col: '#9AE6FF', img: 'gw_scholar' /* 임시 = 선비 그림 · Gemini 장영실 그림이 오면 바꿈 */, av: { skin: 's2', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
+      story: [
+        '자네가 {nick}인가. 일곱 구슬이 함께 우는 소리를 듣고 기다리고 있었네. 나는 세종 임금 아래에서 하늘과 시간을 재던 장영실일세.',
+        '여기는 <b>시간의 틈</b>. 시간이 흐르지 않는 곳이지. 저 떠다니는 조각들이 보이나? 모두 요괴왕이 삼킨 시대들일세. 나도 오래전 자격루와 함께 이곳에 삼켜졌다네.',
+        '자네가 박물관에서 겪은 지진, 그건 <b>시간을 삼킨 요괴왕</b>이 자네 시대를 통째로 삼키려 한 것이었네. 그때 옥빛 구슬이 자네를 하얀 빛으로 감싸 이 나라의 과거로 피신시킨 게야.',
+        '자네가 의주에서 부산까지 싸우며 모은 일곱 구슬은 이 땅의 시간을 묶는 <b>일곱 매듭</b>일세. 매듭이 모두 모였으니 이제 요괴왕에게 닿을 수 있어.',
+        '위로 이어진 일곱 조각마다 요괴왕의 부하가 지키고 있네. <b>조각마다 맞는 구슬</b>이 있으니, 그 구슬의 힘으로 이기게. 마지막 방에서는 일곱 구슬을 모두 써야 하네.',
+        '요괴왕을 쓰러뜨리면 멈춘 시간이 풀리고, 자네는 무너지던 그 순간의 박물관으로 돌아갈 걸세. 이번엔 아무도 다치지 않게. …자, 가게!'],
+      lines: ['위로 올라가면 첫 번째 조각, 거꾸로 도는 윤회의 강일세.', '쓰러지면 내가 여기로 다시 데려오겠네. 겁내지 말게.', '구슬마다 힘이 다르네. 조각의 이름을 잘 보게.'] };
+    return { on: true, rows, CELLS, NPC, only: ['파워복복'], openAt: 4102444800000 /* 2100년 = 관리자만 · 공개 때 0 */, needOrbs: 7, entry: 'tg0', bossMap: 'tg8', gate: 'h10-5', home: 'v9', name: '시간의 틈', lv: { path: 1150, gen: 1200, boss: 1500 } };
+  })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
    *  cap = 저장 값 최대(시계가 틀린 기기에서도 환생 횟수가 깎이지 않게 20 고정) · max = 지금 환생할 수 있는 최대 */
@@ -1535,5 +1584,5 @@
         { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
       ] },
   ];
-  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
