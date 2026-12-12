@@ -1393,8 +1393,22 @@
     const BOSSES = [null,
       ['되살아나는 망령 요괴', '쓰러져도 3초 뒤 다시 일어남', '보라 구슬 「명부 봉인」'], ['시간을 부수는 거인 요괴', '동서남북 한쪽에서 즉사기', '황금 구슬 「사방신 방패」'],
       ['시간 먹는 철갑 고래 요괴', '무적 껍데기', '바다 구슬 「거북선 돌격」'], ['어둠을 마시는 그림자 요괴', '캄캄한 맵 · 빛 안에서만 맞음', '불꽃 구슬 「세 등불」'],
-      ['소리를 삼키는 요괴', '마법 못 쓰게 함(침묵)', '청록 구슬 「가야금 소리」 + 이무기'], ['그림자 무리의 왕', '그림자 요괴 20마리가 감싸면 무적', '주홍 구슬 「기왓장 비」'],
+      ['소리를 삼키는 요괴', '마법 못 쓰게 함(침묵)', '청록 구슬 「가야금 소리」'], ['그림자 무리의 왕', '그림자 요괴 20마리가 감싸면 무적', '주홍 구슬 「기왓장 비」'],
       ['천 개의 눈 요괴', '보이는 동안 내 공격이 되돌려짐', '은빛 구슬 「그림자 숨기」'], ['시간을 삼킨 요괴왕', '3단계 · 블랙홀 · 즉사기 「시간 삼키기」', '일곱 구슬 모두 + 일곱 구슬 합체']];
+    /* v323 2차: 맵 보스 7 (선생님 12/12 21:52 능력 추천 확정 · 그림 = Gemini 동작 시트 img/v79/tg_b{n}_{idle|atk|cast|hit|die|rage}.png)
+     *  [속성, 색, 레벨, 체력(히데요시 배수), 떠다님, 기술 6, 기술 이름, 분노 기술, 한마디] · 장치·구슬 풀이 = game.js tgDmg·tgBossTick·tgOrbUse */
+    const GD = [null,
+      ['dark', '#B36BFF', 1200, 0.5, true, ['tentacle', 'homing', 'ring', 'drain', 'grave', 'fan'], { tentacle: '명부의 손', homing: '넋불', ring: '윤회 고리', drain: '넋 빨기', grave: '무덤 솟기', fan: '찢긴 명부', rewind: '거꾸로 도는 바퀴' }, 'rewind', '찢긴 명부를 두른 망령이 웃는다… "나는 몇 번이고 되살아난다!"'],
+      ['earth', '#FFD23F', 1225, 0.55, false, ['slam', 'quake', 'chargeslam', 'meteor', 'phalanx', 'bash'], { slam: '성벽 내려찍기', quake: '땅 울림', chargeslam: '돌진 내려찍기', meteor: '성돌 비', phalanx: '사방신 문양 탄', bash: '주먹 휘두르기' }, 'doom', '무너진 성벽이 일어선다! 거인 요괴가 사방에서 힘을 모은다'],
+      ['water', '#5AB8F5', 1250, 0.6, true, ['tsunami', 'bubble', 'fishes', 'ice', 'headbutt', 'breath'], { tsunami: '얼음 해일', bubble: '거품 감옥', fishes: '물고기 떼', ice: '얼음 결계', headbutt: '머리 박치기', breath: '차가운 숨', riverquake: '바다 뒤집기' }, 'riverquake', '얼어붙은 바다를 깨고 철갑 고래가 솟아오른다! 껍데기가 모든 공격을 막는다'],
+      ['fire', '#FF7A3A', 1275, 0.65, true, ['shadowleap', 'stealth', 'dark', 'crows', 'fearhand', 'mist'], { shadowleap: '그림자 도약', stealth: '어둠 숨기', dark: '어둠 구슬', crows: '까마귀 떼', fearhand: '공포의 손', mist: '검은 연기', meteor: '불씨 비' }, 'lamp', '등불이 하나씩 꺼진다… 어둠을 마시는 그림자가 다가온다'],
+      ['wind', '#3DDCC0', 1300, 0.7, true, ['wpillar', 'tongue', 'tailchain', 'spiral', 'orbit', 'hush'], { hush: '침묵의 숨', wpillar: '거꾸로 물기둥', tongue: '혀 휘감기', tailchain: '꼬리 사슬', spiral: '음파 소용돌이', orbit: '물방울 돌기', tsunami: '소리 없는 해일' }, 'tsunami', '물이 거꾸로 흐르고 모든 소리가 사라진다… 소리를 삼키는 요괴다!'],
+      ['thunder', '#FF6A3D', 1325, 0.75, true, ['goblinshield', 'crows', 'cage', 'chain', 'phalanx', 'fan'], { goblinshield: '무리 방패', crows: '까마귀 떼', cage: '에워싸기', chain: '진홍 번개 사슬', phalanx: '무리 돌격', fan: '그림자 홀', boomer: '기왓장 폭풍' }, 'boomer', '무너지는 성 위로 그림자 왕관이 떠오른다! 졸개 무리가 왕을 감싼다'],
+      ['light', '#DDE6F5', 1350, 0.8, true, ['deathmark', 'laser', 'tele', 'split', 'web', 'rewind'], { deathmark: '눈의 표식', laser: '눈빛 광선', tele: '순간이동', split: '분신', web: '시선 그물', rewind: '되감기', charm: '홀리는 눈' }, 'charm', '천 개의 눈이 동시에 뜬다… 보이는 동안의 공격은 모두 되돌려진다!']];
+    const gens = GD.map((g, i) => !g ? null : { name: BOSSES[i][0], img: 'tg_b' + i + '_idle', h: 150, el: g[0], immune: null, light: g[1], shape: 'golem', colors: { a: g[1], b: '#1D2340', c: '#FFFFFF', d: g[1] }, kind: 'boss', say: g[8], skills: g[5], skName: g[6], rageSk: g[7],
+      noKnock: true, hard: true, noCC: true, bh: 300, float: g[4], aura: !g[4], baseCol: g[1], tgBoss: i, hpK: g[3], spdK: 1.2, aspd: 1.7, nb: 3, skCd: [1.2, 2.0],
+      frames: { idle: 'tg_b' + i + '_idle', atk1: 'tg_b' + i + '_atk', atk2: 'tg_b' + i + '_atk', melee: 'tg_b' + i + '_atk', cast: 'tg_b' + i + '_cast', cast2: 'tg_b' + i + '_cast', hit: 'tg_b' + i + '_hit', down: 'tg_b' + i + '_die', rage: 'tg_b' + i + '_rage' } });
+    const GLV = GD.map(g => g ? g[2] : 0);
     function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
     // 칸: 0 땅 · 1 길 · 2 나무 · 3 바위 · 4 물 · 5 꽃
     function grid(id, ex, room) {
@@ -1426,7 +1440,7 @@
         '위로 이어진 일곱 조각마다 요괴왕의 부하가 지키고 있네. <b>조각마다 맞는 구슬</b>이 있으니, 그 구슬의 힘으로 이기게. 마지막 방에서는 일곱 구슬을 모두 써야 하네.',
         '요괴왕을 쓰러뜨리면 멈춘 시간이 풀리고, 자네는 무너지던 그 순간의 박물관으로 돌아갈 걸세. 이번엔 아무도 다치지 않게. …자, 가게!'],
       lines: ['위로 올라가면 첫 번째 조각, 거꾸로 도는 윤회의 강일세.', '쓰러지면 내가 여기로 다시 데려오겠네. 겁내지 말게.', '구슬마다 힘이 다르네. 조각의 이름을 잘 보게.'] };
-    return { on: true, rows, CELLS, BOSSES, NPC, only: ['파워복복'], openAt: 4102444800000 /* 2100년 = 관리자만 · 공개 때 0 */, needOrbs: 7, entry: 'tg0', bossMap: 'tg8', gate: 'h10-5', home: 'v9', name: '시간의 틈', lv: { path: 1150, gen: 1200, boss: 1500 } };
+    return { on: true, rows, CELLS, BOSSES, gens, GLV, NPC, orbCd: 20, eliteP: 0.1, only: ['파워복복'], openAt: 4102444800000 /* 2100년 = 관리자만 · 공개 때 0 */, needOrbs: 7, entry: 'tg0', bossMap: 'tg8', gate: 'h10-5', home: 'v9', name: '시간의 틈', lv: { path: 1150, gen: 1200, boss: 1500 } };
   })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
