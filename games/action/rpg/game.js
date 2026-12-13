@@ -2085,7 +2085,8 @@
         if (f.k === 'zone') {
           if (f.t >= f.warn && !f.done) { f.done = true; const hit = inZone(f, G.px, G.py);
             if (f.tele) { m.x = f.x; m.y = f.y; Fx.nova(f.x, f.y - 40, 80, [m.el || 'dark', 'dark']); }
-            if (hit) { hitPlayer(m.atk * f.dmgK, m.lvl, m.el, m); if (f.eff) pCC(f.eff[0], f.eff[1], m); if (f.onHit) f.onHit(m); }   // v295 onHit (이무기 맹독·독니)
+            if (hit) { hitPlayer(m.atk * f.dmgK, m.lvl, m.el, m); if (f.eff) pCC(f.eff[0], f.eff[1], m); if (f.onHit) f.onHit(m); }
+            else if (G.tgK && !G.dead && Math.hypot(G.px - f.x, G.py - f.y) < (f.r || f.L || 150) + 90) tgGauge(8);   // v327 아슬아슬하게 피함 → 반격 게이지   // v295 onHit (이무기 맹독·독니)
             if (f.shape !== 'inv') Fx.nova(f.x, f.y - 10, Math.min(260, f.r || f.L || 100), [m.el || 'fire', 'fire']); else { G.flash = 0.3; for (let i = 0; i < 8; i++) Fx.nova(G.px + rand(-W / 2, W / 2), G.py + rand(-H / 2, H / 2), 60, [m.el || 'fire', 'fire']); }
             if (f.big) G.shake = Math.max(G.shake, 10); }
           return f.t < f.warn + 0.25;
@@ -3247,9 +3248,11 @@
       function tgOnEnter(M) {
         G.tgHole = null; if (TG.NPC.img && (M.tg || M.id === TG.gate)) img79(TG.NPC.img);   // 장영실 그림 미리 불러옴
         if (M.id === TG.gate && S.tgHole && tgReady()) G.tgHole = { x: (G.map.w >> 1) * TS, y: (G.map.h >> 1) * TS };
+        G.tgK = null; G.tgBtns = null;   // v327 요괴왕 싸움 상태는 맵을 옮기면 지움
         if (!M.tg) return;
-        const C = TG.CELLS[M.ti]; if (G.title && C) G.title.sub = C[5] + (M.tg === 'orb' ? ` · 권장 Lv.${M.rec}` : M.tg === 'boss' ? ' · 🔒 요괴왕은 다음 업데이트' : '');
+        const C = TG.CELLS[M.ti]; if (G.title && C) G.title.sub = C[5] + (M.tg === 'orb' ? ` · 권장 Lv.${M.rec}` : M.tg === 'boss' ? ' · 일곱 구슬을 모두 써요' : '');
         if (M.tg === 'orb') tgSpawn(M);   // v324 맵 보스 · 정예
+        if (M.tg === 'boss') setTimeout(() => { if (G.map && G.map.M.tg === 'boss' && !G.tgK && !G.dead) tgKingSpawn(); }, 1500);   // v327 요괴왕
         if (M.tg === 'npc' && !S.tgStory) setTimeout(() => { if (G.map && G.map.M.id === TG.entry && !G.dead) tgStory(); }, 900);
       }
       function tgStory() {
@@ -3312,13 +3315,14 @@
           q.x = q.hx = b.x + Math.cos(a) * 120; q.y = q.hy = b.y + Math.sin(a) * 70; if (!walkable(q.x, q.y)) { q.x = q.hx = b.x; q.y = q.hy = b.y + 40; } q.noRespawn = true; q.aggro = true; q.tgMin = true; G.mons.push(q); Fx.nova(q.x, q.y - 20, 50, ['dark', 'thunder']); }
       }
       function tgRage(m) {
-        if (m.tgRage || m.hp > m.max * 0.5) return; m.tgRage = true; const d = m.def, k = d.rageSk;
+        if (m.tgRage || m.def.tgBoss === 8 || m.hp > m.max * 0.5) return; m.tgRage = true; const d = m.def, k = d.rageSk;
         m.def = Object.assign({}, d, { frames: Object.assign({}, d.frames, { idle: d.frames.rage, cast2: d.frames.rage }) }); m._pre = 0; img79(d.frames.rage);
         G.title = { t: 0, text: `${d.name} 분노!`, sub: d.skName[k] || (k === 'doom' ? '사방 즉사기를 더 자주 모은다' : k === 'lamp' ? '등불을 삼킨다' : '') }; G.shake = 12; G.flash = 0.3; Fx.nova(m.x, m.y - 80, 160, [m.el, m.el]);
         if (!['doom', 'lamp'].includes(k)) m.skl = d.skills.concat([k, k]);
       }
       function tgDmg(m, dmg) {
         const i = m.def.tgBoss, no = (t, c) => { immTxt(m, t, c || m.def.light); return 0; };
+        if (i === 8) return tgKingDmg(m, dmg);   // v327 요괴왕
         if (i === 1) return dmg * 0.6;
         if (i === 2) return m.tgStun > 0 ? dmg * 1.3 : dmg * 0.5;
         if (i === 3) return m.tgShell ? no('철갑 껍데기! 피해 0 · 바다 구슬로 깨요') : dmg * 1.5;
@@ -3330,6 +3334,7 @@
       }
       // 보스 매 장면 (true = 이번엔 움직이지 않음)
       function tgBossTick(m, dt) {
+        if (m.def.tgBoss === 8) return tgKingTick(m, dt);   // v327 요괴왕
         const i = m.def.tgBoss, now = performance.now(); if (!G.dead) m.aggro = true; tgRage(m);
         if (i === 1 && m.tgDown > 0) { m.tgDown -= dt; m.cast = null; m.slam = null; m._hold = { k: 'down', until: now + 200 }; m.inv2 = Math.max(m.inv2 || 0, 0.15);
           if (m.tgDown <= 0) { m.hp = Math.round(m.max * 0.5); m.inv2 = 0.5; G.title = { t: 0, text: '망령이 되살아났다!', sub: '체력 50%로 · 쓰러진 3초 안에 보라 구슬로 봉인해요' }; Fx.nova(m.x, m.y - 80, 180, ['dark', 'dark']); G.shake = 8; } return true; }
@@ -3352,7 +3357,8 @@
       function tgKill(m) {
         if (m.tgElite) { G.tgOrbCd = Math.max(0, (G.tgOrbCd || 0) - 5); float(m.x, m.y - 60, '구슬 쿨타임 −5초', '#FFE45C', true); }
         const i = m.def.tgBoss; if (!i) return;
-        if (i === 8) { tgEnding(m); return; }   // v325 요괴왕 → 엔딩 영상 → 부산진성
+        if (m.def.tgShadow) { tgShadowKill(m); return; }   // v327 요괴왕 방의 그림자
+        if (i === 8) { if (G.tgK) { G.tgK.done = true; const ms = Date.now() - G.tgK.t0; S.tgKBest = Math.min(S.tgKBest || Infinity, ms); S.tgKWin = (S.tgKWin || 0) + 1; } tgEnding(m); return; }   // v325 요괴왕 → 엔딩 영상 → 부산진성
         tgB()[i] = 1; markDirty(true); G.tgFall = { x: m.x, y: m.y, im: m.def.frames.down, t: 0 }; G.tgLamp = 0; G.tgHide = 0;
         G.mons.forEach(q => { if (q.tgMin && !q.dead) { q.dead = true; Fx.death(q.x, q.y - 20, q.def.colors, false); } });
         setTimeout(() => { if (!G.map || G.map.M.ti !== i) return; G.title = { t: 0, text: `${m.def.name}을(를) 물리쳤다!`, sub: i < 7 ? '시대의 조각에 색이 돌아왔어요 · 위쪽 다음 조각이 열렸어요' : '일곱 조각을 모두 되찾았어요! 위쪽 요괴왕의 블랙홀이 열렸어요' }; G.flash = 0.6; Fx.nova(tgCx(), tgBy(), 260, [m.el, 'light']); }, 900);
@@ -3379,12 +3385,205 @@
       }
       // 쓰러진 3초 (망령) — killMon 에서 부름 · true = 아직 안 죽음
       function tgUndie(m) { if (m.def.tgBoss !== 1 || m.tgSealed) return false; m.dead = false; m.hp = 1; m.tgDown = 3; G.title = { t: 0, text: '망령이 쓰러졌다… 3초 뒤 되살아난다!', sub: '지금! 보라 구슬 「명부 봉인」 (G 키 · 구슬 버튼)' }; return true; }
+      /* ================= v327 「시간의 틈」 3차: 시간을 삼킨 요괴왕 (선생님 12/13 22:43 "추천대로") =================
+       *  TG.K (data.js) · 3단계 · 단계마다 체력이 멈춤(그림자 다 물리침 → 70% · 정지·즉사기·눈 셋 다 풂 → 30% · 일곱 구슬 합체 → 10% 아래)
+       *  구슬 7칸 (G = 지금 맞는 구슬 · 버튼 누르기) · 반격 게이지 (아슬아슬하게 피하면 참) · 즉사기 「시간 삼키기」 = 게이지 가득 + 황금 구슬만 버팀 */
+      const TK = TG.K;
+      const tgKing = () => G.mons.find(m => m.def.tgBoss === 8 && !m.dead);
+      const tgShadows = () => G.mons.filter(m => m.def.tgShadow && !m.dead);
+      const tgShadowOf = i => G.mons.find(m => m.def.tgShadow && m.def.tgBoss === i && !m.dead);
+      const tgHoleXY = () => ({ x: (G.map.w >> 1) * TS, y: ((G.map.h >> 1) + 1) * TS });
+      const TK_EL = ['fire', 'water', 'wind', 'earth', 'thunder', 'light', 'dark'];
+      function tgKingSpawn() {
+        G.tgLamp = 0; G.tgHide = 0; G.tgMinStun = 0; G.tgFall = null;
+        const T = G.tgK = { ph: 1, t0: Date.now(), cd: [0, 0, 0, 0, 0, 0, 0, 0], gauge: 0, counter: 0, shield: 0, burn: 0, kStun: 0, shQ: TK.shQ.map(a => a.slice()), shIn: 2.5, shClear: false,
+          stop: 0, stopIn: 0, doom: null, doomIn: 0, eye: 0, eyeIn: 0, solved: {}, sw: null, swIn: 0, pullOff: 0, used3: 0, fuseReady: false, fuse: false, fuseT: 0, elT: 0, elI: 6, nearT: 0 };
+        const def = Object.assign({}, TK.def), m = makeMon(def, 1500, true), hx = tgHoleXY();
+        m.max = m.hp = Math.round(D.F.monHp(1100) * D.F.boss.hp * TK.hpK); m.x = m.hx = hx.x; m.y = m.hy = 8 * TS; m.noRespawn = true; m.skCd = 3; m.skl = TK.PH[0].slice();
+        G.mons.push(m); Object.values(def.frames).forEach(f => img79(f));
+        G.title = { t: 0, text: `${def.name} (Lv.1500)`, sub: '1단계 「일곱 시대의 그림자」 · 그림자마다 맞는 구슬을 써요 (화면의 구슬 7칸 · G 키)' }; G.shake = 16; G.flash = 0.5; say(def.say, 5);
+        Fx.nova(m.x, m.y - 80, 260, ['dark', 'dark']); return T;
+      }
+      function tgShadowSpawn(i, x, y) {
+        const def = Object.assign({}, TG.gens[i], { name: TG.BOSSES[i][0] + '의 그림자', tgShadow: true }), m = makeMon(def, TG.GLV[i], true);
+        m.max = m.hp = Math.round(D.F.monHp(1100) * D.F.boss.hp * def.hpK * TK.shHpK); if (!walkable(x, y)) { const h = tgHoleXY(); x = h.x; y = h.y; }
+        m.x = m.hx = x; m.y = m.hy = y; m.noRespawn = true; m.skCd = 3;
+        if (i === 3) m.tgShell = true; if (i === 2) m.tgDoomIn = 9; if (i === 5) m.tgHushIn = 8;
+        G.mons.push(m); if (i === 6) tgMinions(m, 5); Object.values(def.frames).forEach(f => img79(f));
+        Fx.nova(x, y - 60, 160, [def.el, 'dark']); float(x, y - 200, `${def.name} · ${TG.BOSSES[i][2]}`, def.light, true);
+      }
+      function tgShadowKill(m) {
+        const i = m.def.tgBoss; if (i === 6) G.mons.forEach(q => { if (q.tgMin && !q.dead) { q.dead = true; Fx.death(q.x, q.y - 20, q.def.colors, false); } });
+        if (i === 4) G.tgLamp = 0; float(m.x, m.y - 160, `${m.def.name}이(가) 흩어졌다!`, '#FFE45C', true); Fx.nova(m.x, m.y - 60, 200, [m.el || 'dark', 'light']);
+      }
+      function tgGauge(v) {
+        const T = G.tgK; if (!T || T.counter > 0 || T.gauge >= 100) return; T.gauge = Math.min(100, T.gauge + v);
+        if (T.gauge >= 100) { G.title = { t: 0, text: '반격 게이지 가득!', sub: T.ph === 3 ? '「시간 삼키기」를 모을 때 황금 구슬로 버티고 8초 반격!' : '황금 구슬을 쓰면 8초 동안 탄이 거꾸로 날아가요' }; Fx.levelUp(G.px, G.py); }
+        else if (!(T.nearT > 0)) { T.nearT = 0.5; float(G.px, G.py - 96, '아슬아슬! 반격 +', '#FFE45C'); }
+      }
+      function tgCounterGo() { const T = G.tgK; T.gauge = 0; T.counter = TK.counterT; G.flash = 0.5; G.shake = 10; Fx.nova(G.px, G.py - 30, 220, ['light', 'light']); }
+      function tgKill1(why) { if (godOn()) { float(G.px, G.py - 90, why + ' (무적 아이디라 버팀)', '#FF4A3A', true); return; } G.inv = 0; S.hp = 0; G.texts.push({ x: G.px, y: G.py - 70, text: '즉사!', color: '#FF4A3A', t: 0, big: true }); die(); }
+      function tgKingDmg(m, dmg) {
+        const T = G.tgK, no = t => { immTxt(m, t, '#E0C0FF'); return 0; }; if (!T) return dmg;
+        if (T.fuseT > 0) return no('일곱 구슬의 빛이 모이는 중…');
+        dmg *= 1 - TK.cut; if (T.burn > 0) dmg *= 1.3; if (T.kStun > 0) dmg *= 1.2;
+        if (T.eye > 0) { if (!(G.tgHide > 0)) return no('천 개의 눈이 보고 있다! 공격이 되돌려진다 · 은빛 구슬로 숨어요');
+          if (Math.sign(G.px - m.x) === -(m.tgFace || 1)) { dmg *= 3; immTxt(m, '뒤치기! ×3', '#FFE45C'); }
+          if (!T.solved.eye) { T.solved.eye = 1; float(m.x, m.y - m.spr.h - 50, '👁 감시의 눈을 속였다!', '#FFE45C', true); } }
+        const fl = T.ph === 1 ? TK.gate[0] : T.ph === 2 ? TK.gate[1] : T.fuse ? 0 : TK.gate[2];
+        if (fl && m.hp - dmg < m.max * fl) { dmg = m.hp - m.max * fl; if (dmg < 1) return no(T.ph === 1 ? (T.shClear ? '…' : '일곱 시대의 그림자를 모두 물리쳐야 해요!') : T.ph === 2 ? '멈춘 시간의 장치 셋(정지·즉사기·눈)을 모두 풀어야 해요!' : '일곱 구슬을 모두 써서 「일곱 구슬 합체」!'); }
+        return dmg;
+      }
+      function tgKingPhase(m, ph) {
+        const T = G.tgK; T.ph = ph; T.cd = [0, 0, 0, 0, 0, 0, 0, 0]; T.gauge = Math.min(100, T.gauge + 30); S.hp = Math.min(ST.hp, S.hp + Math.round(ST.hp * 0.3)); m.skl = TK.PH[ph - 1].slice();   // 단계가 바뀌면 구슬이 다시 빛남 · 반격 +30 · 체력 +30% m.cast = null; m.slam = null; m.inv2 = 1.5; G.flash = 0.6; G.shake = 18; Fx.nova(m.x, m.y - 80, 300, ['dark', 'light']);
+        if (ph === 2) { T.stopIn = TK.stop.first; T.doomIn = TK.doom.first; T.eyeIn = TK.eye.first; G.title = { t: 0, text: '2단계 「멈춘 시간」', sub: '시간 정지(보라) · 사방 즉사기(황금) · 감시의 눈(은빛) — 셋을 모두 풀어야 30% 아래로!' }; say('요괴왕: "시간이 멈춘 곳에서 네가 무엇을 할 수 있느냐!"', 4); }
+        if (ph === 3) { m.el = 'dark'; T.swIn = TK.sw.first; T.stop = 0; T.doom = null; T.eye = 0; m.def = Object.assign({}, m.def, { frames: Object.assign({}, m.def.frames, { idle: m.def.frames.rage, cast2: m.def.frames.rage }) }); m._pre = 0;
+          G.title = { t: 0, text: '3단계 「시간 삼키기」', sub: '블랙홀이 끌어당긴다! 일곱 구슬을 한 번씩 모두 쓰면 「일곱 구슬 합체」 · 즉사기는 반격 게이지 가득 + 황금 구슬로!' }; say('요괴왕: "모든 시간은 결국 내 안으로 돌아온다…!"', 4); }
+      }
+      // 요괴왕 매 장면 (true = 이번엔 움직이지 않음)
+      function tgKingTick(m, dt) {
+        const T = G.tgK, now = performance.now(); if (!T || T.done) return true;
+        if (!G.dead) m.aggro = !(G.tgHide > 0); if (!(G.tgHide > 0)) m.tgFace = G.px < m.x ? -1 : 1;
+        if (T.fuseT > 0) { m.cast = null; m.slam = null; m._hold = { k: 'hit', until: now + 200 }; return true; }
+        if (T.kStun > 0) { m.cast = null; m.slam = null; m._hold = { k: 'hit', until: now + 200 }; return true; }
+        if (T.ph === 1) {
+          const sh = tgShadows();
+          if (!sh.length && T.shQ.length && (T.shIn -= dt) <= 0) { const pr = T.shQ.shift(); pr.forEach((i, k) => tgShadowSpawn(i, m.x + (pr.length === 1 ? 0 : k ? 280 : -280), m.y + 3 * TS)); T.shIn = 2.5;
+            G.title = { t: 0, text: '일곱 시대의 그림자!', sub: pr.map(i => `${TG.BOSSES[i][0]} → ${TG.BOSSES[i][2]}`).join(' · ') }; }
+          if (!tgShadows().length && !T.shQ.length && !T.shClear) { T.shClear = true; G.title = { t: 0, text: '일곱 그림자를 모두 물리쳤다!', sub: '이제 요괴왕을 70% 아래로!' }; G.flash = 0.4; }
+          if (T.shClear && m.hp <= m.max * TK.gate[0] + 2) tgKingPhase(m, 2);
+        } else if (T.ph === 2) {
+          if ((T.elT += dt) >= TK.elRot) { T.elT = 0; T.elI = (T.elI + 1) % 7; m.el = TK_EL[T.elI]; float(m.x, m.y - m.spr.h - 40, `속성이 바뀌었다: ${ELEM[m.el].name}`, ELEM[m.el].color, true); }
+          const busy = T.stop > 0 || T.doom;
+          if (!busy && (T.stopIn -= dt) <= 0) { T.stopIn = TK.stop.every; T.stop = TK.stop.t; G.flash = 0.6; G.title = { t: 0, text: '⏸ 시간 정지!', sub: `몸이 멈췄다! ${TK.stop.t}초 안에 보라 구슬 「명부 봉인」으로 풀어요` }; }
+          if (!busy && (T.doomIn -= dt) <= 0) { T.doomIn = TK.doom.every; T.doom = { t: 0, dir: Math.floor(Math.random() * 4) }; G.title = { t: 0, text: '사방 즉사기!', sub: `${'동서남북'[T.doom.dir]}쪽에서 ${TK.doom.t}초 모은다 · 황금 구슬 「사방신 방패」로 막아요!` }; }
+          if (!(T.eye > 0) && (T.eyeIn -= dt) <= 0) { T.eyeIn = TK.eye.every; T.eye = TK.eye.t; G.title = { t: 0, text: '👁 감시의 눈!', sub: '보이는 동안 공격이 되돌려진다 · 은빛 구슬로 숨어 뒤에서 치면 ×3' }; }
+          if (T.stop > 0) { const P = G.pst || (G.pst = {}); P.stun = Math.max(P.stun || 0, 0.2); if ((T.stop -= dt) <= 0) { T.stop = 0; P.stun = 0; G.shake = 14; float(G.px, G.py - 90, '멈춘 시간이 무너진다!', '#FF4A3A', true); hitPlayer(m.atk * 4, m.lvl, 'dark', m); } }
+          if (T.doom && (T.doom.t += dt) >= TK.doom.t) { T.doom = null; G.flash = 0.8; G.shake = 22; Fx.nova(G.px, G.py - 30, 240, ['dark', 'earth']); if (!G.dead) tgKill1('사방 즉사기!'); }
+          if (T.eye > 0) T.eye -= dt;
+          const S3 = T.solved; if (S3.stop && S3.doom && S3.eye && m.hp <= m.max * TK.gate[1] + 2) tgKingPhase(m, 3);
+        } else {
+          const h = tgHoleXY(), dx = h.x - G.px, dy = h.y - G.py, d = Math.hypot(dx, dy);
+          if (T.pullOff > 0) T.pullOff -= dt; else if (!G.dead && d > 30) { const v = 70 + 120 * Math.max(0, 1 - d / 700); movePlayer(dx / d * v * dt, dy / d * v * dt);
+            if (d < 80 && (T.coreT = (T.coreT || 0) - dt) <= 0) { T.coreT = 0.5; hitPlayer(m.atk * 0.6, m.lvl, 'dark', m); } }
+          if (!T.sw && (T.swIn -= dt) <= 0) { T.sw = { t: 0 }; T.swIn = TK.sw.every; G.title = { t: 0, text: '즉사기 「시간 삼키기」!', sub: T.gauge >= 100 ? `${TK.sw.t}초 안에 황금 구슬! (반격 게이지 가득)` : `반격 게이지가 가득 차야 황금 구슬로 버텨요! (지금 ${Math.floor(T.gauge)}%)` }; G.shake = 10; }
+          if (T.sw && (T.sw.t += dt) >= TK.sw.t) { const ok = T.sw.ok; T.sw = null; G.flash = 1; G.shake = 26; Fx.nova(h.x, h.y - 30, 400, ['dark', 'dark']); if (!ok && !G.dead) tgKill1('시간 삼키기!'); }
+          if (!m.kLast && m.hp <= m.max * 0.2) { m.kLast = true; m.def = Object.assign({}, m.def, { aspd: (m.def.aspd || 1) * 1.4 }); m.spd *= 1.3; float(m.x, m.y - m.spr.h - 40, '최후의 발악!', '#FF4A3A', true); G.shake = 12; }
+        }
+        if (T.counter > 0) G.shots.forEach(s => { if (!s.mine && !s.ghost && Math.hypot(s.x - G.px, s.y - G.py + 24) < 150) { s.vx *= -1.3; s.vy *= -1.3; s.mine = true; s.hit = new Set(); s.els = ['light']; s.dmg = Math.max(ST.atk, ST.mag) * 6; s.pierce = false; s.life = 2; s.color = '#FFE45C'; s.color2 = '#FFFFFF'; } });
+        return G.tgHide > 0 ? (m.cast = null, m._hold = { k: 'idle', until: now + 200 }, true) : false;
+      }
+      function tgKingTimers(dt) {
+        const T = G.tgK; if (!T) return; for (let n = 1; n <= 7; n++) if (T.cd[n] > 0) T.cd[n] -= dt;
+        ['counter', 'shield', 'burn', 'kStun', 'nearT'].forEach(k => { if (T[k] > 0) T[k] -= dt; });
+        if (T.fuseT > 0 && (T.fuseT -= dt) <= 0) { T.fuseT = 0; const m = tgKing(); if (m) { const d = Math.round(m.max * TK.fuseCut); G.flash = 1; G.shake = 30; Fx.nova(m.x, m.y - 80, 420, ['light', 'light']);
+          float(m.x, m.y - m.spr.h - 60, `일곱 구슬 합체! −${d.toLocaleString()}`, '#FFE45C', true); if (m.hp - d <= 0) { m.hp = 0; killMon(m); } else m.hp -= d; } }
+      }
+      function tgKingHint(n) {   // 지금 이 구슬을 쓰면 좋은가
+        const T = G.tgK; if (!T) return false; const s = tgShadowOf(n);
+        if (n === 1) return (s && s.tgDown > 0) || T.stop > 0;
+        if (n === 2) return (s && !!s.tgDoom) || !!T.doom || (!!T.sw && T.gauge >= 100) || (T.ph < 3 && T.gauge >= 100);
+        if (n === 3) return !!(s && s.tgShell);
+        if (n === 4) return !!s && !(G.tgLamp > 0);
+        if (n === 5) return (G.pst && G.pst.silence > 0) || !!(s && s.tgHushIn < 2);
+        if (n === 6) return G.mons.some(q => q.tgMin && !q.dead);
+        if (n === 7) return !(G.tgHide > 0) && (!!s || T.eye > 0);
+        return false;
+      }
+      function tgKingOrbAuto() {
+        const T = G.tgK; if (!T) return; if (T.fuseReady && !T.fuse) { tgFuse(); return; }
+        for (let n = 1; n <= 7; n++) if (T.cd[n] <= 0 && tgKingHint(n)) { tgKingOrb(n); return; }
+        if (T.ph === 3) for (let n = 1; n <= 7; n++) if (T.cd[n] <= 0 && !(T.used3 >> n & 1)) { tgKingOrb(n); return; }
+        say('지금 쓸 구슬을 화면 아래 구슬 칸에서 골라 눌러요', 2);
+      }
+      function tgKingOrb(n) {
+        const T = G.tgK, M = G.map && G.map.M; if (!T || !M || M.tg !== 'boss' || G.dead || T.done) return;
+        if (T.cd[n] > 0) { say(`${ORBS[n - 1].name}이 아직 빛을 모으는 중이에요 (${Math.ceil(T.cd[n])}초)`, 1.4); return; }
+        const o = ORBS[n - 1], s = tgShadowOf(n), k = tgKing(); let ok = true, t = '';
+        if (n === 1) { if (s && s.tgDown > 0) { s.tgSealed = true; s.tgDown = 0; s.inv2 = 0; killMon(s); t = '그림자 망령을 봉인했다!'; }
+          else if (T.stop > 0) { T.stop = 0; if (G.pst) G.pst.stun = 0; if (!T.solved.stop) { T.solved.stop = 1; } t = '⏸ 멈춘 시간을 풀었다!'; }
+          else { T.pullOff = 6; t = T.ph === 3 ? '6초 동안 블랙홀이 멈췄다' : '명부의 빛이 나를 감쌌다'; } }
+        else if (n === 2) {
+          if (T.sw) { if (T.gauge >= 100) { T.sw.ok = true; tgCounterGo(); t = '사방신 방패 + 반격! 「시간 삼키기」를 버텼다 · 8초 반격'; } else { ok = false; t = `반격 게이지가 가득 차야 버틸 수 있어요 (${Math.floor(T.gauge)}%)`; } }
+          else if (T.doom) { T.doom = null; T.solved.doom = 1; T.kStun = 4; t = '사방신 방패! 즉사기를 막았다 · 요괴왕 4초 기절'; }
+          else if (s && s.tgDoom) { s.tgDoom = null; s.tgDoomIn = 18; s.tgStun = 6; t = '사방신 방패! 그림자 거인의 즉사기를 막았다'; }
+          else { T.shield = 6; if (T.ph < 3 && T.gauge >= 100) { tgCounterGo(); t = '사방신 방패 + 반격! 8초 동안 탄이 거꾸로'; } else t = '6초 동안 받는 피해 −50%'; } }
+        else if (n === 3) { if (s && s.tgShell) { s.tgShell = false; s.tgOpen = 10; s.tgRegrow = 10; t = '거북선 돌격! 그림자 고래의 껍데기가 깨졌다'; Fx.nova(s.x, s.y - 80, 220, ['water', 'fire']); }
+          else { if (k) { const d0 = Math.round(k.max * 0.03); const d = Math.max(0, Math.min(d0, tgKingDmg(k, d0 / (1 - TK.cut)))); if (d > 0) { k.hp -= d; float(k.x, k.y - k.spr.h - 30, '거북선 돌격! −' + d.toLocaleString(), '#5AB8F5', true); if (k.hp <= 0) { k.hp = 0; killMon(k); } } Fx.nova(k.x, k.y - 80, 240, ['water', 'fire']); } t = '거북선 돌격!'; } }
+        else if (n === 4) { G.tgLamp = 15; T.burn = 10; t = '세 등불! 어둠이 걷히고 10초 동안 요괴왕 받는 피해 ×1.3'; }
+        else if (n === 5) { if (G.pst) { G.pst.silence = 0; G.pst.stun = T.stop > 0 ? G.pst.stun : 0; } if (s) s.tgBuff = 8; const hh = Math.round(ST.hp * 0.25); S.hp = Math.min(ST.hp, S.hp + hh); t = `가야금 소리! 침묵이 풀리고 체력 +${hh}`; }
+        else if (n === 6) { const mins = G.mons.filter(q => q.tgMin && !q.dead); G.tgMinStun = 3; mins.forEach(q => { q.stun = 3; Fx.nova(q.x, q.y - 20, 50, ['earth', 'fire']); }); if (k) { T.kStun = Math.max(T.kStun, 3); k.cast = null; } t = mins.length ? '기왓장 비! 졸개와 요괴왕이 3초 기절' : '기왓장 비! 요괴왕이 3초 기절 (받는 피해 ×1.2)'; }
+        else if (n === 7) { G.tgHide = 4; t = '그림자 숨기! 4초 동안 보이지 않는다 · 뒤로 돌아가 치세요 (×3)'; }
+        T.cd[n] = ok ? TK.orbCd : 3;
+        if (!ok) { say('🔮 ' + t, 2.6); return; }
+        G.title = { t: 0, text: `🔮 ${o.name} 「${TK.orbName[n]}」`, sub: t }; G.flash = 0.35; Fx.nova(G.px, G.py - 30, 140, [n === 2 ? 'light' : 'light', 'light']);
+        if (T.ph === 3 && !(T.used3 >> n & 1)) { T.used3 |= 1 << n; if (T.used3 === 0xFE && !T.fuseReady) { T.fuseReady = true; setTimeout(() => { G.title = { t: 0, text: '🌈 일곱 구슬이 함께 운다!', sub: '가운데 「일곱 구슬 합체」 버튼 (G 키)' }; }, 900); } }
+      }
+      function tgFuse() {
+        const T = G.tgK; if (!T || !T.fuseReady || T.fuse || T.fuseT > 0) return; T.fuse = true; T.fuseT = 2.6; T.pullOff = 99; T.sw = null; G.flash = 0.8; G.shake = 16;
+        G.title = { t: 0, text: '🌈 일곱 구슬 합체!', sub: '일곱 빛이 하얀 빛이 되어 블랙홀을 덮는다!' }; say('장영실: "지금일세! 일곱 매듭을 하나로!"', 3);
+      }
+      function tgKingDraw(list, now) {   // 블랙홀 · 화이트홀 · 감시의 눈 · 즉사기 · 그림자 기운
+        const T = G.tgK, m = tgKing(); if (!T) return; const t = now / 1000, h = tgHoleXY();
+        tgShadows().forEach(s => list.push({ y: s.y - 1, drp: c => { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, s.x, s.y - 70, 150, '#6A3DFF', 0.35 + 0.1 * Math.sin(t * 4)); c.restore(); } }));
+        if (T.ph === 3 || T.fuseT > 0) list.push({ y: h.y - 400, drp: c => {
+          const R = 70, f = T.fuseT > 0 ? 1 - T.fuseT / 2.6 : T.fuse ? 1 : 0; c.save();
+          if (f < 1) { c.globalAlpha = 1 - f; c.fillStyle = 'rgba(20,0,40,.55)'; c.beginPath(); c.ellipse(h.x, h.y, R * 3.6, R * 2.2, 0, 0, Math.PI * 2); c.fill();
+            c.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { c.strokeStyle = ['#B36BFF', '#6A3DFF', '#FF4ADB', '#9AE6FF'][k]; c.lineWidth = 5; c.globalAlpha = (0.55 - k * 0.1) * (1 - f); const a = -t * (1.5 + k * 0.4) + k; c.beginPath(); c.ellipse(h.x, h.y, R * (1.3 + k * 0.5), R * (0.8 + k * 0.3), 0, a, a + Math.PI * 1.4); c.stroke(); }
+            for (let i = 0; i < 20; i++) { const a = i * 1.9 - t * 0.8, d = R * 3.4 - ((t * 90 + i * 37) % (R * 3)); c.globalAlpha = 0.8 * (1 - f); c.fillStyle = '#E0C0FF'; c.beginPath(); c.arc(h.x + Math.cos(a) * d, h.y + Math.sin(a) * d * 0.6, 3, 0, Math.PI * 2); c.fill(); }
+            c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1 - f; c.fillStyle = '#050010'; c.beginPath(); c.ellipse(h.x, h.y, R, R * 0.62, 0, 0, Math.PI * 2); c.fill(); }
+          if (T.fuseT > 0 || T.fuse) { const r2 = R * (0.4 + f * 3); c.globalCompositeOperation = 'lighter'; c.globalAlpha = T.fuseT > 0 ? 1 : Math.max(0, 0.6 - (performance.now() % 1) * 0); Fx.drawGlow(c, h.x, h.y, r2 * 2.2, '#FFFFFF', 0.6); ORBS.forEach((o, k) => { const a = t * 2.4 + k * Math.PI * 2 / 7; c.strokeStyle = o.col; c.lineWidth = 6; c.beginPath(); c.ellipse(h.x, h.y, r2 * (0.6 + k * 0.08), r2 * (0.6 + k * 0.08) * 0.62, 0, a, a + Math.PI * 1.2); c.stroke(); }); }
+          c.restore(); } });
+        if (m && T.eye > 0) list.push({ y: m.y + 5, drp: c => { const x = m.x, y = m.y - m.spr.h * 0.55, op = Math.min(1, (TK.eye.t - T.eye) * 3, T.eye * 3); c.save(); c.globalAlpha = op; c.fillStyle = '#F4F0FF'; c.strokeStyle = '#B36BFF'; c.lineWidth = 5; c.beginPath(); c.ellipse(x, y, 70, 30 * op, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          const ix = x + Math.max(-30, Math.min(30, (G.px - x) * 0.05)); c.fillStyle = '#B30040'; c.beginPath(); c.arc(ix, y, 20 * op, 0, Math.PI * 2); c.fill(); c.fillStyle = '#100010'; c.beginPath(); c.arc(ix, y, 9 * op, 0, Math.PI * 2); c.fill(); c.restore();
+          if (G.tgHide > 0) { c.save(); c.font = '18px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#1D2340'; c.fillStyle = '#FFE45C'; const bx = m.x - (m.tgFace || 1) * 130; c.strokeText('⬇ 여기서 치면 ×3', bx, m.y - 40); c.fillText('⬇ 여기서 치면 ×3', bx, m.y - 40); c.restore(); } } });
+        if (T.doom) { const J = T.doom, dv = [[1, 0], [-1, 0], [0, 1], [0, -1]][J.dir]; list.push({ y: G.py + 4, drp: c => { const k = Math.min(1, J.t / TK.doom.t); c.save(); c.globalAlpha = 0.25 + 0.35 * k; c.fillStyle = '#FF4A3A'; c.beginPath(); c.arc(G.px, G.py, 120 + 140 * k, 0, Math.PI * 2); c.fill();
+          c.globalAlpha = 1; c.font = '22px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#1D2340'; c.fillStyle = '#FFE45C'; const s = `${'동서남북'[J.dir]}쪽 즉사기 ${(TK.doom.t - J.t).toFixed(1)}초 · 황금 구슬!`; c.strokeText(s, G.px + dv[0] * 300, G.py + dv[1] * 200); c.fillText(s, G.px + dv[0] * 300, G.py + dv[1] * 200); c.restore(); } }); }
+      }
+      function drawTgKingHud(c, now) {
+        const T = G.tgK; G.tgBtns = []; if (!T || T.done) return; const m = tgKing(), p = 0.5 + 0.5 * Math.sin(now / 160);
+        c.save();
+        if (T.stop > 0) { c.fillStyle = 'rgba(200,205,230,.38)'; c.fillRect(0, 0, W, H); }
+        if (T.sw) { const k = Math.min(1, T.sw.t / TK.sw.t), g = c.createRadialGradient(W / 2, H / 2, Math.max(40, (1 - k) * W * 0.6), W / 2, H / 2, W * 0.75); g.addColorStop(0, 'rgba(10,0,30,0)'); g.addColorStop(1, `rgba(10,0,30,${0.55 + 0.4 * k})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+        if (T.counter > 0) { c.strokeStyle = '#FFE45C'; c.globalAlpha = 0.5 + 0.4 * p; c.lineWidth = 14; c.strokeRect(7, 7, W - 14, H - 14); c.globalAlpha = 1; }
+        // 단계 띠 (위)
+        const S3 = T.solved, need = T.ph === 1 ? (T.shClear ? '그림자 모두 물리침 ✅ · 요괴왕을 70%까지' : `남은 그림자 ${T.shQ.reduce((a, q) => a + q.length, 0) + tgShadows().length}/7`) : T.ph === 2 ? `⏸ 정지 ${S3.stop ? '✅' : '⬜'}  🛡 즉사기 ${S3.doom ? '✅' : '⬜'}  👁 눈 ${S3.eye ? '✅' : '⬜'}` : (T.fuse ? '🌈 합체 끝 · 마무리!' : `🌈 합체까지 구슬 ${7 - [1, 2, 3, 4, 5, 6, 7].filter(n => T.used3 >> n & 1).length}개`);
+        const ttl = ['', '1단계 일곱 시대의 그림자', '2단계 멈춘 시간', '3단계 시간 삼키기'][T.ph] + ' · ' + need;
+        c.font = '15px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const tw = c.measureText(ttl).width + 28; c.fillStyle = 'rgba(10,14,36,.85)'; rr(c, W / 2 - tw / 2, 80, tw, 28, 10); c.fill(); c.strokeStyle = '#B36BFF'; c.lineWidth = 2; rr(c, W / 2 - tw / 2, 80, tw, 28, 10); c.stroke(); c.fillStyle = '#FFF4D0'; c.fillText(ttl, W / 2, 95);
+        // 반격 게이지
+        { const gw = Math.min(320, W * 0.5), gx = W / 2 - gw / 2, gy = 118, full = T.gauge >= 100; c.fillStyle = 'rgba(10,14,36,.85)'; rr(c, gx - 4, gy - 4, gw + 8, 22, 8); c.fill();
+          c.fillStyle = T.counter > 0 ? '#FFFFFF' : full ? (p > 0.5 ? '#FFE45C' : '#FFB020') : '#FFD23F'; rr(c, gx, gy, gw * (T.counter > 0 ? T.counter / TK.counterT : T.gauge / 100), 14, 6); c.fill();
+          c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#0A0E24'; const gt = T.counter > 0 ? `반격! ${Math.ceil(T.counter)}초` : full ? '반격 게이지 가득 · 황금 구슬!' : `반격 게이지 ${Math.floor(T.gauge)}%`; c.strokeText(gt, W / 2, gy + 7); c.fillStyle = '#FFFFFF'; c.fillText(gt, W / 2, gy + 7); }
+        // 즉사기 초읽기
+        if (T.sw) { const s = `시간 삼키기 ${(TK.sw.t - T.sw.t).toFixed(1)}초 · ${T.gauge >= 100 ? '황금 구슬!' : '반격 게이지가 부족해요!'}`; c.font = 'bold 30px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 7; c.strokeStyle = '#1D2340'; c.strokeText(s, W / 2, H * 0.32); c.fillStyle = '#FF6AD5'; c.fillText(s, W / 2, H * 0.32); }
+        if (T.stop > 0) { const s = `⏸ 시간 정지 ${T.stop.toFixed(1)}초 · 보라 구슬!`; c.font = 'bold 28px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 7; c.strokeStyle = '#1D2340'; c.strokeText(s, W / 2, H * 0.4); c.fillStyle = '#E0C0FF'; c.fillText(s, W / 2, H * 0.4); }
+        // 구슬 7칸
+        const R = G.touch ? 26 : 28, gap = R * 2 + 10, row = !G.touch;
+        for (let n = 1; n <= 7; n++) {
+          const o = ORBS[n - 1], x = row ? W / 2 + (n - 4) * gap : 44 + (n > 4 ? gap : 0), y = row ? H - 132 : 150 + ((n - 1) % 4) * gap, cd = T.cd[n], hint = cd <= 0 && tgKingHint(n), need3 = T.ph === 3 && !T.fuse && !(T.used3 >> n & 1);
+          G.tgBtns.push({ x, y, r: R + 6, n });
+          if (hint) { c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, y, R * 2.6, o.col, 0.35 + 0.35 * p); c.globalCompositeOperation = 'source-over'; }
+          c.fillStyle = '#0A0E24'; c.beginPath(); c.arc(x, y, R + 4, 0, Math.PI * 2); c.fill();
+          const im = img79('orb' + n); if (im) c.drawImage(im, x - R, y - R, R * 2, R * 2); else { c.fillStyle = o.col; c.beginPath(); c.arc(x, y, R - 4, 0, Math.PI * 2); c.fill(); }
+          if (cd > 0) { c.fillStyle = 'rgba(10,14,36,.72)'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, cd / TK.orbCd)); c.closePath(); c.fill(); c.font = '17px "Jua", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#0A0E24'; c.strokeText(String(Math.ceil(cd)), x, y); c.fillStyle = '#FFFFFF'; c.fillText(String(Math.ceil(cd)), x, y); }
+          c.lineWidth = 3; c.strokeStyle = hint ? '#FFFFFF' : o.col; c.beginPath(); c.arc(x, y, R + 2, 0, Math.PI * 2); c.stroke();
+          if (T.ph === 3 && (T.used3 >> n & 1)) { c.font = '14px sans-serif'; c.fillStyle = '#7DFFC4'; c.fillText('✔', x + R - 2, y - R + 4); } else if (need3) { c.strokeStyle = '#FFE45C'; c.setLineDash([4, 4]); c.beginPath(); c.arc(x, y, R + 8, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); }
+          if (!G.touch) { c.font = '11px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; c.strokeText(TK.orbName[n], x, y + R + 12); } if (!G.touch) { c.fillStyle = o.col; c.fillText(TK.orbName[n], x, y + R + 12); }
+        }
+        if (!G.touch) { c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#0A0E24'; const s = 'G = 지금 맞는 구슬 · 구슬을 눌러서 써요'; c.strokeText(s, W / 2, H - 132 - R - 16); c.fillStyle = '#FFE45C'; c.fillText(s, W / 2, H - 132 - R - 16); }
+        // 일곱 구슬 합체 버튼
+        if (T.fuseReady && !T.fuse) { const x = W / 2, y = H * 0.58, r = 50; G.tgBtns.push({ x, y, r: r + 8, n: 'fuse' }); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, y, r * 2.6, '#FFFFFF', 0.4 + 0.3 * p); c.globalCompositeOperation = 'source-over';
+          ORBS.forEach((o, k) => { const a = now / 600 + k * Math.PI * 2 / 7; c.fillStyle = o.col; c.beginPath(); c.arc(x + Math.cos(a) * (r + 10), y + Math.sin(a) * (r + 10), 7, 0, Math.PI * 2); c.fill(); });
+          c.fillStyle = '#FFFFFF'; c.strokeStyle = '#B36BFF'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke(); c.font = '16px "Jua", "Malgun Gothic", sans-serif'; c.fillStyle = '#1D2340'; c.fillText('일곱 구슬', x, y - 9); c.fillText(G.touch ? '합체!' : '합체! (G)', x, y + 11); }
+        c.restore();
+      }
       function tgHint() {   // 지금 구슬을 쓰면 좋은 때 (버튼 반짝)
         const M = G.map.M, b = tgBoss(); if (!b) return M.orb === 4 ? G.tgLamp <= 0 : false;
         const i = b.def.tgBoss; return i === 1 ? b.tgDown > 0 : i === 2 ? !!b.tgDoom : i === 3 ? !!b.tgShell : i === 4 ? !(G.tgLamp > 0) : i === 5 ? (G.pst && G.pst.silence > 0) || b.tgHushIn < 2 : i === 6 ? G.mons.some(q => q.tgMin && !q.dead) : i === 7 ? !(G.tgHide > 0) : false;
       }
       function tgOrbUse() {
-        const M = G.map && G.map.M; if (!M || M.tg !== 'orb' || G.dead || G.room) return;
+        const M = G.map && G.map.M; if (M && M.tg === 'boss' && !G.dead && !G.room) { tgKingOrbAuto(); return; }   // v327
+        if (!M || M.tg !== 'orb' || G.dead || G.room) return;
         if (G.tgOrbCd > 0) { say(`구슬이 아직 빛을 모으는 중이에요 (${Math.ceil(G.tgOrbCd)}초)`, 1.4); return; }
         const o = ORBS[M.orb - 1], b = tgBoss(), i = M.orb; let ok = false, t = '';
         if (i === 1) { if (b && b.tgDown > 0) { ok = true; b.tgSealed = true; b.tgDown = 0; b.inv2 = 0; t = '명부 봉인! 망령이 다시는 일어나지 못한다'; killMon(b); } else t = '망령이 쓰러졌을 때 써야 봉인돼요'; }
@@ -3400,21 +3599,24 @@
       function tgTick2(dt) {
         if (G.tgOrbCd > 0) G.tgOrbCd -= dt; if (G.tgLamp > 0) G.tgLamp -= dt; if (G.tgHide > 0) G.tgHide -= dt; if (G.tgMinStun > 0) G.tgMinStun -= dt;
         if (G.tgFall && (G.tgFall.t += dt) > 2.2) G.tgFall = null;
+        if (G.tgK) tgKingTimers(dt);   // v327
       }
       // 보스 둘레 그림 (껍데기 · 즉사기 방향 · 봉인 원 · 등불 · 정예 무늬 · 쓰러지는 그림)
       function tgProps2(list, now) {
-        const M = G.map.M; if (M.tg !== 'orb') return; const t = now / 1000, b = tgBoss();
+        const M = G.map.M; if (M.tg !== 'orb' && M.tg !== 'boss') return; const t = now / 1000, b = M.tg === 'boss' ? null : tgBoss();
+        if (M.tg === 'boss') tgKingDraw(list, now);   // v327
         G.mons.forEach(m => { if (m.tgElite && !m.dead) list.push({ y: m.y - 1, drp: c => { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#FFD23F'; c.globalAlpha = 0.6 + 0.3 * Math.sin(t * 5); c.lineWidth = 3; c.beginPath(); c.ellipse(m.x, m.y, 26, 10, 0, 0, Math.PI * 2); c.stroke(); for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + t; c.beginPath(); c.moveTo(m.x + Math.cos(a) * 20, m.y + Math.sin(a) * 7); c.lineTo(m.x + Math.cos(a) * 26, m.y + Math.sin(a) * 10); c.stroke(); } c.restore(); } }); });
         if (M.orb === 4) tgLamps().forEach(([x, y], k) => list.push({ y, drp: c => { const on = G.tgLamp > 0; c.save(); c.fillStyle = '#3A2A1A'; c.fillRect(x - 4, y - 70, 8, 70); c.fillStyle = on ? '#FFB050' : '#4A3A2A'; c.strokeStyle = '#1D2340'; c.lineWidth = 3; rr(c, x - 16, y - 100, 32, 34, 8); c.fill(); c.stroke();
           if (on) { c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, y - 84, 90 + 8 * Math.sin(t * 7 + k), '#FFB050', 0.55); } c.restore(); } }));
         if (G.tgFall) { const F = G.tgFall, im = img79(F.im); if (im) list.push({ y: F.y, drp: c => { const h = 300, w = h * im.naturalWidth / im.naturalHeight; c.save(); c.globalAlpha = Math.max(0, 1 - F.t / 2.2); c.drawImage(im, F.x - w / 2, F.y - h + F.t * 20, w, h); c.restore(); } }); }
-        if (!b) return; const i = b.def.tgBoss;
+        (M.tg === 'boss' ? tgShadows() : b ? [b] : []).forEach(b => { const i = b.def.tgBoss;   // v327 요괴왕 방 = 그림자마다
         if (i === 3 && b.tgShell) list.push({ y: b.y + 2, drp: c => { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#9AE6FF'; c.lineWidth = 6; c.globalAlpha = 0.55 + 0.2 * Math.sin(t * 3); c.beginPath(); c.ellipse(b.x, b.y - 150, 170, 175, 0, 0, Math.PI * 2); c.stroke(); Fx.drawGlow(c, b.x, b.y - 150, 190, '#5AB8F5', 0.18); c.restore(); } });
         if (i === 1 && b.tgDown > 0) list.push({ y: b.y + 3, drp: c => { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#B36BFF'; c.lineWidth = 5; c.beginPath(); c.arc(b.x, b.y - 20, 120, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (b.tgDown / 3)); c.stroke(); c.restore();
           c.save(); c.font = '20px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#1D2340'; c.fillStyle = '#E0C0FF'; const s = `🔮 봉인! ${b.tgDown.toFixed(1)}초`; c.strokeText(s, b.x, b.y - 330); c.fillText(s, b.x, b.y - 330); c.restore(); } });
         if (i === 2 && b.tgDoom) { const J = b.tgDoom, dv = [[1, 0], [-1, 0], [0, 1], [0, -1]][J.dir]; list.push({ y: G.py + 4, drp: c => { const k = Math.min(1, J.t / 5); c.save(); c.globalAlpha = 0.25 + 0.35 * k; c.fillStyle = '#FF4A3A';
           const cx = G.px + dv[0] * 300, cy = G.py + dv[1] * 200; c.beginPath(); c.arc(G.px, G.py, 120 + 120 * k, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; c.font = '22px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#1D2340'; c.fillStyle = '#FFE45C'; const s = `${'동서남북'[J.dir]}쪽 즉사기 ${(5 - J.t).toFixed(1)}초 · 황금 구슬!`; c.strokeText(s, cx, cy); c.fillText(s, cx, cy); c.restore(); } }); }
         if (i === 7 && G.tgHide > 0) list.push({ y: b.y + 2, drp: c => { c.save(); c.font = '18px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#1D2340'; c.fillStyle = '#DDE6F5'; c.strokeText('?? 어디 갔지…', b.x, b.y - 330); c.fillText('?? 어디 갔지…', b.x, b.y - 330); const bx = b.x - (b.tgFace || 1) * 120; c.fillStyle = '#FFE45C'; c.strokeText('⬇ 여기서 치면 ×3', bx, b.y - 40); c.fillText('⬇ 여기서 치면 ×3', bx, b.y - 40); c.restore(); } });
+        });
       }
       // 꺼진 등불의 성: 어둠 (나 둘레만 조금 · 등불이 켜지면 밝음)
       function tgMood(c, now, cx, cy) {
@@ -4306,7 +4508,8 @@
         if (el && ELEM[el] && ELEM[el].fx === 'heavy') dmg *= 1.15;   // v87 땅 속성 공격
         if (G.pst && G.pst.curse > 0) dmg *= 1.15;   // v87 저주 걸린 나
         if (ST.setStand && (G.standT || 0) >= ((D.SETS.dr || {}).standSec || 2)) dmg *= 1 - ST.setStand / 100 * (src && src.pvp ? 0.5 : 1);   // v302 동래성 수성 ② 제자리
-        if (G.map && G.map.M.bs === 'boss' && !(src && src.pvp)) dmg = Math.min(dmg, ST.hp * BS.hitCap);   // v325 선생님 12/13 「히데요시 데미지 살짝만 줄이자 · 두 방에는 죽게」 → 천수각에서 한 번에 받는 피해 = 최대 체력의 60% 까지
+        if (G.map && G.map.M.bs === 'boss' && !(src && src.pvp)) dmg = Math.min(dmg, ST.hp * BS.hitCap);
+        if (G.tgK && G.map && G.map.M.tg === 'boss') { if (G.tgK.counter > 0) { if (!(G.spTxT > 0)) { G.spTxT = 0.4; G.texts.push({ x: G.px, y: G.py - 64, text: '반격!', color: '#FFE45C', t: 0 }); } return 0; } if (G.tgK.shield > 0) dmg *= 0.5; dmg = Math.min(dmg, ST.hp * TG.K.hitCap); }   // v327 요괴왕 방: 반격 중 무적 · 한 번 피해 ≤ 최대 체력 10% (즉사기 빼고)   // v325 선생님 12/13 「히데요시 데미지 살짝만 줄이자 · 두 방에는 죽게」 → 천수각에서 한 번에 받는 피해 = 최대 체력의 60% 까지
         dmg = Math.max(1, Math.round(dmg));
         { const sm = src && (src.src || src); if (sm && sm.drainT > 0 && sm.max) { sm.hp = Math.min(sm.max, sm.hp + Math.round(sm.max * 0.01)); float(sm.x, sm.y - sm.spr.h - 20, '흡혈', '#FF4A3A'); }   // v173 흡혈 · 3중첩 · 데스마크
           if (sm && sm.def && sm.def.stack) { G.stackN = (G.stackN || 0) + 1; if (G.stackN >= 3) { G.stackN = 0; dmg = Math.round(dmg * 2.5); Fx.nova(G.px, G.py - 30, 70, [sm.el || 'fire', 'fire']); float(G.px, G.py - 100, '표식 폭발!', '#FF4A3A'); } }
@@ -4886,6 +5089,7 @@
               if (mDist(m, s.x, s.y) < s.r) { s.hit.add(m); hitMon(m, s.dmg, s.els); Fx.shotHit(s); if (!s.pierce) return false; }
             }
           } else if (Math.hypot(G.px - s.x, G.py - 24 - s.y) < 16 + s.r) { hitPlayer(s.dmg, s.lvl, s.el, s); if (s.onHit) s.onHit(s); return false; }
+          else if (G.tgK && !s.nm && !G.dead && Math.hypot(G.px - s.x, G.py - 24 - s.y) < 56 + s.r) { s.nm = true; tgGauge(2); }   // v327 탄을 아슬아슬하게 피함
           return true;
         });
         // 장판
@@ -5043,7 +5247,7 @@
         if (map.M.cj && !G.room) drawCjHud(c, now);
         if (map.M.bs && !G.room) drawBsHud(c, now);   // v309 부산 층 풀이 알림
         if (map.M.dr && !G.room) { drawDrHud(c, now); drawDrBossHud(c, now); } else G.drBtn = null;
-        if (map.M.tg && !G.room) drawTgHud(c, now); else G.tgBtn = null;   // v324 구슬 버튼   // v301 성문 체력   // v295 이무기 즉사기 초읽기
+        if (map.M.tg === 'boss' && !G.room) { G.tgBtn = null; drawTgKingHud(c, now); } else { G.tgBtns = null; if (map.M.tg && !G.room) drawTgHud(c, now); else G.tgBtn = null; }   // v324 구슬 버튼   // v301 성문 체력   // v295 이무기 즉사기 초읽기
         if (map.M.jj && !G.room) drawJjHud(c, now);   // v224 즉사기 초읽기   // v173 이순신의 축복 (이 던전 안에서만)
         if (G.touch) drawTouch(c);
         if (pane === 'ysmural' && G.map.M.ys) { c.save(); c.fillStyle = 'rgba(60,120,240,.16)'; c.fillRect(0, 0, W, H); c.font = '16px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.fillStyle = '#9AE6FF'; c.strokeText('⏳ 벽화를 맞추는 동안 시간이 멈췄다', W / 2, H - 92); c.fillText('⏳ 벽화를 맞추는 동안 시간이 멈췄다', W / 2, H - 92); c.restore(); }   // v180
@@ -7147,6 +7351,7 @@
         if (!S || pane) return;
         if (e.pointerType === 'touch' || e.pointerType === 'pen') G.touch = true;
         { const q0 = toC(e); if (!G.dead && menuClick(q0)) { e.preventDefault(); return; } }
+        { const q = toC(e), bs = G.tgBtns; const hb = bs && !G.dead && bs.find(b => Math.hypot(q.x - b.x, q.y - b.y) < b.r); if (hb) { e.preventDefault(); if (hb.n === 'fuse') tgFuse(); else tgKingOrb(hb.n); return; } }   // v327 요괴왕 방 구슬 7칸
         { const q = toC(e), tb = G.tgBtn; if (tb && !G.dead && Math.hypot(q.x - tb.x, q.y - tb.y) < tb.r) { e.preventDefault(); tgOrbUse(); return; } }   // v324 구슬 버튼
         { const q = toC(e), db = G.drBtn; if (db && !G.dead && q.x >= db.x && q.x <= db.x + db.w && q.y >= db.y && q.y <= db.y + db.h) { e.preventDefault(); drTileUse(); return; } }   // v301 기왓장 버튼   // v173 메뉴 탭
         { const q = toC(e), mb = G.miniBox; if (mb && !G.room && !G.dead && q.x >= mb.x && q.x <= mb.x + mb.w && q.y >= mb.y && q.y <= mb.y + mb.h + 18) { e.preventDefault(); openPanel('wmap'); return; } }   // v172 작은 지도 누르기 → 큰 지도

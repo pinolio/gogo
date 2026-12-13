@@ -1440,7 +1440,20 @@
         '위로 이어진 일곱 조각마다 요괴왕의 부하가 지키고 있네. <b>조각마다 맞는 구슬</b>이 있으니, 그 구슬의 힘으로 이기게. 마지막 방에서는 일곱 구슬을 모두 써야 하네.',
         '요괴왕을 쓰러뜨리면 멈춘 시간이 풀리고, 자네는 무너지던 그 순간의 박물관으로 돌아갈 걸세. 이번엔 아무도 다치지 않게. …자, 가게!'],
       lines: ['위로 올라가면 첫 번째 조각, 거꾸로 도는 윤회의 강일세.', '쓰러지면 내가 여기로 다시 데려오겠네. 겁내지 말게.', '구슬마다 힘이 다르네. 조각의 이름을 잘 보게.'] };
-    return { on: true, rows, CELLS, BOSSES, gens, GLV, NPC, orbCd: 20, eliteP: 0.1, only: ['파워복복'], openAt: 4102444800000 /* 2100년 = 관리자만 · 공개 때 0 */, needOrbs: 7, entry: 'tg0', bossMap: 'tg8', gate: 'h10-5', home: 'v9', name: '시간의 틈', lv: { path: 1150, gen: 1200, boss: 1500 } };
+    /* v327 3차: 시간을 삼킨 요괴왕 (선생님 12/13 22:43 "추천대로") — 시안 4장·9장
+     *  3단계: 1 일곱 시대의 그림자(100~70% · 7보스 그림자 2마리씩 · 다 물리쳐야 70% 아래로) · 2 멈춘 시간(70~30% · 시간 정지·사방 즉사기·감시의 눈 → 셋 다 풀어야 30% 아래로)
+     *        3 시간 삼키기(30~0% · 블랙홀 끌어당김 · 즉사기 「시간 삼키기」 = 반격 게이지 가득 + 황금 구슬만 버팀 · 일곱 구슬을 한 번씩 쓰면 「일곱 구슬 합체」 → 10% 아래로)
+     *  구슬 7칸 (쿨타임 40초) · 반격 게이지(아슬아슬하게 피하면 참 · 가득 차면 황금 구슬로 8초 반격 = 탄이 거꾸로) · 받는 피해 −30% · 한 번 피해 ≤ 최대 체력 10% (즉사기는 빼고) */
+    const KPH = [['orbit', 'spiral', 'meteor', 'homing', 'donut'], ['cage', 'chain', 'laser', 'spiral', 'meteor'], ['tsunami', 'barrage', 'rewind', 'homing', 'chain']];
+    const KF = n => 'tg_b8_' + n;
+    const KING = { name: '시간을 삼킨 요괴왕', img: KF('idle'), h: 190, el: 'dark', immune: null, light: '#B36BFF', shape: 'golem', colors: { a: '#B36BFF', b: '#1D2340', c: '#FFFFFF', d: '#B36BFF' }, kind: 'boss',
+      say: '…일곱 매듭을 들고 왔구나. 네 시대도, 이 땅의 시간도 모두 삼켜 주마!', skills: KPH[0], nb: 5, noKnock: true, hard: true, noCC: true, bh: 360, float: true, aura: false, baseCol: '#B36BFF', tgBoss: 8, spdK: 1.0, aspd: 1.6, skCd: [1.2, 2.0],
+      skName: { orbit: '블랙홀 탄', spiral: '시간 모래 소용돌이', meteor: '별똥 비', homing: '넋 추적', donut: '사슬 고리', cage: '에워싸기', chain: '일곱 색 사슬', laser: '시간 광선', rewind: '되감기', tsunami: '시간 해일', barrage: '모래시계 폭발' },
+      frames: { idle: KF('idle'), atk1: KF('atk'), atk2: KF('atk'), melee: KF('atk'), cast: KF('cast'), cast2: KF('cast'), hit: KF('hit'), down: KF('die'), rage: KF('rage') } };
+    const K = { def: KING, PH: KPH, hpK: 2 /* 히데요시 체력 × 2 */, cut: 0.3, gate: [0.7, 0.3, 0.1], orbCd: 40, shHpK: 0.3 /* 그림자 = 맵 보스 체력 × 0.3 */, shQ: [[1, 2], [3, 4], [5, 6], [7]], hitCap: 0.1 /* 한 번 피해 ≤ 최대 체력 10% (즉사기 빼고) */,
+      stop: { first: 5, every: 21, t: 6 }, doom: { first: 13, every: 42, t: 5 }, eye: { first: 22, every: 26, t: 8 }, sw: { first: 25, every: 45, t: 5 } /* 황금 구슬 쿨타임 40초보다 길게 */, counterT: 8, fuseCut: 0.25, elRot: 8,
+      orbName: ['', '명부 봉인', '사방신 방패', '거북선 돌격', '세 등불', '가야금 소리', '기왓장 비', '그림자 숨기'] };
+    return { on: true, rows, CELLS, BOSSES, gens, GLV, NPC, K, orbCd: 20, eliteP: 0.1, only: ['파워복복'], openAt: 4102444800000 /* 2100년 = 관리자만 · 공개 때 0 */, needOrbs: 7, entry: 'tg0', bossMap: 'tg8', gate: 'h10-5', home: 'v9', name: '시간의 틈', lv: { path: 1150, gen: 1200, boss: 1500 } };
   })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
