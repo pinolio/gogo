@@ -1902,7 +1902,7 @@
           if (f.k === 'pull') { const k = Math.min(1, f.t / f.dur), tx = f.x0 + (f.tx - f.x0) * k, ty = f.y0 + (f.ty - f.y0) * k; if (!movePlayer(tx - G.px, ty - G.py)) return false; return f.t < f.dur; }   // v207 끌려갈 때 벽·나무에 걸리면 거기서 멈춤 (예전엔 벽을 지나 끌려감)
           if (!alive && f.k !== 'mine') return false;
           if (f.k === 'whirl') {
-            if (f.t > f.warn && !G.dead) { const dx = f.x - G.px, dy = f.y - G.py, d = Math.hypot(dx, dy); if (d < f.r && d > 4) { const sp = 120 * dt, nx = G.px + dx / d * sp, ny = G.py + dy / d * sp; if (walkable(nx, ny)) { G.px = nx; G.py = ny; } }
+            if (f.t > f.warn && !G.dead) { const dx = f.x - G.px, dy = f.y - G.py, d = Math.hypot(dx, dy); if (d < f.r && d > 4) { const sp = 120 * dt, nx = G.px + dx / d * sp, ny = G.py + dy / d * sp; if (walkable(nx, ny) && canStand(G.map, nx, ny)) { G.px = nx; G.py = ny; } }
               if ((f.tick -= dt) <= 0) { f.tick = 0.5; if (d < 60) hitPlayer(m.atk * 0.55, m.lvl, m.el, m); } }
             return f.t < f.warn + f.dur;
           }
@@ -4261,7 +4261,7 @@
         if (fx === 'burn') P.burn = { t: 3 * k, dps: dmg * 0.08 * k, tick: 0.5 };
         else if (fx === 'slow') P.slow = Math.max(P.slow || 0, 2 * k);
         else if (fx === 'stun') { if ((P.stunImm || 0) > 0) ok = false; else { P.stun = 0.4 * k; P.stunImm = 3; } }
-        else if (fx === 'push' && src) { const a = Math.atan2(G.py - src.y, G.px - src.x); for (let i = 0; i < 6; i++) { const nx = G.px + Math.cos(a) * 7 * k, ny = G.py + Math.sin(a) * 7 * k; if (solidAt(G.map, nx, ny)) break; G.px = nx; G.py = ny; } }
+        else if (fx === 'push' && src) { const a = Math.atan2(G.py - src.y, G.px - src.x); for (let i = 0; i < 6; i++) { const nx = G.px + Math.cos(a) * 7 * k, ny = G.py + Math.sin(a) * 7 * k; if (!canStand(G.map, nx, ny)) break; G.px = nx; G.py = ny; } }   // v325 발 양옆까지 확인 (벽 속으로 반쯤 밀려 들어가지 않게)
         else if (fx === 'holy') S.mp = Math.max(0, S.mp - Math.round(dmg * 0.2 * k));
         else if (fx === 'curse') P.curse = Math.max(P.curse || 0, 3 * k);
         else ok = false;
