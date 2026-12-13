@@ -773,7 +773,7 @@
     const rows = cells.map(([id, cx, cy, name, kind]) => {
       const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to) ex[sd] = to; });
       if (id === 'sx_v3') ex.d = 'v2';   // 맨 아래 → 평양 마을 (v188 선생님 11/23: 18번 사냥터 → 평양 12시 방향 입구로 옮김 · noBack)
-      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
+      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => Array.isArray(f) ? { f: f[0], name: f[1], lv: P.lv, n: [8, 6, 5][i] } : { f, lv: P.lv, n: [8, 6, 5][i] }) } : {};
       const [tex, region] = P ? [P.tex || null, P.region] : LOOK[kind];
       return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region, t: grid(id, ex, kind), exits: ex, mons, pub: true, noBack: id === 'sx_v3', sx: kind, tex, art: kind === 'all' ? 'arena_sx_all' : kind === 'king' ? 'arena_sx_king' : GOD_ART.includes(kind) ? 'arena_sx_' + kind : null, rec: P ? P.lv : kind === 'king' ? 400 : kind === 'npc' ? 150 : 250, solo: true } };
     });
@@ -892,7 +892,7 @@
     const rows = cells.map(([id, cx, cy, name, kind, gi]) => {
       const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });   // v190 LINKS 로 이은 칸만
       if (id === 'ys_in') ex.u = 'v7';   // 맨 위 → 통영 (통영 쪽 길은 world.js 가 따로 뚫음)
-      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
+      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => Array.isArray(f) ? { f: f[0], name: f[1], lv: P.lv, n: [8, 6, 5][i] } : { f, lv: P.lv, n: [8, 6, 5][i] }) } : {};
       return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: P ? P.region : LOOK[kind], t: grid(id, ex, kind), exits: ex, mons, pub: true /* v182 선생님 11/23 11:33 공개 */, noBack: id === 'ys_in', ys: kind, yi: gi == null ? -1 : gi, rec: P ? P.lv : kind === 'boss' ? 500 : kind === 'all' ? 400 : kind === 'gen' ? 300 + gi * 12 : 230 } };
     });
     const B = (name, img, el, light, colors, say, skills, more) => Object.assign({ name, img, h: 150, el, immune: el, light, shape: 'golem', colors, kind: 'boss', say, skills, noKnock: true, hard: true, bh: 300, aura: true, baseCol: light,
@@ -996,7 +996,7 @@
     const rows = cells.map(([id, cx, cy, name, kind, gi]) => {
       const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });
       if (id === 'jj_in') ex.d = 'v6';   // 맨 아래 → 진주 (진주 쪽 위 출구는 world.js 가 뚫음)
-      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
+      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => Array.isArray(f) ? { f: f[0], name: f[1], lv: P.lv, n: [8, 6, 5][i] } : { f, lv: P.lv, n: [8, 6, 5][i] }) } : {};
       return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 0, /* v224 푸른 풀밭 */ t: grid(id, ex, kind), exits: ex, mons, pub: Date.now() >= OPEN_1204 /* v238 12/4 13:00 공개 (그 전 관리자만) */, noBack: id === 'jj_in', jj: kind, ji: gi == null ? -1 : gi,
         rec: P ? P.lv : kind === 'boss' ? 600 : kind === 'gen' ? 400 : 230 } };   // v224 선생님 11/28: 왜장 Lv.400 (보스 Lv.600)
     });
@@ -1059,7 +1059,7 @@
     const PATH = {   // 길 칸: Lv.300~350 · 한양 늪 몬스터(도깨비불·안개 등)
       cj_in: { lv: 300, mob: ['f24', 'f23', 'f25'], tree: 6, rock: 5, pond: 3 }, cj_r0: { lv: 320, mob: ['f25', 'f26', 'f24'], tree: 7, rock: 4, pond: 2 },
       cj_r1: { lv: 320, mob: ['f26', 'f27', 'f25'], tree: 4, rock: 7, pond: 2 }, cj_r2: { lv: 335, mob: ['f27', 'f28', 'f26'], tree: 3, rock: 5, pond: 7 },
-      cj_r3: { lv: 350, mob: ['f28', 'f29', 'f27'], tree: 6, rock: 8, pond: 1 }, cj_r4: { lv: 350, mob: ['f29', 'f30', 'f28'], tree: 3, rock: 9, pond: 2 }
+      cj_r3: { lv: 350, mob: ['f28', 'f29', 'f27'], tree: 6, rock: 8, pond: 1 }, cj_r4: { lv: 350, mob: ['f29', ['f30', '늪 여왕의 새끼 슬라임'], 'f28'] /* v325 선생님 12/13: 사냥터 보스(늪의 여왕 슬라임)와 이름 구별 */, tree: 3, rock: 9, pond: 2 }
     };
     /* v300 선생님 12/7 "맵이 다 비슷한데 특색있게": 요괴 장군 방 4곳 + 용소 = Gemini 바닥 그림 (img/v79/arena_cj_*.png 1280×896 = 40×28칸)
      *  mood = game.js drawCjMood 분위기 (snow 얼어붙은 겨울 · fire 불 · dark 칠흑 · dust 무기고 · seal 검은 용소) · blk = 그림 속 막힌 곳 [x0, y0, x1, y1] (칸) */
@@ -1100,7 +1100,7 @@
     const rows = cells.map(([id, cx, cy, name, kind, gi]) => {
       const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });
       if (id === 'cj_in') ex.d = 'v4';   // 맨 아래 → 충주
-      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
+      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => Array.isArray(f) ? { f: f[0], name: f[1], lv: P.lv, n: [8, 6, 5][i] } : { f, lv: P.lv, n: [8, 6, 5][i] }) } : {};
       return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 2, t: grid(id, ex, kind), exits: ex, mons, pub: true /* v297 선생님 12/7 17:04 "던전 오픈하자" */, noBack: id === 'cj_in', cj: kind, ci: gi, art: CJ_ART[id] ? CJ_ART[id].img : null, cjMood: CJ_ART[id] ? CJ_ART[id].mood : null,
         rec: P ? P.lv : kind === 'boss' ? 800 : kind === 'gen' ? 500 : 300 } };
     });
@@ -1217,7 +1217,7 @@
     const rows = cells.map(([id, cx, cy, name, kind, gi]) => {
       const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });
       if (id === 'dr_in') ex.d = 'v8';   // 맨 아래 → 동래 마을
-      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
+      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => Array.isArray(f) ? { f: f[0], name: f[1], lv: P.lv, n: [8, 6, 5][i] } : { f, lv: P.lv, n: [8, 6, 5][i] }) } : {};
       return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 7, t: grid(id, ex, kind, gi), exits: ex, mons, pub: true /* v308 선생님 12/11 11:16 "동래성도 바로 오픈하자" */, noBack: id === 'dr_in', dr: kind, di: gi,
         rec: P ? P.lv : kind === 'boss' ? 950 : kind === 'gate' ? 650 : 600 } };
     });
@@ -1337,7 +1337,7 @@
     const rows = cells.map(([id, cx, cy, name, kind, gi]) => {
       const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });
       if (id === 'bs_in') ex.d = 'v9';   // 맨 아래 → 부산 마을
-      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => ({ f, lv: P.lv, n: [8, 6, 5][i] })) } : {};
+      const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => Array.isArray(f) ? { f: f[0], name: f[1], lv: P.lv, n: [8, 6, 5][i] } : { f, lv: P.lv, n: [8, 6, 5][i] }) } : {};
       return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 8, t: grid(id, ex, kind), exits: ex, mons, pub: true /* v319 선생님 12/12 공개 */, noBack: id === 'bs_in', bs: kind, bi: gi,
         rec: P ? P.lv : kind === 'boss' ? 1100 : kind === 'floor' ? 800 : 700 } };
     });
@@ -1371,7 +1371,7 @@
       bs_dd: { name: '윤흥신의 넋', role: '다대포 첨사', col: '#5AB8F5', anim: MV('soul1', ['float1', 'float2', 'float3', 'float4', 'wave1', 'wave2', 'wave3', 'wave4']), say: `다대포는 첫날 왜군을 물리쳤다오. 이 바닷가의 왜군 ${DD.need}명을 물리쳐 주면 그 기세를 나눠 주겠소.` },
       bs_wi: { name: '왕인 박사의 넋', role: '백제 학자', col: '#FFE45C', anim: MV('soul2', ['float1', 'float2', 'float3', 'float4', 'book1', 'book2', 'book3', 'book4']), say: '글을 전해 준 이웃에게 칼을 들다니… 바닷가에 흩어진 천자문 글자 여덟 자를 모아 오면 붓을 빌려주겠네.' }
     };
-    return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, SNEAK, LETTERS, only: ['파워복복'], openAt: 0 /* v319 선생님 12/12 10:58 "부산성 바로 공개" */, minReb: 20, needOrbs: 6, minEn: 12 /* 12/11 선생님: 히데요시는 무기 +12강 이상만 피해 */, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '부산왜성 잠입', lv: { path: 700, gen: 800, boss: 1100 } };
+    return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, SNEAK, LETTERS, only: ['파워복복'], openAt: 0 /* v319 선생님 12/12 10:58 "부산성 바로 공개" */, minReb: 20, needOrbs: 6, minEn: 12 /* 12/11 선생님: 히데요시는 무기 +12강 이상만 피해 */, hitCap: 0.6 /* v325 선생님 12/13: 천수각에서 한 번에 받는 피해 ≤ 최대 체력 60% (두 방에 쓰러짐) */, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '부산왜성 잠입', lv: { path: 700, gen: 800, boss: 1100 } };
   })();
   /* v321 선생님 12/12: 최종 던전 「시간의 틈」 — 시간을 삼킨 요괴왕 (gogo-work 최종던전_시안_v1.md · 1차 = 입구 화이트홀 · 9칸 틀 · 장영실 · 관리자만)
    *  입구: 구슬 7개로 흑암지옥 10-5 오도전륜대왕을 이기면 맵 가운데 화이트홀 → tg0 (장영실) → tg1~tg7 (구슬 맵 · 맵 보스는 2차) → tg8 (요괴왕 · 3차)
@@ -1382,11 +1382,11 @@
     const CELLS = [
       ['tg0', '시간의 틈 · 멈춘 물시계 마당', 0, null, 1150, '멈춘 자격루 옆에 장영실이 기다리고 있어요'],
       ['tg1', '시간의 틈 · 거꾸로 도는 윤회의 강', 1, ['f78', 'f67', 'f86'], 1150, '보라 구슬이 떨려요 · 몇 번이고 되살아나는 망령 요괴가 이 강을 지켜요'],
-      ['tg2', '시간의 틈 · 무너진 고구려 성벽', 2, ['f50', 'f43', 'f39'], 1175, '황금 구슬이 떨려요 · 사방에서 즉사기를 모으는 거인 요괴가 있어요'],
+      ['tg2', '시간의 틈 · 무너진 고구려 성벽', 2, [['f50', '시간의 바위 거인'], 'f43', 'f39'] /* v325 선생님 12/13: 사냥터 보스와 이름이 겹치지 않게 */, 1175, '황금 구슬이 떨려요 · 사방에서 즉사기를 모으는 거인 요괴가 있어요'],
       ['tg3', '시간의 틈 · 얼어붙은 바다', 3, ['f52', 'f53', 'f58'], 1200, '바다 구슬이 떨려요 · 무적 껍데기를 두른 철갑 고래 요괴가 있어요'],
       ['tg4', '시간의 틈 · 꺼진 등불의 성', 4, ['f88', 'f24', 'f63'], 1225, '불꽃 구슬이 떨려요 · 어둠을 마시는 그림자가 숨어 있어요'],
       ['tg5', '시간의 틈 · 물이 거꾸로 흐르는 호수', 5, ['f21', 'f23', 'f15'], 1250, '청록 구슬이 떨려요 · 소리를 삼키는 요괴가 마법을 막아요'],
-      ['tg6', '시간의 틈 · 끝없이 무너지는 성', 6, ['f76', 'f80', 'f26'], 1275, '주홍 구슬이 떨려요 · 그림자 요괴 무리가 우두머리를 감싸고 있어요'],
+      ['tg6', '시간의 틈 · 끝없이 무너지는 성', 6, ['f76', ['f80', '시간의 폭풍 거인'], 'f26'] /* v325 */, 1275, '주홍 구슬이 떨려요 · 그림자 요괴 무리가 우두머리를 감싸고 있어요'],
       ['tg7', '시간의 틈 · 되풀이되는 그날의 부두', 7, ['f33', 'f87', 'f9'], 1300, '은빛 구슬이 떨려요 · 천 개의 눈 요괴가 모든 것을 지켜보고 있어요'],
       ['tg8', '시간의 틈 · 요괴왕의 블랙홀', 0, null, 1500, '일곱 구슬이 함께 울려요 · 시간을 삼킨 요괴왕이 기다려요']];
     // 맵 보스 (12/12 선생님: 장수·왜군 없이 모두 요괴) — [이름, 장치, 구슬로 푸는 법] · 자리 = 맵 위쪽 가운데 (2차에 넣음)
@@ -1427,7 +1427,7 @@
     const rows = CELLS.map(([id, name, orb, mob, lv], i) => {
       const ex = {}; if (i < CELLS.length - 1) ex.u = CELLS[i + 1][0]; ex.d = i ? CELLS[i - 1][0] : 'v9';   // 위 = 다음 칸 · 아래 = 앞 칸 (tg0 아래 = 부산 마을로 나감)
       const kind = i === 0 ? 'npc' : i === CELLS.length - 1 ? 'boss' : 'orb';
-      return { id, name, pos: [0, CELLS.length - 1 - i], kind, data: { w: W2, h: H2, region: 8, t: grid(id, ex, kind !== 'orb'), exits: ex, mons: mob ? { list: mob.map((f, k) => ({ f, lv, n: [9, 7, 6][k] })) } : {},
+      return { id, name, pos: [0, CELLS.length - 1 - i], kind, data: { w: W2, h: H2, region: 8, t: grid(id, ex, kind !== 'orb'), exits: ex, mons: mob ? { list: mob.map((f, k) => Array.isArray(f) ? { f: f[0], name: f[1], lv, n: [9, 7, 6][k] } : { f, lv, n: [9, 7, 6][k] }) } : {},
         pub: false /* 관리자만 (시험) */, noBack: i === 0, tg: kind, ti: i, orb, rec: lv } };
     });
     // 장영실 (첫 칸 · 이야기) — 그림이 없으면 아바타로 그림 · {nick} = 학생 닉네임

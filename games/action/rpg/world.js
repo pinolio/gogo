@@ -133,9 +133,9 @@
       if (!d.pub && !admin) return;
       const mo = d.mons || {}, region = clamp(Math.floor(+d.region || 0), 0, D.REGIONS.length - 1), LV = v => clamp(Math.floor(+v || 1), 1, d.tg ? 1500 : d.bs ? 1100 : d.dr ? 1000 : d.cj ? 800 : d.jj ? 700 : d.ys ? 520 : d.sx ? 400 : D.MAX_LV);   /* v150 사신의 땅 Lv.150 */
       let list = [], boss = null, bossLv = 1;
-      if (Array.isArray(mo.list)) {   // v143 몬스터마다 레벨·마릿수 (합쳐서 30마리까지)
+      if (Array.isArray(mo.list)) {   // v143 몬스터마다 레벨·마릿수 (합쳐서 30마리까지) · v325 e.name = 이 맵에서만 다른 이름
         let left = 30;
-        mo.list.slice(0, 6).forEach(e => { const F = e && fieldMon(e.f); if (!F) return; const n = clamp(Math.floor(+e.n || 0), 0, left); left -= n; if (n) list.push({ mon: F.mon, lv: LV(e.lv || F.rec), n, F }); });
+        mo.list.slice(0, 6).forEach(e => { const F = e && fieldMon(e.f); if (!F) return; const n = clamp(Math.floor(+e.n || 0), 0, left); left -= n; if (n) list.push({ mon: e.name ? Object.assign({}, F.mon, { name: e.name }) : F.mon, lv: LV(e.lv || F.rec), n, F }); });
         boss = fieldMon(mo.boss); if (boss) bossLv = LV(mo.bossLv || boss.rec + 2);
       } else {   // v134 예전 모양: 몬스터 + 섞일 몬스터(3마리 중 1마리) · 레벨 하나
         const mob = fieldMon(mo.mob), mob2 = fieldMon(mo.mob2); boss = fieldMon(mo.boss);

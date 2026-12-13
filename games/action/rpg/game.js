@@ -4306,6 +4306,7 @@
         if (el && ELEM[el] && ELEM[el].fx === 'heavy') dmg *= 1.15;   // v87 땅 속성 공격
         if (G.pst && G.pst.curse > 0) dmg *= 1.15;   // v87 저주 걸린 나
         if (ST.setStand && (G.standT || 0) >= ((D.SETS.dr || {}).standSec || 2)) dmg *= 1 - ST.setStand / 100 * (src && src.pvp ? 0.5 : 1);   // v302 동래성 수성 ② 제자리
+        if (G.map && G.map.M.bs === 'boss' && !(src && src.pvp)) dmg = Math.min(dmg, ST.hp * BS.hitCap);   // v325 선생님 12/13 「히데요시 데미지 살짝만 줄이자 · 두 방에는 죽게」 → 천수각에서 한 번에 받는 피해 = 최대 체력의 60% 까지
         dmg = Math.max(1, Math.round(dmg));
         { const sm = src && (src.src || src); if (sm && sm.drainT > 0 && sm.max) { sm.hp = Math.min(sm.max, sm.hp + Math.round(sm.max * 0.01)); float(sm.x, sm.y - sm.spr.h - 20, '흡혈', '#FF4A3A'); }   // v173 흡혈 · 3중첩 · 데스마크
           if (sm && sm.def && sm.def.stack) { G.stackN = (G.stackN || 0) + 1; if (G.stackN >= 3) { G.stackN = 0; dmg = Math.round(dmg * 2.5); Fx.nova(G.px, G.py - 30, 70, [sm.el || 'fire', 'fire']); float(G.px, G.py - 100, '표식 폭발!', '#FF4A3A'); } }
@@ -4747,7 +4748,7 @@
         if (G.trade && G.trade.pend && (G.trade.pendT += dt) > 8) tradeUnlock('상대의 답이 없어요. 다시 확인을 눌러 주세요');   // v146
         if (G.pst) {   // v87 내 상태 효과 시간
           const P = G.pst; ['slow', 'stun', 'stunImm', 'curse', 'root', 'silence', 'fear', 'charm', 'ccImm', 'air'].forEach(k2 => { if (P[k2] > 0) P[k2] -= dt; });
-          if (P.burn) { P.burn.t -= dt; P.burn.tick -= dt; if (P.burn.tick <= 0 && !G.dead && !godOn() && !(G.undyT > 0) && !(G.yiGuard && G.yiGuard.t > 0) && !(G.sxGuard && G.sxGuard.t > 0 && G.sxGuard.els.includes('fire'))) { P.burn.tick = 0.5; const bd = Math.max(1, Math.round(P.burn.dps * 0.5)); S.hp -= bd; G.texts.push({ x: G.px + rand(-6, 6), y: G.py - 60, text: '-' + bd, color: '#FF8A3D', t: 0, dmg: true }); if (S.hp <= 0 && !undySave()) { S.hp = 0; die(); } } if (P.burn && P.burn.t <= 0) P.burn = null; }
+          if (P.burn) { P.burn.t -= dt; P.burn.tick -= dt; if (P.burn.tick <= 0 && !G.dead && !godOn() && !(G.undyT > 0) && !(G.yiGuard && G.yiGuard.t > 0) && !(G.sxGuard && G.sxGuard.t > 0 && G.sxGuard.els.includes('fire'))) { P.burn.tick = 0.5; let bd = Math.max(1, Math.round(P.burn.dps * 0.5)); if (G.map && G.map.M.bs === 'boss') bd = Math.min(bd, Math.round(ST.hp * 0.05)); /* v325 천수각 화상 한 번 = 최대 체력 5% 까지 */ S.hp -= bd; G.texts.push({ x: G.px + rand(-6, 6), y: G.py - 60, text: '-' + bd, color: '#FF8A3D', t: 0, dmg: true }); if (S.hp <= 0 && !undySave()) { S.hp = 0; die(); } } if (P.burn && P.burn.t <= 0) P.burn = null; }
         }
         if (G.undyT > 0) G.undyT -= dt;   // v235 무한 갑옷 무적 시간
         if (G.godT > 0) G.godT -= dt; G.shake = Math.max(0, G.shake * Math.pow(0.002, dt) - dt); G.hurt = Math.max(0, G.hurt - dt); G.flash = Math.max(0, G.flash - dt); if (G.title) G.title.t += dt;
