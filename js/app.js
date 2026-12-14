@@ -766,7 +766,7 @@
    *  ⚔ 계급전 = 자동 짝짓기(1.5초마다 game_rank_find) → 판 번호로 방(broom-게임-R판번호)에 둘이 들어감 → 방장이 바로 시작
    *  판 도중 20초마다 game_rank_start(살아 있음) · 끝나면 game_rank_report(내 쪽 결과) · 한쪽만 알렸으면 2분 뒤 다시
    *  컴퓨터 10단계 승패는 전적 저장 뒤 game_rank_ai · 계급 그림 = RPG 와 같은 rank0~8.png */
-  const RANK_LIVE = ['omok'];   // 계급전을 켠 게임 (선생님 12/7: 오목부터 · 장기·체스·알까기 → 스포츠·메카 순서로 늘림)
+  const RANK_LIVE = ['omok', 'janggi', 'chess', 'alkkagi', 'volley', 'tennis', 'fight', 'mecha'];   // 계급전을 켠 게임 (12/7 오목 → v332 선생님 12/14 '다른 게임에도': 8종 모두 · 계급전은 1:1만)
   const RK_AI_LV = ['l10', 'hard'];
   const RK_NAMES = ['해골', '동별', '은별', '금별', '동메달', '은메달', '금메달', '은왕관', '금왕관'];
   const rkTierOf = (pts, pos) => { const T = [0, 100, 250, 450, 700, 1000, 1400]; let t = 0; T.forEach((m, i) => { if (pts >= m) t = i; }); return t === 6 && pos === 1 ? 8 : t === 6 && pos && pos <= 3 ? 7 : t; };
@@ -815,7 +815,7 @@
     }, 30000);
   }
   function rkReport(s, rep) {
-    const k = s.rk, match = k && k.match; if (!match) return;
+    const k = s.rk, match = k && k.match; if (!match || k.reported) return;   // v332 한 판에 한 번만 (상대가 나가 먼저 알린 뒤 다시 부르지 않게)
     clearInterval(k.ping); clearTimeout(k.late);
     if (!rep) { k.res = { void: true, reason: 'early' }; return; }
     k.reported = true; k.res = { wait: true };
@@ -827,7 +827,7 @@
     go();
   }
   async function rkAi(s) {
-    if (!s || session !== s || !rkOn(s.id) || !RK_AI_LV.includes(s.level) || !s.result || !s.result.result || !s.save || s.save.status !== 'saved') return;
+    if (!s || session !== s || !rkOn(s.id) || !RK_AI_LV.includes(s.level) || (s.players || 2) !== 2 || !s.result || !s.result.result || !s.save || s.save.status !== 'saved') return;
     try {
       const r = await Hub.gameRankAi(s.id, s.level, s.result.result, s.result.duration_sec || 0);
       if (session !== s) return;
@@ -851,7 +851,7 @@
     if (session.mode !== 'online') return Hub.user ? `<div class="rk-box rk-mini">${rkMeLine()}</div>` : '';
     return `<div class="rk-box">${Hub.user ? rkMeLine() : ''}
       <button class="btn btn-primary rk-go" type="button" data-rk="find" ${Hub.user ? '' : 'disabled'}>⚔ 계급전 (자동 짝짓기)</button>
-      <p class="ov-hint">${Hub.user ? '비슷한 계급의 상대를 찾아 바로 대결해요 · 같은 계급끼리 이기면 +20점' : '로그인하면 계급전을 할 수 있어요'}</p></div>`;
+      <p class="ov-hint">${Hub.user ? '비슷한 계급의 상대를 찾아 바로 대결해요' + (cfg.players ? ' (1:1)' : '') + ' · 같은 계급끼리 이기면 +20점' : '로그인하면 계급전을 할 수 있어요'}</p></div>`;
   }
   function rkOverHTML() {
     const s = session; if (!s || !rkOn(s.id)) return '';
@@ -929,7 +929,20 @@
     // 대국 중 상대가 나가면 내 승리
     if (s.state === 'playing' && n.oppId && !n.peers.some(p => p.id === n.oppId)) { if (!netEarly(s, n.opp || { id: n.oppId, nick: n.oppNick }, 'left')) toast('상대가 나갔어요.'); s.inst.remote({ resign: 1, left: 1 }); }
     if (n.roster && s.state === 'playing') n.roster.forEach(r => {
-      if (r.id !== Hub.clientId && !r.gone && !n.peers.some(p => p.id === r.id)) { r.gone = true; if (!netEarly(s, r, 'left')) toast(r.nick + ' 님이 나갔어요.'); s.inst.remote({ left: r.id, wasHost: r.id === n.roster[0].id }); }
+      if (r.id !== Hub.clientId && !r.gone && !n.peers.some(p => p.id === r.id)) {
+        r.gone = true; const early = netEarly(s, r, 'left');
+        if (!early && n.ranked && s.rk && s.rk.match === n.ranked) {   // v332 계급전(배구·테니스·일단 덤벼·메카): 상대가 나가면 컴퓨터로 이어 하지 않고 바로 내 승리
+          if (s.rkLeftWin) return; s.rkLeftWin = true; toast(r.nick + ' 님이 나가서 계급전은 내 승리예요.');
+          setTimeout(() => {
+            if (session !== s || s.state !== 'playing' || s.net !== n) return;
+            try { s.inst.destroy(); } catch (er) { /* noop */ }
+            s.inst = window.GoGames[s.id].create($('#gameCanvas'), s.hooks);
+            finishBoard({ win: true, winner: -1, duration_sec: Math.round((Date.now() - n.startAt) / 1000), title: '승리!', message: r.nick + ' 님이 경기 도중 나갔어요.' });
+          }, 0);
+          return;
+        }
+        if (!early) toast(r.nick + ' 님이 나갔어요.'); s.inst.remote({ left: r.id, wasHost: r.id === n.roster[0].id });
+      }
     });
     netAdvertise();
     if (n.ranked && !n.rkGo && s.state === 'ready' && n.hostId === Hub.clientId && n.peers.length >= 2) { n.rkGo = true; setTimeout(() => { if (session === s && s.net === n && s.state === 'ready') netHostStart(); }, 1500); }   // v296 계급전: 둘 다 들어오면 방장이 1.5초 뒤 바로 시작
@@ -980,7 +993,7 @@
     const me = m.roster.findIndex(r => r.id === Hub.clientId); if (me < 0) return;
     n.roster = m.roster.map(r => ({ ...r })); n.side = null; n.oppId = null;
     n.oppNick = m.roster.filter(r => r.id !== Hub.clientId).map(r => r.nick).join(', ');
-    n.startAt = Date.now(); n.early = null;   // v68
+    n.startAt = Date.now(); n.early = null; s.rkLeftWin = false;   // v68 · v332
     s.result = null; s.save = null;
     s.inst.start({ mode: 'online', players: m.players, sub: m.sub || null, seed: m.seed, roster: m.roster, me, host: m.roster[0].id === Hub.clientId, level: 'normal' }); BGM.restart();
     netAdvertise();
@@ -989,7 +1002,7 @@
     const n = session && session.net; if (!n || n.hostId !== Hub.clientId || n.peers.length < 2) return;
     const cfg = SET.get(session.id) || {};
     if (cfg.netRoom) {
-      const np = session.players || 2, humans = n.peers.slice(0, netMax());
+      const np = n.ranked ? 2 : session.players || 2, humans = n.peers.slice(0, n.ranked ? 2 : netMax());   // v332 계급전은 1:1 (방장이 2:2 를 골라 두었어도)
       if (humans.length > np) { toast('사람이 ' + humans.length + '명이에요. 인원을 ' + humans.length + ' 이상으로 골라 주세요.'); return; }
       const m = { t: 'start', seed: (Math.random() * 2147483647) | 0, players: np, sub: session.sub || null, roster: humans.map(p => ({ id: p.id, nick: p.nick, avatar: p.avatar || null, uid: p.uid || null })) };
       n.ch.send(m); netStartRoom(m); return;
@@ -1093,12 +1106,12 @@
           ${inRoom ? '' : `<div class="mode-row"><span class="mode-lbl">${cfg.aiLabel || 'AI 대전'}</span><div class="mode-btns${cfg.stepLevels ? ' steps' : ''}">${lv}</div></div>${lockNote}`}
           ${cfg.noLocal || inRoom ? '' : `<div class="mode-row"><span class="mode-lbl">오프라인</span><div class="mode-btns"><button class="btn ${session.mode === 'local' ? 'btn-sun' : ''}" type="button" data-pick="local">${np > 2 ? np + '명이' : '둘이서'} 한 기기</button></div></div>`}
           ${cfg.online && !inRoom ? `<div class="mode-row"><span class="mode-lbl">온라인</span><div class="mode-btns"><button class="btn ${session.mode === 'online' ? 'btn-sun' : ''}" type="button" data-pick="online">${cfg.onlineBtn || '다른 기기 친구와'}</button></div></div>` : ''}
-          ${cfg.subModes && session.mode !== 'ai' && (!inRoom || roomHost) ? `<div class="mode-row"><span class="mode-lbl">방식</span><div class="mode-btns">${cfg.subModes.map(([v, t]) => `<button class="btn ${session.sub === v ? 'btn-sun' : ''}" type="button" data-sub="${v}">${esc(t)}</button>`).join('')}</div></div>` : ''}
-          ${cfg.players && (!inRoom || roomHost) ? `<div class="mode-row"><span class="mode-lbl">인원</span><div class="mode-btns">${cfg.players.map(n => `<button class="btn ${np === n ? 'btn-sun' : ''}" type="button" data-players="${n}">${esc(playersLabel(cfg, n))}</button>`).join('')}</div></div>` : ''}
+          ${cfg.subModes && session.mode !== 'ai' && (!inRoom || roomHost) && !(inRoom && session.net.ranked) ? `<div class="mode-row"><span class="mode-lbl">방식</span><div class="mode-btns">${cfg.subModes.map(([v, t]) => `<button class="btn ${session.sub === v ? 'btn-sun' : ''}" type="button" data-sub="${v}">${esc(t)}</button>`).join('')}</div></div>` : ''}
+          ${cfg.players && (!inRoom || roomHost) && !(inRoom && session.net.ranked) ? `<div class="mode-row"><span class="mode-lbl">인원</span><div class="mode-btns">${cfg.players.map(n => `<button class="btn ${np === n ? 'btn-sun' : ''}" type="button" data-players="${n}">${esc(playersLabel(cfg, n))}</button>`).join('')}</div></div>` : ''}
         </div>
         ${rkReadyHTML(cfg, inRoom)}
         ${session.mode === 'online' && !(session.rk && session.rk.finding) ? netPanelHTML(cfg) : session.mode === 'online' ? '' : `<button class="btn btn-primary" type="button" data-ov="start">${cfg.startLabel ? (session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') : '') : session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') + (cfg.subModes ? ' · ' + esc(subName(session.sub).split(' ')[0]) : '') : lvName(session.level) + (np > 2 ? ' · ' + np + '명' : '')} 시작 ▶</button>`}
-        <p class="ov-note">${cfg.noteText ? cfg.noteText(session.mode) : session.mode === 'local' ? '포인트 없이 기록만 남아요' : session.mode === 'online' ? `온라인 승리 +${cfg.points.win}P / 패배 ${cfg.points.lose}P` : rankPointText(cfg, np)}${rkOn(session.id) && session.mode === 'ai' ? (RK_AI_LV.includes(session.level) ? ' · ⚔ 이기면 계급 점수 +5~8' : ' · ⚔ 계급 점수는 10단계만') : ''}${Hub.user ? '' : ' · 손님 플레이'}</p></div>`;
+        <p class="ov-note">${cfg.noteText ? cfg.noteText(session.mode) : session.mode === 'local' ? '포인트 없이 기록만 남아요' : session.mode === 'online' ? `온라인 승리 +${cfg.points.win}P / 패배 ${cfg.points.lose}P` : rankPointText(cfg, np)}${rkOn(session.id) && session.mode === 'ai' ? (RK_AI_LV.includes(session.level) && np === 2 ? ' · ⚔ 이기면 계급 점수 +5~8' : ` · ⚔ 계급 점수는 ${cfg.stepLevels ? '10단계' : '어려움 1:1'}만`) : ''}${Hub.user ? '' : ' · 손님 플레이'}</p></div>`;
     } else if (st === 'over' && cfg.soloStart) {   // v258 12월 이벤트 게임 결과 화면 (Gemini 금 테 판 · 리본 · 버튼 셋)
       const r = session.result || {}, s = session.save || {};
       ov.innerHTML = evResultHtml({ ribbon: '게임 끝!', av: true, big: esc(r.title || '수고했어요!'), msg: esc(r.message || ''), hint: '', note: evSaveNote(s, r),
