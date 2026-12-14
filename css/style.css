@@ -2235,3 +2235,4 @@ a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: mi
 @media (max-width: 720px) { .hs2-g4 .hs2-art.hs2-grid { inset: 0 0 58% 0 !important; } .hs2-g4 .hs2-title { font-size: 22px; } .hs2-g4 .hs2-sub { font-size: 12px; line-height: 1.5; } .hs2-g4 .hs2-copy { gap: 6px; } }
 @media (max-width: 560px) { .card .thumb-wrap .tag.beta-s1 { font-size: 9.5px; padding: 3px 6px; right: 6px; top: 6px; } .card .thumb-wrap .vid-live { display: none; } }
 @media (max-width: 560px) { .card-hero .hero-l { grid-template-columns: 1fr; } .card-hero .hero-l .card-body { padding: 6px 6px 0 !important; } .card .thumb-wrap .tag.beta-s1 { font-size: 11px; padding: 4px 8px; } }
+@media (min-width: 761px) { a.card.card-hero { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); } .card-hero .card-foot .rec4col { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* v330 영상 크게 · 랭킹 2칸×2줄 */
