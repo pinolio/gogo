@@ -1443,7 +1443,7 @@
         pub: true /* v329 선생님 12/14 11:40 "모든 던전 다 오픈 · 플레이하면서 하나씩 수정" (예전 false = 관리자만) */, noBack: i === 0, tg: kind, ti: i, orb, rec: lv } };
     });
     // 장영실 (첫 칸 · 이야기) — 그림이 없으면 아바타로 그림 · {nick} = 학생 닉네임
-    const NPC = { name: '장영실', role: '시간을 재던 사람', col: '#9AE6FF', img: 'gw_scholar' /* 임시 = 선비 그림 · Gemini 장영실 그림이 오면 바꿈 */, av: { skin: 's2', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
+    const NPC = { name: '장영실', role: '시간을 재던 사람', col: '#9AE6FF', img: 'jang_yeongsil' /* v333 Gemini 장영실 그림(관복·사모·앙부일구 · 120×200) · 예전 임시 = gw_scholar 선비 */, av: { skin: 's2', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
       story: [
         '자네가 {nick}인가. 일곱 구슬이 함께 우는 소리를 듣고 기다리고 있었네. 나는 세종 임금 아래에서 하늘과 시간을 재던 장영실일세.',
         '여기는 <b>시간의 틈</b>. 시간이 흐르지 않는 곳이지. 저 떠다니는 조각들이 보이나? 모두 요괴왕이 삼킨 시대들일세. 나도 오래전 자격루와 함께 이곳에 삼켜졌다네.',
