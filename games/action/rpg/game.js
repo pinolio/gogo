@@ -925,7 +925,25 @@
     .rg-panel { inset: 4px 4% 4px 4%; padding: 8px 10px; font-size: 13px; }
     .rg-panel h3 { font-size: 18px; margin-bottom: 2px; }
     .rg-panel.rg-more::after { height: 24px; margin: -24px -10px -8px; padding-top: 7px; font-size: 11px; background: linear-gradient(180deg, rgba(12,16,40,0), rgba(12,16,40,.92) 55%); }
-  }`;
+  }
+  /* v331 선생님 12/14 UI 점검 (추천대로) */
+  .rg-eqs small { font-size: 12px; color: #DCE3FF; }   /* 10 장비 칸 이름 크게 */
+  .rg-rotate { display: none; }
+  @media (pointer: coarse) {
+    .rg-panel h3 .x { min-height: 36px; padding: 4px 14px; font-size: 15px; }   /* 6 닫기 버튼 누르기 쉽게 */
+  }
+  @media (pointer: coarse) and (max-height: 520px) {
+    .rg-panel { inset: 4px 2% 4px 2%; }   /* 6 휴대폰 가로: 창을 넓게 */
+    .rg-page::before { content: ""; position: fixed; inset: 0; background: radial-gradient(circle at 50% 50%, #1A2148, #0A0E24 70%); z-index: 0; pointer-events: none; }   /* 8 게임 옆 남는 자리 = 어두운 바탕 (16:9 게임판이라 옆은 비어요) */
+    .rg-page > * { position: relative; z-index: 1; }
+  }
+  @media (pointer: coarse) and (orientation: portrait) and (max-width: 760px) {   /* 1 휴대폰 세로 */
+    .rg-rotate { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(90deg, #FFD23F, #FFB02A); color: #1D2340; font-weight: 800; font-size: 14px; line-height: 1.35; border: 2px solid #1D2340; box-shadow: 0 3px 0 #1D2340; }
+    .rg-rotate i { font-style: normal; font-size: 26px; display: inline-block; animation: rgRot 2.4s ease-in-out infinite; }
+    .rg-rotate button { margin-left: auto; flex: none; border: 2px solid #1D2340; border-radius: 8px; background: #1D2340; color: #FFE45C; font-weight: 800; padding: 6px 10px; font-size: 13px; }
+    .rg-panel { max-height: 80svh; min-height: 50svh; }
+  }
+  @keyframes rgRot { 0%, 30% { transform: rotate(0); } 55%, 85% { transform: rotate(90deg); } 100% { transform: rotate(0); } }`;
 
   /* ================= 본체 ================= */
   window.GoRPG = {
@@ -937,6 +955,7 @@
       el.innerHTML = `
         <div class="rg-page">
           <div class="play-head"><a class="back" href="#home">← 게임 목록</a><span class="cat">RPG</span><h1>${CFG.name}</h1></div>
+          <div class="rg-rotate" id="rgRotate"><i>📱</i><span>휴대폰을 <b>가로로 돌리면</b> 게임 화면이 크게 보여요</span><button type="button" data-rg="full">크게 보기</button></div>
           <div class="rg-wrap">
             <div class="cabinet cab-blue" style="--cw:960px;--ar:1.7778"><div class="screen" id="rgScreen" tabindex="0">
               <canvas id="rgCanvas" aria-label="${CFG.name} 게임 화면"></canvas>
@@ -5312,9 +5331,9 @@
         });
         c.globalAlpha = 1;
         // 출구 이름
-        c.font = '13px "Jua", "Malgun Gothic", sans-serif';
+        c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.textBaseline = 'alphabetic';
         const mapLabel = M => (M.kind === 'village' ? M.name : M.custom ? `${M.name} (Lv.${M.rec})` : `${M.no}. ${M.name} (Lv.${M.rec})`);
-        const ex = (id, x, al, yy, pre, post) => { const M = MAPBY[id]; if (!M) return; const t = (pre || (al === 'left' ? '← ' : '')) + mapLabel(M) + (post || (al === 'right' ? ' →' : '')), y = yy == null ? (map.mid + 3.4) * TS : yy; c.textAlign = al; c.lineWidth = 3; c.strokeStyle = '#1D2340'; c.strokeText(t, x, y); c.fillStyle = '#FFFFFF'; c.fillText(t, x, y); };
+        const ex = (id, x, al, yy, pre, post) => { const M = MAPBY[id]; if (!M) return; const t = (pre || (al === 'left' ? '← ' : '')) + mapLabel(M) + (post || (al === 'right' ? ' →' : '')), y = yy == null ? (map.mid + 3.4) * TS : yy; c.textAlign = al; const tw = c.measureText(t).width, bx = al === 'left' ? x - 6 : al === 'right' ? x - tw - 6 : x - tw / 2 - 6; c.fillStyle = 'rgba(16,20,52,.82)'; rr(c, bx, y - 15, tw + 12, 21, 8); c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#FFD23F'; c.stroke(); c.fillStyle = '#FFE45C'; c.fillText(t, x, y); };   // v331 출구 이름 = 남색 띠 + 노란 글자 (눈밭에서도 보이게)
         (map.gates || []).forEach(g => {   // v134 출구 이름 (위·아래·옆)
           const m2 = (g.a0 + g.a1 + 1) / 2;
           if (g.side === 'l' && cx <= 4) ex(g.to, 8, 'left', g.legacy ? null : (m2 + 2.9) * TS);
@@ -6234,7 +6253,7 @@
         if (ghost != null && ghost > v) { c.fillStyle = '#FFF3B0'; c.fillRect(x, y, Math.round(w * clamp(ghost, 0, 1)), h); }
         const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]);
         c.fillStyle = g; c.fillRect(x, y, Math.round(w * clamp(v, 0, 1)), h); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x, y + 1, Math.round(w * clamp(v, 0, 1)), Math.max(1, h / 4));
-        if (label) { c.font = '11px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(10,14,36,.8)'; c.strokeText(label, x + w / 2, y + h / 2 + 1); c.fillStyle = '#FFFFFF'; c.fillText(label, x + w / 2, y + h / 2 + 1); }
+        if (label) { c.font = (h >= 14 ? 14 : 12) + 'px "Jua", "Malgun Gothic", sans-serif';   /* v331 11 → 14·12 (휴대폰에서 읽히게) */ c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(10,14,36,.8)'; c.strokeText(label, x + w / 2, y + h / 2 + 1); c.fillStyle = '#FFFFFF'; c.fillText(label, x + w / 2, y + h / 2 + 1); }
       }
       let portrait = null, portraitKey = '';
       function getPortrait() {
@@ -6267,7 +6286,7 @@
         const ex = S.lv >= D.MAX_LV ? 1 : S.exp / D.F.need(S.lv);
         c.fillStyle = 'rgba(10,14,36,.85)'; c.fillRect(0, H - 8, W, 8); const eg = c.createLinearGradient(0, 0, W, 0); eg.addColorStop(0, '#FFD23F'); eg.addColorStop(1, '#FFF3B0'); c.fillStyle = eg; c.fillRect(0, H - 7, W * ex, 6);
         for (let i = 1; i < 10; i++) { c.fillStyle = 'rgba(10,14,36,.6)'; c.fillRect(W * i / 10, H - 7, 1, 6); }
-        c.font = '10px "Jua", sans-serif'; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; const et = S.lv >= D.MAX_LV ? '만렙!' : `경험치 ${(ex * 100).toFixed(1)}%`; c.strokeText(et, W - 6, H - 11); c.fillStyle = '#FFF3B0'; c.fillText(et, W - 6, H - 11);
+        c.font = '14px "Jua", sans-serif'; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; const et = S.lv >= D.MAX_LV ? '만렙!' : `경험치 ${(ex * 100).toFixed(1)}%`; c.strokeText(et, W - 6, H - 11); c.fillStyle = '#FFF3B0'; c.fillText(et, W - 6, H - 11);
         // 위 가운데: 지도 이름
         const t = M.kind !== 'field' || M.hell || M.custom || M.arena ? M.name + (M.test ? ' 🔒' : '') : `사냥터 ${M.no}. ${M.name}`, rec = M.arena ? '⚔ 1:1 결투' : M.kind === 'room' ? MAPBY[S.map].name + ' · 건물 안' : M.kind === 'village' ? '마을' : `권장 Lv.${M.rec}`;
         c.font = '17px "Jua", "Malgun Gothic", sans-serif'; const tw = Math.max(c.measureText(t).width, 90) + 56;
@@ -6456,9 +6475,9 @@
       const TB = { atk: { x: 880, y: 456, r: 48 }, s0: { x: 768, y: 482, r: 31 }, s1: { x: 778, y: 398, r: 31 }, s2: { x: 836, y: 346, r: 31 }, s3: { x: 914, y: 334, r: 31 }, f0: { x: 694, y: 420, r: 26 }, f1: { x: 712, y: 346, r: 26 }, f2: { x: 768, y: 290, r: 26 }, f3: { x: 842, y: 262, r: 26 }, hp: { x: 688, y: 500, r: 25 }, mp: { x: 636, y: 500, r: 25 }, rc: { x: 584, y: 500, r: 25 }, sp: { x: 532, y: 500, r: 22 }, ss: { x: 480, y: 500, r: 20 }, tl: { x: 426, y: 500, r: 23 } };   // v241 tl = 휴대폰 B 도구 버튼   // v215 ss = 마법 세팅 바꾸기   // v213 sp = 전설 펫 특수 능력   // v125 rc = 귀환
       function drawTouch(c) {
         if (G.joy && G.joy.on) { c.globalAlpha = 0.3; c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(G.joy.cx, G.joy.cy, 62, 0, Math.PI * 2); c.fill(); c.globalAlpha = 0.85; const g = c.createRadialGradient(G.joy.cx + G.joy.vx * 50, G.joy.cy + G.joy.vy * 50, 4, G.joy.cx + G.joy.vx * 50, G.joy.cy + G.joy.vy * 50, 28); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#9AA8E0'); c.fillStyle = g; c.beginPath(); c.arc(G.joy.cx + G.joy.vx * 50, G.joy.cy + G.joy.vy * 50, 28, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; }
-        else { c.globalAlpha = 0.3; c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.beginPath(); c.arc(110, 436, 62, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.arc(110, 436, 24, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; }
+        else { c.globalAlpha = 0.35; c.fillStyle = '#0A0E24'; c.beginPath(); c.arc(110, 436, 62, 0, Math.PI * 2); c.fill(); c.globalAlpha = 0.85; c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.beginPath(); c.arc(110, 436, 62, 0, Math.PI * 2); c.stroke(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(110, 436, 24, 0, Math.PI * 2); c.fill(); c.stroke(); c.globalAlpha = 1; }   // v331 조이스틱 테두리 진하게 (밝은 맵에서도 보이게)
         Object.entries(TB).forEach(([k, b]) => {
-          c.globalAlpha = G.btnDown[k] ? 0.9 : 0.62; c.fillStyle = '#0A0E24'; c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+          c.globalAlpha = G.btnDown[k] ? 0.95 : 0.8; c.fillStyle = '#0A0E24';   /* v331 0.62 → 0.8 */ c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
           if (k === 'atk') { const g = c.createRadialGradient(b.x, b.y - 10, 4, b.x, b.y, b.r); g.addColorStop(0, '#FFE45C'); g.addColorStop(1, '#C88A10'); c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, b.r - 5, 0, Math.PI * 2); c.fill(); c.font = '18px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1D2340'; c.fillText('공격', b.x, b.y + 1); return; }
           if (k === 'tl') {   // v241 선생님 11/30 휴대폰 B 도구 버튼 (가방에서 고른 도구 · 컴퓨터 B 칸과 같음)
             const id = S.tool || 'firework', n = count(id), R2 = b.r - 3, im = potionImgs[id] || (potionImgs[id] = Object.assign(new Image(), { src: P.itemImg(id) }));
@@ -6506,8 +6525,10 @@
           const fu = k[0] === 'f', i = +k[1], sk = skill(fu ? S.fslots[i] : S.slots[i]);
           c.save(); c.beginPath(); c.arc(b.x, b.y, b.r - 4, 0, Math.PI * 2); c.clip();
           if (sk) { c.drawImage(Fx.icon(sk, 64), b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); const cd = G.cds[sk.id] || 0; if (cd > 0) { c.fillStyle = 'rgba(10,14,36,.7)'; c.beginPath(); c.moveTo(b.x, b.y); c.arc(b.x, b.y, b.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, cd / (sk.cd * cdK()))); c.fill(); c.font = '14px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFFFFF'; c.fillText(cd.toFixed(1), b.x, b.y + 1); } }
-          else { c.fillStyle = '#2A325E'; c.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); c.font = '14px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#8A93C0'; c.fillText(fu ? FKEY[i] : String(i + 1), b.x, b.y + 1); }
+          else { c.fillStyle = fu ? '#3A2470' : '#24306E'; c.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); c.font = '17px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFFFFF'; c.fillText(fu ? FKEY[i] : String(i + 1), b.x, b.y + 1); }
           c.restore();
+          c.lineWidth = 2.5; c.strokeStyle = fu ? '#C08BFF' : '#FFD23F'; c.globalAlpha = sk ? 1 : 0.8; c.beginPath(); c.arc(b.x, b.y, b.r - 3, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1;   // v331 마법 버튼 테두리 (기본 노랑 · 융합 보라)
+          if (sk) { const lx = b.x - (b.r - 6) * 0.72, ly = b.y - (b.r - 6) * 0.72; c.fillStyle = '#0A0E24'; c.beginPath(); c.arc(lx, ly, 8, 0, Math.PI * 2); c.fill(); c.font = '11px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = fu ? '#D9B8FF' : '#FFD23F'; c.fillText(fu ? FKEY[i] : String(i + 1), lx, ly + 1); }
         });
         c.globalAlpha = 1;
       }
@@ -6681,7 +6702,7 @@
           });
           return h;
         }
-        if (!S.pets.length) return h + '<div class="rg-fuse">아직 펫이 없어요. 마을 <b>이장 댁</b>에서 이장님께 펫을 뽑아 보세요! (한 번 1만 G)</div>';
+        if (!S.pets.length) return h + '<div class="rg-fuse"><p style="margin:0">아직 펫이 없어요. 마을 <b>이장 댁</b>에서 이장님께 펫을 뽑아 보세요! (한 번 1만 G)</p></div>';
         const sel = S.pets.find(p => p.u === tab.petSel);
         if (sel) {
           const P = PETBY[sel.id], g = PG[P.g], en = sel.en, full = en >= D.PET.max, mats = S.pets.filter(p => p.id === sel.id && p.u !== sel.u), rate = full ? 0 : D.PET.rate[en], keep = full ? 1 : D.PET.keep(en);
@@ -7010,7 +7031,7 @@
             <li>배운 마법은 <b>모두 사라지고</b> 처음 기본 마법(마법 화살)만 남아요. 마법은 레벨을 올리며 도술 서원에서 다시 배워요.</li>
             <li>환생은 최대 <b>${max}번</b>까지, 저승 10-5를 깰 때마다 한 번씩 할 수 있어요 (지금 ${n}번).</li>
           </ul></div></div>`;
-          h += `<div class="rg-srvact" style="justify-content:center;gap:10px">${ok ? '<button type="button" class="btn btn-primary" data-rebgo>♻ 환생하기</button>' : `<span class="sub">${n >= max ? '환생을 모두 마쳤어요.' : '저승 10-5 오도전륜대왕을 이기면 환생할 수 있어요.'}</span>`}<button type="button" class="btn" data-x>${ok ? '나중에 할게요' : '닫기'}</button></div>`;
+          h += `<div class="rg-srvact" style="justify-content:center;gap:10px">${ok ? '<button type="button" class="btn btn-primary" data-rebgo>♻ 환생하기</button>' : `<span class="sub">${n >= max ? '환생을 모두 마쳤어요.' : '저승 10-5 오도전륜대왕을 이기면 환생할 수 있어요.'}</span>`}<button type="button" class="rg-mini" data-x>${ok ? '나중에 할게요' : '닫기'}</button></div>`;
         } else if (k === 'stat') {   // v44 스탯 창: 왼쪽 캐릭터 · 오른쪽 힘·민첩·지혜·체력 올리기 · 아래 자세한 능력치
           const T = D.STAT, a = S.stat, PT = stats(true), used = T.keys.reduce((x, q) => x + a[q], 0), per = CFG.statPerLevel || 2;
           const av = Hub.user ? Hub.user.avatar : AV.normalize({}), fig = avatarSprite(av, S.eq, S.hide, 0).toDataURL(), ex = S.lv >= D.MAX_LV ? 100 : S.exp / D.F.need(S.lv) * 100;
@@ -7399,6 +7420,7 @@
       });
       syncBgm(); syncSfx();
       $('#rgChBtn').addEventListener('click', e => { e.currentTarget.blur(); if (!S || G.dead) return; if (pane === 'chan') closePanel(); else openPanel('chan'); });   // v104
+      { const rb = el.querySelector('#rgRotate button'); if (rb) rb.addEventListener('click', e => { e.currentTarget.blur(); toggleFull(); }); }   // v331 휴대폰 세로 안내 → 크게 보기
       el.querySelector('.rg-bar').addEventListener('click', e => {
         const b = e.target.closest('[data-rg]'); if (!b || !S) return; b.blur();
         const k = b.dataset.rg;
@@ -7523,7 +7545,7 @@
       }
       const fitFullSoon = () => { fitFull(); setTimeout(fitFull, 250); setTimeout(fitFull, 700); };
       window.addEventListener('resize', fitFullSoon); if (window.visualViewport) visualViewport.addEventListener('resize', fitFullSoon);
-      const onFs = () => { fitFullSoon(); if (!fsNow()) kbLock(false); setTimeout(onResize, 150); const b = el.querySelector('[data-rg="full"]'); if (b) b.textContent = fsNow() ? '작게 보기' : '크게 보기'; };
+      const onFs = () => { fitFullSoon(); if (!fsNow()) kbLock(false); setTimeout(onResize, 150); const b = el.querySelector('.rg-bar [data-rg="full"] span'); if (b) b.textContent = fsNow() ? '작게 보기' : '크게 보기'; };   // v331 메뉴 그림 아이콘은 그대로 두고 글자만
       document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs);
       $('#rgFull').addEventListener('click', e => { e.stopPropagation(); toggleFull(); });
       function fitScreen() {
