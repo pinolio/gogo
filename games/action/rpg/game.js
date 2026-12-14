@@ -5884,8 +5884,8 @@
       // 자세가 바뀔 때 겹쳐 바꾸기: 지금 그림 k(0→1) · 앞 그림
       function poseFade(m, im, now) {
         const X = m._xf || (m._xf = { cur: im, prev: null, t: 0 });
-        if (im !== X.cur) { X.prev = X.cur; X.cur = im; X.t = now; }
-        const k = X.prev ? Math.min(1, (now - X.t) / 80) : 1; if (k >= 1) X.prev = null;   // 자세 바뀜은 아주 짧게만 겹침
+        if (im !== X.cur) { X.prev = X.cur; X.cur = im; X.t = now; X.dur = X.sub ? 60 : 80; X.sub = 0; }
+        const k = X.prev ? Math.min(1, (now - X.t) / (X.dur || 80)) : 1; if (k >= 1) X.prev = null;   // 자세 바뀜은 아주 짧게만 겹침
         return { k, prev: X.prev };
       }
       const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -5967,10 +5967,18 @@
         const squash = ground && walking ? (kind === 'blob' ? 0.06 * Math.cos(p * 2) * mv : -0.022 * Math.abs(Math.cos(p)) * mv) : 0;
         const breath = 0.016 * Math.sin(t * 2.2 + m.hx) * (1 - mv);
         const lean = walking ? 0.055 * mv : 0, sway = walking && ground ? Math.sin(p) * 0.022 * mv : 0;
-        const act = m._fr === 'atk1' ? -0.05 : m._fr === 'atk2' || m._fr === 'melee' ? 0.07 : m._fr === 'hit' ? -0.06 : 0;
+        const act0 = m._fr === 'atk1' ? -0.05 : m._fr === 'atk2' || m._fr === 'melee' ? 0.07 : m._fr === 'hit' ? -0.06 : 0;
+        /* v336 모션 부드럽게 (선생님 12/14 "몬스터 모션 최대한 부드럽게"):
+         *  ① 기울기는 자세가 바뀔 때 '툭' 대신 용수철처럼 따라감  ② 기술을 시작하면 0.18초 움츠렸다가 펴짐(예비 동작)
+         *  ③ 맞으면 뒤로 10px 밀렸다 돌아오고 살짝 찌그러짐  (그림은 그대로 · 코드만) */
+        const SP = m._sp || (m._sp = { act: 0, ox: 0, hs: 0, ant: 0, lt: now, co: null, fl: false }), sdt = Math.max(0, Math.min(0.05, (now - SP.lt) / 1000)); SP.lt = now;
+        const co = m.cast || m.slam || null; if (co && co !== SP.co) SP.ant = 0.18; SP.co = co; if (SP.ant > 0) SP.ant = Math.max(0, SP.ant - sdt);
+        if (flash && !SP.fl) { SP.ox = -10; SP.hs = 1; } SP.fl = !!flash;
+        SP.act += (act0 - SP.act) * (1 - Math.exp(-sdt * 16)); SP.ox *= Math.exp(-sdt * 9); SP.hs *= Math.exp(-sdt * 12);
+        const antK = SP.ant > 0 ? Math.sin((0.18 - SP.ant) / 0.18 * Math.PI) : 0, act = SP.act - 0.06 * antK, away = m.x >= G.px ? 1 : -1;
         const PF = poseFade(m, fim, now);
-        c.save(); c.translate(0, bob); c.rotate((lean + act) * Math.sign(M.face) + sway);
-        c.scale((M.face < 0 ? -1 : 1) * (0.82 + 0.18 * Math.abs(M.face)) * (1 - squash * 0.6), 1 + squash + breath);   // 돌아설 때 얇아지지 않게 (살짝만 좁아졌다 펴짐)
+        c.save(); c.translate(SP.ox * -away, bob); c.rotate((lean + act) * Math.sign(M.face) + sway);
+        c.scale((M.face < 0 ? -1 : 1) * (0.82 + 0.18 * Math.abs(M.face)) * (1 - squash * 0.6) * (1 + 0.04 * antK + 0.03 * SP.hs), 1 + squash + breath - 0.05 * antK - 0.04 * SP.hs);   // 돌아설 때 얇아지지 않게 (살짝만 좁아졌다 펴짐)
         const draw = (im, a) => {
           if (a <= 0.01 || !im) return; c.globalAlpha = a;
           const d = im === fim ? fd : frameDim(im, F, m.spr), x0 = -d.w * ax;
@@ -6080,7 +6088,7 @@
           m._aU = hk;
           const el = now - m._aT, i = k === 'idle' ? Math.floor(el / 210) % AN.length : Math.min(AN.length - 1, Math.floor(el / (Math.max(240, hk ? hk - m._aT : 300) / AN.length)));
           const im = img79(AN[i]);
-          if (im) { if (m._xf && m._aIm && m._xf.cur === m._aIm) m._xf.cur = im; m._aIm = im; return im; }
+          if (im) { if (m._xf && m._aIm && m._xf.cur === m._aIm && m._aIm !== im) m._xf.sub = 1; m._aIm = im; return im; }   // v336 같은 자세 안에서도 60ms 겹쳐 바꿈 (예전엔 또렷하게 툭)
         } else { m._ak = k; m._aIm = null; }
         return img79(n) || img79(F.idle) || m.spr.img;
       }
