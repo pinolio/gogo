@@ -3740,7 +3740,7 @@
           if (S.jjl[i]) return; S.jjl[i] = 1; save(true); const c = jjLit();
           G.title = { t: 0, text: `${A.clock} 등불에 ${A.colName} 불이 켜졌다!`, sub: c === 3 ? '등불 셋이 모두 켜졌다! 촉석루 앞 마당 한가운데에 블랙홀이 열렸어요' : `켜진 등불 ${c}/3 · 촉석루 앞 마당으로 돌아가 보세요` };
           G.flash = 0.45; Fx.burst(n.x, n.y - 50, 40, Fx.pal(i === 0 ? 'wind' : i === 1 ? 'water' : 'fire'), { min: 60, max: 200, shape: 'star', lmin: 0.5, lmax: 1.1 }); };
-        if (i === 0) { G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('jj_shrine0', { first: true, once: true }).then(() => { G.paused = false; lit(); }); return; }   // v282 선생님 12/4: 김시민 사당 = 웹툰 → 애니메이션 (처음 한 번만 · 다시 보기는 '영상' 메뉴)
+        if ((D.MOVIES || []).some(m => m.id === 'jj_shrine' + i)) { G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('jj_shrine' + i, { first: true, once: true }).then(() => { G.paused = false; lit(); }); return; }   // v333 황진·논개 사당도 영상 (영상이 있으면 영상 · 없으면 웹툰)   // v282 선생님 12/4: 김시민 사당 = 웹툰 → 애니메이션 (처음 한 번만 · 다시 보기는 '영상' 메뉴)
         showToon(jjCuts(i), { title: `🏯 ${A.shrine}`, go: `🔥 ${A.colName} 불 받기`, done: lit });
       }
       function jjHole(map) {   // 블랙홀 가운데 = 마당 한가운데
