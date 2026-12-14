@@ -1371,7 +1371,7 @@
       return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 8, t: grid(id, ex, kind), exits: ex, mons, pub: true /* v319 선생님 12/12 공개 */, noBack: id === 'bs_in', bs: kind, bi: gi,
         rec: P ? P.lv : kind === 'boss' ? 1100 : kind === 'floor' ? 800 : 700 } };
     });
-    const VB = { g0: ['thrust', 'sweep', 'quake'] };   /* v339 Gemini 영상 장면 10장씩 (이름 앞에 v) */
+    const VB = { g0: ['thrust', 'sweep', 'quake'], g1: ['bomb', 'pillar', 'ring'], g2: ['gust', 'whirl', 'cmd'] };   /* v339 Gemini 영상 장면 10장씩 (이름 앞에 v) */
     const FR = (g) => { const k = g[0].slice(3), [a1, a2, cs, ml, ex] = g[10], P = n => (VB[k] || []).includes(n) ? MV(k, seq('v' + n, 10)) : MV(k, seq(n, 4)), an = { idle: IDLE(k), atk1: P(a1), atk2: P(a2), cast: P(cs), cast2: P(cs), melee: P(ml), hit: MV(k, seq('hit', 2)), down: MV(k, seq('down', 2)) };
       ex.forEach(p => { an[p] = P(p); });
       return { idle: 'bs_' + k + '_idle1', atk1: 'bs_' + k + '_' + a1 + '2', atk2: 'bs_' + k + '_' + a2 + '3', cast: 'bs_' + k + '_' + cs + '3', hit: 'bs_' + k + '_hit1', melee: 'bs_' + k + '_' + ml + '2', down: 'bs_' + k + '_down2', walk: MV(k, seq('walk', 8)), anim: an, hold: VB[k] ? { atk1: 600, atk2: 600, melee: 600, cast: 720, cast2: 720 } : undefined }; };
