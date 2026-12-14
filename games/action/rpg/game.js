@@ -6076,7 +6076,7 @@
           if (m._mo) { if (m._mo.mv > 0.12) k = 'walk'; }   // v218 걷기는 부드러운 움직임(motion) 값으로
           else { if (m._lx != null && Math.hypot(m.x - m._lx, m.y - m._ly) > 0.3) m._mvT = now; if (now - (m._mvT || -1e9) < 160) k = 'walk'; }
         }
-        if (!held && (k === 'atk2' || k === 'cast' || k === 'melee' || k === 'cast2') && !(m._hold && m._hold.k === k && now < m._hold.until)) m._hold = { k, until: now + (m.lunge > 0 ? 140 : 300) };   // v230 고침: 예전엔 유지 시간이 매 장면 다시 늘어나 휘두른 자세가 끝나지 않았음   // v230 박치기 뒤엔 0.11초만 (휘두른 자세가 계속 남지 않게)
+        if (!held && (k === 'atk2' || k === 'cast' || k === 'melee' || k === 'cast2') && !(m._hold && m._hold.k === k && now < m._hold.until)) m._hold = { k, until: now + (m.lunge > 0 ? 140 : (F.hold && F.hold[k]) || 300) };   // v230 고침: 예전엔 유지 시간이 매 장면 다시 늘어나 휘두른 자세가 끝나지 않았음   // v230 박치기 뒤엔 0.11초만 (휘두른 자세가 계속 남지 않게)
         m._lx = m.x; m._ly = m.y; m._fr = k;
         const n = k === 'walk' ? (m._mo ? F.idle : F.walk ? F.walk[Math.floor(now / 260) % 2] : F.idle) : F[k] || F.idle;   // v218 걷기 그림 섞기는 bossBody
         /* v301 선생님 12/7 "동작그림은 최대한 많이 해서 자연스럽게": F.anim[자세] = 그림 여러 장 — 서 있기는 되풀이(0.21초에 한 장), 공격·마법·맞음은 잡고 있는 동안 한 번 끝까지
@@ -6086,7 +6086,7 @@
           const hk = m._hold && m._hold.k === k ? m._hold.until : 0;
           if (m._ak !== k || (hk && hk !== m._aU)) { m._ak = k; m._aT = now; }   // 자세가 바뀌거나 같은 자세로 새 기술 → 처음 그림부터
           m._aU = hk;
-          const el = now - m._aT, i = k === 'idle' ? Math.floor(el / 210) % AN.length : Math.min(AN.length - 1, Math.floor(el / (Math.max(240, hk ? hk - m._aT : 300) / AN.length)));
+          const el = now - m._aT, i = k === 'idle' ? Math.floor(el / 210) % AN.length : Math.min(AN.length - 1, Math.floor(el / (Math.max(240, hk ? hk - m._aT : (F.hold && F.hold[k]) || 300) / AN.length)));
           const im = img79(AN[i]);
           if (im) { if (m._xf && m._aIm && m._xf.cur === m._aIm && m._aIm !== im) m._xf.sub = 1; m._aIm = im; return im; }   // v336 같은 자세 안에서도 60ms 겹쳐 바꿈 (예전엔 또렷하게 툭)
         } else { m._ak = k; m._aIm = null; }

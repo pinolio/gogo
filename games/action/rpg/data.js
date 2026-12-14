@@ -1266,8 +1266,9 @@
       spdK: 1.3, aspd: 2.2, nb: 4, skCd: [0.9, 1.5], noCC: true,
       drPose: { sweep: 'slash', volley: 'shot', charge3: 'rush', poison: 'bag', drsum: 'cmd', meteor: 'cmd', deathmark: 'cmd', mist: 'bag', split: 'rewind', clones: 'rewind', donut: 'bag', spin: 'slash', harpoon: 'shot', rewind: 'rewind' },
       frames: { idle: 'dr_boss_idle1', atk1: 'dr_boss_slash1', atk2: 'dr_boss_slash3', cast: 'dr_boss_cmd3', hit: 'dr_boss_hit1', melee: 'dr_boss_rush2', down: 'dr_boss_down2', walk: MV('boss', seq('walk', 8)),
-        anim: { idle: MV('boss', ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']), atk1: MV('boss', seq('slash', 3)), atk2: MV('boss', seq('slash', 3)), cast: MV('boss', seq('cmd', 4)), cast2: MV('boss', seq('bag', 4)), melee: MV('boss', seq('rush', 4)), hit: MV('boss', seq('hit', 2)), down: MV('boss', seq('down', 2)),
-          slash: MV('boss', seq('slash', 3)), shot: MV('boss', seq('shot', 4)), rush: MV('boss', seq('rush', 4)), bag: MV('boss', seq('bag', 4)), cmd: MV('boss', seq('cmd', 4)), rewind: MV('boss', seq('rewind', 4)) } } };
+        anim: { idle: MV('boss', ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']), atk1: MV('boss', seq('vup', 7)), atk2: MV('boss', seq('vsw', 10)), cast: MV('boss', seq('cmd', 4)), cast2: MV('boss', seq('bag', 4)), melee: MV('boss', seq('rush', 4)), hit: MV('boss', seq('hit', 2)), down: MV('boss', seq('down', 2)),
+          slash: MV('boss', seq('slash', 3)), shot: MV('boss', seq('shot', 4)), rush: MV('boss', seq('rush', 4)), bag: MV('boss', seq('bag', 4)), cmd: MV('boss', seq('cmd', 4)), rewind: MV('boss', seq('rewind', 4)) },
+        hold: { atk1: 560, atk2: 520 } } };   // v336 선생님 12/14 모션 부드럽게: 칼 들기 7장·베기 10장 = Gemini 영상에서 뽑은 장면 (hold = 그 자세를 보여 주는 시간 ms)
     // 넋 (돕는 분 · 싸우지 않음): 송상현 = 동헌 · 조영규 = 남쪽 장터 · 노개방 = 수구문
     const SOULS = {
       dr_hub: { name: '송상현의 넋', role: '동래부사', col: '#FF5A5F', anim: MV('soul0', ['float1', 'float2', 'float3', 'float4', 'write1', 'write2', 'write3', 'write4']), say: '이 성은 이미 한 번 무너졌네. 허나 그 하루가 끝나지 않아 백성들이 쉬지 못하고 있지. 네 마음으로 문을 지켜 주게.' },
