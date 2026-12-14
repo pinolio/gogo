@@ -4733,13 +4733,13 @@
           const r = sk.radius || 120; Fx.nova(ox, oy, r, els); G.shake = Math.max(G.shake, r > 150 ? 6 : 3);
           G.mons.forEach(m => { if (!m.dead && mDist(m, ox, oy) < r) hitMon(m, base, els); });
           const mp0 = G.map;   // v334 주변 폭발 여러 번 (내 자리 따라감 · 맵을 옮기면 멈춤)
-          for (let w = 1; w < (sk.waves || 1); w++) setTimeout(() => { if (G.map !== mp0 || G.dead) return; const qx = G.px, qy = G.py - 22; Fx.nova(qx, qy, r * (1 - w * 0.08), els); G.mons.forEach(m => { if (!m.dead && mDist(m, qx, qy) < r) hitMon(m, base, els, { noStun: true }); }); }, w * 300);
+          for (let w = 1; w < (sk.waves || 1); w++) setTimeout(() => { if (G.map !== mp0 || G.dead) return; const qx = G.px, qy = G.py - 22; Fx.nova(qx, qy, r * (1 - w * 0.08), els); G.mons.forEach(m => { if (!m.dead && !m.pvp && mDist(m, qx, qy) < r) hitMon(m, base, els, { noStun: true }); }); }, w * 300);   // 대전 상대(사람)는 한 번만
         } else if (sk.kind === 'beam') {
           const [dx, dy] = aimDir(sk.len || 300), len = sk.len || 300, w = sk.w || 30;
           Fx.beam(ox, oy, dx, dy, len, w, els); G.shake = Math.max(G.shake, 3);
           G.mons.forEach(m => { if (!m.dead && mBeam(m, ox, oy, dx, dy, len, w)) hitMon(m, base, els); });
           const mp0 = G.map;   // v334 일직선 여러 번 (처음 쏜 방향 그대로)
-          for (let h = 1; h < (sk.hits || 1); h++) setTimeout(() => { if (G.map !== mp0 || G.dead) return; Fx.beam(ox, oy, dx, dy, len, w * 0.8, els); G.mons.forEach(m => { if (!m.dead && mBeam(m, ox, oy, dx, dy, len, w)) hitMon(m, base, els, { noStun: true }); }); }, h * 250);
+          for (let h = 1; h < (sk.hits || 1); h++) setTimeout(() => { if (G.map !== mp0 || G.dead) return; Fx.beam(ox, oy, dx, dy, len, w * 0.8, els); G.mons.forEach(m => { if (!m.dead && !m.pvp && mBeam(m, ox, oy, dx, dy, len, w)) hitMon(m, base, els, { noStun: true }); }); }, h * 250);   // 대전 상대(사람)는 한 번만
         } else if (sk.kind === 'rain') {
           const n = sk.count || 5, r = sk.radius || 60, targets = G.mons.filter(m => !m.dead && Math.hypot(m.x - ox, m.y - oy) < 420).sort((a, b) => Math.hypot(a.x - ox, a.y - oy) - Math.hypot(b.x - ox, b.y - oy));
           for (let i = 0; i < n; i++) {
@@ -4751,7 +4751,7 @@
           const m = nearest(360), p = m ? { x: m.x, y: m.y - 8 } : { x: ox + G.fx * 120, y: G.py + G.fy * 120 };
           G.pools.push({ x: p.x, y: p.y, r: sk.radius || 90, t: 0, dur: sk.dur || 4, tick: 0, dmg: base * (sk.poolTick || 0.35), els, color: col, color2: col2, vid: sk.fusion ? 'f:' + sk.name : null });   // v286 vid = 융합 장판 그림
         } else if (sk.kind === 'dash') {
-          const [dx, dy] = aimDir(sk.len || 220); G.dash = { dx, dy, left: sk.len || 220, hit: new Set(), dmg: base, els, color: col }; G.inv = 0.45; Fx.dash(G.px, G.py - 22, dx, dy, sk.len || 220);
+          const [dx, dy] = aimDir(sk.len || 220); G.dash = { dx, dy, left: sk.len || 220, hit: new Set(), dmg: base, els, color: col, pvpK: 1 / (((D.SKBAL || {}).dash || {}).pow || 1) };   // v334 대전(사람)에게는 예전 위력 G.inv = 0.45; Fx.dash(G.px, G.py - 22, dx, dy, sk.len || 220);
         } else if (sk.kind === 'heal') {
           const v = Math.round(ST.hp * sk.pow); S.hp = Math.min(ST.hp, S.hp + v); float(G.px, G.py - 70, '+' + v, '#3DDC84', true);
           Fx.heal(G.px, G.py - 28, sk.pow > 0.4);
@@ -5111,7 +5111,7 @@
         const ml = Math.hypot(mx, my);
         if (G.dash) {
           const step = Math.min(G.dash.left, 1100 * dt); movePlayer(G.dash.dx * step, G.dash.dy * step); G.dash.left -= step;
-          G.mons.forEach(m => { if (!m.dead && !G.dash.hit.has(m) && mDist(m, G.px, G.py - 20) < 40) { G.dash.hit.add(m); hitMon(m, G.dash.dmg, G.dash.els); } });
+          G.mons.forEach(m => { if (!m.dead && !G.dash.hit.has(m) && mDist(m, G.px, G.py - 20) < 40) { G.dash.hit.add(m); hitMon(m, G.dash.dmg * (m.pvp ? G.dash.pvpK || 1 : 1), G.dash.els); } });
           if (G.dash.left <= 0) G.dash = null;
         } else if (ml > 0.15) {
           const sp = 150 * (1 + windSpd() / 100) * dt * Math.min(1, ml) * (G.pst && G.pst.slow > 0 ? 0.6 : 1) * (G.pst && (G.pst.stun > 0 || G.pst.root > 0) ? 0 : 1);   // v87 느려짐 · 기절 · v173 속박
