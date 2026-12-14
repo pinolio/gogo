@@ -5232,6 +5232,38 @@
       /* ---------- 그리기 (v40 그래픽 강화) ----------
        *  땅 → 물결 → 바닥 효과(마법진·장판·예고) → 나무·건물·몬스터·나(아래쪽이 앞) → 탄 → 빛나는 효과·입자 → 글자
        *  → 지역 분위기(날씨·안개·어둠) → 화면 흔들림 · 맞으면 붉은 번쩍 → HUD(초상화·막대·작은 지도·마법 칸) */
+      // v333 이름표·글자를 안개·눈보라 위에: 그리는 동안 글자(strokeText/fillText)를 모아 두었다가 지역 분위기를 그린 뒤 한꺼번에 그림
+      //  (밝은 눈밭에서 출구 이름·이름표가 흐려지던 문제 · 어두운 곳(동굴·칠흑·꺼진 등불)은 그대로 어둠 아래)
+      const lblQ = []; let lblOn = false;
+      function lblHook(c) {
+        if (c.__lblT) return; const sT = c.strokeText, fT = c.fillText; c.__lblT = [sT, fT];
+        const rec = (k, self, a) => lblQ.push([k, a, self.getTransform(), self.font, self.fillStyle, self.strokeStyle, self.lineWidth, self.textAlign, self.textBaseline, self.globalAlpha, self.globalCompositeOperation, self.lineJoin]);
+        c.strokeText = function (...a) { if (lblOn && this === ctx) { rec(0, this, a); return; } return sT.apply(this, a); };
+        c.fillText = function (...a) { if (lblOn && this === ctx) { rec(1, this, a); return; } return fT.apply(this, a); };
+      }
+      function lblFlush(c) {
+        lblOn = false; if (!lblQ.length) return; const [sT, fT] = c.__lblT;
+        c.save();
+        for (const q of lblQ) { c.setTransform(q[2]); c.font = q[3]; c.fillStyle = q[4]; c.strokeStyle = q[5]; c.lineWidth = q[6]; c.textAlign = q[7]; c.textBaseline = q[8]; c.globalAlpha = q[9]; c.globalCompositeOperation = q[10]; c.lineJoin = q[11]; (q[0] ? fT : sT).apply(c, q[1]); }
+        c.restore(); lblQ.length = 0;
+      }
+      function exitNames(c, map, cx) {   // v333 draw() 에서 옮김 · 지역 분위기 다음에 그림
+        // 출구 이름
+        c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.textBaseline = 'alphabetic';
+        const mapLabel = M => (M.kind === 'village' ? M.name : M.custom ? `${M.name} (Lv.${M.rec})` : `${M.no}. ${M.name} (Lv.${M.rec})`);
+        const ex = (id, x, al, yy, pre, post) => { const M = MAPBY[id]; if (!M) return; const t = (pre || (al === 'left' ? '← ' : '')) + mapLabel(M) + (post || (al === 'right' ? ' →' : '')), y = yy == null ? (map.mid + 3.4) * TS : yy; c.textAlign = al; const tw = c.measureText(t).width, bx = al === 'left' ? x - 6 : al === 'right' ? x - tw - 6 : x - tw / 2 - 6; c.fillStyle = 'rgba(16,20,52,.82)'; rr(c, bx, y - 15, tw + 12, 21, 8); c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#FFD23F'; c.stroke(); c.fillStyle = '#FFE45C'; c.fillText(t, x, y); };   // v331 출구 이름 = 남색 띠 + 노란 글자 (눈밭에서도 보이게)
+        (map.gates || []).forEach(g => {   // v134 출구 이름 (위·아래·옆)
+          const m2 = (g.a0 + g.a1 + 1) / 2;
+          if (g.side === 'l' && cx <= 4) ex(g.to, 8, 'left', g.legacy ? null : (m2 + 2.9) * TS);
+          else if (g.side === 'r' && cx >= map.w * TS - W - 4) ex(g.to, map.w * TS - 8, 'right', g.legacy ? null : (m2 + 2.9) * TS);
+          else if (g.side === 'u') ex(g.to, m2 * TS, 'center', 2.1 * TS, '↑ ', ' ');
+          else if (g.side === 'd') ex(g.to, m2 * TS, 'center', (map.h - 1.5) * TS, '↓ ', ' ');
+        });
+      }
+      function lblDark(map) {   // 어두운 곳은 이름표도 어둠 아래 (몬스터가 어둠 속에서 다 보이지 않게)
+        const M = map.M, md = M.def && M.def.cjMood;
+        return (Fx.ambDark && Fx.ambDark(map.R === D.REGIONS[M.region] ? M.region : 0)) || md === 'dark' || (M.tg === 'orb' && M.orb === 4 && !tgB()[4]);
+      }
       let cam = { x: 0, y: 0 };
       const glowLights = [];
       function draw(now) {
@@ -5302,6 +5334,7 @@
         if (map.M.bs) bsProps(list, now);   // v309 부산 소품·넋·천자문 글자
         if (map.M.dr) drProps(list, now);   // v301 성벽·성문·지붕·넋
         list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
+        lblHook(c); lblQ.length = 0; lblOn = !G.room && !lblDark(map);   // v333 여기부터 글자는 모아 두기
         list.forEach(e => (e.me ? drawMe(c, now) : e.pet ? drawPetAt(c, e.pet.id, e.pet.x, e.pet.y, e.pet.face, now, e.pet.ph) : e.m ? drawMon(c, e.m, now) : e.n ? drawNpc(c, e.n, now) : e.pp ? drawPeer(c, e.pp, now) : e.drp ? e.drp(c) : drawObj(c, e.o, now)));
         if (G.ysNav) drawYsNav(c, now);   // v173 왜선 · 거북선
         if (G.bfx) drawBossFx(c, now);   // v173 보스 기술 표시
@@ -5330,18 +5363,7 @@
           const y = t.y - t.t * 40; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.strokeText(t.text, t.x, y); c.fillStyle = t.color; c.fillText(t.text, t.x, y);
         });
         c.globalAlpha = 1;
-        // 출구 이름
-        c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.textBaseline = 'alphabetic';
-        const mapLabel = M => (M.kind === 'village' ? M.name : M.custom ? `${M.name} (Lv.${M.rec})` : `${M.no}. ${M.name} (Lv.${M.rec})`);
-        const ex = (id, x, al, yy, pre, post) => { const M = MAPBY[id]; if (!M) return; const t = (pre || (al === 'left' ? '← ' : '')) + mapLabel(M) + (post || (al === 'right' ? ' →' : '')), y = yy == null ? (map.mid + 3.4) * TS : yy; c.textAlign = al; const tw = c.measureText(t).width, bx = al === 'left' ? x - 6 : al === 'right' ? x - tw - 6 : x - tw / 2 - 6; c.fillStyle = 'rgba(16,20,52,.82)'; rr(c, bx, y - 15, tw + 12, 21, 8); c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#FFD23F'; c.stroke(); c.fillStyle = '#FFE45C'; c.fillText(t, x, y); };   // v331 출구 이름 = 남색 띠 + 노란 글자 (눈밭에서도 보이게)
-        (map.gates || []).forEach(g => {   // v134 출구 이름 (위·아래·옆)
-          const m2 = (g.a0 + g.a1 + 1) / 2;
-          if (g.side === 'l' && cx <= 4) ex(g.to, 8, 'left', g.legacy ? null : (m2 + 2.9) * TS);
-          else if (g.side === 'r' && cx >= map.w * TS - W - 4) ex(g.to, map.w * TS - 8, 'right', g.legacy ? null : (m2 + 2.9) * TS);
-          else if (g.side === 'u') ex(g.to, m2 * TS, 'center', 2.1 * TS, '↑ ', ' ');
-          else if (g.side === 'd') ex(g.to, m2 * TS, 'center', (map.h - 1.5) * TS, '↓ ', ' ');
-        });
-        c.restore();
+        const lblWas = lblOn; lblOn = false; c.restore();   // v333 출구 이름은 분위기 뒤에 (아래 exitNames)
         // 지역 분위기 (어두운 지역은 나·빛나는 것 둘레만 밝게)
         glowLights.length = 0;
         glowLights.push({ x: G.px - cx, y: G.py - 30 - cy, r: 190, col: '#FFF6C2' });
@@ -5360,6 +5382,9 @@
         if (map.M.dr || map.M.bs) drMood(c, now, cx, cy);   // v316 부산왜성도 불씨·재   // v306 불씨·재 · 붉은 가장자리
         if (map.M.cj) drawCjMood(c, now, cx, cy);
         if (map.M.tg) tgMood(c, now, cx, cy);   // v324 꺼진 등불의 성 어둠   // v300 방마다 분위기 (눈·불·칠흑·먼지·봉인)
+        if (lblWas) lblFlush(c);   // v333 이름표·피해 숫자를 안개·눈보라 위에
+        c.save(); c.translate(-cx, -cy); exitNames(c, map, cx);   // v333 출구 이름(남색 띠+노란 글자)도 안개·눈보라 위에
+        c.restore();
         if (G.hurt > 0) { c.fillStyle = 'rgba(255,40,60,' + (G.hurt * 1.2).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
         if (G.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + (G.flash * 1.5).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
         drawHud(c, now);
