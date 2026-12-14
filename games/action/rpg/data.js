@@ -1170,7 +1170,7 @@
       walk: MV(k, seq('walk', 8)),
       anim: { idle: MV(k, ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']), atk1: MV(k, seq('shot', 4)), atk2: MV(k, seq('bash', 4)), cast: MV(k, seq('cast', 4)), cast2: MV(k, seq('cast', 4)), melee: MV(k, seq('bash', 4)), hit: MV(k, seq('hit', 2)), down: MV(k, seq('down', 2)), shot: MV(k, seq('shot', 4)), bash: MV(k, seq('bash', 4)) } }, ex || {});
     /* v336 선생님 12/14 "모션 부드럽게 · 다른 것들도": Gemini 영상에서 뽑은 장면 10장씩 (vshot 쏘기·때리기 vbash·vcast 명령) — VG 에 있는 장수만 */
-    const VG = { g0: 1, g1: 1 };
+    const VG = { g0: 1, g1: 1, g2: 1, g3: 1 };
     const VFR = (k, F) => { if (!VG[k]) return F; const v = n => MV(k, seq(n, 10)); Object.assign(F.anim, { atk1: v('vshot'), atk2: v('vbash'), cast: v('vcast'), cast2: v('vcast'), shot: v('vshot'), bash: v('vbash') }); if (k !== 'g2') F.anim.melee = v('vbash'); F.hold = { atk1: 600, atk2: 520, cast: 760, cast2: 760 }; return F; };
     // [아이디, 이름, 속성, 색, 등장 대사, 기술 10, 기술 이름, 막는 법(위치형), 방 이름, 성문 밖 방향, 기술 → 동작]
     const GEN = [
