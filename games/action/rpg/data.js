@@ -1169,6 +1169,9 @@
     const FR = (k, ex) => Object.assign({ idle: 'dr_' + k + '_idle1', atk1: 'dr_' + k + '_shot2', atk2: 'dr_' + k + '_bash3', cast: 'dr_' + k + '_cast3', hit: 'dr_' + k + '_hit1', down: 'dr_' + k + '_down2',
       walk: MV(k, seq('walk', 8)),
       anim: { idle: MV(k, ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']), atk1: MV(k, seq('shot', 4)), atk2: MV(k, seq('bash', 4)), cast: MV(k, seq('cast', 4)), cast2: MV(k, seq('cast', 4)), melee: MV(k, seq('bash', 4)), hit: MV(k, seq('hit', 2)), down: MV(k, seq('down', 2)), shot: MV(k, seq('shot', 4)), bash: MV(k, seq('bash', 4)) } }, ex || {});
+    /* v336 선생님 12/14 "모션 부드럽게 · 다른 것들도": Gemini 영상에서 뽑은 장면 10장씩 (vshot 쏘기·때리기 vbash·vcast 명령) — VG 에 있는 장수만 */
+    const VG = { g0: 1, g1: 1 };
+    const VFR = (k, F) => { if (!VG[k]) return F; const v = n => MV(k, seq(n, 10)); Object.assign(F.anim, { atk1: v('vshot'), atk2: v('vbash'), cast: v('vcast'), cast2: v('vcast'), shot: v('vshot'), bash: v('vbash') }); if (k !== 'g2') F.anim.melee = v('vbash'); F.hold = { atk1: 600, atk2: 520, cast: 760, cast2: 760 }; return F; };
     // [아이디, 이름, 속성, 색, 등장 대사, 기술 10, 기술 이름, 막는 법(위치형), 방 이름, 성문 밖 방향, 기술 → 동작]
     const GEN = [
       ['dr_g0', '마쓰라 시게노부', 'fire', '#FF6A3D', '"조총 부대, 앞으로!" 남문을 부수고 마쓰라 시게노부가 조총병을 이끌고 들어온다!',
@@ -1250,7 +1253,7 @@
     // 왜장 넷 (보스 틀 = 충주 요괴 장군과 같음 · 그림은 Gemini 동작 그림 여러 장)
     const gens = GEN.map((g, i) => ({ name: g[1], img: g[0] + '_idle1', h: 150, el: g[2], immune: null, light: g[3], shape: 'golem', colors: { a: g[3], b: '#1D2340', c: '#FFFFFF', d: g[3] }, kind: 'boss', say: g[4], skills: g[5], skName: g[6],
       noKnock: true, hard: true, bh: 300, aura: true, baseCol: g[3], drGen: i, drKey: g[0], drRule: g[7], drPose: g[10], spdK: i === 2 ? 1.6 : 1.3, aspd: 2, nb: 3, skCd: [1.1, 1.8],
-      frames: FR(g[0].slice(3), i === 1 ? { anim: Object.assign(FR('g1').anim, { shield: MV('g1', seq('shield', 4)) }) } : i === 2 ? { anim: Object.assign(FR('g2').anim, { rush: MV('g2', seq('rush', 4)), melee: MV('g2', seq('rush', 4)) }), melee: 'dr_g2_rush2' } : i === 3 ? { anim: Object.assign(FR('g3').anim, { smoke: MV('g3', seq('smoke', 4)) }) } : {}) }));
+      frames: VFR(g[0].slice(3), FR(g[0].slice(3), i === 1 ? { anim: Object.assign(FR('g1').anim, { shield: MV('g1', seq('shield', 4)) }) } : i === 2 ? { anim: Object.assign(FR('g2').anim, { rush: MV('g2', seq('rush', 4)), melee: MV('g2', seq('rush', 4)) }), melee: 'dr_g2_rush2' } : i === 3 ? { anim: Object.assign(FR('g3').anim, { smoke: MV('g3', seq('smoke', 4)) }) } : {})) }));
     // 고니시 유키나가 (1차: 기본 기술 12개 · 받는 피해 늘 −30%) — 목판·되감기·즉사기·고르기 창은 다음 버전
     const BSK = ['poison', 'charge3', 'volley', 'sweep', 'drsum'];   // = PH[0] (1단계)
     const BSKN = { sweep: '반달 베기', volley: '조총 삼단 사격', charge3: '선봉 돌격 3연속', poison: '약봉지 던지기', drsum: '1군 부르기', meteor: '가도입명 깃발 (화살 비)', deathmark: '서양 대포', mist: '약재 연기', split: '평양성의 기억', clones: '평양성의 기억', donut: '약봉지 터뜨리기 (독 고리)', spin: '칼바람', harpoon: '사슬 조총', rewind: '되감기' };
@@ -1266,9 +1269,9 @@
       spdK: 1.3, aspd: 2.2, nb: 4, skCd: [0.9, 1.5], noCC: true,
       drPose: { sweep: 'slash', volley: 'shot', charge3: 'rush', poison: 'bag', drsum: 'cmd', meteor: 'cmd', deathmark: 'cmd', mist: 'bag', split: 'rewind', clones: 'rewind', donut: 'bag', spin: 'slash', harpoon: 'shot', rewind: 'rewind' },
       frames: { idle: 'dr_boss_idle1', atk1: 'dr_boss_slash1', atk2: 'dr_boss_slash3', cast: 'dr_boss_cmd3', hit: 'dr_boss_hit1', melee: 'dr_boss_rush2', down: 'dr_boss_down2', walk: MV('boss', seq('walk', 8)),
-        anim: { idle: MV('boss', ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']), atk1: MV('boss', seq('vup', 7)), atk2: MV('boss', seq('vsw', 10)), cast: MV('boss', seq('cmd', 4)), cast2: MV('boss', seq('bag', 4)), melee: MV('boss', seq('rush', 4)), hit: MV('boss', seq('hit', 2)), down: MV('boss', seq('down', 2)),
-          slash: MV('boss', seq('slash', 3)), shot: MV('boss', seq('shot', 4)), rush: MV('boss', seq('rush', 4)), bag: MV('boss', seq('bag', 4)), cmd: MV('boss', seq('cmd', 4)), rewind: MV('boss', seq('rewind', 4)) },
-        hold: { atk1: 560, atk2: 520 } } };   // v336 선생님 12/14 모션 부드럽게: 칼 들기 7장·베기 10장 = Gemini 영상에서 뽑은 장면 (hold = 그 자세를 보여 주는 시간 ms)
+        anim: { idle: MV('boss', ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']), atk1: MV('boss', seq('vup', 7)), atk2: MV('boss', seq('vsw', 10)), cast: MV('boss', seq('vcmd', 10)), cast2: MV('boss', seq('vbag', 10)), melee: MV('boss', seq('rush', 4)), hit: MV('boss', seq('hit', 2)), down: MV('boss', seq('down', 2)),
+          slash: MV('boss', ['vup3', 'vup5', 'vup7', 'vsw1', 'vsw2', 'vsw3', 'vsw4', 'vsw5', 'vsw7', 'vsw9']), shot: MV('boss', seq('shot', 4)), rush: MV('boss', seq('rush', 4)), bag: MV('boss', seq('vbag', 10)), cmd: MV('boss', seq('vcmd', 10)), rewind: MV('boss', seq('rewind', 4)) },
+        hold: { atk1: 560, atk2: 520, cast: 760, cast2: 760 } } };   // v335~336 선생님 12/14 모션 부드럽게: 칼 들기 7장·베기 10장·명령 10장·주머니 10장 = Gemini 영상에서 뽑은 장면 (hold = 그 자세를 보여 주는 시간 ms)
     // 넋 (돕는 분 · 싸우지 않음): 송상현 = 동헌 · 조영규 = 남쪽 장터 · 노개방 = 수구문
     const SOULS = {
       dr_hub: { name: '송상현의 넋', role: '동래부사', col: '#FF5A5F', anim: MV('soul0', ['float1', 'float2', 'float3', 'float4', 'write1', 'write2', 'write3', 'write4']), say: '이 성은 이미 한 번 무너졌네. 허나 그 하루가 끝나지 않아 백성들이 쉬지 못하고 있지. 네 마음으로 문을 지켜 주게.' },
