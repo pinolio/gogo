@@ -4760,7 +4760,7 @@
         l3: { kind: 'imugi', name: '여의주 승천', cd: 240, dur: 8, r: 260, pow: 6, spd: 20, icon: 'imugi', color: '#3DDCC0', desc: '8초 동안 이무기가 함께 싸워요: 1초마다 주변 적에게 불 숨결(마법 공격력 ×6) · 이동 속도 +20%' },
         l4: { kind: 'eye', name: '모든 것을 보는 눈', cd: 240, dur: 10, dmg: 0.2, icon: 'tg_b7_idle', color: '#DDE6F5', desc: '10초 동안 치명타 100% · 주는 피해 +20%' },
         l5: { kind: 'stop', name: '시간 정지', cd: 300, dur: 4, r: 420, bossStun: 1.5, dmg: 0.5, icon: 'tg_b8_idle', color: '#FF6AD5', desc: '4초 동안 주변 적이 모두 멈춤(보스 1.5초) · 그동안 주는 피해 ×1.5' },
-        l6: { kind: 'rewind', name: '되감기', cd: 240, dur: 0.5, back: 3, cdCut: 5, icon: 'orb5', color: '#3DDCC0', desc: '3초 전 체력·자리로 돌아가고 마법 쿨타임이 모두 5초 줄어요' }
+        l6: { kind: 'rewind', name: '되감기', cd: 240, dur: 0.5, back: 3, cdCut: 5, icon: 'pet_fairy', color: '#3DDCC0', desc: '3초 전 체력·자리로 돌아가고 마법 쿨타임이 모두 5초 줄어요' }
       };
       const petSp = () => { const p = S && (S.pets || []).find(q => q.u === S.petOn); return p && PET_SP[p.id] ? Object.assign({ id: p.id }, PET_SP[p.id]) : null; };
       const petSpLeft = id => Math.max(0, (((S && S.petCd) || {})[id] || 0) - Date.now()) / 1000;
