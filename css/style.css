@@ -2215,3 +2215,23 @@ a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: mi
 .avs .avs-help { margin: 12px 0; padding-left: 20px; font-size: 14px; color: #1D2340; }
 .avs .avs-apply h2 { margin: 0 0 6px; }
 .avs .avs-tbl td.avs-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* v330 선생님 12/14: RPG 총 스토리 완결 배너 4칸 그림 · 대표 카드 실제 게임 영상 · BETA TEST 시즌1 */
+.hs2-art.hs2-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; padding: 10px 10px 10px 0; box-sizing: border-box; background: none; }
+.hs2-grid .hg-cell { position: relative; border-radius: 10px; background-size: cover; background-position: 50% 45%; box-shadow: 0 0 0 2px #FFD23F, 0 4px 12px rgba(0, 0, 0, .45); overflow: hidden; }
+.hs2-grid .hg-cell i { position: absolute; left: 8px; top: 8px; width: 24px; height: 24px; border-radius: 50%; background: #FFD23F; color: #1D2340; font: 800 13px/24px Pretendard, 'Noto Sans KR', sans-serif; text-align: center; font-style: normal; box-shadow: 0 2px 0 #1D2340; }
+.hs2-grid .hg-cell em { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 10px 6px; font: 700 12.5px/1.2 Pretendard, 'Noto Sans KR', sans-serif; font-style: normal; color: #FFFFFF; text-shadow: 0 1px 2px #000; background: linear-gradient(0deg, rgba(20, 14, 42, .9), transparent); }
+.hs2 .hs2-art.hs2-grid::after { display: none; }
+@media (max-width: 720px) { .hs2-art.hs2-grid { padding: 8px; gap: 4px; } .hs2-grid .hg-cell em { font-size: 11px; padding: 10px 6px 4px; } .hs2-grid .hg-cell i { width: 20px; height: 20px; font-size: 11px; line-height: 20px; } }
+.card-hero video.thumb { background: #140E2A; }
+.card .thumb-wrap .tag.beta-s1 { background: #FF4FA3; color: #FFFFFF; border: 2px solid #1D2340; box-shadow: 0 2px 0 #1D2340; font-weight: 800; letter-spacing: .3px; }
+.card .thumb-wrap .vid-live { position: absolute; right: 8px; bottom: 8px; z-index: 3; font: 700 11px/1 Pretendard, 'Noto Sans KR', sans-serif; color: #FFFFFF; background: rgba(200, 32, 42, .92); border-radius: 4px; padding: 4px 7px; }
+.card-hero .beta-s1-sm-old { display: inline-block; vertical-align: middle; margin-left: 6px; font: 800 11px/1 Pretendard, 'Noto Sans KR', sans-serif; color: #FFFFFF; background: #6A3FC8; border-radius: 999px; padding: 4px 9px; }
+.hs2-g4 .hs2-art.hs2-grid { left: 47%; }
+.hs2-g4::before { background: linear-gradient(90deg, var(--h1) 0%, var(--h1) 44%, transparent 47%); }
+.hs2-g4 .hs2-copy { max-width: 47%; padding-right: 14px; }
+.card .thumb-wrap .tag.beta-s1 { font-size: 12px; padding: 5px 10px; white-space: nowrap; }
+@media (max-width: 720px) { .hs2-g4 .hs2-art.hs2-grid { left: 0; } .hs2-g4::before { background: linear-gradient(0deg, var(--h1) 0%, var(--h1) 40%, transparent 44%); } .hs2-g4 .hs2-copy { max-width: none; } }
+@media (max-width: 720px) { .hs2-g4 .hs2-art.hs2-grid { inset: 0 0 58% 0 !important; } .hs2-g4 .hs2-title { font-size: 22px; } .hs2-g4 .hs2-sub { font-size: 12px; line-height: 1.5; } .hs2-g4 .hs2-copy { gap: 6px; } }
+@media (max-width: 560px) { .card .thumb-wrap .tag.beta-s1 { font-size: 9.5px; padding: 3px 6px; right: 6px; top: 6px; } .card .thumb-wrap .vid-live { display: none; } }
+@media (max-width: 560px) { .card-hero .hero-l { grid-template-columns: 1fr; } .card-hero .hero-l .card-body { padding: 6px 6px 0 !important; } .card .thumb-wrap .tag.beta-s1 { font-size: 11px; padding: 4px 8px; } }

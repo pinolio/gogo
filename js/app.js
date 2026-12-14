@@ -322,6 +322,9 @@
   const THUMB_IMG = {};
   ['rpg', 'scfight', 'battle', 'p512', 'mines', 'snake', 'dodge', 'omok', 'janggi', 'chess', 'alkkagi', 'volley', 'tennis', 'fight', 'mecha', 'sky', 'wordchain', 'typing', 'idiom', 'english', 'history', 'gugu'].forEach(id => { THUMB_IMG[id] = 'img/thumbs/' + id + '.jpg'; });
   const THUMB_V = { rpg: 256, battle: 205, p512: 205, mines: 205, snake: 205, dodge: 206, omok: 206, janggi: 206, chess: 206, alkkagi: 206, english: 206, history: 206, idiom: 206, wordchain: 206, typing: 206, volley: 208, tennis: 208, fight: 208, mecha: 208 };   // v205 그래픽 업그레이드한 게임은 새 카드 사진
+  // v330 선생님 12/14: 대표 카드 RPG = 실제 게임 영상(염라대왕 · 와키자카 · 히데요시 · 요괴왕 14초, 소리 없음) + 'BETA TEST 시즌1' 표시
+  const HERO_VID = { rpg: 'img/thumbs/rpg_play' };   // .webm(크롬·엣지) · .mp4(아이폰)
+  const HERO_BETA = { rpg: 'BETA TEST 시즌1' };
   const BEST_GAMES = ['rpg', 'battle'];   // v206 선생님 11/24: 메인 카드에 작게 '대표 게임'
   async function renderGrid() {
     const grid = $('#gameGrid'); if (!grid) return;
@@ -330,8 +333,8 @@
     const HERO = 'rpg';   // v256 선생님 12/1: 대표 게임 skillcom RPG 는 한 줄 전체 · 왼쪽 = 게임 화면·설명 · 오른쪽 = 랭킹
     const heroCard = g => `
       <a class="card card-hero" data-cat="${g.cat}" href="#${g.id}">
-        <div class="hero-l"><div class="thumb-wrap">${THUMB_IMG[g.id] ? `<img class="thumb" src="${THUMB_IMG[g.id]}?v=${THUMB_V[g.id] || 157}" alt="" loading="lazy" draggable="false">` : `<canvas class="thumb" data-thumb="${g.id}" aria-hidden="true"></canvas>`}
-          <span class="cat">${g.cat}</span><span class="best">★ 대표 게임</span>${g.tag ? `<span class="tag ${g.tag === 'NEW' ? 'new' : ''}">${g.tag}</span>` : ''}</div>
+        <div class="hero-l"><div class="thumb-wrap">${HERO_VID[g.id] ? `<video class="thumb hero-vid" poster="${THUMB_IMG[g.id]}?v=${THUMB_V[g.id] || 157}" autoplay muted loop playsinline preload="metadata" aria-label="${g.name} 실제 게임 영상" draggable="false"><source src="${HERO_VID[g.id]}.webm?v=330" type="video/webm"><source src="${HERO_VID[g.id]}.mp4?v=330" type="video/mp4"></video>` : THUMB_IMG[g.id] ? `<img class="thumb" src="${THUMB_IMG[g.id]}?v=${THUMB_V[g.id] || 157}" alt="" loading="lazy" draggable="false">` : `<canvas class="thumb" data-thumb="${g.id}" aria-hidden="true"></canvas>`}
+          <span class="cat">${g.cat}</span><span class="best">★ 대표 게임</span>${HERO_BETA[g.id] ? `<span class="tag beta-s1">${HERO_BETA[g.id]}</span>` : g.tag ? `<span class="tag ${g.tag === 'NEW' ? 'new' : ''}">${g.tag}</span>` : ''}${HERO_VID[g.id] ? '<span class="vid-live">▶ 실제 게임 화면</span>' : ''}</div>
           <div class="card-body"><h3>${g.name}</h3><p>${g.blurb}</p></div></div>
         <div class="hero-r"><div class="hero-rt">🏆 ${g.name} 명예의 전당 <small>보스 기록 = 보스 방에 들어가서 이길 때까지</small><span class="hero-go">바로 시작 ▶</span></div><div class="card-foot" data-foot="${g.id}"><span>기록 불러오는 중…</span></div></div>
       </a>`;
@@ -477,6 +480,10 @@
   const XMAS = true;
   if (XMAS) document.documentElement.classList.add('xmas');
   const HERO_SLIDES = [
+    // v330 선생님 12/14: skillcom RPG 총 스토리 완결 배너 · 그림 = 실제 게임 화면 4칸(가로 2 · 세로 2)
+    { id: 'rpgfin', href: '#rpg', theme: ['#140E2A', '#6A3FC8'], v: 330,
+      grid: [['img/hero/fin1.jpg', '저승 · 염라대왕'], ['img/hero/fin2.jpg', '이순신의 바다 · 와키자카'], ['img/hero/fin3.jpg', '부산왜성 · 히데요시'], ['img/hero/fin4.jpg', '시간의 틈 · 요괴왕']],
+      tag: 'BETA TEST 시즌1 · skillcom RPG', title: 'skillcom RPG<br>총 스토리 완결!', sub: '저승 열 단계 · 광개토대왕 · 이순신 · 진주성 · 탄금대 · 동래성 · 부산왜성, 그리고 마지막 <b>「시간의 틈」 요괴왕</b>까지 — <b>구슬 7개</b>의 모든 이야기가 열렸어요!', cta: '마지막 이야기까지 모험하기' },
     // v319 선생님 12/12 10:58: 부산왜성 잠입 공개 (그림 = v317 Gemini 배너 img/hero/bs.jpg · 승리 영상은 다음에)
     { id: 'bsopen', href: '#rpg', art: 'img/hero/bs.jpg', pos: '50% 45%', theme: ['#14101E', '#B0202A'], v: 319,
       tag: 'NEW · skillcom RPG 부산왜성 잠입', title: '부산왜성 잠입 오픈!<br>몰래 숨어들어라', sub: '부산 마을 <b>부산진성</b>에서 <b>환생 20번 · 구슬 6개</b>면 들어갈 수 있어요 · 보초의 눈을 피해 네 층 장수를 이기고 <b>무기 +12강</b>으로 히데요시를 쓰러뜨려요!', cta: '부산왜성으로 잠입' },
@@ -525,8 +532,8 @@
     if (!slides.length) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     box.innerHTML = slides.map((g, i) => `
-      <div class="hero-slide hs2${g.podium ? ' hs2-pod' : ''}" data-i="${i}" ${i ? 'hidden' : ''} style="--h1:${g.theme[0]};--h2:${g.theme[1]}">
-        <a class="hs2-art" href="${g.href}" tabindex="-1" aria-hidden="true" style="background-image:url('${g.art}?v=${g.v || 158}');background-position:${g.pos}"></a>
+      <div class="hero-slide hs2${g.podium ? ' hs2-pod' : ''}${g.grid ? ' hs2-g4' : ''}" data-i="${i}" ${i ? 'hidden' : ''} style="--h1:${g.theme[0]};--h2:${g.theme[1]}">
+        ${g.grid ? `<a class="hs2-art hs2-grid" href="${g.href}" tabindex="-1" aria-hidden="true">${g.grid.map(([src, cap], k) => `<span class="hg-cell" style="background-image:url('${src}?v=${g.v || 158}')"><i>${k + 1}</i><em>${cap}</em></span>`).join('')}</a>` : `<a class="hs2-art" href="${g.href}" tabindex="-1" aria-hidden="true" style="background-image:url('${g.art}?v=${g.v || 158}');background-position:${g.pos}"></a>`}
         <div class="hs2-copy">
           <span class="hs2-tag">${g.tag}</span>
           <h2 class="hs2-title">${g.title}</h2>
