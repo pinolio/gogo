@@ -177,7 +177,7 @@
     if (!s.pets.some(p => p.u === s.petOn)) s.petOn = '';
     s.petSwapAt = Math.min(Math.max(0, +s.petSwapAt || 0), Date.now());   // v213 펫 바꾼 때 (10분 뒤에 다시 바꿈)
     { const pc = {}; if (s.petCd && typeof s.petCd === 'object') ['l1', 'l2', 'h1', 'h2', 'h3', 'h4', 'h5'].forEach(k => { const v = +s.petCd[k]; if (v > 0 && isFinite(v)) pc[k] = Math.min(v, Date.now() + 600000); }); s.petCd = pc; }   // v213
-    s.petOpen = { hero: s.petOpen && s.petOpen.hero ? 1 : 0, legend: s.petOpen && s.petOpen.legend ? 1 : 0, ysT: (s.petOpen && s.petOpen.ysT) || s.ysAll || s.ysAt || (s.petOpen && s.petOpen.ysY) ? 1 : 0, ysY: s.petOpen && s.petOpen.ysY ? 1 : 0 };   // v214 거북선 = 회합을 한 번이라도 깨면 (이미 깬 사람도)   // v182 거북선·이순신 펫
+    s.petOpen = { hero: s.petOpen && s.petOpen.hero ? 1 : 0, legend: s.petOpen && s.petOpen.legend ? 1 : 0, ysT: (s.petOpen && s.petOpen.ysT) || s.ysAll || s.ysAt || (s.petOpen && s.petOpen.ysY) ? 1 : 0, ysY: s.petOpen && s.petOpen.ysY ? 1 : 0, cj1: s.petOpen && s.petOpen.cj1 ? 1 : 0, cj2: s.petOpen && s.petOpen.cj2 ? 1 : 0, cj3: s.petOpen && s.petOpen.cj3 ? 1 : 0 };   // v328 요괴 펫: 충주 장군을 이긴 적 (이무기를 이기면 이번 판 기록이 지워지므로 따로)   // v214 거북선 = 회합을 한 번이라도 깨면 (이미 깬 사람도)   // v182 거북선·이순신 펫
     s.ysAt = +s.ysAt || 0;   // v182 이순신 던전을 처음 깬 때(ms) — 메인 카드 '이순신 던전 첫 공략자' · 10명 순위
     s.kingBest = +s.kingBest || 0; s.ysBest = +s.ysBest || 0; s.jjBest = +s.jjBest || 0; s.cjBest = +s.cjBest || 0;   /* v295 이무기 최단 */   // v279 진주성(우키타) 최단   // v256 보스 빨리 잡기 내 최고 (ms)
     s.kingAt = +s.kingAt || (s.petOpen.legend ? Date.now() : 0);   // v158 광개토대왕을 처음 이긴 때(ms) — 예전에 이긴 사람(전설 펫 열림)은 지금 시각으로 · 메인 카드 '광개토대왕 최초 토벌자'
@@ -1055,6 +1055,11 @@
       let petRe = 0;
       const petUrl = id => { const sp = petSpr(id); if (!sp || sp.wait) { if (!petRe) petRe = setTimeout(() => { petRe = 0; if (pane === 'pet' || pane === 'chief') renderPanel(); }, 600); return ''; } try { return sp.img ? sp.img.toDataURL() : ''; } catch (e) { return ''; } };   // 그림이 아직이면 조금 뒤 다시 그림
       const petOpenOf = g => !g.lock || (S.petOpen && S.petOpen[g.lock]);
+      /* v328 요괴 펫 잠김: 저장된 petOpen 또는 지금 기록으로 판단 (cj1~3 충주 장군 · cjB 이무기 · tg1~3 시간의 틈 맵 보스 · tgK 요괴왕 · tgK3 요괴왕 3번 · gift = 뽑기에 안 나옴) */
+      const plockOk = k => { if (!k) return true; if (k === 'gift') return false; const O = S.petOpen || {}; if (O[k]) return true;
+        const cjB = !!((S.cjAt || 0) > 0 || (S.cjWin || 0) > 0);
+        if (k === 'cjB') return cjB; if (/^cj[1-3]$/.test(k)) return cjB || !!(S.cjg || [])[+k[2]];
+        if (/^tg[1-7]$/.test(k)) return !!(S.tgb || [])[+k[2]]; if (k === 'tgK') return !!S.tgEnd; if (k === 'tgK3') return (S.tgKWin || 0) >= 3; return false; };
       function petRates() {   // 잠긴 등급 확률은 열린 등급에 비율대로 나눔 (선생님 (가))
         const open = PG.map((g, i) => ({ i, g, on: petOpenOf(g) })), tot = open.filter(o => o.on).reduce((a, o) => a + o.g.rate, 0);
         return open.map(o => ({ i: o.i, g: o.g, on: o.on, p: o.on ? o.g.rate / tot * 100 : 0 }));
@@ -1062,7 +1067,7 @@
       function petRoll() {
         const R = petRates(); let r = Math.random() * 100, gi = R.filter(x => x.on).slice(-1)[0].i;
         for (const x of R) { if (!x.on) continue; if (r < x.p) { gi = x.i; break; } r -= x.p; }
-        const list = D.PETS.filter(p => p.g === gi && (!p.plock || (S.petOpen && S.petOpen[p.plock]))); return list[Math.floor(Math.random() * list.length)];   // v182 펫마다 잠김(거북선·이순신)
+        const list = D.PETS.filter(p => p.g === gi && plockOk(p.plock)); return list[Math.floor(Math.random() * list.length)];   // v182 펫마다 잠김(거북선·이순신)
       }
       function petDraw() {
         if (S.gold < D.PET.price) { say('골드가 모자라요 (' + fmtN(D.PET.price) + ' G 필요)'); return; }
@@ -1081,7 +1086,7 @@
         tab.petEnhRes = { ok, keep, en: t.en, id: t.id, soul: t.en >= D.PET.max ? petSoulize(S) : 0 };   // v312 +10 이 되면 남은 같은 펫은 영혼석
         restat(); markDirty(true); petNet();
       }
-      const petBoxList = g => D.PETS.filter(p => p.g === g && (!p.plock || (S.petOpen && S.petOpen[p.plock])) && !S.pets.some(q => q.id === p.id && q.en >= D.PET.max));   // v312 선택 상자: 그 등급 · 잠긴 펫 빼고 · 이미 +10 인 펫 빼고
+      const petBoxList = g => D.PETS.filter(p => p.g === g && plockOk(p.plock) && !S.pets.some(q => q.id === p.id && q.en >= D.PET.max));   // v312 선택 상자: 그 등급 · 잠긴 펫 빼고 · 이미 +10 인 펫 빼고
       function petBoxOpen(g, id) {
         const P = PETBY[id]; if (!P || P.g !== g || !(S.petBox[g] > 0) || !petBoxList(g).includes(P)) return;
         const u = newUid(); S.petBox[g]--; S.pets.push({ u, id, en: 0 }); if (!S.petOn) S.petOn = u;
@@ -1883,7 +1888,7 @@
         if (newCastTick2(m, c, dt)) return true;
         if (c.k === 'laser') { if (c.t >= 0.95 && !c.fired) { c.fired = true; if (segDist(G.px, G.py - 24, c.x, c.y, c.a, c.L) < c.w) hitPlayer(m.atk * 1.5, m.lvl, m.el, m); G.shake = Math.max(G.shake, 6); } if (c.t >= 1.25) m.cast = null; return true; }
         if (c.k === 'hook') {
-          if (c.t >= 0.6 && !c.fired) { c.fired = true; if (segDist(G.px, G.py - 24, c.x, c.y, c.a, c.L) < 30) { const a = Math.atan2(G.py - m.y, G.px - m.x); let tx = m.x + Math.cos(a) * 60, ty = m.y + Math.sin(a) * 40; if (c.both) { const hx = (m.x + G.px) / 2, hy = (m.y + G.py) / 2; if (walkable(hx, hy)) { m.x = hx - Math.cos(a) * 40; m.y = hy - Math.sin(a) * 25; tx = hx + Math.cos(a) * 20; ty = hy + Math.sin(a) * 15; } } if (!walkable(tx, ty)) { tx = m.x; ty = m.y + 30; } G.bfx.push({ k: 'pull', m, x0: G.px, y0: G.py, tx, ty, t: 0, dur: 0.25 }); hitPlayer(m.atk * 0.8, m.lvl, m.el, m); G.pst = G.pst || {}; G.pst.stun = Math.max(G.pst.stun || 0, 0.5); float(G.px, G.py - 70, '끌려간다!', '#FF8A8E'); } }
+          if (c.t >= 0.6 && !c.fired) { c.fired = true; if (segDist(G.px, G.py - 24, c.x, c.y, c.a, c.L) < 30) { const a = Math.atan2(G.py - m.y, G.px - m.x); let tx = m.x + Math.cos(a) * 60, ty = m.y + Math.sin(a) * 40; if (c.both) { const hx = (m.x + G.px) / 2, hy = (m.y + G.py) / 2; if (walkable(hx, hy)) { m.x = hx - Math.cos(a) * 40; m.y = hy - Math.sin(a) * 25; tx = hx + Math.cos(a) * 20; ty = hy + Math.sin(a) * 15; } } if (!walkable(tx, ty)) { tx = m.x; ty = m.y + 30; } if (!petOn('wall')) G.bfx.push({ k: 'pull', m, x0: G.px, y0: G.py, tx, ty, t: 0, dur: 0.25 });   /* v328 거인 요괴 펫: 끌려가지 않음 */ hitPlayer(m.atk * 0.8, m.lvl, m.el, m); G.pst = G.pst || {}; G.pst.stun = Math.max(G.pst.stun || 0, 0.5); float(G.px, G.py - 70, '끌려간다!', '#FF8A8E'); } }
           if (c.t >= 0.9) m.cast = null; return true;
         }
         if (c.k === 'gaze') {
@@ -2393,7 +2398,7 @@
       }
       function cjKill(m) {
         const d = m.def; if (d.cjBoss) return imugiWin(m); if (d.cjGen == null) return; const i = d.cjGen; if (S.cjg[i]) return;
-        S.cjg[i] = 1; const n = cjStr();
+        S.cjg[i] = 1; if (S.petOpen && i >= 1) S.petOpen['cj' + i] = 1; const n = cjStr();   // v328 요괴 펫 영웅
         let gyNm = ''; if (Math.random() < ((D.SETS.gy || {}).genDrop || 0.05)) { const id = makeSetGear('gy'); gyNm = id ? (addItem(id, 1) ? ' · ' + ITEMS[id].name.replace(/^\+\d+ /, '') + '을(를) 얻었다!' : ' · 가방이 가득 차서 세트 장비를 못 받았어요…') : ''; }   // v272 요괴 장군 세트 5%
         G.title = { t: 0, text: `${d.name}을(를) 이겼다!`, sub: `우륵의 가야금 줄 3개를 되찾았다 (${n}/12)` + (n >= 12 ? ' · 열두 줄이 모두 모였다!' : '') + gyNm }; G.flash = 0.45; save(true);
       }
@@ -3376,10 +3381,10 @@
       }
       function tgEnding(m) {
         if (G.tgEndRun) return; G.tgEndRun = true;
-        const first = !S.tgEnd; S.tgEnd = S.tgEnd || Date.now(); S.tgBack = 1; markDirty(true); save(true);
+        const first = !S.tgEnd; S.tgEnd = S.tgEnd || Date.now(); S.tgBack = 1; if (!S.pets.some(p => p.id === 'l6')) { S.pets.push({ u: newUid(), id: 'l6', en: 0 }); restat(); }   /* v328 보상 펫 「옥빛 시계 요정」 1마리 */ markDirty(true); save(true);
         G.mons.forEach(q => { if (!q.dead && q !== m) { q.dead = true; Fx.death(q.x, q.y - 20, q.def.colors, false); } });
         G.tgFall = { x: m.x, y: m.y, im: m.def.frames && m.def.frames.down, t: 0 }; G.flash = 0.8; G.shake = 14;
-        setTimeout(() => { G.title = { t: 0, text: '시간을 삼킨 요괴왕을 쓰러뜨렸다!', sub: first ? '🔮 구슬 각성! 이제 사냥터·던전에서도 일곱 구슬을 써요 · 칭호 「시간을 되돌린 자」' : '멈춘 시간이 다시 흐른다' }; }, 80);   // killMon 의 '보스 처치!' 뒤에
+        setTimeout(() => { G.title = { t: 0, text: '시간을 삼킨 요괴왕을 쓰러뜨렸다!', sub: first ? '🔮 구슬 각성! · 칭호 「시간을 되돌린 자」 · 전설 펫 「옥빛 시계 요정」 · 이장 댁 뽑기에 「천 개의 눈 요괴」' : '멈춘 시간이 다시 흐른다' }; }, 80);   // killMon 의 '보스 처치!' 뒤에
         setTimeout(() => { if (!G.map || G.map.M.tg !== 'boss') { G.tgEndRun = false; return; } G.paused = true;
           playMovie('tg_end', { first: true }).then(() => { G.paused = false; G.tgEndRun = false; tgGoHome(); }); }, 4000);
       }
@@ -4289,6 +4294,7 @@
         let v = ST.spd || 0;
         if (ST.setSpd && G.duel && G.duel.st !== 'end') v -= ST.setSpd / 2;
         if (G.tailT > 0 && ST.setTail) v += ST.setTail;
+        if (petOn('imugi')) v += G.petP.spd * pvpK();   // v328 이무기 펫
         return Math.min(D.STAT.spdMax || 100, v);
       }
       function gustTry(m, opt, pvp) {
@@ -4414,7 +4420,7 @@
         let dmg = (base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + (G.tailT > 0 ? ST.setTail || 0 : 0) + uiDmg(false) + gyDmg(false) + bkAtk(false)) / 100) - m.mdef * 0.5) * lvF;   // v262 의병 ①③   // v44 힘 → 주는 피해 +% · v255 순풍
         if ((els || []).some(e => ELEM[e].fx === 'heavy')) dmg *= 1.2;
         if (m.curse > 0) dmg *= 1.2;   // v87 저주 걸린 적
-        if (G.awLamp > 0) dmg *= 1 + TG.AW.lamp.dmg; if (G.awHide > 0) dmg *= 1 + TG.AW.hide.dmg;   // v328 구슬 각성 세 등불·그림자 숨기
+        if (G.awLamp > 0) dmg *= 1 + TG.AW.lamp.dmg; if (G.awHide > 0) dmg *= 1 + TG.AW.hide.dmg; if (petOn('eye')) dmg *= 1 + G.petP.dmg * pvpK(); if (petOn('stop')) dmg *= 1 + G.petP.dmg * pvpK();   // v328 천 개의 눈·요괴왕 펫   // v328 구슬 각성 세 등불·그림자 숨기
         const imm = m.def.immune;   // v150 사신의 땅: 사방신 = 자기 속성(기본·융합 마법에 그 속성) 피해 0 · 광개토대왕 = 왕을 죽인 검이 없으면 0, 있으면 ×1 (v171 · 예전 ×2)
         if (imm === 'all') { if (!kingSwordOn()) { immTxt(m, '무효! (어떤 공격도 통하지 않는다)', '#FFD23F'); return 0; } }   // v171 선생님 11/20: 왕을 죽인 검 피해 ×2 → ×1 (너무 쉽게 잡음 · 검이 있어야 피해가 들어가는 것만 남김)
         if (m.def.bsBoss && bsWpnEn() < BS.minEn) { immTxt(m, `무효! 무기가 +${BS.minEn}강 이상이어야 피해가 들어가요 (지금 +${bsWpnEn()})`, '#FFD23F'); return 0; }   // v309 선생님 12/11: 히데요시 = 무기 +12강 이상만
@@ -4422,7 +4428,7 @@
         else if (imm && (els || []).includes(imm)) { immTxt(m, '무효!', ELEM[imm].color); return 0; }
         let weakHit = false;
         if (m.el && !m.def.immune) { if ((els || []).includes(m.el)) dmg *= D.HELL.resist; if ((els || []).includes(D.HELL.weak[m.el])) { dmg *= D.HELL.weakMul; weakHit = true; } }   // v69 저승 몬스터 속성: 같은 원소 ×0.7 · 약점 ×1.3
-        const crit = Math.random() < ST.crit / 100; if (crit) dmg *= ST.critD || D.STAT.critDmg;
+        const crit = Math.random() < ST.crit / 100 || petOn('eye'); if (crit) dmg *= ST.critD || D.STAT.critDmg;
         if (m.def.cjRule) dmg *= (1 - m.def.cjRule.cut) * (1 - (m.cjCut || 0));
         if (m.def.bsK || m.bsObj || m.bsGuard) dmg = bsDmg(m, dmg, els);   // v309 부산 층 풀이
         if (m.def.tgBoss) { dmg = tgDmg(m, dmg); if (dmg <= 0) return 0; }   // v324 시간의 틈 맵 보스 장치
@@ -4547,6 +4553,7 @@
         dmg *= 1 - (el ? (ST.edefs[el] || 0) : ST.pdef) / 100;
         if (G.shield) dmg *= 1 - G.shield.pow;
         if (G.awShield > 0 && !(src && src.pvp)) dmg *= 1 - TG.AW.shield.cut;   // v328 구슬 각성 사방신 방패
+        if (petOn('wall')) dmg *= 1 - G.petP.cut * (src && src.pvp ? 0.5 : 1);   // v328 거인 요괴 펫
         if (ST.swordOn) dmg *= 1 - D.STAT.sword.dmgCut;   // v237 검을 끼면 받는 피해 −15%
         if (ST.setDr) dmg *= 1 - ST.setDr / 100 * (src && src.pvp ? 0.5 : 1);   // v252 세트 ① 받는 피해 감소 (대전은 절반)
         if (G.rallyT > 0) dmg *= 1 - ((D.SETS.ui || {}).rallyDr || 30) / 100 * (src && src.pvp ? 0.5 : 1);
@@ -4561,12 +4568,15 @@
           if (sm && sm.def && sm.def.stack) { G.stackN = (G.stackN || 0) + 1; if (G.stackN >= 3) { G.stackN = 0; dmg = Math.round(dmg * 2.5); Fx.nova(G.px, G.py - 30, 70, [sm.el || 'fire', 'fire']); float(G.px, G.py - 100, '표식 폭발!', '#FF4A3A'); } }
           if (G.dmark) G.dmark.acc += dmg;
           if (ST.setRefl && sm && !sm.pvp && !sm.dead && sm.hp > 0 && sm.def) { const rf = Math.max(1, Math.round(dmg * ST.setRefl / 100)); setTimeout(() => { if (!sm.dead && G.mons.includes(sm)) { const d2 = hitMon(sm, rf, [], { refl: true }); if (d2) float(sm.x, sm.y - (sm.spr ? sm.spr.h : 40) - 30, '되돌림', '#3DE0D0'); } }, 0); } }   // v252 세트 ② 되돌림 (몬스터만)
+        if (G.petShell && G.petShell.hp > 0) { const ab = Math.min(G.petShell.hp, dmg * (src && src.pvp ? 0.5 : 1)); G.petShell.hp -= ab; dmg = Math.max(0, Math.round(dmg - ab)); }   // v328 철갑 고래 펫 보호막
         if (G.setSh && G.setSh.hp > 0) { const ab = Math.min(G.setSh.hp, dmg * (src && src.pvp ? 0.5 : 1)); G.setSh.hp -= ab; dmg = Math.max(0, Math.round(dmg - ab)); G.texts.push({ x: G.px, y: G.py - 84, text: '보호막 −' + Math.round(ab), color: '#7FF5E6', t: 0 }); if (G.setSh.hp <= 0) G.setSh = null; if (!dmg) { G.inv = 0.2; return 0; } }   // v252 세트 ③ 보호막
         S.hp -= dmg; G.inv = 0.35; G.lastHit = 0; G.hurt = 0.22; G.shake = Math.max(G.shake, 3);
         G.texts.push({ x: G.px + rand(-8, 8), y: G.py - 64, text: '-' + dmg, color: el ? ELEM[el].color : '#FF6A6E', t: 0, dmg: true });
         Fx.hit(G.px, G.py - 28, [el || 'fire'], false);
         drSetHit(dmg, src);   // v302 동래성 수성 ① 기왓장 · ③ 반격 모으기
+        if (petOn('drain') && !G.dead) S.hp = Math.min(ST.hp, S.hp + Math.round(dmg * G.petP.ratio * (src && src.pvp ? 0.5 : 1)));   // v328 불가사리 펫
         if (undySave()) return dmg;   // v224 불사 (즉사기는 못 막음)
+        if (petRevive()) return dmg;   // v328 망령 요괴 펫 「한 번 더」
         uiRallyCheck();   // v262 의병 ③ 체력 30% 아래
         bkMemCheck();   // v310 흑의장군 ③ 첫 싸움의 기억
         if (S.hp <= 0) { S.hp = 0; die(); return dmg; }
@@ -4739,7 +4749,18 @@
         h2: { name: '주작의 깃', cd: 180, dur: 3, els: ['fire'], icon: 'sx_jj', color: '#FF8A4C', desc: '3초 동안 불 피해를 막아 줘요' },
         h3: { name: '백호의 발톱', cd: 180, dur: 3, els: ['earth'], icon: 'sx_bh', color: '#E0B070', desc: '3초 동안 땅 피해를 막아 줘요' },
         h4: { name: '현무의 등껍질', cd: 180, dur: 3, els: ['water'], icon: 'sx_hm', color: '#7FC8FF', desc: '3초 동안 물(냉기) 피해를 막아 줘요' },
-        h5: { name: '거북선 철갑', cd: 300, dur: 0.5, inv: true, tag: '거북선!', icon: 'ys_turtle', color: '#7FE0FF', desc: '0.5초 동안 어떤 공격도 받지 않아요 (무적)' }
+        h5: { name: '거북선 철갑', cd: 300, dur: 0.5, inv: true, tag: '거북선!', icon: 'ys_turtle', color: '#7FE0FF', desc: '0.5초 동안 어떤 공격도 받지 않아요 (무적)' },
+        // v328 선생님 12/14: 요괴 펫 특수 능력 (kind · 효과는 usePetSp·petKindTick·hitPlayer·hitMon) · 결투에서는 절반 · 「한 번 더」는 결투 안 됨
+        h6: { kind: 'bat', name: '도깨비 방망이', cd: 180, dur: 0.6, r: 260, pow: 10, stun: 2, bossStun: 0.5, icon: 'cj_g1', color: '#E0B070', desc: '주변 적에게 땅 큰 피해(마법 공격력 ×10) + 2초 기절(보스 0.5초)' },
+        h7: { kind: 'drain', name: '쇠 먹는 몸', cd: 180, dur: 3, ratio: 0.3, icon: 'cj_g2', color: '#9AE6FF', desc: '3초 동안 받은 피해의 30%만큼 체력 회복' },
+        h8: { kind: 'slow', name: '커지는 어둠', cd: 180, dur: 6, r: 320, icon: 'cj_g3', color: '#B36BFF', desc: '6초 동안 주변 적이 느려져요 (이동 속도 절반)' },
+        h9: { kind: 'revive', name: '한 번 더', cd: 300, dur: 0, auto: true, hp: 0.3, icon: 'tg_b1_idle', color: '#C9A0FF', desc: '(자동) 쓰러질 피해를 받으면 체력 30%로 버텨요 · 5분에 한 번 · 결투 안 됨' },
+        h10: { kind: 'wall', name: '성벽 세우기', cd: 180, dur: 4, cut: 0.6, icon: 'tg_b2_idle', color: '#FFD23F', desc: '4초 동안 받는 피해 −60% · 끌려가지 않아요' },
+        h11: { kind: 'shell', name: '철갑 껍데기', cd: 180, dur: 8, hp: 0.4, icon: 'tg_b3_idle', color: '#5AB8F5', desc: '8초 동안 최대 체력 40%만큼 피해를 대신 받는 보호막' },
+        l3: { kind: 'imugi', name: '여의주 승천', cd: 240, dur: 8, r: 260, pow: 6, spd: 20, icon: 'imugi', color: '#3DDCC0', desc: '8초 동안 이무기가 함께 싸워요: 1초마다 주변 적에게 불 숨결(마법 공격력 ×6) · 이동 속도 +20%' },
+        l4: { kind: 'eye', name: '모든 것을 보는 눈', cd: 240, dur: 10, dmg: 0.2, icon: 'tg_b7_idle', color: '#DDE6F5', desc: '10초 동안 치명타 100% · 주는 피해 +20%' },
+        l5: { kind: 'stop', name: '시간 정지', cd: 300, dur: 4, r: 420, bossStun: 1.5, dmg: 0.5, icon: 'tg_b8_idle', color: '#FF6AD5', desc: '4초 동안 주변 적이 모두 멈춤(보스 1.5초) · 그동안 주는 피해 ×1.5' },
+        l6: { kind: 'rewind', name: '되감기', cd: 240, dur: 0.5, back: 3, cdCut: 5, icon: 'orb5', color: '#3DDCC0', desc: '3초 전 체력·자리로 돌아가고 마법 쿨타임이 모두 5초 줄어요' }
       };
       const petSp = () => { const p = S && (S.pets || []).find(q => q.u === S.petOn); return p && PET_SP[p.id] ? Object.assign({ id: p.id }, PET_SP[p.id]) : null; };
       const petSpLeft = id => Math.max(0, (((S && S.petCd) || {})[id] || 0) - Date.now()) / 1000;
@@ -4750,12 +4771,40 @@
         if (!S || G.dead || pane) return;
         const P = petSp(); if (!P) { say('영웅·전설 펫을 데리고 다니면 T 로 특수 능력을 쓸 수 있어요 (펫 창 P)'); return; }
         const left = petSpLeft(P.id); if (left > 0) { say(`${P.name}: ${mmss(left)} 뒤에 다시 쓸 수 있어요`); return; }
+        if (P.auto) { say(`${P.name}: 따로 누르지 않아도 쓰러질 때 저절로 버텨요${left > 0 ? '' : ' (준비됨)'}`, 2.4); return; }
         S.petCd = Object.assign({}, S.petCd, { [P.id]: Date.now() + P.cd * 1000 }); markDirty(true);
-        if (P.els) { G.sxGuard = { t: P.dur, max: P.dur, els: P.els }; Fx.nova(G.px, G.py - 24, 80, P.els.slice(0, 2)); if (P.els.length > 2) Fx.nova(G.px, G.py - 24, 60, P.els.slice(2)); }
+        if (P.kind) petKindUse(P);
+        else if (P.els) { G.sxGuard = { t: P.dur, max: P.dur, els: P.els }; Fx.nova(G.px, G.py - 24, 80, P.els.slice(0, 2)); if (P.els.length > 2) Fx.nova(G.px, G.py - 24, 60, P.els.slice(2)); }
         else { G.yiGuard = { t: P.dur, max: P.dur, tag: P.tag, color: P.color }; Fx.burst(G.px, G.py - 28, 30, Fx.pal('light')); }
         G.texts.push({ x: G.px, y: G.py - 86, text: P.name + '!', color: P.color, t: 0, big: true }); G.shake = Math.max(G.shake, 5);
       }
       // v215 선생님 11/26: 마법 세팅 1번 ↔ 2번 (8칸 통째로) · Y · 칸 누르기 · 휴대폰 버튼 · 3초마다 · 마법 쿨타임은 마법마다라 그대로
+      // v328 요괴 펫 특수 능력
+      const pvpK = () => (G.duel && G.duel.st !== 'end' ? 0.5 : 1);
+      const petNear = r => G.mons.filter(m => !m.dead && mDist(m, G.px, G.py - 24) < r);
+      function petKindUse(P) {
+        G.petAct = P.dur; G.petKind = P.kind; G.petP = P; const k = pvpK();
+        if (P.kind === 'bat') { petNear(P.r).forEach(m => { hitMon(m, ST.mag * P.pow * k, ['earth']); if (!m.dead && !m.pvp) m.stun = Math.max(m.stun || 0, m.boss || m.def.boss ? P.bossStun : P.stun); }); Fx.nova(G.px, G.py - 24, P.r, ['earth', 'fire']); G.shake = Math.max(G.shake, 10); }
+        else if (P.kind === 'slow') { petNear(P.r).forEach(m => { if (!m.pvp) m.slow = Math.max(m.slow || 0, P.dur); }); Fx.nova(G.px, G.py - 24, P.r, ['dark', 'dark']); }
+        else if (P.kind === 'shell') { G.petShell = { hp: Math.round(ST.hp * P.hp), max: Math.round(ST.hp * P.hp) }; Fx.nova(G.px, G.py - 24, 90, ['water', 'light']); }
+        else if (P.kind === 'stop') { petNear(P.r).forEach(m => { if (!m.pvp) { m.stun = Math.max(m.stun || 0, m.boss || m.def.boss ? P.bossStun : P.dur); if (!(m.boss || m.def.boss)) m.cast = null; } }); G.flash = Math.max(G.flash || 0, 0.5); Fx.nova(G.px, G.py - 24, P.r, ['light', 'dark']); }
+        else if (P.kind === 'rewind') { const h = (G.petHist || [])[0]; if (h) { if (!G.duel && walkable(h.x, h.y)) { G.px = h.x; G.py = h.y; } S.hp = Math.max(S.hp, Math.min(ST.hp, h.hp)); } Object.keys(G.cds || {}).forEach(id => { G.cds[id] = Math.max(0, G.cds[id] - P.cdCut); }); Fx.nova(G.px, G.py - 24, 120, ['water', 'light']); }
+        else if (P.kind === 'imugi') { G.petBreath = 0; Fx.nova(G.px, G.py - 24, 140, ['water', 'fire']); }
+        else Fx.burst(G.px, G.py - 28, 24, Fx.pal('light'));
+      }
+      function petKindTick(dt) {
+        if (G.petAct > 0) { G.petAct -= dt; const P = G.petP;
+          if (P && P.kind === 'imugi' && !G.dead) { G.petBreath = (G.petBreath || 0) - dt; if (G.petBreath <= 0) { G.petBreath = 1; petNear(P.r).forEach(m => hitMon(m, ST.mag * P.pow * pvpK(), ['fire'])); Fx.nova(G.px, G.py - 40, P.r * 0.7, ['fire', 'water']); } }
+          if (G.petAct <= 0) { G.petAct = 0; G.petKind = ''; } }
+        if (G.petShell && !(G.petKind === 'shell')) G.petShell = null;
+        G.petHT = (G.petHT || 0) - dt; if (G.petHT <= 0 && !G.dead) { G.petHT = 0.2; const H = G.petHist || (G.petHist = []); H.push({ x: G.px, y: G.py, hp: S.hp }); while (H.length > 16) H.shift(); }
+      }
+      const petOn = k => G.petAct > 0 && G.petKind === k;
+      function petRevive() {   // h9 「한 번 더」 — 데리고 다니면 저절로
+        const P = petSp(); if (!P || P.kind !== 'revive' || G.dead || G.duel || S.hp > 0 || petSpLeft(P.id) > 0) return false;
+        S.petCd = Object.assign({}, S.petCd, { [P.id]: Date.now() + P.cd * 1000 }); markDirty(true);
+        S.hp = Math.round(ST.hp * P.hp); G.inv = 1.2; G.texts.push({ x: G.px, y: G.py - 86, text: P.name + '! 다시 일어났다', color: P.color, t: 0, big: true }); Fx.nova(G.px, G.py - 24, 120, ['dark', 'light']); return true;
+      }
       function swapSet(free) {
         if (!S || G.dead) return;
         if (!free && G.setCd > 0) { say(`마법 세팅은 ${Math.ceil(G.setCd)}초 뒤에 다시 바꿀 수 있어요`); return; }
@@ -5069,7 +5118,7 @@
         if (!G.bfx) G.bfx = []; bfxTick(dt);
         if (G.map.M.bs) bsTick(dt);   // v309 천자문 글자
         if (G.tgHole || G.map.M.tg) tgTick();   // v321 화이트홀 · 장영실
-        awTick(dt);   // v328
+        awTick(dt); petKindTick(dt);   // v328
         if (G.map.M.tg) tgTick2(dt);   // v324 구슬 쿨타임 · 등불 · 숨기
         if (G.map.M.dr) drTick(dt);   // v301 성문 지키기 · 기왓장
         drSetTick(dt);   // v302 동래성 수성 (제자리 · 반격)   // v173 보스 기술 바닥 효과
@@ -6284,7 +6333,7 @@
       }
       // v213 특수 능력 칸 (전설 펫 그림 · 남은 시간 · 쓰는 중이면 초록 테)
       function petSpSlot(c, x, y, s, now) {
-        const P = petSp(), act = !!(P && (P.els ? G.sxGuard : G.yiGuard));
+        const P = petSp(), act = !!(P && (P.kind ? G.petAct > 0 : P.els ? G.sxGuard : G.yiGuard));
         c.fillStyle = '#0A0E24'; rr(c, x - 2, y - 2, s + 4, s + 4, 8); c.fill();
         const bg = c.createLinearGradient(0, y, 0, y + s); bg.addColorStop(0, P ? '#5A3A0E' : '#2A325E'); bg.addColorStop(1, P ? '#2A1A06' : '#1A2148'); c.fillStyle = bg; rr(c, x, y, s, s, 6); c.fill();
         if (P) {
@@ -6592,8 +6641,8 @@
             + (petOpenOf(leg) ? '' : `<span style="color:${leg.color}">👑 전설</span> <span style="color:#FFFFFF">광개토대왕 — 광개토대왕 던전 가장 깊은 곳에서 <b style="color:${leg.color}">광개토대왕을 이기면</b> 열려요</span><br>`)
             + `<small style="color:#9AE6FF">${soon ? '광개토대왕 던전은 곧 열려요! (환생한 사람만 들어갈 수 있어요)' : '환생한 사람만 들어갈 수 있는 숨은 입구를 찾아보세요'}</small></div>`;
         }
-        { const yl = D.PETS.filter(p => p.plock && !(S.petOpen && S.petOpen[p.plock]));   // v182 거북선·이순신 펫 잠김 안내
-          if (yl.length) h += `<div class="rg-petlock" style="margin:8px 0;padding:9px 12px;border-radius:10px;background:#1D2340;border:2px solid #9AE6FF;line-height:1.55"><b style="color:#9AE6FF">⚓ 이순신 장군님 던전 펫</b><br>${yl.map(p => `<span style="color:${PG[p.g].color}">${p.g === 4 ? '👑' : '🐢'} ${p.name}(${PG[p.g].name})</span> <span style="color:#FFFFFF">— ${p.lockTxt} 뽑기에 나와요</span>`).join('<br>')}</div>`; }
+        { const yl = D.PETS.filter(p => p.plock && !plockOk(p.plock));   // v182 거북선·이순신 펫 잠김 안내
+          if (yl.length) h += `<div class="rg-petlock" style="margin:8px 0;padding:9px 12px;border-radius:10px;background:#1D2340;border:2px solid #9AE6FF;line-height:1.55"><b style="color:#9AE6FF">🔒 아직 잠긴 펫 (보스를 이기면 열려요)</b><br>${yl.map(p => `<span style="color:${PG[p.g].color}">${p.g === 4 ? '👑' : '⭐'} ${p.name}(${PG[p.g].name})</span> <span style="color:#FFFFFF">— ${p.lockTxt}${p.plock === 'gift' ? '' : ' 뽑기에 나와요'}</span>`).join('<br>')}</div>`; }
         h += `<div class="rg-srvact" style="justify-content:center"><button type="button" class="go rg-petgo" data-petdraw ${ok ? '' : 'disabled'}>${ok ? `🎁 펫 뽑기 · ${fmtN(D.PET.price)} G` : `골드가 모자라요 (${fmtN(D.PET.price)} G 필요)`}</button></div>`;
         if (r) { const P = PETBY[r.id], g = PG[P.g]; h += `<div class="rg-petres g${P.g}" style="--c:${g.color}" data-age="${Math.round(performance.now() - r.t)}">${petCard(r.id, `<em>올스탯 +${g.stat}${r.soul ? ` · 이미 +${D.PET.max} 이라서 <b style="color:${g.color}">${g.name} 영혼석</b> 1개로 바뀌었어요 (펫 창 P → 영혼석)` : r.dup ? ' · 같은 펫이 있어서 펫 창(P)에서 강화할 수 있어요' : ''}</em>`, 'flip')}</div>`; }
         h += `<p class="sub" style="text-align:center">뽑은 펫은 모두 스탯에 더해져요 (지금 올스탯 <b>+${petBonus(S)}</b>) · 펫 창(P)에서 데리고 다닐 펫을 골라요</p></div>`;
@@ -7583,7 +7632,7 @@
         if (Hub.extraTop) Hub.extraTop(GAME, 'tg').then(t => { G.tgFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {});   // v328 '최초로 시간을 되돌린 자'
         if (Hub.extraTop) Hub.extraTop(GAME, 'king').then(t => { G.kingFirst = t ? t.user_id : ''; if (net) net.retrack(); if (pane === 'stat') renderPanel(); }).catch(() => {});   // v176 '최초로 광개토대왕을 죽인 자' 타이틀 (서버 기록 1위)
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { sfx: { SND, sfxHit, sfxCast, sfxBoom, sfxToggle, sndChain }, hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petSoulize: () => petSoulize(S), petBoxOpen, fixSave, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { petRoll: () => petRoll(), plockOk: k => plockOk(k), sfx: { SND, sfxHit, sfxCast, sfxBoom, sfxToggle, sndChain }, hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petSoulize: () => petSoulize(S), petBoxOpen, fixSave, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       // v248 BGM 은 시작 화면에서 START 를 누를 때 (ttStart)
