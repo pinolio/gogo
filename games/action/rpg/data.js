@@ -539,18 +539,18 @@
     // (배우는 레벨에 따라 마을이 정해짐: Lv1~10 마을1 … Lv71~80 마을8, Lv81~100 마을9)
     ['magicarrow', '마법 화살', 'light', 1, 'bolt', 1.25, 3, 0.8, {}],   // v41 처음부터 가진 기본 마법
     ['fireball', '파이어볼', 'fire', 3, 'bolt', 1.6, 6, 1.2, {}],
-    ['watershot', '물방울 탄', 'water', 6, 'bolt', 1.3, 6, 1.0, { count: 2 }],
+    ['watershot', '물방울 탄', 'water', 6, 'bolt', 1.5, 6, 1.0, { count: 2 }],   // v334 1.3→1.5 (장착 17%)
     ['heal1', '회복의 물', 'water', 10, 'heal', 0.25, 14, 8, {}],
     ['stonewall', '돌 방패', 'earth', 14, 'shield', 0.35, 12, 14, { dur: 6 }],
-    ['windblade', '바람 칼날', 'wind', 18, 'bolt', 1.8, 9, 1.5, { pierce: true }],
+    ['windblade', '바람 칼날', 'wind', 18, 'bolt', 2.3, 9, 1.3, { pierce: true }],   // v334 1.8→2.3 · 1.5→1.3초 (장착 11%)
     ['firering', '불꽃 고리', 'fire', 22, 'nova', 2.2, 14, 4, { radius: 110 }],
-    ['thunderarrow', '번개 화살', 'thunder', 26, 'bolt', 2.4, 12, 1.4, { speed: 1.6 }],
+    ['thunderarrow', '번개 화살', 'thunder', 26, 'bolt', 3.0, 12, 1.2, { speed: 1.6, pierce: true }],   // v334 2.4→3.0 · 1.4→1.2초 · 꿰뚫기 (장착 7%)
     ['earthsplit', '대지 가르기', 'earth', 30, 'beam', 2.8, 16, 4, { len: 260, w: 40 }],
     ['tornado', '회오리', 'wind', 34, 'nova', 2.4, 16, 5, { radius: 130 }],
     ['lightspear', '빛의 창', 'light', 38, 'beam', 3.0, 18, 3.5, { len: 320, w: 26 }],
     ['firerain', '화염 비', 'fire', 44, 'rain', 2.6, 24, 6, { count: 6, radius: 60 }],
     ['tidal', '해일', 'water', 48, 'beam', 3.2, 22, 5, { len: 300, w: 70 }],
-    ['chainbolt', '연쇄 번개', 'thunder', 52, 'bolt', 2.6, 20, 2.5, { count: 3, pierce: true }],
+    ['chainbolt', '연쇄 번개', 'thunder', 52, 'bolt', 3.2, 20, 2.0, { count: 3, pierce: true }],   // v334 2.6→3.2 · 2.5→2.0초 (장착 0%)
     ['gale', '질풍 돌진', 'wind', 56, 'dash', 3.0, 18, 5, { len: 220 }],
     ['holylight', '성스러운 빛', 'light', 60, 'heal', 0.5, 30, 14, {}],
     ['thunderfall', '낙뢰', 'thunder', 64, 'rain', 3.2, 30, 6, { count: 5, radius: 70 }],
@@ -569,6 +569,20 @@
     ['shadowspear', '그림자 창', 'dark', 70, 'beam', 3.4, 28, 4.5, { len: 330, w: 34 }],
     ['abyss', '심연의 비', 'dark', 90, 'rain', 4.4, 46, 8, { count: 8, radius: 80 }]
   ];
+  /* v334 마법 균형 (선생님 12/14 "많이 쓰는 스킬은 약간 낮추고 안 쓰는 스킬은 좋게")
+   *  12/14 조사: 최근 3주 Lv20 이상 20명 장착 → '여러 곳에 떨어짐(rain)' 이 압도적 (뇌우·무덤 가시·심판의 빛 …)
+   *  rain 은 떨어지는 줄기가 모두 가까운 몬스터를 노려 보스 하나에 count 번 다 맞음 → 주변 폭발·일직선·장판·돌진은 거의 안 씀(0~10%).
+   *  기본·융합 마법 모두 game.js skill() 에서 kind 별로 곱함 (데이터 숫자는 그대로 두고 여기서만 조절)
+   *    pow  : 위력 배수 · cd : 재사용 배수 · rad : 범위(radius) 배수 · len/w : 일직선 길이·폭 배수
+   *    waves: 주변 폭발이 0.3초 간격으로 몇 번 터지는지 · hits: 일직선이 0.25초 간격으로 몇 번 맞는지
+   *    cdMin: 재사용 최소 초 · poolTick: 장판 1틱(0.5초) 피해 = 위력 × 이 값 (예전 0.35) · poolDur: 장판 시간 + 초 */
+  const SKBAL = {
+    rain: { pow: 0.85, cdMin: 5 },   // cdMin: 재사용 최소 초 (번개 화살+바람 칼날 뇌우가 2초마다 9줄기 → 보스에 초당 16배였음)
+    nova: { pow: 1.25, cd: 0.85, rad: 1.15, waves: 3 },
+    beam: { pow: 1.2, cd: 0.85, len: 1.1, w: 1.3, hits: 3 },
+    pool: { poolTick: 0.55, poolDur: 1 },
+    dash: { pow: 3.0, cd: 0.7 }
+  };
   const SKILLS = {};
   SK.forEach(([id, name, el, lv, kind, pow, mp, cd, ex]) => {
     SKILLS[id] = Object.assign({ id, name, el, lv, kind, pow, mp, cd, village: Math.min(8, Math.floor((lv - 1) / 10)), price: Math.round(30 + lv * lv * 1.5) }, ex);
@@ -1672,5 +1686,5 @@
         { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
       ] },
   ];
-  window.GoRPGData = { EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();

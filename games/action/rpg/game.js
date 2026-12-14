@@ -21,22 +21,37 @@
 
   /* ================= 마법 (기본 + 융합) ================= */
   const fuseId = (a, b) => 'fu:' + [a, b].sort().join('+');
+  // v334 kind 별 균형 (data.js SKBAL) — 기본·융합 모두 여기서 한 번만
+  function bal(sk) {
+    const B = (D.SKBAL || {})[sk.kind]; if (!B) return sk;
+    if (B.pow) sk.pow = Math.round(sk.pow * B.pow * 10) / 10;
+    if (B.cd) sk.cd = Math.round(sk.cd * B.cd * 10) / 10;
+    if (B.cdMin) sk.cd = Math.max(B.cdMin, sk.cd);
+    if (B.rad && sk.radius) sk.radius = Math.round(sk.radius * B.rad);
+    if (B.len) sk.len = Math.round((sk.len || 300) * B.len);
+    if (B.w) sk.w = Math.round((sk.w || 30) * B.w);
+    if (B.waves) sk.waves = B.waves;
+    if (B.hits) sk.hits = B.hits;
+    if (B.poolTick) sk.poolTick = B.poolTick;
+    if (B.poolDur) sk.dur = (sk.dur || 4) + B.poolDur;
+    return sk;
+  }
   function skill(id) {
     if (!id) return null;
-    if (SKILLS[id]) return Object.assign({ els: [SKILLS[id].el] }, SKILLS[id]);
+    if (SKILLS[id]) return bal(Object.assign({ els: [SKILLS[id].el] }, SKILLS[id]));
     if (!id.startsWith('fu:')) return null;
     const [a, b] = id.slice(3).split('+'), A = SKILLS[a], B = SKILLS[b]; if (!A || !B) return null;
     const rec = D.fusionOf(A.el, B.el); if (!rec) return null;
     const lv = Math.max(A.lv, B.lv), ap = X => (X.kind === 'heal' || X.kind === 'shield' ? 1.5 + X.lv / 40 : X.pow);
     const kind = rec[3];
     const pow = kind === 'heal' ? Math.min(0.85, 0.35 + lv / 250) : kind === 'shield' ? Math.min(0.7, 0.4 + lv / 400) : Math.round((ap(A) + ap(B)) * 0.85 * 10) / 10;
-    return Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]);
+    return bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
   }
   const fusePrice = (a, b) => { const lv = Math.max(SKILLS[a].lv, SKILLS[b].lv); return Math.round(100 + lv * lv * 2); };
   function describe(sk) {
     const els = sk.els.map(e => `<b style="color:${ELEM[e].color}">${ELEM[e].name}</b>`).join(' + ');
     const fx = sk.els.map(e => FX_TXT[ELEM[e].fx]).join('·');
-    const p = sk.kind === 'heal' ? `최대 체력의 ${Math.round(sk.pow * 100)}% 회복` : sk.kind === 'shield' ? `받는 피해 ${Math.round(sk.pow * 100)}% 줄임 · ${sk.dur || 6}초` : `위력 ×${sk.pow}${sk.count ? ' · ' + sk.count + '번' : ''} · ${fx}`;
+    const p = sk.kind === 'heal' ? `최대 체력의 ${Math.round(sk.pow * 100)}% 회복` : sk.kind === 'shield' ? `받는 피해 ${Math.round(sk.pow * 100)}% 줄임 · ${sk.dur || 6}초` : `위력 ×${sk.pow}${sk.count ? ' · ' + sk.count + '번' : ''}${sk.waves ? ' · ' + sk.waves + '번 터짐' : ''}${sk.hits ? ' · ' + sk.hits + '번 맞음' : ''}${sk.kind === 'pool' ? ' · ' + sk.dur + '초' : ''} · ${fx}`;
     return `${els} · ${KIND_TXT[sk.kind]} · ${p} · 마나 ${sk.mp} · ${sk.cd}초`;
   }
 
@@ -4717,10 +4732,14 @@
         } else if (sk.kind === 'nova') {
           const r = sk.radius || 120; Fx.nova(ox, oy, r, els); G.shake = Math.max(G.shake, r > 150 ? 6 : 3);
           G.mons.forEach(m => { if (!m.dead && mDist(m, ox, oy) < r) hitMon(m, base, els); });
+          const mp0 = G.map;   // v334 주변 폭발 여러 번 (내 자리 따라감 · 맵을 옮기면 멈춤)
+          for (let w = 1; w < (sk.waves || 1); w++) setTimeout(() => { if (G.map !== mp0 || G.dead) return; const qx = G.px, qy = G.py - 22; Fx.nova(qx, qy, r * (1 - w * 0.08), els); G.mons.forEach(m => { if (!m.dead && mDist(m, qx, qy) < r) hitMon(m, base, els, { noStun: true }); }); }, w * 300);
         } else if (sk.kind === 'beam') {
           const [dx, dy] = aimDir(sk.len || 300), len = sk.len || 300, w = sk.w || 30;
           Fx.beam(ox, oy, dx, dy, len, w, els); G.shake = Math.max(G.shake, 3);
           G.mons.forEach(m => { if (!m.dead && mBeam(m, ox, oy, dx, dy, len, w)) hitMon(m, base, els); });
+          const mp0 = G.map;   // v334 일직선 여러 번 (처음 쏜 방향 그대로)
+          for (let h = 1; h < (sk.hits || 1); h++) setTimeout(() => { if (G.map !== mp0 || G.dead) return; Fx.beam(ox, oy, dx, dy, len, w * 0.8, els); G.mons.forEach(m => { if (!m.dead && mBeam(m, ox, oy, dx, dy, len, w)) hitMon(m, base, els, { noStun: true }); }); }, h * 250);
         } else if (sk.kind === 'rain') {
           const n = sk.count || 5, r = sk.radius || 60, targets = G.mons.filter(m => !m.dead && Math.hypot(m.x - ox, m.y - oy) < 420).sort((a, b) => Math.hypot(a.x - ox, a.y - oy) - Math.hypot(b.x - ox, b.y - oy));
           for (let i = 0; i < n; i++) {
@@ -4730,7 +4749,7 @@
           }
         } else if (sk.kind === 'pool') {
           const m = nearest(360), p = m ? { x: m.x, y: m.y - 8 } : { x: ox + G.fx * 120, y: G.py + G.fy * 120 };
-          G.pools.push({ x: p.x, y: p.y, r: sk.radius || 90, t: 0, dur: sk.dur || 4, tick: 0, dmg: base * 0.35, els, color: col, color2: col2, vid: sk.fusion ? 'f:' + sk.name : null });   // v286 vid = 융합 장판 그림
+          G.pools.push({ x: p.x, y: p.y, r: sk.radius || 90, t: 0, dur: sk.dur || 4, tick: 0, dmg: base * (sk.poolTick || 0.35), els, color: col, color2: col2, vid: sk.fusion ? 'f:' + sk.name : null });   // v286 vid = 융합 장판 그림
         } else if (sk.kind === 'dash') {
           const [dx, dy] = aimDir(sk.len || 220); G.dash = { dx, dy, left: sk.len || 220, hit: new Set(), dmg: base, els, color: col }; G.inv = 0.45; Fx.dash(G.px, G.py - 22, dx, dy, sk.len || 220);
         } else if (sk.kind === 'heal') {
