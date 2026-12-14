@@ -1439,7 +1439,7 @@
       const ex = {}; if (i < CELLS.length - 1) ex.u = CELLS[i + 1][0]; ex.d = i ? CELLS[i - 1][0] : 'v9';   // 위 = 다음 칸 · 아래 = 앞 칸 (tg0 아래 = 부산 마을로 나감)
       const kind = i === 0 ? 'npc' : i === CELLS.length - 1 ? 'boss' : 'orb';
       return { id, name, pos: [0, CELLS.length - 1 - i], kind, data: { w: W2, h: H2, region: 8, t: grid(id, ex, kind !== 'orb'), exits: ex, mons: mob ? { list: mob.map((f, k) => Array.isArray(f) ? { f: f[0], name: f[1], lv, n: [9, 7, 6][k] } : { f, lv, n: [9, 7, 6][k] }) } : {},
-        pub: false /* 관리자만 (시험) */, noBack: i === 0, tg: kind, ti: i, orb, rec: lv } };
+        pub: true /* v329 선생님 12/14 11:40 "모든 던전 다 오픈 · 플레이하면서 하나씩 수정" (예전 false = 관리자만) */, noBack: i === 0, tg: kind, ti: i, orb, rec: lv } };
     });
     // 장영실 (첫 칸 · 이야기) — 그림이 없으면 아바타로 그림 · {nick} = 학생 닉네임
     const NPC = { name: '장영실', role: '시간을 재던 사람', col: '#9AE6FF', img: 'gw_scholar' /* 임시 = 선비 그림 · Gemini 장영실 그림이 오면 바꿈 */, av: { skin: 's2', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
@@ -1468,7 +1468,7 @@
      *  pow = 마법 공격력(ST.mag) × pow · r = 범위(px) · 보스에게 기절은 1초만 · 명부 봉인 즉시 처치는 보스 아닌 몬스터만 */
     const AW = { cd: 60, seal: { r: 260, cut: 0.3, pow: 6 }, shield: { t: 6, cut: 0.5 }, ship: { r: 300, pow: 15 }, lamp: { t: 10, heal: 0.03, dmg: 0.3 }, song: { heal: 0.25, mp: 0.25 }, tile: { r: 320, pow: 4, stun: 3, bossStun: 1 }, hide: { t: 4, dmg: 0.5 },
       desc: ['', '주변 몬스터 중 체력 30% 이하는 바로 봉인(보스 빼고) · 나머지는 어둠 피해', '6초 동안 받는 피해 −50%', '주변 넓게 물·불 큰 피해', '10초 동안 주는 피해 +30% · 체력 초당 3% 회복', '침묵·기절·저주를 풀고 체력·마나 25% 회복', '주변 몬스터 3초 기절(보스 1초) + 땅 피해', '4초 동안 받는 피해 0 · 주는 피해 +50%'] };
-    return { AW, on: true, rows, CELLS, BOSSES, gens, GLV, NPC, K, orbCd: 20, eliteP: 0.1, only: ['파워복복'], openAt: 4102444800000 /* 2100년 = 관리자만 · 공개 때 0 */, needOrbs: 7, entry: 'tg0', bossMap: 'tg8', gate: 'h10-5', home: 'v9', name: '시간의 틈', lv: { path: 1150, gen: 1200, boss: 1500 } };
+    return { AW, on: true, rows, CELLS, BOSSES, gens, GLV, NPC, K, orbCd: 20, eliteP: 0.1, only: ['파워복복'], openAt: 0 /* v329 선생님 12/14 11:40 모두 공개 (예전 2100년 = 관리자만) */, needOrbs: 7, entry: 'tg0', bossMap: 'tg8', gate: 'h10-5', home: 'v9', name: '시간의 틈', lv: { path: 1150, gen: 1200, boss: 1500 } };
   })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
