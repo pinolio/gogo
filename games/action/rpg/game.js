@@ -3401,7 +3401,7 @@
         const def = Object.assign({}, TK.def), m = makeMon(def, 1500, true), hx = tgHoleXY();
         m.max = m.hp = Math.round(D.F.monHp(1100) * D.F.boss.hp * TK.hpK); m.x = m.hx = hx.x; m.y = m.hy = 8 * TS; m.noRespawn = true; m.skCd = 3; m.skl = TK.PH[0].slice();
         G.mons.push(m); Object.values(def.frames).forEach(f => img79(f));
-        G.title = { t: 0, text: `${def.name} (Lv.1500)`, sub: '1단계 「일곱 시대의 그림자」 · 그림자마다 맞는 구슬을 써요 (화면의 구슬 7칸 · G 키)' }; G.shake = 16; G.flash = 0.5; say(def.say, 5);
+        G.title = { t: 0, text: `${def.name} (Lv.1500)`, sub: '1단계 「일곱 시대의 그림자」 · 그림자마다 맞는 구슬을 써요 (구슬 7칸 · G 키 · Shift+1~7)' }; G.shake = 16; G.flash = 0.5; say(def.say, 5);
         Fx.nova(m.x, m.y - 80, 260, ['dark', 'dark']); return T;
       }
       function tgShadowSpawn(i, x, y) {
@@ -3568,9 +3568,9 @@
           if (cd > 0) { c.fillStyle = 'rgba(10,14,36,.72)'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, cd / TK.orbCd)); c.closePath(); c.fill(); c.font = '17px "Jua", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#0A0E24'; c.strokeText(String(Math.ceil(cd)), x, y); c.fillStyle = '#FFFFFF'; c.fillText(String(Math.ceil(cd)), x, y); }
           c.lineWidth = 3; c.strokeStyle = hint ? '#FFFFFF' : o.col; c.beginPath(); c.arc(x, y, R + 2, 0, Math.PI * 2); c.stroke();
           if (T.ph === 3 && (T.used3 >> n & 1)) { c.font = '14px sans-serif'; c.fillStyle = '#7DFFC4'; c.fillText('✔', x + R - 2, y - R + 4); } else if (need3) { c.strokeStyle = '#FFE45C'; c.setLineDash([4, 4]); c.beginPath(); c.arc(x, y, R + 8, 0, Math.PI * 2); c.stroke(); c.setLineDash([]); }
-          if (!G.touch) { c.font = '11px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; c.strokeText(TK.orbName[n], x, y + R + 12); } if (!G.touch) { c.fillStyle = o.col; c.fillText(TK.orbName[n], x, y + R + 12); }
+          if (!G.touch) { c.font = '10px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; c.strokeText(n + ' ' + TK.orbName[n], x, y + R + 12); } if (!G.touch) { c.fillStyle = o.col; c.fillText(n + ' ' + TK.orbName[n], x, y + R + 12); }   // v328 Shift+숫자 단축키 번호
         }
-        if (!G.touch) { c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#0A0E24'; const s = 'G = 지금 맞는 구슬 · 구슬을 눌러서 써요'; c.strokeText(s, W / 2, H - 132 - R - 16); c.fillStyle = '#FFE45C'; c.fillText(s, W / 2, H - 132 - R - 16); }
+        if (!G.touch) { c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#0A0E24'; const s = 'G = 지금 맞는 구슬 · Shift+1~7 = 그 구슬 · 눌러서도 써요'; c.strokeText(s, W / 2, H - 132 - R - 16); c.fillStyle = '#FFE45C'; c.fillText(s, W / 2, H - 132 - R - 16); }
         // 일곱 구슬 합체 버튼
         if (T.fuseReady && !T.fuse) { const x = W / 2, y = H * 0.58, r = 50; G.tgBtns.push({ x, y, r: r + 8, n: 'fuse' }); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, y, r * 2.6, '#FFFFFF', 0.4 + 0.3 * p); c.globalCompositeOperation = 'source-over';
           ORBS.forEach((o, k) => { const a = now / 600 + k * Math.PI * 2 / 7; c.fillStyle = o.col; c.beginPath(); c.arc(x + Math.cos(a) * (r + 10), y + Math.sin(a) * (r + 10), 7, 0, Math.PI * 2); c.fill(); });
@@ -7305,7 +7305,7 @@
       });
 
       /* ================= 입력 ================= */
-      const GAME_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyJ', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyZ', 'KeyX', 'KeyV', 'KeyB', 'KeyT', 'KeyY', 'KeyI', 'KeyK', 'KeyC', 'KeyP', 'KeyF', 'KeyM', 'KeyG', 'Enter', 'Escape']);
+      const GAME_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyJ', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyZ', 'KeyX', 'KeyV', 'KeyB', 'KeyT', 'KeyY', 'KeyI', 'KeyK', 'KeyC', 'KeyP', 'KeyF', 'KeyM', 'KeyG', 'Enter', 'Escape']);
       function onKey(e) {
         if (!S || !G.map) return;
         const tag = (e.target.tagName || '').toLowerCase();
@@ -7313,6 +7313,8 @@
         if (document.querySelector('#authModal:not([hidden])')) return;
         const r = canvas.getBoundingClientRect(); if (r.bottom < 60 || r.top > innerHeight - 60) return;   // 게임판이 화면에 없으면 무시
         if (!GAME_KEYS.has(e.code)) return;
+        const tgShN = /^Digit[1-7]$/.test(e.code) && e.shiftKey && G.map.M && G.map.M.tg === 'boss' && !G.room ? +e.code.slice(5) : 0;   // v328 Shift+1~7 = 요괴왕 방 구슬 단축키
+        if (!tgShN && /^Digit[5-7]$/.test(e.code)) return;   // 5~7 은 Shift 와 함께 요괴왕 방에서만
         const down = e.type === 'keydown';
         if (toon) { e.preventDefault(); if (down && !e.repeat) { if (e.code === 'Escape') toonClose(); else if (e.code === 'Space' || e.code === 'Enter') { if (toon.i < toon.cuts.length) toonNext(); else toonClose(); } } return; }   // v130 웹툰 보는 중
         if (down && e.code === 'Escape') { e.preventDefault(); if (pane) closePanel(); else if (fsNow() || (cabEl() && cabEl().classList.contains('rg-max'))) toggleFull(); return; }   // v157 창이 열려 있으면 창만 닫고, 없을 때만 작게 보기 (전체 화면에서 Esc 는 kbLock 으로 게임이 받음)
@@ -7323,7 +7325,8 @@
         e.preventDefault();
         G.keys[e.code] = down;
         if (!down || e.repeat) return;
-        if (e.code.startsWith('Digit')) cast(+e.code.slice(5) - 1);
+        if (tgShN) tgKingOrb(tgShN);
+        else if (e.code.startsWith('Digit')) cast(+e.code.slice(5) - 1);
         else if (e.code === 'KeyQ' || e.code === 'KeyW' || e.code === 'KeyE' || e.code === 'KeyR') cast(4 + 'QWER'.indexOf(e.code[3]));
         else if (e.code === 'KeyZ') usePotion('hp');
         else if (e.code === 'KeyX') usePotion('mp');
