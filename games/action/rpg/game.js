@@ -1941,12 +1941,12 @@
           if (f.k === 'pull') { const k = Math.min(1, f.t / f.dur), tx = f.x0 + (f.tx - f.x0) * k, ty = f.y0 + (f.ty - f.y0) * k; if (!movePlayer(tx - G.px, ty - G.py)) return false; return f.t < f.dur; }   // v207 끌려갈 때 벽·나무에 걸리면 거기서 멈춤 (예전엔 벽을 지나 끌려감)
           if (!alive && f.k !== 'mine') return false;
           if (f.k === 'whirl') {
-            if (f.t > f.warn && !G.dead) { const dx = f.x - G.px, dy = f.y - G.py, d = Math.hypot(dx, dy); if (d < f.r && d > 4) { const sp = 120 * dt, nx = G.px + dx / d * sp, ny = G.py + dy / d * sp; if (walkable(nx, ny) && canStand(G.map, nx, ny)) { G.px = nx; G.py = ny; } }
-              if ((f.tick -= dt) <= 0) { f.tick = 0.5; if (d < 60) hitPlayer(m.atk * 0.55, m.lvl, m.el, m); } }
+            if (f.t > f.warn && !G.dead) { const dx = f.x - G.px, dy = f.y - G.py, d = Math.hypot(dx, dy), gd = gDist(dx, dy, 0.6); if (gd < f.r && d > 4) { const sp = 120 * dt, nx = G.px + dx / d * sp, ny = G.py + dy / d * sp; if (walkable(nx, ny) && canStand(G.map, nx, ny)) { G.px = nx; G.py = ny; } }
+              if ((f.tick -= dt) <= 0) { f.tick = 0.5; if (gd < 60) hitPlayer(m.atk * 0.55, m.lvl, m.el, m); } }
             return f.t < f.warn + f.dur;
           }
           if (f.k === 'mine') { if (f.t > f.arm && !G.dead && Math.hypot(G.px - f.x, G.py - f.y) < 28) { Fx.nova(f.x, f.y - 10, f.boom, [m.el || 'fire', 'fire']); if (m) hitPlayer(m.atk * 1.2, m.lvl, m.el, m); G.shake = Math.max(G.shake, 6); return false; } return f.t < f.life; }
-          if (f.k === 'bomb') { if (f.t < f.follow) { f.x = G.px; f.y = G.py; } if (f.t >= f.dur) { Fx.nova(f.x, f.y - 20, f.r, [m.el || 'fire', 'fire']); if (Math.hypot(G.px - f.x, G.py - f.y) < f.r) hitPlayer(m.atk * 1.8, m.lvl, m.el, m); G.shake = Math.max(G.shake, 9); return false; } return true; }
+          if (f.k === 'bomb') { if (f.t < f.follow) { f.x = G.px; f.y = G.py; } if (f.t >= f.dur) { Fx.nova(f.x, f.y - 20, f.r, [m.el || 'fire', 'fire']); if (gDist(G.px - f.x, G.py - f.y, 0.6) < f.r) hitPlayer(m.atk * 1.8, m.lvl, m.el, m); G.shake = Math.max(G.shake, 9); return false; } return true; }
           if (f.k === 'barrage') { if (f.t >= f.dur) { hitPlayer(m.atk * 0.9, m.lvl, m.el, m); G.flash = 0.35; G.shake = 12; (f.pts || []).forEach(p => Fx.nova(p.x, p.y, 62, [m.el || 'fire', 'fire'])); return false; } return true; }
           if (f.k === 'wall') { G.shots.forEach(s => { if (s.mine && s.life > 0 && segDist(s.x, s.y, f.x - Math.cos(f.a) * f.L / 2, f.y - Math.sin(f.a) * f.L / 2, f.a, f.L) < 16) { s.life = 0; Fx.nova(s.x, s.y, 20, ['wind', 'wind']); } }); return f.t < f.dur; }
           if (f.k === 'realm') { const dx = G.px - f.x, dy = G.py - f.y, d = Math.hypot(dx, dy); if (d > f.r - 16) { const nx = f.x + dx / d * (f.r - 16), ny = f.y + dy / d * (f.r - 16); if (canStand(G.map, nx, ny)) { G.px = nx; G.py = ny; } else movePlayer(nx - G.px, ny - G.py); /* v207 벽 속으로 밀어 넣지 않음 */ } m.skCd = Math.min(m.skCd, 1.2); return f.t < f.dur; }
@@ -1980,6 +1980,7 @@
             if (!fire) { c.globalAlpha = 0.3 + 0.4 * Math.abs(Math.sin(now / 90)); c.strokeStyle = q.k === 'laser' ? '#FF4A3A' : '#FFD23F'; c.lineWidth = q.k === 'laser' ? q.w * 2 : 8; c.stroke(); }
             else if (q.k === 'laser') { c.globalAlpha = 0.9; c.strokeStyle = Fx.pal(m.el || 'fire')[1] || '#FF9A3D'; c.lineWidth = q.w * 2; c.stroke(); c.strokeStyle = '#FFFFFF'; c.lineWidth = q.w * 0.7; c.stroke(); }
             else { c.strokeStyle = '#B0B8C8'; c.lineWidth = 5; c.setLineDash([10, 6]); c.stroke(); } }
+          if (q.k === 'kick' && !q.done) { const z = { shape: 'sector', x: m.x, y: m.y, a: q.a, sp: 0.9, r: 190 }, k = Math.min(1, q.t / 0.6); c.globalAlpha = 0.25 + 0.45 * k; c.fillStyle = 'rgba(255,74,58,.35)'; c.strokeStyle = Math.floor(now / 90) % 2 ? '#FFE45C' : '#FF3D4A'; c.lineWidth = 3; drawZoneShape(c, z); c.fill(); c.stroke(); }   // v335 걷어차기·밀치기 부채꼴 예고 (예전엔 안 보이고 맞음)
           if (q.k === 'gaze' && q.t < 1.2) { const y = m.y - m.spr.h - 50; c.textAlign = 'center'; if (Fx.bGaze) Fx.bGaze(c, m.x, y - 6, now); else { c.font = 'bold 40px sans-serif'; c.fillText('👁', m.x, y); } c.font = 'bold 16px "Jua", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.fillStyle = '#C8A8FF'; c.strokeText('등을 돌려요!', m.x, y + 26); c.fillText('등을 돌려요!', m.x, y + 26); }
           c.restore(); });
       }
@@ -2001,12 +2002,16 @@
       function eShot(m, x, y, a, sp, k, ex) { const E = ELEM[m.el || 'earth']; const s = Object.assign({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 2.4, dmg: m.atk * k, lvl: m.lvl, r: 7, color: E.color, color2: E.light, mine: false, monEl: 'dark', el: m.el || 'earth', src: m }, ex || {}); G.shots.push(s); return s; }
       // 바닥 예고 → 터짐: shape circle · donut(r2 안쪽 안전) · rect(a 방향 길이 L 폭 w) · sector(a ± sp) · inv(원 밖 전부)
       function zone(m, z) { G.bfx.push(Object.assign({ k: 'zone', m, t: 0, warn: 0.9, dmgK: 1.4, shape: 'circle' }, z)); }
+      /* v335 바닥 모양 = 그림과 똑같이 (선생님 12/14 "부채꼴인데 원형 공격하는 것도 있다")
+       *  바닥 표시는 원을 위아래로 눌러(×0.62) 그리는데, 맞는지 볼 때는 눌리지 않은 원으로 재서 표시 위·아래 바깥에 서 있어도 맞았음.
+       *  부채꼴은 눌린 타원의 '각도'로 그려서 대각선 방향이면 그림과 실제 맞는 방향이 어긋났음 → 둘 다 '눌린 바닥' 기준으로 맞춤 */
+      const GSQ = 0.62, gDist = (dx, dy, q) => Math.hypot(dx, dy / (q || GSQ)), gAng = a => Math.atan2(Math.sin(a) / GSQ, Math.cos(a));
       function inZone(z, x, y) {
-        const dx = x - z.x, dy = y - z.y, d = Math.hypot(dx, dy);
+        const dx = x - z.x, dy = y - z.y, d = gDist(dx, dy);
         if (z.shape === 'circle') return d < z.r;
         if (z.shape === 'donut') return d < z.r && d > z.r2;
         if (z.shape === 'inv') return d > z.r;
-        if (z.shape === 'sector') { let da = Math.atan2(dy, dx) - z.a; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; return d < z.r && Math.abs(da) < z.sp; }
+        if (z.shape === 'sector') { let da = Math.atan2(dy / GSQ, dx) - gAng(z.a); while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; return d < z.r && Math.abs(da) < z.sp; }
         if (z.shape === 'rect') { const ca = Math.cos(z.a), sa = Math.sin(z.a), u = dx * ca + dy * sa, v = -dx * sa + dy * ca; return u > -z.w / 2 && u < z.L && Math.abs(v) < z.w / 2; }
         return false;
       }
@@ -2015,7 +2020,7 @@
         if (z.shape === 'circle') c.ellipse(z.x, z.y, z.r, z.r * 0.62, 0, 0, Math.PI * 2);
         else if (z.shape === 'donut') { c.ellipse(z.x, z.y, z.r, z.r * 0.62, 0, 0, Math.PI * 2); c.ellipse(z.x, z.y, z.r2, z.r2 * 0.62, 0, 0, Math.PI * 2, true); }
         else if (z.shape === 'inv') { c.rect(z.x - 3000, z.y - 3000, 6000, 6000); c.ellipse(z.x, z.y, z.r, z.r * 0.62, 0, 0, Math.PI * 2, true); }
-        else if (z.shape === 'sector') { c.moveTo(z.x, z.y); c.ellipse(z.x, z.y, z.r, z.r * 0.62, 0, z.a - z.sp, z.a + z.sp); c.closePath(); }
+        else if (z.shape === 'sector') { const ga = gAng(z.a); c.moveTo(z.x, z.y); c.ellipse(z.x, z.y, z.r, z.r * GSQ, 0, ga - z.sp, ga + z.sp); c.closePath(); }
         else if (z.shape === 'rect') { c.save(); c.translate(z.x, z.y); c.rotate(z.a); c.rect(-z.w / 2, -z.w / 2, z.L + z.w / 2, z.w); c.restore(); }
       }
       // 강제로 밀기: 벽에 부딪히면 wallStun 초 기절 (벽꿍)
@@ -2132,7 +2137,7 @@
         }
         if (f.k === 'spiral') { if ((f.tick -= dt) <= 0) { f.tick = 0.11; f.a += 0.38 * f.dir; const n = Math.round(3 * HK(m, 'shot')); for (let i = 0; i < n; i++) eShot(m, m.x, m.y - m.spr.h / 2, f.a + i * Math.PI * 2 / n, 260, 0.6, { r: 8 }); } return f.t < f.dur; }
         if (f.k === 'volley') { if ((f.tick -= dt) <= 0) { f.tick = 0.09; const sh = HK(m, 'shot'), fw = 0.18 * HK(m, 'fan'); for (let i = 0; i < sh; i++) eShot(m, m.x, m.y - m.spr.h / 2, f.a + rand(-fw, fw), 520, 0.5, { r: 7 }); } return f.t < f.dur; }
-        if (f.k === 'cage') { if (f.t > f.warn) { const d = Math.hypot(G.px - f.x, G.py - f.y); if (Math.abs(d - f.r) < 14 && !f.hit) { f.hit = true; pCC('stun', 1.5, m); hitPlayer(m.atk * 0.8, m.lvl, m.el, m); } } return f.t < f.warn + f.dur; }
+        if (f.k === 'cage') { if (f.t > f.warn) { const d = gDist(G.px - f.x, G.py - f.y); if (Math.abs(d - f.r) < 14 && !f.hit) { f.hit = true; pCC('stun', 1.5, m); hitPlayer(m.atk * 0.8, m.lvl, m.el, m); } } return f.t < f.warn + f.dur; }
         if (f.k === 'field') { const inside = Math.hypot(G.px - f.x, (G.py - f.y) / 0.62) < f.r;
           if (inside && (f.tick -= dt) <= 0) { f.tick = 0.5; if (f.sub === 'poison') { if (ST.psnHeal) { const hh = Math.max(1, Math.round(ST.hp * ST.psnHeal / 100)); S.hp = Math.min(ST.hp, S.hp + hh); G.texts.push({ x: G.px, y: G.py - 70, text: '약봉지 +' + hh, color: '#7DFFC4', t: 0 }); } else hitPlayer(m.atk * 0.35, m.lvl, m.el, m); } /* v302 붉은 조복: 독 구름 = 회복 */ if (f.sub === 'swamp') pCC('slow', 1.0, m); }
           if (f.sub === 'ice') { if (inside) { if (G.moving) G.slideV = { x: (G.px - (G.lastPx == null ? G.px : G.lastPx)) / Math.max(dt, 0.001), y: (G.py - (G.lastPy == null ? G.py : G.lastPy)) / Math.max(dt, 0.001) }; else if (G.slideV) { movePlayer(G.slideV.x * dt, G.slideV.y * dt); G.slideV.x *= Math.pow(0.35, dt); G.slideV.y *= Math.pow(0.35, dt); } } else G.slideV = null; G.lastPx = G.px; G.lastPy = G.py; }
@@ -2206,7 +2211,7 @@
         if (c) {
           c.t += dt * (H ? 1.35 : 1);
           if (c.k === 'blades' && c.t >= 1.0) {
-            const br = m.def.bladeR || (BIG(m) ? 60 : 46); c.pts.forEach(q => { if (Fx.bBladeHit) Fx.bBladeHit(q.x, q.y + 20, m.el); if (Math.hypot(G.px - q.x, G.py - 20 - q.y) < br) hitPlayer(m.atk * 1.1, m.lvl, m.el, q); Fx.nova(q.x, q.y, br, [m.el || 'earth', 'earth']); });   // v171 칼비 범위 (광개토대왕 bladeR)
+            const br = m.def.bladeR || (BIG(m) ? 60 : 46); c.pts.forEach(q => { if (Fx.bBladeHit) Fx.bBladeHit(q.x, q.y + 20, m.el); if (gDist(G.px - q.x, G.py - 20 - q.y, 0.6) < br) hitPlayer(m.atk * 1.1, m.lvl, m.el, q); Fx.nova(q.x, q.y, br, [m.el || 'earth', 'earth']); });   // v171 칼비 범위 (광개토대왕 bladeR)
             G.shake = Math.max(G.shake, 7); m.cast = null;
           } else if (newCastTick(m, c, dt)) {
           } else if (c.k === 'charge') {
@@ -2223,11 +2228,13 @@
         if (m.shCd > 0 && pool.some(q => SHIELD_CD[q])) { let p2 = pool.filter(q => !SHIELD_CD[q]); if (!p2.length) p2 = all.filter(q => !SHIELD_CD[q]); if (!p2.length) { m.skCd = 1; return; } pool = p2; }   // v271 선생님 12/1: 보호막·방패는 쓰고 나서 30초(방패 들기 20초) 동안 다시 안 씀 (모든 맵)
         const k = pick(pool); m.lastSk = k; if (SHIELD_CD[k]) m.shCd = SHIELD_CD[k]; m.skCd = m.def.skCd ? rand(m.def.skCd[0], m.def.skCd[1]) : H ? rand(1.1, 1.6) : rand(2.0, 2.8);   // v173 쿨타임 3.2~4.4→2.0~2.8 · 1.5~2.2→1.1~1.6
         if (hpK < 0.3 && Math.random() < 0.4) m.skCd = Math.min(m.skCd, 0.45);
-        float(m.x, m.y - m.spr.h - 26, (rage ? '분노! ' : '') + ((m.def.skName && m.def.skName[k]) || SKILL_NAME[k] || k), '#FF8A8E', true);
+        const skNm = () => float(m.x, m.y - m.spr.h - 26, (rage ? '분노! ' : '') + ((m.def.skName && m.def.skName[k]) || SKILL_NAME[k] || k), '#FF8A8E', true);
         const a0 = Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x), bg = BIG(m);
         if (m.def.cjBoss) imugiPose(m, k);   // v295 이무기 기술 그림
         if (m.def.drPose) drPoseSet(m, k);   // v301 동래 장수 동작 그림
-        if (newSkill(m, k, a0)) return;
+        if (newSkill(m, k, a0)) { skNm(); return; }
+        if (!['slam', 'blades', 'charge', 'ring', 'fan', 'summon'].includes(k)) { m.skCd = 0.4; return; }   // v335 쓸 수 없는 때(설 자리 없음·분신이 이미 있음·더 못 커짐 등)는 이름만 뜨고 아무 일 없던 것 → 이름 없이 0.4초 뒤 다른 기술
+        skNm();
         if (k === 'slam') m.slam = { t: 0, x: m.x, y: m.y - 20 };
         else if (k === 'blades') m.cast = { k, t: 0, pts: Array.from({ length: (bg ? (rage ? 9 : 7) : (rage ? 7 : 5)) + (H ? 3 : 0) }, (_, i) => ({ x: G.px + (i ? rand(-120, 120) * (m.def.bladeSpread || 1) : 0), y: G.py - 20 + (i ? rand(-80, 80) * (m.def.bladeSpread || 1) : 0) })) };
         else if (k === 'charge') { const a = Math.atan2(G.py - m.y, G.px - m.x); const v = H ? 580 : 430; m.cast = { k, t: 0, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v }; }   // v157 H 는 준비가 1.35배 빨라 돌진 시간이 짧으니 속도를 올림
@@ -4232,7 +4239,8 @@
         map._spOk = { src: map.spawns, n: (map.objs || []).length, list: ok.length ? ok : map.spawns }; return map._spOk.list;
       }
       function spawnPoint() {
-        const sp = openSpawns(G.map); let p = pick(sp);
+        const sp = openSpawns(G.map); if (!sp || !sp.length) return { x: G.px, y: G.py };   // v335 몬스터 자리가 없는 맵(보스 방 등)에서 부르기 → 멈추던 오류 막음
+        let p = pick(sp);
         for (let i = 0; i < 12 && Math.hypot(p.x - G.px, p.y - G.py) < 260; i++) p = pick(sp);
         return p;
       }
@@ -5209,7 +5217,7 @@
                 if (m.def.skills || m.skl) bossSkill(m, dt, d);   // v69 저승 보스 기술
                 else if (!m.slam && m.cd <= 0.2 && Math.random() < 0.01 + dt) m.slam = { t: 0, x: m.x, y: m.y - 20 };
                 const sel = m.el || D.RG_EL[G.map.M.region];
-                if (m.slam) { m.slam.t += dt; if (m.slam.t >= 0.9) { const sr = slamRo(m); if (Math.hypot(G.px - m.slam.x, G.py - 20 - m.slam.y) < sr) hitPlayer(m.atk * 1.5, m.lvl, sel, m.slam); Fx.nova(m.slam.x, m.slam.y, sr, [sel, 'earth']); G.shake = Math.max(G.shake, 9); m.slam = null; m.slamRo = 0; m.cd = m.def.slamCd || (m.def.hard ? 1.2 : 2.2); } }   // v171 내려찍기 범위·쿨타임 (광개토대왕 slamR·slamCd)
+                if (m.slam) { m.slam.t += dt; if (m.slam.t >= 0.9) { const sr = slamRo(m); if (gDist(G.px - m.slam.x, G.py - 20 - m.slam.y, 0.6) < sr) hitPlayer(m.atk * 1.5, m.lvl, sel, m.slam); Fx.nova(m.slam.x, m.slam.y, sr, [sel, 'earth']); G.shake = Math.max(G.shake, 9); m.slam = null; m.slamRo = 0; m.cd = m.def.slamCd || (m.def.hard ? 1.2 : 2.2); } }   // v171 내려찍기 범위·쿨타임 (광개토대왕 slamR·slamCd)
               }
             }
           } else {
@@ -5336,7 +5344,7 @@
         if (map.M.cj) drawCjGround(c, now);   // v295 용소: 열두대 바위 · 대홍수 물 · 가야금 줄   // v224 즉사기 바닥 (색 링 · 바위 뒤 안전 그림자)
         G.mons.forEach(m => {   // v69 보스 기술 예고: 칼비 자리 · 돌진 방향
           const k = m.cast; if (!k || m.dead) return;
-          if (k.k === 'blades') k.pts.forEach(q => { Fx.slamWarn(c, q.x, q.y + 20, 46, Math.min(1, k.t / 1.0), now, m.el); if (Fx.bBlade) Fx.bBlade(c, q.x, q.y + 20, Math.min(1, k.t / 1.0), now, m.el); });   // v289 칼이 하늘에서 내려옴
+          if (k.k === 'blades') k.pts.forEach(q => { Fx.slamWarn(c, q.x, q.y + 20, m.def.bladeR || (BIG(m) ? 60 : 46), Math.min(1, k.t / 1.0), now, m.el); if (Fx.bBlade) Fx.bBlade(c, q.x, q.y + 20, Math.min(1, k.t / 1.0), now, m.el); });   // v289 칼이 하늘에서 내려옴
           if (k.k === 'charge' && k.t < 0.7) { if (Fx.bChargeWarn) Fx.bChargeWarn(c, m.x, m.y - 10, k.a, 250, 2 * m.r, now, m.el); else { c.save(); c.globalAlpha = 0.35 + 0.3 * Math.sin(now / 60); c.strokeStyle = '#FF3A3A'; c.lineWidth = 2 * m.r; c.lineCap = 'round'; c.beginPath(); c.moveTo(m.x, m.y - 10); c.lineTo(m.x + Math.cos(k.a) * 250, m.y - 10 + Math.sin(k.a) * 250); c.stroke(); c.restore(); } }   // v289 화살표 물결
         });
         // 나무·건물·몬스터·나 — 아래쪽(sy)이 큰 것이 앞
