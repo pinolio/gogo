@@ -3276,7 +3276,10 @@
         if (!M.tg) return;
         const C = TG.CELLS[M.ti]; if (G.title && C) G.title.sub = C[5] + (M.tg === 'orb' ? ` · 권장 Lv.${M.rec}` : M.tg === 'boss' ? ' · 일곱 구슬을 모두 써요' : '');
         if (M.tg === 'orb') tgSpawn(M);   // v324 맵 보스 · 정예
-        if (M.tg === 'boss') setTimeout(() => { if (G.map && G.map.M.tg === 'boss' && !G.tgK && !G.dead) tgKingSpawn(); }, 1500);   // v327 요괴왕
+        if (M.tg === 'boss') setTimeout(() => { if (!(G.map && G.map.M.tg === 'boss') || G.tgK || G.dead) return;   // v327 요괴왕
+          if (S.vid && S.vid.tg_king) { tgKingSpawn(); return; }
+          G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null;   // v333 요괴왕 등장 영상 (처음 한 번 · 다시 보기는 '영상' 메뉴)
+          playMovie('tg_king', { first: true, once: true }).then(() => { G.paused = false; if (G.map && G.map.M.tg === 'boss' && !G.tgK && !G.dead) tgKingSpawn(); }); }, 1500);
         if (M.tg === 'npc' && !S.tgStory) setTimeout(() => { if (G.map && G.map.M.id === TG.entry && !G.dead) tgStory(); }, 900);
       }
       function tgStory() {
