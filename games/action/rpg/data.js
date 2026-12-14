@@ -1371,9 +1371,10 @@
       return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 8, t: grid(id, ex, kind), exits: ex, mons, pub: true /* v319 선생님 12/12 공개 */, noBack: id === 'bs_in', bs: kind, bi: gi,
         rec: P ? P.lv : kind === 'boss' ? 1100 : kind === 'floor' ? 800 : 700 } };
     });
-    const FR = (g) => { const k = g[0].slice(3), [a1, a2, cs, ml, ex] = g[10], an = { idle: IDLE(k), atk1: MV(k, seq(a1, 4)), atk2: MV(k, seq(a2, 4)), cast: MV(k, seq(cs, 4)), cast2: MV(k, seq(cs, 4)), melee: MV(k, seq(ml, 4)), hit: MV(k, seq('hit', 2)), down: MV(k, seq('down', 2)) };
-      ex.forEach(p => { an[p] = MV(k, seq(p, 4)); });
-      return { idle: 'bs_' + k + '_idle1', atk1: 'bs_' + k + '_' + a1 + '2', atk2: 'bs_' + k + '_' + a2 + '3', cast: 'bs_' + k + '_' + cs + '3', hit: 'bs_' + k + '_hit1', melee: 'bs_' + k + '_' + ml + '2', down: 'bs_' + k + '_down2', walk: MV(k, seq('walk', 8)), anim: an }; };
+    const VB = { g0: ['thrust', 'sweep', 'quake'] };   /* v339 Gemini 영상 장면 10장씩 (이름 앞에 v) */
+    const FR = (g) => { const k = g[0].slice(3), [a1, a2, cs, ml, ex] = g[10], P = n => (VB[k] || []).includes(n) ? MV(k, seq('v' + n, 10)) : MV(k, seq(n, 4)), an = { idle: IDLE(k), atk1: P(a1), atk2: P(a2), cast: P(cs), cast2: P(cs), melee: P(ml), hit: MV(k, seq('hit', 2)), down: MV(k, seq('down', 2)) };
+      ex.forEach(p => { an[p] = P(p); });
+      return { idle: 'bs_' + k + '_idle1', atk1: 'bs_' + k + '_' + a1 + '2', atk2: 'bs_' + k + '_' + a2 + '3', cast: 'bs_' + k + '_' + cs + '3', hit: 'bs_' + k + '_hit1', melee: 'bs_' + k + '_' + ml + '2', down: 'bs_' + k + '_down2', walk: MV(k, seq('walk', 8)), anim: an, hold: VB[k] ? { atk1: 600, atk2: 600, melee: 600, cast: 720, cast2: 720 } : undefined }; };
     const gens = GEN.map((g, i) => ({ name: g[1], img: g[0] + '_idle1', h: 150, el: g[2], immune: null, light: g[3], shape: 'golem', colors: { a: g[3], b: '#1D2340', c: '#FFFFFF', d: g[3] }, kind: 'boss', say: g[4], skills: g[5], skName: g[6],
       noKnock: true, hard: true, bh: 300, aura: true, baseCol: g[3], bsK: true, bsGen: i, bsRule: g[7], drPose: g[9], spdK: 1.3, aspd: 2, nb: 3, skCd: [1.1, 1.8], frames: FR(g) }));
     // 가토의 호랑이 요괴 (따로 다니며 공격 · 쓰러지지 않고 잠듦)
@@ -1393,8 +1394,9 @@
       spdK: 1.2, aspd: 2.2, nb: 4, skCd: [0.9, 1.5], noCC: true,
       drPose: { fan: 'fan', volley: 'gourd', meteor: 'coin', ice: 'stop', homing: 'fan', phalanx: 'phase', clones: 'clone', gaze: 'stop', web: 'stop', tentacle: 'phase', barrage: 'gourd', orbit: 'gourd', laser: 'stop', charge3: 'fan', donut: 'phase', spiral: 'coin' },
       frames: { idle: 'bs_boss_idle1', atk1: 'bs_boss_fan2', atk2: 'bs_boss_fan3', cast: 'bs_boss_gourd3', hit: 'bs_boss_hit1', melee: 'bs_boss_fan3', down: 'bs_boss_die2', walk: MV('boss', seq('float', 8)),
-        anim: { idle: MV('boss', ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']), atk1: MV('boss', seq('fan', 4)), atk2: MV('boss', seq('fan', 4)), cast: MV('boss', seq('gourd', 4)), cast2: MV('boss', seq('coin', 4)), melee: MV('boss', seq('fan', 4)),
-          hit: MV('boss', seq('hit', 2)), down: MV('boss', seq('die', 2)), fan: MV('boss', seq('fan', 4)), gourd: MV('boss', seq('gourd', 4)), coin: MV('boss', seq('coin', 4)), stop: MV('boss', seq('stop', 4)), phase: MV('boss', seq('phase', 4)), clone: MV('boss', seq('clone', 4)) } } };
+        hold: { atk1: 620, atk2: 620, melee: 620, cast: 760, cast2: 820 },   /* v339 Gemini 영상 장면 10장씩 (칼 베기 vfan · 불꽃 던지기 vgourd · 불길 폭발 vcoin) */
+        anim: { idle: MV('boss', ['idle1', 'idle2', 'idle3', 'idle4', 'idle3', 'idle2']), atk1: MV('boss', seq('vfan', 10)), atk2: MV('boss', seq('vfan', 10)), cast: MV('boss', seq('vgourd', 10)), cast2: MV('boss', seq('vcoin', 10)), melee: MV('boss', seq('vfan', 10)),
+          hit: MV('boss', seq('hit', 2)), down: MV('boss', seq('die', 2)), fan: MV('boss', seq('vfan', 10)), gourd: MV('boss', seq('vgourd', 10)), coin: MV('boss', seq('vcoin', 10)), stop: MV('boss', seq('stop', 4)), phase: MV('boss', seq('phase', 4)), clone: MV('boss', seq('clone', 4)) } } };
     // 넋 (돕는 분 · 싸우지 않음): 정발 = 부산진성 터 · 윤흥신 = 다대포 · 왕인 = 옛 뱃길
     const SOULS = {
       bs_hub: { name: '정발의 넋', role: '부산진 첨사', col: '#9AE6FF', anim: MV('soul0', ['float1', 'float2', 'float3', 'float4', 'bow1', 'bow2', 'bow3', 'bow4']), say: '정면으로는 저 왜성을 넘을 수 없소. 보초의 눈(노란 부채꼴)을 피해 몰래 올라가, 층마다 보급 창고와 명령 게시판을 불태우시오!' },
