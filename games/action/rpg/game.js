@@ -3609,19 +3609,19 @@
       }
       function drawAwHud(c, now) {
         G.awBtns = null; if (!awOk() || G.dead) return; G.awBtns = [];
-        const R = G.touch ? 17 : 19, gap = R * 2 + 6; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+        const R = G.touch ? 12 : 14, gap = R * 2 + 5;   // v328 선생님 12/14: 조금 작게 (다른 화면과 겹침) c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
         for (let n = 1; n <= 7; n++) {
-          const o = ORBS[n - 1], x = G.touch ? 30 + ((n - 1) % 2) * (gap) : W - 30, y = G.touch ? 150 + Math.floor((n - 1) / 2) * gap : 215 + (n - 1) * gap, cd = awLeft(n);
+          const o = ORBS[n - 1], x = G.touch ? 22 + ((n - 1) % 2) * (gap) : W - 24, y = G.touch ? 150 + Math.floor((n - 1) / 2) * gap : 215 + (n - 1) * gap, cd = awLeft(n);
           G.awBtns.push({ x, y, r: R + 4, n });
           c.fillStyle = '#0A0E24'; c.beginPath(); c.arc(x, y, R + 3, 0, Math.PI * 2); c.fill();
           const im = img79('orb' + n); if (im) c.drawImage(im, x - R, y - R, R * 2, R * 2); else { c.fillStyle = o.col; c.beginPath(); c.arc(x, y, R - 3, 0, Math.PI * 2); c.fill(); }
-          if (cd > 0) { c.fillStyle = 'rgba(10,14,36,.72)'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, cd / AWv().cd)); c.closePath(); c.fill(); c.font = '13px "Jua", sans-serif'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; c.strokeText(String(Math.ceil(cd)), x, y); c.fillStyle = '#FFFFFF'; c.fillText(String(Math.ceil(cd)), x, y); }
+          if (cd > 0) { c.fillStyle = 'rgba(10,14,36,.72)'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, cd / AWv().cd)); c.closePath(); c.fill(); c.font = '11px "Jua", sans-serif'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; c.strokeText(String(Math.ceil(cd)), x, y); c.fillStyle = '#FFFFFF'; c.fillText(String(Math.ceil(cd)), x, y); }
           c.lineWidth = 2; c.strokeStyle = o.col; c.beginPath(); c.arc(x, y, R + 1, 0, Math.PI * 2); c.stroke();
-          if (!G.touch) { c.font = '10px "Jua", sans-serif'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; c.strokeText(String(n), x - R - 7, y); c.fillStyle = '#FFE45C'; c.fillText(String(n), x - R - 7, y); }
+          if (!G.touch) { c.font = '10px "Jua", sans-serif'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; c.strokeText(String(n), x - R - 6, y); c.fillStyle = '#FFE45C'; c.fillText(String(n), x - R - 6, y); }
         }
-        if (!G.touch) { c.font = '10px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; c.textAlign = 'right'; c.strokeText('Shift+번호', W - 58, 215 + 6 * gap); c.fillStyle = '#FFE45C'; c.fillText('Shift+번호', W - 58, 215 + 6 * gap); c.textAlign = 'center'; }
+        if (!G.touch) { c.font = '10px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; c.textAlign = 'right'; c.strokeText('Shift+번호', W - 52, 215 + 6 * gap); c.fillStyle = '#FFE45C'; c.fillText('Shift+번호', W - 52, 215 + 6 * gap); c.textAlign = 'center'; }
         const st = [G.awShield > 0 && `🛡 ${Math.ceil(G.awShield)}`, G.awLamp > 0 && `🏮 ${Math.ceil(G.awLamp)}`, G.awHide > 0 && `👤 ${Math.ceil(G.awHide)}`].filter(Boolean).join('  ');
-        if (st) { const sx = G.touch ? 12 : W - 58, sy = G.touch ? 150 + 4 * gap : 215; c.textAlign = G.touch ? 'left' : 'right'; c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#0A0E24'; c.strokeText(st, sx, sy); c.fillStyle = '#FFE45C'; c.fillText(st, sx, sy); }
+        if (st) { const sx = G.touch ? 10 : W - 52, sy = G.touch ? 150 + 4 * gap : 215; c.textAlign = G.touch ? 'left' : 'right'; c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#0A0E24'; c.strokeText(st, sx, sy); c.fillStyle = '#FFE45C'; c.fillText(st, sx, sy); }
         c.restore();
       }
       function tgOrbUse() {
