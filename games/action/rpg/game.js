@@ -184,7 +184,7 @@
     const sa = s.sasin && typeof s.sasin === 'object' ? s.sasin : {}; s.sasin = {}; D.SASIN.gods.forEach(k => { s.sasin[k] = sa[k] ? 1 : 0; }); s.sasinAll = s.sasinAll ? 1 : 0;
     const yp = Array.isArray(s.ysp) ? s.ysp : []; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0].map((_, i) => yp[i] ? 1 : 0); s.ysMural = s.ysMural ? 1 : 0; s.ysAll = s.ysAll ? 1 : 0;   // v172
     if (typeof s.tool !== 'string') s.tool = 'firework';   // v229 B 도구 칸 (처음엔 폭죽)
-    { const g = Array.isArray(s.tgb) ? s.tgb : []; s.tgb = [0, 1, 2, 3, 4, 5, 6, 7].map(i => i && g[i] ? 1 : 0); }   s.tgEnd = +s.tgEnd || 0; s.tgKWin = +s.tgKWin || 0; s.tgKBest = +s.tgKBest || 0; s.awCd = s.awCd && typeof s.awCd === 'object' ? s.awCd : {};   // v328 요괴왕 첫 승리 · 구슬 각성 쿨   // v324 시간의 틈: 이긴 맵 보스 (1~7)
+    { const g = Array.isArray(s.tgb) ? s.tgb : []; s.tgb = [0, 1, 2, 3, 4, 5, 6, 7].map(i => i && g[i] ? 1 : 0); }   s.tgEnd = +s.tgEnd || 0; s.tgKWin = +s.tgKWin || 0; s.tgKBest = +s.tgKBest || 0; s.tgBest = +s.tgBest || 0; s.awCd = s.awCd && typeof s.awCd === 'object' ? s.awCd : {};   // v328 요괴왕 첫 승리 · 구슬 각성 쿨   // v324 시간의 틈: 이긴 맵 보스 (1~7)
     { const g = Array.isArray(s.bsg) ? s.bsg : []; s.bsg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.bsWin = +s.bsWin || 0; s.bsAt = +s.bsAt || 0; s.bsBest = +s.bsBest || 0; const qq = Array.isArray(s.bsQuiet) ? s.bsQuiet : []; s.bsQuiet = [0, 1, 2, 3].map(i => qq[i] ? 1 : 0); }   // v309 부산왜성 잠입 던전
     { const g = Array.isArray(s.drg) ? s.drg : [], q = Array.isArray(s.drGate) ? s.drGate : []; s.drg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.drGate = [0, 1, 2, 3].map(i => q[i] ? 1 : 0); s.drWin = +s.drWin || 0; s.drAt = +s.drAt || 0; s.drBest = +s.drBest || 0; if (!s.orbAt || typeof s.orbAt !== 'object') s.orbAt = {}; }   // v301 동래성 · 구슬
     { const g = Array.isArray(s.cjg) ? s.cjg : []; s.cjg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); if (!s.cjFound || typeof s.cjFound !== 'object') s.cjFound = {}; }   // v269 탄금대 용소 · v270 찾은 약점
@@ -3363,7 +3363,7 @@
         if (m.tgElite) { G.tgOrbCd = Math.max(0, (G.tgOrbCd || 0) - 5); float(m.x, m.y - 60, '구슬 쿨타임 −5초', '#FFE45C', true); }
         const i = m.def.tgBoss; if (!i) return;
         if (m.def.tgShadow) { tgShadowKill(m); return; }   // v327 요괴왕 방의 그림자
-        if (i === 8) { if (G.tgK) { G.tgK.done = true; const ms = Date.now() - G.tgK.t0; S.tgKBest = Math.min(S.tgKBest || Infinity, ms); S.tgKWin = (S.tgKWin || 0) + 1; } tgEnding(m); return; }   // v325 요괴왕 → 엔딩 영상 → 부산진성
+        if (i === 8) { if (G.tgK) { G.tgK.done = true; const ms = Date.now() - G.tgK.t0; S.tgKBest = Math.min(S.tgKBest || Infinity, ms); if (!(Hub.isAdmin && Hub.isAdmin())) S.tgBest = Math.min(S.tgBest || Infinity, ms); G.tgSpd = null; G.tgTop = null; S.tgKWin = (S.tgKWin || 0) + 1;   /* v328 랭킹: tgBest = 관리자 빼고 최단 (recPairHtml 'tg') */ } tgEnding(m); return; }   // v325 요괴왕 → 엔딩 영상 → 부산진성
         tgB()[i] = 1; markDirty(true); G.tgFall = { x: m.x, y: m.y, im: m.def.frames.down, t: 0 }; G.tgLamp = 0; G.tgHide = 0;
         G.mons.forEach(q => { if (q.tgMin && !q.dead) { q.dead = true; Fx.death(q.x, q.y - 20, q.def.colors, false); } });
         setTimeout(() => { if (!G.map || G.map.M.ti !== i) return; G.title = { t: 0, text: `${m.def.name}을(를) 물리쳤다!`, sub: i < 7 ? '시대의 조각에 색이 돌아왔어요 · 위쪽 다음 조각이 열렸어요' : '일곱 조각을 모두 되찾았어요! 위쪽 요괴왕의 블랙홀이 열렸어요' }; G.flash = 0.6; Fx.nova(tgCx(), tgBy(), 260, [m.el, 'light']); }, 900);
@@ -4753,7 +4753,7 @@
         // v328 선생님 12/14: 요괴 펫 특수 능력 (kind · 효과는 usePetSp·petKindTick·hitPlayer·hitMon) · 결투에서는 절반 · 「한 번 더」는 결투 안 됨
         h6: { kind: 'bat', name: '도깨비 방망이', cd: 180, dur: 0.6, r: 260, pow: 10, stun: 2, bossStun: 0.5, icon: 'cj_g1', color: '#E0B070', desc: '주변 적에게 땅 큰 피해(마법 공격력 ×10) + 2초 기절(보스 0.5초)' },
         h7: { kind: 'drain', name: '쇠 먹는 몸', cd: 180, dur: 3, ratio: 0.3, icon: 'cj_g2', color: '#9AE6FF', desc: '3초 동안 받은 피해의 30%만큼 체력 회복' },
-        h8: { kind: 'slow', name: '커지는 어둠', cd: 180, dur: 6, r: 320, icon: 'cj_g3', color: '#B36BFF', desc: '6초 동안 주변 적이 느려져요 (이동 속도 절반)' },
+        h8: { kind: 'slow', name: '커지는 어둠', cd: 180, dur: 6, r: 320, icon: 'cj_g3', color: '#B36BFF', desc: '6초 동안 주변 적의 이동·공격 속도 −40%' },
         h9: { kind: 'revive', name: '한 번 더', cd: 300, dur: 0, auto: true, hp: 0.3, icon: 'tg_b1_idle', color: '#C9A0FF', desc: '(자동) 쓰러질 피해를 받으면 체력 30%로 버텨요 · 5분에 한 번 · 결투 안 됨' },
         h10: { kind: 'wall', name: '성벽 세우기', cd: 180, dur: 4, cut: 0.6, icon: 'tg_b2_idle', color: '#FFD23F', desc: '4초 동안 받는 피해 −60% · 끌려가지 않아요' },
         h11: { kind: 'shell', name: '철갑 껍데기', cd: 180, dur: 8, hp: 0.4, icon: 'tg_b3_idle', color: '#5AB8F5', desc: '8초 동안 최대 체력 40%만큼 피해를 대신 받는 보호막' },
@@ -4780,12 +4780,13 @@
       }
       // v215 선생님 11/26: 마법 세팅 1번 ↔ 2번 (8칸 통째로) · Y · 칸 누르기 · 휴대폰 버튼 · 3초마다 · 마법 쿨타임은 마법마다라 그대로
       // v328 요괴 펫 특수 능력
+      const DIM_K = 0.4;   // 어둑시니 −40%
       const pvpK = () => (G.duel && G.duel.st !== 'end' ? 0.5 : 1);
       const petNear = r => G.mons.filter(m => !m.dead && mDist(m, G.px, G.py - 24) < r);
       function petKindUse(P) {
         G.petAct = P.dur; G.petKind = P.kind; G.petP = P; const k = pvpK();
         if (P.kind === 'bat') { petNear(P.r).forEach(m => { hitMon(m, ST.mag * P.pow * k, ['earth']); if (!m.dead && !m.pvp) m.stun = Math.max(m.stun || 0, m.boss || m.def.boss ? P.bossStun : P.stun); }); Fx.nova(G.px, G.py - 24, P.r, ['earth', 'fire']); G.shake = Math.max(G.shake, 10); }
-        else if (P.kind === 'slow') { petNear(P.r).forEach(m => { if (!m.pvp) m.slow = Math.max(m.slow || 0, P.dur); }); Fx.nova(G.px, G.py - 24, P.r, ['dark', 'dark']); }
+        else if (P.kind === 'slow') { petNear(P.r).forEach(m => { if (!m.pvp) m.dimT = Math.max(m.dimT || 0, P.dur); }); Fx.nova(G.px, G.py - 24, P.r, ['dark', 'dark']); }
         else if (P.kind === 'shell') { G.petShell = { hp: Math.round(ST.hp * P.hp), max: Math.round(ST.hp * P.hp) }; Fx.nova(G.px, G.py - 24, 90, ['water', 'light']); }
         else if (P.kind === 'stop') { petNear(P.r).forEach(m => { if (!m.pvp) { m.stun = Math.max(m.stun || 0, m.boss || m.def.boss ? P.bossStun : P.dur); if (!(m.boss || m.def.boss)) m.cast = null; } }); G.flash = Math.max(G.flash || 0, 0.5); Fx.nova(G.px, G.py - 24, P.r, ['light', 'dark']); }
         else if (P.kind === 'rewind') { const h = (G.petHist || [])[0]; if (h) { if (!G.duel && walkable(h.x, h.y)) { G.px = h.x; G.py = h.y; } S.hp = Math.max(S.hp, Math.min(ST.hp, h.hp)); } Object.keys(G.cds || {}).forEach(id => { G.cds[id] = Math.max(0, G.cds[id] - P.cdCut); }); Fx.nova(G.px, G.py - 24, 120, ['water', 'light']); }
@@ -5123,7 +5124,9 @@
         if (G.map.M.dr) drTick(dt);   // v301 성문 지키기 · 기왓장
         drSetTick(dt);   // v302 동래성 수성 (제자리 · 반격)   // v173 보스 기술 바닥 효과
         // 몬스터
+        const dtAll = dt;
         G.mons.forEach(m => {
+          const dt = m.dimT > 0 && !m.dead ? (m.dimT -= dtAll, dtAll * (1 - DIM_K)) : dtAll;   // v328 어둑시니 펫 「커지는 어둠」: 이동·공격(모든 몸 움직임) −40%
           if (m.pvp) return;   // v143 결투 상대 자리 (움직임은 상대 위치)
           if (m.dummy) { dummyTick(m, dt); return; }   // v144 허수아비
           if (m.dead) { if (m.noRespawn) return; if ((m.respawn -= dt) <= 0) { const n = makeMon(m.def, m.lvl, m.boss); Object.assign(m, n); m.kb = null; } return; }
@@ -6541,7 +6544,7 @@
         if (!Hub.user) return;
         const now = Date.now(); if (now - G.lastSubmit < 4000 && !pd && !force) return; G.lastSubmit = now;
         const sec = Math.min(86400, Math.round(S.play - G.playMark)); G.playMark = S.play;
-        try { await Hub.submitScore({ game_id: GAME, score: rankScore(), duration_sec: Math.max(0, sec), result: null, points_delta: pd || 0, extra: { lv: S.lv, map: S.map, kills: S.kills, hell: S.hell ? hellTxt(S.hell) : null, reb: S.reb || 0, dps: Math.min(1e13, Math.round(S.dpsBest || 0)), king: S.kingAt ? 9e12 - S.kingAt : 0, ys: S.ysAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.ysAt : 0, jj: S.jjAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.jjAt : 0, kingT: S.kingBest ? SPD_K - S.kingBest : 0, ysT: S.ysBest ? SPD_K - S.ysBest : 0, jjT: S.jjBest ? SPD_K - S.jjBest : 0, dr: S.drAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.drAt : 0, drT: S.drBest ? SPD_K - S.drBest : 0, bs: S.bsAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.bsAt : 0, bsT: S.bsBest ? SPD_K - S.bsBest : 0, tg: S.tgEnd && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.tgEnd : 0, tgT: S.tgKBest && !(Hub.isAdmin && Hub.isAdmin()) ? SPD_K - S.tgKBest : 0 } });   /* v328 요괴왕 먼저 깬 시각 · 최단 (관리자 빼고) */   /* v317 부산왜성 먼저 깬 시각 · 최단 */   /* v304 동래성 먼저 깬 시각 · 최단 기록 */   /* v279 jjT = 9e9 − 진주성 최단(ms) */   /* v256 kingT·ysT = 9e9 − 가장 빠른 보스 잡기(ms) */   /* v182 ys = 9조 − 이순신 던전을 처음 깬 시각 (관리자는 기록에서 뺌 — 선생님 시험이 '첫 공략자'가 되지 않게) */   /* v158 king = 9조 − 처음 이긴 시각 → 클수록 먼저 이김 (extraTop 이 큰 값 1위) */ loadRank(); } catch (e) { console.warn('[rpg] 랭킹 저장 실패', e.message); }   // v134 환생 횟수(reb)도 기록 (메인 카드 '환생 1위')
+        try { await Hub.submitScore({ game_id: GAME, score: rankScore(), duration_sec: Math.max(0, sec), result: null, points_delta: pd || 0, extra: { lv: S.lv, map: S.map, kills: S.kills, hell: S.hell ? hellTxt(S.hell) : null, reb: S.reb || 0, dps: Math.min(1e13, Math.round(S.dpsBest || 0)), king: S.kingAt ? 9e12 - S.kingAt : 0, ys: S.ysAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.ysAt : 0, jj: S.jjAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.jjAt : 0, kingT: S.kingBest ? SPD_K - S.kingBest : 0, ysT: S.ysBest ? SPD_K - S.ysBest : 0, jjT: S.jjBest ? SPD_K - S.jjBest : 0, dr: S.drAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.drAt : 0, drT: S.drBest ? SPD_K - S.drBest : 0, bs: S.bsAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.bsAt : 0, bsT: S.bsBest ? SPD_K - S.bsBest : 0, tg: S.tgEnd && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.tgEnd : 0, tgT: S.tgBest && !(Hub.isAdmin && Hub.isAdmin()) ? SPD_K - S.tgBest : 0 } });   /* v328 요괴왕 먼저 깬 시각 · 최단 (관리자 빼고) */   /* v317 부산왜성 먼저 깬 시각 · 최단 */   /* v304 동래성 먼저 깬 시각 · 최단 기록 */   /* v279 jjT = 9e9 − 진주성 최단(ms) */   /* v256 kingT·ysT = 9e9 − 가장 빠른 보스 잡기(ms) */   /* v182 ys = 9조 − 이순신 던전을 처음 깬 시각 (관리자는 기록에서 뺌 — 선생님 시험이 '첫 공략자'가 되지 않게) */   /* v158 king = 9조 − 처음 이긴 시각 → 클수록 먼저 이김 (extraTop 이 큰 값 1위) */ loadRank(); } catch (e) { console.warn('[rpg] 랭킹 저장 실패', e.message); }   // v134 환생 횟수(reb)도 기록 (메인 카드 '환생 1위')
       }
       function bossReward() { const p = (CFG.points && CFG.points.boss) || 0; if (p) { submitRank(p); A.toast(`보스 처치! +${p}P`); } }
       async function loadRank() {
@@ -7076,6 +7079,10 @@
             if (bsOpen()) {   // v317 부산왜성 랭킹 (관리자 시험은 기록 안 됨 · 공개 전에는 열린 사람만 봄)
               const KB = G.bsTop; if (!KB && !G.bsTopReq && Hub.extraTopN) { G.bsTopReq = 1; Hub.extraTopN(GAME, 'bs', 10).then(r => { G.bsTop = r || []; G.bsTopReq = 0; if (pane === 'orb') renderPanel(); }).catch(() => { G.bsTop = []; G.bsTopReq = 0; if (pane === 'orb') renderPanel(); }); }
               h += '<div style="margin-top:14px">' + recPairHtml('bs', '#E8C547', '', '히데요시를 가장 빨리 이긴 용사 10명', `<div class="rg-king10" style="border-color:#E8C547"><b class="tt" style="color:#E8C547">🥷 부산왜성 잠입을 먼저 깬 용사 10명</b>${!KB ? '<p class="sub">불러오는 중…</p>' : !KB.length ? '<p class="sub">아직 아무도 히데요시를 이기지 못했어요. 첫 번째 용사가 되어 보세요!</p>' : `<ol>${KB.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small>${fmt(r.value)}</small></li>`).join('')}</ol>`}</div>`, fmt, esc2) + '</div>';
+            }
+            if (S.tgEnd || (Hub.isAdmin && Hub.isAdmin())) {   // v328 시간의 틈 요괴왕 랭킹 (관리자 시험은 기록 안 됨 · 공개 전에는 이긴 사람·관리자만 봄)
+              const KT = G.tgTop; if (!KT && !G.tgTopReq && Hub.extraTopN) { G.tgTopReq = 1; Hub.extraTopN(GAME, 'tg', 10).then(r => { G.tgTop = r || []; G.tgTopReq = 0; if (pane === 'orb') renderPanel(); }).catch(() => { G.tgTop = []; G.tgTopReq = 0; if (pane === 'orb') renderPanel(); }); }
+              h += '<div style="margin-top:14px">' + recPairHtml('tg', '#3DDCC0', '', '요괴왕을 가장 빨리 이긴 용사 10명', `<div class="rg-king10" style="border-color:#3DDCC0"><b class="tt" style="color:#3DDCC0">⏳ 시간을 삼킨 요괴왕을 먼저 이긴 용사 10명</b>${!KT ? '<p class="sub">불러오는 중…</p>' : !KT.length ? '<p class="sub">아직 아무도 요괴왕을 이기지 못했어요. 첫 번째 용사가 되어 「최초로 시간을 되돌린 자」가 되어 보세요!</p>' : `<ol>${KT.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small>${fmt(r.value)}</small></li>`).join('')}</ol>`}</div>`, fmt, esc2) + '</div>';
             }
           }
         } else if (k === 'dex') {   // v264 선생님 12/1: 메뉴 → 장비 도감 (어떤 장비 · 기본 능력 · 옵션 · 전설 기본·특별·세트)
