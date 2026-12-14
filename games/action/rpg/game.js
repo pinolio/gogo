@@ -4482,7 +4482,7 @@
         if (G.map.M.bs) bsKill(m);   // v309 부산
         if (G.map.M.tg) tgKill(m);   // v324 시간의 틈
         const low = m.lvl < S.lv - 10 ? 0.2 : 1;
-        const gold = Math.round(m.gold * (1 + (ST.goldP || 0) / 100)); gainExp(Math.round(m.exp * low * (1 + (ST.expP || 0) / 100))); S.gold += gold; float(m.x, m.y - m.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F');
+        const gold = Math.round(m.gold * (1 + (ST.goldP || 0) / 100)); gainExp(Math.round(m.exp * low * (1 + (ST.expP || 0) / 100) * earlyExpK())); S.gold += gold; float(m.x, m.y - m.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F');
         Fx.death(m.x, m.y - m.spr.h / 2, m.def.colors, m.boss); Fx.coins(m.x, m.y - m.spr.h / 2, m.boss ? 14 : Math.min(6, 2 + Math.floor(m.gold / 40)));
         if (m.boss) { G.shake = 10; G.flash = 0.35; G.hitstop = 0.12; G.slowmo = HITFX.slow; sfxBoom(); Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFE45C'); setTimeout(() => Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFFFFF'), 160); if (!m.def.cjBoss) G.title = { t: 0, text: '보스 처치!', sub: m.name }; }   /* v295 이무기는 이긴 화면 글(보상)을 그대로 */   // v274 마지막 한 방 슬로 모션 + 큰 쇼크웨이브
         // 떨어뜨리는 물건
@@ -4507,6 +4507,8 @@
         if (drops.some(id => ITEMS[id].slot)) say('장비를 얻었어요! 가방(I)에서 옵션을 보고 입어 보세요');
         markDirty(drops.length > 0);   // 얻은 물건은 곧 계정에 저장 (다른 서버·기기에서도 그대로)
       }
+      // v330 선생님 12/14: 환생 0번일 때 Lv.1~30 경험치 배율 (Lv.1 400% → 한 레벨마다 약 10%씩 줄어 Lv.30 100%) · Lv.31 부터·환생 뒤는 지금처럼
+      function earlyExpK() { const E = D.EARLY_EXP; if (!E || (S.reb || 0) > 0 || S.lv > E.toLv) return 1; return E.from - (E.from - 1) * (Math.max(1, S.lv) - 1) / (E.toLv - 1); }
       function gainExp(n) {
         if (S.lv >= D.MAX_LV) return;
         S.exp += n;
