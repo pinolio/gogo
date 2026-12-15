@@ -1532,6 +1532,25 @@
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
    *  cap = 저장 값 최대(시계가 틀린 기기에서도 환생 횟수가 깎이지 않게 20 고정) · max = 지금 환생할 수 있는 최대 */
+  /* v358 선생님 12/15: 던전 3단계 (Lv1·Lv2·Lv3) — 수치 = gogo-work 작업도구/던전3단계/던전_3단계_수치확정안_20261215.md
+   *  들어갈 때 단계 고르기 · 입장 환생 1·10·20 (저승 관문은 0·10·20, 저승 Lv1 = 예전 숫자 그대로) · 던전 순서 없음
+   *  레벨: 몬스터 mob · 장수/요괴 gen · 보스 boss 범위 안에서 → 같은 던전 안은 지금 순서대로 · 보스는 지금 세기 순서(bx 0 광개토 → 1 부산)
+   *  스킬 = 가진 기술의 sk 비율(앞에서부터) · 보스 즉사기는 늘 (없는 보스는 '죽음의 표식' doomAt) · 경험치·골드 rw 배 (지금 레벨 기준) · 전설 장비(기본·특별·세트) Lv1 = 지금 그대로(100레벨 · 100레벨 아이템 +20%) · Lv2·3 = 성능 +40·+80%p (gear · 기본·세트 100→140→180% · 특별 120→160→200%, 선생님 12/15 22:58) · 착용 환생 wear (선생님 12/15 22:56)
+   *  dg = 던전마다 '지금' 레벨 범위 (단계 레벨로 바꿀 때 기준) */
+  const DGT = {
+    t: { 1: { mob: [150, 200], gen: [200, 300], boss: [400, 500], sk: 0.6, rw: 1, gear: 0, reb: 1 },
+         2: { mob: [300, 400], gen: [400, 500], boss: [600, 700], sk: 0.8, rw: 3, gear: 0.4, reb: 10, wear: 10 },
+         3: { mob: [600, 700], gen: [700, 800], boss: [900, 1000], sk: 1.0, rw: 9, gear: 0.8, reb: 20, wear: 20 } },
+    hellReb: [0, 10, 20],
+    dg: { sx: { name: '광개토대왕 던전', mob: [150, 190], gen: [250, 250], boss: 400, bx: 0 },
+          ys: { name: '이순신 장군님 던전', mob: [230, 290], gen: [300, 396], boss: 500, bx: 0.2 },
+          jj: { name: '진주성 던전', mob: [210, 236], gen: [400, 400], boss: 600, bx: 0.4 },
+          cj: { name: '탄금대 용소', mob: [300, 350], gen: [500, 500], boss: 800, bx: 0.6 },
+          dr: { name: '동래성 던전', mob: [600, 640], gen: [650, 650], boss: 950, bx: 0.8 },
+          bs: { name: '부산왜성 잠입', mob: [700, 720], gen: [800, 800], boss: 1100, bx: 1 },
+          hell: { name: '저승 관문' } },
+    doomAt: [0.5, 0.2], doomT: 4, doomR: 95   // 죽음의 표식: 체력 50%·20% · 4초 시전(보스 무적) · 빛 동그라미(반지름) 안에 있으면 삶
+  };
   const REBIRTH = { cap: 20, get max() { return Date.now() >= OPEN_1204 ? 20 : 10; }, bonus: 20, statUp: 10, openAt: OPEN_1204, cdCut: 0.5, cdCap: 20 };   /* v305 선생님 12/10: 환생 1번마다 마법 쿨타임 −0.5% (지금 20번 = −10% · 환생이 늘어나도 환생 몫은 최대 −20%) · 검·세트 감소와 곱함 */   // v131 환생마다 스탯 최대치 +10 (50 → 60 → … → 150)
 
   /* v149 구리마을(마을 2, 옛 대숲 마을) — 광개토대왕 이야기를 하는 마을 사람 6명 + 광개토대왕비
@@ -1730,5 +1749,5 @@
         { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
       ] },
   ];
-  window.GoRPGData = { DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { DGT, DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
