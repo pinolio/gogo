@@ -21,6 +21,12 @@
 
   /* ================= 마법 (기본 + 융합) ================= */
   const fuseId = (a, b) => 'fu:' + [a, b].sort().join('+');
+  /* (시안) 마법 등급 · 스킬 창 주사위 */
+  const MGR = [{ n: '흰색', c: '#FFFFFF', p: 55 }, { n: '녹색', c: '#9AF0B0', p: 28 }, { n: '파랑', c: '#7FC8FF', p: 12 }, { n: '보라', c: '#D8A8FF', p: 4 }, { n: '노랑', c: '#FFD23F', p: 1 }], MG_FAIL = 10, DICE_PRICE = 20000;
+  const dCol = v => (v < 0 ? '#FF5A5F' : v > 0 ? '#FFD23F' : '#FFFFFF');
+  const dTxt = v => (v > 0 ? '+' + v : String(v));
+  const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  const diceHtml = (f, big) => `<span class="mk-die${big ? ' big' : ''}">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => `<i${(DOTS[f] || []).includes(k) ? ' class="on"' : ''}></i>`).join('')}</span>`;
   // v334 kind 별 균형 (data.js SKBAL) — 기본·융합 모두 여기서 한 번만
   function bal(sk) {
     const B = (D.SKBAL || {})[sk.kind]; if (!B) return sk;
@@ -333,6 +339,28 @@
   .rg-ic { width: 40px; height: 40px; flex: none; border-radius: 8px; background: radial-gradient(circle at 35% 30%, #2E3870, #0F1430 70%); border: 2px solid var(--c); image-rendering: pixelated; padding: 1px; box-sizing: border-box; }
   .rg-ic.rare { box-shadow: 0 0 10px var(--g), 0 0 0 1px var(--g) inset; animation: rgShine 1.6s ease-in-out infinite; }
   @keyframes rgShine { 50% { box-shadow: 0 0 16px var(--g), 0 0 0 1px var(--g) inset; } }
+  .mk-gtag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; color: #1D2340; font-size: 12px; font-weight: 800; border: 1.5px solid #0A0E24; vertical-align: 2px; }
+  .mk-rate { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0 8px; font-size: 13px; color: #FFF4D0; }
+  .mk-rate span { padding: 2px 9px; border-radius: 9px; color: #1D2340; font-weight: 800; border: 2px solid #0A0E24; }
+  .mk-rate span small { margin-left: 4px; font-weight: 700; }
+  .mk-rate .fail { background: #FF5A5F; color: #FFFFFF; }
+  .mk-dice { background: radial-gradient(circle at 50% 40%, #2B3A78, #121935); border: 2px solid #C9A24A; border-radius: 12px; padding: 14px 10px; text-align: center; }
+  .mk-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+  .mk-row .mk-cell:nth-child(4) { margin-right: 10px; }
+  .mk-cell { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+  .mk-slot { position: relative; width: 54px; height: 54px; border-radius: 8px; border: 3px solid #3A4570; background: #1A2148; box-shadow: 0 0 0 2px #0A0E24; }
+  .mk-slot img { width: 100%; height: 100%; border-radius: 5px; display: block; }
+  .mk-key { position: absolute; left: -6px; top: -6px; background: #0A0E24; color: #FFD23F; font-size: 12px; padding: 0 5px; border-radius: 4px; }
+  .mk-val { position: absolute; right: -8px; top: -9px; background: #0A0E24; font-size: 15px; padding: 0 5px; border-radius: 5px; }
+  .mk-die { display: inline-grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 26px; height: 26px; padding: 3px; box-sizing: border-box; background: #FFFFFF; border: 2px solid #0A0E24; border-radius: 6px; vertical-align: middle; }
+  .mk-die.big { width: 46px; height: 46px; padding: 6px; border-radius: 9px; box-shadow: 0 3px 0 #0A0E24; }
+  .mk-die i { display: block; margin: auto; width: 60%; height: 60%; border-radius: 50%; }
+  .mk-die i.on { background: #1D2340; }
+  .mk-die.empty { display: inline-flex; align-items: center; justify-content: center; background: #2C3A66; color: #FFD23F; font-size: 22px; font-weight: 800; }
+  .mk-roll { margin: 16px auto 10px; display: block; font: inherit; font-size: 18px; font-weight: 800; color: #1D2340; background: linear-gradient(180deg, #FFE45C, #FFB020); border: 3px solid #0A0E24; border-radius: 12px; padding: 10px 26px; box-shadow: 0 4px 0 #0A0E24; cursor: pointer; }
+  .mk-tbl { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; font-size: 13px; }
+  .mk-tbl span { display: inline-flex; align-items: center; gap: 5px; background: #0E1532; border: 1.5px solid #3A4570; border-radius: 8px; padding: 3px 8px; }
+  .mk-tbl small { color: #FFF4D0; }
   .rg-sk { width: 40px; height: 40px; flex: none; border-radius: 8px; border: 2px solid #0A0E24; box-shadow: 0 2px 0 rgba(0,0,0,.35); }
   .rg-slots { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
   .rg-slot { display: inline-flex; align-items: center; gap: 6px; background: #1A2148; border: 2px solid #0A0E24; border-radius: 8px; padding: 3px 8px 3px 3px; font-size: 13px; }
@@ -1052,6 +1080,9 @@
       window.addEventListener('resize', onResize);
 
       let S = null, alive = true, raf = 0, last = 0, loadingText = '';
+      const mgG = id => (S && S.mgGrade && S.mgGrade[id]) || 0;   // (시안)
+      const gTag = id => { const g = MGR[mgG(id)]; return `<span class="mk-gtag" style="background:${g.c}">${g.n} +${(mgG(id)) * 10}%</span>`; };
+      const dVal = i => { const f = ((S && S.slotDice) || [])[i]; return f ? f - 3 : null; };
       const G = { map: null, px: 0, py: 0, fx: 1, fy: 0, face: 1, walk: 0, moving: false, mons: [], shots: [], fxs: [], texts: [], pools: [],
         atkCd: 0, cds: {}, inv: 0, shield: null, dash: null, lastHit: 99, dead: false, paused: true, saveT: 0, srvT: 0, dirty: false,
         keys: {}, touch: false, joy: null, btnDown: {}, onDoor: null, lastSubmit: 0, playMark: 0, shake: 0, hurt: 0, flash: 0, hitstop: 0, title: null };
@@ -6743,7 +6774,9 @@
           if (S.mp < sk.mp) { c.fillStyle = 'rgba(40,60,160,.6)'; c.fillRect(x, y, s, s); }
           c.restore();
         }
+        if (sk) { c.lineWidth = 3; c.strokeStyle = MGR[mgG(id)].c; rr(c, x + 0.5, y + 0.5, s - 1, s - 1, 6); c.stroke(); }   // (시안) 등급 테두리
         c.fillStyle = '#0A0E24'; rr(c, x - 3, y - 3, 15, 15, 4); c.fill(); c.font = '11px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = fu ? '#E7A6FF' : '#FFD23F'; c.fillText(fu ? FKEY[i - 4] : String(i + 1), x + 4.5, y + 5);
+        { const v = dVal(i); if (v != null) { const t = dTxt(v); c.font = '13px "Jua", sans-serif'; const w = Math.max(16, c.measureText(t).width + 7); c.fillStyle = '#0A0E24'; rr(c, x + s - w + 4, y - 5, w, 16, 5); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = dCol(v); c.fillText(t, x + s - w / 2 + 4, y + 3.5); } }   // (시안) 스킬 창 강화 숫자
       }
       function potionSlot(c, x, y, s, kind, key) {
         const n = POT_T.reduce((a, t) => a + count(kind + t), 0);
@@ -7155,10 +7188,17 @@
           }
         } else if (k === 'school') {
           const ri = G.map.M.region, t = tab.school || 'learn';
-          h = head('도술 서원', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 마법 배우기 · 두 원소 섞기`) + npcBox() + tabs('school', [['learn', '마법 배우기'], ['fuse', '마법 융합']]);
-          if (t === 'learn') {
+          h = head('도술 서원', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 마법 배우기 · 두 원소 섞기`) + npcBox() + tabs('school', [['learn', '마법 배우기'], ['fuse', '마법 융합'], ['dice', '🎲 스킬 창 강화']]);
+          if (t === 'dice') {
+            const fc = S.slotDice || [], slotIds = S.slots.concat(S.fslots), KEYS = ['1', '2', '3', '4', 'Q', 'W', 'E', 'R'];
+            h += `<p class="sub">골드를 내고 <b style="color:#FFD23F">주사위 8개를 한 번에</b> 굴려요. 나온 눈만큼 <b>스킬 창(칸)</b>이 강화돼요 · 1·2·3·4·Q·W·E·R 순서 · 칸에 붙으니 마법을 바꿔 끼워도 숫자는 그 칸에 남아요 · 다시 굴리면 8칸 모두 새로 정해져요</p>`;
+            h += `<div class="mk-dice"><div class="mk-row">${KEYS.map((k, i) => { const id = slotIds[i], sk = skill(id), v = dVal(i); return `<div class="mk-cell"><div class="mk-slot" style="border-color:${sk ? MGR[mgG(id)].c : '#3A4570'}">${sk ? `<img src="${Fx.iconURL(sk)}" alt="">` : ''}<b class="mk-key">${k}</b>${v != null ? `<b class="mk-val" style="color:${dCol(v)}">${dTxt(v)}</b>` : ''}</div>${fc[i] ? diceHtml(fc[i], 1) : '<span class="mk-die big empty">?</span>'}<small style="color:${v != null ? dCol(v) : '#AEB7E0'}">${v != null ? `피해 ${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v * 10)}%` : '아직 없음'}</small></div>`; }).join('')}</div>`;
+            h += `<button type="button" class="mk-roll" data-mkroll ${S.gold >= DICE_PRICE ? '' : 'disabled'}>🎲 8개 한 번에 굴리기 · ${fmtN(DICE_PRICE)} G</button>`;
+            h += `<div class="mk-tbl">${[1, 2, 3, 4, 5, 6].map(f => `<span>${diceHtml(f)}<b style="color:${dCol(f - 3)}">${dTxt(f - 3)}</b><small>${f - 3 ? (f > 3 ? '+' : '−') + Math.abs((f - 3) * 10) + '%' : '그대로'}</small></span>`).join('')}</div>`;
+            h += `<p class="sub" style="margin-top:6px">데미지·회복량이 함께 바뀌어요 (−2 = −20%, +3 = +30%) · 계급 대전·결투에서도 똑같이 적용</p></div>`;
+          } else if (t === 'learn') {
             const list = Object.values(SKILLS).filter(s => s.village <= ri).sort((a, b) => b.lv - a.lv);   // v221 높은 레벨부터
-            h += `<p class="sub">이 마을까지의 마법을 배울 수 있어요. 다음 마을에 가면 더 강한 마법이 있어요.</p><ul class="rg-list">${list.map(s => { const has = S.skills.includes(s.id), ok = S.lv >= s.lv, sk = skill(s.id); return `<li class="rg-row${ok || has ? '' : ' off'}" style="--c:${(ELEM[(sk.els || [])[0]] || {}).color || '#C9A24A'}"><img class="rg-sk" src="${Fx.iconURL(sk)}" alt=""><span class="grow"><span class="nm">${s.name} <small style="color:#AEB7E0">Lv.${s.lv} · ${fmtN(s.price)} G</small></span><span class="ds">${describe(sk)}</span></span>${has ? '<span class="rg-mini on">배움</span>' : `<button type="button" class="rg-mini" data-learn="${s.id}" ${ok && S.gold >= s.price ? '' : 'disabled'}>${ok ? '배우기' : 'Lv.' + s.lv}</button>`}</li>`; }).join('')}</ul>`;
+            h += `<div class="mk-rate"><b>등급 확률</b>${MGR.map(g => `<span style="background:${g.c}">${g.n} ${g.p}%<small>+${MGR.indexOf(g) * 10}%</small></span>`).join('')}<span class="fail">실패 ${MG_FAIL}%</span></div><p class="sub">이 마을까지의 마법을 배울 수 있어요. 배울 때 등급이 정해져요. 이미 배운 마법은 다시 뽑을 수 있어요 (낮게 나와도 새 등급으로 바뀌어요).</p><ul class="rg-list">${list.map(s => { const has = S.skills.includes(s.id), ok = S.lv >= s.lv, sk = skill(s.id); return `<li class="rg-row${ok || has ? '' : ' off'}" style="--c:${(ELEM[(sk.els || [])[0]] || {}).color || '#C9A24A'}"><img class="rg-sk" src="${Fx.iconURL(sk)}" alt=""${has ? ` style="border-color:${MGR[mgG(s.id)].c};border-width:3px"` : ''}><span class="grow"><span class="nm">${s.name}${has ? gTag(s.id) : ''} <small style="color:#AEB7E0">Lv.${s.lv} · ${fmtN(s.price)} G</small></span><span class="ds">${describe(sk)}</span></span>${has ? `<button type="button" class="rg-mini" data-mkre="${s.id}">등급 다시 뽑기 ${fmtN(s.price)} G</button>` : `<button type="button" class="rg-mini" data-learn="${s.id}" ${ok && S.gold >= s.price ? '' : 'disabled'}>${ok ? '배우기' : 'Lv.' + s.lv}</button>`}</li>`; }).join('')}</ul>`;
           } else {
             /* v271 선생님 12/1: 재료 두 개를 고르는 대신, 배운 마법으로 만들 수 있는 융합 마법을 모두 목록으로 (기본 마법 배우기처럼 눌러서 융합) */
             const base = S.skills.filter(id => SKILLS[id]), pk = (x, y) => [SKILLS[x].el, SKILLS[y].el].sort().join('+'), all = [];
@@ -7171,11 +7211,12 @@
             if (tab.fpair && !pairs.includes(tab.fpair)) tab.fpair = '';
             const shown = all.filter(x => (tab.fown || !x.has) && (!tab.fpair || x.pair === tab.fpair)), nNew = all.filter(x => !x.has).length;
             const pairNm = q => q.split('+').map(e => `<b style="color:${ELEM[e].color}">${ELEM[e].name}</b>`).join('+');
+            h += `<div class="mk-rate"><b>등급 확률</b>${MGR.map(g => `<span style="background:${g.c}">${g.n} ${g.p}%<small>+${MGR.indexOf(g) * 10}%</small></span>`).join('')}<span class="fail">실패 ${MG_FAIL}%</span></div>`;
             h += `<p class="sub">배운 마법 중 <b>서로 다른 원소</b> 2개를 섞어 만들 수 있는 마법이에요. 재료 마법은 그대로 남아요. 새로 만들 수 있는 것 <b style="color:#FFD23F">${nNew}</b>개 · 높은 레벨부터</p>`;
             if (base.length < 2 || !all.length) h += '<div class="rg-fuse">서로 다른 원소의 마법을 2개 이상 배워야 융합할 수 있어요.</div>';
             else {
               h += `<div class="rg-fuchips"><button type="button" class="rg-mini${tab.fpair ? '' : ' on'}" data-fpair="">전체</button>${pairs.map(q => `<button type="button" class="rg-mini${tab.fpair === q ? ' on' : ''}" data-fpair="${q}">${pairNm(q)}</button>`).join('')}<button type="button" class="rg-mini${tab.fown ? ' on' : ''}" data-fown="1">${tab.fown ? '✔ 이미 있는 것도 보기' : '이미 있는 것도 보기'}</button></div>`;
-              h += shown.length ? `<ul class="rg-list">${shown.map(x => `<li class="rg-row" style="--c:${(ELEM[(x.r.els || [])[0]] || {}).color || '#C9A24A'}"><img class="rg-sk" src="${Fx.iconURL(x.r)}" alt=""><span class="grow"><span class="nm">${x.r.name} <small style="color:#AEB7E0">Lv.${x.r.lv} · ${SKILLS[x.a].name} + ${SKILLS[x.b].name}</small></span><span class="ds">${describe(x.r)}</span></span>${x.has ? '<span class="rg-mini on">배움</span>' : `<button type="button" class="rg-mini" data-fuse="${x.a}+${x.b}" ${S.gold >= x.price ? '' : 'disabled'}>융합 ${fmtN(x.price)} G</button>`}</li>`).join('')}</ul>` : `<div class="rg-fuse">${nNew ? '이 원소 짝으로 새로 만들 수 있는 마법이 없어요.' : '만들 수 있는 융합 마법을 모두 배웠어요! 다음 마을에서 새 마법을 배우면 더 생겨요.'}</div>`;
+              h += shown.length ? `<ul class="rg-list">${shown.map(x => `<li class="rg-row" style="--c:${(ELEM[(x.r.els || [])[0]] || {}).color || '#C9A24A'}"><img class="rg-sk" src="${Fx.iconURL(x.r)}" alt=""${x.has ? ` style="border-color:${MGR[mgG(x.r.id)].c};border-width:3px"` : ''}><span class="grow"><span class="nm">${x.r.name}${x.has ? gTag(x.r.id) : ''} <small style="color:#AEB7E0">Lv.${x.r.lv} · ${SKILLS[x.a].name} + ${SKILLS[x.b].name}</small></span><span class="ds">${describe(x.r)}</span></span>${x.has ? `<button type="button" class="rg-mini" data-mkre="${x.r.id}">다시 융합 ${fmtN(x.price)} G</button>` : `<button type="button" class="rg-mini" data-fuse="${x.a}+${x.b}" ${S.gold >= x.price ? '' : 'disabled'}>융합 ${fmtN(x.price)} G</button>`}</li>`).join('')}</ul>` : `<div class="rg-fuse">${nNew ? '이 원소 짝으로 새로 만들 수 있는 마법이 없어요.' : '만들 수 있는 융합 마법을 모두 배웠어요! 다음 마을에서 새 마법을 배우면 더 생겨요.'}</div>`;
             }
             h += `<p class="sub">원소 짝 결과표</p><ul class="rg-list">${D.FUSION.map(f => `<li class="rg-row" style="padding:4px 8px"><span class="grow"><b style="color:${ELEM[f[0]].color}">${ELEM[f[0]].name}</b> + <b style="color:${ELEM[f[1]].color}">${ELEM[f[1]].name}</b> = ${f[2]} <small style="color:#AEB7E0">(${KIND_TXT[f[3]]})</small></span></li>`).join('')}</ul>`;
           }
@@ -7689,6 +7730,10 @@
           if (G.trade) { say('거래 중에는 팔 수 없어요', 2); return; }
           const cut = d.sell.lastIndexOf(':'), id = d.sell.slice(0, cut), n = d.sell.slice(cut + 1), pr = sellPrice(id);   // 장비 id 'g:번호' 에도 ':' 가 있어 마지막 ':' 로 나눔
           if (pr > 0 && takeItem(id, +n)) { S.gold += pr * +n; markDirty(true); say(`${fmtN(pr * +n)} G 받았어요`, 1.6); } tab.sellAsk = null;
+        } else if ('mkroll' in d) {   // (시안) 주사위 굴리기
+          if (S.gold < DICE_PRICE) return; S.gold -= DICE_PRICE; S.slotDice = [0, 1, 2, 3, 4, 5, 6, 7].map(() => 1 + Math.floor(Math.random() * 6)); markDirty(true);
+        } else if (d.mkre) {   // (시안) 등급 다시 뽑기
+          S.mgGrade = S.mgGrade || {}; const r = Math.random() * 100; if (r < MG_FAIL) { say('실패! 등급은 그대로예요', 2); } else { let q = Math.random() * 100, g = 0; for (; g < 4 && q >= MGR[g].p; g++) q -= MGR[g].p; S.mgGrade[d.mkre] = g; say(`등급: ${MGR[g].n}`, 2); } markDirty(true);
         } else if (d.learn) {
           const s = SKILLS[d.learn]; if (S.lv < s.lv || S.gold < s.price || S.skills.includes(s.id)) return;
           S.gold -= s.price; S.skills.push(s.id); const free = S.slots.indexOf(null); if (free >= 0) S.slots[free] = s.id;
