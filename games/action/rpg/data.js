@@ -85,6 +85,9 @@
   /* v146 선생님 그림: 도트로만 그리던 장승 3종 · 구미호 5종 → 그림 (img/v79/dot_*.png, 선생님 그림에서 잘라 배경 지움 · 모두 오른쪽을 봄) */
   /* v341 선생님 12/15 "전체 던전 및 일반 몬스터들 전체 다하자": 일반 몬스터 = Gemini 영상(한 영상에 8마리, 4×2 칸)에서 뽑은 동작 띠 그림
    *  그림 이름: [동작 띠 그림(img/v79), 한 장 너비, 높이, 서 있기 장수, 공격 장수, 발 y, 몸 가운데 x, 서 있을 때 몸 높이]  (game.js drawMon 의 vmDraw · 도구 gogo-work 작업도구/모션/gridcut.py) */
+  /* v354 던전 보스 영상 장면: 서 있기 그림 이름(frames.idle): [접두어, 서 있기, 공격, 마법 장수] · 그림 {접두어}_vidl1~ · _vatk1~ · _vcast1~ (game.js dbvF) */
+  const DBV = {
+  };
   const RBV = {   /* v343 지역 보스 영상 장면 수: 지역번호: [서 있기, 공격, 마법] */
     0: [13, 8, 9],
     1: [14, 9, 11],
@@ -110,6 +113,7 @@
     /* g08 */ 'wae_gun': ['vm_wae_gun', 440, 272, 18, 12, 268, 132, 224], 'wae_spear': ['vm_wae_spear', 514, 260, 18, 12, 256, 275, 224], 'wae_ronin': ['vm_wae_ronin', 320, 234, 18, 12, 232, 160, 224], 'wae_flag': ['vm_wae_flag', 293, 242, 18, 12, 240, 144, 224], 'wae_drum': ['vm_wae_drum', 298, 234, 18, 12, 226, 140, 224], 'wae_monk': ['vm_wae_monk', 588, 374, 18, 12, 332, 268, 224], 'wae_samurai': ['vm_wae_samurai', 320, 274, 18, 12, 258, 160, 224], 'wae_ninja': ['vm_wae_ninja', 566, 266, 18, 12, 260, 246, 224],
     /* g09 */ 'wae_captain': ['vm_wae_captain', 291, 244, 18, 12, 243, 137, 224], 'wae_cavalry': ['vm_wae_cavalry', 300, 231, 18, 12, 227, 169, 224], 'wae_general': ['vm_wae_general', 301, 281, 18, 12, 278, 139, 224], 'hell1_mob': ['vm_hell1_mob', 326, 242, 18, 12, 240, 163, 224], 'hell1_mob2': ['vm_hell1_mob2', 329, 253, 18, 12, 251, 164, 224], 'hell2_mob': ['vm_hell2_mob', 232, 234, 18, 12, 232, 73, 224], 'hell2_mob2': ['vm_hell2_mob2', 320, 250, 18, 12, 248, 158, 224], 'hell3_mob': ['vm_hell3_mob', 284, 258, 18, 12, 256, 131, 224],
     /* g10 */ 'hell3_mob2': ['vm_hell3_mob2', 321, 247, 18, 12, 245, 161, 224], 'hell4_mob': ['vm_hell4_mob', 290, 235, 18, 12, 232, 130, 224], 'hell4_mob2': ['vm_hell4_mob2', 544, 334, 18, 12, 318, 226, 224], 'hell5_mob': ['vm_hell5_mob', 634, 658, 18, 12, 648, 319, 224], 'hell5_mob2': ['vm_hell5_mob2', 596, 620, 18, 12, 608, 276, 224], 'hell6_mob': ['vm_hell6_mob', 323, 324, 18, 12, 322, 161, 224], 'hell6_mob2': ['vm_hell6_mob2', 280, 238, 18, 12, 232, 133, 224], 'hell7_mob': ['vm_hell7_mob', 306, 238, 18, 12, 234, 145, 224],
+    /* g11 */ 'hell7_mob2': ['vm_hell7_mob2', 281, 237, 18, 12, 228, 123, 224], 'hell8_mob': ['vm_hell8_mob', 320, 239, 18, 12, 230, 160, 224], 'hell8_mob2': ['vm_hell8_mob2', 436, 259, 18, 12, 253, 204, 224], 'hell9_mob': ['vm_hell9_mob', 287, 233, 18, 12, 231, 138, 224], 'hell9_mob2': ['vm_hell9_mob2', 319, 240, 18, 12, 226, 160, 224], 'hell10_mob': ['vm_hell10_mob', 240, 242, 18, 12, 236, 124, 224], 'hell10_mob2': ['vm_hell10_mob2', 201, 237, 18, 12, 233, 103, 224],
   };
   const DOT_IMG = { '장승 요괴': ['dot_jang8', 60], '바닷가 장승': ['dot_jang33', 60], '산성 장승': ['dot_jang43', 60],
     '구미호': ['dot_fox15', 58], '잿빛 여우 요괴': ['dot_fox26', 58], '설산 구미호': ['dot_fox54', 58], '보라 구미호': ['dot_fox64', 58], '하늘 구미호': ['dot_fox75', 58] };
@@ -1720,5 +1724,5 @@
         { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
       ] },
   ];
-  window.GoRPGData = { RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();

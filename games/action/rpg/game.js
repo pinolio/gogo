@@ -6152,8 +6152,17 @@
         return { anim: { idle: L('idl', 1, V[0]), atk1: L('atk', 1, h), atk2: L('atk', h + 1, V[1]), cast: L('cast', 1, V[2]) }, hold: { atk2: 520, cast: 760 } }; };
       const rbFrames = def => def && def.kind === 'boss' && def.ri != null && !def.dot && !def.img && !def.img79 && RB_ART.includes(def.ri) ? (def._rbF || (def._rbF = { idle: 'rb' + def.ri + '_idle', atk1: 'rb' + def.ri + '_atk', atk2: 'rb' + def.ri + '_atk', cast: 'rb' + def.ri + '_cast', hit: 'rb' + def.ri + '_hit', walk: RB_WALK.includes(def.ri) ? [1, 2, 3, 4].map(n => 'rb' + def.ri + '_walk' + n) : undefined, ...rbVA(def.ri) })) : null;
       const BIG_CAST = { ring: 1, laser: 1, mines: 1, windwall: 1, whirl: 1, bomb: 1, realm: 1, hook: 1, barrage: 1 };
+      /* v354 던전 보스 영상 장면 (data.js DBV): 그림 묶음 F 에 서 있기·공격·마법 여러 장을 덧붙인 사본 (한 번 만들어 둠) */
+      const DBVC = new WeakMap();
+      function dbvF(F) {
+        const V = F && D.DBV && D.DBV[F.idle]; if (!V) return F; let R = DBVC.get(F); if (R) return R;
+        const L = (k, n, a) => Array.from({ length: n - (a || 0) }, (_, i) => V[0] + '_v' + k + ((a || 0) + i + 1)), h = Math.max(2, Math.round(V[2] * 0.35));
+        const A = { idle: L('idl', V[1]), atk1: L('atk', h), atk2: L('atk', V[2], h), cast: L('cast', V[3]) }; A.melee = A.atk2; A.cast2 = A.cast;
+        R = Object.assign({}, F, { walk: undefined, anim: Object.assign({}, F.anim || {}, A), hold: Object.assign({}, F.hold || {}, { atk2: 520, melee: 520, cast: 760, cast2: 760 }) });
+        DBVC.set(F, R); return R;
+      }
       function kingFrame(m, now, F) {
-        F = F || m.def.frames; const c = m.cast;
+        F = dbvF(F || m.def.frames); const c = m.cast;
         if (!m._pre) { m._pre = 1; [F.idle, F.atk1, F.atk2, F.cast, F.hit, F.melee, F.cast2, F.half, F.sweep, F.dive, F.rise, F.down].concat(F.walk || [], ...Object.values(F.anim || {})).forEach(n => n && img79(n)); }
         /* v192 선생님 11/23: 기본 공격·마법 공격 그림 더 넣음 — melee(돌진·박치기·순간이동·몸통 박치기) · cast2(큰 마법: 고리·레이저·지뢰·바람벽 …) · 그림이 없으면 예전대로 */
         let k = 'idle', held = false;   // v230 held = 잠깐 유지 중인 자세 (유지 시간을 다시 늘리지 않음)
