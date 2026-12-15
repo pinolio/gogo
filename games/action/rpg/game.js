@@ -337,6 +337,19 @@
   .rg-stats b { color: #FFD23F; }
   .rg-check { display: inline-flex; align-items: center; gap: 6px; background: #222A52; border: 2px solid #0A0E24; border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
   .rg-check input { width: 18px; height: 18px; }
+  /* v351 설정 창 */
+  .rg-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .rg-set section { background: #1A2147; border: 2px solid #3A4A9A; border-radius: 10px; padding: 8px 10px; }
+  .rg-set h4 { margin: 0 0 6px; color: #FFD23F; font-size: 15px; }
+  .rg-setrow { display: grid; grid-template-columns: 96px 1fr 74px; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; color: #FFFFFF; }
+  .rg-setrow input[type=range] { width: 100%; height: 26px; cursor: pointer; -webkit-appearance: none; appearance: none; background: transparent; }
+  .rg-setrow input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: #3D5BD9; }
+  .rg-setrow input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: #3D5BD9; }
+  .rg-setrow input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -7px; border-radius: 50%; background: #FFD23F; border: 3px solid #1D2340; }
+  .rg-setrow input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #FFD23F; border: 3px solid #1D2340; }
+  .rg-setrow b { color: #8FE3FF; text-align: right; font-size: 13px; }
+  .rg-set .rg-check { margin: 4px 6px 4px 0; font-size: 14px; }
+  .rg-set .tip { color: #9AF0B0; font-size: 12px; margin: 2px 0 0; }
   .rg-gold { color: #FFD23F; font-weight: 700; }
   .rg-fuse { display: grid; gap: 8px; background: #1A2148; border: 2px dashed #5A64A0; border-radius: 8px; padding: 8px; margin-bottom: 10px; }
   .rg-fuse select { width: 100%; padding: 4px; border-radius: 6px; font-size: 14px; }
@@ -1004,6 +1017,7 @@
               <button type="button" class="btn rg-mb" data-rg="orb" id="rgOrbBtn" hidden><i style="--ic:url(games/action/rpg/img/v79/orb6.png?v=301)"></i><span>구슬</span></button>
               <button type="button" class="btn rg-mb" data-rg="dex"><i style="--ic:url(games/action/rpg/img/v79/mb_dex.png?v=264)"></i><span>장비 도감</span></button>
               <button type="button" class="btn rg-mb rg-mb-rank" data-rg="rank"><i style="--ic:url(games/action/rpg/img/v79/rank6.png?v=245)"></i><span>계급 대전</span></button>
+              <button type="button" class="btn rg-mb" data-rg="set"><i style="--ic:url(games/action/rpg/img/v79/mb_set.png?v=351)"></i><span>설정</span></button>
               <button type="button" class="btn rg-mb" data-rg="bgm" id="rgBgm"><i style="--ic:url(games/action/rpg/img/v79/mb_music.png)"></i><span>음악 끄기</span></button>
               <button type="button" class="btn rg-mb" data-rg="sfx" id="rgSfx"><i style="--ic:url(games/action/rpg/img/v79/mb_music.png)"></i><span>효과음 끄기</span></button>
               <button type="button" class="btn rg-mb rg-mb-save" data-rg="save"><i style="--ic:url(games/action/rpg/img/v79/mb_save.png)"></i><span>지금 저장</span></button>
@@ -4361,6 +4375,30 @@
        *  · 크기: SND.vol (묵직한 길 포화 앞 0.22) · SND.volL (가벼운 길 0.4) · SND.fin (마지막 0.5 · 가장 큰 소리가 최대치의 약 40%) · 메뉴 「효과음 끄기」 로 끔 (이 기기에 기억 · gogogogo.sfxMuted) */
       const SND = { vol: 0.22, volL: 0.4, fin: 0.5, ac: null, out: null, noise: null, last: {} };
       SND.muted = (() => { try { return localStorage.getItem('gogogogo.sfxMuted') === '1'; } catch (e) { return false; } })();
+      /* v351 선생님 12/15 「설정」 창 — 이 기기에 저장 (gogogogo.rpgSet)
+       *  화면: 밝기·채도·대비 (게임 화면 canvas 에 CSS filter) · 화면 흔들림 켜기/끄기
+       *  소리: 음악 크기(설정 파일 0.35 × %) · 효과음 크기(SND.fin × %) · 켜기/끄기는 예전 버튼과 같은 값
+       *  전투: 자동 체력 물약(기본 30% 아래면 마심 · 0 = 끔) · 자동 마나 물약(기본 끔) · 1초에 한 번 · 결투·계급전(대전) 중엔 안 마심 */
+      const SET_KEY = 'gogogogo.rpgSet', SETD = { bri: 100, sat: 100, con: 100, shake: true, bgmV: 100, sfxV: 100, hpAuto: 30, mpAuto: 0 };
+      const SET = Object.assign({}, SETD, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { return {}; } })());
+      function setSave() { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { /* noop */ } }
+      function setApply() {
+        const f = SET.bri === 100 && SET.sat === 100 && SET.con === 100 ? '' : `brightness(${SET.bri}%) saturate(${SET.sat}%) contrast(${SET.con}%)`;
+        if (canvas.style.filter !== f) canvas.style.filter = f;
+        if (SND.finG) SND.finG.gain.value = SND.fin * SET.sfxV / 100;
+        const a = BGM.audio, st = window.GoSettings && window.GoSettings.get(GAME), base = st && st.bgm && st.bgm.volume != null ? st.bgm.volume : 0.35, v = Math.max(0, Math.min(1, base * SET.bgmV / 100));
+        if (a && Math.abs(a.volume - v) > 0.005) a.volume = v;
+      }
+      function autoPot(dt) {   // v351 자동 물약
+        if ((G.apT = (G.apT || 0) - dt) > 0) return; G.apT = 0.2;
+        if (G.dead || G.duel || G.room || S.hp <= 0) return;
+        const tryK = (k, pct, cur, max) => {
+          if (!pct || !max || cur / max * 100 >= pct || cur >= max) return false;
+          if (!POT_T.some(t => count(k + t) > 0)) { if (!G['apNo' + k]) { G['apNo' + k] = true; say(k === 'hp' ? '자동 물약: 체력 포션이 없어요' : '자동 물약: 마나 포션이 없어요', 2.5); } return false; }
+          G['apNo' + k] = false; usePotion(k); return true;
+        };
+        if (tryK('hp', SET.hpAuto, S.hp, ST.hp) || tryK('mp', SET.mpAuto, S.mp, ST.mp)) G.apT = 1;
+      }
       function sndCtx() {
         if (SND.muted || document.hidden) return null;
         if (!SND.ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { SND.ac = new AC(); } catch (e) { return null; }
@@ -4369,7 +4407,7 @@
         return SND.ac;
       }
       function sndChain(ac) {   // v275c 소리 길 두 개 — 가벼운 길(L: 깨끗 · 6kHz 위만 깎음) · 묵직한 길(H: 2.6kHz 위 깎음 + 살짝 포화)
-        const fin = ac.createGain(); fin.gain.value = SND.fin; const cp = ac.createDynamicsCompressor(); cp.threshold.value = -18; cp.ratio.value = 4; cp.connect(fin); fin.connect(ac.destination);
+        const fin = ac.createGain(); SND.finG = fin; fin.gain.value = SND.fin * SET.sfxV / 100; const cp = ac.createDynamicsCompressor(); cp.threshold.value = -18; cp.ratio.value = 4; cp.connect(fin); fin.connect(ac.destination);
         SND.outL = ac.createGain(); SND.outL.gain.value = SND.volL; const lpL = ac.createBiquadFilter(); lpL.type = 'lowpass'; lpL.frequency.value = 6000; SND.outL.connect(lpL); lpL.connect(cp);
         SND.outH = ac.createGain(); SND.outH.gain.value = SND.vol; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.5;
         const ws = ac.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); } ws.curve = cv;
@@ -5083,8 +5121,9 @@
         const map = G.map, M = map.M;
         if (pane === 'ysmural' && M.ys) { G.inv = Math.max(G.inv, 0.3); if (G.title) G.title.t += dt; return; }   // v180 선생님 11/23: 벽화 퍼즐 중엔 시간이 멈춤 (몬스터·탄·기술 모두 멈추고 나도 안 다침, 혼자 하는 던전)
         S.play += dt; G.saveT += dt; G.srvT += dt; if (msgT > 0 && (msgT -= dt) <= 0) msgEl.hidden = true;
-        if ((G.trackT = (G.trackT || 0) - dt) <= 0) { G.trackT = 0.5; bgmPick(M); }   // v190 지역·보스 음악
+        if ((G.trackT = (G.trackT || 0) - dt) <= 0) { G.trackT = 0.5; bgmPick(M); setApply(); }   // v190 지역·보스 음악
         G.atkCd -= dt; G.inv -= dt; G.lastHit += dt; if (G.toolCd > 0) G.toolCd -= dt;   // v229
+        autoPot(dt);   // v351
         if (G.tailT > 0) G.tailT -= dt;   // v256 순풍 시간
         if (G.rallyT > 0) G.rallyT -= dt;   // v262 의병의 함성
         if (G.bkMemT > 0) G.bkMemT -= dt;   // v310 흑의장군 ③
@@ -5306,7 +5345,7 @@
         G.camF = G.camF && G.camF.m === map && bb ? { m: map, x: G.camF.x + (fx - G.camF.x) * 0.08, y: G.camF.y + (fy - G.camF.y) * 0.08 } : { m: map, x: fx, y: fy };
         cam.x = map.w * TS <= W ? (map.w * TS - W) / 2 : clamp(G.camF.x - W / 2, 0, map.w * TS - W);   // 작은 지도(건물 안)는 화면 가운데
         cam.y = map.h * TS <= H ? (map.h * TS - H) / 2 + 12 : clamp(G.camF.y - H / 2, 0, map.h * TS - H);
-        let sx = 0, sy = 0; if (G.shake > 0.2) { sx = rand(-G.shake, G.shake); sy = rand(-G.shake, G.shake); }
+        let sx = 0, sy = 0; if (G.shake > 0.2 && SET.shake) { sx = rand(-G.shake, G.shake); sy = rand(-G.shake, G.shake); }
         const cx = Math.round(cam.x + sx), cy = Math.round(cam.y + sy);
         if (G.room) { c.fillStyle = '#0F1430'; c.fillRect(0, 0, W, H); c.drawImage(map.ground, -cx, -cy); }
         else { c.fillStyle = map.R.sky; c.fillRect(0, 0, W, H);
@@ -6472,7 +6511,7 @@
        *  건물 안(작은 지도 없음)에서는 오른쪽 위 · 펼친 동안에도 게임은 계속 진행 · 하나 고르거나 밖을 누르면 닫힘 */
       /* v280 선생님 12/4: 메뉴에서 'Fight 대결'(skillcom-fight) 뺌 · 계급 대전은 그대로 */
       const menuL = () => MENU.filter(it => it[0] !== 'orb' || drOpen());   // v301 구슬 창은 동래성이 열린 사람만
-      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '마법'], ['pet', 'mb_pet', '펫'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['rank', 'rank6', '계급 대전'], ['dex', 'mb_dex', '장비 도감'], ['bgm', 'mb_music', '음악'], ['sfx', 'mb_music', '효과음'], ['video', 'mb_video', '영상'], ['save', 'mb_save', '지금 저장'], ['orb', 'orb6', '구슬']];
+      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '마법'], ['pet', 'mb_pet', '펫'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['rank', 'rank6', '계급 대전'], ['dex', 'mb_dex', '장비 도감'], ['set', 'mb_set', '설정'], ['bgm', 'mb_music', '음악'], ['sfx', 'mb_music', '효과음'], ['video', 'mb_video', '영상'], ['save', 'mb_save', '지금 저장'], ['orb', 'orb6', '구슬']];
       function menuGeo() {
         const mb = G.miniBox, x = W - 168, tw = 158, ty = !G.room && mb ? mb.y + mb.h + 22 : 12, cw = 78, ch = 64, gap = 6, pw = cw * 3 + gap * 4, ph = ch * Math.ceil(menuL().length / 3) + gap * (Math.ceil(menuL().length / 3) + 1);   // v245 줄 수는 메뉴 개수대로
         return { tab: { x, y: ty, w: tw, h: 28 }, pop: { x: x + tw - pw, y: ty + 34, w: pw, h: ph }, cw, ch, gap };
@@ -6731,6 +6770,7 @@
         return head('🗺 지도', where + '마을과 사냥터가 한 줄로 이어져 있어요 (마을 → 사냥터 10곳 → 다음 마을)') + `<div class="rg-wm-list">${rowsH}</div>`
           + '<p class="sub" style="margin-top:8px"><span class="rg-wm-key cur">📍 지금 있는 곳</span> <span class="rg-wm-key vis">가 본 곳</span> <span class="rg-wm-key">아직 안 가 본 곳</span></p>';
       }
+      const setTxt = k => (k === 'hpAuto' || k === 'mpAuto') ? (SET[k] ? SET[k] + '% 아래' : '끔') : SET[k] + '%';   // v351
       const head = (t, sub) => `<h3>${t}<button type="button" class="x" data-x>닫기 (Esc)</button></h3>${sub ? `<p class="sub">${sub}</p>` : ''}`;
       /* v149 펫 창 HTML */
       const petCard = (id, extra, cls) => { const P = PETBY[id], g = PG[P.g], url = petUrl(id); return `<div class="rg-pcard ${cls || ''}" style="--c:${g.color}">${url ? `<img src="${url}" alt="${P.name}">` : '<span class="q">?</span>'}<b>${P.name}</b><small style="color:${g.color}">${g.name}</small>${extra || ''}</div>`; };
@@ -7058,6 +7098,15 @@
           const C = (D.REGIONS[G.map.M.region] || {}).castle || {};   // v169 성마다 성지기 · 역사 이야기 (퀘스트는 부산진성 도원수)
           h = C.quest || !C.name ? (bsOpen() ? head('부산진성 · 도원수', '1592년 4월 14일, 임진왜란이 시작된 곳 · 부산왜성 잠입') + npcBox() + bsCastleHtml() : head('부산진성 · 도원수', '퀘스트는 아직 준비 중이에요. 다음 업데이트에서 이곳에서 퀘스트를 받을 수 있어요.') + npcBox()) + (C.info ? `<p class="sub" style="margin-top:8px">📜 ${C.info}</p>` : '')
             : head(`${C.name} · ${C.lord}`, `📜 ${C.info}`) + npcBox() + `<p class="sub" style="margin-top:8px">퀘스트는 마지막 마을 <b style="color:#FFD23F">부산진성</b>의 도원수에게서 받을 수 있어요.</p>`;
+        } else if (k === 'set') {   // v351 설정
+          h = head('⚙ 설정', '바꾸면 바로 적용돼요 · 이 기기(브라우저)에 저장돼요');
+          const rg = (key, label, min, max, step) => `<label class="rg-setrow"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${SET[key]}" data-set="${key}"><b data-setv="${key}">${setTxt(key)}</b></label>`;
+          const ck = (key, label, on) => `<label class="rg-check"><input type="checkbox" data-setck="${key}" ${on ? 'checked' : ''}> ${label}</label>`;
+          h += '<div class="rg-set">'
+            + `<section><h4>⚔ 전투</h4>${rg('hpAuto', '자동 체력 물약', 0, 100, 5)}${rg('mpAuto', '자동 마나 물약', 0, 100, 5)}<p class="tip">체력(마나)이 정한 % 아래로 떨어지면 가방의 포션을 1초에 한 번 저절로 마셔요 · 0% = 끔 · 대전 중엔 안 마셔요</p></section>`
+            + `<section><h4>🖥 화면</h4>${rg('bri', '밝기', 50, 150, 5)}${rg('sat', '채도', 0, 200, 5)}${rg('con', '대비', 50, 150, 5)}${ck('shake', '화면 흔들림', SET.shake)}<p class="tip">채도 0% = 흑백 · 어두운 던전이 안 보이면 밝기를 올려 보세요</p></section>`
+            + `<section><h4>🔊 소리</h4>${ck('bgm', '음악 켜기', !BGM.isMuted())}${ck('sfx', '효과음 켜기', !SND.muted)}${rg('bgmV', '음악 크기', 0, 100, 5)}${rg('sfxV', '효과음 크기', 0, 100, 5)}</section>`
+            + '</div><p style="margin-top:10px"><button type="button" class="rg-mini" data-setreset>처음 설정으로 되돌리기</button></p>';
         } else if (k === 'video') {   // v248 이야기 영상 다시 보기
           h = head('🎬 영상', '지나간 이야기 영상을 다시 볼 수 있어요 · 이야기를 진행하면 새 영상이 열려요');
           const seen = S.vid || {};
@@ -7341,9 +7390,11 @@
         else { say(r.reason === 'full' ? `${net.name(n)}은 가득 찼어요 (${cap}명). 잠시 뒤 다시 해 주세요` : r.reason === 'sql' ? '온라인 서버 준비가 아직 안 됐어요' : r.reason === 'banned' ? '이 계정은 지금 온라인에 들어갈 수 없어요' : '서버에 들어가지 못했어요. 잠시 뒤 다시 해 주세요', 3.5); loadServers(); }
       }
       panel.addEventListener('input', e => { const t = e.target; if (t && t.dataset && t.dataset.xin) xchgCalc(t.dataset.xin); });   // v145 교환 숫자
+      panel.addEventListener('input', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.set) return; const k = t.dataset.set; SET[k] = +t.value; const v = panel.querySelector(`[data-setv="${k}"]`); if (v) v.textContent = setTxt(k); setApply(); setSave(); });   // v351 설정 막대
       panel.addEventListener('change', e => {
         const t = e.target;
         if (t.matches('[data-trgold]')) { const T = G.trade; if (!T || tradeLocked()) { if (T) t.value = T.mine.gold; return; } T.mine.gold = clamp(Math.floor(+t.value || 0), 0, S.gold); sendOffer(); renderPanel(); return; }
+        if (t.matches('[data-setck]')) { const k = t.dataset.setck; if (k === 'bgm') { if (t.checked === BGM.isMuted()) { BGM.toggleMute(); syncBgm(); } } else if (k === 'sfx') { if (t.checked === SND.muted) sfxToggle(); } else { SET[k] = t.checked; setSave(); } return; }   // v351
         if (t.matches('[data-god]')) { S.godOff = !t.checked; markDirty(true); say(t.checked ? '무적을 켰어요 (피해를 받지 않아요)' : '무적을 껐어요 (밸런스 시험용)', 2.5); return; }   // v176
         if (t.matches('[data-title]')) { S.title = t.value; markDirty(true); if (net) net.retrack(); renderPanel(); return; }   // v176
         if (t.matches('[data-fgmet]')) { tab.fgMet = t.checked; tab.fgAsk = null; renderPanel(); return; }   // v223 원석 쓰기
@@ -7358,6 +7409,7 @@
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         const d = b.dataset;
         if ('x' in d) { closePanel(); return; }
+        if ('setreset' in d) { Object.assign(SET, SETD); setSave(); setApply(); renderPanel(); say('설정을 처음대로 되돌렸어요', 2); return; }   // v351
         if ('bsgo' in d) { const why = bsBlock(BS.entry); if (why) { say(why, 3.5); return; } closePanel(); enter(BS.entry, { from: BS.home }); return; }   // v309 부산진성 도원수 → 부산왜성 잠입
         if ('drc' in d) { drChoose(d.drc); return; }   // v302 목판 고르기
         if ('movie' in d) { const id = d.movie; closePanel(); playMovie(id); return; }   // v248 영상 다시 보기
@@ -7742,7 +7794,7 @@
         if (Hub.extraTop) Hub.extraTop(GAME, 'tg').then(t => { G.tgFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {});   // v328 '최초로 시간을 되돌린 자'
         if (Hub.extraTop) Hub.extraTop(GAME, 'king').then(t => { G.kingFirst = t ? t.user_id : ''; if (net) net.retrack(); if (pane === 'stat') renderPanel(); }).catch(() => {});   // v176 '최초로 광개토대왕을 죽인 자' 타이틀 (서버 기록 1위)
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { petRoll: () => petRoll(), plockOk: k => plockOk(k), sfx: { SND, sfxHit, sfxCast, sfxBoom, sfxToggle, sndChain }, hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petSoulize: () => petSoulize(S), petBoxOpen, fixSave, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { SET, setApply: () => setApply(), petRoll: () => petRoll(), plockOk: k => plockOk(k), sfx: { SND, sfxHit, sfxCast, sfxBoom, sfxToggle, sndChain }, hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petSoulize: () => petSoulize(S), petBoxOpen, fixSave, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       // v248 BGM 은 시작 화면에서 START 를 누를 때 (ttStart)
