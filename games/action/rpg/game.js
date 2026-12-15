@@ -5209,10 +5209,10 @@
           if (m.aggro) {
             if (m.kind === 'shoot') {
               const want = 170; if (d > want + 30) moveMon(m, dx / d * sp, dy / d * sp); else if (d < want - 40) moveMon(m, -dx / d * sp, -dy / d * sp);
-              if (m.cd <= 0 && d < 300) { m.cd = 2.2; const a = Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x); const rel = m.el || D.RG_EL[m.def.ri != null ? m.def.ri : G.map.M.region]; G.shots.push({ x: m.x, y: m.y - m.spr.h / 2, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, life: 1.6, dmg: m.atk * 0.8, lvl: m.lvl, r: 6, color: ELEM[rel].color, color2: ELEM[rel].light, mine: false, monEl: 'dark', el: rel }); m.lunge = 0.2; }
+              if (m.cd <= 0 && d < 300) { m.cd = 2.2; m._va = performance.now(); const a = Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x); const rel = m.el || D.RG_EL[m.def.ri != null ? m.def.ri : G.map.M.region]; G.shots.push({ x: m.x, y: m.y - m.spr.h / 2, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, life: 1.6, dmg: m.atk * 0.8, lvl: m.lvl, r: 6, color: ELEM[rel].color, color2: ELEM[rel].light, mine: false, monEl: 'dark', el: rel }); m.lunge = 0.2; }
             } else {
               if (d > m.r + 12 && !m.cast) chaseMon(m, dx / d, dy / d, sp, dt);
-              if (d < m.r + 22 && m.cd <= 0) { m.cd = m.def.hard ? 0.8 : m.boss ? 1.4 : 1.2; m.lunge = 0.25; const md = hitPlayer(m.atk, m.lvl); if (md && m.el && Math.random() < 0.25) pStatus(m.el, md, m); }   // v87 몸통 박치기 = 물리 피해 + 25% 확률로 속성 효과
+              if (d < m.r + 22 && m.cd <= 0) { m.cd = m.def.hard ? 0.8 : m.boss ? 1.4 : 1.2; m.lunge = 0.25; m._va = performance.now(); const md = hitPlayer(m.atk, m.lvl); if (md && m.el && Math.random() < 0.25) pStatus(m.el, md, m); }   // v87 몸통 박치기 = 물리 피해 + 25% 확률로 속성 효과
               if (m.boss) {
                 if (m.def.skills || m.skl) bossSkill(m, dt, d);   // v69 저승 보스 기술
                 else if (!m.slam && m.cd <= 0.2 && Math.random() < 0.01 + dt) m.slam = { t: 0, x: m.x, y: m.y - 20 };
@@ -6006,6 +6006,17 @@
         c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
         if (ground && M.stepped && fd.h > 100) for (let i = 0; i < 5; i++) Fx.emit({ x: M.x + rand(-fd.w * 0.25, fd.w * 0.25), y: M.y + rand(-4, 2), vx: rand(-40, 40), vy: rand(-26, -6), life: rand(0.4, 0.7), size: rand(4, 7), grow: 1.4, color: pick(['#E8DCC0', '#CDBB98', '#F4ECDA']), shape: 'glow' });
       }
+      /* v341 일반 몬스터 영상 장면 (data.js VMON): 서 있기·걷기 = 앞 ni 장을 1초에 12장 · 공격(m._va 뒤 0.7초) = 뒤 na 장 · 그림이 아직 없으면 false (예전 흔들기) */
+      function vmDraw(c, m, now, w, h, sp) {
+        const d = m.def, ak = d.img79 || d.img || (d.ri != null && d.k != null ? 'mon_r' + d.ri + '_' + d.k : ''), V = !m.boss && D.VMON && D.VMON[ak]; if (!V) return false;
+        const im = img79(V[0]); if (!im || !im.naturalWidth) return false;
+        const [, fw, fh, ni, na, feet, cx, rh] = V, s = sp.h / rh, ta = m._va ? now - m._va : 1e9;
+        const fi = ta < 700 ? ni + Math.min(na - 1, Math.floor(ta / 700 * na)) : Math.floor(now / 83 + (m.hx || 0) * 7) % ni;
+        const dx = w / 2 - cx * s, dy = h - feet * s;
+        c.drawImage(im, fi * fw, 0, fw, fh, dx, dy, fw * s, fh * s);
+        if (m.flash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55; c.drawImage(im, fi * fw, 0, fw, fh, dx, dy, fw * s, fh * s); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+        return true;
+      }
       function drawMon(c, m, now) {
         if (m.hidden) return;   // v173 땅속·공중
         if (m.stealth > 0 && !m.drawingSt) { c.save(); c.globalAlpha = 0.14; m.drawingSt = true; drawMon(c, m, now); m.drawingSt = false; c.restore(); return; }   // v173 투명
@@ -6032,7 +6043,8 @@
           if (m.sizeK) c.scale(m.sizeK, m.sizeK);   // v269 불가사리 쇠 삼키기 = 커짐
           bossBody(c, m, now, RF, fim, fd, 0.5, m.flash > 0);
           if (m._fr === 'cast') { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1; Fx.drawGlow(c, 0, -fd.h * 0.55, 50 + 10 * Math.sin(now / 110), m.def.colors.d || '#FFE45C', 0.4); }
-        } else if (bounce) c.drawImage(m.flash > 0 ? sp.flash : sp.img, 0, 0, w, h);
+        } else if (vmDraw(c, m, now, w, h, sp)) { /* v341 영상 장면 동작 */ }
+        else if (bounce) c.drawImage(m.flash > 0 ? sp.flash : sp.img, 0, 0, w, h);
         else { const GW2 = monGait(m, now, h, kind); rig(c, m.flash > 0 ? sp.flash : sp.img, w, h, kind, GW2.mv ? GW2.ph : now / 700 + m.hx, GW2.mv, atk); }   // v288 걸음 = 실제로 간 거리 (쫓아올 때 미끄러짐·붙어서 제자리걸음 없앰)
         c.restore();
         if (m.stun > 0) for (let i = 0; i < 3; i++) { const a = now / 150 + i * 2.1; c.fillStyle = '#FFE45C'; c.fillRect(MX + Math.cos(a) * 14 - 2, y - 6 + Math.sin(a) * 4, 4, 4); }

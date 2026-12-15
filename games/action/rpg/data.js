@@ -83,6 +83,13 @@
   const WAE_MIX = [['왜군 궁수', 'wae_bow', 'shoot'], ['왜군 창병', 'wae_spear', 'aggro'], ['왜군 조총병', 'wae_gun', 'shoot'], ['낭인 무사', 'wae_ronin', 'aggro'], ['왜군 첩자', 'wae_ninja', 'aggro'],
     ['왜군 깃발병', 'wae_flag', 'aggro'], ['왜군 북잡이', 'wae_drum', 'aggro'], ['왜군 승병', 'wae_monk', 'aggro'], ['왜장 무사', 'wae_samurai', 'aggro'], ['왜군 조총대장', 'wae_captain', 'shoot'], ['왜군 기마무사', 'wae_cavalry', 'aggro']];
   /* v146 선생님 그림: 도트로만 그리던 장승 3종 · 구미호 5종 → 그림 (img/v79/dot_*.png, 선생님 그림에서 잘라 배경 지움 · 모두 오른쪽을 봄) */
+  /* v341 선생님 12/15 "전체 던전 및 일반 몬스터들 전체 다하자": 일반 몬스터 = Gemini 영상(한 영상에 8마리, 4×2 칸)에서 뽑은 동작 띠 그림
+   *  그림 이름: [동작 띠 그림(img/v79), 한 장 너비, 높이, 서 있기 장수, 공격 장수, 발 y, 몸 가운데 x, 서 있을 때 몸 높이]  (game.js drawMon 의 vmDraw · 도구 gogo-work 작업도구/모션/gridcut.py) */
+  const VMON = {   /* 열쇠 = 그림 이름 (img79 · img · 'mon_r지역_칸') */
+    'mon_r0_0': ['vm_r0_0', 180, 123, 18, 12, 121, 74, 92], 'mon_r0_1': ['vm_r0_1', 107, 106, 18, 12, 104, 41, 100], 'mon_r0_2': ['vm_r0_2', 138, 107, 18, 12, 105, 59, 100],
+    'mon_r0_4': ['vm_r0_3', 95, 105, 18, 12, 104, 41, 100], 'mon_r0_5': ['vm_r0_4', 169, 99, 18, 12, 97, 73, 94], 'mon_r0_6': ['vm_r0_5', 205, 138, 18, 12, 136, 101, 86],
+    'mon_r0_8': ['vm_r0_6', 120, 107, 18, 12, 105, 40, 100], 'dot_jang8': ['vm_r0_7', 175, 139, 18, 12, 136, 95, 128],
+  };
   const DOT_IMG = { '장승 요괴': ['dot_jang8', 60], '바닷가 장승': ['dot_jang33', 60], '산성 장승': ['dot_jang43', 60],
     '구미호': ['dot_fox15', 58], '잿빛 여우 요괴': ['dot_fox26', 58], '설산 구미호': ['dot_fox54', 58], '보라 구미호': ['dot_fox64', 58], '하늘 구미호': ['dot_fox75', 58] };
   MAPS.forEach(m => { const d = m.kind === 'field' && !m.hell && m.mon && DOT_IMG[m.mon.name]; if (d) { m.mon.img79 = d[0]; m.mon.h = d[1]; } });
@@ -1692,5 +1699,5 @@
         { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
       ] },
   ];
-  window.GoRPGData = { SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
