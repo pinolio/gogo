@@ -85,6 +85,8 @@
   /* v146 선생님 그림: 도트로만 그리던 장승 3종 · 구미호 5종 → 그림 (img/v79/dot_*.png, 선생님 그림에서 잘라 배경 지움 · 모두 오른쪽을 봄) */
   /* v341 선생님 12/15 "전체 던전 및 일반 몬스터들 전체 다하자": 일반 몬스터 = Gemini 영상(한 영상에 8마리, 4×2 칸)에서 뽑은 동작 띠 그림
    *  그림 이름: [동작 띠 그림(img/v79), 한 장 너비, 높이, 서 있기 장수, 공격 장수, 발 y, 몸 가운데 x, 서 있을 때 몸 높이]  (game.js drawMon 의 vmDraw · 도구 gogo-work 작업도구/모션/gridcut.py) */
+  const RBV = {   /* v343 지역 보스 영상 장면 수: 지역번호: [서 있기, 공격, 마법] */
+  };
   const VMON = {   /* 열쇠 = 그림 이름 (img79 · img · 'mon_r지역_칸') */
     'mon_r0_0': ['vm_r0_0', 180, 123, 18, 12, 121, 74, 92], 'mon_r0_1': ['vm_r0_1', 107, 106, 18, 12, 104, 41, 100], 'mon_r0_2': ['vm_r0_2', 138, 107, 18, 12, 105, 59, 100],
     'mon_r0_4': ['vm_r0_3', 95, 105, 18, 12, 104, 41, 100], 'mon_r0_5': ['vm_r0_4', 169, 99, 18, 12, 97, 73, 94], 'mon_r0_6': ['vm_r0_5', 205, 138, 18, 12, 136, 101, 86],
@@ -93,6 +95,9 @@
     /* g05 */ 'mon_r5_4': ['vm_mon_r5_4', 138, 114, 18, 12, 110, 58, 100], 'mon_r5_5': ['vm_mon_r5_5', 152, 108, 18, 12, 107, 72, 100], 'mon_r5_7': ['vm_mon_r5_7', 160, 118, 18, 12, 117, 80, 100], 'mon_r6_0': ['vm_mon_r6_0', 195, 117, 18, 12, 115, 107, 92], 'mon_r6_1': ['vm_mon_r6_1', 143, 107, 18, 12, 106, 63, 100], 'mon_r6_2': ['vm_mon_r6_2', 197, 118, 18, 12, 115, 103, 86], 'dot_fox64': ['vm_dot_fox64', 205, 151, 18, 12, 146, 98, 140], 'mon_r6_4': ['vm_mon_r6_4', 213, 132, 18, 12, 125, 107, 94],
     /* g02 */ 'mon_r2_2': ['vm_mon_r2_2', 143, 110, 18, 12, 109, 64, 100], 'mon_r2_3': ['vm_mon_r2_3', 160, 103, 18, 12, 109, 80, 100], 'mon_r2_4': ['vm_mon_r2_4', 175, 98, 18, 12, 97, 69, 94], 'dot_fox26': ['vm_dot_fox26', 199, 153, 18, 12, 148, 93, 144], 'mon_r2_6': ['vm_mon_r2_6', 146, 128, 18, 12, 125, 66, 100], 'mon_r2_7': ['vm_mon_r2_7', 158, 120, 18, 12, 108, 78, 100], 'mon_r3_0': ['vm_mon_r3_0', 211, 151, 18, 12, 148, 104, 92], 'dot_jang33': ['vm_dot_jang33', 204, 179, 18, 12, 178, 106, 142],
     /* g06 */ 'mon_r6_6': ['vm_mon_r6_6', 127, 107, 18, 12, 106, 47, 100], 'mon_r6_8': ['vm_mon_r6_8', 158, 109, 18, 12, 108, 78, 100], 'mon_r7_0': ['vm_mon_r7_0', 201, 129, 18, 12, 127, 107, 92], 'mon_r7_1': ['vm_mon_r7_1', 158, 116, 18, 12, 108, 78, 100], 'mon_r7_2': ['vm_mon_r7_2', 171, 107, 18, 12, 114, 66, 86], 'dot_fox75': ['vm_dot_fox75', 213, 159, 18, 12, 151, 107, 144], 'mon_r7_5': ['vm_mon_r7_5', 126, 110, 18, 12, 107, 46, 100], 'mon_r7_6': ['vm_mon_r7_6', 153, 110, 18, 12, 108, 73, 100],
+    /* g03 */ 'mon_r3_3': ['vm_mon_r3_3', 148, 116, 18, 12, 115, 68, 100], 'mon_r3_4': ['vm_mon_r3_4', 173, 99, 18, 12, 98, 71, 94], 'mon_r3_6': ['vm_mon_r3_6', 142, 109, 18, 12, 108, 62, 100], 'mon_r3_7': ['vm_mon_r3_7', 160, 106, 18, 12, 104, 80, 100], 'mon_r3_8': ['vm_mon_r3_8', 148, 118, 18, 12, 117, 68, 100], 'mon_r4_0': ['vm_mon_r4_0', 203, 131, 18, 12, 128, 96, 92], 'mon_r4_1': ['vm_mon_r4_1', 126, 107, 18, 12, 106, 46, 100], 'dot_jang43': ['vm_dot_jang43', 203, 152, 18, 12, 151, 107, 144],
+    /* g07 */ 'mon_r7_7': ['vm_mon_r7_7', 128, 108, 18, 12, 106, 49, 100], 'mon_r8_1': ['vm_mon_r8_1', 212, 114, 18, 12, 110, 106, 86], 'mon_r8_2': ['vm_mon_r8_2', 157, 107, 18, 12, 105, 78, 100], 'mon_r8_4': ['vm_mon_r8_4', 150, 107, 18, 12, 106, 80, 100], 'mon_r8_5': ['vm_mon_r8_5', 126, 103, 18, 12, 102, 54, 100], 'mon_r8_6': ['vm_mon_r8_6', 142, 108, 18, 12, 107, 60, 100], 'mon_r8_7': ['vm_mon_r8_7', 123, 102, 18, 12, 101, 41, 100], 'wae_bow': ['vm_wae_bow', 299, 228, 18, 12, 226, 156, 224],
+    /* g04 */ 'mon_r4_3': ['vm_mon_r4_3', 176, 107, 18, 12, 98, 70, 86], 'mon_r4_4': ['vm_mon_r4_4', 212, 98, 18, 12, 97, 106, 94], 'mon_r4_6': ['vm_mon_r4_6', 160, 124, 18, 12, 115, 80, 100], 'mon_r4_8': ['vm_mon_r4_8', 143, 109, 18, 12, 108, 63, 100], 'mon_r5_0': ['vm_mon_r5_0', 172, 115, 18, 12, 111, 65, 92], 'mon_r5_1': ['vm_mon_r5_1', 181, 120, 18, 12, 118, 106, 86], 'mon_r5_2': ['vm_mon_r5_2', 160, 112, 18, 12, 109, 80, 100], 'dot_fox54': ['vm_dot_fox54', 209, 149, 18, 12, 147, 106, 144],
   };
   const DOT_IMG = { '장승 요괴': ['dot_jang8', 60], '바닷가 장승': ['dot_jang33', 60], '산성 장승': ['dot_jang43', 60],
     '구미호': ['dot_fox15', 58], '잿빛 여우 요괴': ['dot_fox26', 58], '설산 구미호': ['dot_fox54', 58], '보라 구미호': ['dot_fox64', 58], '하늘 구미호': ['dot_fox75', 58] };
@@ -1703,5 +1708,5 @@
         { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
       ] },
   ];
-  window.GoRPGData = { VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();

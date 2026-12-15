@@ -6069,7 +6069,10 @@
       /* v150 지역 보스 9마리: Gemini 그림 4장 (기본·공격·마법·맞음) — 그림이 다 들어간 지역만 RB_ART 에 적음 */
       const RB_ART = P.RB_ART || [];
       const RB_WALK = [1, 2, 3, 4, 5, 6, 7];   // v218 Gemini 걷기 그림 4장(rb{n}_walk1~4)이 들어간 지역 보스
-      const rbFrames = def => def && def.kind === 'boss' && def.ri != null && !def.dot && !def.img && !def.img79 && RB_ART.includes(def.ri) ? (def._rbF || (def._rbF = { idle: 'rb' + def.ri + '_idle', atk1: 'rb' + def.ri + '_atk', atk2: 'rb' + def.ri + '_atk', cast: 'rb' + def.ri + '_cast', hit: 'rb' + def.ri + '_hit', walk: RB_WALK.includes(def.ri) ? [1, 2, 3, 4].map(n => 'rb' + def.ri + '_walk' + n) : undefined })) : null;
+      /* v343 지역 보스 영상 장면: data.js RBV = { 지역번호: [서 있기 장수, 공격 장수, 마법 장수] } · 그림 rb{n}_vidl1~ · rb{n}_vatk1~ · rb{n}_vcast1~ */
+      const rbVA = ri => { const V = D.RBV && D.RBV[ri]; if (!V) return {}; const L = (k, a, b) => Array.from({ length: b - a + 1 }, (_, i) => 'rb' + ri + '_v' + k + (a + i)); const h = Math.max(2, Math.round(V[1] * 0.35));
+        return { anim: { idle: L('idl', 1, V[0]), atk1: L('atk', 1, h), atk2: L('atk', h + 1, V[1]), cast: L('cast', 1, V[2]) }, hold: { atk2: 520, cast: 760 } }; };
+      const rbFrames = def => def && def.kind === 'boss' && def.ri != null && !def.dot && !def.img && !def.img79 && RB_ART.includes(def.ri) ? (def._rbF || (def._rbF = { idle: 'rb' + def.ri + '_idle', atk1: 'rb' + def.ri + '_atk', atk2: 'rb' + def.ri + '_atk', cast: 'rb' + def.ri + '_cast', hit: 'rb' + def.ri + '_hit', walk: RB_WALK.includes(def.ri) ? [1, 2, 3, 4].map(n => 'rb' + def.ri + '_walk' + n) : undefined, ...rbVA(def.ri) })) : null;
       const BIG_CAST = { ring: 1, laser: 1, mines: 1, windwall: 1, whirl: 1, bomb: 1, realm: 1, hook: 1, barrage: 1 };
       function kingFrame(m, now, F) {
         F = F || m.def.frames; const c = m.cast;
