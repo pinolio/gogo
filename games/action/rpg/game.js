@@ -207,7 +207,7 @@
     { const g = Array.isArray(s.tgb) ? s.tgb : []; s.tgb = [0, 1, 2, 3, 4, 5, 6, 7].map(i => i && g[i] ? 1 : 0); }   s.tgEnd = +s.tgEnd || 0; s.tgKWin = +s.tgKWin || 0; s.tgKBest = +s.tgKBest || 0; s.tgBest = +s.tgBest || 0; s.awCd = s.awCd && typeof s.awCd === 'object' ? s.awCd : {};   // v328 요괴왕 첫 승리 · 구슬 각성 쿨   // v324 시간의 틈: 이긴 맵 보스 (1~7)
     { const g = Array.isArray(s.bsg) ? s.bsg : []; s.bsg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.bsWin = +s.bsWin || 0; s.bsAt = +s.bsAt || 0; s.bsBest = +s.bsBest || 0; const qq = Array.isArray(s.bsQuiet) ? s.bsQuiet : []; s.bsQuiet = [0, 1, 2, 3].map(i => qq[i] ? 1 : 0); }   // v309 부산왜성 잠입 던전
     { const g = Array.isArray(s.drg) ? s.drg : [], q = Array.isArray(s.drGate) ? s.drGate : []; s.drg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.drGate = [0, 1, 2, 3].map(i => q[i] ? 1 : 0); s.drWin = +s.drWin || 0; s.drAt = +s.drAt || 0; s.drBest = +s.drBest || 0; if (!s.orbAt || typeof s.orbAt !== 'object') s.orbAt = {};
-    if (!s.dgSel || typeof s.dgSel !== 'object') s.dgSel = {}; if (!s.dg3 || typeof s.dg3 !== 'object') s.dg3 = {};   // v358 던전 단계 고른 것 · Lv3 깬 때
+    if (!s.dgSel || typeof s.dgSel !== 'object') s.dgSel = {}; if (!s.dg3 || typeof s.dg3 !== 'object') s.dg3 = {}; if (!s.dgClr || typeof s.dgClr !== 'object') s.dgClr = {};   // v358 던전 단계 고른 것 · Lv3 깬 때
     if (!s.orbReset) { s.orbAt = {}; s.orbReset = 1; } }   // v358 선생님 12/15: 이미 나간 색깔 구슬 회수 (한 번만) · 구슬은 이제 각 던전 Lv3 을 깨야 받음 ·   // v301 동래성 · 구슬
     { const g = Array.isArray(s.cjg) ? s.cjg : []; s.cjg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); if (!s.cjFound || typeof s.cjFound !== 'object') s.cjFound = {}; }   // v269 탄금대 용소 · v270 찾은 약점
     { const g = Array.isArray(s.jjg) ? s.jjg : [], l = Array.isArray(s.jjl) ? s.jjl : []; s.jjg = [0, 1, 2].map(i => g[i] ? 1 : 0); s.jjl = [0, 1, 2].map(i => l[i] ? 1 : 0); s.jjWin = +s.jjWin || 0; s.jjAt = +s.jjAt || 0; s.undyAt = +s.undyAt || 0; }   // v224
@@ -1217,6 +1217,7 @@
         if (!S.visited.includes(id)) S.visited.push(id);
         if (M.kind === 'village') { S.home = id; spawnNone(); }
         else { spawnAll(); if (!M.hell && !dgKeyOf(M) && M.rec > S.lv + 6) say(`권장 Lv.${M.rec} — 지금 레벨로는 위험해요!`, 3); }
+        dgGuards();   // v358
         if ((M.sx === 'king' && S.sasinAll) || (M.ys === 'boss' && (!S.ysMural || S.ysAll))) bagWarn();   // v183 보스 방에 들어갈 때 가방이 가득 차 있으면 경고
         tgOnEnter(M);   // v321 시간의 틈 (화이트홀 · 장영실)
         G.onDoor = null; markDirty(!quiet); netRoom();
@@ -2429,9 +2430,19 @@
         if (k === 'npc') G.npcs = [{ key: 'sxnpc', def: SX.npc, x: (G.map.w >> 1) * TS + 70, y: ((G.map.h >> 1) + 0.6) * TS, face: -1, ph: 1, smith: true }];
       }
       // 들어갈 수 있는지 (막히면 까닭) — 18번 숨은 입구 = 환생 1번 · 사방신 모두 방 = 불 넷 · 광개토대왕 방 = 사방신 모두 방을 깸
-      function dgAsk(to, how, noPush) {   // v358 다른 곳 → 던전: 단계 고르기 창 (true = 창을 열었음)
+      function dgAsk(to, how, noPush, panel) {   // v358 다른 곳 → 던전: 입구에 서면 '던전 지킴이에게 말 걸기' · 창 = 단계 고르기 (true = 막았음)
         const T = MAPBY[to], k = dgKeyOf(T); if (!k || k === 'hell' || dgKeyOf(G.map && G.map.M) === k) return false;
-        if (!noPush) sxPush(); openPanel('dgtier', { to, how, k }); return true;
+        if (!noPush) sxPush();
+        if (!noPush && !panel) { if (!G.dgSaid2) { G.dgSaid2 = true; say('던전 지킴이에게 말을 걸어 단계를 골라요', 2.6); setTimeout(() => { G.dgSaid2 = false; }, 2600); } return true; }
+        openPanel('dgtier', { to, how, k }); return true;
+      }
+      function dgGuards() {   // v358 선생님 12/15 23:14: 던전 입구마다 던전 지킴이 (말 걸면 단계 고르기)
+        const map = G.map; if (!map || dgKeyOf(map.M) || G.room) return; const add = (to, how, x, y) => { const k = dgKeyOf(MAPBY[to]); if (!k || k === 'hell') return;
+          let best = null; for (let r = 0; r <= 120 && !best; r += 8) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r]]) if (!best && canStand(map, x + dx, y + dy)) best = { x: x + dx, y: y + dy };
+          if (!best) return; G.npcs = G.npcs || []; G.npcs.push({ key: 'dgguard', def: DGT.guard, x: best.x, y: best.y, face: 1, ph: 1, to, how, k }); };
+        (map.gates || []).forEach(g => { const T = MAPBY[g.to]; if (!T) return; const p = P.gatePos(map, g), how = g.legacy ? (g.side === 'l' ? 'R' : 'L') : { from: map.id };
+          const ox = g.side === 'l' ? 50 : g.side === 'r' ? -50 : 60, oy = g.side === 'u' ? 40 : g.side === 'd' ? -40 : 40; add(g.to, how, p.x + ox, p.y + oy); });
+        (map.dgs || []).forEach(d => { const T = MAPBY[d.to]; if (!T) return; const p = arrivePos(map, d.to); if (p) add(d.to, T.kind === 'village' ? 'door' : { from: map.id }, p.x + 60, p.y + 10); });
       }
       function sxBlock(to) {
         const T = MAPBY[to]; if (!T || !T.sx) return '';
@@ -4363,7 +4374,9 @@
        *  dgKey = 지금 지도가 어느 던전인지 · dgTier = 고른 단계(S.dgSel) · 저승 Lv1 은 예전 숫자 그대로(0 을 돌려줌)
        *  makeMon 이 '지금 레벨'을 단계 레벨로 바꿈 (lvl0 = 예전 레벨 → 경험치·골드는 예전 레벨 × rw) */
       const DGT = D.DGT;
-      const dgKeyOf = M => !M ? null : M.sx ? 'sx' : M.ys ? 'ys' : M.jj ? 'jj' : M.cj ? 'cj' : M.dr ? 'dr' : M.bs ? 'bs' : M.hell ? 'hell' : null;
+      const dgKeyOf = M => !M ? null : M.sx ? 'sx' : M.ys ? 'ys' : M.jj ? 'jj' : M.cj ? 'cj' : M.dr ? 'dr' : M.bs ? 'bs' : M.hell && M.gate === 10 && M.stage === 5 ? 'hell' : null;   // 저승은 10-5 만 (선생님 12/15 23:14)
+      const dgClr = k => Math.floor(+((S.dgClr || {})[k]) || 0);   // 깬 가장 높은 단계
+      const dgOpen = (k, t) => (S.reb || 0) >= dgNeed(k, t) && (t === 1 || dgClr(k) >= t - 1);   // 앞 단계를 깨야 다음 단계
       const dgSelOf = k => clamp(Math.floor(+((S.dgSel || {})[k]) || 1), 1, 3);
       const dgTierRaw = () => { const k = dgKeyOf(G.map && G.map.M); return k ? dgSelOf(k) : 0; };
       const dgTier = () => { const k = dgKeyOf(G.map && G.map.M); if (!k) return 0; const t = dgSelOf(k); return k === 'hell' && t === 1 ? 0 : t; };   // 0 = 예전 숫자 그대로
@@ -4699,6 +4712,7 @@
         if (m.isClone) { m.dead = true; Fx.death(m.x, m.y - 40, m.def.colors, false); float(m.x, m.y - 80, '가짜였다!', '#9AE6FF'); return; }
         if (m.def.tgBoss && tgUndie(m)) return;   // v324 망령: 3초 뒤 되살아남   // v173 분신 (보상 없음)
         if (m.def.undying && !m.undyUsed) { m.dead = false; m.hp = 1; m.undyUsed = true; m.inv2 = m.def.undyT || 4; return; }
+        if (m.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(G.map.M), t = dgTierRaw(); if (k) { S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { S.dgClr[k] = t; markDirty(true); if (t < 3) say(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`, 3.5); } } }   // v358 단계 깸
         if (m.dgRole === 'boss' && dgTierRaw() === 3) { const k = dgKeyOf(G.map.M); if (k && (k !== 'hell' || G.map.M.gate === 10)) { S.dg3 = S.dg3 || {}; if (!S.dg3[k]) { S.dg3[k] = Date.now(); markDirty(true); setTimeout(() => orbSync(true), 2500); } } }   // v358 Lv3 보스 = 구슬
         if (m.def.egg && !m.eggUsed) { m.dead = false; m.eggUsed = true; m.eggT = 6; m.cast = null; m.slam = null; m.hp = Math.round(m.max * 0.2); float(m.x, m.y - m.spr.h - 30, '알이 되었다! 6초 안에 깨세요', '#FF9A3D', true); return; }   // v173 59 알 부활
         if (m.def.ysBoss && !m.ysPh) { ysNavStart(m); return; }   // v173 불 등으로 한 번에 쓰러져도 먼저 왜선 단계
@@ -5233,7 +5247,8 @@
       // v69 저승차사 강림: Lv.100 이 되면 마지막 마을(도원수 진영) 큰길 오른쪽에 나타남
       const hellNpc = map => (map.M.region === D.REGIONS.length - 1 && S.lv >= D.MAX_LV ? [{ key: 'hell', def: D.HELL.npc, x: window.__GoRPGParts.VXf(30.5) * TS, y: (map.mid + 0.2) * TS, face: -1, ph: 1, smith: true }] : []);   // v158 넓은 마을
       function talk(n) {
-        if (n.key === 'jjsoul') { jjSoulTalk(n); return; }   // v224 사당의 넋 → 웹툰 → 등불
+        if (n.key === 'jjsoul') { jjSoulTalk(n); return; }
+        if (n.key === 'dgguard') { n.say = null; openPanel('dgtier', { to: n.to, how: n.how, k: n.k }); return; }   // v358 던전 지킴이   // v224 사당의 넋 → 웹툰 → 등불
         if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop'].includes(n.key)) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
         n.say = null; openPanel(n.key, { npc: n, hello: n.def.hello && n.def.hello.length ? pick(n.def.hello) : '' });   // v180 인사말이 없는 NPC(송희립·벽화 틀)도 열리게
       }
@@ -5328,7 +5343,7 @@
         if (!G.room) {
           const gt = gateAt(map, G.px, G.py);
           if (gt) { const bm = sxBlock(gt.to) || ysBlock(gt.to) || jjBlock(gt.to) || cjBlock(gt.to) || drBlock(gt.to) || bsBlock(gt.to) || tgBlock(gt.to); if (bm) { sxPush(); say(bm, 3.5); return; } }   // v150 사신의 땅 문
-          if (gt && JJ && gt.to === JJ.entry && map.id === JJ.home && jjLit() === 3) { if (dgAsk(JJ.hub, { from: 'jj_r1' })) return; enter(JJ.hub, { from: 'jj_r1' }); say('등불 셋이 켜져 있어요! 바로 촉석루 앞 마당(블랙홀)으로 왔어요', 4); return; }   // v224 선생님 11/28: 보스에게 져도 바로 다시 도전
+          if (gt && JJ && gt.to === JJ.entry && map.id === JJ.home && jjLit() === 3) { if (dgAsk(JJ.hub, { from: 'jj_r1' }, false, true)) return; enter(JJ.hub, { from: 'jj_r1' }); say('등불 셋이 켜져 있어요! 바로 촉석루 앞 마당(블랙홀)으로 왔어요', 4); return; }   // v224 선생님 11/28: 보스에게 져도 바로 다시 도전
           if (gt) { const T = MAPBY[gt.to]; if (T) { const how = T.kind === 'village' && !map.M.ys && !map.M.sx && !map.M.jj ? 'door' : gt.legacy ? (gt.side === 'l' ? 'R' : 'L') : { from: map.id }; if (dgAsk(gt.to, how)) return; enter(gt.to, how); return; } }   // v358 던전에 들어갈 때 단계 고르기
           const dg = dungeonAt(map, G.px, G.py);
           if (dg) { const bm = sxBlock(dg.to); if (bm) { G.py += 30; say(bm, 4); return; } }   // v150 숨은 입구: 환생 1번 이상
@@ -7167,18 +7182,19 @@
         } else if (k === 'hell') {   // v69 저승차사: 이야기 + 관문·단계 고르기
           const best = S.hell || 0, t = tab.hell || 'gate';
           h = head('저승문 · 임진왜란 뒤 저승에서 생긴 일', `깬 단계 <b style="color:#FFD23F">${best ? hellTxt(best) : '없음'}</b> · 몬스터는 Lv.101부터 (내 레벨은 100 그대로라 점점 어려워요)`) + npcBox() + tabs('hell', [['gate', '관문 들어가기'], ['story', '이야기']]);
-          if (t !== 'story') { const reb = S.reb || 0, cur = dgSelOf('hell'), cols = ['#FFD23F', '#5BC0FF', '#5FE08A'];   // v358 저승 단계 (Lv1 = 예전 숫자)
-            h += `<div class="rg-stages" style="grid-template-columns:repeat(3,1fr);margin:6px 0 10px">${[1, 2, 3].map(tt => { const need = DGT.hellReb[tt - 1], ok = reb >= need;
-              return `<button type="button" class="rg-stage" data-helltier="${tt}" ${ok ? '' : 'disabled'} aria-pressed="${cur === tt}" style="background:${cols[tt - 1]};opacity:1;color:#1D2340;${cur === tt ? 'outline:4px solid #FF5FA2;' : ''}"><b>저승 Lv${tt}${cur === tt ? ' ✔' : ''}</b><small>${ok ? (tt === 1 ? '지금 숫자 그대로' : `몬스터 Lv.${DGT.t[tt].mob[0]}~ · ×${DGT.t[tt].rw}`) : `🔒 환생 ${need}번부터`}</small></button>`; }).join('')}</div>`; }
           if (t === 'story') h += `<div class="rg-story">${D.HELL.story.map(x => `<p>${x}</p>`).join('')}</div><p class="sub" style="margin:10px 0 6px">📖 관문 웹툰 다시 보기 (들어가 본 관문까지)</p><div class="rg-stages">${D.HELL.gates.map(g => `<button type="button" class="rg-stage" data-toongate="${g.no}" ${(S.hell || 0) >= (g.no - 1) * 5 || (S.toonSeen || []).includes(g.no) ? '' : 'disabled'}><b>${g.no}관문</b><span>${g.hell}</span></button>`).join('')}</div>`;
-          else h += D.HELL.gates.map(g => { const base = (g.no - 1) * 5, HT = dgSelOf('hell') >= 2 ? DGT.t[dgSelOf('hell')] : null;
+          else h += D.HELL.gates.map(g => { const base = (g.no - 1) * 5, HT = null;
             return `<div class="rg-gate"><b class="gt">제${g.no}관문 · ${g.hell} <small>${g.king} · ${g.day}</small></b> <span class="rg-el">속성 ${ELEM[g.el].name} · 약점 <b>${ELEM[D.HELL.weak[g.el]].name}</b> 마법 (×${D.HELL.weakMul})</span><p class="sub" style="margin:4px 0 8px">${g.about}</p><div class="rg-stages">${[1, 2, 3, 4, 5].map(st => { const n = base + st, open = n <= best + 1, done = n <= best, lv = 100 + base + st;
               return `<button type="button" class="rg-stage${done ? ' done' : ''}" data-hellgo="h${g.no}-${st}" ${open ? '' : 'disabled'}><b>${g.no}-${st}</b><span>${g.stageName[st - 1]}</span><small>${HT ? (st === 5 ? '대왕 Lv.' + dgLerp(HT.boss, (g.no - 1) / 9) : `Lv.${dgLerp(HT.mob, (g.no - 1) / 9)} · ${D.HELL.kills}마리${st >= 3 ? ` + ${st === 3 ? '옥졸' : '판관'} Lv.${dgLerp(HT.gen, (g.no - 1) / 9)}` : ''}`) : st === 5 ? '대왕 Lv.' + (lv + D.HELL.bossPlus) : `Lv.${lv} · ${D.HELL.kills}마리${st === 3 ? ` + 옥졸 Lv.${lv + D.HELL.midPlus}` : st === 4 ? ` + 판관 Lv.${lv + D.HELL.midPlus}` : ''}`}</small><i>${done ? '통과' : open ? '들어가기' : '잠김'}</i></button>`; }).join('')}</div></div>`; }).join('') + `<p class="sub">앞 단계를 깨야 다음 단계가 열려요 (1-1 → … → 10-5). 10관문 오도전륜대왕을 이기면 명부를 되찾아요! 저승에서 쓰러지면 그 단계는 처음부터 다시 해요.</p>`;
-        } else if (k === 'dgtier') {   // v358 던전 단계 고르기 (Lv1·Lv2·Lv3)
-          const A = paneArg || {}, dk = A.k, C = DGT.dg[dk] || {}, reb = S.reb || 0, cols = ['#FFD23F', '#5BC0FF', '#5FE08A'];
-          h = head(`${C.name || '던전'} · 단계 고르기`, `내 환생 <b style="color:#FFD23F">${reb}번</b>`);
-          h += `<div class="rg-stages" style="grid-template-columns:repeat(3,1fr)">${[1, 2, 3].map(t => { const need = dgNeed(dk, t), ok = reb >= need, T = DGT.t[t];
-            return `<button type="button" class="rg-stage" data-dgt="${t}" ${ok ? '' : 'disabled'} style="background:${cols[t - 1]};padding:12px 4px;opacity:1;color:#1D2340"><b style="font-size:20px">Lv${t}</b><span>몬스터 Lv.${T.mob[0]}~${T.mob[1]}</span><span>보스 Lv.${T.boss[0]}~${T.boss[1]}</span><small>${ok ? `경험치·골드 ×${T.rw}` : `🔒 환생 ${need}번부터`}</small></button>`; }).join('')}</div>`;
+        } else if (k === 'dgtier') {   // v358 던전 단계 고르기 · 선생님 12/15 23:14: 왼쪽 보스 그림 · 오른쪽 Lv1~3 세로 · 앞 단계를 깨야 색이 들어옴(잠긴 단계 = 흰색)
+          const A = paneArg || {}, dk = A.k, C = DGT.dg[dk] || {}, reb = S.reb || 0, cols = ['#FFD23F', '#5BC0FF', '#5FE08A'], clr = dgClr(dk);
+          h = head(`${C.name || '던전'} · 단계 고르기`, `${DGT.guard.name} · 내 환생 <b style="color:#FFD23F">${reb}번</b> · 깬 단계 <b style="color:#FFD23F">${clr ? 'Lv' + clr : '없음'}</b>`);
+          h += `<div style="display:grid;grid-template-columns:minmax(120px,34%) 1fr;gap:10px;align-items:stretch"><div style="background:radial-gradient(circle at 50% 60%,#3A2F6E,#141A3E);border:2px solid #FFD23F;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:8px;min-height:170px"><img src="games/action/rpg/img/v79/${C.img}.png" alt="" style="max-width:100%;max-height:200px;object-fit:contain;image-rendering:pixelated"><b style="color:#FFD23F;margin-top:6px;text-align:center">${C.bossName || ''}</b></div><div style="display:grid;gap:8px">`;
+          h += [1, 2, 3].map(t => { const need = dgNeed(dk, t), ok = dgOpen(dk, t), done = clr >= t, T = DGT.t[t];
+            const why = (S.reb || 0) < need ? `🔒 환생 ${need}회가 필요해요` : `🔒 Lv${t - 1} 을 깨야 열려요`;
+            const drop = t === 1 ? '전설 (기본·특별·세트) · Lv.100 부터 착용' : `환생 ${T.wear}회 전설 (기본·특별·세트) · 성능 ${t === 2 ? '140%·특별 160%' : '180%·특별 200%'}`;
+            return `<button type="button" data-dgt="${t}" ${ok ? '' : 'disabled'} style="display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;text-align:left;background:${ok ? cols[t - 1] : '#FFFFFF'};color:#1D2340;border:2px ${ok ? 'solid' : 'dashed'} #0A0E24;border-radius:10px;padding:8px 12px;cursor:${ok ? 'pointer' : 'default'};font:inherit;opacity:1"><b style="font-size:22px;grid-row:span 2">Lv${t}${done ? ' ✔' : ''}</b><span><b>${ok ? '입장 가능' : why}</b> (${need ? `환생 ${need}회` : '환생 없이'}${t > 1 ? ` · Lv${t - 1} 깨기` : ''}) · 경험치·골드 ×${T.rw}</span><small>드랍 아이템: ${drop}</small></button>`; }).join('');
+          h += '</div></div>';
         } else if (k === 'wmap') {   // v172 큰 지도 (선생님 11/20): 보통 = 마을·사냥터 한 줄 · 광개토대왕 던전 안 = 그 던전만 · 이순신 장군님 던전 안 = 그 던전만(보스·장수 칸은 이름 없이)
           h = wmapHtml();
         } else if (k === 'station') {   // v85 역참: 다른 마을로 한 번에 (레벨 제한 · 이용료)
@@ -7444,7 +7460,7 @@
           }
         }
         panel.classList.toggle('rg-deco', !!k);   // v146 금테 꾸미기 · v164 가방·스탯 창도 같은 금테 (모든 창 통일)
-        panel.classList.toggle('rg-fit', k === 'skill' || k === 'castle' || k === 'wmap');   // v169 마법 창: 배운 마법이 적으면 창 높이를 내용에 맞춤 (아래 빈 공간 없앰)
+        panel.classList.toggle('rg-fit', k === 'skill' || k === 'castle' || k === 'wmap' || k === 'dgtier');   // v169 마법 창: 배운 마법이 적으면 창 높이를 내용에 맞춤 (아래 빈 공간 없앰)
         panel.innerHTML = h;
         if (k === 'inv' && tab.trashAsk) panel.scrollTop = 0;   // v68 버리기 경고가 보이게
         moreChk(); requestAnimationFrame(moreChk); setTimeout(moreChk, 350);
@@ -7589,7 +7605,7 @@
         if (d.keypick) { G.keyPick = G.keyPick === d.keypick ? null : d.keypick; b.blur(); renderPanel(); return; }   // v351 키 바꾸기
         if ('setreset' in d) { Object.assign(SET, SETD, { keys: {} }); G.keyPick = null; setSave(); setApply(); renderPanel(); say('설정을 처음대로 되돌렸어요', 2); return; }   // v351
         if ('bsgo' in d) { const why = bsBlock(BS.entry); if (why) { say(why, 3.5); return; } closePanel(); if (dgAsk(BS.entry, { from: BS.home }, true)) return; enter(BS.entry, { from: BS.home }); return; }
-        if ('dgt' in d) { const A = paneArg || {}, t = +d.dgt, k = dgKeyOf(MAPBY[A.to]); if (!k || (S.reb || 0) < dgNeed(k, t)) return; S.dgSel = S.dgSel || {}; S.dgSel[k] = t; markDirty(true); closePanel(); enter(A.to, A.how); say(`${DGT.dg[k].name} Lv${t} 에 들어왔어요`, 2.6); return; }   // v358   // v309 부산진성 도원수 → 부산왜성 잠입
+        if ('dgt' in d) { const A = paneArg || {}, t = +d.dgt, k = dgKeyOf(MAPBY[A.to]); if (!k || !dgOpen(k, t)) return; S.dgSel = S.dgSel || {}; S.dgSel[k] = t; markDirty(true); closePanel(); enter(A.to, A.how); say(`${DGT.dg[k].name} Lv${t} 에 들어왔어요`, 2.6); return; }   // v358   // v309 부산진성 도원수 → 부산왜성 잠입
         if ('drc' in d) { drChoose(d.drc); return; }   // v302 목판 고르기
         if ('movie' in d) { const id = d.movie; closePanel(); playMovie(id); return; }   // v248 영상 다시 보기
         if ('rkgo' in d) { rankStart(); return; }   // v245
@@ -7687,8 +7703,7 @@
         } else if (d.stsx) { stationSx(); return;   // v157 광개토대왕 던전 어귀로
         } else if (d.stgo) { stationGo(d.stgo); return;   // v85 역참 출발
         } else if (d.toongate) { const g = D.HELL.gates[+d.toongate - 1]; if (!g) return; pane = null; panel.hidden = true; showToon(gateCuts(g), { title: `저승 제${g.no}관문 · ${g.hell}`, go: '닫기' }); return;   // v130 관문 웹툰 다시 보기
-        } else if (d.helltier) { const tt = clamp(+d.helltier || 1, 1, 3); if ((S.reb || 0) < DGT.hellReb[tt - 1]) return; S.dgSel = S.dgSel || {}; S.dgSel.hell = tt; markDirty(true); renderPanel(); return;   // v358
-        } else if (d.hellgo) { const id = d.hellgo, M = MAPBY[id]; if (!M || S.lv < D.MAX_LV || (M.gate - 1) * 5 + M.stage > (S.hell || 0) + 1) return; if ((S.reb || 0) < DGT.hellReb[dgSelOf('hell') - 1]) { S.dgSel.hell = 1; } pane = null; panel.hidden = true; G.paused = false; enter(id, 'L'); return; }   // v69 저승 단계 들어가기
+        } else if (d.hellgo) { const id = d.hellgo, M = MAPBY[id]; if (!M || S.lv < D.MAX_LV || (M.gate - 1) * 5 + M.stage > (S.hell || 0) + 1) return; if (M.gate === 10 && M.stage === 5) { openPanel('dgtier', { to: id, how: 'L', k: 'hell' }); return; } /* v358 저승 10-5 만 단계 */ pane = null; panel.hidden = true; G.paused = false; enter(id, 'L'); return; }   // v69 저승 단계 들어가기
         else if (d.warp) { const id = d.warp; if (!count('warp') || id === S.map || !(S.visited || []).includes(id)) return; takeItem('warp'); pane = null; panel.hidden = true; G.paused = false; enter(id, 'door'); markDirty(); return; }   // v223
         else if (d.go) { const id = d.go; pane = null; panel.hidden = true; G.paused = false; enter(id, MAPBY[id].kind === 'village' ? 'door' : 'L'); return; }
         else if (d.addst) { const [q, n0] = d.addst.split(':'), n = Math.min(+n0, S.sp, statMax(S) - (S.stat[q] || 0)); if (n > 0 && S.stat[q] != null) { S.stat[q] += n; S.sp -= n; const hr = S.hp / ST.hp; restat(); if (q === 'vit') S.hp = Math.round(ST.hp * hr); markDirty(true); } }

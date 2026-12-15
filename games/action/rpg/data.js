@@ -1542,13 +1542,14 @@
          2: { mob: [300, 400], gen: [400, 500], boss: [600, 700], sk: 0.8, rw: 3, gear: 0.4, reb: 10, wear: 10 },
          3: { mob: [600, 700], gen: [700, 800], boss: [900, 1000], sk: 1.0, rw: 9, gear: 0.8, reb: 20, wear: 20 } },
     hellReb: [0, 10, 20],
-    dg: { sx: { name: '광개토대왕 던전', mob: [150, 190], gen: [250, 250], boss: 400, bx: 0 },
-          ys: { name: '이순신 장군님 던전', mob: [230, 290], gen: [300, 396], boss: 500, bx: 0.2 },
-          jj: { name: '진주성 던전', mob: [210, 236], gen: [400, 400], boss: 600, bx: 0.4 },
-          cj: { name: '탄금대 용소', mob: [300, 350], gen: [500, 500], boss: 800, bx: 0.6 },
-          dr: { name: '동래성 던전', mob: [600, 640], gen: [650, 650], boss: 950, bx: 0.8 },
-          bs: { name: '부산왜성 잠입', mob: [700, 720], gen: [800, 800], boss: 1100, bx: 1 },
-          hell: { name: '저승 관문' } },
+    dg: { sx: { name: '광개토대왕 던전', mob: [150, 190], gen: [250, 250], boss: 400, bx: 0, img: 'sx_king_idle', bossName: '광개토대왕' },
+          ys: { name: '이순신 장군님 던전', mob: [230, 290], gen: [300, 396], boss: 500, bx: 0.2, img: 'ys_boss', bossName: '와키자카 야스하루' },
+          jj: { name: '진주성 던전', mob: [210, 236], gen: [400, 400], boss: 600, bx: 0.4, img: 'jj_boss', bossName: '우키타 히데이에' },
+          cj: { name: '탄금대 용소', mob: [300, 350], gen: [500, 500], boss: 800, bx: 0.6, img: 'imugi', bossName: '용소의 이무기' },
+          dr: { name: '동래성 던전', mob: [600, 640], gen: [650, 650], boss: 950, bx: 0.8, img: 'dr_boss_idle1', bossName: '고니시 유키나가' },
+          bs: { name: '부산왜성 잠입', mob: [700, 720], gen: [800, 800], boss: 1100, bx: 1, img: 'bs_boss_idle1', bossName: '도요토미 히데요시의 원혼' },
+          hell: { name: '저승 10-5 오도전륜대왕', img: 'hell10_king', bossName: '오도전륜대왕' } },
+    guard: { name: '던전 지킴이', img: 'sx_npc', h: 70, color: '#FFD23F', nearSay: '말을 걸면 던전 단계를 고를 수 있어요', lines: ['단계를 골라 들어가거라.'], hello: ['어느 단계로 들어가겠느냐? 앞 단계를 깨야 다음 단계가 열린다.'] },
     doomAt: [0.5, 0.2], doomT: 4, doomR: 95   // 죽음의 표식: 체력 50%·20% · 4초 시전(보스 무적) · 빛 동그라미(반지름) 안에 있으면 삶
   };
   const REBIRTH = { cap: 20, get max() { return Date.now() >= OPEN_1204 ? 20 : 10; }, bonus: 20, statUp: 10, openAt: OPEN_1204, cdCut: 0.5, cdCap: 20 };   /* v305 선생님 12/10: 환생 1번마다 마법 쿨타임 −0.5% (지금 20번 = −10% · 환생이 늘어나도 환생 몫은 최대 −20%) · 검·세트 감소와 곱함 */   // v131 환생마다 스탯 최대치 +10 (50 → 60 → … → 150)
