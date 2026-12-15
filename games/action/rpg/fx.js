@@ -55,9 +55,10 @@
   const parts = [];        // 세계 좌표
   const MAX = 550;   // v174 렉 줄이기 (1400 → 700) · v185 700 → 550
   // o: { x, y, vx, vy, life, size, color, g(중력), drag, shape: 'sq'|'glow'|'spark'|'ring'|'star'|'rock'|'leaf'|'coin'|'drop', grow, add(빛남), spin, target }
-  function emit(o) { if (parts.length >= MAX) parts.shift(); o.t = 0; o.life = o.life || 0.6; o.size = o.size || 4; o.drag = o.drag == null ? 1.5 : o.drag; o.rot = o.rot || Math.random() * TAU; parts.push(o); return o; }
+  function emit(o) { if (parts.length >= (Fx.fxK != null && Fx.fxK < 1 ? Math.max(120, Math.round(MAX * Fx.fxK)) : MAX)) parts.shift(); o.t = 0; o.life = o.life || 0.6; o.size = o.size || 4; o.drag = o.drag == null ? 1.5 : o.drag; o.rot = o.rot || Math.random() * TAU; parts.push(o); return o; }
   function burst(x, y, n, P, opt) {
     opt = opt || {};
+    if (Fx.fxK != null && Fx.fxK < 1) n = Math.floor(n * Fx.fxK + Math.random());   // v351 설정 「효과 양」
     for (let i = 0; i < n; i++) {
       const a = opt.angle != null ? opt.angle + rand(-(opt.spread || 0.6), opt.spread || 0.6) : Math.random() * TAU, sp = rand(opt.min || 40, opt.max || 220);
       emit({ x: x + rand(-(opt.jit || 0), opt.jit || 0), y: y + rand(-(opt.jit || 0), opt.jit || 0), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * (opt.flat || 1) + (opt.up || 0), life: rand(opt.lmin || 0.3, opt.lmax || 0.8),

@@ -350,6 +350,14 @@
   .rg-setrow b { color: #8FE3FF; text-align: right; font-size: 13px; }
   .rg-set .rg-check { margin: 4px 6px 4px 0; font-size: 14px; }
   .rg-set .tip { color: #9AF0B0; font-size: 12px; margin: 2px 0 0; }
+  .rg-panel > * { zoom: var(--rgz, 1); }   /* v351 설정 「글자 크기」 */
+  .rg-setrow select { width: 100%; height: 30px; border-radius: 6px; border: 2px solid #3D5BD9; background: #222A52; color: #FFFFFF; font: inherit; font-size: 14px; padding: 0 6px; cursor: pointer; }
+  .rg-setrow.sel { grid-template-columns: 110px 1fr; }
+  .rg-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+  .rg-keys button { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: #222A52; color: #FFFFFF; border: 2px solid #3D5BD9; border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 13px; cursor: pointer; }
+  .rg-keys button kbd { background: #FFD23F; color: #1D2340; border-radius: 5px; padding: 1px 7px; font-weight: 700; font-family: inherit; }
+  .rg-keys button.pick { border-color: #FFD23F; background: #3D5BD9; }
+  .rg-keys button.chg kbd { background: #9AF0B0; }
   .rg-gold { color: #FFD23F; font-weight: 700; }
   .rg-fuse { display: grid; gap: 8px; background: #1A2148; border: 2px dashed #5A64A0; border-radius: 8px; padding: 8px; margin-bottom: 10px; }
   .rg-fuse select { width: 100%; padding: 4px; border-radius: 6px; font-size: 14px; }
@@ -1712,7 +1720,8 @@
       }
       // 다른 사람이 쓴 마법: 그림만 (피해 없음)
       function peerFx(m, p) {
-        const sk = skill(m.id); if (!sk) return;
+        const sk = skill(m.id); if (!sk || SET.peerFx === 'off') return;   // v351 다른 사람 마법 효과
+        if (SET.peerFx === 'low') { Fx.castCircle(p.x, p.y, sk.els, !!sk.fusion); return; }
         const els = sk.els, x = m.x, y = m.y, dx = m.dx || 1, dy = m.dy || 0, col = ELEM[els[0]].color, col2 = ELEM[els[els.length - 1]].light;
         Fx.castCircle(p.x, p.y, els, !!sk.fusion); Fx.use(sk.fusion ? null : sk.id); if (sk.fusion && Fx.useV) { if (Fx.fuAt) Fx.fuAt(p.x, p.y); Fx.useV('f:' + sk.name, els); }
         if (sk.kind === 'bolt') { const n = sk.count || 1, sp = 430 * (sk.speed || 1); for (let i = 0; i < n; i++) { const a = Math.atan2(dy, dx) + (i - (n - 1) / 2) * 0.18; G.shots.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.1, dmg: 0, els, pierce: true, hit: new Set(), r: 9, color: col, color2: col2, mine: false, ghost: true, sid: sk.fusion ? null : sk.id, vid: sk.fusion ? 'f:' + sk.name : sk.id }); } }
@@ -4068,7 +4077,7 @@
       function ysCannon() {
         if (godOn() || (G.yiGuard && G.yiGuard.t > 0)) { G.texts.push({ x: G.px, y: G.py - 70, text: '무적', color: '#FFD23F', t: 0, big: true }); return; }   // v176 · v213 필사즉생
         const dmg = 10000000; S.hp -= dmg; G.hurt = 0.45; G.shake = Math.max(G.shake, 14);
-        G.texts.push({ x: G.px + rand(-10, 10), y: G.py - 70, text: '-' + fmtN(dmg), color: '#FF4A3A', t: 0, big: true, dmg: true });
+        G.texts.push({ x: G.px + rand(-10, 10), y: G.py - 70, text: '-' + fmtN(dmg), color: '#FF4A3A', t: 0, big: true, dmg: true, hurt: true }); vib(80);
         if (S.hp <= 0) { S.hp = 0; G.pst.stun = 0; die(); }
       }
       function ysNavTick(dt) {
@@ -4379,16 +4388,44 @@
        *  화면: 밝기·채도·대비 (게임 화면 canvas 에 CSS filter) · 화면 흔들림 켜기/끄기
        *  소리: 음악 크기(설정 파일 0.35 × %) · 효과음 크기(SND.fin × %) · 켜기/끄기는 예전 버튼과 같은 값
        *  전투: 자동 체력 물약(기본 30% 아래면 마심 · 0 = 끔) · 자동 마나 물약(기본 끔) · 1초에 한 번 · 결투·계급전(대전) 중엔 안 마심 */
-      const SET_KEY = 'gogogogo.rpgSet', SETD = { bri: 100, sat: 100, con: 100, shake: true, bgmV: 100, sfxV: 100, hpAuto: 30, mpAuto: 0 };
-      const SET = Object.assign({}, SETD, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { return {}; } })());
+      const SET_KEY = 'gogogogo.rpgSet', SETD = { bri: 100, sat: 100, con: 100, shake: true, bgmV: 100, sfxV: 100, hpAuto: 30, mpAuto: 0,
+        dmgNum: 'all', getTxt: true, fxK: 100, peerFx: 'all', names: 'all', cb: 'off', txt: 100, btn: 100, left: false, vib: true, chat: true, keys: {} };   // v351 두 번째 묶음 (선생님 "할 수 있는 설정 다")
+      const SET = Object.assign({}, SETD, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { return {}; } })()); SET.keys = Object.assign({}, SET.keys || {});
       function setSave() { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { /* noop */ } }
       function setApply() {
-        const f = SET.bri === 100 && SET.sat === 100 && SET.con === 100 ? '' : `brightness(${SET.bri}%) saturate(${SET.sat}%) contrast(${SET.con}%)`;
+        const f = (SET.bri === 100 && SET.sat === 100 && SET.con === 100 ? '' : `brightness(${SET.bri}%) saturate(${SET.sat}%) contrast(${SET.con}%)`) + (SET.cb !== 'off' ? (cbSvg(), ` url(#rgCb_${SET.cb})`) : '');
+        Fx.fxK = SET.fxK / 100;
+        const z = String(SET.txt / 100); if (panel.style.getPropertyValue('--rgz') !== z) panel.style.setProperty('--rgz', z);
+        const cb2 = $('#rgChatBox'); if (cb2 && cb2.hidden === !!SET.chat) cb2.hidden = !SET.chat;
+        if (G.tbSig !== SET.btn + '|' + SET.left) { G.tbSig = SET.btn + '|' + SET.left; tbLayout(); }
         if (canvas.style.filter !== f) canvas.style.filter = f;
         if (SND.finG) SND.finG.gain.value = SND.fin * SET.sfxV / 100;
         const a = BGM.audio, st = window.GoSettings && window.GoSettings.get(GAME), base = st && st.bgm && st.bgm.volume != null ? st.bgm.volume : 0.35, v = Math.max(0, Math.min(1, base * SET.bgmV / 100));
         if (a && Math.abs(a.volume - v) > 0.005) a.volume = v;
       }
+      /* v351 색약 보정: 색 보정 행렬(daltonize, sRGB 근사) 을 SVG 필터로 만들어 게임 화면에 씌움 — 적록(1형·2형)·청황 */
+      function cbSvg() {
+        if (document.getElementById('rgCbSvg')) return;
+        const sim = { p: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], d: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]], t: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]] };
+        const sh = { p: [[0, 0, 0], [0.7, 1, 0], [0.7, 0, 1]], d: [[0, 0, 0], [0.7, 1, 0], [0.7, 0, 1]], t: [[1, 0, 0.7], [0, 1, 0.7], [0, 0, 0]] };
+        const mat = k => { const S2 = sim[k], E = sh[k], R = []; for (let i = 0; i < 3; i++) { const row = []; for (let j = 0; j < 3; j++) { let v = i === j ? 1 : 0; for (let q = 0; q < 3; q++) v += E[i][q] * ((q === j ? 1 : 0) - S2[q][j]); row.push(+v.toFixed(4)); } R.push(row.join(' ') + ' 0 0'); } return R.join(' ') + ' 0 0 0 1 0'; };
+        const d = document.createElement('div'); d.id = 'rgCbSvg'; d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+        d.innerHTML = `<svg width="0" height="0" aria-hidden="true">${['p', 'd', 't'].map(k => `<filter id="rgCb_${k}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${mat(k)}"/></filter>`).join('')}</svg>`;
+        document.body.appendChild(d);
+      }
+      /* v351 휴대폰 버튼 크기·왼손 모드: TB 원래 자리(TB0)를 오른쪽 아래 구석 기준으로 키우고, 왼손이면 좌우를 뒤집음 */
+      function tbLayout() {
+        try { if (!TB) return; } catch (e) { return; }
+        if (!G.TB0) G.TB0 = JSON.parse(JSON.stringify(TB));
+        const k = SET.btn / 100;
+        Object.keys(G.TB0).forEach(n => { const b0 = G.TB0[n], x = W - (W - b0.x) * k, y = H - (H - b0.y) * k; TB[n] = { x: SET.left ? W - x : x, y, r: b0.r * k }; });
+      }
+      const KEYACT = [['atk', 'Space', '기본 공격'], ['s1', 'Digit1', '마법 1'], ['s2', 'Digit2', '마법 2'], ['s3', 'Digit3', '마법 3'], ['s4', 'Digit4', '마법 4'], ['fq', 'KeyQ', '융합 Q'], ['fw', 'KeyW', '융합 W'], ['fe', 'KeyE', '융합 E'], ['fr', 'KeyR', '융합 R'],
+        ['hp', 'KeyZ', '체력 물약'], ['mp', 'KeyX', '마나 물약'], ['rc', 'KeyV', '귀환'], ['tl', 'KeyB', '도구'], ['sp', 'KeyT', '펫 특수 능력'], ['ss', 'KeyY', '마법 세팅 바꾸기'], ['talk', 'KeyF', '말 걸기·문'], ['map', 'KeyM', '큰 지도'], ['inv', 'KeyI', '가방'], ['sk', 'KeyK', '마법 창'], ['st', 'KeyC', '스탯'], ['pet', 'KeyP', '펫 창'], ['orb', 'KeyG', '구슬']];
+      const keyName = c => !c ? '-' : c === 'Space' ? '스페이스' : c.startsWith('Key') ? c.slice(3) : c.startsWith('Digit') ? c.slice(5) : c.startsWith('Numpad') ? '숫자판 ' + c.slice(6) : c.replace('Arrow', '방향 ').replace('Left', '←').replace('Right', '→').replace('Up', '↑').replace('Down', '↓');
+      // 바꾼 키 → 원래 키 (원래 키도 그대로 됨 · 다른 행동의 원래 키를 고르면 그 키는 새 행동으로)
+      function keyMapNow() { const m = {}; KEYACT.forEach(([id, d]) => { const u = SET.keys[id]; if (u && u !== d) m[u] = d; }); return m; }
+      function vib(ms) { if (!SET.vib || !G.touch || !navigator.vibrate) return; const t = performance.now(); if (t - (G.vibT || 0) < 250) return; G.vibT = t; try { navigator.vibrate(ms); } catch (e) { /* noop */ } }   // v351 휴대폰 진동 (안드로이드)
       function autoPot(dt) {   // v351 자동 물약
         if ((G.apT = (G.apT || 0) - dt) > 0) return; G.apT = 0.2;
         if (G.dead || G.duel || G.room || S.hp <= 0) return;
@@ -4656,7 +4693,7 @@
         if (G.petShell && G.petShell.hp > 0) { const ab = Math.min(G.petShell.hp, dmg * (src && src.pvp ? 0.5 : 1)); G.petShell.hp -= ab; dmg = Math.max(0, Math.round(dmg - ab)); }   // v328 철갑 고래 펫 보호막
         if (G.setSh && G.setSh.hp > 0) { const ab = Math.min(G.setSh.hp, dmg * (src && src.pvp ? 0.5 : 1)); G.setSh.hp -= ab; dmg = Math.max(0, Math.round(dmg - ab)); G.texts.push({ x: G.px, y: G.py - 84, text: '보호막 −' + Math.round(ab), color: '#7FF5E6', t: 0 }); if (G.setSh.hp <= 0) G.setSh = null; if (!dmg) { G.inv = 0.2; return 0; } }   // v252 세트 ③ 보호막
         S.hp -= dmg; G.inv = 0.35; G.lastHit = 0; G.hurt = 0.22; G.shake = Math.max(G.shake, 3);
-        G.texts.push({ x: G.px + rand(-8, 8), y: G.py - 64, text: '-' + dmg, color: el ? ELEM[el].color : '#FF6A6E', t: 0, dmg: true });
+        G.texts.push({ x: G.px + rand(-8, 8), y: G.py - 64, text: '-' + dmg, color: el ? ELEM[el].color : '#FF6A6E', t: 0, dmg: true, hurt: true }); vib(dmg > ST.hp * 0.15 ? 60 : 25);
         Fx.hit(G.px, G.py - 28, [el || 'fire'], false);
         drSetHit(dmg, src);   // v302 동래성 수성 ① 기왓장 · ③ 반격 모으기
         if (petOn('drain') && !G.dead) S.hp = Math.min(ST.hp, S.hp + Math.round(dmg * G.petP.ratio * (src && src.pvp ? 0.5 : 1)));   // v328 불가사리 펫
@@ -5427,6 +5464,8 @@
         c.textAlign = 'center'; c.textBaseline = 'middle';
         let lastF = '';
         G.texts.forEach(t => {
+          if (t.dmg && (SET.dmgNum === 'off' || (SET.dmgNum === 'hurt' && !t.hurt))) return;   // v351 피해 숫자 설정
+          if (!SET.getTxt && typeof t.text === 'string' && t.text.startsWith('획득')) return;
           const k = t.t / 1.1, pop = t.t < 0.12 ? 0.6 + t.t / 0.12 * 0.7 : t.t < 0.22 ? 1.3 - (t.t - 0.12) / 0.1 * 0.3 : 1, size = Math.round((t.big ? 22 : t.dmg ? 17 : 14) * pop / 3) * 3;   // v174 렉: 글자 크기를 3px 단위로 (글꼴을 매번 새로 만들지 않게)
           c.globalAlpha = Math.max(0, 1 - Math.max(0, k - 0.5) * 2); const fnt = size + 'px "Jua", "Malgun Gothic", sans-serif'; if (lastF !== fnt) { c.font = lastF = fnt; }
           const y = t.y - t.t * 40; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.strokeText(t.text, t.x, y); c.fillStyle = t.color; c.fillText(t.text, t.x, y);
@@ -5821,7 +5860,7 @@
         if (G.shield) Fx.drawShield(c, G.px, G.py - 28, now, G.shield.el, G.shield.t, G.shield.sid);
         drawPetSpFx(c, now);   // v213 전설 펫 특수 능력
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
-        const nm = (Hub.user ? Hub.user.nickname : '손님') + ' Lv.' + S.lv, nw = c.measureText(nm).width; c.strokeText(nm, G.px + 8, y - 6); c.fillStyle = '#FFE45C'; c.fillText(nm, G.px + 8, y - 6); if (Hub.user && !S.rkOff) rkIcon(c, G.rk.tier, G.px + 8 - nw / 2 - 17, y - 19, 15);   // v245 이름 앞 계급
+        const nm = (Hub.user ? Hub.user.nickname : '손님') + ' Lv.' + S.lv, nw = c.measureText(nm).width; if (SET.names !== 'off') { c.strokeText(nm, G.px + 8, y - 6); c.fillStyle = '#FFE45C'; c.fillText(nm, G.px + 8, y - 6); if (Hub.user && !S.rkOff) rkIcon(c, G.rk.tier, G.px + 8 - nw / 2 - 17, y - 19, 15); }   // v351 이름표 설정   // v245 이름 앞 계급
         if (myTitle()) { c.save(); drawTitle(c, myTitle(), G.px, y - 6 + 6); c.restore(); }   // v176 타이틀
         if (G.pst) {   // v87 내 상태 효과 표시 (이름 위 작은 딱지) + 효과 그림
           const P = G.pst, chips = [];
@@ -6300,7 +6339,7 @@
         drawFig(c, img, x, y, w, h, p.face, p.wph || 0, (p.wamp || 0) > 0.02, p.eq && p.eq.weapon && !p.hide ? 'left' : true, fs.side, p.wamp || 0, turnK(p), { pose, wp: fs.wp, held: fs.held, look: fs.look });
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
         if (PA) { drawAura(c, false, PA, img, x, y, w, h, p.x, p.y, p.face, now, pseed); c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340'; }
-        const nm = p.nick + ' Lv.' + p.lv, nw = c.measureText(nm).width; c.strokeText(nm, p.x + 8, y - 6); c.fillStyle = '#9AE6FF'; c.fillText(nm, p.x + 8, y - 6); if ((p.rk | 0) >= 0) rkIcon(c, p.rk | 0, p.x + 8 - nw / 2 - 17, y - 19, 15);   // v245 이름 앞 계급
+        const nm = p.nick + ' Lv.' + p.lv, nw = c.measureText(nm).width; if (SET.names === 'all') { c.strokeText(nm, p.x + 8, y - 6); c.fillStyle = '#9AE6FF'; c.fillText(nm, p.x + 8, y - 6); if ((p.rk | 0) >= 0) rkIcon(c, p.rk | 0, p.x + 8 - nw / 2 - 17, y - 19, 15); }   // v351 이름표 설정   // v245 이름 앞 계급
         if (p.title) { c.save(); drawTitle(c, p.title, p.x, y); c.restore(); }   // v176 다른 사람 타이틀
       }
       // 건물 안 움직이는 장식 (마법진 · 벽난로 불 · 촛불 · 가마솥 거품 · 떠다니는 책)
@@ -6591,9 +6630,10 @@
       }
       // 휴대폰 버튼 (캔버스 좌표)
       const TB = { atk: { x: 880, y: 456, r: 48 }, s0: { x: 768, y: 482, r: 31 }, s1: { x: 778, y: 398, r: 31 }, s2: { x: 836, y: 346, r: 31 }, s3: { x: 914, y: 334, r: 31 }, f0: { x: 694, y: 420, r: 26 }, f1: { x: 712, y: 346, r: 26 }, f2: { x: 768, y: 290, r: 26 }, f3: { x: 842, y: 262, r: 26 }, hp: { x: 688, y: 500, r: 25 }, mp: { x: 636, y: 500, r: 25 }, rc: { x: 584, y: 500, r: 25 }, sp: { x: 532, y: 500, r: 22 }, ss: { x: 480, y: 500, r: 20 }, tl: { x: 426, y: 500, r: 23 } };   // v241 tl = 휴대폰 B 도구 버튼   // v215 ss = 마법 세팅 바꾸기   // v213 sp = 전설 펫 특수 능력   // v125 rc = 귀환
+      const JX = () => SET.left ? W - 110 : 110;   // v351 왼손 모드면 조이스틱 자리를 오른쪽으로
       function drawTouch(c) {
         if (G.joy && G.joy.on) { c.globalAlpha = 0.3; c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(G.joy.cx, G.joy.cy, 62, 0, Math.PI * 2); c.fill(); c.globalAlpha = 0.85; const g = c.createRadialGradient(G.joy.cx + G.joy.vx * 50, G.joy.cy + G.joy.vy * 50, 4, G.joy.cx + G.joy.vx * 50, G.joy.cy + G.joy.vy * 50, 28); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#9AA8E0'); c.fillStyle = g; c.beginPath(); c.arc(G.joy.cx + G.joy.vx * 50, G.joy.cy + G.joy.vy * 50, 28, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; }
-        else { c.globalAlpha = 0.35; c.fillStyle = '#0A0E24'; c.beginPath(); c.arc(110, 436, 62, 0, Math.PI * 2); c.fill(); c.globalAlpha = 0.85; c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.beginPath(); c.arc(110, 436, 62, 0, Math.PI * 2); c.stroke(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(110, 436, 24, 0, Math.PI * 2); c.fill(); c.stroke(); c.globalAlpha = 1; }   // v331 조이스틱 테두리 진하게 (밝은 맵에서도 보이게)
+        else { c.globalAlpha = 0.35; c.fillStyle = '#0A0E24'; c.beginPath(); c.arc(JX(), 436, 62, 0, Math.PI * 2); c.fill(); c.globalAlpha = 0.85; c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.beginPath(); c.arc(JX(), 436, 62, 0, Math.PI * 2); c.stroke(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(JX(), 436, 24, 0, Math.PI * 2); c.fill(); c.stroke(); c.globalAlpha = 1; }   // v331 조이스틱 테두리 진하게 (밝은 맵에서도 보이게)
         Object.entries(TB).forEach(([k, b]) => {
           c.globalAlpha = G.btnDown[k] ? 0.95 : 0.8; c.fillStyle = '#0A0E24';   /* v331 0.62 → 0.8 */ c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
           if (k === 'atk') { const g = c.createRadialGradient(b.x, b.y - 10, 4, b.x, b.y, b.r); g.addColorStop(0, '#FFE45C'); g.addColorStop(1, '#C88A10'); c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, b.r - 5, 0, Math.PI * 2); c.fill(); c.font = '18px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1D2340'; c.fillText('공격', b.x, b.y + 1); return; }
@@ -6711,6 +6751,7 @@
       }
       function closePanel() {
         if (pane === 'dead') return;
+        G.keyPick = null;   // v351
         if (pane === 'rkBoss') rkBossBack();   // v245 안 들어가면 문에서 한 발 물러남
         const wasDoor = ['potion', 'school', 'chief', 'castle'].includes(pane);
         if (pane === 'trade' && G.trade) { if (tradeLocked()) return; endTrade(true); say('거래를 취소했어요', 2); return; }
@@ -7101,11 +7142,15 @@
         } else if (k === 'set') {   // v351 설정
           h = head('⚙ 설정', '바꾸면 바로 적용돼요 · 이 기기(브라우저)에 저장돼요');
           const rg = (key, label, min, max, step) => `<label class="rg-setrow"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${SET[key]}" data-set="${key}"><b data-setv="${key}">${setTxt(key)}</b></label>`;
+          const sel = (key, label, opts) => `<label class="rg-setrow sel"><span>${label}</span><select data-setsel="${key}">${opts.map(([v, t]) => `<option value="${v}"${SET[key] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
           const ck = (key, label, on) => `<label class="rg-check"><input type="checkbox" data-setck="${key}" ${on ? 'checked' : ''}> ${label}</label>`;
           h += '<div class="rg-set">'
-            + `<section><h4>⚔ 전투</h4>${rg('hpAuto', '자동 체력 물약', 0, 100, 5)}${rg('mpAuto', '자동 마나 물약', 0, 100, 5)}<p class="tip">체력(마나)이 정한 % 아래로 떨어지면 가방의 포션을 1초에 한 번 저절로 마셔요 · 0% = 끔 · 대전 중엔 안 마셔요</p></section>`
-            + `<section><h4>🖥 화면</h4>${rg('bri', '밝기', 50, 150, 5)}${rg('sat', '채도', 0, 200, 5)}${rg('con', '대비', 50, 150, 5)}${ck('shake', '화면 흔들림', SET.shake)}<p class="tip">채도 0% = 흑백 · 어두운 던전이 안 보이면 밝기를 올려 보세요</p></section>`
-            + `<section><h4>🔊 소리</h4>${ck('bgm', '음악 켜기', !BGM.isMuted())}${ck('sfx', '효과음 켜기', !SND.muted)}${rg('bgmV', '음악 크기', 0, 100, 5)}${rg('sfxV', '효과음 크기', 0, 100, 5)}</section>`
+            + `<section><h4>⚔ 전투</h4>${rg('hpAuto', '자동 체력 물약', 0, 100, 5)}${rg('mpAuto', '자동 마나 물약', 0, 100, 5)}<p class="tip">체력(마나)이 정한 % 아래로 떨어지면 가방의 포션을 1초에 한 번 저절로 마셔요 · 0% = 끔 · 대전 중엔 안 마셔요</p>${sel('dmgNum', '피해 숫자', [['all', '모두 보기'], ['hurt', '내가 받은 피해만'], ['off', '끄기']])}${ck('getTxt', '「획득: 물건」 글자 보기', SET.getTxt)}</section>`
+            + `<section><h4>🖥 화면</h4>${rg('bri', '밝기', 50, 150, 5)}${rg('sat', '채도', 0, 200, 5)}${rg('con', '대비', 50, 150, 5)}${rg('txt', '창 글자 크기', 100, 140, 10)}${ck('shake', '화면 흔들림', SET.shake)}<p class="tip">채도 0% = 흑백 · 어두운 던전이 안 보이면 밝기를 올려 보세요</p></section>`
+            + `<section><h4>✨ 효과·이름표</h4>${rg('fxK', '효과 양', 20, 100, 10)}${sel('peerFx', '다른 사람 마법', [['all', '모두 보기'], ['low', '마법진만'], ['off', '끄기']])}${sel('names', '이름표', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('cb', '색약 보정', [['off', '끄기'], ['p', '적록 색약 (1형)'], ['d', '적록 색약 (2형)'], ['t', '청황 색약']])}<p class="tip">컴퓨터가 느리면 「효과 양」을 줄여 보세요 · 색약 보정은 빨강·초록을 더 잘 구별되게 화면 색을 바꿔요</p></section>`
+            + `<section><h4>🔊 소리·채팅</h4>${ck('bgm', '음악 켜기', !BGM.isMuted())}${ck('sfx', '효과음 켜기', !SND.muted)}${ck('chat', '채팅 창 보기', SET.chat)}${rg('bgmV', '음악 크기', 0, 100, 5)}${rg('sfxV', '효과음 크기', 0, 100, 5)}</section>`
+            + `<section><h4>📱 휴대폰 조작</h4>${rg('btn', '버튼 크기', 80, 140, 5)}${ck('left', '왼손 모드 (버튼 왼쪽 · 조이스틱 오른쪽)', SET.left)}${ck('vib', '맞을 때 진동', SET.vib)}<p class="tip">진동은 안드로이드 휴대폰에서만 돼요 (아이폰 브라우저는 진동을 막아요)</p></section>`
+            + `<section style="grid-column:1/-1"><h4>⌨ 컴퓨터 키 바꾸기</h4><div class="rg-keys">${KEYACT.map(([id, d, nm]) => { const u = SET.keys[id] || d; return `<button type="button" data-keypick="${id}" class="${G.keyPick === id ? 'pick' : u !== d ? 'chg' : ''}"><span>${nm}</span><kbd>${G.keyPick === id ? '키를 누르세요' : keyName(u)}</kbd></button>`; }).join('')}</div><p class="tip">버튼을 누른 뒤 원하는 키를 누르면 바뀌어요 (Esc = 취소) · 원래 키도 계속 쓸 수 있어요 · 이동은 방향키 그대로</p></section>`
             + '</div><p style="margin-top:10px"><button type="button" class="rg-mini" data-setreset>처음 설정으로 되돌리기</button></p>';
         } else if (k === 'video') {   // v248 이야기 영상 다시 보기
           h = head('🎬 영상', '지나간 이야기 영상을 다시 볼 수 있어요 · 이야기를 진행하면 새 영상이 열려요');
@@ -7394,7 +7439,8 @@
       panel.addEventListener('change', e => {
         const t = e.target;
         if (t.matches('[data-trgold]')) { const T = G.trade; if (!T || tradeLocked()) { if (T) t.value = T.mine.gold; return; } T.mine.gold = clamp(Math.floor(+t.value || 0), 0, S.gold); sendOffer(); renderPanel(); return; }
-        if (t.matches('[data-setck]')) { const k = t.dataset.setck; if (k === 'bgm') { if (t.checked === BGM.isMuted()) { BGM.toggleMute(); syncBgm(); } } else if (k === 'sfx') { if (t.checked === SND.muted) sfxToggle(); } else { SET[k] = t.checked; setSave(); } return; }   // v351
+        if (t.matches('[data-setsel]')) { SET[t.dataset.setsel] = t.value; setSave(); setApply(); return; }   // v351
+        if (t.matches('[data-setck]')) { const k = t.dataset.setck; if (k === 'bgm') { if (t.checked === BGM.isMuted()) { BGM.toggleMute(); syncBgm(); } } else if (k === 'sfx') { if (t.checked === SND.muted) sfxToggle(); } else { SET[k] = t.checked; setSave(); setApply(); } return; }   // v351
         if (t.matches('[data-god]')) { S.godOff = !t.checked; markDirty(true); say(t.checked ? '무적을 켰어요 (피해를 받지 않아요)' : '무적을 껐어요 (밸런스 시험용)', 2.5); return; }   // v176
         if (t.matches('[data-title]')) { S.title = t.value; markDirty(true); if (net) net.retrack(); renderPanel(); return; }   // v176
         if (t.matches('[data-fgmet]')) { tab.fgMet = t.checked; tab.fgAsk = null; renderPanel(); return; }   // v223 원석 쓰기
@@ -7409,7 +7455,8 @@
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         const d = b.dataset;
         if ('x' in d) { closePanel(); return; }
-        if ('setreset' in d) { Object.assign(SET, SETD); setSave(); setApply(); renderPanel(); say('설정을 처음대로 되돌렸어요', 2); return; }   // v351
+        if (d.keypick) { G.keyPick = G.keyPick === d.keypick ? null : d.keypick; b.blur(); renderPanel(); return; }   // v351 키 바꾸기
+        if ('setreset' in d) { Object.assign(SET, SETD, { keys: {} }); G.keyPick = null; setSave(); setApply(); renderPanel(); say('설정을 처음대로 되돌렸어요', 2); return; }   // v351
         if ('bsgo' in d) { const why = bsBlock(BS.entry); if (why) { say(why, 3.5); return; } closePanel(); enter(BS.entry, { from: BS.home }); return; }   // v309 부산진성 도원수 → 부산왜성 잠입
         if ('drc' in d) { drChoose(d.drc); return; }   // v302 목판 고르기
         if ('movie' in d) { const id = d.movie; closePanel(); playMovie(id); return; }   // v248 영상 다시 보기
@@ -7601,7 +7648,13 @@
           const tx = Math.floor(G.px / TS); const b = G.map.doors.find(x => Math.abs(x.door.x - tx) <= 1 && Math.abs((x.door.y + 1) * TS - G.py) < 48); if (b) { G.onDoor = b; enterRoom(b); }
         }
       }
-      document.addEventListener('keydown', onKey); document.addEventListener('keyup', onKey);
+      // v351 키 바꾸기: 바꾼 키를 원래 키로 옮겨서 onKey 에 넘김 · 키를 고르는 중이면 그 키를 저장
+      const onKeyM = e => {
+        if (G.keyPick && e.type === 'keydown') { e.preventDefault(); e.stopPropagation(); const id = G.keyPick; G.keyPick = null; if (e.code !== 'Escape') { const d = (KEYACT.find(a => a[0] === id) || [])[1]; Object.keys(SET.keys).forEach(k2 => { if (SET.keys[k2] === e.code) delete SET.keys[k2]; }); if (e.code === d) delete SET.keys[id]; else SET.keys[id] = e.code; setSave(); say(`${(KEYACT.find(a => a[0] === id) || [])[2]} = ${keyName(e.code)}`, 2); } if (pane === 'set') renderPanel(); return; }
+        const m = keyMapNow(), to = m[e.code]; if (!to) { onKey(e); return; }
+        onKey({ type: e.type, code: to, key: e.key, shiftKey: e.shiftKey, repeat: e.repeat, target: e.target, preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation() });
+      };
+      document.addEventListener('keydown', onKeyM); document.addEventListener('keyup', onKeyM);
       const blurKeys = () => { G.keys = {}; G.btnDown = {}; if (G.joy) G.joy.on = false; };
       window.addEventListener('blur', blurKeys);
 
@@ -7628,7 +7681,7 @@
         e.preventDefault(); canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
         const p = toC(e), b = btnAt(p);
         if (b) { pts[e.pointerId] = { btn: b }; G.btnDown[b] = true; if (b === 'sp') usePetSp(); else if (b === 'ss') swapSet(); else if (b === 'tl') useTool(); else if (b[0] === 's') cast(+b[1]); else if (b[0] === 'f') cast(4 + +b[1]); else if (b === 'hp' || b === 'mp') usePotion(b); else if (b === 'rc') doRecall(); return;   /* v215 sp·ss 를 먼저 (전에는 's' 로 시작해서 마법 칸으로 잘못 감) */ }
-        if (p.x < W * 0.55) { pts[e.pointerId] = { joy: true }; G.joy = { on: true, cx: p.x, cy: p.y, vx: 0, vy: 0 }; }
+        if (SET.left ? p.x > W * 0.45 : p.x < W * 0.55) { pts[e.pointerId] = { joy: true }; G.joy = { on: true, cx: p.x, cy: p.y, vx: 0, vy: 0 }; }
       }, { passive: false });
       canvas.addEventListener('pointermove', e => {
         const s = pts[e.pointerId]; if (!s || !s.joy || !G.joy) return; e.preventDefault();
