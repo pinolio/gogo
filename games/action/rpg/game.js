@@ -6141,7 +6141,7 @@
       /* v150 광개토대왕 그림 고르기: 칼 기술은 0.7초 들었다가 내려치고(0.3초 더 멈춤), 마법은 손을 뻗고, 움직이면 걷기 두 장, 맞으면 1.4초에 한 번 0.22초 움찔 */
       /* v150 자세 그림 크기: 기본(idle) 그림의 높이 = 화면 높이(sp.h) 가 되는 비율로 다른 자세도 같은 비율로 키움 (자세마다 칼·불꽃 때문에 그림 크기가 다름) */
       function frameDim(im, F, sp) {
-        const b = img79(F.idle), k = b && b.naturalHeight ? sp.h / b.naturalHeight : 0;
+        const b = img79(F.idle), V = D.DBV && D.DBV[F.idle], k = b && b.naturalHeight ? sp.h / b.naturalHeight / (V && V[4] && im !== b && /_v(idl|atk|cast)\d/.test(im.src || '') ? V[4] : 1) : 0;   // v355 던전 보스 영상 장면은 줄여 저장(V[4] 배)
         return k && im.naturalWidth ? { w: im.naturalWidth * k, h: im.naturalHeight * k } : { w: sp.w, h: sp.h };
       }
       /* v150 지역 보스 9마리: Gemini 그림 4장 (기본·공격·마법·맞음) — 그림이 다 들어간 지역만 RB_ART 에 적음 */
