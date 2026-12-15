@@ -6103,7 +6103,7 @@
           if (m._ak !== ka || (hk && hk !== m._aU)) { m._ak = ka; m._aT = now; }   // 자세가 바뀌거나 같은 자세로 새 기술 → 처음 그림부터
           m._aU = hk;
           const el = now - m._aT, i = ka === 'idle' ? Math.floor(el / 210) % AN.length : Math.min(AN.length - 1, Math.floor(el / (Math.max(240, hk ? hk - m._aT : (F.hold && F.hold[ka]) || 300) / AN.length)));
-          const im = img79(AN[i]);
+          const im = img79(AN[(isFinite(i) ? (i % AN.length + AN.length) % AN.length : 0)]);   // v351 시간이 거꾸로 가면(맵 바뀜 등) i 가 음수 → undefined.png 를 부르던 것 고침
           if (im) { if (m._xf && m._aIm && m._xf.cur === m._aIm && m._aIm !== im) m._xf.sub = 1; m._aIm = im; return im; }   // v336 같은 자세 안에서도 60ms 겹쳐 바꿈 (예전엔 또렷하게 툭)
         } else { m._ak = k; m._aIm = null; }
         return img79(n) || img79(F.idle) || m.spr.img;

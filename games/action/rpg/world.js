@@ -1658,7 +1658,7 @@
   const V79 = {};
   setTimeout(() => { D.REGIONS.forEach(R => { if (R.castle && R.castle.img) img79(R.castle.img); }); LANDMARKS.forEach(a => a.forEach(L => img79(L.n))); }, 0);
   setTimeout(() => { Object.values(D.ITEMS).forEach(it => { if (it.icon79) img79(it.icon79); if (it.worn) (it.slot === 'weapon' ? [it.look === 'staff' ? '3_st' : '3_sw'] : it.slot === 'boots' ? ['3_bt', '3_btb', '3_btf'] : []).forEach(q => img79(it.worn + q)); }); /* v272 부위에 맞는 그림만 (투구·갑옷·반지는 입은 그림이 없어 404 나던 것) */ }, 0);   // v252 세트·특별 장비 그림 미리   // v169 성·명소 그림 미리 불러 둠
-  function img79(n, cb) {
+  function img79(n, cb) { if (n == null) return null;   // v351 이름 없는 그림은 부르지 않음
     let e = V79[n];
     if (!e) {
       const im = new Image(); im.decoding = 'async'; e = V79[n] = { im, ok: false, bad: false, cbs: [] };
