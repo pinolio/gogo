@@ -1822,8 +1822,9 @@
        *    둘이 서로 다른 출구에 서 있으면 먼저 도착한 쪽 출구로 둘 다 넘어감 · 파티원이 쓰러져 있으면 기다리지 않음
        *  연결이 끊기면 20초 기다림 (선생님 12/16) → 돌아오지 않으면 파티에서 빠짐 (새로고침은 같은 파티로 다시 들어감: sessionStorage)
        *  ※ 몬스터 같이 보기·경험치 나누기·드롭·부활·던전은 다음 단계 */
-      const PT = Object.assign({ goneSec: 20, invCd: 60, trackSec: 0.6, recruit: true }, CFG.party || {});
-      const PT_MSG = ['pinv', 'pyes', 'pno', 'pbusy', 'pfull'];
+      const PT = Object.assign({ goneSec: 20, invCd: 60, trackSec: 0.6, recruit: true, lvGap: 30 }, CFG.party || {});   // lvGap: 선생님 12/16 10:57 레벨 차이 최대 30
+      const ptGapOk = lv => Math.abs((+lv || 1) - S.lv) <= PT.lvGap;
+      const PT_MSG = ['pinv', 'pyes', 'pno', 'pbusy', 'pfull', 'pgap'];
       const SIDE_KO = { l: '서쪽', r: '동쪽', u: '북쪽', d: '남쪽' };
       const ptMate = () => (G.party && G.party.mate) || null;
       const ptLead = () => !!G.party && G.party.lead === Hub.clientId;
@@ -1834,7 +1835,7 @@
       function ptState() {
         const P = G.party;
         return { cid: Hub.clientId, uid: Hub.user ? Hub.user.id : '', nick: Hub.user ? Hub.user.nickname : '손님', lv: S.lv, reb: S.reb || 0, hp: Math.max(0, Math.round(S.hp)), hpM: Math.round(ST.hp), mp: Math.max(0, Math.round(S.mp)), mpM: Math.round(ST.mp),
-          room: roomKey(), mn: ptMapName(), ch: net ? net.chNo : 0, dead: !!G.dead, lead: P ? P.lead : '', gk: P && P.gw ? P.gw.key : '', gl: P && P.gw ? P.gw.label : '', ga: P && P.gw ? P.gw.at : 0, x: Math.round(G.px), y: Math.round(G.py) };
+          room: roomKey(), mn: ptMapName(), ch: net ? net.chNo : 0, dead: !!G.dead || !!G.ptDown, down: !!G.ptDown, rv: P ? Math.floor(P.revT || 0) : 0, lead: P ? P.lead : '', gk: P && P.gw ? P.gw.key : '', gl: P && P.gw ? P.gw.label : '', ga: P && P.gw ? P.gw.at : 0, x: Math.round(G.px), y: Math.round(G.py) };
       }
       function ptKeep() { try { if (G.party) sessionStorage.setItem('gogogogo.rpg.party', JSON.stringify({ id: G.party.id, lead: G.party.lead, me: Hub.clientId, srv: net ? net.server : 0, at: Date.now() })); else sessionStorage.removeItem('gogogogo.rpg.party'); } catch (e) { /* noop */ } }
       function ptJoin(id, lead) {
@@ -1855,6 +1856,7 @@
         if (net) { net.pLeave(); }
         G.party = null; ptKeep(); ptFindSync();
         if (msg) say(msg, 3.5);
+        if (G.ptDown) dieNow();   // 쓰러져 기다리던 중이면 원래 쓰러짐
         if (pane === 'party') renderPanel();
       }
       function ptLeave() {   // 탈퇴(파티원) · 해산(방장)
@@ -1877,7 +1879,7 @@
         if (st && (!P.mate || P.mate.cid === st.cid || P.mate.goneAt)) {
           const fresh = !P.mate || P.mate.cid !== st.cid, back = P.mate && P.mate.goneAt;
           const m = P.mate && P.mate.cid === st.cid ? P.mate : { cid: st.cid };
-          Object.assign(m, { uid: String(st.uid || ''), nick: ptSafe(st.nick) || '파티원', lv: +st.lv || 1, reb: +st.reb || 0, hp: +st.hp || 0, hpM: Math.max(1, +st.hpM || 1), mp: +st.mp || 0, mpM: Math.max(1, +st.mpM || 1), room: String(st.room || ''), mn: String(st.mn || '').slice(0, 30), ch: +st.ch || 0, dead: !!st.dead, gk: String(st.gk || ''), gl: String(st.gl || '').slice(0, 20), ga: +st.ga || 0, x: +st.x || 0, y: +st.y || 0, goneAt: 0 });
+          Object.assign(m, { uid: String(st.uid || ''), nick: ptSafe(st.nick) || '파티원', lv: +st.lv || 1, reb: +st.reb || 0, hp: +st.hp || 0, hpM: Math.max(1, +st.hpM || 1), mp: +st.mp || 0, mpM: Math.max(1, +st.mpM || 1), room: String(st.room || ''), mn: String(st.mn || '').slice(0, 30), ch: +st.ch || 0, dead: !!st.dead, down: !!st.down, rv: +st.rv || 0, gk: String(st.gk || ''), gl: String(st.gl || '').slice(0, 20), ga: +st.ga || 0, x: +st.x || 0, y: +st.y || 0, goneAt: 0 });
           if (fresh && P.mate && P.mate.goneAt && P.mate.uid && P.mate.uid === m.uid) { /* 같은 사람이 새로고침해서 돌아옴 */ }
           P.mate = m;
           if (fresh && !back) { say(`🤝 ${m.nick}님과 파티가 되었어요!`, 3); SND && sfxCast && 0; P.lastKey = ''; ptTrack(true); }
@@ -1890,6 +1892,8 @@
       function ptOnMsg(m) {
         const P = G.party; if (!P) return;
         if (m.to && m.to !== Hub.clientId) return;
+        if (m.t === 'ms' || m.t === 'mr' || m.t === 'mq' || m.t === 'mh' || m.t === 'mk') { ptSyncMsg(m); return; }   // 3·4단계 몬스터 같이 보기
+        if (m.t === 'rev') { ptRevived(); return; }   // 5단계
         if (m.t === 'kick') { ptEnd('방장이 파티에서 내보냈어요'); return; }
         if (m.t === 'bye') { const mt = P.mate, nick = mt ? mt.nick : '파티원'; if (m.lead) ptEnd(`${nick}님(방장)이 파티를 해산했어요`); else { P.mate = null; P.kicked = m.cid;   /* 나간 사람의 남은 presence 무시 */ say(`${nick}님이 파티에서 나갔어요`, 3); ptTrack(true); ptFindSync(); if (pane === 'party') renderPanel(); } return; }
         if (m.t === 'go') { const mt = ptMate(); if (mt && P.gw && m.room === roomKey()) { const k = String(m.key || ''); P.gw = null; ptGoKey(k); } else if (mt && m.room === roomKey()) say(`${mt.nick}님이 먼저 넘어갔어요 (${String(m.label || '출구')})`, 3); return; }
@@ -1933,7 +1937,7 @@
         if (!net || !net.joined) { ptEnd('서버 연결이 끊겨 파티가 끝났어요'); return; }
         if (P.srv && P.srv !== net.server) { ptLeave(); return; }   // 다른 서버로 옮기면 파티에서 나옴 (같은 서버끼리만)
         if (!P.keepT || performance.now() - P.keepT > 4000) { P.keepT = performance.now(); ptKeep(); }
-        P.trT += dt; ptTrack(false);
+        P.trT += dt; ptTrack(false); ptSyncTick(dt); ptReviveTick(dt);
         const m = P.mate;
         if (m && m.goneAt && Date.now() - m.goneAt > PT.goneSec * 1000) { P.mate = null; say(`${m.nick}님이 ${PT.goneSec}초 동안 돌아오지 않아 파티에서 빠졌어요`, 4); if (!ptLead()) { ptEnd(); return; } ptTrack(true); ptFindSync(); if (pane === 'party') renderPanel(); }
         // 같은 지도인데 채널(5명씩)이 다르면 → 파티원(방장 아닌 쪽)이 방장 채널로 옮김
@@ -1953,7 +1957,7 @@
         const lead = P.lead === m.cid; c.fillStyle = m.dead ? '#FF8A8E' : '#7CFFB2'; c.fillText(`${lead ? '👑 ' : '🤝 '}${m.nick}`, x + 10, y + 13);
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'right'; c.fillStyle = '#FFE48A'; c.fillText(`Lv.${m.lv}${m.reb ? ' · 환생 ' + m.reb : ''}`, x + w - 8, y + 13);
         if (m.goneAt) { const left = Math.max(0, PT.goneSec - Math.floor((Date.now() - m.goneAt) / 1000)); c.textAlign = 'center'; c.fillStyle = Math.floor(now / 400) % 2 ? '#FF8A8E' : '#FFFFFF'; c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.fillText(`📡 연결 끊김 · ${left}초 기다리는 중`, x + w / 2, y + 40); c.restore(); G.ptBox = { x, y, w, h }; return; }
-        bar(c, x + 10, y + 26, w - 20, 12, m.hp / m.hpM, m.dead ? ['#7A7A90', '#3A3A50'] : ['#FF7A7E', '#D2343A'], m.dead ? '쓰러짐' : `${fmtN(m.hp)} / ${fmtN(m.hpM)}`);
+        bar(c, x + 10, y + 26, w - 20, 12, m.hp / m.hpM, m.dead ? ['#C8404A', '#6A1A20'] : ['#FF7A7E', '#D2343A'], m.dead ? '쓰러짐' : `${fmtN(m.hp)} / ${fmtN(m.hpM)}`);
         bar(c, x + 10, y + 43, w - 20, 7, m.mp / m.mpM, ['#7FA0FF', '#2F55D9']);
         c.font = '11px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'left'; c.fillStyle = m.room === roomKey() ? '#9AF0B0' : '#9AE6FF'; c.fillText(m.room === roomKey() ? (m.gk ? `🚩 ${m.gl || '출구'}에서 기다리는 중` : '📍 같은 곳에 있어요') : `📍 ${m.mn || '다른 곳'}`, x + 10, y + 60);
         c.restore(); G.ptBox = { x, y, w, h };
@@ -1968,14 +1972,15 @@
       }
       function ptFindMsg(m) {
         const P = G.party;
-        if (m.t === 'apply') { if (!P || !ptLead() || P.mate) { net.fSend({ t: 'deny', to: m.cid, why: 'full' }); return; } if (pane && pane !== 'party') { net.fSend({ t: 'deny', to: m.cid, why: 'busy' }); return; } openPanel('partyApply', { cid: m.cid, nick: ptSafe(m.nick), lv: +m.lv || 1, reb: +m.reb || 0, mn: String(m.mn || '').slice(0, 30) }); return; }
+        if (m.t === 'apply') { if (!ptGapOk(m.lv)) { net.fSend({ t: 'deny', to: m.cid, why: 'gap' }); return; } if (!P || !ptLead() || P.mate) { net.fSend({ t: 'deny', to: m.cid, why: 'full' }); return; } if (pane && pane !== 'party') { net.fSend({ t: 'deny', to: m.cid, why: 'busy' }); return; } openPanel('partyApply', { cid: m.cid, nick: ptSafe(m.nick), lv: +m.lv || 1, reb: +m.reb || 0, mn: String(m.mn || '').slice(0, 30) }); return; }
         if (m.t === 'accept') { if (G.party && G.party.mate) return; if (G.party) ptEnd(); if (ptJoin(String(m.pid), String(m.lead))) say('파티 신청이 받아들여졌어요!', 3); return; }
-        if (m.t === 'deny') { G.ptApplied = null; say(m.why === 'full' ? '그 파티는 이미 가득 찼어요' : m.why === 'busy' ? '방장이 지금 다른 일을 하고 있어요. 조금 뒤에 다시 신청해 주세요' : '방장이 신청을 거절했어요', 3); if (pane === 'party') renderPanel(); }
+        if (m.t === 'deny') { G.ptApplied = null; say(m.why === 'gap' ? `레벨 차이가 ${PT.lvGap}보다 커서 들어갈 수 없어요` : m.why === 'full' ? '그 파티는 이미 가득 찼어요' : m.why === 'busy' ? '방장이 지금 다른 일을 하고 있어요. 조금 뒤에 다시 신청해 주세요' : '방장이 신청을 거절했어요', 3); if (pane === 'party') renderPanel(); }
       }
       // 상대 캐릭터를 눌러서 파티 맺기 (같은 지도 채널의 1:1 메시지)
       function ptInvite(pp) {
         if (!net || !net.joined) return;
         if (G.party && G.party.mate) { say('파티는 2명까지예요. 먼저 지금 파티에서 나와 주세요', 3); return; }
+        if (!ptGapOk(pp.lv)) { say(`레벨 차이가 ${PT.lvGap}보다 커서 파티를 맺을 수 없어요 (${pp.nick} Lv.${pp.lv} · 나 Lv.${S.lv})`, 3.5); return; }
         const cd = (G.ptCd || {})[pp.cid]; if (cd && Date.now() < cd) { say(`${pp.nick}님은 방금 거절했어요. ${Math.ceil((cd - Date.now()) / 1000)}초 뒤에 다시 초대할 수 있어요`, 3); return; }
         if (!ptCreate()) return;
         G.ptInv = { to: pp.cid, nick: pp.nick, at: Date.now() }; if (G.party.kicked === pp.cid) G.party.kicked = null;
@@ -1985,6 +1990,7 @@
       function ptOnTrade(m, p) {
         const nick = ptSafe(p.nick) || '상대';
         if (m.k === 'pinv') {
+          if (!ptGapOk(p.lv)) { net.trade({ k: 'pgap', to: m.cid }); return; }
           if (ptNoInv() || (G.party && G.party.mate)) { net.trade({ k: ptNoInv() ? 'pno' : 'pfull', to: m.cid }); return; }
           if (pane || G.dead || G.duel || G.trade) { net.trade({ k: 'pbusy', to: m.cid }); return; }
           openPanel('partyIn', { cid: m.cid, nick, lv: p.lv, reb: +m.reb || 0, pid: String(m.pid || ''), lead: String(m.lead || '') }); return;
@@ -1993,6 +1999,7 @@
         if (m.k === 'pyes') return;   // 상대가 파티 채널에 들어오면 ptOnPeers 가 알려 줌
         if (m.k === 'pno') { (G.ptCd = G.ptCd || {})[m.cid] = Date.now() + PT.invCd * 1000; say(`${nick}님이 파티를 거절했어요`, 3); return; }
         if (m.k === 'pbusy') { say(`${nick}님은 지금 다른 일을 하고 있어요`, 3); return; }
+        if (m.k === 'pgap') { say(`레벨 차이가 ${PT.lvGap}보다 커서 파티를 맺을 수 없어요`, 3); return; }
         if (m.k === 'pfull') { say(`${nick}님은 이미 다른 파티에 있어요`, 3); return; }
       }
       function ptPanelHtml() {
@@ -2009,12 +2016,156 @@
           const L = (G.ptList || []).filter(s => s && s.pid);
           h += `<p class="sub" style="margin:12px 0 6px">🔎 파티 찾기 — 모집 중인 파티 (${net.name(net.server)})</p>`;
           h += !net.find ? '<p class="sub">불러오는 중…</p>' : !L.length ? '<div class="rg-fuse">지금 모집 중인 파티가 없어요. 직접 파티를 만들면 다른 사람 목록에 보여요.</div>'
-            : `<ul class="rg-ptlist">${L.slice(0, 20).map(s => `<li class="rg-ptrow"><b>👑 ${ptSafe(s.nick)}</b><span>Lv.${+s.lv || 1}${+s.reb ? ' · 환생 ' + (+s.reb) : ''}</span><em>${String(s.mn || '').replace(/[<>&"]/g, '').slice(0, 30)}</em><button type="button" class="rg-mini" data-ptapply="${String(s.cid).replace(/[^a-z0-9]/gi, '')}" ${G.ptApplied ? 'disabled' : ''}>${G.ptApplied === s.cid ? '신청함…' : '신청'}</button></li>`).join('')}</ul>`;
+            : `<ul class="rg-ptlist">${L.slice(0, 20).map(s => `<li class="rg-ptrow"><b>👑 ${ptSafe(s.nick)}</b><span>Lv.${+s.lv || 1}${+s.reb ? ' · 환생 ' + (+s.reb) : ''}</span><em>${String(s.mn || '').replace(/[<>&"]/g, '').slice(0, 30)}</em><button type="button" class="rg-mini" data-ptapply="${String(s.cid).replace(/[^a-z0-9]/gi, '')}" ${G.ptApplied || !ptGapOk(s.lv) ? 'disabled' : ''}>${G.ptApplied === s.cid ? '신청함…' : ptGapOk(s.lv) ? '신청' : `레벨 차이 ${PT.lvGap} 넘음`}</button></li>`).join('')}</ul>`;
         }
         h += `<label class="rg-ptck"><input type="checkbox" data-ptnoinv ${ptNoInv() ? 'checked' : ''}> 파티 초대 받지 않기</label>`;
-        h += `<ul class="rg-rkrule"><li>경험치·골드 = 몬스터에게 준 피해만큼 나눠요 (다음 단계)</li><li>파티로 잡으면 아이템이 1.5배 잘 나오고, 나온 아이템은 번갈아 가져요 (다음 단계)</li><li>같은 지도에서는 <b>두 사람이 같은 출구에 서야</b> 다음 지도로 넘어가요</li><li>쓰러진 파티원 곁에 10초 가만히 있으면 살릴 수 있어요 (다음 단계)</li></ul>`;
+        h += `<ul class="rg-rkrule"><li>경험치·골드 = 몬스터에게 준 피해만큼 나눠요 (다음 단계)</li><li>파티로 잡으면 아이템이 1.5배 잘 나오고, 나온 아이템은 번갈아 가져요 (다음 단계)</li><li>같은 지도에서는 <b>두 사람이 같은 출구에 서야</b> 다음 지도로 넘어가요</li><li>레벨 차이가 <b>${PT.lvGap}</b>보다 크면 파티를 맺을 수 없어요</li><li>쓰러진 파티원 곁에 10초 가만히 있으면 살릴 수 있어요 (다음 단계)</li></ul>`;
         return h;
       }
+      /* ---------- v372 파티 5단계: 쓰러진 파티원 살리기 ----------
+       *  같은 사냥터에서 파티원이 살아 있으면 쓰러져도 바로 '쓰러짐' 창이 아니라 기다림 (경험치·장비 잃지 않음)
+       *  다른 파티원이 곁(80px)에 가서 10초 가만히 서 있으면 체력·마나 50% 로 살아남 · 움직이면 처음부터
+       *  60초가 지나면 '부활 장소로 가기' 버튼 (누르면 원래 쓰러짐 = 경험치 5% 등) · 둘 다 쓰러지거나 파티원이 떠나면 원래 쓰러짐 */
+      const PTR = { sec: 10, r: 80, wait: 60, hp: 0.5 };
+      function ptCanDown() { const m = ptMate(); return !!(G.party && m && !m.goneAt && !m.dead && ptSameMap() && G.map && ptMapOk(G.map.M) && !G.room); }
+      function ptReviveTick(dt) {
+        const P = G.party; if (!P) { if (G.ptDown) dieNow(); return; }
+        const m = ptMate();
+        if (G.ptDown) {   // 내가 쓰러져 있음
+          if (!m || m.goneAt || m.dead || !ptSameMap()) { say(m && m.dead ? '두 사람 모두 쓰러졌어요…' : '파티원이 곁에 없어 부활 장소로 가요', 3); dieNow(); return; }
+          return;
+        }
+        if (m && m.down && ptSameMap() && !G.dead && !G.ptDown) {   // 파티원이 쓰러져 있음 → 곁에서 10초
+          const q = ptMatePos(), near = q && Math.hypot(G.px - q.x, G.py - q.y) < PTR.r;
+          if (near && !G.moving) { P.revT = (P.revT || 0) + dt; if (P.revT >= PTR.sec) { P.revT = 0; net.pSend({ t: 'rev', to: m.cid }); say(`💚 ${m.nick}님을 살렸어요!`, 3); Fx.levelUp(q.x, q.y); } }
+          else { if (P.revT > 0.5 && !near) {} P.revT = 0; }
+          if (!P.revSaid || performance.now() - P.revSaid > 5000) { P.revSaid = performance.now(); if (!near) say(`💀 ${m.nick}님이 쓰러졌어요! 곁에 가서 10초 가만히 있으면 살릴 수 있어요`, 3.5); }
+        } else P.revT = 0;
+      }
+      function ptRevived() { if (!G.ptDown) return; G.ptDown = null; restat(); S.hp = Math.max(1, Math.round(ST.hp * PTR.hp)); S.mp = Math.round(ST.mp * PTR.hp); G.hpGhost = null; Fx.levelUp(G.px, G.py); G.flash = 0.3; say('💚 파티원이 살려 줬어요! (체력·마나 50%)', 3); ptTrack(true); }
+      function drawDownHud(c, now) {   // 내가 쓰러져 기다리는 중
+        const D0 = G.ptDown; G.ptDownBtn = null; if (!D0) return;
+        const m = ptMate(), t = (now - D0.at) / 1000, rv = m ? Math.min(PTR.sec, +m.rv || 0) : 0;
+        c.save(); c.fillStyle = 'rgba(10,14,36,.45)'; c.fillRect(0, 0, W, H);
+        const bw = 440, bx = W / 2 - bw / 2, by = H * 0.3; panelBox(c, bx, by, bw, t >= PTR.wait ? 150 : 104, 12);
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '22px "Jua", "Malgun Gothic", sans-serif'; c.fillStyle = '#FF8A8E'; c.fillText('💀 쓰러졌어요', W / 2, by + 24);
+        c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.fillStyle = '#FFF4D0'; c.fillText(`${m ? m.nick : '파티원'}님이 곁에 와서 10초 가만히 있으면 살아나요`, W / 2, by + 52);
+        bar(c, bx + 30, by + 70, bw - 60, 14, rv / PTR.sec, ['#7CFFB2', '#2EAA6E'], rv > 0 ? `살리는 중 ${rv} / ${PTR.sec}초` : '파티원을 기다리는 중…');
+        if (t >= PTR.wait) { const b = { x: W / 2 - 150, y: by + 100, w: 300, h: 36 }; c.fillStyle = '#F3C23A'; rr(c, b.x, b.y, b.w, b.h, 9); c.fill(); c.fillStyle = '#1D2340'; c.font = '15px "Jua", "Malgun Gothic", sans-serif'; c.fillText('🏠 부활 장소로 가기 (경험치 5% 잃음)', W / 2, b.y + b.h / 2 + 1); G.ptDownBtn = b; }
+        else { c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.fillStyle = '#9AE6FF'; c.fillText(`${Math.ceil(PTR.wait - t)}초 뒤에 '부활 장소로 가기'를 고를 수 있어요`, W / 2, by + 94); }
+        c.restore();
+      }
+      /* ---------- v372 파티 3·4단계: 같은 몬스터 보기 · 피해량 비례 경험치·골드 · 드롭 1.5배 번갈아 ----------
+       *  두 사람이 같은 사냥터(1~100 · 특별 지역)에 있으면 방장 컴퓨터 = 몬스터 주인(host), 파티원 = 방장 몬스터를 그대로 그림(guest)
+       *   host: 몬스터 생성·움직임·체력·죽음·다시 나옴 · 0.25초마다 몬스터 자리·체력을 보냄('ms') · 몬스터는 가까운 사람을 쫓아감
+       *   guest: 방장 몬스터 목록('mr')으로 똑같은 몬스터를 만들고 자리는 방장 것으로 · 내가 준 피해를 모아 0.15초마다 보냄('mh')
+       *          몬스터 공격(박치기·탄·보스 기술)은 각자 컴퓨터에서 자기에게 맞는지 계산 (보스 기술 그림은 서로 조금 다를 수 있음)
+       *   죽음: 방장만 정함 → 피해 비율로 경험치·골드를 나눔(파티원 몫은 'mk' 로, 레벨 차·보너스는 각자 계산)
+       *   드롭: 기본 확률 × 1.5 로 굴리고, 나온 것을 한 개씩 번갈아 (방장 → 파티원 → 방장 …) · 파티원 몫 장비는 파티원 컴퓨터에서 만들어짐
+       *  던전·저승은 다음 단계 (지금은 파티여도 각자 따로) */
+      const PTS = { snap: 0.25, dmg: 0.15 };
+      const ptMapOk = M => !!M && M.kind === 'field' && !M.hell && !M.arena && !M.solo && !M.sx && !M.ys && !M.jj && !M.cj && !M.dr && !M.bs && !M.tg && !dgKeyOf(M);
+      function ptSync() {   // 'host' | 'guest' | ''
+        const P = G.party, m = ptMate(); if (!P || !m || m.goneAt || G.room || !G.map || !ptMapOk(G.map.M) || m.room !== roomKey()) return '';
+        return ptLead() ? 'host' : 'guest';
+      }
+      function ptDefs(M) {   // 이 지도에서 나올 수 있는 몬스터 종류 (두 컴퓨터에서 같은 순서)
+        const L = [M.mon, M.mon2, M.bossMon]; if (M.boss) { const mi = D.MAPS.find(q => q.kind === 'field' && q.no === M.no - 1); if (mi) L.push(mi.mon); }
+        (M.monList || []).forEach(e => L.push(e.mon)); return L;
+      }
+      const ptMatePos = () => { const m = ptMate(); if (!m) return null; const pp = net && net.peers.get(m.cid); return pp ? { x: pp.x, y: pp.y } : { x: m.x, y: m.y }; };
+      function ptRoster() { const L = ptDefs(G.map.M); return G.mons.map(m => [L.indexOf(m.def), m.lvl0 || m.lvl, m.boss ? 1 : 0]); }
+      function ptSnap() { return G.mons.map(m => [Math.round(m.x), Math.round(m.y), Math.max(0, Math.round(m.hp)), (m.dead ? 1 : 0) | (m.aggro ? 2 : 0), Math.round(m.max)]); }
+      function ptSyncTick(dt) {
+        const P = G.party, mode = ptSync(); if (!P) return;
+        if (mode !== P.sync) {   // 바뀜
+          const was = P.sync; P.sync = mode; P.snapT = 0; P.rq = 0;
+          if (was === 'guest' && G.map && !G.room && !G.dead) { G.mons.forEach(m => { m.ptR = false; m.noRespawn = false; }); spawnAll(); }   // 방장이 떠남 → 내 몬스터로
+          if (mode === 'host') { P.hostSeq = (P.hostSeq || 0) + 1; net.pSend({ t: 'mr', r: roomKey(), L: ptRoster() }); }
+        }
+        if (mode === 'host') { if ((P.snapT += dt) >= PTS.snap) { P.snapT = 0; net.pSend({ t: 'ms', r: roomKey(), L: ptSnap() }); } }
+        if (mode === 'guest') {
+          if (!P.gotR && (P.rq -= dt) <= 0) { P.rq = 1; net.pSend({ t: 'mq', r: roomKey() }); }
+          if ((P.dmgT = (P.dmgT || 0) + dt) >= PTS.dmg && P.out && P.out.length) { P.dmgT = 0; net.pSend({ t: 'mh', r: roomKey(), L: P.out }); P.out = []; }
+        } else if (P.gotR) P.gotR = false;
+      }
+      function ptSyncMsg(m) {   // ptOnMsg 에서
+        const P = G.party; if (!P || m.r !== roomKey()) return;
+        const mode = ptSync();
+        if (m.t === 'mq' && mode === 'host') { net.pSend({ t: 'mr', r: roomKey(), L: ptRoster() }); return; }
+        if (m.t === 'mr' && mode === 'guest') {   // 방장 몬스터 목록 → 똑같이 만들기
+          const L = ptDefs(G.map.M);
+          G.mons = (Array.isArray(m.L) ? m.L : []).slice(0, 80).map(r => { const def = L[+r[0]]; if (!def) return { def: L[0] || {}, dead: true, noRespawn: true, ptR: true, ptNo: true, x: -999, y: -999, hp: 0, max: 1, spr: { w: 1, h: 1 }, r: 1 }; const q = makeMon(def, +r[1] || 1, !!r[2]); q.ptR = true; q.noRespawn = true; q.lastHp = q.hp; return q; });
+          P.gotR = true; return;
+        }
+        if (m.t === 'ms' && mode === 'guest' && P.gotR) {
+          const L = Array.isArray(m.L) ? m.L : []; if (L.length !== G.mons.length) { P.gotR = false; P.rq = 0; return; }
+          const now = performance.now();
+          L.forEach((s, i) => {
+            const q = G.mons[i]; if (!q || q.ptNo) return; const dead = !!(s[3] & 1);
+            if (q.dead && !dead) { const n = makeMon(q.def, q.lvl0 || q.lvl, q.boss); Object.assign(q, n, { ptR: true, noRespawn: true, kb: null, pend: 0 }); q.x = q.hx = s[0]; q.y = q.hy = s[1]; q.max = Math.max(1, +s[4] || q.max); q.hp = +s[2]; q.lastHp = q.hp; q.tx = s[0]; q.ty = s[1]; return; }   // 다시 나옴
+            if (!q.dead && dead) { q.dead = true; q.pend = 0; return; }
+            q.tx = s[0]; q.ty = s[1]; if (s[3] & 2) q.aggro = true; q.max = Math.max(1, +s[4] || q.max);
+            if (+s[2] < q.hp || now - (q.hitAt || 0) > 1200) { q.hp = +s[2]; q.lastHp = q.hp; if (q.pend && q.hp > 0 && now - q.pend > 1500) q.pend = 0; }   // 방장 체력이 더 낮으면 그대로 · 내 피해가 아직 안 닿았을 수 있으니 1.2초는 내 쪽을 믿음
+          });
+          return;
+        }
+        if (m.t === 'mh' && mode === 'host') {   // 파티원이 준 피해
+          (Array.isArray(m.L) ? m.L : []).slice(0, 200).forEach(e => { const q = G.mons[+e[0]]; const d = Math.max(0, Math.min(1e12, Math.round(+e[1] || 0))); if (!q || q.dead || !d) return; q.hp -= d; q.pd = (q.pd || 0) + d; q.aggro = true; q.flash = 0.12; G.texts.push({ x: q.x + rand(-8, 8), y: q.y - q.spr.h - 4, text: String(d), color: '#7CFFB2', t: 0, dmg: true }); if (q.hp <= 0) killMon(q); });
+          return;
+        }
+        if (m.t === 'mk' && mode === 'guest') {   // 방장이 몬스터를 잡음 → 내 몫
+          const q = G.mons[+m.i]; if (q) { if (!q.dead) Fx.death(q.x, q.y - q.spr.h / 2, q.def.colors, q.boss); q.dead = true; q.pend = 0; }
+          ptReward(m, q); return;
+        }
+      }
+      // 파티원(guest) 쪽: 방장 자리로 옮기고 · 내가 깎은 체력을 모아 보냄 (몬스터 루프 다음에 부름)
+      function ptAfterMons(dt) {
+        const P = G.party; if (!P || P.sync !== 'guest' || !P.gotR) return;
+        const k = Math.min(1, dt * 12); P.out = P.out || [];
+        G.mons.forEach((q, i) => {
+          if (!q.ptR || q.ptNo) return;
+          if (q.tx != null) { const ox = q.x; q.x = (q.px0 == null ? q.x : q.px0) + (q.tx - (q.px0 == null ? q.x : q.px0)) * k; q.y = (q.py0 == null ? q.y : q.py0) + (q.ty - (q.py0 == null ? q.y : q.py0)) * k; q.px0 = q.x; q.py0 = q.y; if (Math.abs(q.x - ox) > 0.3) q.face = q.x < ox ? -1 : 1; }
+          if (q.lastHp != null && q.hp < q.lastHp) { const d = Math.round(q.lastHp - q.hp); if (d > 0) { const e = P.out.find(x => x[0] === i); if (e) e[1] += d; else P.out.push([i, d]); q.hitAt = performance.now(); } }
+          q.lastHp = q.hp;
+        });
+      }
+      // 방장(host) 쪽: 몬스터가 쫓을 사람 (가까운 쪽 · 쓰러진 사람은 빼고)
+      function ptTarget(m) {
+        if (!G.party || G.party.sync !== 'host') return null;
+        const mt = ptMate(); if (!mt || mt.dead) return null; const q = ptMatePos(); if (!q) return null;
+        const dm = G.dead || G.ptDown ? 1e9 : Math.hypot(G.px - m.x, G.py - m.y), dq = Math.hypot(q.x - m.x, q.y - m.y);
+        return dq < dm ? q : null;
+      }
+      // 방장: 잡았을 때 내 몫 비율 (1 = 다 내 것)
+      function ptShare(m) { if (!G.party || G.party.sync !== 'host' || !(m.pd > 0)) return 1; const all = Math.max(m.max, m.pd); return clamp(1 - m.pd / all, 0, 1); }
+      // 파티원: 받은 몫 (경험치·골드·드롭)
+      function ptReward(m, q) {
+        const e = Math.max(0, +m.e || 0), g = Math.max(0, +m.g || 0), lvl = +m.lv || 1;
+        if (e > 0 || g > 0) {
+          S.kills++;
+          const low = lvl < S.lv - 10 ? 0.2 : 1;
+          gainExp(Math.round(e * low * (1 + (ST.expP || 0) / 100) * earlyExpK()));
+          const gold = Math.round(g * (1 + (ST.goldP || 0) / 100)); S.gold += gold; if (q && gold) float(q.x, q.y - q.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F');
+          if (m.b && G.map) { S.bosses[G.map.M.id] = (S.bosses[G.map.M.id] || 0) + 1; const bk = q && q.def && q.def.name; if (bk) { const W = S.bossWon || (S.bossWon = {}); W[bk] = Math.max(W[bk] || 0, lvl); } bossReward(); if (q) G.title = { t: 0, text: '보스 처치!', sub: q.name + ' (파티)' }; }
+        }
+        const drops = [];
+        (Array.isArray(m.d) ? m.d : []).slice(0, 12).forEach(sp => { const id = ptDropMake(sp); if (id) drops.push(id); });
+        drops.forEach((id, i) => { const it = ITEMS[id]; if (addItem(id, 1) && q) setTimeout(() => float(q.x, q.y - q.spr.h - 34 - i * 14, '획득: ' + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : '') + ' (파티)', it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
+        if (drops.some(id => ITEMS[id].legend)) { G.title = { t: 0, text: '전설 장비!', sub: drops.map(id => ITEMS[id]).find(it => it.legend).name }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
+        if (drops.some(id => ITEMS[id].slot)) say('파티 몫으로 장비를 얻었어요! 가방(I)에서 옵션을 보고 입어 보세요');
+        markDirty(drops.length > 0 || e > 0);
+      }
+      // 드롭 한 가지 만들기: 'hp3' 같은 아이템 이름 · ['g', rare, boss, 단계] = 새 장비 (옵션은 받는 사람 컴퓨터에서)
+      function ptDropMake(sp) {
+        if (typeof sp === 'string') return ITEMS[sp] && ITEMS[sp].stack ? sp : null;
+        if (!Array.isArray(sp) || sp[0] !== 'g') return null;
+        const tt = clamp(Math.floor(+sp[3] || 0), 0, 9), rare = !!sp[1], boss = !!sp[2];
+        const ids = D.GEAR_BASE.filter(id => { const it = ITEMS[id]; return it.tier === tt && (tt >= 9 || it.rare === rare); }); if (!ids.length) return null;
+        const u = newUid(); S.gear[u] = { b: pick(ids), en: 0, q: rollQ(), op: rollOpts(tt, optCount(rare, boss, tt >= 9)) }; return regGear(u, S.gear[u]);
+      }
+      // 파티 드롭 굴리기: 확률 p 짜리 하나 → 파티면 1.5p 개 (1을 넘으면 1개 + 남은 확률)
+      const ptRollN = p => { const k = G.party && G.party.sync === 'host' ? 1.5 : 1, x = p * k; return Math.floor(x) + (Math.random() < x - Math.floor(x) ? 1 : 0); };
       function peerAt(q) {
         if (!net || !net.peers.size) return null;
         const wx = q.x + cam.x, wy = q.y + cam.y; let best = null, bd = 40;
@@ -4978,6 +5129,7 @@
         return dmg;
       }
       function killMon(m) {
+        if (m.ptR && G.party && G.party.sync === 'guest') { m.hp = 0; m.pend = performance.now(); return; }   // v372 파티원 쪽: 죽음은 방장이 정함
         if (m.isClone) { m.dead = true; Fx.death(m.x, m.y - 40, m.def.colors, false); float(m.x, m.y - 80, '가짜였다!', '#9AE6FF'); return; }
         if (m.def.tgBoss && tgUndie(m)) return;   // v324 망령: 3초 뒤 되살아남   // v173 분신 (보상 없음)
         if (m.def.undying && !m.undyUsed) { m.dead = false; m.hp = 1; m.undyUsed = true; m.inv2 = m.def.undyT || 4; return; }
@@ -4997,8 +5149,8 @@
         if (G.map.M.dr) drKill(m);   // v301 동래성
         if (G.map.M.bs) bsKill(m);   // v309 부산
         if (G.map.M.tg) tgKill(m);   // v324 시간의 틈
-        const low = m.lvl < S.lv - 10 ? 0.2 : 1;
-        const gold = Math.round(m.gold * (1 + (ST.goldP || 0) / 100)); gainExp(Math.round(m.exp * low * (1 + (ST.expP || 0) / 100) * earlyExpK())); S.gold += gold; float(m.x, m.y - m.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F');
+        const low = m.lvl < S.lv - 10 ? 0.2 : 1, sh = ptShare(m), PS = !!(G.party && G.party.sync === 'host'), mateD = [];   // v372 파티: 내가 준 피해 비율만큼
+        const gold = Math.round(m.gold * sh * (1 + (ST.goldP || 0) / 100)); gainExp(Math.round(m.exp * sh * low * (1 + (ST.expP || 0) / 100) * earlyExpK())); S.gold += gold; float(m.x, m.y - m.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F');
         Fx.death(m.x, m.y - m.spr.h / 2, m.def.colors, m.boss); Fx.coins(m.x, m.y - m.spr.h / 2, m.boss ? 14 : Math.min(6, 2 + Math.floor(m.gold / 40)));
         if (m.boss) { G.shake = 10; G.flash = 0.35; G.hitstop = 0.12; G.slowmo = HITFX.slow; sfxBoom(); Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFE45C'); setTimeout(() => Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFFFFF'), 160); if (!m.def.cjBoss) G.title = { t: 0, text: '보스 처치!', sub: m.name }; }   /* v295 이무기는 이긴 화면 글(보상)을 그대로 */   // v274 마지막 한 방 슬로 모션 + 큰 쇼크웨이브
         // 떨어뜨리는 물건
@@ -5006,21 +5158,25 @@
         // v60 장비는 떨어질 때마다 새 장비(옵션 무작위) · 드랍률 올림: 보통 6% · 정예 2.5%(사냥터 4번째부터) · 물약 10%
         //  보스: 장비 1개 + 25% 로 1개 더 · 마지막 보스(사냥터 90) 35% 전설 · 마지막 사냥터 3곳(98~100) 0.3% 전설
         const gear = (rare, boss, tt) => { tt = tt == null ? t : tt; const ids = D.GEAR_BASE.filter(id => { const it = ITEMS[id]; return it.tier === tt && (tt >= 9 || it.rare === rare); }); const u = newUid(); S.gear[u] = { b: pick(ids), en: 0, q: rollQ(), op: rollOpts(tt, optCount(rare, boss, tt >= 9)) }; return regGear(u, S.gear[u]); };
+        // v372 파티(방장 쪽): 확률 × 1.5 로 굴리고 나온 것을 번갈아 (파티원 몫은 mateD 로 보냄) · 파티가 아니면 예전과 똑같음
+        const put = sp => { if (PS) { G.party.turn = !G.party.turn; if (G.party.turn) { mateD.push(sp); return; } } const id = typeof sp === 'string' ? sp : gear(sp[1], sp[2], sp[3]); if (id) drops.push(id); };
+        const roll = (p, sp) => { for (let n = ptRollN(p); n > 0; n--) put(typeof sp === 'function' ? sp() : sp); };
         if (m.boss) {
-          drops.push(gear(Math.random() < 0.5, true)); if (Math.random() < 0.25) drops.push(gear(Math.random() < 0.5, true));
-          if (M.no === 90 && Math.random() < 0.35) drops.push(gear(true, true, 9));
-          if (M.hell && Math.random() < (M.stage === 5 ? 0.5 : 0.15)) drops.push(gear(true, true, 9));   // v69 저승 보스: 전설 (대왕 50% · 옥졸·판관 15%)
-          drops.push('hp' + (t + 1), 'hp' + (t + 1), 'mp' + (t + 1)); S.bosses[M.id] = (S.bosses[M.id] || 0) + 1; bossReward();
+          roll(1, () => ['g', Math.random() < 0.5, true, t]); roll(0.25, () => ['g', Math.random() < 0.5, true, t]);
+          if (M.no === 90) roll(0.35, ['g', true, true, 9]);
+          if (M.hell) roll(M.stage === 5 ? 0.5 : 0.15, ['g', true, true, 9]);   // v69 저승 보스: 전설 (대왕 50% · 옥졸·판관 15%)
+          roll(1, 'hp' + (t + 1)); roll(1, 'hp' + (t + 1)); roll(1, 'mp' + (t + 1)); S.bosses[M.id] = (S.bosses[M.id] || 0) + 1; bossReward();
         } else {
-          if (Math.random() < 0.06) drops.push(gear(false));
-          if (k >= 3 && Math.random() < 0.025) drops.push(gear(true));
-          if (t === 8 && k >= 7 && Math.random() < 0.003) drops.push(gear(true, false, 9));
-          if (Math.random() < 0.10) drops.push((Math.random() < 0.6 ? 'hp' : 'mp') + (t + 1));
+          roll(0.06, ['g', false, false, t]);
+          if (k >= 3) roll(0.025, ['g', true, false, t]);
+          if (t === 8 && k >= 7) roll(0.003, ['g', true, false, 9]);
+          roll(0.10, () => (Math.random() < 0.6 ? 'hp' : 'mp') + (t + 1));
         }
         if (SX.on && M.id === SX.swordMap && S.reb >= 1 && Math.random() < (m.boss ? SX.swordRate.boss : SX.swordRate.mob)) { const u = newUid(); S.gear[u] = { b: 'swKing', en: 0, q: rollQ(), op: rollOpts(8, optCount(false, m.boss, false)) }; drops.push(regGear(u, S.gear[u])); }   // v150 왕을 죽인 검
         drops.forEach((id, i) => { const it = ITEMS[id]; if (addItem(id, 1)) setTimeout(() => float(m.x, m.y - m.spr.h - 34 - i * 14, '획득: ' + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : ''), it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
         if (drops.some(id => ITEMS[id].legend)) { G.title = { t: 0, text: '전설 장비!', sub: drops.map(id => ITEMS[id]).find(it => it.legend).name }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
         if (drops.some(id => ITEMS[id].slot)) say('장비를 얻었어요! 가방(I)에서 옵션을 보고 입어 보세요');
+        if (PS) net.pSend({ t: 'mk', r: roomKey(), i: G.mons.indexOf(m), e: Math.round(m.exp * (1 - sh)), g: Math.round(m.gold * (1 - sh)), lv: m.lvl, b: m.boss && sh < 1 ? 1 : 0, d: mateD });   // v372 파티원 몫
         markDirty(drops.length > 0);   // 얻은 물건은 곧 계정에 저장 (다른 서버·기기에서도 그대로)
       }
       // v330 선생님 12/14: 환생 0번일 때 Lv.1~30 경험치 배율 (Lv.1 400% → 한 레벨마다 약 10%씩 줄어 Lv.30 100%) · Lv.31 부터·환생 뒤는 지금처럼
@@ -5059,6 +5215,7 @@
         if (ok && PST[fx]) G.texts.push({ x: G.px, y: G.py - 82, text: PST[fx], color: ELEM[el].color, t: 0 });
       }
       function hitPlayer(dmg0, lvl, el, src) {
+        if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
         if (G.inv > 0 || G.dead) return;
         if (godOn()) { if (!(G.godT > 0)) { G.godT = 0.6; G.texts.push({ x: G.px, y: G.py - 64, text: '무적', color: '#FFD23F', t: 0 }); } return 0; }   // v176 무적 아이디
         if (G.ysNav && G.ysNav.bless && !G.ysNav.done) return;   // v173 거북선 방패 안 = 무적
@@ -5106,9 +5263,15 @@
         const uT = Math.min(2, ST.undy); S.hp = 1; G.inv = uT; G.undyT = uT; if (G.pst) G.pst.burn = null; S.undyAt = Date.now(); G.title = { t: 0, text: '진주성의 무한 갑옷!', sub: `${uT}초 동안 무적 · 5분 뒤 다시 쓸 수 있어요` }; Fx.levelUp(G.px, G.py); G.flash = 0.4; markDirty(false); return true;
       }
       function die() {
+        if (G.ptDown || G.dead) return;   // v372 이미 쓰러짐
         if (godOn()) { S.hp = Math.max(1, ST.hp); return; }   // v176 무적 아이디는 쓰러지지 않음
         if (G.duel) { duelLose('ko'); return; }   // v143 결투에서 쓰러짐 = 패배 (경험치 안 잃음)
-        G.dead = true; const loss = Math.round(D.F.need(S.lv) * (CFG.deathExpLoss || 0.05));
+        if (ptCanDown()) { G.ptDown = { at: performance.now() }; S.hp = 0; G.keys = {}; G.btnDown = {}; G.joy = null; ptTrack(true); say('💀 쓰러졌어요! 파티원이 곁에 10초 가만히 있으면 살아나요', 4); return; }   // v372 파티: 바로 쓰러짐 창 대신 기다림
+        dieNow();
+      }
+      function dieNow() {   // v372 원래 쓰러짐 (경험치 5% · 죽음의 위험 · 부활 장소)
+        G.ptDown = null;
+        G.dead = true; ptTrack(true); const loss = Math.round(D.F.need(S.lv) * (CFG.deathExpLoss || 0.05));
         const bsDie = !!(G.map && G.map.M.bs); if (bsDie) { S.bsg = [0, 0, 0, 0]; S.bsQuiet = [0, 0, 0, 0]; G.bsPend = null; G.bsAlarm = null; G.bsSpot = {}; G.bsBurn = {}; save(true); }   // v309 선생님 12/11: 부산왜성에서 쓰러지면 처음부터 (이긴 층 기록 지움)
         S.exp = Math.max(0, S.exp - loss);
         const risk = deathRisk(), gone = risk ? vaporize() : [];
@@ -5185,6 +5348,7 @@
       const rebCd = (n) => { const R = D.REBIRTH; return Math.min(R.cdCap, Math.max(0, n == null ? S.reb || 0 : n) * R.cdCut); };   // v305 선생님 12/10: 환생 1번마다 마법 쿨타임 −0.5% · 최대 −20% (퍼센트 값)
       const cdK = () => (ST && ST.swordOn ? 1 - D.STAT.sword.cdCut : 1) * (ST && ST.setCdCut ? 1 - ST.setCdCut / 100 : 1) * (1 - rebCd() / 100);   // v305 환생 몫도 곱함   // v237 검을 끼면 마법 쿨타임 −20% · v261 현자 ② −10% (곱함)
       function cast(slot) {
+        if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
         const fu = slot >= 4, id = fu ? S.fslots[slot - 4] : S.slots[slot];
         if (!id) { say(fu ? `${FKEY[slot - 4]} 칸이 비어 있어요. 마법 창(K)에서 융합 마법을 넣어 주세요` : `${slot + 1}번 칸이 비어 있어요. 마법 창(K)에서 넣어 주세요`); return; }
         const sk = skill(id); if (!sk) return;
@@ -5241,6 +5405,7 @@
         Fx.use(null);
       }
       function basicAttack() {
+        if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
         if (G.atkCd > 0 || G.dead || (G.pst && (G.pst.stun > 0 || G.pst.fear > 0 || G.pst.charm > 0)) || (G.duel && G.duel.st !== 'fight')) return;
         G.atkCd = ST.atkCd; G.poseK = 'a'; G.poseUntil = performance.now() + 300;   // v79 공격 동작
         const staff = S.eq.weapon && ITEMS[S.eq.weapon].look === 'staff';
@@ -5338,6 +5503,7 @@
         if (pane === 'skill') renderPanel();
       }
       function doRecall() {
+        if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
         if (!S || G.dead || pane) return;
         if (G.duel || G.rintro) { say('대전 중에는 귀환할 수 없어요'); return; }
         if (G.room || (MAPBY[S.map] && MAPBY[S.map].kind === 'village')) { say('이미 마을이에요'); return; }
@@ -5345,6 +5511,7 @@
         S.recallAt = Date.now(); const to = recallTown(); enter(to, 'door'); say(`🏠 ${MAPBY[to].name}(으)로 돌아왔어요`, 2.6);
       }
       function usePotion(kind) {
+        if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
         const tiers = POT_T, id = kind === 'hp'
           ? (tiers.map(t => 'hp' + t).filter(i => count(i) > 0).find(i => ITEMS[i].amount <= ST.hp - S.hp) || tiers.map(t => 'hp' + t).slice().reverse().find(i => count(i) > 0))
           : (tiers.map(t => 'mp' + t).filter(i => count(i) > 0).find(i => ITEMS[i].amount <= ST.mp - S.mp) || tiers.map(t => 'mp' + t).slice().reverse().find(i => count(i) > 0));
@@ -5552,6 +5719,7 @@
         try { a.src = st.folder + '/' + TRACK[k]; a.load(); if (BGM.wanted && !BGM.isMuted()) a.play().catch(() => {}); } catch (e) { /* noop */ }
       }
       function update(dt) {
+        if (G.ptDown) { G.keys = {}; G.btnDown = {}; G.joy = null; G.dash = null; S.hp = 0; }   // v372 쓰러져 기다리는 동안: 세상은 계속, 나는 못 움직임
         const map = G.map, M = map.M;
         if (pane === 'ysmural' && M.ys) { G.inv = Math.max(G.inv, 0.3); if (G.title) G.title.t += dt; return; }   // v180 선생님 11/23: 벽화 퍼즐 중엔 시간이 멈춤 (몬스터·탄·기술 모두 멈추고 나도 안 다침, 혼자 하는 던전)
         S.play += dt; G.saveT += dt; G.srvT += dt; if (msgT > 0 && (msgT -= dt) <= 0) msgEl.hidden = true;
@@ -5655,7 +5823,8 @@
           const dt = m.dimT > 0 && !m.dead ? (m.dimT -= dtAll, dtAll * (1 - DIM_K)) : dtAll;   // v328 어둑시니 펫 「커지는 어둠」: 이동·공격(모든 몸 움직임) −40%
           if (m.pvp) return;   // v143 결투 상대 자리 (움직임은 상대 위치)
           if (m.dummy) { dummyTick(m, dt); return; }   // v144 허수아비
-          if (m.dead) { if (m.noRespawn) return; if ((m.respawn -= dt) <= 0) { const n = makeMon(m.def, m.lvl0 || m.lvl, m.boss); Object.assign(m, n); m.kb = null; } return; }
+          if (m.dead) { if (m.noRespawn) return; if ((m.respawn -= dt) <= 0) { const n = makeMon(m.def, m.lvl0 || m.lvl, m.boss); Object.assign(m, n); m.kb = null; m.pd = 0; } return; }   // v372 pd = 파티원이 준 피해
+          if (m.pend) return;   // v372 파티원 쪽: 방장이 죽음을 정할 때까지
           if (m.ysInv) { m.flash -= dt; return; }   // v173 왜선 단계: 와키자카는 멈춰 서서 지켜봄
           m.flash -= dt; m.cd -= dt * (m.def.aspd || 1); if (m.lunge > 0) m.lunge -= dt; if (m.knock) m.knock *= Math.pow(0.001, dt);
           if (m.kb) { const k = Math.min(dt, m.kb.t); moveMon(m, m.kb.vx * k, m.kb.vy * k); if ((m.kb.t -= dt) <= 0) m.kb = null; }   // v274 넉백 (부드럽게 밀림)
@@ -5676,18 +5845,19 @@
           if (m.drW && drWaveMon(m, dt)) return;   // v301 성문 지키기 물결
           if (monTick2(m, dt) && !(m.hidden && m.cast)) return;   // v173 알·땅굴·투명·포탑·정령·2단계
           const slowF = m.slow > 0 ? 0.5 : 1; if (m.slow > 0) m.slow -= dt;
-          const dx = G.px - m.x, dy = G.py - m.y, d = Math.hypot(dx, dy), home = Math.hypot(m.x - m.hx, m.y - m.hy);
+          const ptT = ptTarget(m), tgx = ptT ? ptT.x : G.px, tgy = ptT ? ptT.y : G.py;   // v372 파티: 방장 쪽 몬스터는 가까운 사람을 쫓음 (파티원 쪽 공격은 파티원 컴퓨터가 계산)
+          const dx = tgx - m.x, dy = tgy - m.y, d = Math.hypot(dx, dy), home = Math.hypot(m.x - m.hx, m.y - m.hy);
           if (m.kind === 'aggro' || m.kind === 'shoot' || m.kind === 'boss') { if (d < (m.boss ? 320 : 200)) m.aggro = true; }
           if (m.aggro && (d > 520 || home > 640)) { m.aggro = false; }
-          if (G.dead) m.aggro = false;
+          if ((G.dead || G.ptDown) && !ptT) m.aggro = false;
           const sp = m.spd * slowF * dt;
           if (m.aggro) {
             if (m.kind === 'shoot') {
               const want = 170; if (d > want + 30) moveMon(m, dx / d * sp, dy / d * sp); else if (d < want - 40) moveMon(m, -dx / d * sp, -dy / d * sp);
-              if (m.cd <= 0 && d < 300) { m.cd = 2.2; m._va = performance.now(); const a = Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x); const rel = m.el || D.RG_EL[m.def.ri != null ? m.def.ri : G.map.M.region]; G.shots.push({ x: m.x, y: m.y - m.spr.h / 2, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, life: 1.6, dmg: m.atk * 0.8, lvl: m.lvl, r: 6, color: ELEM[rel].color, color2: ELEM[rel].light, mine: false, monEl: 'dark', el: rel }); m.lunge = 0.2; }
+              if (m.cd <= 0 && d < 300 && !ptT) { m.cd = 2.2; m._va = performance.now(); const a = Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x); const rel = m.el || D.RG_EL[m.def.ri != null ? m.def.ri : G.map.M.region]; G.shots.push({ x: m.x, y: m.y - m.spr.h / 2, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, life: 1.6, dmg: m.atk * 0.8, lvl: m.lvl, r: 6, color: ELEM[rel].color, color2: ELEM[rel].light, mine: false, monEl: 'dark', el: rel }); m.lunge = 0.2; }
             } else {
               if (d > m.r + 12 && !m.cast) chaseMon(m, dx / d, dy / d, sp, dt);
-              if (d < m.r + 22 && m.cd <= 0) { m.cd = m.def.hard ? 0.8 : m.boss ? 1.4 : 1.2; m.lunge = 0.25; m._va = performance.now(); const md = hitPlayer(m.atk, m.lvl); if (md && m.el && Math.random() < 0.25) pStatus(m.el, md, m); }   // v87 몸통 박치기 = 물리 피해 + 25% 확률로 속성 효과
+              if (d < m.r + 22 && m.cd <= 0 && !ptT) { m.cd = m.def.hard ? 0.8 : m.boss ? 1.4 : 1.2; m.lunge = 0.25; m._va = performance.now(); const md = hitPlayer(m.atk, m.lvl); if (md && m.el && Math.random() < 0.25) pStatus(m.el, md, m); }   // v87 몸통 박치기 = 물리 피해 + 25% 확률로 속성 효과
               if (m.boss) {
                 if (m.def.skills || m.skl) bossSkill(m, dt, d);   // v69 저승 보스 기술
                 else if (!m.slam && m.cd <= 0.2 && Math.random() < 0.01 + dt) m.slam = { t: 0, x: m.x, y: m.y - 20 };
@@ -5702,6 +5872,7 @@
           }
         });
         Fx.mon = false;
+        ptAfterMons(dt);   // v372 파티원 쪽 몬스터 자리·피해
         // 탄
         G.shots = G.shots.filter(s => {
           if (s.upd) s.upd(s, dt);   // v173 유도·부메랑·분열
@@ -6749,6 +6920,11 @@
         if (PA) { drawAura(c, false, PA, img, x, y, w, h, p.x, p.y, p.face, now, pseed); c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340'; }
         const pm = G.party && G.party.mate && G.party.mate.cid === p.cid, nm = (pm ? '🤝 ' : '') + p.nick + ' Lv.' + p.lv, nw = c.measureText(nm).width; if (SET.names === 'all' || pm) { c.strokeText(nm, p.x + 8, y - 6); c.fillStyle = pm ? '#7CFFB2' : '#9AE6FF'; c.fillText(nm, p.x + 8, y - 6); if ((p.rk | 0) >= 0) rkIcon(c, p.rk | 0, p.x + 8 - nw / 2 - 17, y - 19, 15); }   // v351 이름표 설정   // v245 이름 앞 계급
         if (p.title) { c.save(); drawTitle(c, p.title, p.x, y); c.restore(); }   // v176 다른 사람 타이틀
+        if (pm && G.party.mate.down) {   // v372 쓰러진 파티원: 살리기 고리 (곁에 10초)
+          const k = clamp((G.party.revT || 0) / PTR.sec, 0, 1); c.save(); c.lineWidth = 5; c.strokeStyle = 'rgba(10,14,36,.7)'; c.beginPath(); c.arc(p.x, p.y - 30, 34, 0, Math.PI * 2); c.stroke();
+          c.strokeStyle = '#7CFFB2'; c.beginPath(); c.arc(p.x, p.y - 30, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); c.stroke();
+          c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#1D2340'; const tx = k > 0 ? `살리는 중 ${Math.floor((G.party.revT || 0))}/${PTR.sec}초` : '💀 곁에 10초 서 있으면 살아나요'; c.strokeText(tx, p.x, p.y + 22); c.fillStyle = '#FF8A8E'; c.fillText(tx, p.x, p.y + 22); c.restore();
+        }
       }
       // 건물 안 움직이는 장식 (마법진 · 벽난로 불 · 촛불 · 가마솥 거품 · 떠다니는 책)
       function drawRoomFx(c, now, floor) {
@@ -6899,6 +7075,7 @@
         drawHellWait(c);   // v250 저승 보스 다시 나오기까지
         drawTrainHud(c);   // v144 훈련장 딜량
         drawPartyHud(c, now);   // v372 파티원 창 (왼쪽)
+        drawDownHud(c, now);   // v372 쓰러져 파티원 기다림
         if (G.touch || (G.room && !G.room.duel && !G.room.train)) return;   // v144 훈련장은 마법 칸 보임   // 건물 안에서는 아래 마법 칸을 숨김 (나가는 문이 보이게) · 결투장은 보임
         // 아래 가운데: 기본 마법 4칸(1~4) + 융합 마법 4칸(Q W E R) + v213 특수 능력(T, 작은 칸) + 포션 2칸(Z X) + v125 귀환(V)
         const SPW = 38, bw = 12 * 54 + 3 * 12 + SPW * 2 - 4 + 6 + 12, x0 = Math.round(W / 2 - bw / 2), y0 = H - 62, xw = x0 + 8 * 54 + 24, xs = xw + SPW + 12, xp = xs + SPW + 18;   // v215 xw = 마법 세팅 칸
@@ -7111,6 +7288,7 @@
         if (!S || !G.map) { if (loadingText) { ctx.fillStyle = '#0F1430'; ctx.fillRect(0, 0, W, H); const k = imgOk('key'); if (k) { ctx.globalAlpha = 0.6; ctx.drawImage(k, 0, 0, W, H); ctx.globalAlpha = 1; } ctx.font = '22px "Jua", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(loadingText, W / 2, H - 40); } return; }
         rankTick(dt);   // v245 계급 대전 찾기·소개
         hellWaitTick();   // v250
+        if (G.dead && G.party && !document.hidden) ptTick(dt);   // v372 쓰러져 있어도 파티 소식은 주고받음
         if (G.hitstop > 0) G.hitstop -= dt;
         else if (!G.paused && !G.dead && !document.hidden && !G.rintro) { let ud = dt; if (G.slowmo > 0) { G.slowmo -= dt; ud = dt * HITFX.slowK; } update(ud); }   // v274 보스 마지막 한 방 슬로 모션
         draw(t); drawRankIntro(ctx);
@@ -8141,6 +8319,7 @@
         { const q = toC(e), fb = G.ffBtn; if (fb && G.duel && q.x >= fb.x && q.x <= fb.x + fb.w && q.y >= fb.y && q.y <= fb.y + fb.h) { e.preventDefault(); rankForfeit(); return; } }   // v357 경기 포기하기
         { const q = toC(e), db = G.drBtn; if (db && !G.dead && q.x >= db.x && q.x <= db.x + db.w && q.y >= db.y && q.y <= db.y + db.h) { e.preventDefault(); drTileUse(); return; } }   // v301 기왓장 버튼   // v173 메뉴 탭
         { const q = toC(e), mb = G.miniBox; if (mb && !G.room && !G.dead && q.x >= mb.x && q.x <= mb.x + mb.w && q.y >= mb.y && q.y <= mb.y + mb.h + 18) { e.preventDefault(); openPanel('wmap'); return; } }   // v172 작은 지도 누르기 → 큰 지도
+        { const q = toC(e), b = G.ptDownBtn; if (b && G.ptDown && q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h) { e.preventDefault(); dieNow(); return; } }   // v372 부활 장소로 가기
         { const q = toC(e), pb = G.ptBox; if (pb && G.party && q.x >= pb.x && q.x <= pb.x + pb.w && q.y >= pb.y && q.y <= pb.y + pb.h) { e.preventDefault(); openPanel('party'); return; } }   // v372 파티 창
         { const q = toC(e); if (q.x < 92 && q.y < 96 && !G.dead) { e.preventDefault(); openPanel('stat'); return; }   // v43 왼쪽 위 얼굴 → 스탯 창
           if (!(G.touch && btnAt(q))) { const pp = peerAt(q); if (pp) { e.preventDefault(); askTrade(pp); return; } } }   // v44 다른 사람 누르기 → 거래
