@@ -1256,7 +1256,7 @@
         window.GoRPGKingRoom = M.sx === 'king';   // v150 왕을 죽인 검 아이콘: 전당 안에서만 화려한 그림
         G.bossT0 = M.sx === 'king' || M.ys === 'boss' || M.jj === 'boss' ? Date.now() : 0;   // v256 보스 빨리 잡기 시계 (방에 들어간 때부터)
         G.map = map; S.map = id; G.room = null; G.npcs = M.kind === 'village' ? villagers(map).concat(smithNpc(map), stationNpc(map), hellNpc(map), storeNpc(map)) : []; if (map.paintV) G.npcs.forEach(n => { if (n.chest || n.stall || !solidAt(map, n.x, n.y - 4)) return; const tx0 = Math.floor(n.x / TS), ty0 = Math.floor(n.y / TS); for (let r = 1; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = (tx0 + dx + 0.5) * TS, y = (ty0 + dy + 0.8) * TS; if (!solidAt(map, x, y - 4) && !solidAt(map, x, y - 20)) { n.x = x; n.y = y; if (n.home) { n.home.x = x; n.home.y = y; } if (n.hx != null) { n.hx = x; n.hy = y; } return; } } });   /* v233 그림 마을: 건물·숲 안에 선 사람은 가까운 빈칸으로 */ G.hellRun = null; G.hellWait = null; G.onNpc = null; G.pst = null; G.shots = []; G.fxs = []; G.pools = []; G.texts = []; Fx.reset(); G.hpGhost = null;
-        if (!quiet) G.title = { t: 0, text: M.kind === 'village' ? M.name : M.name, sub: M.custom ? `특별 지역 · 권장 Lv.${M.lvMin < M.rec ? M.lvMin + '~' + M.rec : M.rec}${M.boss ? ' · 보스' : ''}${M.test ? ' · 🔒 시험 중 (관리자만)' : ''}` : M.hell ? `저승 ${M.gate}관문 · 몬스터 Lv.${100 + (M.gate - 1) * 5 + M.stage}${M.stage >= 5 ? ' · 대왕 Lv.' + M.rec : M.stage >= 3 ? ` · ${D.HELL.kills}마리 뒤 ${M.stage === 3 ? '옥졸' : '판관'}` : ` · ${D.HELL.kills}마리 잡으면 통과`}` : M.kind === 'village' ? (M.region === D.REGIONS.length - 1 ? '마지막 마을 · 부산진성 도원수' : `마을 ${M.region + 1}${D.REGIONS[M.region].castle ? ' · 성' : ''}`) : `사냥터 ${M.no} · 권장 Lv.${M.rec}${M.boss ? ' · 보스' : ''}` };
+        if (!quiet) G.title = { t: 0, text: M.kind === 'village' ? M.name : M.name, sub: dgTier() ? `${DGT.dg[dgKeyOf(M)].name} Lv${dgTier()} · 몬스터 Lv.${DGT.t[dgTier()].mob[0]}~${DGT.t[dgTier()].mob[1]}${M.boss || M.hell ? ' · 보스' : ''}` /* v372 단계 던전은 단계 레벨로 */ : M.custom ? `특별 지역 · 권장 Lv.${M.lvMin < M.rec ? M.lvMin + '~' + M.rec : M.rec}${M.boss ? ' · 보스' : ''}${M.test ? ' · 🔒 시험 중 (관리자만)' : ''}` : M.hell ? `저승 ${M.gate}관문 · 몬스터 Lv.${100 + (M.gate - 1) * 5 + M.stage}${M.stage >= 5 ? ' · 대왕 Lv.' + M.rec : M.stage >= 3 ? ` · ${D.HELL.kills}마리 뒤 ${M.stage === 3 ? '옥졸' : '판관'}` : ` · ${D.HELL.kills}마리 잡으면 통과`}` : M.kind === 'village' ? (M.region === D.REGIONS.length - 1 ? '마지막 마을 · 부산진성 도원수' : `마을 ${M.region + 1}${D.REGIONS[M.region].castle ? ' · 성' : ''}`) : `사냥터 ${M.no} · 권장 Lv.${M.rec}${M.boss ? ' · 보스' : ''}` };
         const p = side && typeof side === 'object' ? (side.from != null ? arrivePos(map, side.from) || map.startL : side) : side === 'R' ? map.startR : side === 'door' ? doorFront(map) : side === 'pos' && S.x ? { x: S.x, y: S.y } : map.startL;
         G.px = p.x; G.py = p.y;
         if (solidAt(map, G.px, G.py)) { const q = map.startL; G.px = q.x; G.py = q.y; }
@@ -2473,9 +2473,9 @@
       const SX = D.SASIN, godsDone = () => SX.gods.filter(k => S.sasin[k]).length;
       function spawnSasin(M) {
         const k = M.sx, mk2 = (def, lv, dx, dy) => { const m = makeMon(Object.assign({ sx: k }, def), lv, true); m.noRespawn = true; if (dx != null) { const cx = G.map.w * TS / 2, cy = (G.map.h >> 1) * TS; m.x = m.hx = cx + dx; m.y = m.hy = cy + dy; } return m; };
-        if (SX.boss[k] && k !== 'king') { if (!S.sasin[k]) { const def = Object.assign({ god: k }, SX.boss[k]); G.mons.push(mk2(def, SX.lv.god, 0, def.bh >= 250 ? 140 : -40)); /* v150 큰 사방신은 아래쪽에 (머리까지 지도 안에) */ G.title = { t: 0, text: def.name + ` (Lv.${SX.lv.god})`, sub: def.say }; G.shake = 6; } return; }
+        if (SX.boss[k] && k !== 'king') { if (!S.sasin[k]) { const def = Object.assign({ god: k }, SX.boss[k]); G.mons.push(mk2(def, SX.lv.god, 0, def.bh >= 250 ? 140 : -40)); /* v150 큰 사방신은 아래쪽에 (머리까지 지도 안에) */ G.title = { t: 0, text: def.name + ` (Lv.${dgLv(SX.lv.god)})`, sub: def.say }; G.shake = 6; } return; }
         if (k === 'all' && godsDone() === 4 && !S.sasinAll) { [[-300, 20], [300, 20], [-300, 230], [300, 230]].forEach(([dx, dy], i) => { const g = SX.gods[i]; G.mons.push(mk2(Object.assign({ god: g, allRoom: true }, SX.boss[g], { bh: 300 }), SX.lv.god, dx, dy)); }); /* v150 회합 방: 넷이 함께 나오니 크기를 줄임 (300) */ G.title = { t: 0, text: '사방신이 한꺼번에 나타났다!', sub: '넷 모두 자기 속성의 힘은 통하지 않는다' }; G.shake = 10; return; }
-        if (k === 'king' && S.sasinAll) { G.mons.push(mk2(Object.assign({ god: 'king' }, SX.boss.king), SX.lv.king, 0, 140)); G.title = { t: 0, text: `광개토대왕 (Lv.${SX.lv.king})`, sub: SX.boss.king.say }; G.shake = 12; G.flash = 0.4; }
+        if (k === 'king' && S.sasinAll) { G.mons.push(mk2(Object.assign({ god: 'king' }, SX.boss.king), SX.lv.king, 0, 140)); G.title = { t: 0, text: `광개토대왕 (Lv.${dgLv(SX.lv.king)})`, sub: SX.boss.king.say }; G.shake = 12; G.flash = 0.4; }
         if (k === 'npc') G.npcs = [{ key: 'sxnpc', def: SX.npc, x: (G.map.w >> 1) * TS + 70, y: ((G.map.h >> 1) + 0.6) * TS, face: -1, ph: 1, smith: true }];
       }
       // 들어갈 수 있는지 (막히면 까닭) — 18번 숨은 입구 = 환생 1번 · 사방신 모두 방 = 불 넷 · 광개토대왕 방 = 사방신 모두 방을 깸
@@ -2564,7 +2564,7 @@
       };
       function spawnJj(M) {
         const k = M.jj, cx = G.map.w * TS / 2, cy = (G.map.h >> 1) * TS, mk = (def, lv, dx, dy) => { const m = makeMon(def, lv, true); m.noRespawn = true; if (def.jjHard) m.atk = Math.round(m.atk * def.jjHard.dmg); if (def.atkFix) m.atk = m.dgT ? Math.round(m.atk * def.atkFix / Math.round(D.F.monAtk(m.lvl0) * D.F.boss.atk * (def.jjHard ? def.jjHard.dmg : 1))) : def.atkFix;   /* v358 단계에서는 같은 비율로 */   /* v224 선생님 11/28 16:30: 피해 1.5배 */ m.x = m.hx = cx + dx; m.y = m.hy = cy + dy; return m; };
-        if (k === 'gen') { const i = M.ji, g = JJ.gens[i]; if (!S.jjg[i]) { G.mons.push(mk(Object.assign({}, g), M.rec, 0, 60)); G.title = { t: 0, text: `${g.name} (Lv.${M.rec})`, sub: g.say }; G.shake = 6; say('왜장에게는 융합 마법이 통하지 않아요! 기본 마법·평타로 싸우세요', 5); } else say(`${g.name}은(는) 이미 이겼어요 · 안쪽 ${JJ.ARM[i].shrine.split(' · ')[0]}으로 가세요`, 3.5); return; }
+        if (k === 'gen') { const i = M.ji, g = JJ.gens[i]; if (!S.jjg[i]) { G.mons.push(mk(Object.assign({}, g), M.rec, 0, 60)); G.title = { t: 0, text: `${g.name} (Lv.${dgLv(M.rec)})`, sub: g.say }; G.shake = 6; say('왜장에게는 융합 마법이 통하지 않아요! 기본 마법·평타로 싸우세요', 5); } else say(`${g.name}은(는) 이미 이겼어요 · 안쪽 ${JJ.ARM[i].shrine.split(' · ')[0]}으로 가세요`, 3.5); return; }
         if (k === 'shrine') { const i = M.ji, A = JJ.ARM[i], N = JJ_SOUL[i]; G.npcs = [{ key: 'jjsoul', ai: i, def: { name: N.name, img: 'jj_soul' + i, h: [110, 110, 98][i], color: A.col, nearSay: N.nearSay, lines: [N.nearSay] }, x: cx, y: 13.6 * TS, face: 1, ph: 1, smith: true }];
           G.title = { t: 0, text: A.shrine, sub: S.jjl[i] ? `${A.clock} 등불에 ${A.colName} 불이 켜져 있어요` : `${A.hero}의 넋에게 다가가 이야기를 들어 보세요` }; return; }
         if (k === 'hub') { const n = jjLit(); G.title = { t: 0, text: '촉석루 앞 마당', sub: n === 3 ? '등불 셋이 모두 켜졌다! 마당 한가운데 블랙홀로 들어가세요' : `켜진 등불 ${n}/3 · 북(김시민·초록) · 서(황진·파랑) · 동(논개·빨강)` }; return; }
@@ -2572,7 +2572,7 @@
           if (jjLit() < 3) { say('등불 셋이 켜지지 않아 본진이 닫혀 있어요', 3); setTimeout(() => enter(JJ.hub, { from: JJ.bossMap }), 300); return; }
           G.px = cx; G.py = (G.map.h - 4) * TS;
           const m = mk(Object.assign({}, JJ.boss), JJ.lv.boss, 0, -5 * TS); m.aggro = true; G.mons.push(m);
-          G.title = { t: 0, text: `${JJ.boss.name} (Lv.${JJ.lv.boss})`, sub: '체력 60·40·20% = 같은 색 링으로 · 50·30·10% = 바위 뒤에 숨기' }; say('우키타에게는 융합 마법이 통하지 않아요! 기본 마법·평타로 싸우세요', 5); G.shake = 12; G.flash = 0.4;
+          G.title = { t: 0, text: `${JJ.boss.name} (Lv.${dgLv(JJ.lv.boss)})`, sub: '체력 60·40·20% = 같은 색 링으로 · 50·30·10% = 바위 뒤에 숨기' }; say('우키타에게는 융합 마법이 통하지 않아요! 기본 마법·평타로 싸우세요', 5); G.shake = 12; G.flash = 0.4;
           /* v267 선생님 12/1: 웹툰 → 애니메이션 (15초 · 대사·공략은 자막 · 메뉴 🎬 영상에서도 다시 보기) · 보는 동안 게임 멈춤
            *  선생님 12/1 '던전·지옥도 영상은 매번 들어갈 때마다' → 본진에 들어갈 때마다 재생 (건너뛰기 · Esc 로 바로 넘김) */
           setTimeout(() => { if (!G.map || G.map.M.jj !== 'boss') return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('jj_ukita', { first: true, once: true }).then(() => { G.paused = false; if (G.map && G.map.M.jj === 'boss') G.bossT0 = Date.now(); /* v279 진주성 최단 = 영상이 끝난 때부터 */ }); }, 700);
@@ -2585,14 +2585,14 @@
         if (k === 'gen') { const i = M.ci, g = CJ.gens[i];
           if (S.cjg[i]) { say(`${g.name}은(는) 이미 이겼어요 · 가야금 줄 3개를 되찾았어요`, 3.5); return; }
           const m = makeMon(Object.assign({}, g), M.rec, true); m.noRespawn = true; if (i === 1) { m.max *= 2; m.hp = m.max; }   /* 도깨비 장군 체력 2배 */ m.x = m.hx = cx; m.y = m.hy = cy + 60; G.mons.push(m);
-          G.title = { t: 0, text: `${g.name} (Lv.${M.rec})`, sub: `${cjHint(g)} · 받는 피해 −${Math.round(g.cjRule.cut * 100)}%` }; G.shake = 6; say(g.say, 5); return; }
+          G.title = { t: 0, text: `${g.name} (Lv.${dgLv(M.rec)})`, sub: `${cjHint(g)} · 받는 피해 −${Math.round(g.cjRule.cut * 100)}%` }; G.shake = 6; say(g.say, 5); return; }
         if (k === 'hub') { const n = cjStr(); G.title = { t: 0, text: M.name, sub: n >= 12 ? '가야금 열두 줄이 모두 모였다! 북쪽 용소로 가서 이무기와 싸우세요' : `되찾은 가야금 줄 ${n}/12 · ${M.ci === 0 ? '서쪽 구미호 · 동쪽 도깨비 장군' : '서쪽 어둑시니 · 동쪽 불가사리'}` }; return; }
         if (k === 'boss') {
           if (cjStr() < 12) { say(`가야금 줄 12개를 모아야 용소에 들어갈 수 있어요 (지금 ${cjStr()}/12)`, 4); setTimeout(() => enter(CJ.hub2, { from: CJ.bossMap }), 300); return; }
           /* v295 이무기 보스 (A안 · 선생님 12/6) — 들어오면 아래쪽에서 시작 · 이무기는 방 위쪽 가운데 */
           G.px = cx; G.py = (G.map.h - 4) * TS;
           const m = makeMon(Object.assign({}, CJ.boss), CJ.lv.boss, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy - 3 * TS; m.aggro = true; G.mons.push(m);
-          G.title = { t: 0, text: `${CJ.boss.name} (Lv.${CJ.lv.boss})`, sub: `${cjHint(CJ.boss)} · 받는 피해 −50% · 머리 쪽은 비늘이 단단해요` }; G.shake = 12; G.flash = 0.4; say(CJ.boss.say, 5);
+          G.title = { t: 0, text: `${CJ.boss.name} (Lv.${dgLv(CJ.lv.boss)})`, sub: `${cjHint(CJ.boss)} · 받는 피해 −50% · 머리 쪽은 비늘이 단단해요` }; G.shake = 12; G.flash = 0.4; say(CJ.boss.say, 5);
           G.bossT0 = Date.now();
           /* v295 선생님 12/7: 등장 영상 (15초 · 용소에 들어갈 때마다 · 건너뛰기 가능) · 최단 기록은 영상이 끝난 때부터 */
           setTimeout(() => { if (!G.map || G.map.M.cj !== 'boss') return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('cj_imugi', { first: true, once: true }).then(() => { G.paused = false; if (G.map && G.map.M.cj === 'boss') G.bossT0 = Date.now(); }); }, 700);
@@ -2822,7 +2822,7 @@
         const g = DR.gens[i], M = G.map.M, geo = drGeo(i), m = makeMon(Object.assign({}, g), M.rec, true);
         m.noRespawn = true; m.x = m.hx = geo.x - geo.ox * 3 * TS; m.y = m.hy = geo.y - geo.oy * 3 * TS + (geo.oy ? 0 : 40); m.aggro = true; G.mons.push(m);
         if (g.drRule.pos === 'guns') drSummon(m, 3);
-        G.title = { t: 0, text: `${g.name} (Lv.${M.rec})`, sub: g.drRule.txt }; G.shake = 10; G.flash = 0.3; say(g.say, 5);
+        G.title = { t: 0, text: `${g.name} (Lv.${dgLv(M.rec)})`, sub: g.drRule.txt }; G.shake = 10; G.flash = 0.3; say(g.say, 5);
         if (G.drD) { G.drD.st = 'gen'; G.drD.broken = true; }
       }
       function drSummon(m, n) {
@@ -2842,7 +2842,7 @@
           if (drStr() < 4) { say(`네 문을 모두 지켜야 남문 밖으로 나갈 수 있어요 (지금 ${drStr()}/4)`, 4); setTimeout(() => enter('dr_g0', { from: DR.bossMap }), 300); return; }
           G.px = cx; G.py = 4 * TS;
           const m = makeMon(Object.assign({}, DR.boss), DR.lv.boss, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy + 2 * TS; m.aggro = true; G.mons.push(m);
-          G.title = { t: 0, text: `${DR.boss.name} (Lv.${DR.lv.boss})`, sub: '받는 피해 늘 −30% · 송상현의 넋: "죽기는 쉬우나 길을 빌려주기는 어렵다!"' }; G.shake = 12; G.flash = 0.4; say(DR.boss.say, 5);
+          G.title = { t: 0, text: `${DR.boss.name} (Lv.${dgLv(DR.lv.boss)})`, sub: '받는 피해 늘 −30% · 송상현의 넋: "죽기는 쉬우나 길을 빌려주기는 어렵다!"' }; G.shake = 12; G.flash = 0.4; say(DR.boss.say, 5);
           G.bossT0 = Date.now(); G.drLoyal = false;
           setTimeout(() => { if (!(G.map && G.map.M.dr === 'boss') || G.dead) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null;   // v305 고니시 등장 영상(처음 한 번) → 목판 고르기 창
             playMovie('dr_konishi', { first: true, once: true }).then(() => { G.paused = false; if (G.map && G.map.M.dr === 'boss' && !G.dead) { G.bossT0 = Date.now(); tab.drNo = false; openPanel('drChoice'); } }); }, 1200);   // v302 목판 고르기 창
@@ -3187,7 +3187,7 @@
           if (bsStr() < 4) { say(`네 층의 장수를 모두 이겨야 천수각에 올라갈 수 있어요 (지금 ${bsStr()}/4)`, 4); setTimeout(() => enter('bs_g3', { from: BS.bossMap }), 300); return; }
           const m = makeMon(Object.assign({}, BS.boss), BS.lv.boss, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy; m.aggro = true; G.mons.push(m);
           const nq = (S.bsQuiet || []).filter(Boolean).length; if (nq) { m.max = Math.round(m.max * (1 - SN.quietCut * nq)); m.hp = m.max; }
-          G.title = { t: 0, text: `${BS.boss.name} (Lv.${BS.lv.boss})`, sub: '받는 피해 늘 −30%' + (nq ? ` · 🥷 들키지 않은 층 ${nq}개 → 체력 −${nq * 10}%` : '') + ' · 정발의 넋: "여기서는 숨을 곳이 없소! 정면으로 맞서시오!"' }; if (bsWpnEn() < BS.minEn) setTimeout(() => say(`⚠ 히데요시는 무기가 +${BS.minEn}강 이상이어야 피해가 들어가요 (지금 무기 +${bsWpnEn()})`, 6), 2500); G.shake = 12; G.flash = 0.4; say(BS.boss.say, 5);
+          G.title = { t: 0, text: `${BS.boss.name} (Lv.${dgLv(BS.lv.boss)})`, sub: '받는 피해 늘 −30%' + (nq ? ` · 🥷 들키지 않은 층 ${nq}개 → 체력 −${nq * 10}%` : '') + ' · 정발의 넋: "여기서는 숨을 곳이 없소! 정면으로 맞서시오!"' }; if (bsWpnEn() < BS.minEn) setTimeout(() => say(`⚠ 히데요시는 무기가 +${BS.minEn}강 이상이어야 피해가 들어가요 (지금 무기 +${bsWpnEn()})`, 6), 2500); G.shake = 12; G.flash = 0.4; say(BS.boss.say, 5);
           G.bossT0 = Date.now();
           setTimeout(() => { if (!(G.map && G.map.M.bs === 'boss') || G.dead) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null;   // v314 히데요시 등장 영상(처음 한 번)
             playMovie('bs_intro', { first: true, once: true }).then(() => { G.paused = false; G.bossT0 = Date.now(); }); }, 1200);
@@ -4149,9 +4149,9 @@
       const YS = D.YS, ysHave = () => S.ysp.filter(Boolean).length, isAdm = () => !!(Hub.isAdmin && Hub.isAdmin() && Hub.user && YS.only.includes(Hub.user.nickname));   // v174 관리자 '파워복복'만
       function spawnYs(M) {
         const k = M.ys, cx = G.map.w * TS / 2, cy = (G.map.h >> 1) * TS, mk = (def, lv, dx, dy) => { const m = makeMon(def, lv, true); m.noRespawn = true; m.x = m.hx = cx + dx; m.y = m.hy = cy + dy; return m; };
-        if (k === 'gen') { const i = M.yi, g = YS.gens[i]; if (!S.ysp[i]) { G.mons.push(mk(Object.assign({ ysGen: i }, g), M.rec, 0, 120)); G.title = { t: 0, text: `${g.name} (Lv.${M.rec})`, sub: g.say }; G.shake = 6; } else say(`${g.name}의 벽화 조각은 이미 되찾았어요`, 3); return; }
+        if (k === 'gen') { const i = M.yi, g = YS.gens[i]; if (!S.ysp[i]) { G.mons.push(mk(Object.assign({ ysGen: i }, g), M.rec, 0, 120)); G.title = { t: 0, text: `${g.name} (Lv.${dgLv(M.rec)})`, sub: g.say }; G.shake = 6; } else say(`${g.name}의 벽화 조각은 이미 되찾았어요`, 3); return; }
         if (k === 'all' && S.ysMural && !S.ysAll) { const pick4 = YS.gens.map((g, i) => i).sort(() => Math.random() - 0.5).slice(0, YS.allN || 4).sort((a, b) => a - b);   /* v199 선생님 11/24: 회합이 어렵다는 말 → 아홉 중 무작위 넷만 (들어올 때마다 새로 뽑음) */ pick4.forEach((i, j) => { const g = YS.gens[i], [dx, dy] = [[-300, 20], [300, 20], [-300, 230], [300, 230]][j];   /* 사방신 회합과 같은 자리 */ G.mons.push(mk(Object.assign({ ysGen: i, allRoom: true }, g, { bh: 210 }), YS.lv.all, dx, dy)); }); G.title = { t: 0, text: '왜장 넷이 나타났다!', sub: `아홉 중 무작위 넷: ${pick4.map(i => YS.gens[i].name).join(' · ')} · 저마다 통하지 않는 원소가 둘씩 있다` }; G.shake = 10; return; }
-        if (k === 'boss' && (!S.ysMural || S.ysAll)) { const E7 = Object.keys(ELEM).slice(), imm4 = []; while (imm4.length < 4) imm4.push(E7.splice(Math.floor(Math.random() * E7.length), 1)[0]);   /* v178 선생님 11/23: 도전할 때마다 4가지 원소를 무작위로 무시 */ G.mons.push(mk(Object.assign({}, YS.boss, { immune: imm4 }), YS.lv.boss, 0, 140)); G.ysNav = null; G.title = { t: 0, text: `${YS.boss.name} (Lv.${YS.lv.boss})`, sub: `이번 도전: ${imm4.map(e => ELEM[e].name).join('·')} 공격이 통하지 않는다!` }; G.shake = 12; G.flash = 0.4; return; }
+        if (k === 'boss' && (!S.ysMural || S.ysAll)) { const E7 = Object.keys(ELEM).slice(), imm4 = []; while (imm4.length < 4) imm4.push(E7.splice(Math.floor(Math.random() * E7.length), 1)[0]);   /* v178 선생님 11/23: 도전할 때마다 4가지 원소를 무작위로 무시 */ G.mons.push(mk(Object.assign({}, YS.boss, { immune: imm4 }), YS.lv.boss, 0, 140)); G.ysNav = null; G.title = { t: 0, text: `${YS.boss.name} (Lv.${dgLv(YS.lv.boss)})`, sub: `이번 도전: ${imm4.map(e => ELEM[e].name).join('·')} 공격이 통하지 않는다!` }; G.shake = 12; G.flash = 0.4; return; }
         if (k === 'npc') G.npcs = [{ key: 'ysnpc', def: YS.npc, x: (G.map.w >> 1) * TS + 70, y: ((G.map.h >> 1) + 0.6) * TS, face: -1, ph: 1, smith: true }];
       }
       // 들어갈 수 있는지 (막히면 까닭) — 입구 = 광개토대왕을 이긴 사람(관리자는 시험용으로 통과) · 회합 = 벽화 완성 · 본진 = 회합을 깸
@@ -4325,7 +4325,7 @@
         if (!H || !G.map || !G.map.M.hell || H.gate !== W.gate || H.stage !== W.stage || H.phase === 'done') { G.hellWait = null; return; }
         if (Date.now() < W.at) return;
         G.hellWait = null; const g = D.HELL.gates[W.gate - 1];
-        G.mons.push(makeMon(W.def, W.lv, true)); G.title = { t: 0, text: `${W.def.name} 등장! (Lv.${W.lv})`, sub: W.def.say || '' }; G.shake = 8;
+        G.mons.push(makeMon(W.def, W.lv, true)); G.title = { t: 0, text: `${W.def.name} 등장! (Lv.${dgLv(W.lv, W.def)})`, sub: W.def.say || '' }; G.shake = 8;
         bossCut(g, W.kind);
       }
       function drawHellWait(c) {
@@ -4359,7 +4359,7 @@
           if (H.stage <= 2) { hellClear(); return; }
           const who = H.stage === 3 ? g.guard : g.judge; H.phase = 'boss';
           if (hellCdLeft(H.gate, H.stage) > 0) { hellWaitFor(who, H.lv + (D.HELL.midPlus || 0), H.stage === 3 ? 'guard' : 'judge'); return; }   // v250
-          G.mons.push(makeMon(who, H.lv + (D.HELL.midPlus || 0), true)); G.title = { t: 0, text: `${who.name} 등장! (Lv.${H.lv + (D.HELL.midPlus || 0)})`, sub: who.say }; G.shake = 8; bossCut(g, H.stage === 3 ? 'guard' : 'judge');   // v130 보스 자기소개 컷
+          G.mons.push(makeMon(who, H.lv + (D.HELL.midPlus || 0), true)); G.title = { t: 0, text: `${who.name} 등장! (Lv.${dgLv(H.lv + (D.HELL.midPlus || 0), who)})`, sub: who.say }; G.shake = 8; bossCut(g, H.stage === 3 ? 'guard' : 'judge');   // v130 보스 자기소개 컷
         }
       }
       /* v131 환생: Lv.1 · 경험치 0 · 스탯 모두 돌려받고 (환생 횟수 × 20) 포인트 · 마법은 기본 마법(마법 화살)만 · 장비·가방·골드·저승 기록은 그대로 · 솔뫼 마을에서 다시 시작 */
@@ -4451,6 +4451,7 @@
         markDirty(true);
       }
       const dgMobLv = lv => { const r = dgRemap({}, lv, false); return r ? r.lv : lv; };
+      const dgLv = (lv, def) => { const r = G.map && dgRemap(def || {}, lv, true); return r ? r.lv : lv; };   // v372 오류 점검 12/16: 보스·장수 등장 글씨도 단계 레벨로 (예전 = 바뀌기 전 레벨이 보였음)
       function tierSk(m, list) {   // 단계 스킬 비율 (앞에서부터) · 데스마크는 남김
         if (!m.dgT || !list || !list.length) return list; const r = DGT.t[m.dgT].sk; if (r >= 1) return list;
         const n = Math.max(1, Math.round(list.length * r)); if (n >= list.length) return list;
