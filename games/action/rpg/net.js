@@ -147,6 +147,24 @@
         net.ch.send({ t: 'p', cid: Hub.clientId, x: Math.round(me.x), y: Math.round(me.y), vx: moving ? Math.round(me.vx) : 0, vy: moving ? Math.round(me.vy) : 0, f: me.face });
       }
     };
+    /* v372 파티 (선생님 12/15·12/16): 파티원끼리만 쓰는 채널 'rpg-party-<서버>-<파티번호>'
+     *  지도·채널과 상관없이 두 사람이 늘 이어져 있음 → 왼쪽 파티 창(이름·체력·마나·어디 있는지) · 같이 출구 넘기 · 추방·탈퇴
+     *  presence = 내 상태(0.6초에 한 번까지만, 바뀔 때만) · broadcast = 추방·탈퇴·넘어가기 같은 한 번짜리 알림 */
+    net.party = null;
+    net.pJoin = (pid, ph) => {
+      net.pLeave();
+      const P = { id: pid, ch: null, h: ph };
+      P.ch = Hub.channel('rpg-party-' + (net.server || 0) + '-' + pid, { onMsg: m => { if (m && m.cid !== Hub.clientId) ph.onMsg && ph.onMsg(m); }, onPeers: list => ph.onPeers && ph.onPeers(list || []) });
+      net.party = P; return P;
+    };
+    net.pTrack = st => { if (net.party) net.party.ch.track(st); };
+    net.pSend = msg => { if (net.party) net.party.ch.send(Object.assign({ cid: Hub.clientId }, msg)); };
+    net.pLeave = () => { if (!net.party) return; try { net.party.ch.leave(); } catch (e) { /* noop */ } net.party = null; };
+    // 파티 찾기: 같은 서버에서 '파티원 모집 중'인 방장만 이 채널에 자기 파티를 알림 (창을 연 동안만 듣기)
+    net.fJoin = fh => { net.fLeave(); net.find = Hub.channel('rpg-pfind-' + (net.server || 0), { onMsg: m => { if (m && m.to === Hub.clientId) fh.onMsg && fh.onMsg(m); }, onPeers: list => fh.onPeers && fh.onPeers((list || []).filter(s => s && s.cid !== Hub.clientId && s.pid)) }); return net.find; };
+    net.fTrack = st => { if (net.find) { if (st) net.find.track(st); else if (net.find.untrack) net.find.untrack(); } };
+    net.fSend = msg => { if (net.find) net.find.send(Object.assign({ cid: Hub.clientId }, msg)); };
+    net.fLeave = () => { if (!net.find) return; try { net.find.leave(); } catch (e) { /* noop */ } net.find = null; };
     net.trade = msg => { if (net.ch) net.ch.send(Object.assign({ t: 'tr', cid: Hub.clientId }, msg)); };
     net.cast = msg => { if (net.ch && net.peers.size) net.ch.send(Object.assign({ t: 'c', cid: Hub.clientId }, msg)); };
     return net;
