@@ -1255,7 +1255,7 @@
         if (performance.now() - msgAt > 1500) { msgEl.hidden = true; msgT = 0; }   // v318 (막 띄운 '문을 지켜야…' 같은 안내는 그대로) 앞 맵의 안내(넋 대사 등)가 다른 던전까지 남지 않게
         const M = MAPBY[id]; if (!M) return;
         if (G.party && G.party.dgOnly && G.map && !G.room && ptGrp(G.map.M) && ptGrp(G.map.M) !== ptGrp(M)) ptEnd('🤝 던전에서 나와 던전 전용 파티가 풀렸어요');   // v377 던전 전용 파티
-        if (G.party && ptDgIn(M)) { say('⚠ 이 던전은 아직 파티로 못 들어가요 (지금은 광개토대왕 던전만). 메뉴 → 파티에서 파티를 풀고 혼자 들어가 주세요', 4); if (G.map) { sxPush(); G.py += 30; } return; }   // v372 6단계 전까지
+        if (G.party && ptDgIn(M)) { say(`⚠ 이 던전은 아직 파티로 못 들어가요 (지금은 ${ptDgNames()}만). 메뉴 → 파티에서 파티를 풀고 혼자 들어가 주세요`, 4); if (G.map) { sxPush(); G.py += 30; } return; }   // v372 6단계 전까지
         if (G.rq && !G.rkPass && rkBossMap(M) && G.map && !rkBossMap(G.map.M)) { if (pane !== 'rkBoss') openPanel('rkBoss', { id, side, quiet, name: M.name }); return; }
         G.rkPass = false;
         const map = getMap(id); G.ysNav = null; G.bfx = []; G.dmark = null; G.stackN = 0; G.slideV = null;
@@ -1909,7 +1909,9 @@
         if (m.t === 'chat') { const tx = String(m.x || '').slice(0, 60), nk = (P.mate && P.mate.nick) || ptSafe(m.n) || '파티원'; if (!tx) return; ptChatAdd(nk, tx, false); const F = window.GoFilter; say(`🤝 ${nk}: ${F && F.has && F.has(tx) ? '(가려진 말)' : tx}`, 3); return; }   // 7단계 파티 대화
         if (m.t === 'kick') { ptEnd('방장이 파티에서 내보냈어요', true); return; }
         if (m.t === 'oust') { ptEnd('⏰ 파티원이 30초 안에 살리지 못해 파티가 없어지고 던전에서 추방됐어요', true); return; }   // v376 규칙 7
-        if (m.t === 'dgo') { ptDgGo(m); return; }   // v376 방장이 던전 단계를 고름 → 함께 들어감
+        if (m.t === 'dgo') { ptDgGo(m); return; }
+        if (m.t === 'ysn') { if (G.map && G.map.M.ys === 'boss' && m.room === roomKey() && ptSync() === 'guest') { const q = G.mons[+m.i]; if (q && q.def.ysBoss && !q.ysPh) ysNavStart(q); } return; }   // v379 방장 쪽 와키자카가 왜선 단계로 → 나도
+        if (m.t === 'ysm') { if (G.map && G.map.M.ys && !S.ysMural) { S.ysMural = 1; S.ysAll = 0; markDirty(true); const mt = ptMate(); say(`🧩 ${mt ? mt.nick : '파티원'}님이 이순신 장군님 벽화를 완성했어요! 나도 축복을 받았어요 · 아래쪽 왜장들의 회합이 열렸어요`, 5); if (pane === 'ysnpc' || pane === 'ysmural') renderPanel(); } return; }   // v379 벽화 = 파티가 함께   // v376 방장이 던전 단계를 고름 → 함께 들어감
         if (m.t === 'dgno') { const mt = ptMate(); say(`⚠ ${mt ? mt.nick : '파티원'}님이 던전에 함께 들어오지 못했어요 (${m.why === 'cond' ? '단계 조건이 안 맞음' : m.why === 'dead' ? '쓰러져 있음' : '다른 곳에 있음'})`, 4); return; }
         if (m.t === 'bye') { const mt = P.mate, nick = mt ? mt.nick : '파티원'; if (m.lead) ptEnd(`${nick}님(방장)이 파티를 해산했어요`); else { P.mate = null; P.kicked = m.cid;   /* 나간 사람의 남은 presence 무시 */ say(`${nick}님이 파티에서 나갔어요`, 3); ptTrack(true); ptFindSync(); if (pane === 'party' || pane === 'dgtier') renderPanel(); } return; }
         if (m.t === 'go') { const mt = ptMate(); if (mt && P.gw && m.room === roomKey()) { const k = String(m.key || ''); P.gw = null; ptGoKey(k); } else if (mt && m.room === roomKey()) say(`${mt.nick}님이 먼저 넘어갔어요 (${String(m.label || '출구')})`, 3); return; }
@@ -2109,7 +2111,8 @@
        *  던전·저승은 다음 단계 (지금은 파티여도 각자 따로) */
       const PTS = { snap: 0.25, dmg: 0.15 };
       /* v376 6단계 파티 던전: 연 던전 (선생님 12/16 · 하나씩 열고 시험 → 올림 · 순서 = 광개토 → 이순신 → 진주 → 충주·탄금대 → 동래 → 부산 → 저승 · 시간의 틈은 혼자만) */
-      const PT_DG = { sx: 1 };
+      const PT_DG = { sx: 1, ys: 1 };   // v379 이순신 던전
+      const ptDgNames = () => Object.keys(PT_DG).map(k => DGT.dg[k] ? DGT.dg[k].name : k).join('·');
       const ptDgOpen = M => !!M && M.kind === 'field' && !M.tg && !!PT_DG[ptGrp(M)];
       const ptMapOk0 = M => !!M && M.kind === 'field' && !M.hell && !M.arena && !M.solo && !M.sx && !M.ys && !M.jj && !M.cj && !M.dr && !M.bs && !M.tg && !dgKeyOf(M);   // 1~100 사냥터·특별 지역
       const ptDgMap = M => !!M && M.kind === 'field' && !ptMapOk0(M) && !M.arena && !M.train;   // 던전·저승·시간의 틈
@@ -2128,6 +2131,11 @@
       function ptSpecDef(s) {   // v376 던전 보스 def 를 파티원 컴퓨터에서 똑같이 만들기
         if (!Array.isArray(s)) return null;
         if (s[0] === 'sx') { const k = String(s[1] || ''), g = String(s[2] || ''); if (!SX.boss[g]) return null; return Object.assign({ sx: k }, +s[3] ? Object.assign({ god: g, allRoom: true }, SX.boss[g], { bh: 300 }) : Object.assign({ god: g }, SX.boss[g])); }
+        if (s[0] === 'ys') {   // v379 이순신 던전: 왜장(gen) · 회합(all) · 와키자카(boss · 통하지 않는 원소 넷)
+          if (s[1] === 'boss') { const im = (Array.isArray(s[2]) ? s[2] : []).filter(e => ELEM[e]).slice(0, 4); return Object.assign({}, YS.boss, { immune: im }); }
+          const i = Math.floor(+s[2]), g = YS.gens[i]; if (!g) return null;
+          return s[1] === 'all' ? Object.assign({ ysGen: i, allRoom: true }, g, { bh: 210 }) : Object.assign({ ysGen: i }, g);
+        }
         return null;
       }
       function ptSnap() { return G.mons.map(m => [Math.round(m.x), Math.round(m.y), Math.max(0, Math.round(m.hp)), (m.dead ? 1 : 0) | (m.aggro ? 2 : 0), Math.round(m.max)]); }
@@ -2151,7 +2159,9 @@
         if (m.t === 'mr' && mode === 'guest') {   // 방장 몬스터 목록 → 똑같이 만들기
           const L = ptDefs(G.map.M);
           G.mons = (Array.isArray(m.L) ? m.L : []).slice(0, 80).map(r => { const def = Array.isArray(r[3]) ? ptSpecDef(r[3]) : L[+r[0]]; if (!def) return { def: L[0] || {}, dead: true, noRespawn: true, ptR: true, ptNo: true, x: -999, y: -999, hp: 0, max: 1, spr: { w: 1, h: 1 }, r: 1 }; const q = makeMon(def, +r[1] || 1, !!r[2]); q.ptR = true; q.noRespawn = true; q.lastHp = q.hp; return q; });
-          P.gotR = true; return;
+          P.gotR = true;
+          if (G.map.M.ys === 'boss') { const b = G.mons.find(q => q.def.ysBoss && !q.dead); if (b && G.title && b.def.immune) G.title.sub = `이번 도전: ${b.def.immune.map(e => ELEM[e].name).join('·')} 공격이 통하지 않는다!`; }   // v379 방장 쪽 원소로
+          return;
         }
         if (m.t === 'ms' && mode === 'guest' && P.gotR) {
           const L = Array.isArray(m.L) ? m.L : []; if (L.length !== G.mons.length) { P.gotR = false; P.rq = 0; return; }
@@ -2166,7 +2176,7 @@
           return;
         }
         if (m.t === 'mh' && mode === 'host') {   // 파티원이 준 피해
-          (Array.isArray(m.L) ? m.L : []).slice(0, 200).forEach(e => { const q = G.mons[+e[0]]; const d = Math.max(0, Math.min(1e12, Math.round(+e[1] || 0))); if (!q || q.dead || !d) return; q.hp -= d; q.pd = (q.pd || 0) + d; q.aggro = true; q.flash = 0.12; G.texts.push({ x: q.x + rand(-8, 8), y: q.y - q.spr.h - 4, text: String(d), color: '#7CFFB2', t: 0, dmg: true }); if (q.hp <= 0) killMon(q); });
+          (Array.isArray(m.L) ? m.L : []).slice(0, 200).forEach(e => { const q = G.mons[+e[0]]; const d = Math.max(0, Math.min(1e12, Math.round(+e[1] || 0))); if (!q || q.dead || !d || q.ysInv) return; q.hp -= d; q.pd = (q.pd || 0) + d; q.aggro = true; q.flash = 0.12; G.texts.push({ x: q.x + rand(-8, 8), y: q.y - q.spr.h - 4, text: String(d), color: '#7CFFB2', t: 0, dmg: true }); if (q.def.ysBoss && !q.ysPh && q.hp <= q.max * 0.1) ysNavStart(q); else if (q.hp <= 0) killMon(q); });
           return;
         }
         if (m.t === 'mk' && mode === 'guest') {   // 방장이 몬스터를 잡음 → 내 몫
@@ -2217,6 +2227,7 @@
         if (q.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(M), t = dgTierRaw(); if (k) { S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { S.dgClr[k] = t; if (t < 3) say(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`, 3.5); } } }   // 구슬은 파티라 없음
         if (q.boss || q.def.kind === 'boss') { const bk = q.def.name; if (bk) { const W2 = S.bossWon || (S.bossWon = {}); W2[bk] = Math.max(W2[bk] || 0, q.lvl || 1); } }
         if (M.sx) sasinKill(q);
+        if (M.ys) ysKill(q);   // v379
         markDirty(true);
       }
       // v376 방장이 고른 던전 단계로 함께 들어가기 (파티원 쪽)
@@ -2260,7 +2271,7 @@
       }
       // v376 방장이 단계 창에서 고를 때: 막히면 까닭 ('' = 함께 들어갈 수 있음)
       function ptDgWhy(k, t, A, pm) {
-        if (!PT_DG[k]) return `${DGT.dg[k].name}은(는) 아직 파티로 못 들어가요 (지금은 광개토대왕 던전만) · 파티를 풀고 혼자 들어가 주세요`;
+        if (!PT_DG[k]) return `${DGT.dg[k].name}은(는) 아직 파티로 못 들어가요 (지금은 ${ptDgNames()}만) · 파티를 풀고 혼자 들어가 주세요`;
         if (!ptLead()) return '👑 단계는 방장이 골라요 · 방장이 던전 지킴이에게 말을 걸어 주세요';
         if (A.fee) return '파티일 때는 던전 입구의 던전 지킴이에게 말을 걸어 함께 들어가요';
         if (!ptSameMap() || pm.dead) return '파티원과 같은 곳에 있어야 함께 들어갈 수 있어요';
@@ -4618,14 +4629,15 @@
       const YS = D.YS, ysHave = () => S.ysp.filter(Boolean).length, isAdm = () => !!(Hub.isAdmin && Hub.isAdmin() && Hub.user && YS.only.includes(Hub.user.nickname));   // v174 관리자 '파워복복'만
       function spawnYs(M) {
         const k = M.ys, cx = G.map.w * TS / 2, cy = (G.map.h >> 1) * TS, mk = (def, lv, dx, dy) => { const m = makeMon(def, lv, true); m.noRespawn = true; m.x = m.hx = cx + dx; m.y = m.hy = cy + dy; return m; };
-        if (k === 'gen') { const i = M.yi, g = YS.gens[i]; if (!S.ysp[i]) { G.mons.push(mk(Object.assign({ ysGen: i }, g), M.rec, 0, 120)); G.title = { t: 0, text: `${g.name} (Lv.${dgLv(M.rec)})`, sub: g.say }; G.shake = 6; } else say(`${g.name}의 벽화 조각은 이미 되찾았어요`, 3); return; }
-        if (k === 'all' && S.ysMural && !S.ysAll) { const pick4 = YS.gens.map((g, i) => i).sort(() => Math.random() - 0.5).slice(0, YS.allN || 4).sort((a, b) => a - b);   /* v199 선생님 11/24: 회합이 어렵다는 말 → 아홉 중 무작위 넷만 (들어올 때마다 새로 뽑음) */ pick4.forEach((i, j) => { const g = YS.gens[i], [dx, dy] = [[-300, 20], [300, 20], [-300, 230], [300, 230]][j];   /* 사방신 회합과 같은 자리 */ G.mons.push(mk(Object.assign({ ysGen: i, allRoom: true }, g, { bh: 210 }), YS.lv.all, dx, dy)); }); G.title = { t: 0, text: '왜장 넷이 나타났다!', sub: `아홉 중 무작위 넷: ${pick4.map(i => YS.gens[i].name).join(' · ')} · 저마다 통하지 않는 원소가 둘씩 있다` }; G.shake = 10; return; }
-        if (k === 'boss' && (!S.ysMural || S.ysAll)) { const E7 = Object.keys(ELEM).slice(), imm4 = []; while (imm4.length < 4) imm4.push(E7.splice(Math.floor(Math.random() * E7.length), 1)[0]);   /* v178 선생님 11/23: 도전할 때마다 4가지 원소를 무작위로 무시 */ G.mons.push(mk(Object.assign({}, YS.boss, { immune: imm4 }), YS.lv.boss, 0, 140)); G.ysNav = null; G.title = { t: 0, text: `${YS.boss.name} (Lv.${dgLv(YS.lv.boss)})`, sub: `이번 도전: ${imm4.map(e => ELEM[e].name).join('·')} 공격이 통하지 않는다!` }; G.shake = 12; G.flash = 0.4; return; }
+        if (k === 'gen') { const i = M.yi, g = YS.gens[i]; if (!S.ysp[i]) { const q = mk(Object.assign({ ysGen: i }, g), M.rec, 0, 120); q.ptK = ['ys', 'gen', i]; G.mons.push(q); G.title = { t: 0, text: `${g.name} (Lv.${dgLv(M.rec)})`, sub: g.say }; G.shake = 6; } else say(`${g.name}의 벽화 조각은 이미 되찾았어요`, 3); return; }
+        if (k === 'all' && S.ysMural && !S.ysAll) { const pick4 = YS.gens.map((g, i) => i).sort(() => Math.random() - 0.5).slice(0, YS.allN || 4).sort((a, b) => a - b);   /* v199 선생님 11/24: 회합이 어렵다는 말 → 아홉 중 무작위 넷만 (들어올 때마다 새로 뽑음) */ pick4.forEach((i, j) => { const g = YS.gens[i], [dx, dy] = [[-300, 20], [300, 20], [-300, 230], [300, 230]][j];   /* 사방신 회합과 같은 자리 */ const q = mk(Object.assign({ ysGen: i, allRoom: true }, g, { bh: 210 }), YS.lv.all, dx, dy); q.ptK = ['ys', 'all', i]; G.mons.push(q); }); G.title = { t: 0, text: '왜장 넷이 나타났다!', sub: `아홉 중 무작위 넷: ${pick4.map(i => YS.gens[i].name).join(' · ')} · 저마다 통하지 않는 원소가 둘씩 있다` }; G.shake = 10; return; }
+        if (k === 'boss' && (!S.ysMural || S.ysAll)) { const E7 = Object.keys(ELEM).slice(), imm4 = []; while (imm4.length < 4) imm4.push(E7.splice(Math.floor(Math.random() * E7.length), 1)[0]);   /* v178 선생님 11/23: 도전할 때마다 4가지 원소를 무작위로 무시 */ const q = mk(Object.assign({}, YS.boss, { immune: imm4 }), YS.lv.boss, 0, 140); q.ptK = ['ys', 'boss', imm4]; G.mons.push(q); G.ysNav = null; G.title = { t: 0, text: `${YS.boss.name} (Lv.${dgLv(YS.lv.boss)})`, sub: `이번 도전: ${imm4.map(e => ELEM[e].name).join('·')} 공격이 통하지 않는다!` }; G.shake = 12; G.flash = 0.4; return; }
         if (k === 'npc') G.npcs = [{ key: 'ysnpc', def: YS.npc, x: (G.map.w >> 1) * TS + 70, y: ((G.map.h >> 1) + 0.6) * TS, face: -1, ph: 1, smith: true }];
       }
       // 들어갈 수 있는지 (막히면 까닭) — 입구 = 광개토대왕을 이긴 사람(관리자는 시험용으로 통과) · 회합 = 벽화 완성 · 본진 = 회합을 깸
       function ysBlock(to) {
         const T = MAPBY[to]; if (!T || !T.ys) return '';
+        if (G.map && G.map.M.ys && ptSync() === 'guest') return '';   // v379 파티: 회합·본진은 방장 기록대로
         // v182 선생님 11/23: 광개토대왕을 못 이긴 사람도 누구나 들어갈 수 있음 (예전: 광개토대왕을 이긴 사람만)
         if (T.ys === 'boss' && S.ysMural && !S.ysAll) return '이순신 장군님 벽화가 완성되어 왜장들이 깨어났다! 회합에서 나타난 왜장 넷을 모두 이겨야 본진이 열린다';   // v173 선생님 11/20: 벽화가 없으면 회합은 빈 방 · 본진은 그냥 열림
         return '';
@@ -4662,7 +4674,7 @@
         const P = tab.ysPz; if (!P || P.done) return; const e = P.b.indexOf(8), ex = e % 3, ey = Math.floor(e / 3), x = i % 3, y = Math.floor(i / 3);
         if (Math.abs(ex - x) + Math.abs(ey - y) !== 1) return;
         P.b[e] = P.b[i]; P.b[i] = 8; P.moves++;
-        if (P.b.every((v, k) => v === k)) { P.done = true; S.ysMural = 1; S.ysAll = 0; save(true); setTimeout(() => { if (pane === 'ysmural') closePanel(); G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('ys_mural', { first: true, once: true }).then(() => { G.paused = false; G.flash = 0.5; say('이순신의 축복을 받았어요! (이 던전 안에서만) 아래쪽 왜장들의 회합이 열렸어요', 5); }); }, 1400); }   // v270 선생님 12/1: 웹툰 → 애니메이션 (벽화를 완성할 때마다) · v173 벽화 완성 → 이순신 장군 웹툰
+        if (P.b.every((v, k) => v === k)) { P.done = true; S.ysMural = 1; S.ysAll = 0; save(true); if (G.party && ptMate() && !ptMate().goneAt) net.pSend({ t: 'ysm' });   /* v379 파티원도 벽화 완성 */ setTimeout(() => { if (pane === 'ysmural') closePanel(); G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('ys_mural', { first: true, once: true }).then(() => { G.paused = false; G.flash = 0.5; say('이순신의 축복을 받았어요! (이 던전 안에서만) 아래쪽 왜장들의 회합이 열렸어요', 5); }); }, 1400); }   // v270 선생님 12/1: 웹툰 → 애니메이션 (벽화를 완성할 때마다) · v173 벽화 완성 → 이순신 장군 웹툰
       }
       /* v173 선생님 11/20: 벽화를 완성하면 벽화에서 이순신 장군이 나와 축복 (웹툰 · Gemini 그림 img/v79/toon_ys1~3.jpg · ys_yi.png) */
       const ysCuts = () => {
@@ -4678,6 +4690,7 @@
       // 와키자카 피 10%: 무적 + 속박 마법 + 왜선 8척이 둘러싸고 10초 동안 대포 (한 발 1,000만) · 축복이 있으면 거북선 방패(10초 무적) → 왜선·거북선이 안개처럼 사라지고 광폭화 (피 50% · 이동·공격 2배)
       function ysNavStart(m) {
         if (m.ysPh) return;
+        if (G.party && G.party.sync === 'host') net.pSend({ t: 'ysn', room: roomKey(), i: G.mons.indexOf(m) });   // v379 파티원도 왜선 단계
         m.ysPh = 1; m.ysInv = true; m.dead = false; m.hp = Math.max(1, Math.ceil(m.max * 0.1)); m.burn = null; m.cast = null; m.slam = null; m.stun = 0;
         const n = 8, ships = []; for (let i = 0; i < n; i++) ships.push({ a: -Math.PI / 2 + (i + 0.5) / n * Math.PI * 2, cd: 1.1 + i * 0.13 + Math.random() * 0.4, fire: 0 });
         G.ysNav = { m, t: 0, dur: 10, bless: !!S.ysMural, ships, balls: [], R0: Math.min(W, H) * 0.44, cx: G.px, cy: G.py - 20, fade: 0, done: false };
@@ -4761,7 +4774,7 @@
       }
       function ysPaneHtml(fr) {
         const n = ysHave(), img = 'games/action/rpg/img/v79/' + YS.mural + '.jpg?v=172', P = tab.ysPz;
-        let h = fr ? head(YS.frame.name, '왜장의 길목 · 왜군이 벽화를 떼어 간 자리') : head(YS.npc.name, '이순신 장군님 던전 어귀 · 혼자 들어온 곳 (다른 사람은 보이지 않아요)');
+        let h = fr ? head(YS.frame.name, '왜장의 길목 · 왜군이 벽화를 떼어 간 자리') : head(YS.npc.name, (G.party && ptMate() && !ptMate().goneAt ? '이순신 장군님 던전 어귀 · 🤝 파티와 함께 (파티원 말고 다른 사람은 보이지 않아요)' : '이순신 장군님 던전 어귀 · 혼자 들어온 곳 (다른 사람은 보이지 않아요)'));
         if (P) {
           h += `<p class="sub">조각을 눌러 빈칸으로 밀어요. 그림이 제자리에 오면 벽화가 완성돼요. (움직인 수 ${P.moves})</p><div class="rg-ys-pz${P.done ? ' done' : ''}">`
             + P.b.map((v, i) => v === 8 && !P.done ? `<button type="button" class="rg-ys-t blank" disabled></button>` : `<button type="button" class="rg-ys-t" data-yss="${i}" style="background-image:url(${img});background-position:${(v % 3) * 50}% ${Math.floor(v / 3) * 50}%"></button>`).join('') + '</div>';
@@ -5238,7 +5251,7 @@
           else if (fx === 'holy') S.hp = Math.min(ST.hp, S.hp + Math.max(1, Math.round(dmg * 0.03)));
           else if (fx === 'curse') m.curse = 4 * q;   // v87 어둠: 4초 동안 받는 피해 +20%
         });
-        if (m.def.ysBoss && !m.ysPh && m.hp <= m.max * 0.1) { ysNavStart(m); return dmg; }
+        if (m.def.ysBoss && !m.ysPh && m.hp <= m.max * 0.1 && !(m.ptR && ptSync() === 'guest')) { ysNavStart(m); return dmg; }   // v379 파티원 쪽은 방장이 정함('ysn')
         if (m.def.undying && !m.undyUsed && m.hp <= 0) { m.hp = 1; m.undyUsed = true; m.inv2 = m.def.undyT || 4; float(m.x, m.y - m.spr.h - 26, m.def.jjBoss ? '총대장의 군기! (5초 무적)' : m.def.cjBoss ? '여의주의 힘! (5초 무적)' : '죽지 않는 분노!', '#FF4A3A', true); Fx.nova(m.x, m.y - 40, 120, ['fire', 'fire']); G.shake = 10; return dmg; }   // v173 피 1에서 4초 무적   // v173 와키자카 피 10% → 속박 + 왜선 대포
         if (m.hp <= 0) killMon(m);
         return dmg;
@@ -7773,7 +7786,7 @@
         } else if (k === 'dgtier') {   // v358 던전 단계 고르기 · 선생님 12/15 23:14: 왼쪽 보스 그림 · 오른쪽 Lv1~3 세로 · 앞 단계를 깨야 색이 들어옴(잠긴 단계 = 흰색)
           const A = paneArg || {}, dk = A.k, C = DGT.dg[dk] || {}, reb = S.reb || 0, cols = ['#FFD23F', '#5BC0FF', '#5FE08A'], clr = dgClr(dk);
           h = head(`${C.name || '던전'} · 단계 고르기`, `${DGT.guard.name} · 내 환생 <b style="color:#FFD23F">${reb}번</b> · 공략한 단계 <b style="color:#FFD23F">${clr ? 'Lv' + clr : '없음'}</b>`);
-          if (G.party && ptMate() && !ptMate().goneAt) h += `<p class="sub" style="color:#7CFFB2;margin:0 0 8px">🤝 파티: ${!PT_DG[dk] ? '⚠ 이 던전은 아직 파티로 못 들어가요 (지금은 광개토대왕 던전만)' : ptLead() ? '방장인 내가 단계를 골라요 · 파티원도 조건이 맞아야 함께 들어가요 · 파티로 깨면 구슬·최단 기록은 없어요' : '👑 단계는 방장이 골라요'}</p>`;   // v376
+          if (G.party && ptMate() && !ptMate().goneAt) h += `<p class="sub" style="color:#7CFFB2;margin:0 0 8px">🤝 파티: ${!PT_DG[dk] ? `⚠ 이 던전은 아직 파티로 못 들어가요 (지금은 ${ptDgNames()}만)` : ptLead() ? '방장인 내가 단계를 골라요 · 파티원도 조건이 맞아야 함께 들어가요 · 파티로 깨면 구슬·최단 기록은 없어요' : '👑 단계는 방장이 골라요'}</p>`;   // v376
           h += `<div style="display:grid;grid-template-columns:minmax(120px,34%) 1fr;gap:10px;align-items:stretch"><div style="background:radial-gradient(circle at 50% 60%,#3A2F6E,#141A3E);border:2px solid #FFD23F;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:8px;min-height:170px"><img src="games/action/rpg/img/v79/${C.img}.png" alt="" style="max-width:100%;max-height:200px;object-fit:contain;image-rendering:pixelated"><b style="color:#FFD23F;margin-top:6px;text-align:center">${C.bossName || ''}</b></div><div style="display:grid;gap:8px">`;
           h += [1, 2, 3].map(t => { const need = dgNeed(dk, t), ok = dgOpen(dk, t), done = clr >= t, T = DGT.t[t];
             const rebOk = (S.reb || 0) >= need, clrOk = t === 1 || clr >= t - 1;   // 선생님 12/15 23:34: 조건 = 되면 초록 · 안 되면 빨강
