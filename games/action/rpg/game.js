@@ -1911,6 +1911,9 @@
         if (m.t === 'oust') { ptEnd('⏰ 파티원이 30초 안에 살리지 못해 파티가 없어지고 던전에서 추방됐어요', true); return; }   // v376 규칙 7
         if (m.t === 'dgo') { ptDgGo(m); return; }
         if (m.t === 'ysn') { if (G.map && G.map.M.ys === 'boss' && m.room === roomKey() && ptSync() === 'guest') { const q = G.mons[+m.i]; if (q && q.def.ysBoss && !q.ysPh) ysNavStart(q); } return; }   // v379 방장 쪽 와키자카가 왜선 단계로 → 나도
+        if (m.t === 'jjl') { const i = Math.floor(+m.i); if (G.map && G.map.M.jj && i >= 0 && i < 3 && !S.jjl[i]) { S.jjl[i] = 1; markDirty(true); const mt = ptMate(), A = JJ.ARM[i]; say(`🔥 ${mt ? mt.nick : '파티원'}님이 ${A.clock} 등불에 ${A.colName} 불을 켰어요! (켜진 등불 ${jjLit()}/3)`, 4.5); } return; }   // v380 진주 등불 = 파티가 함께
+        if (m.t === 'bsa') { if (G.map && G.map.M.bs && ptSync() === 'host') bsAlarmOn(null); return; }   // v380 파티원이 들킴 → 방장 쪽 경보(증원)
+        if (m.t === 'bsw') { if (G.map && G.map.M.bs && ptSync() === 'host') { const q = G.mons[+m.i]; if (q && q.bsWait && q.def.bsGen != null) bsWake(q, !!m.s); } return; }   // v380 파티원이 장수를 깨움
         if (m.t === 'ysm') { if (G.map && G.map.M.ys && !S.ysMural) { S.ysMural = 1; S.ysAll = 0; markDirty(true); const mt = ptMate(); say(`🧩 ${mt ? mt.nick : '파티원'}님이 이순신 장군님 벽화를 완성했어요! 나도 축복을 받았어요 · 아래쪽 왜장들의 회합이 열렸어요`, 5); if (pane === 'ysnpc' || pane === 'ysmural') renderPanel(); } return; }   // v379 벽화 = 파티가 함께   // v376 방장이 던전 단계를 고름 → 함께 들어감
         if (m.t === 'dgno') { const mt = ptMate(); say(`⚠ ${mt ? mt.nick : '파티원'}님이 던전에 함께 들어오지 못했어요 (${m.why === 'cond' ? '단계 조건이 안 맞음' : m.why === 'dead' ? '쓰러져 있음' : '다른 곳에 있음'})`, 4); return; }
         if (m.t === 'bye') { const mt = P.mate, nick = mt ? mt.nick : '파티원'; if (m.lead) ptEnd(`${nick}님(방장)이 파티를 해산했어요`); else { P.mate = null; P.kicked = m.cid;   /* 나간 사람의 남은 presence 무시 */ say(`${nick}님이 파티에서 나갔어요`, 3); ptTrack(true); ptFindSync(); if (pane === 'party' || pane === 'dgtier') renderPanel(); } return; }
@@ -2050,7 +2053,7 @@
       }
       function ptPanelHtml() {
         const P = G.party, m = ptMate(), me = Hub.user ? Hub.user.nickname : '손님';
-        let h = head('🤝 파티', '2명까지 같이 사냥해요 · 같은 서버끼리만 · 1~100 사냥터 · 광개토대왕 던전 (다른 던전·저승은 차례로 열려요 · 시간의 틈은 혼자만)');
+        let h = head('🤝 파티', '2명까지 같이 사냥해요 · 같은 서버끼리만 · 1~100 사냥터 · 던전·저승 (시간의 틈은 혼자만)');
         if (!net || !net.joined) return h + '<div class="rg-fuse">서버에 들어가야 파티를 할 수 있어요. (메뉴 → 서버)</div>';
         if (P) {
           const row = (nick, lv, lead, mine, x) => `<li class="rg-ptrow${mine ? ' me' : ''}"><b>${lead ? '👑' : '🤝'} ${nick}</b><span>Lv.${lv}</span>${x || ''}</li>`;
@@ -2111,8 +2114,8 @@
        *  던전·저승은 다음 단계 (지금은 파티여도 각자 따로) */
       const PTS = { snap: 0.25, dmg: 0.15 };
       /* v376 6단계 파티 던전: 연 던전 (선생님 12/16 · 하나씩 열고 시험 → 올림 · 순서 = 광개토 → 이순신 → 진주 → 충주·탄금대 → 동래 → 부산 → 저승 · 시간의 틈은 혼자만) */
-      const PT_DG = { sx: 1, ys: 1 };   // v379 이순신 던전
-      const ptDgNames = () => Object.keys(PT_DG).map(k => DGT.dg[k] ? DGT.dg[k].name : k).join('·');
+      const PT_DG = { sx: 1, ys: 1, jj: 1, cj: 1, dr: 1, bs: 1, hell: 1 };   // v379 이순신 · v380 진주·충주(탄금대)·동래·부산·저승 (시간의 틈은 혼자만)
+      const ptDgNames = () => Object.keys(PT_DG).map(k => k === 'hell' ? '저승' : DGT.dg[k] ? DGT.dg[k].name : k).join('·');
       const ptDgOpen = M => !!M && M.kind === 'field' && !M.tg && !!PT_DG[ptGrp(M)];
       const ptMapOk0 = M => !!M && M.kind === 'field' && !M.hell && !M.arena && !M.solo && !M.sx && !M.ys && !M.jj && !M.cj && !M.dr && !M.bs && !M.tg && !dgKeyOf(M);   // 1~100 사냥터·특별 지역
       const ptDgMap = M => !!M && M.kind === 'field' && !ptMapOk0(M) && !M.arena && !M.train;   // 던전·저승·시간의 틈
@@ -2124,12 +2127,27 @@
       }
       function ptDefs(M) {   // 이 지도에서 나올 수 있는 몬스터 종류 (두 컴퓨터에서 같은 순서)
         const L = [M.mon, M.mon2, M.bossMon]; if (M.boss) { const mi = D.MAPS.find(q => q.kind === 'field' && q.no === M.no - 1); if (mi) L.push(mi.mon); }
-        (M.monList || []).forEach(e => L.push(e.mon)); return L;
+        (M.monList || []).forEach(e => L.push(e.mon));
+        if (M.hell) { const g = D.HELL.gates[M.gate - 1]; if (g) [g.mob, g.mob2, g.guard, g.judge, g.boss].forEach(d => { if (d) L.push(d); }); }   // v380 저승 (dgRemap 이 g.boss 를 그대로 견줌)
+        return L;
       }
       const ptMatePos = () => { const m = ptMate(); if (!m) return null; const pp = net && net.peers.get(m.cid); return pp ? { x: pp.x, y: pp.y } : { x: m.x, y: m.y }; };
-      function ptRoster() { const L = ptDefs(G.map.M); return G.mons.map(m => m.ptK ? [-1, m.lvl0 || m.lvl, m.boss ? 1 : 0, m.ptK] : [L.indexOf(m.def), m.lvl0 || m.lvl, m.boss ? 1 : 0]); }   // v376 던전 보스 = ptK (만드는 법)
-      function ptSpecDef(s) {   // v376 던전 보스 def 를 파티원 컴퓨터에서 똑같이 만들기
+      /* v380 던전 몬스터를 파티원에게 그대로: 목록에 없는 몬스터(던전 장수·물결·졸개·목판·보초…)는 def 를 JSON 으로 (같은 글은 한 번만) · 몬스터 표시(PT_FL)도 함께 */
+      const PT_FLB = ['drMin', 'drSign', 'isClone', 'bsMin', 'bsObj', 'bsWait', 'bsGuard', 'drW', 'cjMother', 'allRoom', 'noKnock'], PT_FLN = ['atk', 'spd', 'r', 'hr'], ptDJ = new WeakMap();
+      function ptRoster() {
+        const L = ptDefs(G.map.M), Dt = [], Dm = new Map();
+        const R = G.mons.map(m => {
+          let k = m.ptK; const i = k ? -1 : L.indexOf(m.def);
+          if (!k && i < 0) { let j = ptDJ.get(m.def); if (j == null) { try { j = JSON.stringify(m.def); } catch (e) { j = '{}'; } ptDJ.set(m.def, j); } let di = Dm.get(j); if (di == null) { di = Dt.length; Dt.push(j); Dm.set(j, di); } k = ['def', di]; }
+          const ex = {}; PT_FLB.forEach(f => { if (m[f] != null && m[f] !== false) ex[f] = m[f]; }); PT_FLN.forEach(f => { if (typeof m[f] === 'number') ex[f] = m[f]; });
+          return [k ? -1 : i, m.lvl0 || m.lvl, m.boss ? 1 : 0, k || 0, ex];
+        });
+        return { L: R, D: Dt };
+      }
+      function ptFlags(q, ex) { if (!ex || typeof ex !== 'object') return; PT_FLB.forEach(f => { if (f in ex) q[f] = ex[f]; else if (q[f] != null) delete q[f]; }); PT_FLN.forEach(f => { if (typeof ex[f] === 'number' && isFinite(ex[f])) q[f] = ex[f]; }); }   // v376 던전 보스 = ptK (만드는 법)
+      function ptSpecDef(s, Dt) {   // v376 던전 보스 def 를 파티원 컴퓨터에서 똑같이 만들기
         if (!Array.isArray(s)) return null;
+        if (s[0] === 'def') { const d = (Dt || [])[+s[1]]; return d && typeof d === 'object' && d.name ? d : null; }   // v380
         if (s[0] === 'sx') { const k = String(s[1] || ''), g = String(s[2] || ''); if (!SX.boss[g]) return null; return Object.assign({ sx: k }, +s[3] ? Object.assign({ god: g, allRoom: true }, SX.boss[g], { bh: 300 }) : Object.assign({ god: g }, SX.boss[g])); }
         if (s[0] === 'ys') {   // v379 이순신 던전: 왜장(gen) · 회합(all) · 와키자카(boss · 통하지 않는 원소 넷)
           if (s[1] === 'boss') { const im = (Array.isArray(s[2]) ? s[2] : []).filter(e => ELEM[e]).slice(0, 4); return Object.assign({}, YS.boss, { immune: im }); }
@@ -2144,9 +2162,9 @@
         if (mode !== P.sync) {   // 바뀜
           const was = P.sync; P.sync = mode; P.snapT = 0; P.rq = 0;
           if (was === 'guest' && G.map && !G.room && !G.dead) { G.mons.forEach(m => { m.ptR = false; m.noRespawn = false; }); spawnAll(); }   // 방장이 떠남 → 내 몬스터로
-          if (mode === 'host') { P.hostSeq = (P.hostSeq || 0) + 1; net.pSend({ t: 'mr', r: roomKey(), L: ptRoster() }); }
+          if (mode === 'host') { P.hostSeq = (P.hostSeq || 0) + 1; net.pSend(Object.assign({ t: 'mr', r: roomKey() }, ptRoster())); }
         }
-        if (mode === 'host') { if ((P.snapT += dt) >= PTS.snap) { P.snapT = 0; net.pSend({ t: 'ms', r: roomKey(), L: ptSnap() }); } }
+        if (mode === 'host') { if ((P.snapT += dt) >= PTS.snap) { P.snapT = 0; net.pSend({ t: 'ms', r: roomKey(), L: ptSnap(), X: ptDgState() }); } }
         if (mode === 'guest') {
           if (!P.gotR && (P.rq -= dt) <= 0) { P.rq = 1; net.pSend({ t: 'mq', r: roomKey() }); }
           if ((P.dmgT = (P.dmgT || 0) + dt) >= PTS.dmg && P.out && P.out.length) { P.dmgT = 0; net.pSend({ t: 'mh', r: roomKey(), L: P.out }); P.out = []; }
@@ -2155,16 +2173,21 @@
       function ptSyncMsg(m) {   // ptOnMsg 에서
         const P = G.party; if (!P || m.r !== roomKey()) return;
         const mode = ptSync();
-        if (m.t === 'mq' && mode === 'host') { net.pSend({ t: 'mr', r: roomKey(), L: ptRoster() }); return; }
+        if (m.t === 'mq' && mode === 'host') { net.pSend(Object.assign({ t: 'mr', r: roomKey() }, ptRoster())); return; }
         if (m.t === 'mr' && mode === 'guest') {   // 방장 몬스터 목록 → 똑같이 만들기
           const L = ptDefs(G.map.M);
-          G.mons = (Array.isArray(m.L) ? m.L : []).slice(0, 80).map(r => { const def = Array.isArray(r[3]) ? ptSpecDef(r[3]) : L[+r[0]]; if (!def) return { def: L[0] || {}, dead: true, noRespawn: true, ptR: true, ptNo: true, x: -999, y: -999, hp: 0, max: 1, spr: { w: 1, h: 1 }, r: 1 }; const q = makeMon(def, +r[1] || 1, !!r[2]); q.ptR = true; q.noRespawn = true; q.lastHp = q.hp; return q; });
+          const Dt = (Array.isArray(m.D) ? m.D : []).slice(0, 120).map(j => { try { return typeof j === 'string' && j.length < 60000 ? JSON.parse(j) : null; } catch (e) { return null; } }), old = G.mons;
+          G.mons = (Array.isArray(m.L) ? m.L : []).slice(0, 120).map((r, ix) => { const def = Array.isArray(r[3]) ? ptSpecDef(r[3], Dt) : L[+r[0]]; if (!def) return { def: L[0] || {}, dead: true, noRespawn: true, ptR: true, ptNo: true, x: -999, y: -999, hp: 0, max: 1, spr: { w: 1, h: 1 }, r: 1 };
+            const o = old[ix]; if (o && o.ptR && !o.ptNo && o.def && o.def.name === def.name && o.boss === !!r[2]) { ptFlags(o, r[4]); return o; }   // v380 이미 있는 몬스터는 그대로 (보스 즉사기 등 이어서)
+            const q = makeMon(def, +r[1] || 1, !!r[2]); q.ptR = true; q.noRespawn = true; q.lastHp = q.hp; ptFlags(q, r[4]); return q; });
           P.gotR = true;
           if (G.map.M.ys === 'boss') { const b = G.mons.find(q => q.def.ysBoss && !q.dead); if (b && G.title && b.def.immune) G.title.sub = `이번 도전: ${b.def.immune.map(e => ELEM[e].name).join('·')} 공격이 통하지 않는다!`; }   // v379 방장 쪽 원소로
           return;
         }
         if (m.t === 'ms' && mode === 'guest' && P.gotR) {
-          const L = Array.isArray(m.L) ? m.L : []; if (L.length !== G.mons.length) { P.gotR = false; P.rq = 0; return; }
+          const L = Array.isArray(m.L) ? m.L : [];
+          if (L.length !== G.mons.length) { if (G.mons.some(q => !q.ptR)) G.mons = G.mons.filter(q => q.ptR); if (L.length !== G.mons.length) { P.gotR = false; P.rq = 0; return; } }   // v380 내 컴퓨터에서 생긴 몬스터(소환 등)는 빼고 방장 것만
+          ptDgStateIn(m.X);
           const now = performance.now();
           L.forEach((s, i) => {
             const q = G.mons[i]; if (!q || q.ptNo) return; const dead = !!(s[3] & 1);
@@ -2176,7 +2199,7 @@
           return;
         }
         if (m.t === 'mh' && mode === 'host') {   // 파티원이 준 피해
-          (Array.isArray(m.L) ? m.L : []).slice(0, 200).forEach(e => { const q = G.mons[+e[0]]; const d = Math.max(0, Math.min(1e12, Math.round(+e[1] || 0))); if (!q || q.dead || !d || q.ysInv) return; q.hp -= d; q.pd = (q.pd || 0) + d; q.aggro = true; q.flash = 0.12; G.texts.push({ x: q.x + rand(-8, 8), y: q.y - q.spr.h - 4, text: String(d), color: '#7CFFB2', t: 0, dmg: true }); if (q.def.ysBoss && !q.ysPh && q.hp <= q.max * 0.1) ysNavStart(q); else if (q.hp <= 0) killMon(q); });
+          (Array.isArray(m.L) ? m.L : []).slice(0, 200).forEach(e => { const q = G.mons[+e[0]]; const d = Math.max(0, Math.min(1e12, Math.round(+e[1] || 0))); if (!q || q.dead || !d || q.ysInv || q.inv2 > 0) return; q.hp -= d; q.pd = (q.pd || 0) + d; q.aggro = true; q.flash = 0.12; G.texts.push({ x: q.x + rand(-8, 8), y: q.y - q.spr.h - 4, text: String(d), color: '#7CFFB2', t: 0, dmg: true }); if (q.def.ysBoss && !q.ysPh && q.hp <= q.max * 0.1) ysNavStart(q); else if (q.hp <= 0) killMon(q); });
           return;
         }
         if (m.t === 'mk' && mode === 'guest') {   // 방장이 몬스터를 잡음 → 내 몫
@@ -2228,7 +2251,24 @@
         if (q.boss || q.def.kind === 'boss') { const bk = q.def.name; if (bk) { const W2 = S.bossWon || (S.bossWon = {}); W2[bk] = Math.max(W2[bk] || 0, q.lvl || 1); } }
         if (M.sx) sasinKill(q);
         if (M.ys) ysKill(q);   // v379
+        if (M.jj) jjKill(q); if (M.cj) cjKill(q); if (M.dr) drKill(q); if (M.bs) bsKill(q); if (M.hell) hellKill(q);   // v380
         markDirty(true);
+      }
+      // v380 던전 장치 상태 (방장 → 파티원 · 'ms' 에 실어 보냄): 동래 성문(체력·물결) · 부산 경보
+      function ptDgState() {
+        const M = G.map && G.map.M; if (!M) return 0;
+        if (M.dr === 'gate' && G.drD) { const d = G.drD; return { dr: [Math.round(d.hp), d.wave || 0, d.st, d.left || 0] }; }
+        if (M.bs && G.bsAlarm && G.bsAlarm.t > 0) return { bsa: 1 };
+        return 0;
+      }
+      function ptDgStateIn(X) {
+        const M = G.map && G.map.M; if (!X || !M) return;
+        if (Array.isArray(X.dr) && M.dr === 'gate' && G.drD) { const d = G.drD, st = String(X.dr[2]), w = +X.dr[1] || 0;
+          if (st === 'wave' && w !== d.wave) G.title = { t: 0, text: `왜군 물결 ${w}/3`, sub: '방장과 함께 성문을 지켜요! 사다리병(성문 ×2)을 먼저!' };
+          if (st === 'gen' && d.st !== 'gen' && d.st !== 'done') { const g = DR.gens[d.i]; if (g) { G.title = { t: 0, text: `${g.name} (Lv.${dgLv(M.rec)})`, sub: g.drRule.txt }; G.shake = 10; } }
+          d.hp = +X.dr[0] || 0; d.wave = w; d.left = +X.dr[3] || 0; if (['wait', 'wave', 'gen', 'done'].includes(st)) d.st = st; if (st === 'gen') d.broken = true; }
+        if (X.bsa && M.bs && !(G.bsAlarm && G.bsAlarm.t > 0)) { G.bsAlarm = { t: SN.alarm }; (G.bsSpot = G.bsSpot || {})[M.id] = 1; G.mons.forEach(q => { if (q.bsGuard) { q.bsGuard.alert = true; q.aggro = true; } });
+          const mt = ptMate(); G.title = { t: 0, text: '🚨 경보! 들켰다!', sub: `${mt ? mt.nick + '님이' : '파티가'} 보초에게 들켰어요 · 증원이 몰려와요 · 이 층은 기습을 못 해요` }; G.shake = 10; }
       }
       // v376 방장이 고른 던전 단계로 함께 들어가기 (파티원 쪽)
       function ptDgGo(m) {
@@ -3274,6 +3314,7 @@
       }
       function cjBlock(to) {
         const T = MAPBY[to]; if (!T || !T.cj) return '';
+        if (G.map && G.map.M.cj && ptSync() === 'guest') return '';   // v380 파티: 방장 기록대로
         if (!(Hub.user && CJ.only.includes(Hub.user.nickname)) && Date.now() < CJ.openAt) return '탄금대 용소는 아직 준비 중이에요';
         if (T.cj === 'boss' && cjStr() < 12) return `가야금 봉인문이 닫혀 있어요 · 요괴 장군 넷을 이기고 가야금 줄 12개를 모아야 열려요 (지금 ${cjStr()}/12)`;   // v296 선생님 12/7: 용소 입구 잠금
         return '';
@@ -3349,6 +3390,7 @@
       }
       function drBlock(to) {
         const T = MAPBY[to]; if (!T || !T.dr) return '';
+        if (G.map && G.map.M.dr && ptSync() === 'guest') return '';   // v380 파티: 방장 기록대로
         if (!drOpen()) return '동래성은 아직 준비 중이에요';
         if (T.dr === 'boss' && drStr() < 4) return `남문 밖 목판으로 가는 길이 막혀 있어요 · 네 문을 모두 지켜야 열려요 (지금 ${drStr()}/4)`;
         return '';
@@ -3402,6 +3444,7 @@
         if (!D2 || M.dr !== 'gate') return;
         D2.drops = D2.drops.filter(q => { q.t += dt; if (!q.hit && q.t >= 0.55) { q.hit = true; G.shake = Math.max(G.shake, 4); G.mons.forEach(m => { if (m.dead || !m.drW || Math.hypot(m.x - q.x, m.y - q.y) > 75) return; m.stun = Math.max(m.stun || 0, 1); hitMon(m, m.max * 0.25, ['earth'], { noStun: true }); }); } return q.t < 1.1; });
         if (D2.tileT > 0) { D2.tileT -= dt; if ((D2.tileK = (D2.tileK || 0) - dt) <= 0) { D2.tileK = 0.4; const tg = G.mons.filter(m => !m.dead && m.drW); const t0 = tg.length ? pick(tg) : null; D2.drops.push({ x: t0 ? t0.x + rand(-20, 20) : D2.geo.x + rand(-150, 150), y: t0 ? t0.y + rand(-10, 10) : D2.geo.y + D2.geo.oy * 90 + rand(-40, 40), t: 0 }); } }
+        if (ptSync() === 'guest' && G.party.gotR) return;   // v380 파티원: 물결·성문은 방장 것 ('ms' X)
         if (D2.st === 'wait') { if ((D2.t -= dt) <= 0) { D2.wave++; D2.st = 'wave'; D2.left = DR.GATE.waves[D2.wave - 1]; D2.spT = 0; G.title = { t: 0, text: `왜군 물결 ${D2.wave}/3`, sub: `${D2.left}명이 몰려온다! 사다리병(성문 ×2)을 먼저!` }; } return; }
         if (D2.st !== 'wave') return;
         if (D2.left > 0 && (D2.spT -= dt) <= 0) { D2.spT = 0.7; D2.left--; drWaveMob(D2, Math.random() < 0.3); }
@@ -3649,6 +3692,7 @@
       const bsAlive = k => G.mons.filter(q => q.bsObj === k && !q.dead).length;
       function bsBlock(to) {
         const T = MAPBY[to]; if (!T || !T.bs) return '';
+        if (G.map && G.map.M.bs && ptSync() === 'guest') return '';   // v380 파티: 방장 기록대로
         if (!bsOpen()) return '부산왜성 잠입 던전은 아직 준비 중이에요';
         if ((S.reb || 0) < 1) return `부산왜성 잠입 던전은 환생 1번부터 들어갈 수 있어요 (지금 환생 ${S.reb || 0}번)`;   // v358 단계(Lv1 환생 1) · 구슬 조건 없앰 (던전 순서 없음)
         if (G.bsPend && G.map && G.map.M.id === G.bsPend.id && (T.bs === 'floor' || T.bs === 'boss')) return `들켰기 때문에 이 층의 왜군 ${bsLeft()}명을 모두 물리쳐야 위층으로 올라갈 수 있어요`;
@@ -3684,6 +3728,7 @@
           m.x = m.hx = pts[0][0]; m.y = m.hy = pts[0][1]; m.noRespawn = true; m.bsGuard = { pts, i: 1, face: 0, sus: 0, wait: 0.5 + j * 0.3 }; G.mons.push(m); });
       }
       function bsAlarmOn(src) {
+        if (ptSync() === 'guest') { if (!(G.bsAlarm && G.bsAlarm.t > 0) && !(G.bsaT > performance.now())) { G.bsaT = performance.now() + 800; net.pSend({ t: 'bsa' }); } return; }   // v380 파티원: 경보는 방장 쪽에서
         if (G.bsAlarm && G.bsAlarm.t > 0) return; const M = G.map.M; G.bsAlarm = { t: SN.alarm }; (G.bsSpot = G.bsSpot || {})[M.id] = 1;
         G.mons.forEach(q => { if (q.bsGuard) { q.bsGuard.alert = true; q.aggro = true; } });
         if (src) float(src.x, src.y - src.spr.h - 30, '!! 침입자다 !!', '#FF4A3A', true);
@@ -3705,7 +3750,9 @@
         m.aggro = false; return true;
       }
       function bsWake(m, surprise) {
-        if (!m.bsWait) return; m.bsWait = false; m.aggro = true; const M = G.map.M, nb = (G.bsBurn || {})[M.id] || 0;
+        if (!m.bsWait) return;
+        if (m.ptR && ptSync() === 'guest') { if (!(m.bsWS > performance.now())) { m.bsWS = performance.now() + 1000; net.pSend({ t: 'bsw', i: G.mons.indexOf(m), s: surprise ? 1 : 0 }); } return; }   // v380 파티원: 장수는 방장 쪽에서 깸
+        m.bsWait = false; m.aggro = true; const M = G.map.M, nb = (G.bsBurn || {})[M.id] || 0;
         if (nb) { const k = 1 - SN.burnCut * nb; m.max = Math.round(m.max * k); m.hp = Math.min(m.hp, m.max); }
         if (surprise) { m.bsDaze = 3; m.cast = null; G.shake = 8; float(m.x, m.y - m.spr.h - 40, '기습! 3초 어지러움 · 피해 ×2', '#FFE45C', true); Fx.nova(m.x, m.y - 40, 120, ['light', 'light']); }
         bsGenStart(m);
@@ -4396,6 +4443,7 @@
       }
       function jjBlock(to) {
         const T = MAPBY[to]; if (!T || !T.jj) return '';
+        if (G.map && G.map.M.jj && ptSync() === 'guest') return '';   // v380 파티: 방장 기록대로
         if (!jjAdm()) return '진주성 던전은 12월 4일(금) 오후 1시에 열려요';
         if (T.jj === 'shrine' && !S.jjg[T.ji]) return `${JJ.gens[T.ji].name}을(를) 이겨야 ${JJ.ARM[T.ji].shrine.split(' · ')[0]}에 들어갈 수 있어요`;
         return '';
@@ -4404,7 +4452,7 @@
         const i = n.ai, A = JJ.ARM[i];
         if (S.jjl[i]) { n.say = `${A.clock} 등불의 ${A.colName} 불이 그대를 지켜 줄 것이오.`; n.sayT = 3; return; }
         const lit = () => {
-          if (S.jjl[i]) return; S.jjl[i] = 1; save(true); const c = jjLit();
+          if (S.jjl[i]) return; S.jjl[i] = 1; save(true); const c = jjLit(); if (G.party && ptMate() && !ptMate().goneAt) net.pSend({ t: 'jjl', i });   // v380
           G.title = { t: 0, text: `${A.clock} 등불에 ${A.colName} 불이 켜졌다!`, sub: c === 3 ? '등불 셋이 모두 켜졌다! 촉석루 앞 마당 한가운데에 블랙홀이 열렸어요' : `켜진 등불 ${c}/3 · 촉석루 앞 마당으로 돌아가 보세요` };
           G.flash = 0.45; Fx.burst(n.x, n.y - 50, 40, Fx.pal(i === 0 ? 'wind' : i === 1 ? 'water' : 'fire'), { min: 60, max: 200, shape: 'star', lmin: 0.5, lmax: 1.1 }); };
         if ((D.MOVIES || []).some(m => m.id === 'jj_shrine' + i)) { G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null; playMovie('jj_shrine' + i, { first: true, once: true }).then(() => { G.paused = false; lit(); }); return; }   // v333 황진·논개 사당도 영상 (영상이 있으면 영상 · 없으면 웹툰)   // v282 선생님 12/4: 김시민 사당 = 웹툰 → 애니메이션 (처음 한 번만 · 다시 보기는 '영상' 메뉴)
