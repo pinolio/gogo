@@ -1254,11 +1254,13 @@
       function enter(id, side, quiet) {
         if (performance.now() - msgAt > 1500) { msgEl.hidden = true; msgT = 0; }   // v318 (막 띄운 '문을 지켜야…' 같은 안내는 그대로) 앞 맵의 안내(넋 대사 등)가 다른 던전까지 남지 않게
         const M = MAPBY[id]; if (!M) return;
-        if (G.party && ptDgIn(M)) { say('⚠ 파티 던전·저승은 아직 준비 중이에요. 메뉴 → 파티에서 파티를 풀고 혼자 들어가 주세요', 4); if (G.map) { sxPush(); G.py += 30; } return; }   // v372 6단계 전까지
+        if (G.party && G.party.dgOnly && G.map && !G.room && ptGrp(G.map.M) && ptGrp(G.map.M) !== ptGrp(M)) ptEnd('🤝 던전에서 나와 던전 전용 파티가 풀렸어요');   // v377 던전 전용 파티
+        if (G.party && ptDgIn(M)) { say('⚠ 이 던전은 아직 파티로 못 들어가요 (지금은 광개토대왕 던전만). 메뉴 → 파티에서 파티를 풀고 혼자 들어가 주세요', 4); if (G.map) { sxPush(); G.py += 30; } return; }   // v372 6단계 전까지
         if (G.rq && !G.rkPass && rkBossMap(M) && G.map && !rkBossMap(G.map.M)) { if (pane !== 'rkBoss') openPanel('rkBoss', { id, side, quiet, name: M.name }); return; }
         G.rkPass = false;
         const map = getMap(id); G.ysNav = null; G.bfx = []; G.dmark = null; G.stackN = 0; G.slideV = null;
         window.GoRPGKingRoom = M.sx === 'king';   // v150 왕을 죽인 검 아이콘: 전당 안에서만 화려한 그림
+        G.bossParty = !!(G.party && ptMate() && !ptMate().goneAt);   // v376 파티 던전: 보스 방에 들어갈 때 파티면 구슬·최단 기록 없음 (선생님 12/16 09:48)
         G.bossT0 = M.sx === 'king' || M.ys === 'boss' || M.jj === 'boss' ? Date.now() : 0;   // v256 보스 빨리 잡기 시계 (방에 들어간 때부터)
         G.map = map; S.map = id; G.room = null; G.npcs = M.kind === 'village' ? villagers(map).concat(smithNpc(map), stationNpc(map), hellNpc(map), storeNpc(map)) : []; if (map.paintV) G.npcs.forEach(n => { if (n.chest || n.stall || !solidAt(map, n.x, n.y - 4)) return; const tx0 = Math.floor(n.x / TS), ty0 = Math.floor(n.y / TS); for (let r = 1; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = (tx0 + dx + 0.5) * TS, y = (ty0 + dy + 0.8) * TS; if (!solidAt(map, x, y - 4) && !solidAt(map, x, y - 20)) { n.x = x; n.y = y; if (n.home) { n.home.x = x; n.home.y = y; } if (n.hx != null) { n.hx = x; n.hy = y; } return; } } });   /* v233 그림 마을: 건물·숲 안에 선 사람은 가까운 빈칸으로 */ G.hellRun = null; G.hellWait = null; G.onNpc = null; G.pst = null; G.shots = []; G.fxs = []; G.pools = []; G.texts = []; Fx.reset(); G.hpGhost = null;
         if (!quiet) G.title = { t: 0, text: M.kind === 'village' ? M.name : M.name, sub: dgTier() ? `${DGT.dg[dgKeyOf(M)].name} Lv${dgTier()} · 몬스터 Lv.${DGT.t[dgTier()].mob[0]}~${DGT.t[dgTier()].mob[1]}${M.boss || M.hell ? ' · 보스' : ''}` /* v372 단계 던전은 단계 레벨로 */ : M.custom ? `특별 지역 · 권장 Lv.${M.lvMin < M.rec ? M.lvMin + '~' + M.rec : M.rec}${M.boss ? ' · 보스' : ''}${M.test ? ' · 🔒 시험 중 (관리자만)' : ''}` : M.hell ? `저승 ${M.gate}관문 · 몬스터 Lv.${100 + (M.gate - 1) * 5 + M.stage}${M.stage >= 5 ? ' · 대왕 Lv.' + M.rec : M.stage >= 3 ? ` · ${D.HELL.kills}마리 뒤 ${M.stage === 3 ? '옥졸' : '판관'}` : ` · ${D.HELL.kills}마리 잡으면 통과`}` : M.kind === 'village' ? (M.region === D.REGIONS.length - 1 ? '마지막 마을 · 부산진성 도원수' : `마을 ${M.region + 1}${D.REGIONS[M.region].castle ? ' · 성' : ''}`) : `사냥터 ${M.no} · 권장 Lv.${M.rec}${M.boss ? ' · 보스' : ''}` };
@@ -1288,7 +1290,7 @@
         netRoom();
       }
       /* ---------- v42 온라인 (net.js) ---------- */
-      const roomKey = () => (G.room ? (G.room.duel ? 'duel-' + G.room.id : 'r-' + G.room.type + '-' + G.map.M.region) : G.map && G.map.M.solo ? 'solo-' + Hub.clientId : S.map);   // v150 사신의 땅 = 나 혼자 채널   // v143 결투장 = 두 사람만의 채널
+      const roomKey = () => (G.room ? (G.room.duel ? 'duel-' + G.room.id : 'r-' + G.room.type + '-' + G.map.M.region) : G.map && G.map.M.solo ? (G.party && ptDgOpen(G.map.M) ? 'solo-p' + G.party.id + '-' + S.map : 'solo-' + Hub.clientId) : S.map);   /* v376 파티 던전 = 파티 둘만의 방 */   // v150 사신의 땅 = 나 혼자 채널   // v143 결투장 = 두 사람만의 채널
       const netRoom = () => { if (net && net.joined) net.setRoom(roomKey()); };
       let net = null;
       const baseEq = () => { const o = {}; Object.keys(S.eq).forEach(k => { const it = ITEMS[S.eq[k]]; if (it) o[k] = it.base || it.id; }); return o; };   // v60 다른 사람에게는 기본 장비 id 만 (그림용)
@@ -1826,7 +1828,7 @@
        *    둘이 서로 다른 출구에 서 있으면 먼저 도착한 쪽 출구로 둘 다 넘어감 · 파티원이 쓰러져 있으면 기다리지 않음
        *  연결이 끊기면 20초 기다림 (선생님 12/16) → 돌아오지 않으면 파티에서 빠짐 (새로고침은 같은 파티로 다시 들어감: sessionStorage)
        *  ※ 몬스터 같이 보기·경험치 나누기·드롭·부활·던전은 다음 단계 */
-      const PT = Object.assign({ goneSec: 20, invCd: 60, trackSec: 0.6, recruit: true, lvGap: 30 }, CFG.party || {});   // lvGap: 선생님 12/16 10:57 레벨 차이 최대 30
+      const PT = Object.assign({ goneSec: 20, invCd: 60, trackSec: 0.6, recruit: true, lvGap: 30, warnSec: 30 }, CFG.party || {});   // lvGap: 선생님 12/16 10:57 레벨 차이 최대 30
       const ptGapOk = lv => Math.abs((+lv || 1) - S.lv) <= PT.lvGap;
       const PT_MSG = ['pinv', 'pyes', 'pno', 'pbusy', 'pfull', 'pgap'];
       const SIDE_KO = { l: '서쪽', r: '동쪽', u: '북쪽', d: '남쪽' };
@@ -1839,7 +1841,7 @@
       function ptState() {
         const P = G.party;
         return { cid: Hub.clientId, uid: Hub.user ? Hub.user.id : '', nick: Hub.user ? Hub.user.nickname : '손님', lv: S.lv, reb: S.reb || 0, hp: Math.max(0, Math.round(S.hp)), hpM: Math.round(ST.hp), mp: Math.max(0, Math.round(S.mp)), mpM: Math.round(ST.mp),
-          room: roomKey(), mn: ptMapName(), ch: net ? net.chNo : 0, dead: !!G.dead || !!G.ptDown, down: !!G.ptDown, rv: P ? Math.floor(P.revT || 0) : 0, lead: P ? P.lead : '', gk: P && P.gw ? P.gw.key : '', gl: P && P.gw ? P.gw.label : '', ga: P && P.gw ? P.gw.at : 0, x: Math.round(G.px), y: Math.round(G.py) };
+          room: roomKey(), mn: ptMapName(), ch: net ? net.chNo : 0, dead: !!G.dead || !!G.ptDown, down: !!G.ptDown, rv: P ? Math.floor(P.revT || 0) : 0, lead: P ? P.lead : '', gk: P && P.gw ? P.gw.key : '', gl: P && P.gw ? P.gw.label : '', ga: P && P.gw ? P.gw.at : 0, x: Math.round(G.px), y: Math.round(G.py), dc: S.dgClr || {} };   // v376 dc = 던전 깬 단계 (방장이 단계를 고를 때 파티원 조건 확인)
       }
       function ptKeep() { try { if (G.party) sessionStorage.setItem('gogogogo.rpg.party', JSON.stringify({ id: G.party.id, lead: G.party.lead, me: Hub.clientId, srv: net ? net.server : 0, at: Date.now() })); else sessionStorage.removeItem('gogogogo.rpg.party'); } catch (e) { /* noop */ } }
       function ptJoin(id, lead) {
@@ -1857,24 +1859,28 @@
         const id = Hub.clientId.slice(1, 7) + Date.now().toString(36).slice(-5);
         return ptJoin(id, Hub.clientId);
       }
-      function ptEnd(msg) {   // 내 쪽 파티를 끝냄 (채널 나가기)
+      function ptEnd(msg, out) {   // 내 쪽 파티를 끝냄 (채널 나가기) · v376 out = 던전 안이면 나만 던전 밖(마을)으로 (탈퇴·추방·귀환)
         if (!G.party) return;
         if (net) { net.pLeave(); }
+        const wasGuest = G.party.sync === 'guest';
         G.party = null; ptKeep(); ptFindSync(); ptChatShow();
+        if (wasGuest && G.map && !G.room && !G.dead) spawnAll();   // v376 방장 몬스터를 보던 파티원 → 내 몬스터로 (던전이면 내 기록대로 혼자 계속)
         if (msg) say(msg, 3.5);
+        if (G.map && G.map.M.solo && !G.room) netRoom();   // v376 파티 던전 방 → 다시 나 혼자 방
         if (G.ptDown) dieNow();   // 쓰러져 기다리던 중이면 원래 쓰러짐
-        if (pane === 'party') renderPanel();
+        else if (out && G.map && !G.room && !G.dead && ptDgMap(G.map.M)) { const to = recallTown(); enter(to, 'door'); say(`${msg ? msg + ' · ' : ''}🏠 던전 밖 ${MAPBY[to].name}(으)로 나왔어요`, 4); }
+        if (pane === 'party' || pane === 'dgtier') renderPanel();
       }
       function ptLeave() {   // 탈퇴(파티원) · 해산(방장)
         if (!G.party) return;
         const m = ptMate(); if (net) net.pSend({ t: 'bye', lead: ptLead() });
-        ptEnd(ptLead() ? (m ? '파티를 해산했어요' : '파티를 없앴어요') : '파티에서 나왔어요');
+        ptEnd(ptLead() ? (m ? '파티를 해산했어요' : '파티를 없앴어요') : '파티에서 나왔어요', true);
       }
       function ptKick() {
         const m = ptMate(); if (!m || !ptLead()) return;
         net.pSend({ t: 'kick', to: m.cid });
         G.party.mate = null; G.party.kicked = m.cid; say(`${m.nick}님을 파티에서 내보냈어요`, 3); ptTrack(true); ptFindSync();
-        if (pane === 'party') renderPanel();
+        if (pane === 'party' || pane === 'dgtier') renderPanel();
       }
       function ptTrack(now) { if (!G.party || !net) return; const st = ptState(), key = JSON.stringify(st); if (key === G.party.lastKey) return; if (!now && G.party.trT < PT.trackSec) return; G.party.trT = 0; G.party.lastKey = key; net.pTrack(st); }
       function ptOnPeers(list) {
@@ -1885,14 +1891,14 @@
         if (st && (!P.mate || P.mate.cid === st.cid || P.mate.goneAt)) {
           const fresh = !P.mate || P.mate.cid !== st.cid, back = P.mate && P.mate.goneAt;
           const m = P.mate && P.mate.cid === st.cid ? P.mate : { cid: st.cid };
-          Object.assign(m, { uid: String(st.uid || ''), nick: ptSafe(st.nick) || '파티원', lv: +st.lv || 1, reb: +st.reb || 0, hp: +st.hp || 0, hpM: Math.max(1, +st.hpM || 1), mp: +st.mp || 0, mpM: Math.max(1, +st.mpM || 1), room: String(st.room || ''), mn: String(st.mn || '').slice(0, 30), ch: +st.ch || 0, dead: !!st.dead, down: !!st.down, rv: +st.rv || 0, gk: String(st.gk || ''), gl: String(st.gl || '').slice(0, 20), ga: +st.ga || 0, x: +st.x || 0, y: +st.y || 0, goneAt: 0 });
+          Object.assign(m, { uid: String(st.uid || ''), nick: ptSafe(st.nick) || '파티원', lv: +st.lv || 1, reb: +st.reb || 0, hp: +st.hp || 0, hpM: Math.max(1, +st.hpM || 1), mp: +st.mp || 0, mpM: Math.max(1, +st.mpM || 1), room: String(st.room || ''), mn: String(st.mn || '').slice(0, 30), ch: +st.ch || 0, dead: !!st.dead, down: !!st.down, rv: +st.rv || 0, gk: String(st.gk || ''), gl: String(st.gl || '').slice(0, 20), ga: +st.ga || 0, x: +st.x || 0, y: +st.y || 0, dc: st.dc && typeof st.dc === 'object' ? st.dc : {}, goneAt: 0 });
           if (fresh && P.mate && P.mate.goneAt && P.mate.uid && P.mate.uid === m.uid) { /* 같은 사람이 새로고침해서 돌아옴 */ }
           P.mate = m;
           if (fresh && !back) { say(`🤝 ${m.nick}님과 파티가 되었어요!`, 3); SND && sfxCast && 0; P.lastKey = ''; ptTrack(true); }
           else if (back) say(`${m.nick}님이 다시 연결됐어요`, 2.4);
           if (st.lead && st.lead !== P.lead && st.lead === st.cid) { /* 상대가 방장이라고 함 (내가 늦게 들어옴) */ P.lead = st.lead; ptKeep(); }
           ptFindSync(); ptGateCheck();
-          if (pane === 'party' && (fresh || back)) renderPanel();
+          if ((pane === 'party' || pane === 'dgtier') && (fresh || back)) renderPanel();
         } else if (!st && P.mate && !P.mate.goneAt) { P.mate.goneAt = Date.now(); P.mate.gk = ''; }
       }
       function ptOnMsg(m) {
@@ -1901,13 +1907,17 @@
         if (m.t === 'ms' || m.t === 'mr' || m.t === 'mq' || m.t === 'mh' || m.t === 'mk') { ptSyncMsg(m); return; }   // 3·4단계 몬스터 같이 보기
         if (m.t === 'rev') { ptRevived(); return; }   // 5단계
         if (m.t === 'chat') { const tx = String(m.x || '').slice(0, 60), nk = (P.mate && P.mate.nick) || ptSafe(m.n) || '파티원'; if (!tx) return; ptChatAdd(nk, tx, false); const F = window.GoFilter; say(`🤝 ${nk}: ${F && F.has && F.has(tx) ? '(가려진 말)' : tx}`, 3); return; }   // 7단계 파티 대화
-        if (m.t === 'kick') { ptEnd('방장이 파티에서 내보냈어요'); return; }
-        if (m.t === 'bye') { const mt = P.mate, nick = mt ? mt.nick : '파티원'; if (m.lead) ptEnd(`${nick}님(방장)이 파티를 해산했어요`); else { P.mate = null; P.kicked = m.cid;   /* 나간 사람의 남은 presence 무시 */ say(`${nick}님이 파티에서 나갔어요`, 3); ptTrack(true); ptFindSync(); if (pane === 'party') renderPanel(); } return; }
+        if (m.t === 'kick') { ptEnd('방장이 파티에서 내보냈어요', true); return; }
+        if (m.t === 'oust') { ptEnd('⏰ 파티원이 30초 안에 살리지 못해 파티가 없어지고 던전에서 추방됐어요', true); return; }   // v376 규칙 7
+        if (m.t === 'dgo') { ptDgGo(m); return; }   // v376 방장이 던전 단계를 고름 → 함께 들어감
+        if (m.t === 'dgno') { const mt = ptMate(); say(`⚠ ${mt ? mt.nick : '파티원'}님이 던전에 함께 들어오지 못했어요 (${m.why === 'cond' ? '단계 조건이 안 맞음' : m.why === 'dead' ? '쓰러져 있음' : '다른 곳에 있음'})`, 4); return; }
+        if (m.t === 'bye') { const mt = P.mate, nick = mt ? mt.nick : '파티원'; if (m.lead) ptEnd(`${nick}님(방장)이 파티를 해산했어요`); else { P.mate = null; P.kicked = m.cid;   /* 나간 사람의 남은 presence 무시 */ say(`${nick}님이 파티에서 나갔어요`, 3); ptTrack(true); ptFindSync(); if (pane === 'party' || pane === 'dgtier') renderPanel(); } return; }
         if (m.t === 'go') { const mt = ptMate(); if (mt && P.gw && m.room === roomKey()) { const k = String(m.key || ''); P.gw = null; ptGoKey(k); } else if (mt && m.room === roomKey()) say(`${mt.nick}님이 먼저 넘어갔어요 (${String(m.label || '출구')})`, 3); return; }
       }
       // 출구에서 기다리기: true = 지금은 넘어가지 않음
       function ptGateHold(key, label) {
         const P = G.party, m = ptMate();
+        if (P && m && !m.goneAt && m.down && ptSameMap() && !G.dead && !G.ptDown && G.map && !G.room && ptDgMap(G.map.M) && ptLeavesDg(key)) { if (!P.warn) { P.warn = { at: Date.now() }; say('⚠ 파티원을 살리세요!', 3); } sxPush(); return true; }   // v376 규칙 7: 쓰러진 파티원을 두고 던전 밖으로 → 30초 경고
         if (!P || !m || !ptSameMap() || m.dead || G.dead) { if (P && P.gw) { P.gw = null; ptTrack(true); } return false; }
         if (!P.gw || P.gw.key !== key) { P.gw = { key, label, at: Date.now() }; ptTrack(true); }
         if (!m.gk) { if (!P.gwSaid || performance.now() - P.gwSaid > 2600) { P.gwSaid = performance.now(); say('⏳ 잠시만 파티원을 기다려주세요', 2.8); } return true; }
@@ -1933,6 +1943,8 @@
         if (k === 'd') { const dg = (map.dgs || []).find(d => d.to === to), T = dg && MAPBY[dg.to]; if (!T) return; const how = T.kind === 'village' ? 'door' : { from: map.id }; if (dgAsk(dg.to, how)) { G.py += 30; return; } enter(dg.to, how); }
       }
       const gateLabel = gt => SIDE_KO[gt.side] || '출구';
+      const ptGrp = M => !M ? '' : M.sx ? 'sx' : M.ys ? 'ys' : M.jj ? 'jj' : M.cj ? 'cj' : M.dr ? 'dr' : M.bs ? 'bs' : M.tg ? 'tg' : M.hell ? 'hell' : '';   // v376 같은 던전인지
+      const ptLeavesDg = key => { const T = MAPBY[String(key).split('|')[2]]; return !!T && !!G.map && ptGrp(T) !== ptGrp(G.map.M); };
       function ptResume() {   // 새로고침·다시 들어옴: 20초 안이면 같은 파티 채널로
         if (G.party || !net || !net.joined) return;
         let o = null; try { o = JSON.parse(sessionStorage.getItem('gogogogo.rpg.party') || 'null'); } catch (e) { o = null; }
@@ -1946,7 +1958,11 @@
         if (!P.keepT || performance.now() - P.keepT > 4000) { P.keepT = performance.now(); ptKeep(); }
         P.trT += dt; ptTrack(false); ptSyncTick(dt); ptReviveTick(dt); ptChatShow();
         const m = P.mate;
-        if (m && m.goneAt && Date.now() - m.goneAt > PT.goneSec * 1000) { P.mate = null; say(`${m.nick}님이 ${PT.goneSec}초 동안 돌아오지 않아 파티에서 빠졌어요`, 4); if (!ptLead()) { ptEnd(); return; } ptTrack(true); ptFindSync(); if (pane === 'party') renderPanel(); }
+        if (P.warn) {   // v376 규칙 7: 30초 안에 못 살리면 파티 해제 + 쓰러진 파티원 던전 밖(경험치 5%) · 나는 혼자 계속
+          if (!m || m.goneAt || !m.down || !ptSameMap()) P.warn = null;
+          else if (Date.now() - P.warn.at >= PT.warnSec * 1000) { P.warn = null; net.pSend({ t: 'oust', to: m.cid }); ptEnd('⏰ 30초가 지나 파티가 없어졌어요. 이제 혼자 던전을 플레이해요'); return; }
+        }
+        if (m && m.goneAt && Date.now() - m.goneAt > PT.goneSec * 1000) { P.mate = null; say(`${m.nick}님이 ${PT.goneSec}초 동안 돌아오지 않아 파티에서 빠졌어요`, 4); if (!ptLead()) { ptEnd(); return; } ptTrack(true); ptFindSync(); if (pane === 'party' || pane === 'dgtier') renderPanel(); }
         // 같은 지도인데 채널(5명씩)이 다르면 → 파티원(방장 아닌 쪽)이 방장 채널로 옮김
         if (m && !m.goneAt && m.room === roomKey() && m.ch && net.chNo && m.ch !== net.chNo && !ptLead() && !G.room && (!P.chT || performance.now() - P.chT > 5000)) { P.chT = performance.now(); net.moveCh(m.ch).then(r => { if (r && !r.ok && r.reason !== 'same') say('파티원 채널이 가득 차서 같은 화면에서 못 만나요', 3); }); }
         // 파티원이 출구에서 기다림 → 나에게 알림
@@ -1955,6 +1971,7 @@
       // 화면 왼쪽: 파티원 창
       function drawPartyHud(c, now) {
         const P = G.party; if (!P) return; G.ptBox = null;
+        if (P.warn && P.mate) drawPtWarn(c, now);
         const x = 8, y = G.touch ? 200 : 172, w = 210, m = P.mate;   // 채널 이동 버튼(위 18.5%) 아래
         if (!m) {
           const t = ptLead() ? '🎉 파티원 모집 중…' : '파티'; c.save(); panelBox(c, x, y, w, 30, 8); c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#FFE48A'; c.fillText(t + ' (누르면 파티 창)', x + 10, y + 15); c.restore(); G.ptBox = { x, y, w, h: 30 }; return;
@@ -1969,19 +1986,27 @@
         c.font = '11px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'left'; c.fillStyle = m.room === roomKey() ? '#9AF0B0' : '#9AE6FF'; c.fillText(m.room === roomKey() ? (m.gk ? `🚩 ${m.gl || '출구'}에서 기다리는 중` : '📍 같은 곳에 있어요') : `📍 ${m.mn || '다른 곳'}`, x + 10, y + 60);
         c.restore(); G.ptBox = { x, y, w, h };
       }
+      function drawPtWarn(c, now) {   // v376 규칙 7 경고 (선생님 12/16 문구 그대로)
+        const left = Math.max(0, PT.warnSec - Math.floor((Date.now() - G.party.warn.at) / 1000)), bw = Math.min(W - 24, 640), bx = W / 2 - bw / 2, by = 58, sm = bw < 560;
+        c.save(); panelBox(c, bx, by, bw, 108, 12); c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = '22px "Jua", "Malgun Gothic", sans-serif'; c.fillStyle = Math.floor(now / 350) % 2 ? '#FF8A8E' : '#FFD23F'; c.fillText(`⚠ 파티원을 살리세요!  ${left}초`, W / 2, by + 22);
+        c.font = (sm ? '12px' : '14px') + ' "Jua", "Malgun Gothic", sans-serif'; c.fillStyle = '#FFF4D0';
+        c.fillText('30초 안에 살리지 않으면 파티가 자동으로 없어지고 파티원은 던전에서 추방됩니다.', W / 2, by + 52); c.fillText('그리고 혼자 던전에서 플레이해야 합니다.', W / 2, by + 74);
+        c.fillStyle = '#7CFFB2'; c.font = (sm ? '11px' : '12px') + ' "Jua", "Malgun Gothic", sans-serif'; c.fillText('쓰러진 파티원 곁에 10초 가만히 서 있으면 살아나요', W / 2, by + 96); c.restore();
+      }
       // 파티 찾기 (메뉴 → 파티): 모집 중인 방장 = 'rpg-pfind-<서버>' 채널에 파티를 알림 · 창을 연 사람만 그 채널을 들음
       function ptFindSync() {
         if (!net || !net.joined) return;
-        const P = G.party, want = (P && ptLead() && !P.mate && P.recruit !== false) || pane === 'party';
-        if (want && !net.find) net.fJoin({ onPeers: l => { const k = JSON.stringify(l.map(x => [x.cid, x.pid, x.lv, x.mn])); G.ptList = l; if (k === G.ptListK && net.find && G.ptListK != null) return; G.ptListK = k; if (pane === 'party') renderPanel(); }, onMsg: ptFindMsg });   // 목록이 바뀔 때만 다시 그림
+        const P = G.party, want = (P && ptLead() && !P.mate && P.recruit !== false) || pane === 'party' || pane === 'dgtier';
+        if (want && !net.find) net.fJoin({ onPeers: l => { const k = JSON.stringify(l.map(x => [x.cid, x.pid, x.lv, x.mn, x.dk, x.dt, x.rm])); G.ptList = l; if (k === G.ptListK && net.find && G.ptListK != null) return; G.ptListK = k; if (pane === 'party' || pane === 'dgtier') renderPanel(); }, onMsg: ptFindMsg });   // 목록이 바뀔 때만 다시 그림
         if (!want && net.find) { net.fLeave(); G.ptList = null; G.ptListK = null; return; }
-        if (net.find) net.fTrack(P && ptLead() && !P.mate && P.recruit !== false ? { cid: Hub.clientId, uid: Hub.user ? Hub.user.id : '', pid: P.id, nick: Hub.user ? Hub.user.nickname : '손님', lv: S.lv, reb: S.reb || 0, mn: ptMapName() } : null);
+        if (net.find) net.fTrack(P && ptLead() && !P.mate && P.recruit !== false ? { cid: Hub.clientId, uid: Hub.user ? Hub.user.id : '', pid: P.id, nick: Hub.user ? Hub.user.nickname : '손님', lv: S.lv, reb: S.reb || 0, mn: ptMapName(), dk: P.dg ? P.dg.k : '', dt: P.dg ? P.dg.t : 0, rm: roomKey() } : null);   // v377 dk·dt = 던전 지킴이에서 모집하는 던전 전용 파티
       }
       function ptFindMsg(m) {
         const P = G.party;
-        if (m.t === 'apply') { if (G.rq) { net.fSend({ t: 'deny', to: m.cid, why: 'busy' }); return; } if (!ptGapOk(m.lv)) { net.fSend({ t: 'deny', to: m.cid, why: 'gap' }); return; } if (!P || !ptLead() || P.mate) { net.fSend({ t: 'deny', to: m.cid, why: 'full' }); return; } if (pane && pane !== 'party') { net.fSend({ t: 'deny', to: m.cid, why: 'busy' }); return; } openPanel('partyApply', { cid: m.cid, nick: ptSafe(m.nick), lv: +m.lv || 1, reb: +m.reb || 0, mn: String(m.mn || '').slice(0, 30) }); return; }
-        if (m.t === 'accept') { if (G.party && G.party.mate) return; if (G.map && !G.room && ptDgMap(G.map.M)) { say('던전·저승 안이라 파티에 들어가지 못했어요', 3); return; } if (G.party) ptEnd(); if (ptJoin(String(m.pid), String(m.lead))) say('파티 신청이 받아들여졌어요!', 3); return; }
-        if (m.t === 'deny') { G.ptApplied = null; say(m.why === 'gap' ? `레벨 차이가 ${PT.lvGap}보다 커서 들어갈 수 없어요` : m.why === 'full' ? '그 파티는 이미 가득 찼어요' : m.why === 'busy' ? '방장이 지금 다른 일을 하고 있어요. 조금 뒤에 다시 신청해 주세요' : '방장이 신청을 거절했어요', 3); if (pane === 'party') renderPanel(); }
+        if (m.t === 'apply') { if (G.rq) { net.fSend({ t: 'deny', to: m.cid, why: 'busy' }); return; } if (!ptGapOk(m.lv)) { net.fSend({ t: 'deny', to: m.cid, why: 'gap' }); return; } if (!P || !ptLead() || P.mate) { net.fSend({ t: 'deny', to: m.cid, why: 'full' }); return; } if (P.dg && !((+m.reb || 0) >= dgNeed(P.dg.k, P.dg.t) && (P.dg.t === 1 || Math.floor(+((m.dc || {})[P.dg.k]) || 0) >= P.dg.t - 1))) { net.fSend({ t: 'deny', to: m.cid, why: 'cond' }); return; } if (pane === 'dgtier' && P.dg) { G.dgApply = { cid: m.cid, nick: ptSafe(m.nick), lv: +m.lv || 1, reb: +m.reb || 0 }; say(`📨 ${ptSafe(m.nick)}님이 파티에 신청했어요`, 3); renderPanel(); return; } if (pane && pane !== 'party') { net.fSend({ t: 'deny', to: m.cid, why: 'busy' }); return; } openPanel('partyApply', { cid: m.cid, nick: ptSafe(m.nick), lv: +m.lv || 1, reb: +m.reb || 0, mn: String(m.mn || '').slice(0, 30) }); return; }
+        if (m.t === 'accept') { if (G.party && G.party.mate) return; if (G.map && !G.room && ptDgMap(G.map.M)) { say('던전·저승 안이라 파티에 들어가지 못했어요', 3); return; } if (G.party) ptEnd(); if (ptJoin(String(m.pid), String(m.lead))) { say('파티 신청이 받아들여졌어요!', 3); if (m.dg && m.dg.k) { G.party.dg = { k: String(m.dg.k), t: clamp(Math.floor(+m.dg.t || 1), 1, 3) }; G.party.dgOnly = true; } if (pane === 'dgtier') renderPanel(); } return; }
+        if (m.t === 'deny') { G.ptApplied = null; say(m.why === 'gap' ? `레벨 차이가 ${PT.lvGap}보다 커서 들어갈 수 없어요` : m.why === 'full' ? '그 파티는 이미 가득 찼어요' : m.why === 'busy' ? '방장이 지금 다른 일을 하고 있어요. 조금 뒤에 다시 신청해 주세요' : m.why === 'cond' ? '그 파티가 고른 단계의 조건이 안 맞아요' : '방장이 신청을 거절했어요', 3); if (pane === 'party' || pane === 'dgtier') renderPanel(); }
       }
       // 상대 캐릭터를 눌러서 파티 맺기 (같은 지도 채널의 1:1 메시지)
       function ptInvite(pp) {
@@ -2023,7 +2048,7 @@
       }
       function ptPanelHtml() {
         const P = G.party, m = ptMate(), me = Hub.user ? Hub.user.nickname : '손님';
-        let h = head('🤝 파티', '2명까지 같이 사냥해요 · 같은 서버끼리만 · 1~100 사냥터·저승·던전 (시간의 틈은 혼자만)');
+        let h = head('🤝 파티', '2명까지 같이 사냥해요 · 같은 서버끼리만 · 1~100 사냥터 · 광개토대왕 던전 (다른 던전·저승은 차례로 열려요 · 시간의 틈은 혼자만)');
         if (!net || !net.joined) return h + '<div class="rg-fuse">서버에 들어가야 파티를 할 수 있어요. (메뉴 → 서버)</div>';
         if (P) {
           const row = (nick, lv, lead, mine, x) => `<li class="rg-ptrow${mine ? ' me' : ''}"><b>${lead ? '👑' : '🤝'} ${nick}</b><span>Lv.${lv}</span>${x || ''}</li>`;
@@ -2038,7 +2063,7 @@
             : `<ul class="rg-ptlist">${L.slice(0, 20).map(s => `<li class="rg-ptrow"><b>👑 ${ptSafe(s.nick)}</b><span>Lv.${+s.lv || 1}${+s.reb ? ' · 환생 ' + (+s.reb) : ''}</span><em>${String(s.mn || '').replace(/[<>&"]/g, '').slice(0, 30)}</em><button type="button" class="rg-mini" data-ptapply="${String(s.cid).replace(/[^a-z0-9]/gi, '')}" ${G.ptApplied || !ptGapOk(s.lv) ? 'disabled' : ''}>${G.ptApplied === s.cid ? '신청함…' : ptGapOk(s.lv) ? '신청' : `레벨 차이 ${PT.lvGap} 넘음`}</button></li>`).join('')}</ul>`;
         }
         h += `<label class="rg-ptck"><input type="checkbox" data-ptnoinv ${ptNoInv() ? 'checked' : ''}> 파티 초대 받지 않기</label>`;
-        h += `<ul class="rg-rkrule"><li>경험치·골드 = 몬스터에게 준 피해만큼 나눠요 (다음 단계)</li><li>파티로 잡으면 아이템이 1.5배 잘 나오고, 나온 아이템은 번갈아 가져요 (다음 단계)</li><li>같은 지도에서는 <b>두 사람이 같은 출구에 서야</b> 다음 지도로 넘어가요</li><li>레벨 차이가 <b>${PT.lvGap}</b>보다 크면 파티를 맺을 수 없어요</li><li>쓰러진 파티원 곁에 10초 가만히 있으면 살릴 수 있어요 (다음 단계)</li></ul>`;
+        h += `<ul class="rg-rkrule"><li>경험치·골드 = 몬스터에게 준 피해만큼 나눠요</li><li>파티로 잡으면 아이템이 1.5배 잘 나오고, 나온 아이템은 번갈아 가져요</li><li>같은 지도에서는 <b>두 사람이 같은 출구에 서야</b> 다음 지도로 넘어가요</li><li>레벨 차이가 <b>${PT.lvGap}</b>보다 크면 파티를 맺을 수 없어요</li><li>쓰러진 파티원 곁에 10초 가만히 있으면 살릴 수 있어요</li><li>던전: 방장이 던전 지킴이에게서 단계를 골라요 (둘 다 조건) · 클리어 보상은 둘 다 · 파티로 깨면 구슬·최단 기록 없음</li><li>던전에서 탈퇴·귀환하면 나만 던전 밖으로 나가요</li></ul>`;
         return h;
       }
       /* ---------- v372 파티 5단계: 쓰러진 파티원 살리기 ----------
@@ -2083,9 +2108,13 @@
        *   드롭: 기본 확률 × 1.5 로 굴리고, 나온 것을 한 개씩 번갈아 (방장 → 파티원 → 방장 …) · 파티원 몫 장비는 파티원 컴퓨터에서 만들어짐
        *  던전·저승은 다음 단계 (지금은 파티여도 각자 따로) */
       const PTS = { snap: 0.25, dmg: 0.15 };
-      const ptDgMap = M => !!M && M.kind === 'field' && !ptMapOk(M) && !M.arena && !M.train;   // 던전·저승·시간의 틈
-      const ptDgIn = M => ptDgMap(M) && !(G.map && !G.room && ptDgMap(G.map.M));   // 밖 → 던전으로 들어가는 것
-      const ptMapOk = M => !!M && M.kind === 'field' && !M.hell && !M.arena && !M.solo && !M.sx && !M.ys && !M.jj && !M.cj && !M.dr && !M.bs && !M.tg && !dgKeyOf(M);
+      /* v376 6단계 파티 던전: 연 던전 (선생님 12/16 · 하나씩 열고 시험 → 올림 · 순서 = 광개토 → 이순신 → 진주 → 충주·탄금대 → 동래 → 부산 → 저승 · 시간의 틈은 혼자만) */
+      const PT_DG = { sx: 1 };
+      const ptDgOpen = M => !!M && M.kind === 'field' && !M.tg && !!PT_DG[ptGrp(M)];
+      const ptMapOk0 = M => !!M && M.kind === 'field' && !M.hell && !M.arena && !M.solo && !M.sx && !M.ys && !M.jj && !M.cj && !M.dr && !M.bs && !M.tg && !dgKeyOf(M);   // 1~100 사냥터·특별 지역
+      const ptDgMap = M => !!M && M.kind === 'field' && !ptMapOk0(M) && !M.arena && !M.train;   // 던전·저승·시간의 틈
+      const ptDgIn = M => ptDgMap(M) && !ptDgOpen(M) && !(G.map && !G.room && ptDgMap(G.map.M));   // 밖 → (아직 안 연) 던전으로 들어가는 것
+      const ptMapOk = M => ptMapOk0(M) || ptDgOpen(M);   // 같은 몬스터·부활이 되는 곳
       function ptSync() {   // 'host' | 'guest' | ''
         const P = G.party, m = ptMate(); if (!P || !m || m.goneAt || G.room || !G.map || !ptMapOk(G.map.M) || m.room !== roomKey()) return '';
         return ptLead() ? 'host' : 'guest';
@@ -2095,7 +2124,12 @@
         (M.monList || []).forEach(e => L.push(e.mon)); return L;
       }
       const ptMatePos = () => { const m = ptMate(); if (!m) return null; const pp = net && net.peers.get(m.cid); return pp ? { x: pp.x, y: pp.y } : { x: m.x, y: m.y }; };
-      function ptRoster() { const L = ptDefs(G.map.M); return G.mons.map(m => [L.indexOf(m.def), m.lvl0 || m.lvl, m.boss ? 1 : 0]); }
+      function ptRoster() { const L = ptDefs(G.map.M); return G.mons.map(m => m.ptK ? [-1, m.lvl0 || m.lvl, m.boss ? 1 : 0, m.ptK] : [L.indexOf(m.def), m.lvl0 || m.lvl, m.boss ? 1 : 0]); }   // v376 던전 보스 = ptK (만드는 법)
+      function ptSpecDef(s) {   // v376 던전 보스 def 를 파티원 컴퓨터에서 똑같이 만들기
+        if (!Array.isArray(s)) return null;
+        if (s[0] === 'sx') { const k = String(s[1] || ''), g = String(s[2] || ''); if (!SX.boss[g]) return null; return Object.assign({ sx: k }, +s[3] ? Object.assign({ god: g, allRoom: true }, SX.boss[g], { bh: 300 }) : Object.assign({ god: g }, SX.boss[g])); }
+        return null;
+      }
       function ptSnap() { return G.mons.map(m => [Math.round(m.x), Math.round(m.y), Math.max(0, Math.round(m.hp)), (m.dead ? 1 : 0) | (m.aggro ? 2 : 0), Math.round(m.max)]); }
       function ptSyncTick(dt) {
         const P = G.party, mode = ptSync(); if (!P) return;
@@ -2116,7 +2150,7 @@
         if (m.t === 'mq' && mode === 'host') { net.pSend({ t: 'mr', r: roomKey(), L: ptRoster() }); return; }
         if (m.t === 'mr' && mode === 'guest') {   // 방장 몬스터 목록 → 똑같이 만들기
           const L = ptDefs(G.map.M);
-          G.mons = (Array.isArray(m.L) ? m.L : []).slice(0, 80).map(r => { const def = L[+r[0]]; if (!def) return { def: L[0] || {}, dead: true, noRespawn: true, ptR: true, ptNo: true, x: -999, y: -999, hp: 0, max: 1, spr: { w: 1, h: 1 }, r: 1 }; const q = makeMon(def, +r[1] || 1, !!r[2]); q.ptR = true; q.noRespawn = true; q.lastHp = q.hp; return q; });
+          G.mons = (Array.isArray(m.L) ? m.L : []).slice(0, 80).map(r => { const def = Array.isArray(r[3]) ? ptSpecDef(r[3]) : L[+r[0]]; if (!def) return { def: L[0] || {}, dead: true, noRespawn: true, ptR: true, ptNo: true, x: -999, y: -999, hp: 0, max: 1, spr: { w: 1, h: 1 }, r: 1 }; const q = makeMon(def, +r[1] || 1, !!r[2]); q.ptR = true; q.noRespawn = true; q.lastHp = q.hp; return q; });
           P.gotR = true; return;
         }
         if (m.t === 'ms' && mode === 'guest' && P.gotR) {
@@ -2137,7 +2171,7 @@
         }
         if (m.t === 'mk' && mode === 'guest') {   // 방장이 몬스터를 잡음 → 내 몫
           const q = G.mons[+m.i]; if (q) { if (!q.dead) Fx.death(q.x, q.y - q.spr.h / 2, q.def.colors, q.boss); q.dead = true; q.pend = 0; }
-          ptReward(m, q); return;
+          ptReward(m, q); if (q && !q.ptNo && G.map && ptDgOpen(G.map.M)) ptDgKill(q); return;
         }
       }
       // 파티원(guest) 쪽: 방장 자리로 옮기고 · 내가 깎은 체력을 모아 보냄 (몬스터 루프 다음에 부름)
@@ -2176,6 +2210,64 @@
         if (drops.some(id => ITEMS[id].legend)) { G.title = { t: 0, text: '전설 장비!', sub: drops.map(id => ITEMS[id]).find(it => it.legend).name }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
         if (drops.some(id => ITEMS[id].slot)) say('파티 몫으로 장비를 얻었어요! 가방(I)에서 옵션을 보고 입어 보세요');
         markDirty(drops.length > 0 || e > 0);
+      }
+      // v376 파티원 쪽: 던전 보스·장수를 방장이 잡았을 때 = 던전 진행·단계 깸·클리어 보상은 둘 다 (경험치·골드는 'mk' 의 피해량 비례)
+      function ptDgKill(q) {
+        if (!q || q.ptKilled || !G.map) return; q.ptKilled = true; const M = G.map.M;
+        if (q.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(M), t = dgTierRaw(); if (k) { S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { S.dgClr[k] = t; if (t < 3) say(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`, 3.5); } } }   // 구슬은 파티라 없음
+        if (q.boss || q.def.kind === 'boss') { const bk = q.def.name; if (bk) { const W2 = S.bossWon || (S.bossWon = {}); W2[bk] = Math.max(W2[bk] || 0, q.lvl || 1); } }
+        if (M.sx) sasinKill(q);
+        markDirty(true);
+      }
+      // v376 방장이 고른 던전 단계로 함께 들어가기 (파티원 쪽)
+      function ptDgGo(m) {
+        const to = String(m.map || ''), T = MAPBY[to], k = dgKeyOf(T), t = clamp(Math.floor(+m.tier || 1), 1, 3);   // ※ 'to' 는 받는 사람 칸이라 'map' 으로
+        if (!T || !k || !PT_DG[k] || m.room !== roomKey() || G.room) { net.pSend({ t: 'dgno', why: 'far' }); return; }
+        if (G.dead || G.ptDown) { net.pSend({ t: 'dgno', why: 'dead' }); return; }
+        if (!dgOpen(k, t)) { net.pSend({ t: 'dgno', why: 'cond' }); say(`방장이 ${DGT.dg[k].name} Lv${t} 를 골랐지만 내 조건이 안 맞아 못 들어갔어요`, 4); return; }
+        const h = m.how; let how = 'L'; if (h && typeof h === 'object') how = h.from ? { from: String(h.from) } : { x: +h.x || 0, y: +h.y || 0 }; else if (h) how = String(h);
+        if (pane) closePanel(); G.keys = {};
+        if (+(S.dgSel || {})[k] !== t) dgResetProg(k); S.dgSel = S.dgSel || {}; S.dgSel[k] = t; markDirty(true);
+        enter(to, how); say(`👑 방장이 ${DGT.dg[k].name} Lv${t} 를 골랐어요 · 함께 들어왔어요`, 3.5);
+      }
+      /* v377 선생님 12/17: 던전 지킴이 창에서 ① 단계 고르기 ② 혼자 들어가기 / 파티 모집하기(던전 전용 파티) · 모집 중인 파티 목록 · 사냥터에서 맺은 파티도 함께 들어감 */
+      function dgPartyHtml(h, A, dk) {
+        const P = G.party, pm = P && ptMate() && !ptMate().goneAt ? ptMate() : null, esc = t => String(t || '').replace(/[<>&"]/g, '');
+        const big = (attr, t, bg, sub, off) => `<button type="button" ${attr} ${off ? 'disabled' : ''} style="flex:1;min-width:150px;padding:8px 10px;border-radius:10px;border:3px solid #0A0E24;background:${off ? '#FFFFFF' : bg};color:#1D2340;font:inherit;text-align:left;cursor:${off ? 'default' : 'pointer'}"><b style="font-size:17px">${t}</b><br><small>${sub}</small></button>`;
+        if (P && P.dg && P.dg.k === dk && ptLead()) {   // 방장: 모집 중 (시안 2)
+          const t = P.dg.t, ap = G.dgApply, here = pm && ptSameMap();
+          return head(`${DGT.dg[dk].name} · 파티 모집 (던전 전용)`, `${DGT.guard.name} · <b style="color:${['#FFD23F', '#5BC0FF', '#5FE08A'][t - 1]}">Lv${t}</b> 파티 · 2명이 되면 함께 들어가요`)
+            + `<ul class="rg-ptlist"><li class="rg-ptrow me"><b>👑 ${esc(Hub.user ? Hub.user.nickname : '나')} (나)</b><span>Lv.${S.lv}${S.reb ? ' · 환생 ' + S.reb : ''}</span><em>방장</em></li>${pm ? `<li class="rg-ptrow"><b>🤝 ${pm.nick}</b><span>Lv.${pm.lv}${pm.reb ? ' · 환생 ' + pm.reb : ''}</span><em>${here ? '✔ 같은 곳' : '📍 ' + esc(pm.mn)}</em><button type="button" class="rg-mini ghost" data-ptkick>추방</button></li>` : '<li class="rg-ptrow empty">빈자리 — 같은 서버 사람이 이 던전 지킴이 창에서 신청하면 여기에 떠요</li>'}</ul>`
+            + (ap && !pm ? `<div class="rg-fuse" style="border-color:#7CFFB2">📨 <b style="color:#7CFFB2">${esc(ap.nick)}</b> 님 (Lv.${ap.lv}${ap.reb ? ' · 환생 ' + ap.reb : ''} · Lv${t} 조건 ✔) 이 신청했어요<div class="rg-srvact"><button type="button" class="rg-mini" data-dgacc>✔ 받기</button><button type="button" class="rg-mini ghost" data-dgden>거절</button></div></div>` : '')
+            + `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${big('data-dgparty', '⚔ 둘이 함께 입장', '#5FE08A', pm ? (here ? '지금 들어갈 수 있어요' : '파티원이 이 입구로 와야 해요') : '2명이 되면 눌러요', !here)}${big('data-dgsolo', '🙋 그냥 혼자 입장', '#FFD23F', '모집을 그만두고 혼자', false)}</div>`
+            + `<div class="rg-srvact"><button type="button" class="rg-mini ghost" data-dgstop>모집 그만두기</button></div><p class="sub" style="color:#7CFFB2">던전 전용 파티: 던전에서 나오면(클리어·귀환·탈퇴) 파티가 저절로 풀려요 · 파티로 깨면 구슬·최단 기록은 없어요</p>`;
+        }
+        h = h.replace('<div style="display:grid;grid-template-columns:minmax(120px,34%)', '<p style="margin:2px 0 6px;color:#FFE48A;font-weight:bold">① 단계 고르기</p><div style="display:grid;grid-template-columns:minmax(120px,34%)');
+        const t = A.sel;
+        h += `<p style="margin:10px 0 6px;color:#FFE48A;font-weight:bold">② 어떻게 들어갈까요? <small style="color:#9AE6FF">${t ? `(고른 단계: Lv${t})` : '(먼저 위에서 단계를 골라요)'}</small></p><div style="display:flex;gap:8px;flex-wrap:wrap">`;
+        if (pm) h += ptLead() ? big('data-dgparty', '🤝 파티원과 함께 들어가기', '#5FE08A', `${pm.nick}님과 함께 · 파티원도 조건이 맞아야 해요`, !t) + big('data-dgsolo', '🙋 혼자 들어가기', '#FFD23F', '파티에서 나와 혼자', !t)
+          : `<div class="rg-fuse" style="flex:1">👑 방장(${pm.nick})이 단계를 고르고 입장을 누르면 함께 들어가요</div>` + big('data-dgsolo', '🙋 혼자 들어가기', '#FFD23F', '파티에서 나와 혼자', !t);
+        else h += big('data-dgsolo', '🙋 혼자 들어가기', '#FFD23F', '지금 바로 · 구슬·최단 기록 됨', !t) + big('data-dgrec', '🤝 파티 모집하기', '#5FE08A', t ? `이 던전 Lv${t} 전용 파티 · 2명이 되면 함께 입장` : '단계를 고르면 모집할 수 있어요', !t || !!A.fee);
+        h += '</div>';
+        if (!pm) {
+          const L = (G.ptList || []).filter(s => s && s.pid && s.dk === dk && s.rm === roomKey());
+          h += `<p style="margin:12px 0 6px;color:#FFE48A;font-weight:bold">🔎 이 던전 파티 모집 중 <small style="color:#9AE6FF">(같은 서버 · 이 입구)</small></p>`;
+          h += !net || !net.joined ? '<div class="rg-fuse">서버에 들어가야 파티를 모집하거나 신청할 수 있어요 (메뉴 → 서버)</div>' : !L.length ? '<div class="rg-fuse">지금 이 던전에서 모집 중인 파티가 없어요. 직접 모집하면 다른 사람 목록에 보여요.</div>'
+            : `<ul class="rg-ptlist">${L.slice(0, 10).map(s => { const dt = clamp(+s.dt || 1, 1, 3), ok = dgOpen(dk, dt), gap = ptGapOk(s.lv); return `<li class="rg-ptrow"><b>👑 ${ptSafe(s.nick)}</b><span>Lv.${+s.lv || 1}${+s.reb ? ' · 환생 ' + (+s.reb) : ''}</span><em>${DGT.dg[dk].name} <b style="color:${['#FFD23F', '#5BC0FF', '#5FE08A'][dt - 1]}">Lv${dt}</b> · 1/2명</em><button type="button" class="rg-mini" data-ptapply="${String(s.cid).replace(/[^a-z0-9]/gi, '')}" ${G.ptApplied || !ok || !gap || G.party ? 'disabled' : ''}>${G.ptApplied === s.cid ? '신청함…' : !ok ? `Lv${dt} 조건 안 됨` : !gap ? `레벨 차이 ${PT.lvGap} 넘음` : '신청'}</button></li>`; }).join('')}</ul>`;
+          h += '<p class="sub" style="color:#7CFFB2;margin-top:6px">던전 전용 파티: 던전에서 나오면(클리어·귀환·탈퇴) 파티가 저절로 풀려요 · 파티로 깨면 구슬·최단 기록은 없어요</p>';
+        }
+        return h;
+      }
+      // v376 방장이 단계 창에서 고를 때: 막히면 까닭 ('' = 함께 들어갈 수 있음)
+      function ptDgWhy(k, t, A, pm) {
+        if (!PT_DG[k]) return `${DGT.dg[k].name}은(는) 아직 파티로 못 들어가요 (지금은 광개토대왕 던전만) · 파티를 풀고 혼자 들어가 주세요`;
+        if (!ptLead()) return '👑 단계는 방장이 골라요 · 방장이 던전 지킴이에게 말을 걸어 주세요';
+        if (A.fee) return '파티일 때는 던전 입구의 던전 지킴이에게 말을 걸어 함께 들어가요';
+        if (!ptSameMap() || pm.dead) return '파티원과 같은 곳에 있어야 함께 들어갈 수 있어요';
+        const need = dgNeed(k, t), mc = Math.floor(+(pm.dc || {})[k] || 0);
+        if ((pm.reb || 0) < need) return `파티원(${pm.nick})이 Lv${t} 조건이 안 돼요 (환생 ${need}회 필요 · 파티원 ${pm.reb || 0}회)`;
+        if (t > 1 && mc < t - 1) return `파티원(${pm.nick})이 아직 Lv${t - 1} 을 공략하지 않았어요`;
+        return '';
       }
       // 드롭 한 가지 만들기: 'hp3' 같은 아이템 이름 · ['g', rare, boss, 단계] = 새 장비 (옵션은 받는 사람 컴퓨터에서)
       function ptDropMake(sp) {
@@ -2848,7 +2940,7 @@
       /* ================= v150 숨은 던전 '사신의 땅' ================= */
       const SX = D.SASIN, godsDone = () => SX.gods.filter(k => S.sasin[k]).length;
       function spawnSasin(M) {
-        const k = M.sx, mk2 = (def, lv, dx, dy) => { const m = makeMon(Object.assign({ sx: k }, def), lv, true); m.noRespawn = true; if (dx != null) { const cx = G.map.w * TS / 2, cy = (G.map.h >> 1) * TS; m.x = m.hx = cx + dx; m.y = m.hy = cy + dy; } return m; };
+        const k = M.sx, mk2 = (def, lv, dx, dy) => { const m = makeMon(Object.assign({ sx: k }, def), lv, true); m.noRespawn = true; m.ptK = ['sx', k, def.god || '', def.allRoom ? 1 : 0];   /* v376 파티원도 같은 보스 */ if (dx != null) { const cx = G.map.w * TS / 2, cy = (G.map.h >> 1) * TS; m.x = m.hx = cx + dx; m.y = m.hy = cy + dy; } return m; };
         if (SX.boss[k] && k !== 'king') { if (!S.sasin[k]) { const def = Object.assign({ god: k }, SX.boss[k]); G.mons.push(mk2(def, SX.lv.god, 0, def.bh >= 250 ? 140 : -40)); /* v150 큰 사방신은 아래쪽에 (머리까지 지도 안에) */ G.title = { t: 0, text: def.name + ` (Lv.${dgLv(SX.lv.god)})`, sub: def.say }; G.shake = 6; } return; }
         if (k === 'all' && godsDone() === 4 && !S.sasinAll) { [[-300, 20], [300, 20], [-300, 230], [300, 230]].forEach(([dx, dy], i) => { const g = SX.gods[i]; G.mons.push(mk2(Object.assign({ god: g, allRoom: true }, SX.boss[g], { bh: 300 }), SX.lv.god, dx, dy)); }); /* v150 회합 방: 넷이 함께 나오니 크기를 줄임 (300) */ G.title = { t: 0, text: '사방신이 한꺼번에 나타났다!', sub: '넷 모두 자기 속성의 힘은 통하지 않는다' }; G.shake = 10; return; }
         if (k === 'king' && S.sasinAll) { G.mons.push(mk2(Object.assign({ god: 'king' }, SX.boss.king), SX.lv.king, 0, 140)); G.title = { t: 0, text: `광개토대왕 (Lv.${dgLv(SX.lv.king)})`, sub: SX.boss.king.say }; G.shake = 12; G.flash = 0.4; }
@@ -2871,6 +2963,7 @@
       }
       function sxBlock(to) {
         const T = MAPBY[to]; if (!T || !T.sx) return '';
+        if (G.map && G.map.M.sx && ptSync() === 'guest') return '';   // v376 파티: 방(사방신 불·회합)은 방장 기록대로 (방장이 못 가면 방장 쪽에서 막힘)
         if (T.sx === 'all' && godsDone() < 4) return `사방신의 불이 모두 켜져야 열린다 (${godsDone()}/4)`;
         if (T.sx === 'king' && !S.sasinAll) return '사방신을 한꺼번에 이겨야 광개토대왕의 방이 열린다';
         return '';
@@ -4859,6 +4952,7 @@
       const spdTxt = ms => { ms = Math.max(0, Math.round(ms)); const m = Math.floor(ms / 60000), sec = (ms % 60000) / 1000; return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1); };
       function bossTimeRec(key) {   // key = 'king' | 'ys' | 'jj' → S.kingBest / S.ysBest / S.jjBest · 돌려주는 글 = 이긴 화면 아래 줄
         if (!G.bossT0) return '';
+        if (G.bossParty) { G.bossT0 = 0; return '⏱ 파티 공략 (최단 기록은 혼자일 때만) · '; }   // v376
         const ms = Date.now() - G.bossT0; G.bossT0 = 0; if (ms < 1000) return '';
         const k = key + 'Best', best = S[k] || 0, isNew = !best || ms < best;
         if (isNew && !(Hub.isAdmin && Hub.isAdmin())) S[k] = ms;
@@ -5157,7 +5251,8 @@
         if (m.def.egg && !m.eggUsed) { m.dead = false; m.eggUsed = true; m.eggT = 6; m.cast = null; m.slam = null; m.hp = Math.round(m.max * 0.2); float(m.x, m.y - m.spr.h - 30, '알이 되었다! 6초 안에 깨세요', '#FF9A3D', true); return; }   // v173 59 알 부활
         if (m.def.ysBoss && !m.ysPh) { ysNavStart(m); return; }   // v173 불 등으로 한 번에 쓰러져도 먼저 왜선 단계
         if (m.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(G.map.M), t = dgTierRaw(); if (k) { S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { S.dgClr[k] = t; markDirty(true); if (t < 3) say(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`, 3.5); } } }   // v358 단계 깸 · v360 왜선 단계·알 부활 뒤로 옮김 (진짜로 쓰러졌을 때만)
-        if (m.dgRole === 'boss' && dgTierRaw() === 3) { const k = dgKeyOf(G.map.M); if (k && (k !== 'hell' || G.map.M.gate === 10)) { S.dg3 = S.dg3 || {}; if (!S.dg3[k]) { S.dg3[k] = Date.now(); markDirty(true); setTimeout(() => orbSync(true), 2500); } } }   // v358 Lv3 보스 = 구슬
+        if (m.dgRole === 'boss' && dgTierRaw() === 3 && G.bossParty) say('🤝 파티로 깬 Lv3 이라 구슬은 없어요 (구슬은 혼자 깰 때만)', 4);
+        else if (m.dgRole === 'boss' && dgTierRaw() === 3) { const k = dgKeyOf(G.map.M); if (k && (k !== 'hell' || G.map.M.gate === 10)) { S.dg3 = S.dg3 || {}; if (!S.dg3[k]) { S.dg3[k] = Date.now(); markDirty(true); setTimeout(() => orbSync(true), 2500); } } }   // v358 Lv3 보스 = 구슬
         m.dead = true; m.respawn = m.boss ? (CFG.bossRespawnSec || 30) : (CFG.respawnSec || 3); S.kills++;
         if (ST.setKillHeal && !m.dummy && !G.dead && S.hp > 0) { const hh = Math.round(ST.hp * ST.setKillHeal / 100); S.hp = Math.min(ST.hp, S.hp + hh); G.texts.push({ x: G.px, y: G.py - 70, text: '+' + hh, color: '#7DFFC4', t: 0 }); }   // v262 의병 ② 잡으면 체력 5%
         if (ST.setTail && !m.dummy) { if (!(G.tailT > 0)) { float(G.px, G.py - 90, '순풍!', '#9EDCFF'); Fx.burst(G.px, G.py - 28, 12, Fx.pal('wind')); } G.tailT = (D.SETS.wh || {}).tailSec || 5; }   // v255 바람 사냥꾼 ③ 순풍
@@ -5529,6 +5624,7 @@
         if (G.duel || G.rintro) { say('대전 중에는 귀환할 수 없어요'); return; }
         if (G.room || (MAPBY[S.map] && MAPBY[S.map].kind === 'village')) { say('이미 마을이에요'); return; }
         const left = recallLeft(); if (left > 0) { say(`귀환은 ${Math.ceil(left)}초 뒤에 쓸 수 있어요`); return; }
+        if (G.party && G.map && ptDgMap(G.map.M)) { S.recallAt = Date.now(); ptLeave(); return; }   // v376 던전 귀환 = 탈퇴와 같음 (선생님 12/16 09:48)
         S.recallAt = Date.now(); const to = recallTown(); enter(to, 'door'); say(`🏠 ${MAPBY[to].name}(으)로 돌아왔어요`, 2.6);
       }
       function usePotion(kind) {
@@ -7359,7 +7455,7 @@
         if (kind === 'chan') { chList = null; loadChans(); clearInterval(srvTimer); srvTimer = setInterval(() => { if (pane === 'chan') loadChans(); else clearInterval(srvTimer); }, 4000); }
         if (kind === 'servers') { srvList = null; loadServers(); clearInterval(srvTimer); srvTimer = setInterval(() => { if (pane === 'servers') loadServers(); else clearInterval(srvTimer); }, 5000); }
         renderPanel(); panel.hidden = false;
-        if (kind === 'party') ptFindSync();   // v372 파티 찾기 목록 듣기
+        if (kind === 'party' || kind === 'dgtier') ptFindSync();   // v372 파티 찾기 목록 듣기
       }
       function closePanel() {
         if (pane === 'dead') return;
@@ -7373,7 +7469,7 @@
         if (pane === 'partyIn' && paneArg) net.trade({ k: 'pno', to: paneArg.cid });   // v372 파티 거절
         if (pane === 'partyApply' && paneArg && net) net.fSend({ t: 'deny', to: paneArg.cid, why: 'no' });
         const was = pane; pane = null; panel.hidden = true; G.paused = false;
-        if (was === 'party') ptFindSync();
+        if (was === 'party' || was === 'dgtier') { ptFindSync(); if (was === 'dgtier' && G.dgApply && net) { net.fSend({ t: 'deny', to: G.dgApply.cid, why: 'no' }); G.dgApply = null; } }
         if (was === 'help' && Hub.user && net && !net.joined && !G.srvAsked) { G.srvAsked = true; openPanel('servers'); return; }
         if (wasDoor && G.onDoor) { const b = G.onDoor; G.px = (b.door.x + 0.5) * TS; G.py = (b.door.y + 1.9) * TS; G.onDoor = null; }
         if (!S.help) { S.help = true; markDirty(); }
@@ -7677,12 +7773,14 @@
         } else if (k === 'dgtier') {   // v358 던전 단계 고르기 · 선생님 12/15 23:14: 왼쪽 보스 그림 · 오른쪽 Lv1~3 세로 · 앞 단계를 깨야 색이 들어옴(잠긴 단계 = 흰색)
           const A = paneArg || {}, dk = A.k, C = DGT.dg[dk] || {}, reb = S.reb || 0, cols = ['#FFD23F', '#5BC0FF', '#5FE08A'], clr = dgClr(dk);
           h = head(`${C.name || '던전'} · 단계 고르기`, `${DGT.guard.name} · 내 환생 <b style="color:#FFD23F">${reb}번</b> · 공략한 단계 <b style="color:#FFD23F">${clr ? 'Lv' + clr : '없음'}</b>`);
+          if (G.party && ptMate() && !ptMate().goneAt) h += `<p class="sub" style="color:#7CFFB2;margin:0 0 8px">🤝 파티: ${!PT_DG[dk] ? '⚠ 이 던전은 아직 파티로 못 들어가요 (지금은 광개토대왕 던전만)' : ptLead() ? '방장인 내가 단계를 골라요 · 파티원도 조건이 맞아야 함께 들어가요 · 파티로 깨면 구슬·최단 기록은 없어요' : '👑 단계는 방장이 골라요'}</p>`;   // v376
           h += `<div style="display:grid;grid-template-columns:minmax(120px,34%) 1fr;gap:10px;align-items:stretch"><div style="background:radial-gradient(circle at 50% 60%,#3A2F6E,#141A3E);border:2px solid #FFD23F;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:8px;min-height:170px"><img src="games/action/rpg/img/v79/${C.img}.png" alt="" style="max-width:100%;max-height:200px;object-fit:contain;image-rendering:pixelated"><b style="color:#FFD23F;margin-top:6px;text-align:center">${C.bossName || ''}</b></div><div style="display:grid;gap:8px">`;
           h += [1, 2, 3].map(t => { const need = dgNeed(dk, t), ok = dgOpen(dk, t), done = clr >= t, T = DGT.t[t];
             const rebOk = (S.reb || 0) >= need, clrOk = t === 1 || clr >= t - 1;   // 선생님 12/15 23:34: 조건 = 되면 초록 · 안 되면 빨강
             const drop = t === 1 ? (dk === 'hell' ? '전설 (기본·특별·세트) · Lv.100 부터 착용' : '환생 1회 전설 (기본·특별·세트) · 성능 100%·특별 120%') : `환생 ${T.wear}회 전설 (기본·특별·세트) · 성능 ${t === 2 ? '140%·특별 160%' : '180%·특별 200%'}`;
-            return `<button type="button" data-dgt="${t}" ${ok ? '' : 'disabled'} style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;text-align:left;overflow:hidden;background:${ok ? cols[t - 1] : '#FFFFFF'};color:#1D2340;border:2px ${ok ? 'solid' : 'dashed'} #0A0E24;border-radius:10px;padding:8px 12px;cursor:${ok ? 'pointer' : 'default'};font:inherit;opacity:1"><b style="font-size:22px;grid-row:span 2">Lv${t}${done ? ' ✔' : ''}</b><span style="white-space:nowrap;font-size:clamp(10px,1.45vw,14px)"><b style="color:${rebOk ? '#0B7A34' : '#D0102C'};background:#FFFFFF;border-radius:6px;padding:0 4px">(${need ? `환생 ${need}회` : '환생 없이'})</b>${t > 1 ? `, <b style="color:${clrOk ? '#0B7A34' : '#D0102C'};background:#FFFFFF;border-radius:6px;padding:0 4px">(Lv${t - 1} 공략)</b>` : ''} · 경험치·골드 ×${T.rw}</span><small style="white-space:nowrap;font-size:clamp(9px,1.25vw,12px)">드랍 아이템: ${drop}</small></button>`; }).join('');
+            return `<button type="button" data-dgt="${t}" ${ok ? '' : 'disabled'} style="${A.sel === t ? 'box-shadow:0 0 0 4px #FFFFFF,0 0 0 7px #FFD23F;' : ''}display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;text-align:left;overflow:hidden;background:${ok ? cols[t - 1] : '#FFFFFF'};color:#1D2340;border:2px ${ok ? 'solid' : 'dashed'} #0A0E24;border-radius:10px;padding:8px 12px;cursor:${ok ? 'pointer' : 'default'};font:inherit;opacity:1"><b style="font-size:22px;grid-row:span 2">Lv${t}${done ? ' ✔' : ''}</b><span style="white-space:nowrap;font-size:clamp(10px,1.45vw,14px)"><b style="color:${rebOk ? '#0B7A34' : '#D0102C'};background:#FFFFFF;border-radius:6px;padding:0 4px">(${need ? `환생 ${need}회` : '환생 없이'})</b>${t > 1 ? `, <b style="color:${clrOk ? '#0B7A34' : '#D0102C'};background:#FFFFFF;border-radius:6px;padding:0 4px">(Lv${t - 1} 공략)</b>` : ''} · 경험치·골드 ×${T.rw}</span><small style="white-space:nowrap;font-size:clamp(9px,1.25vw,12px)">드랍 아이템: ${drop}</small></button>`; }).join('');
           h += '</div></div>';
+          if (PT_DG[dk]) h = dgPartyHtml(h, A, dk);   // v377 던전 지킴이 파티 모집
         } else if (k === 'wmap') {   // v172 큰 지도 (선생님 11/20): 보통 = 마을·사냥터 한 줄 · 광개토대왕 던전 안 = 그 던전만 · 이순신 장군님 던전 안 = 그 던전만(보스·장수 칸은 이름 없이)
           h = wmapHtml();
         } else if (k === 'station') {   // v85 역참: 다른 마을로 한 번에 (레벨 제한 · 이용료)
@@ -8108,10 +8206,18 @@
         if ('ptkick' in d) { ptKick(); return; }
         if (d.ptinv) { const pp = net && net.peers.get(d.ptinv); closePanel(); if (!pp) { say('상대가 이 지도에 없어요', 2); return; } ptInvite(pp); return; }
         if ('ptyes' in d || 'ptno' in d) { const a = paneArg; pane = null; panel.hidden = true; G.paused = false; if (!a) return; if ('ptno' in d) { net.trade({ k: 'pno', to: a.cid }); return; } if (G.map && !G.room && ptDgMap(G.map.M)) { net.trade({ k: 'pbusy', to: a.cid }); say('던전·저승 안에서는 파티를 맺을 수 없어요', 3); return; } if (G.party && G.party.mate) { net.trade({ k: 'pfull', to: a.cid }); return; } if (G.party) ptEnd(); net.trade({ k: 'pyes', to: a.cid }); ptJoin(a.pid, a.lead); return; }
-        if ('ptacc' in d || 'ptden' in d) { const a = paneArg; pane = null; panel.hidden = true; G.paused = false; if (!a) return; if ('ptden' in d || !G.party || G.party.mate || !ptLead()) { net.fSend({ t: 'deny', to: a.cid, why: G.party && G.party.mate ? 'full' : 'no' }); return; } G.party.kicked = null; net.fSend({ t: 'accept', to: a.cid, pid: G.party.id, lead: G.party.lead }); return; }
-        if (d.ptapply) { const L = (G.ptList || []).find(s => s.cid === d.ptapply); if (!L) return; G.ptApplied = L.cid; net.fSend({ t: 'apply', to: L.cid, nick: Hub.user ? Hub.user.nickname : '손님', lv: S.lv, reb: S.reb || 0, mn: ptMapName() }); say(`${ptSafe(L.nick)}님 파티에 신청했어요…`, 3); setTimeout(() => { if (G.ptApplied === L.cid) { G.ptApplied = null; if (pane === 'party') renderPanel(); } }, 20000); renderPanel(); return; }
+        if ('ptacc' in d || 'ptden' in d) { const a = paneArg; pane = null; panel.hidden = true; G.paused = false; if (!a) return; if ('ptden' in d || !G.party || G.party.mate || !ptLead()) { net.fSend({ t: 'deny', to: a.cid, why: G.party && G.party.mate ? 'full' : 'no' }); return; } G.party.kicked = null; net.fSend({ t: 'accept', to: a.cid, pid: G.party.id, lead: G.party.lead, dg: G.party.dg ? { k: G.party.dg.k, t: G.party.dg.t } : null }); return; }
+        if (d.ptapply) { const L = (G.ptList || []).find(s => s.cid === d.ptapply); if (!L) return; G.ptApplied = L.cid; net.fSend({ t: 'apply', to: L.cid, nick: Hub.user ? Hub.user.nickname : '손님', lv: S.lv, reb: S.reb || 0, mn: ptMapName(), dc: S.dgClr || {} }); say(`${ptSafe(L.nick)}님 파티에 신청했어요…`, 3); setTimeout(() => { if (G.ptApplied === L.cid) { G.ptApplied = null; if (pane === 'party' || pane === 'dgtier') renderPanel(); } }, 20000); renderPanel(); return; }
         if ('bsgo' in d) { const why = bsBlock(BS.entry); if (why) { say(why, 3.5); return; } closePanel(); if (dgAsk(BS.entry, { from: BS.home }, true)) return; enter(BS.entry, { from: BS.home }); return; }
-        if ('dgt' in d) { const A = paneArg || {}, t = +d.dgt, k = dgKeyOf(MAPBY[A.to]); if (!k || !dgOpen(k, t)) return; A.picked = true; if (A.fee) { if (S.gold < A.fee) { say('골드가 모자라요'); return; } S.gold -= A.fee; } if (+(S.dgSel || {})[k] !== t) dgResetProg(k); S.dgSel = S.dgSel || {}; S.dgSel[k] = t; markDirty(true); closePanel(); enter(A.to, A.how); say(`${DGT.dg[k].name} Lv${t} 에 들어왔어요`, 2.6); return; }   // v358   // v309 부산진성 도원수 → 부산왜성 잠입
+        if ('dgt' in d && PT_DG[dgKeyOf(MAPBY[(paneArg || {}).to])]) { const A = paneArg, t = +d.dgt, k = dgKeyOf(MAPBY[A.to]); if (!dgOpen(k, t)) return; A.sel = t; renderPanel(); return; }   // v377 파티 던전: 단계를 고른 뒤 혼자 / 파티 모집 / 파티원과 함께
+        if ('dgsolo' in d || 'dgparty' in d) { const A = paneArg || {}, k = dgKeyOf(MAPBY[A.to]), t = +(A.sel || (G.party && G.party.dg && G.party.dg.t) || 0); if (!k || !t || !dgOpen(k, t)) return; let pm = null;
+          if ('dgparty' in d) { pm = G.party && ptMate() && !ptMate().goneAt ? ptMate() : null; if (!pm) { say('아직 파티원이 없어요', 2.6); return; } const why = ptDgWhy(k, t, A, pm); if (why) { say(why, 4); return; } }
+          else if (G.party) { ptLeave(); say('파티에서 나와 혼자 들어가요', 2.6); }
+          if (A.fee) { if (S.gold < A.fee) { say('골드가 모자라요'); return; } S.gold -= A.fee; } A.picked = true; const room0 = roomKey(); if (+(S.dgSel || {})[k] !== t) dgResetProg(k); S.dgSel = S.dgSel || {}; S.dgSel[k] = t; markDirty(true); closePanel(); enter(A.to, A.how); say(`${DGT.dg[k].name} Lv${t} 에 들어왔어요${pm ? ' · 🤝 파티원과 함께' : ''}`, 2.6); if (pm && net) net.pSend({ t: 'dgo', map: A.to, how: A.how, tier: t, room: room0 }); return; }
+        if ('dgrec' in d) { const A = paneArg || {}, k = dgKeyOf(MAPBY[A.to]), t = +A.sel; if (!k || !t || !dgOpen(k, t) || (G.party && ptMate())) return; if (A.fee) { say('파티 모집은 던전 입구의 던전 지킴이에게서 해요', 3); return; } if (!ptCreate()) return; G.party.dg = { k, t }; G.party.dgOnly = true; G.party.recruit = true; ptFindSync(); say(`🤝 ${DGT.dg[k].name} Lv${t} 파티원을 모집해요 (이 던전 전용)`, 3); renderPanel(); return; }
+        if ('dgacc' in d || 'dgden' in d) { const a = G.dgApply; G.dgApply = null; if (!a || !net) { renderPanel(); return; } if ('dgden' in d || !G.party || G.party.mate || !ptLead()) net.fSend({ t: 'deny', to: a.cid, why: G.party && G.party.mate ? 'full' : 'no' }); else { G.party.kicked = null; net.fSend({ t: 'accept', to: a.cid, pid: G.party.id, lead: G.party.lead, dg: G.party.dg ? { k: G.party.dg.k, t: G.party.dg.t } : null }); } renderPanel(); return; }
+        if ('dgstop' in d) { ptLeave(); renderPanel(); return; }
+        if ('dgt' in d) { const A = paneArg || {}, t = +d.dgt, k = dgKeyOf(MAPBY[A.to]); if (!k || !dgOpen(k, t)) return; const pm = G.party && ptMate() && !ptMate().goneAt ? ptMate() : null; if (pm) { const why = ptDgWhy(k, t, A, pm); if (why) { say(why, 4); return; } } const room0 = roomKey(); A.picked = true; if (A.fee) { if (S.gold < A.fee) { say('골드가 모자라요'); return; } S.gold -= A.fee; } if (+(S.dgSel || {})[k] !== t) dgResetProg(k); S.dgSel = S.dgSel || {}; S.dgSel[k] = t; markDirty(true); closePanel(); enter(A.to, A.how); say(`${DGT.dg[k].name} Lv${t} 에 들어왔어요${pm ? ' · 🤝 파티원과 함께' : ''}`, 2.6); if (pm && net) net.pSend({ t: 'dgo', map: A.to, how: A.how, tier: t, room: room0 }); return; }   // v358   // v309 부산진성 도원수 → 부산왜성 잠입
         if ('drc' in d) { drChoose(d.drc); return; }   // v302 목판 고르기
         if ('movie' in d) { const id = d.movie; closePanel(); playMovie(id); return; }   // v248 영상 다시 보기
         if ('rkgo' in d) { rankStart(); return; }   // v245
@@ -8518,7 +8624,7 @@
         if (Hub.extraTop) Hub.extraTop(GAME, 'tg').then(t => { G.tgFirst = t ? t.user_id : ''; if (net) net.retrack(); }).catch(() => {});   // v328 '최초로 시간을 되돌린 자'
         if (Hub.extraTop) Hub.extraTop(GAME, 'king').then(t => { G.kingFirst = t ? t.user_id : ''; if (net) net.retrack(); if (pane === 'stat') renderPanel(); }).catch(() => {});   // v176 '최초로 광개토대왕을 죽인 자' 타이틀 (서버 기록 1위)
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { party: { create: () => ptCreate(), invite: pp => ptInvite(pp), leave: () => ptLeave(), kick: () => ptKick(), P: () => G.party, joinSrv: v => joinServer(v) }, mgRoll: () => mgRoll(), mgMul: (id, slot) => mgMul(id, slot, skill(id)), enter: (id, h) => enter(id, h || 'L'), openPanel: (k, a) => openPanel(k, a), dgAsk: (to, how) => dgAsk(to, how, true), MAPBY: () => MAPBY, dgTier: () => dgTier(), gdoom: (m, dt) => gdoomTick(m, dt), orbs: () => ORBS.map(o => [o.n, o.has()]), tgOrbs: () => tgOrbs(), SET, setApply: () => setApply(), petRoll: () => petRoll(), plockOk: k => plockOk(k), sfx: { SND, sfxHit, sfxCast, sfxBoom, sfxDice, sfxToggle, sndChain }, hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankForfeit: () => rankForfeit(), onDuel: (m, p) => onDuel(m, p), duelTick: dt => duelTick(dt), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petSoulize: () => petSoulize(S), petBoxOpen, fixSave, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { party: { create: () => ptCreate(), invite: pp => ptInvite(pp), leave: () => ptLeave(), kick: () => ptKick(), P: () => G.party, joinSrv: v => joinServer(v), hold: (k, l) => ptGateHold(k, l), sync: () => ptSync() }, mgRoll: () => mgRoll(), mgMul: (id, slot) => mgMul(id, slot, skill(id)), enter: (id, h) => enter(id, h || 'L'), openPanel: (k, a) => openPanel(k, a), dgAsk: (to, how) => dgAsk(to, how, true), MAPBY: () => MAPBY, dgTier: () => dgTier(), gdoom: (m, dt) => gdoomTick(m, dt), orbs: () => ORBS.map(o => [o.n, o.has()]), tgOrbs: () => tgOrbs(), SET, setApply: () => setApply(), petRoll: () => petRoll(), plockOk: k => plockOk(k), sfx: { SND, sfxHit, sfxCast, sfxBoom, sfxDice, sfxToggle, sndChain }, hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: id => equipNow(id), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankForfeit: () => rankForfeit(), onDuel: (m, p) => onDuel(m, p), duelTick: dt => duelTick(dt), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petSoulize: () => petSoulize(S), petBoxOpen, fixSave, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       // v248 BGM 은 시작 화면에서 START 를 누를 때 (ttStart)
