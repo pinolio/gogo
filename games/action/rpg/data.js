@@ -87,6 +87,8 @@
    *  그림 이름: [동작 띠 그림(img/v79), 한 장 너비, 높이, 서 있기 장수, 공격 장수, 발 y, 몸 가운데 x, 서 있을 때 몸 높이]  (game.js drawMon 의 vmDraw · 도구 gogo-work 작업도구/모션/gridcut.py) */
   /* v354 던전 보스 영상 장면: 서 있기 그림 이름(frames.idle): [접두어, 서 있기, 공격, 마법 장수, 줄인 배율(없으면 1)] · 그림 {접두어}_vidl1~ · _vatk1~ · _vcast1~ (game.js dbvF) */
   const DBV = {
+    hell1_judge: ['hj1', 10, 9, 13, 0.5],   // 도산 판관
+    hell2_guard: ['hg2', 9, 10, 12, 0.5],   // 마두 옥졸
     hell8_stand: ['hk8', 10, 8, 13, 0.5],   // 평등대왕
     hell10_stand: ['hk10', 10, 11, 13, 0.5],   // 오도전륜대왕
     hell9_stand: ['hk9', 10, 10, 13, 0.5],   // 도시대왕
@@ -283,6 +285,7 @@
   };
   HELL.gates.forEach(g => { ['mob', 'mob2', 'guard', 'judge', 'boss'].forEach(k => { if (g[k]) g[k].el = g.el; }); });
   HELL.gates.forEach(g => ['guard', 'judge', 'boss'].forEach(k => { if (g[k]) g[k].rig = 'biped'; }));   // v83 옥졸·판관·대왕 Meshy 그림은 사람 모양 → 두 발로 걷기   // 관문 몬스터 = 관문 속성
+  HELL.gates.forEach(g => ['guard', 'judge'].forEach(k => { const d = g[k], f = `hell${g.no}_${k}`; if (d && DBV[f]) { d.aura = true; d.frames = { idle: f, atk1: f, atk2: f, cast: f, hit: f }; } }));   // v382 옥졸·판관도 동작 그림(DBV)이 있으면 대왕처럼 서기·공격·마법 동작
   /* v130 저승 웹툰: 관문마다 옥졸 · 판관 · 대왕이 차례로 나와 '여기는 어디, 나는 누구'를 소개 (game.js showToon)
    *  [옥졸, 판관, 대왕] — 관문에 처음 들어갈 때 4컷 웹툰 · 3단계 옥졸 · 4단계 판관 · 5단계 대왕이 나올 때 그 한 컷 */
   const HELL_INTRO = [
