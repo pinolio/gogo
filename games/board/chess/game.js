@@ -1,6 +1,6 @@
 /*
  * gogo?gogo! — 체스 (백 먼저)
- *  - 캐슬링, 앙파상, 폰 승진(퀸으로 자동), 체크·체크메이트·스테일메이트
+ *  - 캐슬링, 앙파상, 폰 승진(v381: 사람은 퀸·룩·비숍·나이트 중 고름 · 컴퓨터는 퀸), 체크·체크메이트·스테일메이트
  *  - 무승부: 스테일메이트, 기물 부족, 50수 규칙
  */
 (function () {
@@ -373,7 +373,16 @@
         B.tag(ctx, '흑', homes.b[0], 22, 14); if (names.b) B.tag(ctx, names.b, homes.b[0], homes.b[1] + mv.size.h * 0.42 + 16, 11);
         ctx.save(); ctx.translate(SIDE, 0); drawBoard(ctx, st, ui); ctx.restore();
         mv.draw(ctx);
+        if (ui.promo) {   // v381 학생 피드백 12/8: 폰 승진 때 퀸·룩·비숍·나이트 고르기 (언더프로모션)
+          const c = st.turn, bx = SIDE + BW / 2 - 2 * (S + 12), by = H / 2 - S / 2 - 22;
+          ctx.fillStyle = 'rgba(11,14,34,.82)'; ctx.fillRect(SIDE, 0, BW, H);
+          ctx.fillStyle = '#1D2340'; ctx.fillRect(bx - 14, by - 34, 4 * (S + 12) + 16, S + 70); ctx.strokeStyle = '#FFD23F'; ctx.lineWidth = 3; ctx.strokeRect(bx - 14, by - 34, 4 * (S + 12) + 16, S + 70);
+          ctx.font = '700 16px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#FFD23F'; ctx.fillText('무엇으로 승진할까요?', SIDE + BW / 2, by - 12);
+          PROMO.forEach((t, k) => { const x = bx + k * (S + 12); ctx.fillStyle = '#FFE48A'; ctx.fillRect(x, by, S, S); drawPiece(ctx, c === 'w' ? t.toUpperCase() : t, x + 4, by + 2, S - 8); B.tag(ctx, PROMO_NM[t], x + S / 2, by + S + 14, 12); });
+        }
       };
+      const PROMO = ['q', 'r', 'b', 'n'], PROMO_NM = { q: '퀸', r: '룩', b: '비숍', n: '나이트' };
+      function promoAt(x, y) { const bx = SIDE + BW / 2 - 2 * (S + 12), by = H / 2 - S / 2 - 22; if (y < by || y > by + S) return null; const k = Math.floor((x - bx) / (S + 12)); return k >= 0 && k < 4 && x - bx - k * (S + 12) <= S ? PROMO[k] : null; }
       // 말 하나를 아바타가 옮김: 집는 순간 원래 칸에서 사라지고, 내려놓는 순간 수가 둬짐
       function carry(m, done) {
         busy = true;
@@ -400,7 +409,7 @@
         const slide = carried ? mv.slice(1) : mv;   // 아바타가 옮긴 말은 미끄러지지 않음 (캐슬링 룩 · 잡힌 말만)
         ui.anim = ANIM_MS > 0 && (slide.length || capAt >= 0) ? { t0: performance.now(), moves: slide, cap: capAt >= 0 ? before[capAt] : null, capAt } : null;
         if (ui.anim) animate();
-        if (m.promo && hooks.onToast) hooks.onToast('폰이 퀸으로 승진했어요!');
+        if (m.promo && hooks.onToast) hooks.onToast('폰이 ' + ({ q: '퀸', r: '룩', b: '비숍', n: '나이트' }[m.promo] || '퀸') + '(으)로 승진했어요!');
         else if (m.flag === 'castle' && hooks.onToast) hooks.onToast('캐슬링!');
         void cap;
       }
@@ -421,14 +430,21 @@
       }
       const off = B.pointer(canvas, W, H, (t, x, y) => {
         if (t !== 'up' || over || busy || !human()) return;
+        if (ui.promo) {   // v381 승진 고르기 창: 고르면 그 말로 두고, 바깥을 누르면 취소
+          const t = promoAt(x, y), m0 = ui.promo; ui.promo = null;
+          if (t) { const m = Object.assign({}, m0, { promo: t }); send({ from: m.from, to: m.to, promo: t }); ui.sel = -1; ui.targets = []; carry(m, after); return turnText(); }
+          draw(); return;
+        }
         if (x < SIDE || x >= SIDE + BW) return;
         const i = sq(Math.min(7, Math.floor((x - SIDE) / S)), Math.min(7, Math.floor(y / S)));
         const m = ui.targets.find(mm => mm.to === i);
+        if (m && m.promo) { ui.promo = m; draw(); return; }
         if (m) { send({ from: m.from, to: m.to, promo: m.promo || null }); ui.sel = -1; ui.targets = []; carry(m, after); return turnText(); }
         if (st.b[i] && col(st.b[i]) === st.turn) { ui.sel = i; ui.targets = legal(st).filter(mm => mm.from === i); }
         else { ui.sel = -1; ui.targets = []; }
         draw();
       });
+      if (window.__GOGO_QA) window.__GOGO_QA.chess = { st: v => (v ? (st = v) : st), ui: () => ui, draw: () => draw(), log: () => log };   // v381 자동 검사용 (검사 도구가 켰을 때만)
       draw();
       const onImg = () => draw(); window.addEventListener('gogo:img', onImg);
       return {
@@ -436,13 +452,14 @@
         start(o) {
           clearTimeout(timer); o = o || {}; mode = o.mode || 'ai'; level = o.level || 'normal'; side = o.side || 0;
           mv.clear(); { const pl = B.players(mode, o, side, 'chess', level); mv.setAvatars({ w: pl.av[0], b: pl.av[1] }); names = { w: pl.name[0], b: pl.name[1] }; }
-          st = initial(); log = []; ui = { sel: -1, targets: [], last: null, check: -1, hide: -1 }; over = false; busy = false;
+          st = initial(); log = []; ui = { sel: -1, targets: [], last: null, check: -1, hide: -1, promo: null }; over = false; busy = false;
           clock.reset(); clock.start(); hooks.onState('playing'); hooks.onButtons([]); after();
         },
         remote(m) {
           if (over || !m) return;
           if (m.resign) { const loser = mine() === 'w' ? 'b' : 'w'; return end(side, (m.left ? '상대가 나갔어요 · ' : name(loser) + ' 기권 · ') + name(mine()) + ' 승'); }
-          const mv = legal(st).find(x => x.from === m.from && x.to === m.to && (x.promo || null) === (m.promo || null));
+          let mv = legal(st).find(x => x.from === m.from && x.to === m.to);
+          if (mv && mv.promo) mv = Object.assign({}, mv, { promo: 'qrbn'.includes(m.promo) && m.promo ? m.promo : 'q' });   // v381 언더프로모션도 받음
           if (mv) carry(mv, after);
         },
         press(id) { if (id === 'resign' && !over) { clearTimeout(timer); mv.clear(); busy = false; const loser = mode === 'ai' ? 'w' : mode === 'online' ? mine() : st.turn; send({ resign: 1 }); end(loser === 'w' ? 1 : 0, name(loser) + ' 기권 · ' + name(loser === 'w' ? 'b' : 'w') + ' 승'); } },

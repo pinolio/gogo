@@ -184,7 +184,8 @@
       /* ---------- 스킬 쓰기 (방장·혼자만 계산) ---------- */
       function useSkill(p) {
         const sk = skillOf(p), t = now();
-        if (!sk || t - p.lastSkill < sk.cd) return false;
+        if (!sk) return false;
+        if (t - p.lastSkill < sk.cd) { if (p.human && !p.remote) say(sk.name + ' · ' + Math.ceil(sk.cd - (t - p.lastSkill)) + '초 뒤에 쓸 수 있어요', '#FFE48A', 0.9); return false; }   // v381 학생 피드백: 안 되는 까닭을 보여 줌
         if (phase !== 'rally' && phase !== 'serve' && phase !== 'toss') return false;
         const o = P[1 - p.side];
         if (sk.id === 1) {                                    // 순간이동: 칠 수 있는 곳으로
@@ -193,7 +194,11 @@
           puff(p.x, p.y, sk.color); p.x = pr.x - 0.45 * Math.sign(pr.x - p.x || 1); p.y = pr.y; p.ai.tx = p.x; p.ai.ty = p.y;
           if (p.human) { p.ready = 0.9; p.kind = 'shot'; }
         } else if (sk.id === 2) p.giantUntil = t + (sk.dur || 3);   // 거대화
-        else if (sk.id === 3 || sk.id === 4) { p.armed = sk.id; p.armUntil = t + (sk.dur || 4); }   // 다음 공 강화
+        else if (sk.id === 3 || sk.id === 4) {   // 다음 공 강화
+          p.armed = sk.id; p.armUntil = t + (sk.dur || 4);
+          // v381 학생 피드백 12/8 '불꽃 스매시가 안 돼요 · 누르는 순간 쳐지면': 스킬만 눌러도 스트로크가 준비되어, 공이 라켓에 닿으면 바로 강화 공을 침 (스트로크를 따로 안 눌러도 됨)
+          if (p.human && phase === 'rally') { p.ready = sk.dur || 4; p.kind = 'shot'; }
+        }
         else if (sk.id === 5) o.slowUntil = t + (sk.dur || 2);      // 얼음
         p.lastSkill = t; puff(p.x, p.y, sk.color);
         say(p.name + ' · ' + sk.name + '!', sk.color, 1.1);
@@ -208,6 +213,7 @@
         if (a === 3) { b.fx = 3; return sk.power || 1.4; }
         b.fx = 4; b.curve = (Math.random() < 0.5 ? -1 : 1) * (sk.curve || 7); return 1;
       }
+      if (window.__GOGO_QA) window.__GOGO_QA.tennis = { P: () => P, ball: () => ball, phase: () => phase, useSkill: p => useSkill(p) };   // v381 자동 검사용 (검사 도구가 켰을 때만)
       // 커브 공: 휘어도 같은 곳에 떨어지도록 처음 옆 속도를 반대로 조금
       function bend(b) { if (!b.curve) return; const T = Math.abs(b.vy) > 0.1 ? Math.abs((b.ty - b.y) / b.vy) : 0; b.vx -= b.curve * T / 2; }
 
