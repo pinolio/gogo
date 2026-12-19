@@ -303,7 +303,7 @@
   };
   HELL.gates.forEach(g => { ['mob', 'mob2', 'guard', 'judge', 'boss'].forEach(k => { if (g[k]) g[k].el = g.el; }); });
   HELL.gates.forEach(g => ['guard', 'judge', 'boss'].forEach(k => { if (g[k]) g[k].rig = 'biped'; }));   // v83 옥졸·판관·대왕 Meshy 그림은 사람 모양 → 두 발로 걷기   // 관문 몬스터 = 관문 속성
-  HELL.gates.forEach(g => ['guard', 'judge'].forEach(k => { const d = g[k], f = `hell${g.no}_${k}`; if (d && DBV[f]) { d.aura = true; d.frames = { idle: f, atk1: f, atk2: f, cast: f, hit: f }; } }));   // v382 옥졸·판관도 동작 그림(DBV)이 있으면 대왕처럼 서기·공격·마법 동작
+  HELL.gates.forEach(g => ['guard', 'judge'].forEach(k => { const d = g[k], f = `hell${g.no}_${k}`; if (d && DBV[f]) { d.aura = true; d.frames = { idle: f, atk1: f, atk2: f, cast: f, hit: f }; } }));   // v384 옥졸·판관도 동작 그림(DBV)이 있으면 대왕처럼 서기·공격·마법 동작
   /* v130 저승 웹툰: 관문마다 옥졸 · 판관 · 대왕이 차례로 나와 '여기는 어디, 나는 누구'를 소개 (game.js showToon)
    *  [옥졸, 판관, 대왕] — 관문에 처음 들어갈 때 4컷 웹툰 · 3단계 옥졸 · 4단계 판관 · 5단계 대왕이 나올 때 그 한 컷 */
   const HELL_INTRO = [
