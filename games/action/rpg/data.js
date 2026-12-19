@@ -87,6 +87,7 @@
    *  그림 이름: [동작 띠 그림(img/v79), 한 장 너비, 높이, 서 있기 장수, 공격 장수, 발 y, 몸 가운데 x, 서 있을 때 몸 높이]  (game.js drawMon 의 vmDraw · 도구 gogo-work 작업도구/모션/gridcut.py) */
   /* v354 던전 보스 영상 장면: 서 있기 그림 이름(frames.idle): [접두어, 서 있기, 공격, 마법 장수, 줄인 배율(없으면 1)] · 그림 {접두어}_vidl1~ · _vatk1~ · _vcast1~ (game.js dbvF) */
   const DBV = {
+    hell10_guard: ['hg10', 9, 12, 13, 0.5],   // 그림자 옥졸
     hell9_judge: ['hj9', 9, 12, 14, 0.5],   // 풍도 판관
     hell9_guard: ['hg9', 9, 12, 13, 0.5],   // 바람주머니 옥졸
     hell8_judge: ['hj8', 9, 12, 13, 0.5],   // 철상 판관
