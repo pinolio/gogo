@@ -3409,7 +3409,7 @@
         return dmg;
       }
       // 장수 몸짓: 기술마다 동작 그림 (F.anim 의 이름)
-      function drPoseSet(m, k) { const p = m.def.drPose && m.def.drPose[k], F = m.def.frames; if (!p) return; const n = (F.anim && F.anim[p] || []).length || 2; m._hold = { k: p, until: performance.now() + Math.max(480, n * 130) }; }
+      function drPoseSet(m, k) { const p = m.def.drPose && m.def.drPose[k], F = m.def.frames; if (!p) return; const n = (F.anim && F.anim[p] || []).length || 2; m._hold = { k: p, until: performance.now() + Math.min(1700, Math.max(480, n * 130)) }; }
       // 장수 넷·고니시 매 장면 (true = 이번 장면은 다른 움직임 안 함)
       function drGenTick(m, dt) {
         const r = m.def.drRule && m.def.drRule.pos, now = performance.now();
@@ -6906,6 +6906,9 @@
         const V = F && D.DBV && D.DBV[F.idle]; if (!V) return F; let R = DBVC.get(F); if (R) return R;
         const L = (k, n, a) => Array.from({ length: n - (a || 0) }, (_, i) => V[0] + '_v' + k + ((a || 0) + i + 1)), h = Math.max(2, Math.round(V[2] * 0.35));
         const A = { idle: L('idl', V[1]), atk1: L('atk', h), atk2: L('atk', V[2], h), cast: L('cast', V[3]) }; A.melee = A.atk2; A.cast2 = A.cast;
+        /* v385 선생님 12/19 "다 새로 만들어줘": 동래·부산 장수의 기술 자세(drPose: shot·bash·cmd …)도 새 영상 장면으로 — 치는 자세는 공격 전체, 나머지는 마법 */
+        const AK = { shot: 1, bash: 1, rush: 1, slash: 1, thrust: 1, sweep: 1, leap: 1, bomb: 1, gust: 1, pounce: 1, run: 1, fan: 1 }, KP = { idle: 1, hit: 1, down: 1, sleep: 1, walk: 1 };
+        Object.keys(F.anim || {}).forEach(k => { if (!KP[k] && !A[k]) A[k] = AK[k] ? L('atk', V[2]) : A.cast; });
         R = Object.assign({}, F, { walk: undefined, anim: Object.assign({}, F.anim || {}, A), hold: Object.assign({}, F.hold || {}, { atk2: 520, melee: 520, cast: 760, cast2: 760 }) });
         DBVC.set(F, R); return R;
       }
