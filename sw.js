@@ -101,12 +101,22 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
+// v388 그림·소리·영상 저장본은 버전과 따로 보관 → 업데이트를 올려도 학생 기기에 받아 둔 그림을 지우지 않음 (전에는 올릴 때마다 전부 다시 받음)
+//   그림 파일을 같은 이름으로 바꿔 올리면: 쓰는 곳의 ?v= 숫자를 올리거나(가장 확실) 아래 MEDIA_CACHE 숫자를 올림. 안 올려도 받은 지 하루가 지나면 뒤에서 새로 받아 그다음부터 새 그림.
+const MEDIA_CACHE = 'gogogogo-media-1';
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== MEDIA_CACHE).map(async k => {
+      try {   // 옛 버전 저장본의 그림·소리는 새 보관함으로 옮긴 뒤 지움 (한 번 더 받지 않게)
+        const old = await caches.open(k), media = await caches.open(MEDIA_CACHE);
+        for (const req of await old.keys()) { if (MEDIA.test(new URL(req.url).pathname) && !(await media.match(req))) { const res = await old.match(req); if (res) await media.put(req, res); } }
+      } catch (er) { /* noop */ }
+      return caches.delete(k);
+    })))
       .then(() => self.clients.claim())
   );
 });
+const REVAL = new Set();   // 이번에 뒤에서 새로 확인한 그림 (한 번만)
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -117,10 +127,11 @@ self.addEventListener('fetch', e => {
   if (url.origin === self.location.origin) {
     // v283 그림·소리·영상처럼 잘 안 바뀌는 큰 파일: 저장본 먼저 (학교에서 여럿이 한꺼번에 접속할 때 GitHub 에 보내는 요청 줄이기)
     if (req.mode !== 'navigate' && MEDIA.test(url.pathname) && !req.headers.has('range')) {
-      e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-        if (res.ok && res.status !== 206) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)).catch(() => {}); }
-        return res;
-      })));
+      const save = res => { if (res.ok && res.status !== 206) { const copy = res.clone(); caches.open(MEDIA_CACHE).then(c => c.put(req, copy)).catch(() => {}); } return res; };
+      e.respondWith(caches.match(req).then(hit => {
+        if (hit) { const age = Date.now() - (Date.parse(hit.headers.get('date') || '') || 0); if (age > 864e5 && !REVAL.has(req.url)) { REVAL.add(req.url); e.waitUntil(fetch(req).then(save).catch(() => {})); } return hit; }   // v388 저장본 먼저 · 받은 지 하루가 넘은 것만 뒤에서 한 번 새로 확인
+        return fetch(req).then(save);
+      }));
       return;
     }
     // 나머지(html·js·css·txt): 인터넷 우선(항상 최신) → 끊기거나 서버가 거절(429 '요청이 너무 많음'·5xx)하면 저장본

@@ -1644,6 +1644,7 @@
   const IMG_LIST = ['bld_potion', 'bld_school', 'bld_chief', 'bld_castle', 'bld_forge', 'bld_station', 'bld_fountain', 'bld_train', 'fx_enh_ok', 'fx_enh_break', 'ic_leg_sw', 'ic_leg_ar', 'ic_sw', 'ic_st', 'ic_hm', 'ic_ar', 'ic_rg', 'ic_bt', 'ic_pot', 'ic2_sw', 'ic2_st', 'ic2_hm', 'ic2_ar', 'ic2_rg', 'ic2_bt', 'ic2_pot', 'ic3_sw', 'ic3_st', 'ic3_bt', 'ic3_btb', 'ic3_btf', 'ic_hm_b', 'ic_hm_s', 'ic_ar_b', 'ic_ar_s', 'ic_bt_b', 'ic_bt_s'].concat([0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap(i => ['boss_r' + i, 'mon_r' + i, 'obj_r' + i + '_1', 'obj_r' + i + '_2']));
   let imgPromise = null;
   function loadImages(timeoutMs) {
+    preWarm();   // v388
     if (!imgPromise) { loadImages.total = IMG_LIST.length + 1; loadImages.done = 0; }   // v248 시작 화면 준비 막대
     if (!imgPromise) imgPromise = Promise.all(IMG_LIST.concat(['key']).map(n => new Promise(res => {
       const im = new Image(); im.decoding = 'async';
@@ -1656,8 +1657,13 @@
   const imgOk = n => { const im = RIMG[n]; return im && im.complete && im.naturalWidth ? im : null; };
   /* v80 Meshy 그림 2차 (img/v79/ · 126장): 필요할 때 불러옴. 아직이면 null → 다 불러오면 cb() */
   const V79 = {};
-  setTimeout(() => { D.REGIONS.forEach(R => { if (R.castle && R.castle.img) img79(R.castle.img); }); LANDMARKS.forEach(a => a.forEach(L => img79(L.n))); }, 0);
-  setTimeout(() => { Object.values(D.ITEMS).forEach(it => { if (it.icon79) img79(it.icon79); if (it.worn) (it.slot === 'weapon' ? [it.look === 'staff' ? '3_st' : '3_sw'] : it.slot === 'boots' ? ['3_bt', '3_btb', '3_btf'] : []).forEach(q => img79(it.worn + q)); }); /* v272 부위에 맞는 그림만 (투구·갑옷·반지는 입은 그림이 없어 404 나던 것) */ }, 0);   // v252 세트·특별 장비 그림 미리   // v169 성·명소 그림 미리 불러 둠
+  // v388 성·랜드마크·아이템 그림 미리 받기는 RPG 를 열 때(loadImages)만 — 전에는 사이트 첫 화면에서도 RPG 그림 108장(6.5MB)을 받았음
+  let preWarmed = false; const WARM = [];
+  const warm = n => { if (preWarmed) img79(n); else WARM.push(n); };   // 다른 파일(room.js)도 미리 받을 그림을 여기 맡김
+  function preWarm() { if (preWarmed) return; preWarmed = true; WARM.splice(0).forEach(n => img79(n));
+    setTimeout(() => { D.REGIONS.forEach(R => { if (R.castle && R.castle.img) img79(R.castle.img); }); LANDMARKS.forEach(a => a.forEach(L => img79(L.n))); }, 0);
+    setTimeout(() => { Object.values(D.ITEMS).forEach(it => { if (it.icon79) img79(it.icon79); if (it.worn) (it.slot === 'weapon' ? [it.look === 'staff' ? '3_st' : '3_sw'] : it.slot === 'boots' ? ['3_bt', '3_btb', '3_btf'] : []).forEach(q => img79(it.worn + q)); }); /* v272 부위에 맞는 그림만 (투구·갑옷·반지는 입은 그림이 없어 404 나던 것) */ }, 0);   // v252 세트·특별 장비 그림 미리   // v169 성·명소 그림 미리 불러 둠
+  }
   function img79(n, cb) { if (n == null) return null;   // v351 이름 없는 그림은 부르지 않음
     let e = V79[n];
     if (!e) {
@@ -2069,5 +2075,5 @@
   }
 
   registerCustom([]);   // v150 사신의 땅 20장은 서버 지도 목록이 없어도(체험 모드) 늘 있게
-  window.__GoRPGParts = { VX, VY, VXf, VYf, RB_ART, registerCustom, arrivePos, gateAt, gatePos, dungeonAt, CUSTOM, previewMap, drawMapObj, texOf, POND, DUNGEON, DUNGEON_KEYS, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, itemImg, seeded, clamp, rand, pick, dist, fmtN, shade, mk, MAPBY, SOLID, W, H, TS, SAVE_V, GAME };
+  window.__GoRPGParts = { warm, VX, VY, VXf, VYf, RB_ART, registerCustom, arrivePos, gateAt, gatePos, dungeonAt, CUSTOM, previewMap, drawMapObj, texOf, POND, DUNGEON, DUNGEON_KEYS, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, itemImg, seeded, clamp, rand, pick, dist, fmtN, shade, mk, MAPBY, SOLID, W, H, TS, SAVE_V, GAME };
 })();

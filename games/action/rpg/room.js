@@ -191,7 +191,7 @@
       glows: [[8.5, 5.5, 60, '#FFD27A'], [18.5, 5.5, 60, '#FFD27A'], [8.5, 11.6, 60, '#FFD27A'], [18.5, 11.6, 60, '#FFD27A'], [14.7, 4.3, 50, '#FFD27A'], [25, 7.2, 50, '#FFD27A'], [0.9, 8, 50, '#FFD27A'], [4.5, 7.2, 90, '#C8A8FF'], [13, 9.3, 120, '#B48CFF']]
     }
   };
-  ['room_chief', 'room_school', 'room_potion', 'room_castle', 'npc_guard'].forEach(n => P.img79(n));   // 미리 불러 둠
+  ['room_chief', 'room_school', 'room_potion', 'room_castle', 'npc_guard'].forEach(n => (P.warm || P.img79)(n));   // 미리 불러 둠 · v388 RPG 를 열 때만
 
   /* ---------- 실내 만들기 ---------- */
   const roomCache = {};
