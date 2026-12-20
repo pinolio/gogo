@@ -411,6 +411,7 @@
       dx.globalCompositeOperation = 'destination-out'; dx.setTransform(1 / q, 0, 0, 1 / q, 0, 0);
       L.forEach(l => { const g = glow('#FFFFFF', l.r); dx.globalAlpha = l.a == null ? 1 : l.a; dx.drawImage(g, l.x - g.width / 2, l.y - g.height / 2); });
       dx.globalAlpha = 1; dx.setTransform(1, 0, 0, 1, 0, 0);
+      dx.globalCompositeOperation = 'source-over'; dx.drawImage(vignette(W, H), 0, 0, dc.width, dc.height);   // v389 가장자리 어둡게도 어둠 판에 같이 (화면 전체 한 번 덜 그림)
       const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.drawImage(dc, 0, 0, W, H); ctx.imageSmoothingEnabled = sm;
       // 빛 색 번짐
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -418,8 +419,8 @@
       ctx.restore();
     }
     if (A.haze) { ctx.save(); ctx.globalAlpha = 0.05 + 0.03 * Math.sin(now / 500); ctx.fillStyle = region === 8 ? '#FF6A3D' : '#FFE0A0'; ctx.fillRect(0, H * 0.6, W, H * 0.4); ctx.restore(); }
-    // 가장자리 어둡게 (모든 지역)
-    ctx.drawImage(vignette(W, H), 0, 0);
+    // 가장자리 어둡게 (모든 지역 · 어둠 지역은 위 어둠 판에 이미 넣음)
+    if (!A.dark) ctx.drawImage(vignette(W, H), 0, 0);
   }
   let darkC = null; const darkCanvas = (W, H) => (darkC && darkC[0].width === W && darkC[0].height === H ? darkC : (darkC = mk(W, H)));
   let vigC = null;

@@ -41,7 +41,7 @@
   /* v158 선생님 11/17: 마을을 넓게 (36×24 → 50×32칸). 자리 숫자는 예전 지도(36×24) 기준으로 적고 VX·VY 로 넓힘 (건물·소품 크기는 그대로) */
   const VKX = 50 / 36, VKY = 32 / 24, VX = x => Math.round(x * VKX), VY = y => Math.round(y * VKY), VXf = x => x * VKX, VYf = y => y * VKY;
   const SOLID = { 2: 1, 3: 1, 4: 1, 6: 1, 8: 1, 9: 1, 10: 1, 11: 1 };   // 9 = v60 대장간 · 10 = v80 진영 소품(천막·대포…) · 11 = v85 역참
-  const mapCache = {};
+  const mapCache = {}, MAPKEEP = 6;   // v389 최근 맵 4 → 6개 기억 (마을↔사냥터↔던전 오갈 때 다시 그리는 멈춤 줄이기)
   /* v120 연못 그림: t = 칸(32px) 지도 · W 물(못 지나감) · r 물가(지나감, 나무·꽃 안 놓음 = 칸 12) · . 빈칸 */
   /* v128 던전 입구 그림 (선생님 시안 · img/v79/dg_*.png, 칸에 맞춘 그림) · t: X 막힘(칸 10) · D 입구(칸 13, 지나감 · 나중에 다른 맵으로) · r 둘레(칸 12) · . 빈칸 */
   const DUNGEON = {"dg_cave":{"w":224,"h":160,"t":["..rXr..",".rXXXr.","rXXXXXr","rXXDXXr",".XXDXX."]},"dg_ruin":{"w":192,"h":192,"t":["......",".rXXr.",".XXXX.","XXXXXX","XXDXXX","rXDrXX"]}}, DUNGEON_KEYS = ['dg_cave', 'dg_ruin'];
@@ -106,7 +106,7 @@
       x.fillStyle = '#3A1810'; x.fillRect(0, 0, w * TS, h * TS); x.fillStyle = '#E8601A'; for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (SOLID[at(xx, yy)]) x.fillRect(xx * TS, yy * TS, TS, TS); };
     paint(); if (!img79(A.img)) img79(A.img, paint);   // 그림이 늦게 오면 같은 캔버스에 다시 그림
     map.ground = c; map.mini = c;
-    mapCache[id] = map; const ids = Object.keys(mapCache); if (ids.length > 4) delete mapCache[ids[0]];
+    mapCache[id] = map; const ids = Object.keys(mapCache); if (ids.length > MAPKEEP) delete mapCache[ids[0]];
     return map;
   }
   /* ================= v134 메이커 지도 → 실제 게임 연결 =================
@@ -264,7 +264,7 @@
       map.reArt = () => { if (art()) map.mini = map.ground; }; if (!art()) img79(d.art, map.reArt); else map.mini = map.ground;
     }
     if (M.jj && D.JJ) jjProps(map); else regionDeco(map);   // v226 사신·이순신 던전도 꾸미기 · v224 진주성 던전 소품 (등불 · 사당 · 바위 방패 · 블랙홀)
-    mapCache[id] = map; const ids = Object.keys(mapCache); if (ids.length > 4) delete mapCache[ids[0]];
+    mapCache[id] = map; const ids = Object.keys(mapCache); if (ids.length > MAPKEEP) delete mapCache[ids[0]];
     return map;
   }
   /* v224 진주성 던전 길: 출구마다 가운데(사당은 사당 앞 마당)까지 부드럽게 굽은 흙길 (마을 길과 같은 drawRoads) · 예전 직각 길 칸은 풀로 */
@@ -633,7 +633,7 @@
     keep(); map.reArt = () => { keep(); if (art()) map.mini = map.ground; }; if (!art()) img79(P.img, map.reArt); else map.mini = map.ground;
   }
   function getMap(id) {
-    if (mapCache[id]) return mapCache[id];
+    if (mapCache[id]) { const m = mapCache[id]; delete mapCache[id]; mapCache[id] = m; return m; }   // v389 다시 간 맵은 '최근'으로 (오래 안 간 맵부터 비움)
     if (ARENA[id]) return arenaMap(id);
     if (MAPBY[id] && MAPBY[id].custom) return customMap(id);
     const M = MAPBY[id], R = D.REGIONS[M.region], rnd = seeded('gogo-rpg-' + id);
@@ -799,8 +799,8 @@
     if (map.gStele) { const R2 = map.gStele, sp = steleSprite(); map.objs.push({ sign: true, stele: true, img: sp, x: R2.x - sp.width / 2, y: R2.y - sp.height + 6, sy: R2.y }); }
     if (map.sxRock) { const R2 = map.sxRock, sp = rockSprite(); map.objs.push({ sign: true, img: sp, x: R2.x - sp.width / 2, y: R2.y - sp.height + 6, sy: R2.y }); }
     mapCache[id] = map;
-    // 그림이 큰 지도(사냥터 1장 ≈ 7MB)가 쌓이지 않게 최근 4개만 남김 (다시 들어가면 같은 모양으로 다시 만듦)
-    const ids = Object.keys(mapCache); if (ids.length > 4) delete mapCache[ids[0]];
+    // 그림이 큰 지도(사냥터 1장 ≈ 7MB)가 쌓이지 않게 최근 6개만(v389, 전에는 4개) 남김 (다시 들어가면 같은 모양으로 다시 만듦)
+    const ids = Object.keys(mapCache); if (ids.length > MAPKEEP) delete mapCache[ids[0]];
     return map;
   }
   /* ---------- v124 맵 만들기(관리자): 직접 그린 맵 → 게임과 같은 그림 ----------
@@ -1124,7 +1124,7 @@
    *  → 나무 뒤로 걸어가면 나뭇잎이 캐릭터를 가림 */
   const mixC = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); const r = (A >> 16) + ((B >> 16) - (A >> 16)) * t, g = ((A >> 8) & 255) + (((B >> 8) & 255) - ((A >> 8) & 255)) * t, bl = (A & 255) + ((B & 255) - (A & 255)) * t; return '#' + [r, g, bl].map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); };
   function noise2(seed) {   // 부드러운 값 잡음 (칸 단위)
-    const r = seeded(seed), G = {}; const v = (x, y) => { const k = x + ',' + y; if (G[k] == null) G[k] = r(); return G[k]; };
+    const r = seeded(seed), G = new Map(); const v = (x, y) => { const k = (x + 4096) * 16384 + (y + 4096); let q = G.get(k); if (q === undefined) { q = r(); G.set(k, q); } return q; };   // v389 글자 열쇠 → 숫자 열쇠 (같은 값 · 더 빠르게)
     return (x, y, s) => { const X = x / s, Y = y / s, x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0, sm = t => t * t * (3 - 2 * t);
       const a = v(x0, y0), b = v(x0 + 1, y0), c = v(x0, y0 + 1), d = v(x0 + 1, y0 + 1); return (a + (b - a) * sm(fx)) * (1 - sm(fy)) + (c + (d - c) * sm(fx)) * sm(fy); };
   }
@@ -1229,9 +1229,11 @@
     let any = false; for (let i = 0; i < w * h && !any; i++) if (map.t[i] === 4) any = true; if (!any) return;
     // 1) 점마다 값 (칸 가운데에서의 거리로 · 1 = 웅덩이 한가운데, 0.5 = 칸 경계 쯤)
     const F = new Float32Array(GW * GH), F0 = Math.PI * S2;
+    // v389 물 칸이 3칸 안에 없는 칸은 7×7 거리 계산을 건너뜀 (값 0 그대로 · 잡음은 그대로 계산 → 그림 똑같음)
+    const near = new Uint8Array(w * h); for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (map.t[yy * w + xx] === 4) for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a2 = xx + i, b2 = yy + j; if (a2 >= 0 && b2 >= 0 && a2 < w && b2 < h) near[b2 * w + a2] = 1; }
     for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
       const X = (gx + 0.5) * P / TS, Y = (gy + 0.5) * P / TS, tx = Math.floor(X), ty = Math.floor(Y); let f = 0;
-      for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { if (at(tx + i, ty + j) !== 4) continue; const dx = tx + i + 0.5 - X, dy = ty + j + 0.5 - Y; f += Math.exp(-(dx * dx + dy * dy) / S2); }
+      if (near[ty * w + tx]) for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { if (at(tx + i, ty + j) !== 4) continue; const dx = tx + i + 0.5 - X, dy = ty + j + 0.5 - Y; f += Math.exp(-(dx * dx + dy * dy) / S2); }
       F[gy * GW + gx] = f / F0 + (nz(X * 0.9, Y * 0.9, 4) - 0.5) * 0.3 + (nz(X * 3.1 + 40, Y * 3.1, 2) - 0.5) * 0.08;   // 물가가 조금씩 울퉁불퉁하게
     }
     const v = (gx, gy) => (gx < 0 || gy < 0 || gx >= GW || gy >= GH ? 0 : F[gy * GW + gx]);
