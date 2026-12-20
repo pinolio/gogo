@@ -36,6 +36,16 @@
   }
   const drawGlow = (ctx, x, y, r, color, a) => { const g = glow(color, r * 0.85);   /* v185 빛 번짐 전체 15% 작게 */ ctx.globalAlpha = a == null ? 1 : a; ctx.drawImage(g, x - g.width / 2, y - g.height / 2); ctx.globalAlpha = 1; };
 
+  /* ---------- v386 화면 가장자리 어둡게 (크기·색마다 한 번만 그려 두고 복사 · 렉 줄이기) ---------- */
+  const vgnC = {};
+  function vign(ctx, W, H, r0, r1, c0, c1, a) {   // r0·r1 = H 의 몇 배 · c0 가운데 색(투명) · c1 가장자리 색 'r,g,b' · a 가장자리 진하기
+    const k = W + 'x' + H + '|' + r0 + '|' + r1 + '|' + c0 + '|' + c1; let v = vgnC[k];
+    if (!v) { if (Object.keys(vgnC).length > 24) for (const q in vgnC) delete vgnC[q];
+      const [cv, x] = mk(Math.max(1, W | 0), Math.max(1, H | 0)), g = x.createRadialGradient(W / 2, H / 2, H * r0, W / 2, H / 2, H * r1);
+      g.addColorStop(0, 'rgba(' + c0 + ',0)'); g.addColorStop(1, 'rgba(' + c1 + ',1)'); x.fillStyle = g; x.fillRect(0, 0, W, H); v = vgnC[k] = cv; }
+    const ga = ctx.globalAlpha; ctx.globalAlpha = ga * a; ctx.drawImage(v, 0, 0); ctx.globalAlpha = ga;
+  }
+
   /* ---------- 번개 모양 (꺾인 선) ---------- */
   function boltPath(x1, y1, x2, y2, jag, seg) {
     const pts = [[x1, y1]], n = seg || Math.max(4, Math.round(Math.hypot(x2 - x1, y2 - y1) / 22));
@@ -931,7 +941,7 @@
 
   function reset() { parts.length = 0; fxs.length = 0; amb.length = 0; }
 
-  const Fx = { PAL, pal, glow, drawGlow, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, afterimage, slamWarn, strokeBolt, boltPath,
+  const Fx = { PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, afterimage, slamWarn, strokeBolt, boltPath,
     ambient, drawAmbient, ambDark: r => ((AMB[r] || AMB[0]).dark || 0) >= 0.5 /* v333 진짜 어두운 곳(수정 동굴)만 */, icon, iconURL, reset, use, shotHit, shieldCast, dash, SFX, onBoom: null, count: () => parts.length + fxs.length };
   window.GoRPGFx = Fx;
 })();

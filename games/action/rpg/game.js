@@ -1095,8 +1095,13 @@
       const $ = s => el.querySelector(s);
       const canvas = $('#rgCanvas'), screenEl = $('#rgScreen'), panel = $('#rgPanel'), msgEl = $('#rgMsg'), toonEl = $('#rgToon');
       if (panel) { panel.addEventListener('scroll', () => moreChk(), { passive: true }); addEventListener('resize', () => moreChk()); }
-      let ctx = window.GoPixel.setup(canvas, W, H);
-      const onResize = () => { ctx = window.GoPixel.setup(canvas, W, H); };
+      const AQ = { k: 1, r: 1, sum: 0, n: 0, good: 0, need: 2, up: 0 };   // v386 렉 자동 줄이기 (autoFx) · k 효과 양 · r 해상도
+      // v386 화면 해상도: 휴대폰은 화면 밀도(최대 3배)만큼 크게 그려서 PC 보다 칸 수가 훨씬 많음 → 느리면 AQ.r 만큼 낮춤 (1배 밑으로는 안 내림)
+      const cvSetup = () => { let x = window.GoPixel.setup(canvas, W, H); const d0 = canvas.width / W, r = AQ.r;
+        if (r < 1 && d0 > 1.05) { const d = Math.max(1, d0 * r); canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); x = canvas.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.imageSmoothingEnabled = false; }
+        return x; };
+      let ctx = cvSetup();
+      const onResize = () => { ctx = cvSetup(); };
       window.addEventListener('resize', onResize);
 
       let S = null, alive = true, raf = 0, last = 0, loadingText = '';
@@ -3253,7 +3258,7 @@
         c.save();
         if (md === 'snow') {
           c.fillStyle = 'rgba(170,215,255,.16)'; c.fillRect(0, 0, W, H);
-          const vg = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.9); vg.addColorStop(0, 'rgba(235,248,255,0)'); vg.addColorStop(1, 'rgba(225,245,255,.55)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+          Fx.vign(c, W, H, 0.3, 0.9, '235,248,255', '225,245,255', 0.55);   // v386 미리 그려 둔 그림
           c.fillStyle = '#FFFFFF';
           for (let i = 0; i < 120; i++) { const sp = 40 + fl(i, 1) * 70, sz = 1.5 + fl(i, 2) * 3, wind = 90 + 40 * Math.sin(t * 0.7);
             const x = ((fl(i, 3) * (W + 200) + t * wind + Math.sin(t * 1.3 + i) * 18 - cx * 0.2) % (W + 200) + W + 200) % (W + 200) - 100, y = ((fl(i, 4) * (H + 60) + t * sp - cy * 0.2) % (H + 60) + H + 60) % (H + 60) - 30;
@@ -3265,7 +3270,7 @@
           for (let i = 0; i < 70; i++) { const sp = 30 + fl(i, 1) * 60, life = (t * sp / 260 + fl(i, 2)) % 1, x = ((fl(i, 3) * (W + 80) - cx * 0.3 + Math.sin(t * 2 + i) * 14) % (W + 80) + W + 80) % (W + 80) - 40, y = H + 20 - life * (H + 60);
             c.globalAlpha = (1 - life) * 0.9; c.fillStyle = fl(i, 4) < 0.5 ? '#FFB13D' : '#FF5A2A'; const sz = 2 + fl(i, 5) * 3; c.fillRect(x, y, sz, sz); }
           c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
-          const vg = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(255,60,10,0)'); vg.addColorStop(1, `rgba(150,20,0,${0.45 + 0.05 * Math.sin(t * 5)})`); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+          Fx.vign(c, W, H, 0.3, 0.95, '255,60,10', '150,20,0', 0.45 + 0.05 * Math.sin(t * 5));   // v386
           c.fillStyle = `rgba(255,90,20,${0.08 + 0.03 * Math.sin(t * 7)})`; c.fillRect(0, 0, W, H);   // 일렁이는 열기
         } else if (md === 'dark') {
           if (!cjDark || cjDark.width !== W || cjDark.height !== H) { cjDark = document.createElement('canvas'); cjDark.width = W; cjDark.height = H; }
@@ -3282,7 +3287,7 @@
           c.fillStyle = 'rgba(120,80,40,.12)'; c.fillRect(0, 0, W, H);
           for (let i = 0; i < 60; i++) { const x = ((fl(i, 1) * (W + 100) + t * (20 + fl(i, 2) * 25) - cx * 0.25) % (W + 100) + W + 100) % (W + 100) - 50, y = ((fl(i, 3) * H + Math.sin(t * 0.8 + i) * 20 - cy * 0.25) % H + H) % H;
             c.globalAlpha = 0.25 + 0.3 * fl(i, 4); c.fillStyle = fl(i, 5) < 0.6 ? '#E8C890' : '#B0A090'; c.fillRect(x, y, 2 + fl(i, 6) * 3, 2 + fl(i, 6) * 3); }
-          c.globalAlpha = 1; const vg = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(30,15,5,0)'); vg.addColorStop(1, 'rgba(30,15,5,.55)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+          c.globalAlpha = 1; Fx.vign(c, W, H, 0.35, 0.95, '30,15,5', '30,15,5', 0.55);   // v386
         } else if (md === 'seal') {
           c.fillStyle = 'rgba(20,8,48,.30)'; c.fillRect(0, 0, W, H);
           c.globalCompositeOperation = 'lighter';
@@ -3291,7 +3296,7 @@
           c.globalCompositeOperation = 'source-over';
           for (let i = 0; i < 5; i++) { const y = ((i * 150 + t * 8 - cy * 0.3) % (H + 200) + H + 200) % (H + 200) - 100, x = Math.sin(t * 0.25 + i * 1.7) * 140 - 60 - cx * 0.15 % 200;   // 검은 안개 띠
             const g = c.createLinearGradient(0, y - 60, 0, y + 60); g.addColorStop(0, 'rgba(40,20,80,0)'); g.addColorStop(0.5, 'rgba(40,20,80,.22)'); g.addColorStop(1, 'rgba(40,20,80,0)'); c.fillStyle = g; c.fillRect(x, y - 60, W + 320, 120); }
-          const vg = c.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.92); vg.addColorStop(0, 'rgba(6,2,18,0)'); vg.addColorStop(1, 'rgba(6,2,18,.70)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+          Fx.vign(c, W, H, 0.28, 0.92, '6,2,18', '6,2,18', 0.70);   // v386
         }
         c.restore();
       }
@@ -3477,7 +3482,7 @@
       function drMood(c, now, cx, cy) {
         if (G.room) return; const t = now / 1000, fl = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
         c.save();
-        const vg = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(255,90,30,0)'); vg.addColorStop(1, `rgba(150,40,10,${0.30 + 0.04 * Math.sin(t * 1.3)})`); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+        Fx.vign(c, W, H, 0.35, 0.95, '255,90,30', '150,40,10', 0.30 + 0.04 * Math.sin(t * 1.3));   // v386
         c.fillStyle = 'rgba(255,120,40,.05)'; c.fillRect(0, 0, W, H);
         c.globalCompositeOperation = 'lighter';
         for (let i = 0; i < 46; i++) { const sp = 30 + fl(i, 1) * 55, life = (t * sp / 300 + fl(i, 2)) % 1, x = ((fl(i, 3) * (W + 80) - cx * 0.35 + Math.sin(t * 1.7 + i) * 16 + life * 60) % (W + 80) + W + 80) % (W + 80) - 40, y = ((H + 20 - life * (H + 60) - cy * 0.35) % (H + 60) + H + 60) % (H + 60) - 30;
@@ -5104,12 +5109,12 @@
        *  소리: 음악 크기(설정 파일 0.35 × %) · 효과음 크기(SND.fin × %) · 켜기/끄기는 예전 버튼과 같은 값
        *  전투: 자동 체력 물약(기본 30% 아래면 마심 · 0 = 끔) · 자동 마나 물약(기본 끔) · 1초에 한 번 · 결투·계급전(대전) 중엔 안 마심 */
       const SET_KEY = 'gogogogo.rpgSet', SETD = { bri: 100, sat: 100, con: 100, shake: true, bgmV: 100, sfxV: 100, hpAuto: 30, mpAuto: 0,
-        dmgNum: 'all', getTxt: true, fxK: 100, peerFx: 'all', names: 'all', cb: 'off', txt: 100, btn: 100, left: false, vib: true, chat: true, keys: {} };   // v351 두 번째 묶음 (선생님 "할 수 있는 설정 다")
+        dmgNum: 'all', getTxt: true, fxK: 100, autoFx: 'on', peerFx: 'all', names: 'all', cb: 'off', txt: 100, btn: 100, left: false, vib: true, chat: true, keys: {} };   // v351 두 번째 묶음 (선생님 "할 수 있는 설정 다")
       const SET = Object.assign({}, SETD, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { return {}; } })()); SET.keys = Object.assign({}, SET.keys || {});
       function setSave() { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { /* noop */ } }
       function setApply() {
         const f = (SET.bri === 100 && SET.sat === 100 && SET.con === 100 ? '' : `brightness(${SET.bri}%) saturate(${SET.sat}%) contrast(${SET.con}%)`) + (SET.cb !== 'off' ? (cbSvg(), ` url(#rgCb_${SET.cb})`) : '');
-        Fx.fxK = SET.fxK / 100;
+        Fx.fxK = SET.fxK / 100 * AQ.k;   // v386 렉 자동 줄이기 곱
         const z = String(SET.txt / 100); if (panel.style.getPropertyValue('--rgz') !== z) panel.style.setProperty('--rgz', z);
         const cb2 = $('#rgChatBox'); if (cb2 && cb2.hidden === !!SET.chat) cb2.hidden = !SET.chat;
         if (G.tbSig !== SET.btn + '|' + SET.left) { G.tbSig = SET.btn + '|' + SET.left; tbLayout(); }
@@ -6232,7 +6237,7 @@
           c.save(); c.globalCompositeOperation = 'lighter';
           map.glows.forEach(g => { const fl = 0.85 + 0.15 * Math.sin(now / 130 + g.x); Fx.drawGlow(c, g.x - cx, g.y - cy, g.r, g.col, 0.32 * fl); });
           c.restore();
-          const vg = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(10,14,36,0)'); vg.addColorStop(1, 'rgba(10,14,36,.55)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+          Fx.vign(c, W, H, 0.35, 0.95, '10,14,36', '10,14,36', 0.55);   // v386
         } else Fx.drawAmbient(c, map.R === D.REGIONS[map.M.region] ? map.M.region : 0, W, H, { x: cx, y: cy }, now, glowLights, map.paintV ? 0.3 : null);
         if (map.M && map.M.hell && !map.noTint) { c.fillStyle = `rgba(150, 20, 30, ${0.2 + Math.sin(now / 900) * 0.04})`; c.fillRect(0, 0, W, H); }   // v69 저승: 붉은 기운
         if (map.M.dr || map.M.bs) drMood(c, now, cx, cy);   // v316 부산왜성도 불씨·재   // v306 불씨·재 · 붉은 가장자리
@@ -7473,7 +7478,28 @@
         if (G.dead && G.party && !document.hidden) ptTick(dt);   // v372 쓰러져 있어도 파티 소식은 주고받음
         if (G.hitstop > 0) G.hitstop -= dt;
         else if (!G.paused && !G.dead && !document.hidden && !G.rintro) { let ud = dt; if (G.slowmo > 0) { G.slowmo -= dt; ud = dt * HITFX.slowK; } update(ud); }   // v274 보스 마지막 한 방 슬로 모션
-        draw(t); drawRankIntro(ctx);
+        const w0 = performance.now(); draw(t); drawRankIntro(ctx); autoFx(performance.now() - w0, dt * 1000);
+      }
+      // v386 렉 자동 줄이기: 2초마다 그리기 시간을 재서, 느리면 효과(입자) 양을 저절로 줄이고 빨라지면 되돌림 (설정 「렉 자동 줄이기」)
+      function autoFx(ms, iv) {   // ms = 그리기에 걸린 시간 · iv = 프레임 사이 간격 (그래픽 카드가 느린 휴대폰은 ms 보다 iv 가 길어짐)
+        if (document.hidden || !(ms >= 0)) { AQ.lt = 0; return; }
+        const nw = performance.now(); if (!AQ.t0) AQ.t0 = nw; iv = AQ.lt ? nw - AQ.lt : 16.7; AQ.lt = nw;   // 간격은 직접 잼 (dt 는 50ms 에서 잘림)
+        AQ.sum += Math.min(ms, 1000); AQ.iv = (AQ.iv || 0) + Math.min(iv, 1000); AQ.n++; if (nw - AQ.t0 < 2000 || AQ.n < 8) return; AQ.t0 = nw;   // 2초마다 (아주 느린 기기도)
+        const avg = AQ.sum / AQ.n, ivA = AQ.iv / AQ.n; AQ.sum = 0; AQ.iv = 0; AQ.n = 0;
+        const r0 = AQ.r, hi = canvas.width / W > 1.05; if (AQ.up > 0) AQ.up--;
+        if (AQ.chk) {   // 줄였는데 빨라지지 않았으면(그래픽 카드·화면 속도 탓 등) 되돌리고 그 방법은 다시 쓰지 않음 → 괜히 덜 화려해지지 않게
+          const C = AQ.chk; AQ.chk = null;
+          if (!(ivA < C.iv * 0.92 || avg < C.avg * 0.92)) { AQ.k = C.k; AQ.r = C.r; const f = C.lv + 'F'; AQ[f] = (AQ[f] || 0) + 1; if (AQ[f] >= 3) AQ[C.lv + 'Off'] = true; }   // 3번 헛수고면 그 방법은 끔 (한 번은 우연일 수 있음)
+        } else {
+          const slow = avg > 14 || ivA > 26;
+          if (SET.autoFx === 'off') { AQ.k = 1; AQ.r = 1; AQ.good = 0; }
+          else if (slow) { AQ.good = 0; if (AQ.up > 0) AQ.need = Math.min(12, AQ.need * 2);   // 되돌리자마자 다시 느려지면 다음엔 더 오래 기다림
+            const lv = hi && !AQ.rOff && AQ.r > 0.55 ? 'r' : !AQ.kOff && AQ.k > 0.4 ? 'k' : '';   // 화려함을 지키려고 해상도부터(휴대폰, −15%씩 최대 −45%) → 그다음 효과 양(−20%씩 최소 40%)
+            if (lv) { AQ.chk = { iv: ivA, avg, k: AQ.k, r: AQ.r, lv }; if (lv === 'r') AQ.r = +(AQ.r - 0.15).toFixed(2); else AQ.k = +(AQ.k - 0.2).toFixed(2); } }
+          else if (avg < 10 && ivA < 20 && (AQ.k < 1 || AQ.r < 1) && ++AQ.good >= AQ.need) { AQ.good = 0; AQ.up = 2; if (AQ.k < 1) AQ.k = Math.min(1, +(AQ.k + 0.1).toFixed(2)); else AQ.r = Math.min(1, +(AQ.r + 0.15).toFixed(2)); }   // 빨라지면 효과부터 되돌림
+        }
+        if (AQ.r !== r0) ctx = cvSetup();
+        AQ.avg = +avg.toFixed(1); AQ.ivA = +ivA.toFixed(1); Fx.fxK = SET.fxK / 100 * AQ.k; Fx.aq = AQ;   // Fx.aq = 시험용으로 보기
       }
 
       /* ---------- 저장 ---------- */
@@ -7944,7 +7970,7 @@
           h += '<div class="rg-set">'
             + `<section><h4>⚔ 전투</h4>${rg('hpAuto', '자동 체력 물약', 0, 100, 5)}${rg('mpAuto', '자동 마나 물약', 0, 100, 5)}<p class="tip">체력(마나)이 정한 % 아래로 떨어지면 가방의 포션을 1초에 한 번 저절로 마셔요 · 0% = 끔 · 대전 중엔 안 마셔요</p>${sel('dmgNum', '피해 숫자', [['all', '모두 보기'], ['hurt', '내가 받은 피해만'], ['off', '끄기']])}${ck('getTxt', '「획득: 물건」 글자 보기', SET.getTxt)}</section>`
             + `<section><h4>🖥 화면</h4>${rg('bri', '밝기', 50, 150, 5)}${rg('sat', '채도', 0, 200, 5)}${rg('con', '대비', 50, 150, 5)}${rg('txt', '창 글자 크기', 100, 140, 10)}${ck('shake', '화면 흔들림', SET.shake)}<p class="tip">채도 0% = 흑백 · 어두운 던전이 안 보이면 밝기를 올려 보세요</p></section>`
-            + `<section><h4>✨ 효과·이름표</h4>${rg('fxK', '효과 양', 20, 100, 10)}${sel('peerFx', '다른 사람 마법', [['all', '모두 보기'], ['low', '마법진만'], ['off', '끄기']])}${sel('names', '이름표', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('cb', '색약 보정', [['off', '끄기'], ['p', '적록 색약 (1형)'], ['d', '적록 색약 (2형)'], ['t', '청황 색약']])}<p class="tip">컴퓨터가 느리면 「효과 양」을 줄여 보세요 · 색약 보정은 빨강·초록을 더 잘 구별되게 화면 색을 바꿔요</p></section>`
+            + `<section><h4>✨ 효과·이름표</h4>${rg('fxK', '효과 양', 20, 100, 10)}${sel('autoFx', '렉 자동 줄이기', [['on', '켜기'], ['off', '끄기']])}${sel('peerFx', '다른 사람 마법', [['all', '모두 보기'], ['low', '마법진만'], ['off', '끄기']])}${sel('names', '이름표', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('cb', '색약 보정', [['off', '끄기'], ['p', '적록 색약 (1형)'], ['d', '적록 색약 (2형)'], ['t', '청황 색약']])}<p class="tip">컴퓨터가 느리면 「효과 양」을 줄여 보세요 · 색약 보정은 빨강·초록을 더 잘 구별되게 화면 색을 바꿔요</p></section>`
             + `<section><h4>🔊 소리·채팅</h4>${ck('bgm', '음악 켜기', !BGM.isMuted())}${ck('sfx', '효과음 켜기', !SND.muted)}${ck('chat', '채팅 창 보기', SET.chat)}${rg('bgmV', '음악 크기', 0, 100, 5)}${rg('sfxV', '효과음 크기', 0, 100, 5)}</section>`
             + `<section><h4>📱 휴대폰 조작</h4>${rg('btn', '버튼 크기', 80, 140, 5)}${ck('left', '왼손 모드 (버튼 왼쪽 · 조이스틱 오른쪽)', SET.left)}${ck('vib', '맞을 때 진동', SET.vib)}<p class="tip">진동은 안드로이드 휴대폰에서만 돼요 (아이폰 브라우저는 진동을 막아요)</p></section>`
             + `<section style="grid-column:1/-1"><h4>⌨ 컴퓨터 키 바꾸기</h4><div class="rg-keys">${KEYACT.map(([id, d, nm]) => { const u = SET.keys[id] || d; return `<button type="button" data-keypick="${id}" class="${G.keyPick === id ? 'pick' : u !== d ? 'chg' : ''}"><span>${nm}</span><kbd>${G.keyPick === id ? '키를 누르세요' : keyName(u)}</kbd></button>`; }).join('')}</div><p class="tip">버튼을 누른 뒤 원하는 키를 누르면 바뀌어요 (Esc = 취소) · 원래 키도 계속 쓸 수 있어요 · 이동은 방향키 그대로</p></section>`
