@@ -6909,6 +6909,7 @@
         /* v385 선생님 12/19 "다 새로 만들어줘": 동래·부산 장수의 기술 자세(drPose: shot·bash·cmd …)도 새 영상 장면으로 — 치는 자세는 공격 전체, 나머지는 마법 */
         const AK = { shot: 1, bash: 1, rush: 1, slash: 1, thrust: 1, sweep: 1, leap: 1, bomb: 1, gust: 1, pounce: 1, run: 1, fan: 1 }, KP = { idle: 1, hit: 1, down: 1, sleep: 1, walk: 1 };
         Object.keys(F.anim || {}).forEach(k => { if (!KP[k] && !A[k]) A[k] = AK[k] ? L('atk', V[2]) : A.cast; });
+        if (F.sweep && !A.sweep) A.sweep = L('atk', V[2]);   // v386 이무기 꼬리 휩쓸기·갈고리·독니·휘감기(imugiPose 'sweep')도 새 공격 장면 (옛 그림이 섞여 보이던 것)
         R = Object.assign({}, F, { walk: undefined, anim: Object.assign({}, F.anim || {}, A), hold: Object.assign({}, F.hold || {}, { atk2: 520, melee: 520, cast: 760, cast2: 760 }) });
         DBVC.set(F, R); return R;
       }
