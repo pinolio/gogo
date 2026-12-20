@@ -6855,9 +6855,10 @@
         if (m.spr.wait) { const s2 = monSprite(m.def, m.boss ? 6 : 3); if (!s2.wait) m.spr = s2; }   // v80 Meshy 그림이 늦게 오면 바꿔 끼움
         if (m.def.cjRule && !m.dead) { c.save(); c.font = '15px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.lineWidth = 4; c.strokeStyle = 'rgba(10,14,36,.9)'; const ht = cjHint(m.def); c.strokeText(ht, m.x, m.y + 14); c.fillStyle = '#FFE45C'; c.fillText(ht, m.x, m.y + 14); c.restore(); }   // v270 몸 아래 '?·? 데미지에 취약'
         if (m.def.float || m.def.aura) return drawFloater(c, m, now);   // v150 사방신: 떠 있음(float) · 땅을 딛고 섬(aura) + 발밑 물·불·바람 기운
-        const RF0 = m.boss && rbFrames(m.def), MO = RF0 ? motion(m, now, (m.spr.h || 150) * (RF0.walk ? 0.2 : 0.34)) : null, MX = MO ? MO.x : m.x, MY = MO ? MO.y : m.y;   // v218
+        const RBX = m.boss || m.def.kind === 'boss';   // v387 지역 보스 그림을 빌린 졸개(늪 여왕의 새끼 슬라임·시간의 바위/폭풍 거인)도 지역 보스 영상 장면으로
+        const RF0 = RBX && rbFrames(m.def), MO = RF0 ? motion(m, now, (m.spr.h || 150) * (RF0.walk ? 0.2 : 0.34)) : null, MX = MO ? MO.x : m.x, MY = MO ? MO.y : m.y;   // v218
         const sp = m.spr, moving = m.aggro || Math.abs(m.wx) + Math.abs(m.wy) > 0.1, kind = rigKind(m.def);
-        const ph = now / (moving ? 110 : 260) + m.hx, bounce = (kind === 'blob' || kind === 'hop') && !(m.boss && rbFrames(m.def));   // v83 통통 튀기·찌그러지기는 슬라임·버섯·장승만
+        const ph = now / (moving ? 110 : 260) + m.hx, bounce = (kind === 'blob' || kind === 'hop') && !(RBX && rbFrames(m.def));   // v83 통통 튀기·찌그러지기는 슬라임·버섯·장승만
         const hop = bounce && moving ? Math.abs(Math.sin(ph)) * (m.boss ? 6 : 5) : 0, sq = !bounce ? 1 : moving ? 1 + Math.cos(ph * 2) * 0.05 : 1 + Math.sin(ph) * 0.04;
         const lunge = m.lunge > 0 ? Math.sin(m.lunge / 0.25 * Math.PI) * 10 : 0, la = Math.atan2(G.py - MY, G.px - MX);
         const w = sp.w * (2 - sq), h = sp.h * sq, bx = MX + Math.cos(la) * lunge + (m.knock || 0), x = Math.round(bx - w / 2), y = Math.round(MY - h - hop + Math.sin(la) * lunge * 0.5);
@@ -6867,7 +6868,7 @@
         m._fs = flip ? -1 : 1;   // v239 맞는 곳(그림 칸)도 같이 뒤집음
         c.save(); if (flip) { c.translate(x + w, y); c.scale(-1, 1); } else c.translate(x, y);
         const atk = m.lunge > 0 ? Math.sin(Math.min(1, m.lunge / 0.25) * Math.PI) : 0, wp = now / (m.boss ? 170 : kind === 'quad' ? 95 : 125) + m.hx * 3;
-        const RF = m.boss && rbFrames(m.def);
+        const RF = RBX && rbFrames(m.def);
         if (RF) {   /* v150 지역 보스: 하는 일에 따라 그림을 바꿔 끼움 (공격·마법·맞음) + 숨 쉬듯 들썩 */
           const fim = kingFrame(m, now, RF), fd = frameDim(fim, RF, sp);
           c.restore(); c.save(); c.translate(MX + (x + w / 2 - MX), MY - hop + (y + h - (MY - hop)));   // v218 뒤집기는 bossBody 가 천천히
