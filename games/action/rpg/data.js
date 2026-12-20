@@ -87,6 +87,7 @@
    *  그림 이름: [동작 띠 그림(img/v79), 한 장 너비, 높이, 서 있기 장수, 공격 장수, 발 y, 몸 가운데 x, 서 있을 때 몸 높이]  (game.js drawMon 의 vmDraw · 도구 gogo-work 작업도구/모션/gridcut.py) */
   /* v354 던전 보스 영상 장면: 서 있기 그림 이름(frames.idle): [접두어, 서 있기, 공격, 마법 장수, 줄인 배율(없으면 1)] · 그림 {접두어}_vidl1~ · _vatk1~ · _vcast1~ (game.js dbvF) */
   const DBV = {
+    imugi: ['imugi', 11, 9, 15, 0.5],   // 충주 용소의 이무기 (12/20)
     bs_boss_idle1: ['bsboss', 10, 11, 14, 0.5],   // 부산 도요토미 히데요시의 원혼 (12/20)
     bs_tiger_idle1: ['bstg', 9, 9, 11, 0.5],   // 부산 호랑이 요괴 (12/20)
     bs_g3_idle1: ['bsg3', 9, 12, 13, 0.5],   // 부산 이시다 미쓰나리 (12/20)
@@ -1244,11 +1245,11 @@
      *  Lv.800 · 빛 마법만 통함(빛이 섞인 융합 마법 포함) · 받는 피해 −50% · 비늘: 머리 쪽(정면)에서 때리면 −30% (이무기는 천천히 돌아섬 → 꼬리 쪽을 노리기)
      *  60% 반룡(半龍) 변신: 뿔이 붉어지고 빨라짐(×1.3) · 석화의 응시·대해일·흑룡의 숨결을 더 자주
      *  즉사기(시전 4초 · 보스 무적): 50·20% 남한강 대홍수 → 열두대 바위(돌 발판 4곳) 위로 · 30% 승천의 번개 → 빛나는 가야금 줄 위로 (버티면 이무기가 떨어져 5초 기절 · 받는 피해 ×2)
-     *  체력 1 → 여의주의 힘 5초 무적 (undying) · 몸 움직임 = 청룡처럼 세로 띠 물결(serpent) */
+     *  체력 1 → 여의주의 힘 5초 무적 (undying) · 몸 움직임 = v385 Gemini 영상 장면(서기·공격·마법 DBV) · 옛 hit·half·dive·rise 그림만 휘기(warp) */
     const ISK = ['wpillar', 'cage', 'sweep', 'burrow', 'poison', 'meteor', 'gaze', 'venom', 'fangs', 'tsunami', 'bubble', 'fishes', 'orbit', 'breath', 'harpoon', 'riverquake'];
     const ISKN = { wpillar: '물기둥', cage: '휘감기', sweep: '꼬리 휩쓸기', burrow: '잠수!', poison: '독안개', meteor: '번개 부르기', gaze: '석화의 응시', venom: '맹독 폭발', fangs: '독니 연타', tsunami: '대해일', bubble: '물방울 감옥', fishes: '검은 물고기 떼', orbit: '여의주 궤도', breath: '흑룡의 숨결', harpoon: '꼬리 갈고리', riverquake: '강바닥 지진' };
     const boss = { name: '용소의 이무기', img: 'imugi', h: 150, el: 'water', immune: null, light: '#B08AFF', shape: 'golem', colors: { a: '#2A2A3A', b: '#1D2340', c: '#C8A8FF', d: '#B08AFF' }, kind: 'boss',
-      say: '용소의 검은 물이 끓어오른다… 용이 되지 못한 천 년의 이무기가 여의주를 물고 일어선다!', skills: ISK, skName: ISKN, motion: 'serpent',
+      say: '용소의 검은 물이 끓어오른다… 용이 되지 못한 천 년의 이무기가 여의주를 물고 일어선다!', skills: ISK, skName: ISKN,
       noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#B08AFF', cjBoss: true, cjKey: 'cj_boss', cjRule: { only: ['light'], cut: 0.5, txt: '빛 마법만 통해요' },
       spdK: 1.4, aspd: 2.25, nb: 6, skCd: [0.9, 1.5], noCC: true, undying: true, undyT: 5,
       frames: { idle: 'imugi', atk1: 'imugi_atk', atk2: 'imugi_atk', cast: 'imugi_cast', cast2: 'imugi_cast', hit: 'imugi_hit', melee: 'imugi_sweep', sweep: 'imugi_sweep', half: 'imugi_half', dive: 'imugi_dive', rise: 'imugi_rise' },
