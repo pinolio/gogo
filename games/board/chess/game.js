@@ -401,7 +401,8 @@
       let raf = 0;
       function animate() { cancelAnimationFrame(raf); const tick = () => { draw(); if (ui.anim && performance.now() - ui.anim.t0 < ANIM_MS) raf = requestAnimationFrame(tick); else { ui.anim = null; draw(); } }; raf = requestAnimationFrame(tick); }
       function play(m, carried) {
-        const before = st.b.slice(), cap = m.cap; log.push([m.from, m.to, m.promo || 0]); st = make(st, m);   // v62 기보 (칸 번호 0~63) ui.last = m; ui.sel = -1; ui.targets = [];
+        const before = st.b.slice(), cap = m.cap; log.push([m.from, m.to, m.promo || 0]); st = make(st, m);   // v62 기보 (칸 번호 0~63)
+        ui.last = m; ui.sel = -1; ui.targets = [];
         // 움직임 그리기 준비: 옮긴 말(캐슬링이면 룩도) · 잡힌 말
         const mv = [{ from: m.from, to: m.to, p: st.b[m.to] }];
         before.forEach((p, i) => { if (p && i !== m.from && !st.b[i] && col(p) === col(before[m.from])) { const j = st.b.findIndex((q, k) => q === p && !before[k]); if (j >= 0) mv.push({ from: i, to: j, p }); } });

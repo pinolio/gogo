@@ -393,7 +393,8 @@
       function doMove(m, carried) {
         const cap = st.b[m[3]][m[2]];
         st.anim = ANIM_MS > 0 && !carried ? { t0: performance.now(), m, p: st.b[m[1]][m[0]], cap } : null;
-        st.b = applyMove(st.b, m); log.push([m[0], m[1], m[2], m[3]]); st.last = m; st.moves++;   // v62 기보 (x, y → x, y) st.sel = null; st.targets = [];
+        st.b = applyMove(st.b, m); log.push([m[0], m[1], m[2], m[3]]); st.last = m; st.moves++;   // v62 기보 (x, y → x, y)
+        st.sel = null; st.targets = [];
         st.turn = 1 - st.turn;
         if (st.anim) animate();
         if (cap && hooks.onToast && cap.t !== 'S') hooks.onToast(name(1 - st.turn) + '이(가) ' + NAME_KO[cap.t][cap.s] + '을(를) 잡았어요');

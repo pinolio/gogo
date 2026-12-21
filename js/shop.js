@@ -254,7 +254,8 @@
     // 다른 칸 썸네일도 새 미리보기 기준으로 다시 그림
     $$('[data-item]', root).forEach(b => {
       const c = b.querySelector('canvas'), v = b.dataset.item || null; if (!c) return;   // v114 그림 카드(피부·헤어)는 그대로
-      const look = Object.assign({}, trial, { [slot]: v }), o = slot === 'shoes' ? { scale: 9, crop: 'feet', scene: true, body: true } : slot === 'face' || slot === 'hat' || slot === 'hair' ? { scale: 6, crop: 'bust', scene: true, body: true } : { scale: 3, scene: true, body: true };   // v138 얼굴 장식 카드는 상반신 o.onBody = () => AV.paint(c, look, o);   // v137 신발 카드는 발만 크게
+      const look = Object.assign({}, trial, { [slot]: v }), o = slot === 'shoes' ? { scale: 9, crop: 'feet', scene: true, body: true } : slot === 'face' || slot === 'hat' || slot === 'hair' ? { scale: 6, crop: 'bust', scene: true, body: true } : { scale: 3, scene: true, body: true };   // v138 얼굴 장식 카드는 상반신
+      o.onBody = () => AV.paint(c, look, o);   // v137 신발 카드는 발만 크게
       AV.paint(c, look, o);
     });
     paintTry(0);

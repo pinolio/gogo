@@ -75,7 +75,8 @@
       const o = arr[i]; if (!o || typeof o !== 'object') return null;
       const els = (Array.isArray(o.els) ? o.els : [o.el]).filter(e => RMAP[e]).slice(0, 2); if (!els.length) return null;
       const q = { id: String(o.id || '').slice(0, 40), name: String(o.name || '마법').slice(0, 14), el: els[0], els, lv: Math.round(num(o.lv, 1, 100, 1)), kind: KINDN[o.kind] ? o.kind : 'bolt', pow: num(o.pow, 0, 20, 1), mp: Math.round(num(o.mp, 0, 200, 5)), cd: num(o.cd, 0.3, 60, 1) };
-      const LIM = { count: 12, radius: 300, len: 600, w: 120, dur: 12, speed: 3 }; ['count', 'radius', 'len', 'w', 'dur', 'speed'].forEach(k => { if (o[k] != null) q[k] = num(o[k], 0, LIM[k], 0); });   // v199 저장이 망가져도 마당 전체를 덮는 마법이 없게 (RPG 가장 큰 값: 둘레 260 · 길이 400 · 너비 80 · 10초 · 9번 · 속도 1.6) if (o.pierce) q.pierce = true;
+      const LIM = { count: 12, radius: 300, len: 600, w: 120, dur: 12, speed: 3 }; ['count', 'radius', 'len', 'w', 'dur', 'speed'].forEach(k => { if (o[k] != null) q[k] = num(o[k], 0, LIM[k], 0); });   // v199 저장이 망가져도 마당 전체를 덮는 마법이 없게 (RPG 가장 큰 값: 둘레 260 · 길이 400 · 너비 80 · 10초 · 9번 · 속도 1.6)
+      if (o.pierce) q.pierce = true;
       return q;
     });
     const slots = mapSlots(fc.slots);
@@ -481,7 +482,8 @@
       const DIFFS = { easy: { lv: -3, cast: 1.6, lead: 0.2, aim: 0.09, k: 0.6, n: '쉬움' }, normal: { lv: 0, cast: 1.15, lead: 0.6, aim: 0.03, k: 0.8, n: '보통' }, hard: { lv: 3, cast: 0.85, lead: 0.95, aim: 0.012, k: 1.0, n: '어려움' } };   // v192 k = 컴퓨터 능력치 = 내 카드 × k
       // 컴퓨터 = Skillcom 장수 7명 중 한 명 (한 판에 겹치지 않게). 이름 뒤에 난이도
       function cpuEntry(i, team, lv, diff, tail, ally, used) {
-        const left = HERO_IDS.filter(h => !(used || []).includes(h)), QA = window.__forceHeroes, hero = QA && QA.length ? QA.shift() : pick(left.length ? left : HERO_IDS);   // __forceHeroes = 점검용 if (used) used.push(hero);
+        const left = HERO_IDS.filter(h => !(used || []).includes(h)), QA = window.__forceHeroes, hero = QA && QA.length ? QA.shift() : pick(left.length ? left : HERO_IDS);   // __forceHeroes = 점검용
+        if (used) used.push(hero);
         const D = DIFFS[diff] || DIFFS.normal;
         return { id: 'cpu' + i, cpu: true, team, hero, nick: HEROES[hero] + (tail ? ' ' + tail : ''), lv, av: makeEnemyAvatar(ally ? 'ally' : i), st: scaleSt(CARD.st, ally ? 0.95 : D.k), kit: cpuKit(hero, lv), diff };
       }

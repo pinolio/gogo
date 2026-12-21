@@ -206,11 +206,11 @@
     if (!s.eq || typeof s.eq !== 'object') s.eq = {};
     Object.keys(s.eq).forEach(k => { if (!ITEMS[s.eq[k]] || ITEMS[s.eq[k]].slot !== k) delete s.eq[k]; });
     const inst = b => { const u = newUid(); s.gear[u] = { b, en: 0, op: [] }; return regGear(u, s.gear[u]); };
-    s.inv = s.inv.flatMap(x => { const it = ITEMS[x.id]; if (!it.slot) return [x]; if (it.base) return [{ id: x.id, n: 1 }]; return Array.from({ length: Math.min(40, Math.floor(x.n)) }, () => ({ id: inst(x.id), n: 1 })); }).slice(0, 60);
+    s.inv = s.inv.flatMap(x => { const it = ITEMS[x.id]; if (!it.slot) return [x]; if (it.base) return [{ id: x.id, n: 1 }]; return Array.from({ length: Math.min(40, Math.floor(x.n)) }, () => ({ id: inst(x.id), n: 1 })); }).slice(0, 120);   // v396 가방은 최대 80칸인데 60칸에서 잘려 61칸째부터 사라지던 것
     const seenG = {}; s.inv = s.inv.filter(x => !String(x.id).startsWith('g:') || (!seenG[x.id] && (seenG[x.id] = 1)));
     // v222 창고 (모든 마을 같은 창고 · 최대 STORE_MAX 칸) — 가방과 같은 모양 [{id, n}] · 같은 장비가 가방·창고 둘 다에 있으면 가방 쪽만
     s.store = (Array.isArray(s.store) ? s.store : []).filter(x => x && ITEMS[x.id] && x.n > 0 && (!ITEMS[x.id].slot || ITEMS[x.id].base)).map(x => ({ id: x.id, n: ITEMS[x.id].slot ? 1 : Math.floor(x.n) }))
-      .filter(x => !String(x.id).startsWith('g:') || (!seenG[x.id] && (seenG[x.id] = 1))).slice(0, STORE_MAX);
+      .filter(x => !String(x.id).startsWith('g:') || (!seenG[x.id] && (seenG[x.id] = 1))).slice(0, STORE_MAX + 100);   // v396 가득 찬 창고로 온 던전 보상이 불러올 때 잘리지 않게 (넣기는 그대로 STORE_MAX 까지)
     Object.keys(s.eq).forEach(k => { if (!ITEMS[s.eq[k]].base) s.eq[k] = inst(s.eq[k]); else if (seenG[s.eq[k]]) delete s.eq[k]; });
     if (typeof s.job !== 'string') s.job = ''; if (typeof s.job2 !== 'string') s.job2 = '';
     fixChars(s, seenG);   // v394 캐릭터 3칸
@@ -2253,7 +2253,7 @@
           const now = performance.now();
           L.forEach((s, i) => {
             const q = G.mons[i]; if (!q || q.ptNo) return; const dead = !!(s[3] & 1);
-            if (q.dead && !dead) { const n = makeMon(q.def, q.lvl0 || q.lvl, q.boss); Object.assign(q, n, { ptR: true, noRespawn: true, kb: null, pend: 0 }); q.x = q.hx = s[0]; q.y = q.hy = s[1]; q.max = Math.max(1, +s[4] || q.max); q.hp = +s[2]; q.lastHp = q.hp; q.tx = s[0]; q.ty = s[1]; return; }   // 다시 나옴
+            if (q.dead && !dead) { const n = makeMon(q.def, q.lvl0 || q.lvl, q.boss); Object.assign(q, n, { ptR: true, noRespawn: true, kb: null, pend: 0, ptKilled: false }); q.x = q.hx = s[0]; q.y = q.hy = s[1]; q.max = Math.max(1, +s[4] || q.max); q.hp = +s[2]; q.lastHp = q.hp; q.tx = s[0]; q.ty = s[1]; return; }   // 다시 나옴
             if (!q.dead && dead) { q.dead = true; q.pend = 0; return; }
             q.tx = s[0]; q.ty = s[1]; if (s[3] & 2) q.aggro = true; q.max = Math.max(1, +s[4] || q.max);
             if (+s[2] < q.hp || now - (q.hitAt || 0) > 1200) { q.hp = +s[2]; q.lastHp = q.hp; if (q.pend && q.hp > 0 && now - q.pend > 1500) q.pend = 0; }   // 방장 체력이 더 낮으면 그대로 · 내 피해가 아직 안 닿았을 수 있으니 1.2초는 내 쪽을 믿음
@@ -2533,8 +2533,9 @@
         try {
           G.xLock = true;
           if (Store.online()) { const ok = await save(true, true); if (!ok) throw new Error('서버에 저장하지 못했어요. 잠시 뒤 다시 해 주세요'); }   // 서버가 지금 골드를 보게
-          const r = await Hub.rpgExchange(dir, n, S.gold);
-          S.gold = Math.max(0, Math.floor(+r.gold || 0)); tab.xday = r; G.xLock = false; save(true);
+          const g0 = S.gold, r = await Hub.rpgExchange(dir, n, g0);
+          S.gold = Math.max(0, Math.floor(+r.gold || 0) + (S.gold - g0));   // v396 기다리는 동안 쓰거나 번 골드도 그대로 셈
+          tab.xday = r; G.xLock = false; save(true);
           tab.xmsg = dir === 'g2p' ? `✅ ${fmtN(n * XRATE)} G → ${n} P 로 바꿨어요` : `✅ ${n} P → ${fmtN(n * XRATE)} G 로 바꿨어요`;
           A.toast(tab.xmsg.replace('✅ ', ''));
         } catch (e) { tab.xerr = e.message || '교환하지 못했어요'; }
@@ -3453,7 +3454,7 @@
         S.drg = [0, 0, 0, 0]; S.drWin = (S.drWin || 0) + 1; const first = !S.drAt;
         if (first) S.drAt = Date.now();
         const t = bossTimeRec('dr'); orbSync(true); const got = drDrop(true);
-        G.title = { t: 0, text: '고니시 유키나가를 물리쳤다!', sub: (first ? '🔮 여섯 번째 구슬(주홍)을 얻었다! ' : '') + (got || '이번에는 장비가 나오지 않았어요 (붉은 조복 10% · 동래성 수성 세트 30%)') + (t ? ' · ' + t : '') };
+        G.title = { t: 0, text: '고니시 유키나가를 물리쳤다!', sub: (got || '이번에는 장비가 나오지 않았어요 (붉은 조복 10% · 동래성 수성 세트 30%)') + (t ? ' · ' + t : '') };
         G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py); save(true);
         const drOut = () => { if (G.map && G.map.M.dr === 'boss') { enter(DR.entry, { from: DR.home }); say('되풀이되던 하루가 잠시 멈췄어요. 네 문을 다시 지키면 또 도전할 수 있어요', 5); } };
         setTimeout(() => { if (!(G.map && G.map.M.dr === 'boss')) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null;   // v305 승리 영상(처음 한 번) → 성 밖으로
@@ -3943,7 +3944,7 @@
         S.bsg = [0, 0, 0, 0]; S.bsQuiet = [0, 0, 0, 0]; S.bsWin = (S.bsWin || 0) + 1; const first = !S.bsAt; if (first) S.bsAt = Date.now();
         G.mons.forEach(q => { if (q !== m && !q.dead) q.dead = true; });
         const t = bossTimeRec('bs'); orbSync(true); const got = bsDrop(true);
-        G.title = { t: 0, text: '도요토미 히데요시의 원혼을 물리쳤다!', sub: (first ? '🔮 일곱 번째 구슬(은빛)을 얻었다! · 칭호 「일곱 구슬의 주인」 ' : '') + '"꿈 속의 꿈이로다…" ' + t + (got ? ' · 🎁 ' + got : '') };
+        G.title = { t: 0, text: '도요토미 히데요시의 원혼을 물리쳤다!', sub: (first ? '칭호 「일곱 구슬의 주인」 · ' : '') + '"꿈 속의 꿈이로다…" ' + t + (got ? ' · 🎁 ' + got : '') };
         G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py); save(true);
         const bsOut = () => { if (G.map && G.map.M.bs === 'boss') { enter(BS.entry, { from: BS.home }); say('끝나지 않던 그날이 잠시 멈췄어요. 네 층을 다시 오르면 또 도전할 수 있어요', 5); } };
         setTimeout(() => { if (!(G.map && G.map.M.bs === 'boss')) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null;   // v314 승리 영상(처음 한 번) → 바닷가로
@@ -4248,7 +4249,8 @@
         return dmg;
       }
       function tgKingPhase(m, ph) {
-        const T = G.tgK; T.ph = ph; T.cd = [0, 0, 0, 0, 0, 0, 0, 0]; T.gauge = Math.min(100, T.gauge + 30); S.hp = Math.min(ST.hp, S.hp + Math.round(ST.hp * 0.3)); m.skl = TK.PH[ph - 1].slice();   // 단계가 바뀌면 구슬이 다시 빛남 · 반격 +30 · 체력 +30% m.cast = null; m.slam = null; m.inv2 = 1.5; G.flash = 0.6; G.shake = 18; Fx.nova(m.x, m.y - 80, 300, ['dark', 'light']);
+        const T = G.tgK; T.ph = ph; T.cd = [0, 0, 0, 0, 0, 0, 0, 0]; T.gauge = Math.min(100, T.gauge + 30); S.hp = Math.min(ST.hp, S.hp + Math.round(ST.hp * 0.3)); m.skl = TK.PH[ph - 1].slice();   // 단계가 바뀌면 구슬이 다시 빛남 · 반격 +30 · 체력 +30%
+        m.cast = null; m.slam = null; m.inv2 = 1.5; G.flash = 0.6; G.shake = 18; Fx.nova(m.x, m.y - 80, 300, ['dark', 'light']);
         if (ph === 2) { T.stopIn = TK.stop.first; T.doomIn = TK.doom.first; T.eyeIn = TK.eye.first; G.title = { t: 0, text: '2단계 「멈춘 시간」', sub: '시간 정지(보라) · 사방 즉사기(황금) · 감시의 눈(은빛) — 셋을 모두 풀어야 30% 아래로!' }; say('요괴왕: "시간이 멈춘 곳에서 네가 무엇을 할 수 있느냐!"', 4); }
         if (ph === 3) { m.el = 'dark'; T.swIn = TK.sw.first; T.stop = 0; T.doom = null; T.eye = 0; m.def = Object.assign({}, m.def, { frames: Object.assign({}, m.def.frames, { idle: m.def.frames.rage, cast2: m.def.frames.rage }) }); m._pre = 0;
           G.title = { t: 0, text: '3단계 「시간 삼키기」', sub: '블랙홀이 끌어당긴다! 일곱 구슬을 한 번씩 모두 쓰면 「일곱 구슬 합체」 · 즉사기는 반격 게이지 가득 + 황금 구슬로!' }; say('요괴왕: "모든 시간은 결국 내 안으로 돌아온다…!"', 4); }
@@ -4422,7 +4424,8 @@
       }
       function drawAwHud(c, now) {
         G.awBtns = null; if (!awOk() || G.dead) return; G.awBtns = [];
-        const R = G.touch ? 12 : 14, gap = R * 2 + 5;   // v328 선생님 12/14: 조금 작게 (다른 화면과 겹침) c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+        const R = G.touch ? 12 : 14, gap = R * 2 + 5;   // v328 선생님 12/14: 조금 작게 (다른 화면과 겹침)
+        c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
         for (let n = 1; n <= 7; n++) {
           const o = ORBS[n - 1], x = G.touch ? 22 + ((n - 1) % 2) * (gap) : W - 24, y = G.touch ? 150 + Math.floor((n - 1) / 2) * gap : 215 + (n - 1) * gap, cd = awLeft(n);
           G.awBtns.push({ x, y, r: R + 4, n });
@@ -4939,14 +4942,15 @@
       }
       /* v261 선생님 12/1: 저승 10-5 오도전륜대왕 → 전륜대왕의 면류관(전설 특별) 10% · 현자(전설 세트, 부위 무작위) 30% · 나머지 60% 는 없음 */
       function hellKingDrop() {
-        const SS = D.SETS.sg, roll = Math.random(); let got = false, nm = '';
+        const SS = D.SETS.sg, roll = Math.random(); let got = false, nm = '', nid = '';
         if (roll < SS.spDrop) {
           const u = newUid(), base = ITEMS.hmJR, good = base.goodOpts.slice().sort(() => Math.random() - 0.5).slice(0, 1), rest = rollOpts(9, 6).filter(o => !good.includes(o[0]) && o[0] !== 'magP').slice(0, 2);
           S.gear[u] = { b: 'hmJR', en: 0, q: rollQ(), op: [['magP', base.fixOpt.magP]].concat(good.map(q => [q, OPTS[q].max]), rest) };
-          got = addItem(regGear(u, S.gear[u]), 1); nm = '전륜대왕의 면류관';
-        } else if (roll < SS.spDrop + SS.drop) { const id = makeSetGear('sg'); got = !!id && addItem(id, 1); nm = id ? ITEMS[id].name.replace(/^\+\d+ /, '') : ''; }
+          nid = regGear(u, S.gear[u]); got = addItem(nid, 1); nm = '전륜대왕의 면류관';
+        } else if (roll < SS.spDrop + SS.drop) { const id = makeSetGear('sg'); nid = id; got = !!id && addItem(id, 1); nm = id ? ITEMS[id].name.replace(/^\+\d+ /, '') : ''; }
         if (!nm) return '이번에는 특별한 장비가 나오지 않았어요';
-        save(true); return got ? `${nm}을(를) 얻었다!` : `가방이 가득 차서 ${nm}을(를) 못 받았어요…`;
+        if (!got && nid) S.store.push({ id: nid, n: 1 });   // v396 다른 던전처럼 가방이 가득 차면 창고로
+        save(true); return got ? `${nm}을(를) 얻었다!` : `${nm}을(를) 얻었다! (가방이 가득 차서 창고로)`;
       }
       function hellKill(m) {
         const H = G.hellRun; if (!H || H.phase === 'done') return;
@@ -5389,6 +5393,7 @@
         if (ST.setKillHeal && !m.dummy && !G.dead && S.hp > 0) { const hh = Math.round(ST.hp * ST.setKillHeal / 100); S.hp = Math.min(ST.hp, S.hp + hh); G.texts.push({ x: G.px, y: G.py - 70, text: '+' + hh, color: '#7DFFC4', t: 0 }); }   // v262 의병 ② 잡으면 체력 5%
         if (ST.setTail && !m.dummy) { if (!(G.tailT > 0)) { float(G.px, G.py - 90, '순풍!', '#9EDCFF'); Fx.burst(G.px, G.py - 28, 12, Fx.pal('wind')); } G.tailT = (D.SETS.wh || {}).tailSec || 5; }   // v255 바람 사냥꾼 ③ 순풍
         if (m.boss || m.def.kind === 'boss') { const bk = m.def.name; if (bk && !m.allRoom) { const W = S.bossWon || (S.bossWon = {}); W[bk] = Math.max(W[bk] || 0, m.lvl || 1); } }   // v174 Fight 보스 도전 열림   // v43 다시 나오는 시간 단축
+        const tt0 = G.title;   // v396 던전이 띄운 보상 안내를 아래 '보스 처치!' 가 덮지 않게
         if (G.map.M.hell) hellKill(m);   // v69 저승 단계 진행
         if (G.map.M.sx) sasinKill(m);   // v150 사신의 땅
         if (G.map.M.ys) ysKill(m);   // v172 이순신 장군님 던전
@@ -5400,7 +5405,7 @@
         const low = m.lvl < S.lv - 10 ? 0.2 : 1, sh = ptShare(m), PS = !!(G.party && G.party.sync === 'host'), mateD = [];   // v372 파티: 내가 준 피해 비율만큼
         const gold = Math.round(m.gold * sh * (1 + (ST.goldP || 0) / 100)); gainExp(Math.round(m.exp * sh * low * (1 + (ST.expP || 0) / 100) * earlyExpK())); S.gold += gold; float(m.x, m.y - m.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F');
         Fx.death(m.x, m.y - m.spr.h / 2, m.def.colors, m.boss); Fx.coins(m.x, m.y - m.spr.h / 2, m.boss ? 14 : Math.min(6, 2 + Math.floor(m.gold / 40)));
-        if (m.boss) { G.shake = 10; G.flash = 0.35; G.hitstop = 0.12; G.slowmo = HITFX.slow; sfxBoom(); Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFE45C'); setTimeout(() => Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFFFFF'), 160); if (!m.def.cjBoss) G.title = { t: 0, text: '보스 처치!', sub: m.name }; }   /* v295 이무기는 이긴 화면 글(보상)을 그대로 */   // v274 마지막 한 방 슬로 모션 + 큰 쇼크웨이브
+        if (m.boss) { G.shake = 10; G.flash = 0.35; G.hitstop = 0.12; G.slowmo = HITFX.slow; sfxBoom(); Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFE45C'); setTimeout(() => Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFFFFF'), 160); if (!m.def.cjBoss && G.title === tt0) G.title = { t: 0, text: '보스 처치!', sub: m.name }; }   /* v295 이무기는 이긴 화면 글(보상)을 그대로 */   // v274 마지막 한 방 슬로 모션 + 큰 쇼크웨이브
         // 떨어뜨리는 물건
         const M = G.map.M, t = M.dropR != null ? M.dropR : M.region, k = ((M.dropNo || M.no) - 1) % 10, drops = [];   // v134 특별 지역은 고른 몬스터의 사냥터 기준
         // v60 장비는 떨어질 때마다 새 장비(옵션 무작위) · 드랍률 올림: 보통 6% · 정예 2.5%(사냥터 4번째부터) · 물약 10%
@@ -5643,12 +5648,14 @@
           const m = nearest(360), p = m ? { x: m.x, y: m.y - 8 } : { x: ox + G.fx * 120, y: G.py + G.fy * 120 };
           G.pools.push({ x: p.x, y: p.y, r: sk.radius || 90, t: 0, dur: sk.dur || 4, tick: 0, dmg: base * (sk.poolTick || 0.35), els, color: col, color2: col2, vid: sk.fusion ? 'f:' + sk.name : null });   // v286 vid = 융합 장판 그림
         } else if (sk.kind === 'dash') {
-          const [dx, dy] = aimDir(sk.len || 220); G.dash = { dx, dy, left: sk.len || 220, hit: new Set(), dmg: base, els, color: col, pvpK: 1 / (((D.SKBAL || {}).dash || {}).pow || 1) };   // v334 대전(사람)에게는 예전 위력 G.inv = 0.45; Fx.dash(G.px, G.py - 22, dx, dy, sk.len || 220);
+          const [dx, dy] = aimDir(sk.len || 220); G.dash = { dx, dy, left: sk.len || 220, hit: new Set(), dmg: base, els, color: col, pvpK: 1 / (((D.SKBAL || {}).dash || {}).pow || 1) };   // v334 대전(사람)에게는 예전 위력
+          G.inv = 0.45; Fx.dash(G.px, G.py - 22, dx, dy, sk.len || 220);
         } else if (sk.kind === 'heal') {
           const v = Math.round(ST.hp * sk.pow * mgK); S.hp = Math.min(ST.hp, S.hp + v); float(G.px, G.py - 70, '+' + v, '#3DDC84', true);
           Fx.heal(G.px, G.py - 28, sk.pow > 0.4);
         } else if (sk.kind === 'shield') {
-          G.shield = { pow: Math.min(0.85, sk.pow * mgK), t: sk.dur || 6, color: col, el: els[0], sid: sk.fusion ? 'f:' + sk.name : sk.id };   // v286 융합 보호막도 그림 (vfx.js) if (!Fx.shieldCast(G.px, G.py - 28, sk.id)) Fx.burst(G.px, G.py - 28, 20, Fx.pal(els[0]), { min: 60, max: 160, shape: 'star', lmin: 0.4, lmax: 0.7 }); say(`${sk.name}: 받는 피해 ${Math.round(sk.pow * 100)}% 감소`, 1.6);
+          G.shield = { pow: Math.min(0.85, sk.pow * mgK), t: sk.dur || 6, color: col, el: els[0], sid: sk.fusion ? 'f:' + sk.name : sk.id };   // v286 융합 보호막도 그림 (vfx.js)
+          if (!Fx.shieldCast(G.px, G.py - 28, sk.id)) Fx.burst(G.px, G.py - 28, 20, Fx.pal(els[0]), { min: 60, max: 160, shape: 'star', lmin: 0.4, lmax: 0.7 }); say(`${sk.name}: 받는 피해 ${Math.round(sk.pow * 100)}% 감소`, 1.6);
         }
         Fx.use(null);
       }
@@ -5777,6 +5784,7 @@
       }
       function useItem(id) {
         const it = ITEMS[id]; if (!it || !count(id)) return;
+        if (G.ptDown) { say('쓰러져 있는 동안에는 물건을 쓸 수 없어요'); return; }   // v396
         /* v247 선생님 11/30: 대전에서는 물약(체력·마나 합쳐) 2개까지 · 귀환 주문서·마을 이동 주문서·폭죽은 못 씀 */
         const D2u = G.duel, potK = it.kind === 'hp' || it.kind === 'mp', c0 = count(id);
         if (D2u) {
@@ -8911,7 +8919,8 @@
       const offUser = Hub.onChange ? Hub.onChange(u => { showGuest(); const id = (u && u.id) || null; if (alive && S && id !== G.loadUid) { say('계정이 바뀌어 캐릭터를 다시 불러와요…', 4); setTimeout(() => { if (alive) location.reload(); }, 1200); } }) : null;
       return () => {
         if (offUser) offUser();
-        alive = false; cancelAnimationFrame(raf); clearInterval(srvTimer); clearTimeout(G.subT);   // v395 미뤄 둔 랭킹 기록 clearInterval(chatT); offChat(); offComments();
+        alive = false; cancelAnimationFrame(raf); clearInterval(srvTimer); clearTimeout(G.subT);   // v395 미뤄 둔 랭킹 기록
+        clearInterval(chatT); offChat(); offComments();
         if (S) save(true);
         if (net) net.leave();
         document.removeEventListener('keydown', onKeyM); document.removeEventListener('keyup', onKeyM); window.removeEventListener('keydown', ttKey);   // v390 점검 12/21: 키 처리기는 onKeyM 으로 붙였는데 onKey 를 떼고 있어 RPG 에 들어갈 때마다 키 처리기가 쌓이던 것
