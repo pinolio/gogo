@@ -336,7 +336,7 @@
         <div class="hero-l"><div class="thumb-wrap">${HERO_VID[g.id] ? `<video class="thumb hero-vid" poster="${THUMB_IMG[g.id]}?v=${THUMB_V[g.id] || 157}" autoplay muted loop playsinline preload="metadata" aria-label="${g.name} 실제 게임 영상" draggable="false"><source src="${HERO_VID[g.id]}.webm?v=330" type="video/webm"><source src="${HERO_VID[g.id]}.mp4?v=330" type="video/mp4"></video>` : THUMB_IMG[g.id] ? `<img class="thumb" src="${THUMB_IMG[g.id]}?v=${THUMB_V[g.id] || 157}" alt="" loading="lazy" draggable="false">` : `<canvas class="thumb" data-thumb="${g.id}" aria-hidden="true"></canvas>`}
           <span class="cat">${g.cat}</span><span class="best">★ 대표 게임</span>${HERO_BETA[g.id] ? `<span class="tag beta-s1">${HERO_BETA[g.id]}</span>` : g.tag ? `<span class="tag ${g.tag === 'NEW' ? 'new' : ''}">${g.tag}</span>` : ''}${HERO_VID[g.id] ? '<span class="vid-live">▶ 실제 게임 화면</span>' : ''}</div>
           <div class="card-body"><h3>${g.name}</h3><p>${g.blurb}</p></div></div>
-        <div class="hero-r"><div class="hero-rt">🏆 ${g.name} 명예의 전당 <small>보스 기록 = 보스 방에 들어가서 이길 때까지</small><span class="hero-go">바로 시작 ▶</span></div><div class="card-foot" data-foot="${g.id}"><span>기록 불러오는 중…</span></div></div>
+        <div class="hero-r"><div class="hero-rt">🏆 ${g.name} 명예의 전당 <small>대전 계급 · 10초 딜 1~5위</small><span class="hero-go">바로 시작 ▶</span></div><div class="card-foot" data-foot="${g.id}"><span>기록 불러오는 중…</span></div></div>
       </a>`;
     grid.innerHTML = live.map(g => g.id === HERO ? heroCard(g) : `
       <a class="card" data-cat="${g.cat}" href="#${g.id}">
@@ -367,16 +367,15 @@
       try {
         if (SET.get(g.id) && SET.get(g.id).rebRank) {   // v144 RPG 카드 3줄: 스테이지 1위(가장 멀리 · 같으면 먼저 깬 사람) · 환생 1위 · 10초 딜 1위
           const xt = k => (Hub.extraTop ? Hub.extraTop(g.id, k).catch(() => null) : Promise.resolve(null));
-          if (g.id === HERO) {   // v256 선생님 12/1: 대표 카드 오른쪽 랭킹 = ① 대전 계급 ② 10초 딜 ③ 던전 보스 빨리 잡기 (와키자카 · 진주성 — v279 광개토대왕 뺌) · 각 1~3위
+          if (g.id === HERO) {   // v393 선생님 12/21: 대표 카드 신기록 = 대전 계급 1~5등 · 10초 딜 1~5위 두 칸만 (와키자카·진주성 최단 뺌)   // v256 선생님 12/1: 대표 카드 오른쪽 랭킹 = ① 대전 계급 ② 10초 딜 ③ 던전 보스 빨리 잡기 (와키자카 · 진주성 — v279 광개토대왕 뺌) · 각 1~3위
             const lim = pr => Promise.race([pr, new Promise(r => setTimeout(() => r([]), 15000))]);   // v257 한 칸이 늦어도 15초 뒤엔 나머지를 보여 줌 (v259 9→15초)
-            const tn = k => lim(Hub.extraTopN ? Hub.extraTopN(g.id, k, 3).catch(() => []) : Promise.resolve([]));
-            const [rk, dp, yt, jt] = await Promise.all([lim(Hub.rankTop ? Hub.rankTop(3).catch(() => []) : Promise.resolve([])), tn('dps'), tn('ysT'), tn('jjT')]);   // v279 선생님 12/4: 광개토대왕 최단 → 진주성 최단(jjT)
+            const tn = k => lim(Hub.extraTopN ? Hub.extraTopN(g.id, k, 5).catch(() => []) : Promise.resolve([]));
+            const [rk, dp] = await Promise.all([lim(Hub.rankTop ? Hub.rankTop(5).catch(() => []) : Promise.resolve([])), tn('dps')]);   // v279 선생님 12/4: 광개토대왕 최단 → 진주성 최단(jjT)
             if (!foot.isConnected) return;
             const kf = v => { v = Math.round(v || 0); return v >= 1e12 ? Math.floor(v / 1e11) / 10 + '조' : v >= 1e8 ? Math.floor(v / 1e7) / 10 + '억' : v >= 1e4 ? Math.floor(v / 1e3) / 10 + '만' : fmt(v); };
-            const st = v => { const ms = Math.max(0, 9e9 - v), m = Math.floor(ms / 60000), sec = (ms % 60000) / 1000; return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1); };
-            const rows = (arr, f) => [0, 1, 2].map(i => { const r = (arr || [])[i]; return r ? f(r, i) : null; });
+            const rows = (arr, f) => [0, 1, 2, 3, 4].map(i => { const r = (arr || [])[i]; return r ? f(r, i) : null; });
             foot.classList.add('rec3', 'hero-rk');
-            foot.innerHTML = `<div class="rec4col">${col2('⚔ 대전 계급', 'rk', rows(rk, (r, i) => ({ who: r.nick, ic: rkTier(+r.pts || 0, i + 1), val: fmt(+r.pts || 0) + '점' })))}${col2('🎯 10초 딜', 'dp', rows(dp, r => ({ who: r.nickname, val: kf(r.value) + '/초' })))}${col2('⚓ 와키자카 최단', 'ys', rows(yt, r => ({ who: r.nickname, val: '⏱ ' + st(r.value) })))}${col2('🏯 진주성 최단', 'jj', rows(jt, r => ({ who: r.nickname, val: '⏱ ' + st(r.value) })))}</div>`;
+            foot.innerHTML = `<div class="rec4col">${col2('⚔ 대전 계급', 'rk', rows(rk, (r, i) => ({ who: r.nick, ic: rkTier(+r.pts || 0, i + 1), val: fmt(+r.pts || 0) + '점' })))}${col2('🎯 10초 딜', 'dp', rows(dp, r => ({ who: r.nickname, val: kf(r.value) + '/초' })))}</div>`;
             return;
           }
           const NR = g.id === HERO ? 5 : 3;   // v256 대표 카드는 1~5위
