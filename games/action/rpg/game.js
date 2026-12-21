@@ -3009,6 +3009,15 @@
         if (!noPush && !panel) { if (!G.dgSaid2) { G.dgSaid2 = true; say('던전 지킴이에게 말을 걸어 단계를 골라요', 2.6); setTimeout(() => { G.dgSaid2 = false; }, 2600); } return true; }
         openPanel('dgtier', { to, how, k }); return true;
       }
+      function dgEdgeHint(map, mx, my) {   // v391 선생님 12/21: 마을의 던전 쪽 출구(충주·진주·통영·동래)·평양 숨은 문은 걸어서 안 넘어감(지킴이 창으로만, v358) → 길 끝까지 밀면 안내
+        if (!map || G.room || dgKeyOf(map.M) || G.dgSaid2) return;
+        const W = map.w * TS, Hh = map.h * TS, e = 56; let hit = false;
+        (map.gates || []).forEach(g => { const k0 = dgKeyOf(MAPBY[g.to]); if (hit || !k0 || k0 === 'hell') return;
+          const push = g.side === 'l' ? mx < -0.3 && G.px < e : g.side === 'r' ? mx > 0.3 && G.px > W - e : g.side === 'u' ? my < -0.3 && G.py < e : my > 0.3 && G.py > Hh - e;
+          if (!push) return; const k = g.side === 'l' || g.side === 'r' ? G.py / TS : G.px / TS; if (k >= g.a0 - 2 && k <= g.a1 + 3) hit = true; });
+        if (!hit && my < -0.3) (map.dgs || []).forEach(d => { const T = MAPBY[d.to], k0 = T && dgKeyOf(T); if (hit || !k0 || k0 === 'hell') return; const p = arrivePos(map, d.to); if (p && Math.abs(G.px - p.x) < 48 && G.py < p.y + 8 && G.py > p.y - 3 * TS) hit = true; });
+        if (!hit) return; G.dgSaid2 = true; say('🛡 던전은 걸어서 못 들어가요 · 근처의 던전 지킴이에게 가까이 가서 말을 걸고 단계를 골라 주세요', 3.2); setTimeout(() => { G.dgSaid2 = false; }, 4000);
+      }
       function dgGuards() {   // v358 선생님 12/15 23:14: 던전 입구마다 던전 지킴이 (말 걸면 단계 고르기)
         const map = G.map; if (!map || dgKeyOf(map.M) || G.room) return; const add = (to, how, x, y) => { const k = dgKeyOf(MAPBY[to]); if (!k || k === 'hell') return;
           let best = null; for (let r = 0; r <= 120 && !best; r += 8) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r]]) if (!best && canStand(map, x + dx, y + dy)) best = { x: x + dx, y: y + dy };
@@ -5968,7 +5977,7 @@
           const dg = dungeonAt(map, G.px, G.py);
           if (dg) { const bm = sxBlock(dg.to); if (bm) { G.py += 30; say(bm, 4); return; } }   // v150 숨은 입구: 환생 1번 이상
           if (dg && MAPBY[dg.to] && ptGateHold('d||' + dg.to, '던전 입구')) return;   // v372 파티
-          if (!gt && !dg) ptGateStop();
+          if (!gt && !dg) { ptGateStop(); dgEdgeHint(map, mx, my); }   // v391 길 끝 안내
           if (dg) { const T = MAPBY[dg.to]; if (T) { const how = T.kind === 'village' ? 'door' : { from: map.id }; if (dgAsk(dg.to, how)) { G.py += 30; return; } enter(dg.to, how); return; } if (!G.dgSaid) { G.dgSaid = true; say('이 던전 입구는 아직 아무 데도 이어지지 않았어요', 2.4); setTimeout(() => { G.dgSaid = false; }, 3000); } }
         }
         // 건물 안: 아래 문으로 나감 · 사람 가까이 가면 대화
