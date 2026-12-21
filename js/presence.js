@@ -13,7 +13,7 @@
   const Hub = window.GameHub, SET = window.GoSettings;
   if (!Hub || !Hub.onlinePing) return;
   const PING_MS = 60000;
-  const cid = (() => {
+  const cid0 = (() => {
     const k = 'gogogogo.cid';
     try { const v = sessionStorage.getItem(k); if (v && /^[a-z0-9]{6,24}$/.test(v)) return v; } catch (e) { /* noop */ }
     let v = ''; const a = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -21,6 +21,21 @@
     try { sessionStorage.setItem(k, v); } catch (e) { /* noop */ }
     return v;
   })();
+  // 2026-12-21: 탭 복제(같은 창 번호를 물려받음)면 새 번호로 — 한 아이디 창 개수를 바르게 세기 위해 (botwatch_kakao.sql)
+  let cid = cid0;
+  try {
+    const bc = new BroadcastChannel('gogogogo.cid');
+    bc.onmessage = ev => {
+      const m = ev.data || {};
+      if (m.q === cid) bc.postMessage({ dup: cid });                       // 다른 탭이 내 번호를 쓰려 함 → 알려 줌
+      else if (m.dup === cid && !started) {                               // 내가 복제된 탭 → 첫 기록 전에 새 번호
+        const a = 'abcdefghijklmnopqrstuvwxyz0123456789'; let v = '';
+        for (let i = 0; i < 16; i++) v += a[Math.floor(Math.random() * a.length)];
+        cid = v; try { sessionStorage.setItem('gogogogo.cid', v); } catch (e) { /* noop */ }
+      }
+    };
+    bc.postMessage({ q: cid });
+  } catch (e) { /* BroadcastChannel 없는 브라우저 */ }
   const mobile = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
   const gameOf = () => { const h = decodeURIComponent(location.hash.slice(1)); return SET && SET.get(h) ? h : ''; };
   let started = false, iv = 0, soon = 0, last = { g: null, u: null, t: 0 };
