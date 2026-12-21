@@ -2236,3 +2236,6 @@ a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: mi
 @media (max-width: 560px) { .card .thumb-wrap .tag.beta-s1 { font-size: 9.5px; padding: 3px 6px; right: 6px; top: 6px; } .card .thumb-wrap .vid-live { display: none; } }
 @media (max-width: 560px) { .card-hero .hero-l { grid-template-columns: 1fr; } .card-hero .hero-l .card-body { padding: 6px 6px 0 !important; } .card .thumb-wrap .tag.beta-s1 { font-size: 11px; padding: 4px 8px; } }
 @media (min-width: 761px) { a.card.card-hero { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); } .card-hero .card-foot .rec4col { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* v330 영상 크게 · 랭킹 2칸×2줄 */
+
+/* (시안) 휴대폰 가로(높이 500px 이하): 윗메뉴가 화면을 가리지 않게 따라 내려오지 않음 (app.js landFit 과 함께) */
+@media (orientation: landscape) and (max-height: 500px) { .top { position: static; } }
