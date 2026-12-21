@@ -134,14 +134,43 @@
   const STORE_MAX = 100;   // v222 창고 칸 수 (선생님 11/27)
   function pruneGear(s) {   // 가방·장비 칸·창고(v222)에 없는 장비 정보는 지움
     const used = {}; (s.store || []).forEach(x => { if (String(x.id).startsWith('g:')) used[x.id.slice(2)] = 1; }); s.inv.forEach(x => { if (String(x.id).startsWith('g:')) used[x.id.slice(2)] = 1; }); Object.values(s.eq).forEach(id => { if (String(id).startsWith('g:')) used[id.slice(2)] = 1; });
+    (Array.isArray(s.chars) ? s.chars : []).forEach((c, i) => { if (i !== s.ch && c && c.eq) Object.values(c.eq).forEach(id => { if (String(id).startsWith('g:')) used[id.slice(2)] = 1; }); });   // v394 다른 캐릭이 입은 장비
     Object.keys(s.gear).forEach(u => { if (!used[u]) delete s.gear[u]; });
+  }
+
+  /* v394 선생님 12/21: 캐릭터 3칸 (한 계정 · 저장 한 칸 안에 s.chars · 서버 SQL 없음)
+   *  캐릭마다 다른 것 = CH_KEYS (레벨·경험치·환생·스탯·직업·전직·고른 펫·입은 장비·있는 곳·HP/MP)
+   *  같이 쓰는 것 = 나머지 모두 (닉네임·가방·창고·골드·포인트·마법·펫 목록·던전 기록·칭호)
+   *  지금 캐릭(s.ch)의 값은 늘 맨 위(s.lv 등)에 있음 → 기존 코드 그대로 · s.chars[s.ch] 는 저장할 때 맞춤(고르기 창 표시용) */
+  const CH_MAX = 3;
+  const CH_SKILL = true;   // 마법(배운 마법·칸·등급·주사위)도 캐릭마다 따로 — 환생하면 마법이 지워지기 때문 (같이 쓰려면 false)
+  const CH_KEYS = ['lv', 'exp', 'reb', 'rebReady', 'stat', 'statV', 'sp', 'job', 'job2', 'petOn', 'eq', 'map', 'x', 'y', 'home', 'hp', 'mp'].concat(CH_SKILL ? ['skills', 'slots', 'fslots', 'alt', 'setNo', 'mgGrade', 'slotDice'] : []);
+  const chSnap = s => { const o = {}; CH_KEYS.forEach(k => { o[k] = s[k] === undefined ? null : JSON.parse(JSON.stringify(s[k])); }); return o; };
+  const chNew = () => ({ cid: 'c' + newUid(), made: Date.now(), lv: 1, exp: 0, reb: 0, rebReady: false, stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, job: '', job2: '', petOn: '', eq: {}, map: 'v1', x: null, y: null, home: 'v1', hp: 0, mp: 0, skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, mgGrade: {}, slotDice: [] });
+  function chSync(s) { const c = s.chars && s.chars[s.ch]; if (c) Object.assign(c, chSnap(s)); }
+  function fixChars(s, seenG) {
+    let L = (Array.isArray(s.chars) ? s.chars : []).filter(c => c && typeof c === 'object').slice(0, CH_MAX);
+    if (!L.length) { L = [Object.assign({ cid: 'c1', made: 0 }, chSnap(s))]; s.ch = 0; }
+    s.chars = L; s.ch = clamp(Math.floor(+s.ch || 0), 0, L.length - 1);
+    const cids = {}; Object.values(s.eq).forEach(id => { seenG[id] = 1; });
+    L.forEach((c, i) => {
+      if (!/^c[a-z0-9]{1,16}$/.test(String(c.cid || '')) || cids[c.cid]) c.cid = 'c' + newUid(); cids[c.cid] = 1; c.made = +c.made || 0;
+      if (i === s.ch) return;   // 지금 캐릭은 맨 위 값이 진짜
+      c.lv = clamp(Math.floor(+c.lv || 1), 1, D.MAX_LV); c.exp = Math.max(0, +c.exp || 0); c.reb = clamp(Math.floor(+c.reb || 0), 0, D.REBIRTH.cap); c.rebReady = !!c.rebReady;
+      c.job = typeof c.job === 'string' ? c.job.slice(0, 24) : ''; c.job2 = typeof c.job2 === 'string' ? c.job2.slice(0, 24) : ''; c.petOn = typeof c.petOn === 'string' ? c.petOn : ''; c.statV = 2;
+      const st = c.stat && typeof c.stat === 'object' ? c.stat : {}; c.stat = {}; D.STAT.keys.forEach(k => { c.stat[k] = Math.max(0, Math.floor(+st[k] || 0)); });
+      if (!MAPBY[c.home] || MAPBY[c.home].kind !== 'village') c.home = 'v1'; if (!MAPBY[c.map]) { c.map = c.home; c.x = null; }
+      c.hp = Math.max(0, +c.hp || 0); c.mp = Math.max(0, +c.mp || 0);
+      const eq = c.eq && typeof c.eq === 'object' ? c.eq : {}; c.eq = {};
+      Object.keys(eq).forEach(k => { const id = eq[k], it = ITEMS[id]; if (it && it.slot === k && it.base && !seenG[id]) { seenG[id] = 1; c.eq[k] = id; } });
+    });
   }
 
   /* ================= 저장 ================= */
   function newSave() {
     const s = { v: SAVE_V, lv: 1, exp: 0, gold: 50, hp: 0, mp: 0, map: 'v1', x: null, y: null, home: 'v1',
       inv: [{ id: 'hp1', n: 5 }, { id: 'mp1', n: 3 }, { id: 'scroll', n: 1 }], store: [], eq: {}, gear: {}, hide: false,
-      stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0 };
+      stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0, job: '', job2: '' };   // v394 직업·전직 (아직 비어 있음 · 캐릭마다 따로)
     s.pets = []; s.petOn = ''; s.petOpen = { hero: 0, legend: 0 }; s.petCd = {}; s.petSoul = [0, 0, 0, 0, 0]; s.petBox = [0, 0, 0, 0, 0];   // v312 펫 영혼석·선택 상자 · v213 petCd = 전설 펫 특수 능력 다시 쓸 수 있는 때(ms)
     s.sasin = { cr: 0, jj: 0, bh: 0, hm: 0 }; s.sasinAll = 0; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0]; s.ysMural = 0; s.ysAll = 0; s.jjg = [0, 0, 0]; s.jjl = [0, 0, 0]; s.cjg = [0, 0, 0, 0]; s.drg = [0, 0, 0, 0]; s.drGate = [0, 0, 0, 0]; s.bsg = [0, 0, 0, 0]; s.bsQuiet = [0, 0, 0, 0]; s.orbAt = {};   /* v301 동래성 장수·지킨 문·구슬 */   /* v269 탄금대 용소: 이긴 요괴 장군 */   /* v224 진주성 던전: 이긴 왜장 · 켠 등불 */   // v172 이순신 장군님 던전: 벽화 조각 9 · 벽화 완성 · 왜장 회합을 깸
       // v150 사신의 땅: 이긴 사방신(불) · 사방신 모두 방을 깸   // v149 펫: [{u, id, en}] · 데리고 다니는 펫 u · 열린 등급
@@ -165,7 +194,7 @@
     return n;
   }
   function fixSave(s) {
-    const n = newSave(); if (!s || typeof s !== 'object' || s.v !== SAVE_V) return n;
+    const n = newSave(); if (!s || typeof s !== 'object' || s.v !== SAVE_V) { fixChars(n, {}); return n; }   // v394 새 캐릭도 1칸
     const oldStatV = s.statV;   // 기본값을 채우기 전에 기억 (v44 스탯 바뀜 확인용)
     Object.keys(n).forEach(k => { if (s[k] === undefined) s[k] = n[k]; });
     s.lv = clamp(Math.floor(+s.lv || 1), 1, D.MAX_LV); s.exp = Math.max(0, +s.exp || 0); s.gold = Math.max(0, Math.floor(+s.gold || 0));
@@ -183,6 +212,8 @@
     s.store = (Array.isArray(s.store) ? s.store : []).filter(x => x && ITEMS[x.id] && x.n > 0 && (!ITEMS[x.id].slot || ITEMS[x.id].base)).map(x => ({ id: x.id, n: ITEMS[x.id].slot ? 1 : Math.floor(x.n) }))
       .filter(x => !String(x.id).startsWith('g:') || (!seenG[x.id] && (seenG[x.id] = 1))).slice(0, STORE_MAX);
     Object.keys(s.eq).forEach(k => { if (!ITEMS[s.eq[k]].base) s.eq[k] = inst(s.eq[k]); else if (seenG[s.eq[k]]) delete s.eq[k]; });
+    if (typeof s.job !== 'string') s.job = ''; if (typeof s.job2 !== 'string') s.job2 = '';
+    fixChars(s, seenG);   // v394 캐릭터 3칸
     pruneGear(s);
     const arr = v => (Array.isArray(v) ? v : []);   // v210: 망가진 저장(숫자·글자)이면 RPG 가 안 열리던 것
     if (!Array.isArray(s.slots)) s.slots = []; if (!Array.isArray(s.fslots)) s.fslots = [];
@@ -581,6 +612,32 @@
   .rg-tt-snd { position: absolute; right: 1.7cqw; top: 2.5cqh; width: 3.6cqw; height: 3.6cqw; min-width: 30px; min-height: 30px; border-radius: 50%; background: rgba(20,16,50,.72); border: 2px solid #8FD3FF; color: #FFFFFF; font-size: 1.7cqw; cursor: pointer; display: grid; place-items: center; }
   .rg-movie { position: absolute; inset: 0; z-index: 31; background: #000; }
   .rg-movie[hidden] { display: none; }
+  /* v394 캐릭터 고르기 (서버 고르기 전) */
+  .rg-chars { position: absolute; inset: 0; z-index: 32; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; box-sizing: border-box; background: radial-gradient(ellipse at 50% 30%, #2C3A7A, #0E1532 70%); color: #EEF1FF; overflow-y: auto; }
+  .rg-chars[hidden] { display: none; }
+  .rg-chars h3 { margin: 0; font-family: var(--f-display, inherit); font-size: 26px; color: #FFD23F; text-shadow: 0 2px 0 #0A0E24; }
+  .rg-chars .rg-ch-sub { margin: 0; font-size: 13px; color: #9AE6FF; text-align: center; line-height: 1.5; }
+  .rg-chars .rg-ch-sub b { color: #FFE45C; }
+  .rg-ch-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: min(100%, 860px); }
+  .rg-ch { position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 210px; padding: 12px 10px 10px; border-radius: 12px; background: linear-gradient(180deg, #2C3A66, #1A2446); border: 3px solid #8FA6C8; box-shadow: 0 0 0 2px #0A0E24, 0 5px 0 rgba(0,0,0,.35); box-sizing: border-box; }
+  .rg-ch.last { border-color: #FFD23F; }
+  .rg-ch .rg-ch-av { position: absolute; top: 6px; right: 8px; height: 104px; width: auto; image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(10,14,36,.6)); pointer-events: none; }   /* 캐릭 모습 (입은 장비 그대로) */
+  .rg-ch .no { font-weight: 800; font-size: 15px; color: #FFFFFF; }
+  .rg-ch .no em { font-style: normal; font-size: 11px; margin-left: 6px; padding: 2px 6px; border-radius: 5px; background: #FFD23F; color: #1D2340; }
+  .rg-ch .rg-ch-lv { font: 800 30px/1 var(--f-display, inherit); color: #FFE45C; text-shadow: 0 2px 0 #0A0E24; }
+  .rg-ch dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: 13px; }
+  .rg-ch dt { color: #9AE6FF; } .rg-ch dd { margin: 0; color: #FFFFFF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rg-ch .acts { margin-top: auto; display: flex; gap: 6px; }
+  .rg-ch button { cursor: pointer; border-radius: 8px; font-weight: 800; font-size: 14px; padding: 8px 6px; border: 2px solid #0A0E24; }
+  .rg-ch .go { flex: 1; background: linear-gradient(180deg, #FFE45C, #F3B82A); color: #1D2340; }
+  .rg-ch .del { background: #B8324A; color: #FFFFFF; }
+  .rg-ch .del:disabled { background: #3C4A7A; color: #9AE6FF; cursor: not-allowed; }
+  .rg-ch.empty { align-items: center; justify-content: center; border-style: dashed; background: rgba(26,36,70,.7); }
+  .rg-ch.empty .add { background: linear-gradient(180deg, #4FD18B, #23A060); color: #FFFFFF; font-size: 15px; padding: 12px 14px; }
+  .rg-ch .warn { font-size: 12px; color: #FFE0E0; background: #4A1630; border: 1px solid #FF6A6A; border-radius: 8px; padding: 6px; line-height: 1.45; }
+  .rg-ch input { width: 100%; box-sizing: border-box; font-size: 15px; padding: 6px; border-radius: 6px; border: 2px solid #FFD23F; background: #0E1532; color: #FFFFFF; }
+  .rg-ch-busy { font-size: 13px; color: #FFE45C; min-height: 18px; }
+  @media (max-width: 640px), (max-height: 430px) { .rg-chars { justify-content: flex-start; gap: 6px; padding: 8px; } .rg-chars h3 { font-size: 20px; } .rg-ch { min-height: 0; padding: 8px; gap: 4px; } .rg-ch .rg-ch-lv { font-size: 22px; } .rg-ch dl { font-size: 12px; } .rg-ch-list { gap: 6px; } .rg-chars .rg-ch-sub { font-size: 12px; } }
   .rg-movie video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
   .rg-mv-skip { position: absolute; right: 14px; bottom: 14px; padding: 8px 16px; border-radius: 20px; border: 2px solid #FFD23F; background: rgba(10,14,36,.8); color: #FFE9A8; font-family: 'Jua', sans-serif; font-size: 16px; cursor: pointer; }
   .rg-mv-cap { position: absolute; left: 14px; top: 12px; padding: 5px 12px; border-radius: 6px; background: rgba(10,14,36,.75); color: #FFE9A8; font-family: 'Jua', sans-serif; font-size: 15px; }
@@ -1064,7 +1121,7 @@
                 <button type="button" class="rg-tt-start" id="rgStart">START</button>
                 <div class="rg-tt-bar"><b id="rgStartBar"></b></div><div class="rg-tt-pct" id="rgStartPct">준비 0%</div>
               </div>
-              <div class="rg-movie" id="rgMovie" hidden><video id="rgMovieVid" playsinline preload="auto"></video><div class="rg-mv-cap" id="rgMovieCap"></div><div class="rg-mv-sub" id="rgMovieSub" hidden></div><button type="button" class="rg-mv-skip" id="rgMovieSkip">건너뛰기 ▶▶</button></div>
+              <div class="rg-chars" id="rgChars" hidden></div><div class="rg-movie" id="rgMovie" hidden><video id="rgMovieVid" playsinline preload="auto"></video><div class="rg-mv-cap" id="rgMovieCap"></div><div class="rg-mv-sub" id="rgMovieSub" hidden></div><button type="button" class="rg-mv-skip" id="rgMovieSkip">건너뛰기 ▶▶</button></div>
             </div></div>
             <div class="rg-bar">
               <button type="button" class="btn rg-mb" data-rg="stat"><i style="--ic:url(games/action/rpg/img/v79/mb_stat.png)"></i><span>스탯</span><kbd>C</kbd></button>
@@ -7518,8 +7575,9 @@
         if (!S) return;
         if (G.xLock && !xok) server = false;   // v145 포인트 교환 중에는 서버 저장을 미룸 (서버가 바꾼 골드를 옛 값으로 덮지 않게)
         const at = G.room ? G.room.back : { x: G.px, y: G.py };   // 건물 안이면 그 건물 문 앞을 저장
-        S.x = Math.round(at.x); S.y = Math.round(at.y); S.savedAt = Date.now();
+        if (G.map && isFinite(at.x) && isFinite(at.y)) { S.x = Math.round(at.x); S.y = Math.round(at.y); } S.savedAt = Date.now();   // v394 지도에 들어가기 전(캐릭 고르기 창)에는 자리를 그대로
         if (!G.trade) pruneGear(S);   // v60 판 장비·부서진 장비 정보 지우기 (거래 중에는 그대로)
+        chSync(S);   // v394 고르기 창에 보일 지금 캐릭 값
         if (ST) S.fc = fightCard();   // v174 Skillcom Fight 가 읽는 대결 카드
         const copy = JSON.parse(JSON.stringify(S));
         if (G.duel) { copy.hp = G.duel.hp0; copy.mp = G.duel.mp0; }   // v143 결투 중 저장: HP·MP 는 결투 전 값
@@ -8095,7 +8153,7 @@
             h += `<div class="rg-srvs"${rows.length === 1 ? ' style="grid-template-columns:minmax(0,280px)"' : ''}>${rows.map(r => { const n = r.players, full = n != null && n >= cap, pct = n == null ? 0 : Math.round(n / cap * 100), cur = net.joined && net.server === r.server;
               const busy = n != null && !full && n >= cap * 5 / 6;   // v203 선생님 11/24: 인원 숫자는 안 보임 · 50명(60의 5/6)부터 주황 · 60명(가득) 빨강
               return `<button type="button" class="rg-srv${cur ? ' cur' : ''}${full ? ' full' : busy ? ' busy' : ''}" data-srv="${r.server}" ${full && !cur ? 'disabled' : ''}><b>${net.name(r.server)}</b>${low && low.server === r.server && !cur && !busy ? '<em>추천</em>' : ''}${cur ? '<em class="me">지금</em>' : ''}${full ? '<small>가득 찼어요</small>' : busy ? '<small>사람이 많아요</small>' : ''}</button>`; }).join('')}</div>`;
-            h += `<div class="rg-srvact"><button type="button" class="rg-mini" data-srv="auto">${rows.length === 1 ? net.name(rows[0].server) + ' 들어가기' : '가장 한산한 서버로 들어가기'}</button></div>`;
+            h += `<div class="rg-srvact"><button type="button" class="rg-mini" data-srv="auto">${rows.length === 1 ? net.name(rows[0].server) + ' 들어가기' : '가장 한산한 서버로 들어가기'}</button><button type="button" class="rg-mini ghost" data-chswap>👥 캐릭터 바꾸기 (캐릭 ${S.ch + 1}/${S.chars.length})</button></div>`;   // v394
             h += `<p class="sub">${rows.length === 1 ? `서버 하나에 모두 모여요 · 같은 지도에서는 ${net.opt.chCap || 5}명씩 채널로 나뉘어 서로 보여요.` : `한 서버에 ${cap}명까지 · 서버 ${rows.length}개.`} 몬스터와 떨어진 물건은 각자 따로예요. ${L.demo ? '(체험 모드: 같은 브라우저의 다른 탭끼리만 연결돼요)' : ''}</p>`;
           }
         } else if (k === 'dead') {
@@ -8462,6 +8520,7 @@
         else if ('fgok' in d) { if (tab.fgRun && !['done'].includes(tab.fgRun.stage)) return; tab.fgRun = null; tab.fgTgt = 0; }
         else if (d.fgdo) { tab.fgAsk = null; const it = ITEMS[d.fgdo]; if (it) enhStart(d.fgdo, tab.fgTgt || (it.en || 0) + 1); return; }
         else if (d.srv) { joinServer(d.srv); return; }
+        else if ('chswap' in d) { if (G.duel || G.trade || G.party) { say('결투·거래·파티 중에는 캐릭터를 바꿀 수 없어요', 2.6); return; } say('저장하고 캐릭터 고르기로 가요…', 3); save(true).finally(() => { if (alive) location.reload(); }); return; }   // v394
         else if (d.ch) { moveChan(+d.ch); return; }
         else if ('rebgo' in d) { if (!confirm(`정말 환생할까요? Lv.1로 돌아가고 배운 마법이 모두 사라져요. (환생 ${(S.reb || 0) + 1}/${D.REBIRTH.max})`)) return; doRebirth(); return; }   // v131
         else if (d.rg2) { openPanel(d.rg2); return; }
@@ -8694,6 +8753,97 @@
       }
       G.movieOn = () => mvEl && !mvEl.hidden;
 
+      /* ================= v394 캐릭터 고르기 (선생님 12/21) =================
+       *  서버 고르기 전에 나옴 · 최대 3명 · 삭제(2명 이상일 때 · '삭제' 라고 써야) · 바꾸면 저장 → 지도 들어가기
+       *  캐릭마다 다른 것 = CH_KEYS · 나머지(가방·창고·골드·마법·펫 목록…)는 같이 씀 */
+      const chEl = $('#rgChars');
+      const chJob = c => (c.job ? c.job + (c.job2 ? ' → ' + c.job2 : '') : '아직 없음');
+      const chPet = c => { const p = (S.pets || []).find(q => q.u === c.petOn); return p && PETBY[p.id] ? PETBY[p.id].name + (p.en ? ' +' + p.en : '') : '없음'; };
+      const chPlace = c => (MAPBY[c.map] ? MAPBY[c.map].name : MAPBY.v1.name);
+      function chUse(k) {   // k 번 캐릭을 맨 위로 (저장은 부른 쪽에서)
+        if (!S.chars[k] || k === S.ch) return;
+        chSync(S); const c = S.chars[k], n0 = newSave();
+        CH_KEYS.forEach(key => { const v = c[key]; S[key] = v === undefined || (v === null && key !== 'x' && key !== 'y') ? JSON.parse(JSON.stringify(n0[key] === undefined ? null : n0[key])) : JSON.parse(JSON.stringify(v)); });
+        S.ch = k; S = fixSave(S); restat(); if (!S.hp) S.hp = ST.hp; if (!S.mp) S.mp = ST.mp;
+      }
+      function chDel(k) {
+        if (S.chars.length < 2 || !S.chars[k]) return false;
+        if (k === S.ch) chUse(k === 0 ? 1 : 0);
+        const c = S.chars[k], back = [];
+        Object.values(c.eq || {}).forEach(id => { if (!ITEMS[id]) return; if (S.inv.length < bagMax() || S.inv.some(x => x.id === id)) { S.inv.push({ id, n: 1 }); back.push(ITEMS[id].name + '(가방)'); } else { S.store.push({ id, n: 1 }); back.push(ITEMS[id].name + '(창고)'); } });
+        S.chars.splice(k, 1); if (S.ch > k) S.ch--;
+        return back;
+      }
+      /* 캐릭 모습을 '글자 오른쪽 빈 곳'(글자 끝 ~ 카드 오른쪽, 카드 위 ~ 버튼 위)의 가운데에 (선생님 12/21) */
+      function chAvBox(im) {   // 이 카드의 빈 곳: 글자 끝 ~ 카드 오른쪽 · 카드 위 ~ 버튼 위
+        const card = im.parentElement, acts = card && card.querySelector('.acts'); if (!card || !acts || !im.naturalWidth) return null;
+        const cr = card.getBoundingClientRect(), sc = cr.width / card.offsetWidth || 1; let right = 0; const rg = document.createRange();
+        card.querySelectorAll('.rg-ch-lv, dt, dd').forEach(e => { rg.selectNodeContents(e); const r = rg.getBoundingClientRect(); if (r.width) right = Math.max(right, (r.right - cr.left) / sc); });
+        const pad = 8; return { im, x0: right + pad, x1: card.clientWidth - pad, y0: pad, y1: (acts.getBoundingClientRect().top - cr.top) / sc - pad, ar: im.naturalWidth / im.naturalHeight };
+      }
+      /* 캐릭 모습: 세 카드 모두 같은 크기·같은 높이 (선생님 12/21: 캐릭 2 자리 기준으로 줄 맞춤) · 가로는 카드마다 빈 곳 가운데 */
+      const chAvAll = () => {
+        if (!chEl || chEl.hidden) return;
+        const B = [...chEl.querySelectorAll('[data-chav]')].map(chAvBox).filter(Boolean); if (!B.length) return;
+        const y0 = Math.max(...B.map(b => b.y0)), y1 = Math.min(...B.map(b => b.y1));
+        const h = Math.min(112, y1 - y0, ...B.map(b => (b.x1 - b.x0) / b.ar));
+        B.forEach(b => { if (h < 30) { b.im.style.display = 'none'; return; } const w = h * b.ar; Object.assign(b.im.style, { display: '', height: h + 'px', width: w + 'px', left: Math.round(b.x0 + (b.x1 - b.x0 - w) / 2) + 'px', top: Math.round(y0 + (y1 - y0 - h) / 2) + 'px', right: 'auto' }); });
+      };
+      window.addEventListener('resize', chAvAll);
+      function chPick() {   // 고르면 끝나는 약속
+        return new Promise(res => {
+          let delK = -1, busy = '', lock = false;
+          const nick = Hub.user ? Hub.user.nickname : '손님';
+          const draw = () => {
+            const L = S.chars, n = L.length;
+            let h = `<h3>캐릭터 고르기</h3><p class="rg-ch-sub"><b>${A.esc ? A.esc(nick) : nick}</b> · 캐릭터 최대 ${CH_MAX}명 · 닉네임·가방·창고·골드·포인트·${CH_SKILL ? '' : '마법·'}펫은 <b>같이</b> 써요<br>레벨·환생·직업·전직·${CH_SKILL ? '마법·' : ''}입은 장비·데리고 다니는 펫은 <b>캐릭마다 따로</b>예요</p><div class="rg-ch-list">`;
+            for (let i = 0; i < CH_MAX; i++) {
+              const c = i === S.ch ? Object.assign({}, L[i], chSnap(S)) : L[i];
+              if (!c) { h += `<div class="rg-ch empty">${i === n ? `<button type="button" class="add" data-chadd>＋ 새 캐릭터 만들기</button><span class="rg-ch-sub">Lv.1 · ${MAPBY.v1.name}에서 시작</span>` : '<span class="rg-ch-sub">빈 칸</span>'}</div>`; continue; }
+              h += `<div class="rg-ch${i === S.ch ? ' last' : ''}"><img class="rg-ch-av" data-chav="${i}" alt=""><span class="no">캐릭 ${i + 1}${i === S.ch ? '<em>최근</em>' : ''}</span><span class="rg-ch-lv">Lv.${c.lv}</span>`;
+              h += `<dl><dt>환생</dt><dd>${c.reb || 0}번</dd><dt>직업</dt><dd>${chJob(c)}</dd><dt>펫</dt><dd>${chPet(c)}</dd><dt>있는 곳</dt><dd>${chPlace(c)}</dd></dl>`;
+              if (delK === i) h += `<div class="warn">정말 지울까요? 이 캐릭의 <b>레벨·환생</b>은 되돌릴 수 없어요. 입고 있던 장비는 가방(가득 차면 창고)으로 돌아와요.<br>아래 칸에 <b>삭제</b> 라고 쓰세요.</div><input type="text" data-chdelin maxlength="4" autocomplete="off" placeholder="삭제"><div class="acts"><button type="button" class="del" data-chdelok="${i}">지우기</button><button type="button" class="go" data-chdelno>취소</button></div>`;
+              else h += `<div class="acts"><button type="button" class="go" data-chgo="${i}">${i + 1}. 이 캐릭으로 시작</button><button type="button" class="del" data-chdel="${i}" ${n < 2 ? 'disabled title="캐릭이 1명이면 지울 수 없어요"' : ''}>삭제</button></div>`;
+              h += '</div>';
+            }
+            h += `</div><div class="rg-ch-busy">${busy}</div>`;
+            chEl.innerHTML = h;
+            const av = Hub.user ? Hub.user.avatar : AV.normalize({});
+            chEl.querySelectorAll('[data-chav]').forEach(im => { const i = +im.dataset.chav, c = i === S.ch ? S : L[i]; im.onload = chAvAll; try { im.src = avatarSprite(av, (c && c.eq) || {}, S.hide, 0, 'f').toDataURL(); } catch (e) { im.remove(); } });   // 캐릭 모습 (입은 장비)
+            const inp = chEl.querySelector('[data-chdelin]'); if (inp) inp.focus();
+          };
+          const finish = async k => {
+            if (lock) return; lock = true; busy = '불러오는 중…'; draw();
+            chUse(k); markDirty(true);
+            try { await save(true); } catch (e) { /* noop */ }
+            chEl.hidden = true; chEl.onclick = null; window.removeEventListener('keydown', onK, true); window.removeEventListener('resize', chAvAll);
+            try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+            res();
+          };
+          const onK = e => {
+            if (!alive || chEl.hidden) { window.removeEventListener('keydown', onK, true); return; }   // RPG 를 나가면 떼기
+            if (e.target && e.target.matches && e.target.matches('[data-chdelin]')) { if (e.key === 'Enter') { e.preventDefault(); const b = chEl.querySelector('[data-chdelok]'); if (b) b.click(); } else if (e.key === 'Escape') { delK = -1; draw(); } e.stopPropagation(); return; }
+            e.stopPropagation();
+            const d = +e.key; if (d >= 1 && d <= S.chars.length) { e.preventDefault(); finish(d - 1); }
+            else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); finish(S.ch); }
+          };
+          chEl.onclick = async e => {
+            const t = e.target.closest('button'); if (!t || lock) return;
+            if (t.matches('[data-chgo]')) finish(+t.dataset.chgo);
+            else if (t.matches('[data-chadd]')) { if (S.chars.length >= CH_MAX) return; chSync(S); S.chars.push(chNew()); markDirty(true); lock = true; busy = '저장하는 중…'; draw(); await save(true); lock = false; busy = `캐릭 ${S.chars.length}을(를) 만들었어요`; draw(); }
+            else if (t.matches('[data-chdel]')) { delK = +t.dataset.chdel; draw(); }
+            else if (t.matches('[data-chdelno]')) { delK = -1; draw(); }
+            else if (t.matches('[data-chdelok]')) {
+              const inp = chEl.querySelector('[data-chdelin]'); if (!inp || inp.value.trim() !== '삭제') { if (inp) { inp.value = ''; inp.placeholder = '삭제 라고 써 주세요'; inp.focus(); } return; }
+              const k = delK; delK = -1; const back = chDel(k); markDirty(true); lock = true; busy = '저장하는 중…'; draw(); await save(true); lock = false;
+              busy = back && back.length ? '돌려받은 장비: ' + back.slice(0, 4).join(', ') + (back.length > 4 ? ` 외 ${back.length - 4}개` : '') : '캐릭터를 지웠어요'; draw();
+            }
+          };
+          window.addEventListener('keydown', onK, true);
+          chEl.hidden = false; draw();
+        });
+      }
+
       /* ================= 시작 ================= */
       (async () => {
         loadingText = '그림 불러오는 중…';
@@ -8705,6 +8855,7 @@
         await TSC.gate; if (!alive) return;
         if (!S.vid || !S.vid.prologue) await playMovie('prologue', { first: true });   // v248 처음 한 번 프롤로그 (이미 하던 학생도 업데이트 뒤 한 번 · 건너뛰기 가능)
         if (!alive) return;
+        await chPick(); if (!alive) return;   // v394 서버 고르기 전에 캐릭터 고르기
         if (window.GoUpdates) setTimeout(() => { if (alive) GoUpdates.show('rpg'); }, 600);   // v248
         G.touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
         if (S.tgBack && MAPBY[TG.home]) { S.tgBack = 0; const p = castleFront(TG.home); S.map = TG.home; S.x = p ? p.x : 0; S.y = p ? p.y : 0; markDirty(true); }   // v325 요괴왕을 이긴 뒤 다시 접속 = 부산진성 앞
