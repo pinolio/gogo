@@ -8670,7 +8670,7 @@
           let done = false;
           const fin = () => {
             if (done) return; done = true;
-            mvVid.onended = null; mvVid.ontimeupdate = null; if (mvSub) { mvSub.hidden = true; mvSub.innerHTML = ''; } mvSkip.onclick = null; window.removeEventListener('keydown', onK, true);
+            mvVid.onended = null; mvVid.onerror = null; mvVid.ontimeupdate = null; if (mvSub) { mvSub.hidden = true; mvSub.innerHTML = ''; } mvSkip.onclick = null; window.removeEventListener('keydown', onK, true);
             try { mvVid.pause(); mvVid.removeAttribute('src'); mvVid.load(); } catch (e) { /* noop */ }
             mvEl.hidden = true;
             if (S) { S.vid = S.vid || {}; if (!S.vid[id]) { S.vid[id] = 1; markDirty(true); } }
@@ -8680,7 +8680,7 @@
           };
           const onK = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin(); } };
           window.addEventListener('keydown', onK, true);
-          mvVid.onended = fin; mvSkip.onclick = e => { e.stopPropagation(); fin(); };
+          mvVid.onended = fin; mvVid.onerror = fin; mvSkip.onclick = e => { e.stopPropagation(); fin(); };   // v390 영상 파일을 못 읽으면(인터넷 끊김·기기가 못 틂) 검은 화면에 멈추지 않고 바로 게임으로
         });
       }
       G.movieOn = () => mvEl && !mvEl.hidden;
@@ -8750,7 +8750,7 @@
         alive = false; cancelAnimationFrame(raf); clearInterval(srvTimer); clearInterval(chatT); offChat(); offComments();
         if (S) save(true);
         if (net) net.leave();
-        document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKey);
+        document.removeEventListener('keydown', onKeyM); document.removeEventListener('keyup', onKeyM); window.removeEventListener('keydown', ttKey);   // v390 점검 12/21: 키 처리기는 onKeyM 으로 붙였는데 onKey 를 떼고 있어 RPG 에 들어갈 때마다 키 처리기가 쌓이던 것
         document.removeEventListener('visibilitychange', onHide);
         window.removeEventListener('resize', onResize); window.removeEventListener('orientationchange', onOrient);
         window.removeEventListener('resize', fitFullSoon); if (window.visualViewport) visualViewport.removeEventListener('resize', fitFullSoon); document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('webkitfullscreenchange', onFs); if (fsNow()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* noop */ } } window.removeEventListener('blur', blurKeys); window.removeEventListener('pagehide', onUnload);
