@@ -64,7 +64,7 @@
 
   /* v113 상점 잠시 쉬기 (선생님 11/10): true 면 메뉴 '상점' 앞에 자물쇠 · 누를 수 없음 · 주소로 들어와도 안내만 (관리자는 들어갈 수 있음)
    *  다시 열려면 false 로 바꾸고 버전 올리기 */
-  const SHOP_CLOSED = true;   // v277 선생님 12/4: 새 아바타(레고식) 만드는 동안 상점 '업데이트 중' (v123 11/12 에 다시 열었던 것을 다시 잠금)
+  const SHOP_CLOSED = false;   // v392 선생님 12/21 '상점도 다시 열자' (레고식 새 아바타) · 옛 메모:   // v277 선생님 12/4: 새 아바타(레고식) 만드는 동안 상점 '업데이트 중' (v123 11/12 에 다시 열었던 것을 다시 잠금)
   const shopLocked = () => SHOP_CLOSED && !Hub.isAdmin();
   function lockShopNav() {
     const a = document.querySelector('.nav a[data-nav="shop"]'); if (!a) return;

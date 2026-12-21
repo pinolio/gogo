@@ -50,7 +50,7 @@
         </div>
         <div class="panel closet-items">
           <div class="slot-tabs" role="tablist" aria-label="아이템 종류">
-            ${AV.SLOTS.map(([id, name]) => `<button type="button" role="tab" aria-selected="${id === slot}" data-slot="${id}">${name} <small>${ownedOf(id).length}</small></button>`).join('')}
+            ${AV.SLOTS.filter(([id]) => !AV.HIDE_SLOTS || !AV.HIDE_SLOTS.includes(id)).map(([id, name]) => `<button type="button" role="tab" aria-selected="${id === slot}" data-slot="${id}">${name} <small>${ownedOf(id).length}</small></button>`).join('')}
           </div>
           <div class="item-grid">
             ${AV.OPTIONAL[slot] ? card(null) : ''}

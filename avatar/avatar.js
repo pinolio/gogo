@@ -145,7 +145,44 @@
     ["back", "bd_phoenix", "불사조 날개", 60, {"theme": "fantasy", "img": "avatar/back/bd_phoenix.png?v=136", "wide": 1}]
   ].map(([slot, id, name, price, o]) => Object.assign({ slot, id, name, price }, o || {}));
   const byId = {}; I.forEach(it => { byId[it.id] = it; });
-  const SHOP_I = I;
+  /* v392 레고식 새 아바타 (선생님 12/21 "지금 올려줘 · 상점도 다시 열자")
+   *  헤어 11 · 상의 10(+흰 티) · 하의 8(+청바지) · 남/여 · 부품 그림 avatar/lego/v1/ (gogo-work 아바타작업/위치맞추기도구/bake_site.py 로 구움)
+   *  피부·모자·얼굴·신발·등 장식은 새 아바타에 없음 → 상점에서 숨김 (옛 상품은 ALL_ITEMS 에만 남김 · 12/4 v277 에 모두 환불함) */
+  const LEGO_I = [
+    ["hair", "h_short", "짧은 머리 (검정)", 0, {"lego": 1}],
+    ["hair", "h_short_brown", "짧은 머리 (갈색)", 0, {"lego": 1}],
+    ["hair", "h_bob", "단발", 0, {"lego": 1}],
+    ["hair", "h_ponytail", "포니테일", 10, {"lego": 1}],
+    ["hair", "h_curly", "뽀글머리", 10, {"lego": 1}],
+    ["hair", "h_bun", "똥머리", 10, {"lego": 1}],
+    ["hair", "h_spiky", "뾰족머리", 12, {"lego": 1}],
+    ["hair", "h_topknot", "상투", 12, {"lego": 1, "theme": "season"}],
+    ["hair", "h_twin", "양갈래", 12, {"lego": 1}],
+    ["hair", "h_twotone", "투톤 머리", 15, {"lego": 1}],
+    ["hair", "h_mohawk", "모히칸", 15, {"lego": 1, "theme": "fantasy"}],
+    ["top", "t_basic", "흰 티 (기본)", 0, {"lego": 1}],
+    ["top", "tl_hoodie", "보라 후드티", 10, {"lego": 1, "theme": "school"}],
+    ["top", "tl_stripe", "줄무늬 긴팔티", 10, {"lego": 1, "theme": "school"}],
+    ["top", "tl_track", "체육복 상의", 10, {"lego": 1, "theme": "school"}],
+    ["top", "tl_blazer", "교복 재킷", 15, {"lego": 1, "theme": "school"}],
+    ["top", "tl_padding", "패딩 점퍼", 15, {"lego": 1, "theme": "season"}],
+    ["top", "tl_hanbok", "한복 저고리", 20, {"lego": 1, "theme": "season"}],
+    ["top", "tl_doctor", "의사 가운", 20, {"lego": 1, "theme": "job"}],
+    ["top", "tl_chef", "요리사 옷", 20, {"lego": 1, "theme": "job"}],
+    ["top", "tl_robe", "마법사 로브", 30, {"lego": 1, "theme": "fantasy"}],
+    ["top", "tl_armor", "기사 갑옷", 30, {"lego": 1, "theme": "fantasy"}],
+    ["bottom", "b_jeans", "청바지 (기본)", 0, {"lego": 1}],
+    ["bottom", "bl_shorts", "반바지", 8, {"lego": 1, "theme": "school"}],
+    ["bottom", "bl_track", "체육복 바지", 8, {"lego": 1, "theme": "school"}],
+    ["bottom", "bl_school", "교복 바지", 10, {"lego": 1, "theme": "school"}],
+    ["bottom", "bl_schskirt", "교복 치마", 10, {"lego": 1, "theme": "school"}],
+    ["bottom", "bl_cargo", "카고 바지", 10, {"lego": 1}],
+    ["bottom", "bl_denim", "청치마", 10, {"lego": 1}],
+    ["bottom", "bl_redskirt", "빨강 주름치마", 12, {"lego": 1}],
+    ["bottom", "bl_hanbokp", "한복 바지", 15, {"lego": 1, "theme": "season"}]
+  ].map(([slot, id, name, price, o]) => Object.assign({ slot, id, name, price }, o || {}));
+  LEGO_I.forEach(it => { const o = byId[it.id]; if (o) { const k = I.indexOf(o); if (k >= 0) I.splice(k, 1); } byId[it.id] = it; I.push(it); });
+  const SHOP_I = LEGO_I.concat(I.filter(it => it.slot === 'bg'));
 
   /* ---------------- 그리기 ---------------- */
   function normalize(av) {
@@ -156,7 +193,8 @@
       else if (av && slot in av && av[slot] === null && OPTIONAL[slot]) out[slot] = null;
       else out[slot] = DEFAULT[slot];
     });
-    if (av && (av.g === 'm' || av.g === 'f')) out.g = av.g;   // v112 기본 몸 성별 (남 m · 여 f, 처음 한 번 고르고 그 뒤엔 상점 변환권)
+    if (av && (av.g === 'm' || av.g === 'f')) out.g = av.g;
+    if (out.g === 'f' && out.hair === 'h_short') out.hair = 'h_bob';   // v392 여자 기본 머리 = 단발 (예전 여자 몸 그림은 머리가 길었음)   // v112 기본 몸 성별 (남 m · 여 f, 처음 한 번 고르고 그 뒤엔 상점 변환권)
     return out;
   }
   /* v112 새 기본 몸 그림 (선생님 그림 · avatar/body/{m|f}_{f 앞|s 옆(오른쪽)|b 뒤}.png)
@@ -813,13 +851,15 @@
    *  (v114~v118 의 머리·모자·얼굴·신발·등 장식 얹기(HAIR_OV·HAT_POS·BALD …)와 그 그림은 v120 정리 때 뺐음 → 작업일지 0000000-44) */
   function bodyNorm(av) {
     const n = Object.assign({}, normalize(av)), free = id => !id || (byId[id] && byId[id].price === 0 && byId[id].slot === 'hair');
-    if (!(n.top === 't_basic' || CLOTH[n.top])) n.top = 't_basic';
-    if (!(n.bottom === 'b_jeans' || CLOTH[n.bottom])) n.bottom = 'b_jeans';
+    const lg = id => !!(byId[id] && byId[id].lego);   // v392 레고 아바타 상품
+    if (!(n.top === 't_basic' || lg(n.top))) n.top = 't_basic';
+    if (!(n.bottom === 'b_jeans' || lg(n.bottom))) n.bottom = 'b_jeans';
     if (!(n.shoes === 'sh_basic' || SHOES[n.shoes])) n.shoes = 'sh_basic';   // v137 신발 8종은 몸 그림에 칠함
     if (!(n.face && byId[n.face] && byId[n.face].img)) n.face = null;   // v138 얼굴 장식은 몸 그림 캔버스에 얹음
     if (!(n.hat && byId[n.hat] && byId[n.hat].img)) n.hat = null;   // v139 모자도 몸 그림 캔버스에 얹음
     n.back = null;
-    if (!free(n.hair) && !(byId[n.hair] && byId[n.hair].slot === 'hair' && byId[n.hair].img)) n.hair = 'h_short';   // v140 헤어 상품은 그대로
+    if (!(byId[n.hair] && byId[n.hair].slot === 'hair' && byId[n.hair].lego)) n.hair = 'h_short';   // v392 레고 헤어 11종
+    n.face = null; n.hat = null; n.shoes = 'sh_basic';   // v392 새 아바타에는 얼굴 장식·모자·신발 색이 없음   // v140 헤어 상품은 그대로
     if (!BODY_SKINS.includes(n.skin)) n.skin = 's1';
     return n;
   }
@@ -902,7 +942,62 @@
     x.putImageData(d, 0, 0);
     return (mm[view] = c);
   }
+  /* v392 레고식 새 아바타 조립 (위치 맞추기 도구 확정값을 미리 구운 부품 그림 · 앞 f · 옆 s(오른쪽) · 뒤 b)
+   *  avatar/lego/v1/lego.json = { cell:[80,140], items:{ 이름:{ f|s|b:{ 층:[sx,sy,w,h,dx,dy] } } } } · 그림 avatar/lego/v1/<이름>.png
+   *  그리는 순서(선생님 12/7): 하의(또는 청바지) → 헤어 뒤 → 얼굴 → 상의(또는 흰 티) → 헤어 → 얼굴 위 머리(옷 자리는 빼고) */
+  const LEGO_V = 392, LEGO_DIR = 'avatar/lego/v1/';
+  let legoMeta = null, legoBad = false; const legoCbs = [];
+  function legoLoad(cb) {
+    if (legoMeta) return legoMeta;
+    if (cb && !legoCbs.includes(cb)) legoCbs.push(cb);
+    if (legoLoad.busy || legoBad) return null; legoLoad.busy = true;
+    let n = 0; const go = () => fetch((window.GOGO_BASE || '') + LEGO_DIR + 'lego.json?v=' + LEGO_V).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(j => { legoMeta = j; legoCbs.splice(0).forEach(f => { try { f(); } catch (e) { /* noop */ } }); })
+      .catch(() => { if (++n <= 4) setTimeout(go, 700 * n); else { legoBad = true; legoLoad.busy = false; } });
+    if (typeof fetch === 'function') go();
+    return null;
+  }
+  const legoKey = n => {   // 아바타 → [성별, 헤어, 상의, 하의] (레고에 없는 옛 옷은 기본으로)
+    const m = legoMeta && legoMeta.items, has = k => !!(m && m[k]);
+    let hair = has('hair_' + n.hair) ? n.hair : 'h_short';
+    const top = n.top && n.top.slice(0, 3) === 'tl_' && has('top_' + n.top.slice(3)) ? n.top.slice(3) : null;
+    const bot = n.bottom && n.bottom.slice(0, 3) === 'bl_' && has('bottom_' + n.bottom.slice(3)) ? n.bottom.slice(3) : null;
+    return [n.g === 'f' ? 'f' : 'm', hair, top, bot];
+  };
+  const legoCv = {};
+  function legoComp(n, view, cb) {
+    const meta = legoLoad(cb); if (!meta) return null;
+    const v = vOf(view), [g, hair, top, bot] = legoKey(n), key = [g, hair, top, bot, v].join('|');
+    if (legoCv[key]) return legoCv[key];
+    const names = ['base', 'hair_' + hair].concat(top ? ['top_' + top] : [], bot ? ['bottom_' + bot] : []), ims = {};
+    let miss = false; names.forEach(k => { ims[k] = loadImg(LEGO_DIR + k + '.png?v=' + LEGO_V, cb); if (!ims[k]) miss = true; });
+    if (miss) return null;
+    const CW = meta.cell[0], CH = meta.cell[1], mk = () => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; return c; };
+    const put = (x, k, l) => { const r = meta.items[k] && meta.items[k][v] && meta.items[k][v][l]; if (r) x.drawImage(ims[k], r[0], r[1], r[2], r[3], r[4], r[5], r[2], r[3]); return r; };
+    const c = mk(), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    const lr = bot ? put(x, 'bottom_' + bot, 'bottom') : put(x, 'base', 'legs');
+    put(x, 'hair_' + hair, 'back');
+    const fr = put(x, 'base', g === 'f' ? 'face_f' : 'face_m');
+    const T = mk(), tx = T.getContext('2d'); tx.imageSmoothingEnabled = false;
+    if (top) put(tx, 'top_' + top, 'top'); else put(tx, 'base', 'upper');
+    x.drawImage(T, 0, 0); put(x, 'hair_' + hair, 'hair');
+    const O = mk(), ox = O.getContext('2d'); ox.imageSmoothingEnabled = false;
+    if (put(ox, 'hair_' + hair, 'over')) { ox.globalCompositeOperation = 'destination-out'; ox.drawImage(T, 0, 0); x.drawImage(O, 0, 0); }
+    // fitBody 에 맞춤: 몸 키 = 민머리 위 4점 ~ 발끝 · 그 위로 솟는 머리는 여백(pad)에 (너무 높으면 fitBody 가 조금 줄임)
+    const y0 = Math.max(0, (fr ? fr[5] : 20) - 4), y1 = lr ? lr[5] + lr[3] : CH, P = 24;
+    const o = document.createElement('canvas'); o.width = CW + P * 2; o.height = (y1 - y0) + P * 2;
+    o.getContext('2d').drawImage(c, P, P - y0);
+    let top0 = P; try { const d = x.getImageData(0, 0, CW, CH).data; outer: for (let yy = 0; yy < CH; yy++) for (let xx = 0; xx < CW; xx++) if (d[(yy * CW + xx) * 4 + 3]) { top0 = P - y0 + yy; break outer; } } catch (e) { /* noop */ }
+    o.pad = P; o.top = Math.max(0, top0); o.bw = CW; o.bh = y1 - y0;
+    return (legoCv[key] = o);
+  }
+  const LEGO_ARMOR = { rpgw: 'robe' };   // skillcom RPG 갑옷을 입으면 레고 '기사 갑옷'(마법사 계열은 로브)으로 보이게
   function bodyComp(av, view, cb) {
+    const n = bodyNorm(av);
+    if (av && av.rpgAr) n.top = 'tl_' + (LEGO_ARMOR[av.rpgAr] || 'armor');
+    return legoComp(n, view, cb);
+  }
+  function oldBodyComp(av, view, cb) {   // v391 까지의 몸 그림 (지금은 안 씀 · 되돌릴 때를 위해 남김)
     const n = bodyNorm(av), bi = bodyImg(n.g, view, cb, n.skin);
     if (av && av.rpgAr && CLOTH['t_' + av.rpgAr]) { n.top = 't_' + av.rpgAr; n.bottom = 'b_' + av.rpgAr; }   // v153 skillcom RPG 갑옷을 입으면 상의·하의 자리에 갑옷을 그림
     return bi && recolorBody(bi, n, view, cb);
@@ -921,8 +1016,8 @@
   // v114 몸 그림을 사이트 아바타 칸 크기(GW×GH, 1칸 = 4점)에 맞춰 둔 캔버스 (걷기 rig 에 그대로 씀) · 아직 못 받았으면 null
   const bodyCv = {};
   function bodyCanvas(av, view, cb) {
-    const n = bodyNorm(av), im = bodyComp(n, view, cb); if (!im) return null;
-    const co = clothOf(n), key = bodySrc(n.g, view, n.skin) + '|' + co.t + '|' + co.b + '|' + co.s + '|' + n.face + '|' + n.hat + '|' + n.hair; if (bodyCv[key]) return bodyCv[key];
+    const n = bodyNorm(av), im = bodyComp(av && av.rpgAr ? Object.assign({}, n, { rpgAr: av.rpgAr }) : n, view, cb); if (!im) return null;
+    const key = 'lego|' + n.g + '|' + view + '|' + n.top + '|' + n.bottom + '|' + n.hair + '|' + (av && av.rpgAr || ''); if (bodyCv[key]) return bodyCv[key];
     const fIt = n.face && byId[n.face], fIm = fIt ? loadImg(fIt.img, cb) : null;
     const hIt = n.hat && byId[n.hat], hIm = hIt ? loadImg(hIt.img, cb) : null;
     const rIt = n.hair && byId[n.hair] && byId[n.hair].img ? byId[n.hair] : null, rIm = rIt ? loadImg(rIt.img, cb) : null;
@@ -948,6 +1043,7 @@
     }
     if (hIm) tx.drawImage(hIm, ci * 72, 0, 72, 88, 0, U - 24, 72, 88);   // v139 모자: 칸 72×88 (몸 캔버스 y -24 부터)
     if (U) { const k = c.height / t.height, dw = c.width * k; cx2.imageSmoothingEnabled = true; cx2.imageSmoothingQuality = 'high'; cx2.drawImage(t, (c.width - dw) / 2, 0, dw, c.height); }
+    c.lego = true;   // v392 레고 아바타 (옆모습 걷기에서 팔을 떼지 않음)
     return (bodyCv[key] = c);
   }
   // v140 헤어 그림을 '지울 칸'(er)과 '그릴 칸'(pt, 피부색 칸은 그 사람 피부색)으로 나눔 · 피부마다 한 번
@@ -1073,7 +1169,7 @@
   function rigSide(ctx, body0, arm, dx, dy, dw, dh, p, mv, opt) {
     opt = opt || {};
     const cs = body0.height / GH, kx = dw / body0.width, ky = dh / body0.height, A = opt.amp == null ? 1 : opt.amp, t = performance.now() / 1000;
-    const AB = opt.noSplit ? { ok: false } : armSplit(body0, cs), body = AB.ok ? AB.body : body0;
+    const AB = opt.noSplit || body0.lego ? { ok: false } : armSplit(body0, cs), body = AB.ok ? AB.body : body0;
     const s = mv ? Math.sin(p) : 0, HIP = 20, KNEE = 24.2, SHO = 13.2;
     const idle = !mv && opt.idle !== false, br = idle ? Math.sin(t * 2.4) : 0;
     const bob = mv ? (0.45 * Math.abs(s) - 0.3) * A : -0.2 * (br * 0.5 + 0.5);   // 다리가 벌어질 때 낮아짐
@@ -1130,7 +1226,8 @@
       if (b - a >= 3 * cs) {
         let best = -1, bv = 1e9; for (let i = Math.round(a + (b - a) * 0.35); i <= Math.round(a + (b - a) * 0.65); i++) if (lo.col[i] < bv) { bv = lo.col[i]; best = i; }
         const th = cnt(hip + 0.5, knee - 0.5), [ta, tb] = span(th, 0.3);
-        v = { mid: best + 0.5, a: Math.max(0, Math.min(a, ta) - 1), b: Math.min(W2, Math.max(b, tb) + 2), ok: true, skirt: tb - ta > (b - a) * 1.35 };
+        const [a0, b0] = im.lego ? span(lo, 0) : [a, b];   // v392 레고 아바타: 신발 코끝까지 다리에 넣음 (걸을 때 발끝 한 줄이 남던 것)
+        v = { mid: best + 0.5, a: Math.max(0, Math.min(a0, ta) - 1), b: Math.min(W2, Math.max(b0, tb) + 2), ok: true, skirt: tb - ta > (b - a) * 1.35 };
       }
     } catch (e) { /* noop */ }
     legSp.set(im, v); return v;
@@ -1159,7 +1256,7 @@
       ctx.imageSmoothingEnabled = sm; return;
     }
     // v136 등 장식: 몸 뒤(아래 칸) → 몸 → 몸 앞(위 칸) · 그림은 양옆으로 7칸씩 넓음
-    const bkIt = byId[normalize(av).back], bkIm = bkIt && bkIt.img ? loadImg(bkIt.img, opt.onBody) : null, bkV = view === 'b' ? 1 : view === 's' ? 2 : 0;
+    const bkIt = null && byId[normalize(av).back], bkIm = bkIt && bkIt.img ? loadImg(bkIt.img, opt.onBody) : null, bkV = view === 'b' ? 1 : view === 's' ? 2 : 0;
     const bk = layer => { if (!bkIm) return; const sm1 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = scale < 4; ctx.drawImage(bkIm, (bkV * 2 + layer) * 128, 0, 128, 116, x - BK_PAD * scale, y, (GW + BK_PAD * 2) * scale, GH * scale); ctx.imageSmoothingEnabled = sm1; };
     bk(0);
     if (opt.walk != null) { if (view === 's') { if (!emptyCv) { emptyCv = document.createElement('canvas'); emptyCv.width = bc.width; emptyCv.height = bc.height; } rigSide(ctx, bc, emptyCv, x, y, GW * scale, GH * scale, opt.walk, true, opt); } else rig(ctx, bc, x, y, GW * scale, GH * scale, opt.walk, true, opt); }
@@ -1237,6 +1334,7 @@
   { let tries = 0, lastK = ''; const iv = setInterval(() => { const u = window.GameHub && window.GameHub.user; if (u && u.avatar) { const k = JSON.stringify(u.avatar); if (k !== lastK) { lastK = k; preload(u.avatar); } } if (++tries > 60) clearInterval(iv); }, 500); }
   window.GoAvatar = {
     preload,
+    HIDE_SLOTS: ['skin', 'hat', 'face', 'shoes', 'back'], legoPre: g => (window.GOGO_BASE || '') + LEGO_DIR + 'pre_' + (g === 'f' ? 'f' : 'm') + '.png?v=' + LEGO_V,   // v392
     SLOTS, DEFAULT, OPTIONAL, ITEMS: SHOP_I, ALL_ITEMS: I, byId, bodyImg, useBody, bodyNorm, bodySrc, bodyCanvas, bodyComp, capHair, fitBody, BODY_SKINS, CLOTH, SHOES,
     THEMES: [['all', '전체'], ['basic', '기본'], ['school', '학교·일상'], ['job', '직업'], ['fantasy', '판타지'], ['season', '동물·계절']], size: { w: GW, h: GH },
     normalize, draw, paint, paintAll, random, legs, OUT, rig, rigSide, armBox: im => armSplit(im, im.height / GH), step, turnK, viewOf,

@@ -16,7 +16,7 @@
   const F = window.GoFurn;
 
   const saved = () => (Hub.user ? Hub.user.avatar : AV.normalize({}));
-  const HIDE_SLOTS = ['hair'];   // v140 선생님 11/13 "헤어는 잠시 보류 · 상점 메뉴에서도 빼줘" (헤어 상품 10종은 avatar.js 에서 뺌 · 그림·코드는 남겨 둠)
+  const HIDE_SLOTS = ['skin', 'hat', 'face', 'shoes', 'back'];   // v392 레고식 새 아바타: 헤어·상의·하의·배경만 (피부·모자·얼굴·신발·등은 새 아바타에 없음) · 옛 메모 v140 선생님 11/13 "헤어는 잠시 보류 · 상점 메뉴에서도 빼줘" (헤어 상품 10종은 avatar.js 에서 뺌 · 그림·코드는 남겨 둠)
   const slotName = id => (AV.SLOTS.find(s => s[0] === id) || [])[1] || id;
   // 테마 고르기: 'all' 전체 · 'basic' 처음부터 있던 아이템 · 그 밖은 avatar.js 의 theme 값
   const inTheme = it => theme === 'all' || (theme === 'basic' ? !it.theme : it.theme === theme);
@@ -47,13 +47,13 @@
   /* v112 성별 변환권 (기본 몸 남 ↔ 여, 100P) · 아직 안 고른 사람은 무료로 한 번 고르기 */
   function genderHTML() {
     const u = Hub.user, price = Hub.GENDER_PRICE || 100, g = u && u.avatar && u.avatar.g, to = g === 'm' ? 'f' : 'm', nm = x => (x === 'm' ? '남자' : '여자');
-    const sk = u && u.avatar ? u.avatar.skin : 's1', fig = (x, on) => `<figure class="g-fig${on ? ' on' : ''}"><img src="${AV.bodySrc(x, 'f', sk)}" alt="" width="54" height="117"><figcaption>${nm(x)}${on ? ' · 지금' : ''}</figcaption></figure>`;
+    const sk = u && u.avatar ? u.avatar.skin : 's1', fig = (x, on) => `<figure class="g-fig${on ? ' on' : ''}"><img src="${AV.legoPre(x)}" alt="" width="54" height="117"><figcaption>${nm(x)}${on ? ' · 지금' : ''}</figcaption></figure>`;
     return `<div class="panel nick-shop g-shop">
       <div class="nick-ticket" aria-hidden="true"><span>🔁</span><b>성별 변환권</b><em class="num">${price}P</em></div>
       <div>${!u ? '<p class="small">로그인하면 기본 아바타의 성별을 바꿀 수 있어요.</p>'
         : !g ? `<div class="gpick" id="gFirst" role="radiogroup" aria-label="기본 아바타">
-            <button type="button" role="radio" aria-checked="false" data-g="m"><img src="${AV.bodySrc('m', 'f', 's1')}" alt="" width="54" height="117"><b>남자</b></button>
-            <button type="button" role="radio" aria-checked="false" data-g="f"><img src="${AV.bodySrc('f', 'f', 's1')}" alt="" width="53" height="115"><b>여자</b></button></div>
+            <button type="button" role="radio" aria-checked="false" data-g="m"><img src="${AV.legoPre('m')}" alt="" width="54" height="117"><b>남자</b></button>
+            <button type="button" role="radio" aria-checked="false" data-g="f"><img src="${AV.legoPre('f')}" alt="" width="54" height="117"><b>여자</b></button></div>
             <button class="btn btn-sun" type="button" id="gFirstOk" style="margin-top:10px">처음 한 번 무료로 정하기</button>`
         : `<div class="g-row">${fig(g, true)}<span class="g-arrow" aria-hidden="true">→</span>${fig(to, false)}</div>
           <button class="btn btn-sun" type="button" id="gChange" ${u.points < price ? 'disabled' : ''}>${price}P로 ${nm(to)}로 바꾸기</button>
