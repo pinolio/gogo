@@ -433,7 +433,12 @@
           timeLeft = cfg().timeLimit || 99; frames = 0; fx = []; banner = null; pick = 0; phase = 'pick'; P._result = null;
           clock.reset(); clock.start(); hooks.onState('playing'); hooks.onButtons(online() ? [] : [{ id: 'pause', label: '일시정지 / 계속' }]); status(); render();
         },
-        remote(m) {
+        remote(m) {   // v395 상대 신호가 이상해도(버전이 다른 기기 등) 그 판이 멈추지 않게: 모양이 틀린 신호는 버리고, 처리 중 오류도 막음
+          if (!m || typeof m !== 'object') return;
+          if ((m.k === 'st' && !(Array.isArray(m.p) && m.p.every(a => Array.isArray(a)))) || (m.k === 'go' && !(Array.isArray(m.sk)))) return;
+          try { this._remote(m); } catch (e) { console.warn('[net] 신호 처리 실패', e && e.message); }
+        },
+        _remote(m) {
           if (!m || !net) return;
           if (m.left) {
             if (m.wasHost && !net.host) { P._result = { winner: -1, ko: false, hp: [0, 0] }; return finish('방장이 나가서 경기가 끝났어요'); }

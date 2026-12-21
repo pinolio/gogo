@@ -7589,7 +7589,11 @@
       }
       async function submitRank(pd, force) {
         if (!Hub.user) return;
-        const now = Date.now(); if (now - G.lastSubmit < 4000 && !pd && !force) return; G.lastSubmit = now;
+        const now = Date.now(); if (now - G.lastSubmit < 4000 && !pd && !force) return;
+        // v395 서버 규칙(점수가 있으면 플레이 3초 이상 · 기록 사이 3초 이상)에 걸리지 않게: 짧으면 조금 뒤 한 번만 보냄 (예: 레벨이 1~2초 안에 두 번 오를 때)
+        const gap = now - G.lastSubmit, sec0 = S.play - G.playMark;
+        if (!pd && (sec0 < 3.2 || gap < 3200)) { clearTimeout(G.subT); G.subT = setTimeout(() => { G.subT = 0; if (Hub.user) submitRank(0, true); }, Math.max(3300 - gap, (3.3 - sec0) * 1000, 500)); return; }
+        G.lastSubmit = now;
         const sec = Math.min(86400, Math.round(S.play - G.playMark)); G.playMark = S.play;
         try { await Hub.submitScore({ game_id: GAME, score: rankScore(), duration_sec: Math.max(0, sec), result: null, points_delta: pd || 0, extra: { lv: S.lv, map: S.map, kills: S.kills, hell: S.hell ? hellTxt(S.hell) : null, reb: S.reb || 0, dps: Math.min(1e13, Math.round(S.dpsBest || 0)), king: S.kingAt ? 9e12 - S.kingAt : 0, ys: S.ysAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.ysAt : 0, jj: S.jjAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.jjAt : 0, kingT: S.kingBest ? SPD_K - S.kingBest : 0, ysT: S.ysBest ? SPD_K - S.ysBest : 0, jjT: S.jjBest ? SPD_K - S.jjBest : 0, dr: S.drAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.drAt : 0, drT: S.drBest ? SPD_K - S.drBest : 0, bs: S.bsAt && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.bsAt : 0, bsT: S.bsBest ? SPD_K - S.bsBest : 0, tg: S.tgEnd && !(Hub.isAdmin && Hub.isAdmin()) ? 9e12 - S.tgEnd : 0, tgT: S.tgBest && !(Hub.isAdmin && Hub.isAdmin()) ? SPD_K - S.tgBest : 0 } });   /* v328 요괴왕 먼저 깬 시각 · 최단 (관리자 빼고) */   /* v317 부산왜성 먼저 깬 시각 · 최단 */   /* v304 동래성 먼저 깬 시각 · 최단 기록 */   /* v279 jjT = 9e9 − 진주성 최단(ms) */   /* v256 kingT·ysT = 9e9 − 가장 빠른 보스 잡기(ms) */   /* v182 ys = 9조 − 이순신 던전을 처음 깬 시각 (관리자는 기록에서 뺌 — 선생님 시험이 '첫 공략자'가 되지 않게) */   /* v158 king = 9조 − 처음 이긴 시각 → 클수록 먼저 이김 (extraTop 이 큰 값 1위) */ loadRank(); } catch (e) { console.warn('[rpg] 랭킹 저장 실패', e.message); }   // v134 환생 횟수(reb)도 기록 (메인 카드 '환생 1위')
       }
@@ -8615,7 +8619,7 @@
         { const q = toC(e), tb = G.toolBox; if (!G.touch && tb && !G.room && q.x >= tb.x && q.x <= tb.x + tb.s && q.y >= tb.y && q.y <= tb.y + tb.s) { e.preventDefault(); useTool(); return; } }   // v229 B 도구 칸 누르기
         { const q = toC(e), rb = G.recallBox; if (!G.touch && rb && !G.room && q.x >= rb.x && q.x <= rb.x + rb.s && q.y >= rb.y && q.y <= rb.y + rb.s) { e.preventDefault(); doRecall(); return; } }   // v125 귀환 칸 누르기
         if (!G.touch) { screenEl.focus({ preventScroll: true }); return; }
-        e.preventDefault(); canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+        e.preventDefault(); try { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); } catch (er) { /* v395 */ }
         const p = toC(e), b = btnAt(p);
         if (b) { pts[e.pointerId] = { btn: b }; G.btnDown[b] = true; if (b === 'sp') usePetSp(); else if (b === 'ss') swapSet(); else if (b === 'tl') useTool(); else if (b[0] === 's') cast(+b[1]); else if (b[0] === 'f') cast(4 + +b[1]); else if (b === 'hp' || b === 'mp') usePotion(b); else if (b === 'rc') doRecall(); return;   /* v215 sp·ss 를 먼저 (전에는 's' 로 시작해서 마법 칸으로 잘못 감) */ }
         if (SET.left ? p.x > W * 0.45 : p.x < W * 0.55) { pts[e.pointerId] = { joy: true }; G.joy = { on: true, cx: p.x, cy: p.y, vx: 0, vy: 0 }; }
@@ -8907,7 +8911,7 @@
       const offUser = Hub.onChange ? Hub.onChange(u => { showGuest(); const id = (u && u.id) || null; if (alive && S && id !== G.loadUid) { say('계정이 바뀌어 캐릭터를 다시 불러와요…', 4); setTimeout(() => { if (alive) location.reload(); }, 1200); } }) : null;
       return () => {
         if (offUser) offUser();
-        alive = false; cancelAnimationFrame(raf); clearInterval(srvTimer); clearInterval(chatT); offChat(); offComments();
+        alive = false; cancelAnimationFrame(raf); clearInterval(srvTimer); clearTimeout(G.subT);   // v395 미뤄 둔 랭킹 기록 clearInterval(chatT); offChat(); offComments();
         if (S) save(true);
         if (net) net.leave();
         document.removeEventListener('keydown', onKeyM); document.removeEventListener('keyup', onKeyM); window.removeEventListener('keydown', ttKey);   // v390 점검 12/21: 키 처리기는 onKeyM 으로 붙였는데 onKey 를 떼고 있어 RPG 에 들어갈 때마다 키 처리기가 쌓이던 것

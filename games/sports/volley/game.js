@@ -392,7 +392,12 @@
           hooks.onButtons(online() ? [] : [{ id: 'pause', label: '일시정지 / 계속' }]); status(); render();
         },
         // 온라인: 다른 기기에서 온 것
-        remote(m) {
+        remote(m) {   // v395 상대 신호가 이상해도(버전이 다른 기기 등) 그 판이 멈추지 않게: 모양이 틀린 신호는 버리고, 처리 중 오류도 막음
+          if (!m || typeof m !== 'object') return;
+          if ((m.k === 'st' && !(Array.isArray(m.p) && Array.isArray(m.sc))) || (m.k === 'go' && !(Array.isArray(m.sk))) || (m.k === 'end' && !(Array.isArray(m.sc)))) return;
+          try { this._remote(m); } catch (e) { console.warn('[net] 신호 처리 실패', e && e.message); }
+        },
+        _remote(m) {
           if (!m || !net) return;
           if (m.left) {                 // 누가 나감
             if (m.wasHost && !net.host) return finish(-1, '방장이 나가서 경기가 끝났어요');

@@ -263,7 +263,12 @@
           if (isHost()) newGame(P);
           else { g = { P, used: new Set(), chain: [{ w: '…', by: -1 }], turn: 0, phase: 'play', out: [], msg: '방장이 시작 단어를 고르는 중…', msgFor: -1, msgT: performance.now(), max: 1, deadline: 0, flash: 0 }; syncInput(); send({ k: 'hi' }); }   // 준비됐으니 상태 보내 달라고
         },
-        remote(m) {
+        remote(m) {   // v395 상대 신호가 이상해도(버전이 다른 기기 등) 그 판이 멈추지 않게: 모양이 틀린 신호는 버리고, 처리 중 오류도 막음
+          if (!m || typeof m !== 'object') return;
+          if ((m.k === 'st' && !(Array.isArray(m.P) && Array.isArray(m.chain))) || (m.k === 'end' && !(m.out == null || Array.isArray(m.out)))) return;
+          try { this._remote(m); } catch (e) { console.warn('[net] 신호 처리 실패', e && e.message); }
+        },
+        _remote(m) {
           if (!m || !net || !g) return;
           if (m.left && !m.k) {
             if (m.wasHost && !net.host) { if (g.phase === 'play') { g.out = []; finish('방장이 나가서 경기가 끝났어요'); } return; }

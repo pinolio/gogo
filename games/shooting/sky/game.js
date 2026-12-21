@@ -31,6 +31,7 @@
     { name: '하늘 요새', bg: 'sky', pic: 'bg10', boss: { name: '하늘 요새 고고', type: 'fortress', color: '#C8463C', hw: 152, hh: 100, guns: [[0, 56], [-100, 10], [100, 10], [-56, 40], [56, 40], [-120, -40], [120, -40]], pats: ALLP } }
   ];
   const stageOf = s => STAGES[Math.max(0, Math.min(STAGES.length - 1, s - 1))];
+  const stageOk = s => Number.isInteger(s) && s >= 0 && s <= 999;   // v395 온라인 신호의 스테이지 번호 확인
 
   /* ---------- 작은 도구 ---------- */
   function rng(seed) { let s = (seed >>> 0) || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -1087,7 +1088,12 @@
           clock.reset(); clock.start(); hooks.onState('playing');
           hooks.onButtons(online() ? [] : [{ id: 'pause', label: '일시정지 / 계속' }]);
         },
-        remote(m) {
+        remote(m) {   // v395 상대 신호가 이상해도(버전이 다른 기기 등) 그 판이 멈추지 않게: 모양이 틀린 신호는 버리고, 처리 중 오류도 막음
+          if (!m || typeof m !== 'object') return;
+          if ((m.k === 'st' && !(Array.isArray(m.p) && stageOk(m.s))) || (m.k === 'end' && !(m.s == null || stageOk(m.s)))) return;
+          try { this._remote(m); } catch (e) { console.warn('[net] 신호 처리 실패', e && e.message); }
+        },
+        _remote(m) {
           if (!m || !net) return;
           if (m.left && !m.k) {
             if (!net.host) { if (m.wasHost) finish(false, '방장이 나가서 끝났어요'); return; }
@@ -1103,7 +1109,7 @@
             else if (m.k === 'quit') { p.out = true; p.left = true; p.alive = false; p.lives = 0; }
           } else {
             if (m.k === 'st') applySnap(m);
-            else if (m.k === 'end') { P.forEach((p, i) => { if (m.sc && m.sc[i] != null) p.score = m.sc[i]; }); stage = m.s; cleared = m.cl; finish(!!m.win, m.why); }
+            else if (m.k === 'end') { P.forEach((p, i) => { if (m.sc && m.sc[i] != null) p.score = m.sc[i]; }); if (stageOk(m.s)) stage = m.s; if (Number.isFinite(m.cl)) cleared = m.cl; finish(!!m.win, m.why); }
           }
         },
         press(id) {

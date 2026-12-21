@@ -888,7 +888,12 @@
           clock.reset(); clock.start(); hooks.onState('playing'); hooks.onButtons(pauseBtn()); status(); render();
           if (touch) setTimeout(() => { try { canvas.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* noop */ } }, 60);
         },
-        remote(m) {
+        remote(m) {   // v395 상대 신호가 이상해도(버전이 다른 기기 등) 그 판이 멈추지 않게: 모양이 틀린 신호는 버리고, 처리 중 오류도 막음
+          if (!m || typeof m !== 'object') return;
+          if ((m.k === 'st' && !(Array.isArray(m.p) && m.p.every(a => Array.isArray(a) && Array.isArray(a[9]) && Array.isArray(a[10])))) || (m.k === 'go' && !(Array.isArray(m.rb)))) return;
+          try { this._remote(m); } catch (e) { console.warn('[net] 신호 처리 실패', e && e.message); }
+        },
+        _remote(m) {
           if (!m || !net) return;
           if (m.left) {
             if (m.wasHost && !net.host) { P._result = { winner: -1, ko: false, pct: [0, 0] }; return finish('방장이 나가서 경기가 끝났어요'); }

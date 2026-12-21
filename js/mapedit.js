@@ -327,7 +327,7 @@
     const cellOf = e => { const r = over.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * W), Math.floor((e.clientY - r.top) / r.height * H)]; };
     let down = false;
     over.addEventListener('pointerdown', e => {
-      e.preventDefault(); over.setPointerCapture(e.pointerId); const [x, y] = cellOf(e); if (at(x, y) < 0) return;
+      e.preventDefault(); try { over.setPointerCapture(e.pointerId); } catch (er) { /* v395 */ } const [x, y] = cellOf(e); if (at(x, y) < 0) return;
       push(); down = true;
       if (tool.kind === 'pond') { placePond(x, y); down = false; finish(); return; }
       if (tool.kind === 'dg') { placeDg(x, y); down = false; dgList(); finish(); return; }

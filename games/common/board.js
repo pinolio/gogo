@@ -27,7 +27,7 @@
     pointer(canvas, W, H, cb) {
       const pos = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
       const h = {
-        down: e => { if (e.button > 0) return; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); const p = pos(e); cb('down', p.x, p.y, e); },
+        down: e => { if (e.button > 0) return; try { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); } catch (er) { /* v395 손가락이 이미 떨어진 뒤면 오류 → 무시 */ } const p = pos(e); cb('down', p.x, p.y, e); },
         move: e => { const p = pos(e); cb('move', p.x, p.y, e); },
         up: e => { const p = pos(e); cb('up', p.x, p.y, e); },
         leave: () => cb('leave', -1, -1)

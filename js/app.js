@@ -1061,6 +1061,7 @@
     if (s.status === 'saved' && s.queued) return '<p class="evr-note">지금은 오프라인이에요. 연결되면 자동으로 저장돼요.</p>';
     if (s.status === 'saved') return `<p class="evr-note ok">${pointText(s.gained, s.delta)} · 전적에 저장했어요</p>`;
     if (s.status === 'error') return `<p class="evr-note bad">${esc(s.msg)}</p>`;
+    if (s.status === 'short') return '<p class="evr-note">3초 넘게 버텨야 기록이 남아요 · 이번 판은 너무 짧아서 저장하지 않았어요</p>';   // v395
     if (s.status === 'guest') return `<p class="evr-note">로그인하면 이 기록과 포인트가 남아요.</p><button class="btn btn-primary" type="button" data-ov="save">로그인하고 기록 저장</button>`;
     return '';
   }
@@ -1124,6 +1125,7 @@
         else if (s.status === 'saved') note = `<p class="ov-note ${s.gained > 0 ? 'ok' : ''}">${pointText(s.gained, s.delta)} · 전적에 저장했어요</p>`;
         else if (s.status === 'error') note = `<p class="ov-note bad">${esc(s.msg)}</p>`;
         else if (s.status === 'void') note = '<p class="ov-note">승리·패배·무승부와 포인트 없이 끝났어요. 전적에 남지 않아요.</p>';
+        else if (s.status === 'short') note = '<p class="ov-note">3초 넘게 해야 기록이 남아요 · 이번 판은 너무 짧아서 저장하지 않았어요</p>';
         else if (s.status === 'guest') note = `<p class="ov-note">로그인하면 이 기록과 포인트(${r.points_delta > 0 ? '+' : ''}${r.points_delta || 0}P)가 남아요.</p><button class="btn btn-primary" type="button" data-ov="save">로그인하고 기록 저장</button>`;
       } else if (s.status === 'saved') note = `<p class="ov-note">${((r.extra || {}).players || 2) > 2 ? (r.extra || {}).players + '명이' : '둘이서'} 한 판 · 전적에 기록했어요</p>`;
       const ex = r.extra || {}, multi = (ex.players || 2) > 2 && !cfg.teamLabels;
@@ -1315,6 +1317,7 @@
       else if (s.status === 'saved' && s.queued) note = '<p class="ov-note">지금은 오프라인이에요. 인터넷이 연결되면 이 기록이 자동으로 저장돼요.</p>';
       else if (s.status === 'saved') note = `${s.newBest ? '<span class="ov-best">NEW BEST!</span>' : ''}<p class="ov-note ${s.gained > 0 ? 'ok' : ''}">${pointText(s.gained, s.delta)} · 전적에 저장했어요</p>`;
       else if (s.status === 'error') note = `<p class="ov-note bad">${esc(s.msg)}</p>`;
+      else if (s.status === 'short') note = '<p class="ov-note">3초 넘게 해야 기록이 남아요 · 이번 판은 너무 짧아서 저장하지 않았어요</p>';
       else if (s.status === 'guest') note = `<p class="ov-note">로그인하면 이 기록과 포인트(${r && r.result === 'win' ? '+' : ''}${r ? r.points_delta : 0}P)가 남아요.</p><button class="btn btn-primary" type="button" data-ov="save">로그인하고 기록 저장</button>`;
       const win = r && r.result === 'win', cfg = SET.get(session.id);
       ov.innerHTML = `<div class="ov-box">
@@ -1346,6 +1349,7 @@
   }
   async function saveResult() {
     const s = session; if (!s || !s.result) return;
+    if ((+s.result.score || 0) > 0 && (+s.result.duration_sec || 0) < 3) { s.save = { status: 'short' }; if (session === s) renderOverlay(); return; }   // v395 서버 규칙(점수가 있으면 3초 이상)에 걸리는 짧은 판은 보내지 않고 안내만 (닷지·스네이크 '플레이 시간이 너무 짧습니다' 빨간 오류)
     s.save = { status: 'saving' }; renderOverlay();
     try { const { message, moves, title, void: _void, ...rec } = s.result; const r = await Hub.submitScore(rec); s.save = { status: 'saved', ...r }; }
     catch (e) { s.save = { status: 'error', msg: e.message }; }

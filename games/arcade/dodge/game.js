@@ -347,7 +347,12 @@
           clock.reset(); hooks.onState('playing');
           hooks.onButtons(online() ? [] : [{ id: 'pause', label: '일시정지 / 계속' }]);
         },
-        remote(m) {
+        remote(m) {   // v395 상대 신호가 이상해도(버전이 다른 기기 등) 그 판이 멈추지 않게: 모양이 틀린 신호는 버리고, 처리 중 오류도 막음
+          if (!m || typeof m !== 'object') return;
+          if ((m.k === 'st' && !(Array.isArray(m.p) && Array.isArray(m.b))) || (m.k === 'end' && !(m.dead == null || Array.isArray(m.dead)))) return;
+          try { this._remote(m); } catch (e) { console.warn('[net] 신호 처리 실패', e && e.message); }
+        },
+        _remote(m) {
           if (!m || !net) return;
           if (m.left && !m.k) {   // 상대가 나감
             if (phase === 'over') return;

@@ -995,7 +995,7 @@
             if (e.button === 0) { if (!B.lock && stage.requestPointerLock && !B.over) { stage.requestPointerLock(); return; } B.holdAtk = true; basicAttack(); }   // 처음 누르면 마우스 고정만, 그다음부터 기본 공격 (누르고 있으면 계속)
             return;
           }
-          e.preventDefault(); stage.setPointerCapture && stage.setPointerCapture(e.pointerId);
+          e.preventDefault(); try { stage.setPointerCapture && stage.setPointerCapture(e.pointerId); } catch (er) { /* v395 손가락이 이미 떨어진 뒤면 오류 → 무시 */ }
           const r = stage.getBoundingClientRect(), x = e.clientX - r.left;
           if (x < r.width * 0.4) { pts[e.pointerId] = 'joy'; B.joy = { cx: e.clientX, cy: e.clientY, vx: 0, vy: 0 }; } else { pts[e.pointerId] = 'look'; B.look = { x: e.clientX, y: e.clientY }; }
         });

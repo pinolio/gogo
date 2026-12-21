@@ -170,7 +170,7 @@
       $('#avsGrid', root).innerHTML = ORDER.map(n => `<div class="avs-cell" data-n="${n}"><canvas data-n="${n}" width="${W}" height="${H}" tabindex="0" aria-label="${NM[n]} 방향"></canvas><div class="avs-cap"><b>${NM[n]} ${AR[n]}</b><span>${P.body[n].fl ? '오른쪽 뒤집기' : '원본'}</span></div></div>`).join('');
       $$('.avs-cell canvas', root).forEach(c => {
         let s0 = null;
-        c.addEventListener('pointerdown', e => { sel = c.dataset.n; markSel(); info(); c.setPointerCapture(e.pointerId); const r = c.getBoundingClientRect(); s0 = { x: e.clientX, y: e.clientY, u: r.width / W, ax: 0, ay: 0 }; c.focus({ preventScroll: true }); });
+        c.addEventListener('pointerdown', e => { sel = c.dataset.n; markSel(); info(); try { c.setPointerCapture(e.pointerId); } catch (er) { /* v395 */ } const r = c.getBoundingClientRect(); s0 = { x: e.clientX, y: e.clientY, u: r.width / W, ax: 0, ay: 0 }; c.focus({ preventScroll: true }); });
         c.addEventListener('pointermove', e => { if (!s0) return; const tx = Math.round((e.clientX - s0.x) / s0.u), ty = Math.round((e.clientY - s0.y) / s0.u); if (tx !== s0.ax || ty !== s0.ay) { nudge(c.dataset.n, tx - s0.ax, ty - s0.ay); s0.ax = tx; s0.ay = ty; } });
         const end = () => { s0 = null; }; c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
         c.addEventListener('focus', () => { sel = c.dataset.n; markSel(); info(); });
