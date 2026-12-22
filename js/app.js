@@ -681,6 +681,7 @@
     view().innerHTML = `
       <div class="play board-play">
         <div class="play-head"><a class="back" href="#home">← 게임 목록</a><h1>${g.name}</h1><span class="cat">${g.cat}</span></div>
+        ${['fight', 'mecha', 'volley', 'tennis'].includes(id) ? '<div class="rot-tip"><i>📱</i><span>휴대폰을 <b>가로로 돌리면</b> 글자와 버튼이 크게 보여요</span></div>' : ''}
         <div class="play-grid">
           <div class="stage-col">
             <div class="cabinet${(cfg.ar || 1) > 1.2 ? ' wide' : ''}${cfg.stepLevels ? ' steps' : ''}" data-g="${g.id}" style="--cw:${g.w}px;--ar:${cfg.ar || 1}"><div class="screen"><canvas id="gameCanvas" aria-label="${g.name} 게임 화면"></canvas><div class="overlay" id="ov"></div></div></div>
@@ -1077,6 +1078,13 @@
       </div></div></div>`;
   }
   window.GoEvResult = (o) => evResultHtml(o);
+  /* v398 휴대폰 세로: 끝난 화면의 [다시 하기]가 화면 아래로 밀려 안 보이면 보이는 데까지 한 번만 내려 줌 */
+  function seeResult(ov, st) {
+    if (st !== 'over') { session.sawEnd = false; return; }
+    if (session.sawEnd || !matchMedia('(max-width: 560px) and (orientation: portrait)').matches) return;
+    session.sawEnd = true;
+    setTimeout(() => { const b = ov.isConnected && ov.querySelector('[data-ov="again"]'); if (!b) return; const d = b.getBoundingClientRect().bottom + 14 - innerHeight; if (d > 0) window.scrollBy({ top: d, behavior: 'smooth' }); }, 350);
+  }
   function renderBoardOverlay() {
     const ov = $('#ov'); if (!ov || !session) return;
     const g = gameById(session.id), cfg = SET.get(session.id), st = session.state;
@@ -1134,7 +1142,7 @@
         ${avCanvas(Hub.user ? Hub.user.avatar : {}, 4, 'full', 'ov-avatar')}
         <div class="ov-title">${title}</div>
         <p class="ov-goal">${esc(r.message || '')}</p>
-        <p class="ov-hint">${session.mode === 'local' ? (multi ? ex.players + '명이서' : '둘이서') : session.mode === 'online' ? '온라인 · ' + esc(session.net ? session.net.oppNick : '상대') : (cfg.aiLabel ? cfg.aiLabel + ' ' : '컴퓨터 ') + ((cfg.levelNames && cfg.levelNames[session.level]) || LEVEL_NAME[session.level]) + (multi ? ' · ' + ex.players + '명' : '')} · ${r.moves ? r.moves + (cfg.category === 'sports' ? '랠리' : cfg.category === 'study' ? '단어' : '수') + ' · ' : ''}${dur(r.duration_sec || 0)}</p>
+        <p class="ov-hint">${session.mode === 'local' ? (multi ? ex.players + '명이서' : '둘이서') : session.mode === 'online' ? '온라인 · ' + esc(session.net ? session.net.oppNick : '상대') : ((n => (cfg.aiLabel ? (n.startsWith(cfg.aiLabel) ? '' : cfg.aiLabel + ' ') : '컴퓨터 ') + n)((cfg.levelNames && cfg.levelNames[session.level]) || LEVEL_NAME[session.level])) + (multi ? ' · ' + ex.players + '명' : '')} · ${r.moves ? r.moves + (cfg.category === 'sports' ? '랠리' : cfg.category === 'study' ? '단어' : '수') + ' · ' : ''}${dur(r.duration_sec || 0)}</p>
         ${note}${rkOverHTML()}
         ${session.mode === 'online' && session.net && session.net.ranked
           ? `<div class="ov-btns"><button class="btn btn-sun" type="button" data-rk="again">⚔ 다시 계급전</button><button class="btn" type="button" data-rk="quit">나가기</button></div>`
@@ -1142,7 +1150,7 @@
           ? `<div class="ov-btns">${session.net.hostId === Hub.clientId ? `<button class="btn btn-sun" type="button" data-net="start" ${session.net.peers.length >= 2 ? '' : 'disabled'}>한 판 더 ▶</button>` : ''}<button class="btn" type="button" data-net="leave">방 나가기</button></div>${session.net.hostId === Hub.clientId ? '' : '<p class="ov-hint">방장이 한 판 더를 누르면 바로 시작돼요.</p>'}`
           : `<div class="ov-btns"><button class="btn btn-sun" type="button" data-ov="again">다시 하기</button><button class="btn" type="button" data-ov="menu">${cfg.soloStart ? '처음 화면' : '방식 바꾸기'}</button><a class="btn" href="#home">다른 게임</a></div>`}</div>`;
     } else ov.innerHTML = '';
-    AV.paintAll(ov);
+    AV.paintAll(ov); seeResult(ov, st);
     if (st === 'ready' && session.mode === 'online' && session.net) ov.scrollTop = 0;   // 방 안: 맨 위(방 코드·시작 버튼)가 보이게
     if (keep) { const ni = ov.querySelector('[data-net-form] input'); if (ni) { ni.value = keep.v; if (keep.f) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); } } }
     $$('[data-sub]', ov).forEach(b => b.addEventListener('click', () => {

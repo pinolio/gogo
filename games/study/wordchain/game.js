@@ -99,12 +99,13 @@
         const cur = g.chain[g.chain.length - 1].w, req = reqOf(cur);
         let cands = req.flatMap(c => D.byFirst[c] || []).filter(w => !g.used.has(w));
         const few = cands.length < 6 ? 0.25 : 0;
-        if (!cands.length || Math.random() < L.miss + few * (level === 'hard' ? 0.3 : 1)) return;   // 못 찾음 → 시간 초과로 탈락
+        if (!cands.length || (g.P[slot].words && Math.random() < L.miss + few * (level === 'hard' ? 0.3 : 1))) return;   // 못 찾음 → 시간 초과로 탈락 (v398 첫 낱말은 꼭 대답: 한 마디도 안 하고 끝나는 판이 없게)
         if (level === 'hard') {   // 상대가 잇기 어려운 낱말 고르기
           cands = cands.slice(0, 400).map(w => ({ w, f: follow(w) })).sort((a, b) => a.f - b.f);
           const pick = cands.find(c => c.f >= (g.P[nextSlot(slot)].cpu ? 8 : 2) && Math.random() < 0.5) || cands[Math.floor(Math.random() * cands.length)];   // 다음이 사람이면 세게, 컴퓨터면 살살
           return submit(slot, pick.w);
         }
+        { const kind = cands.filter(w => follow(w) >= (level === 'easy' ? 12 : 4)); if (kind.length) cands = kind; }   // v398 쉬움·보통 컴퓨터는 '가뭄·이쯤'처럼 이을 낱말이 없는 말을 내지 않음 (어려움은 위에서 따로)
         if (level === 'easy') cands = cands.filter(w => w.length <= 3).concat(cands).slice(0, 300);
         submit(slot, cands[Math.floor(Math.random() * cands.length)]);
       }

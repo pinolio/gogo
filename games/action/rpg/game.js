@@ -451,6 +451,13 @@
   .rg-panel .rg-fuchips .rg-mini.on b { color: #1D2340 !important; }
   .rg-msg { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); background: rgba(10,14,36,.85); color: #FFE45C; border: 2px solid #0A0E24; border-radius: 8px; padding: 6px 14px; font-size: 15px; pointer-events: none; z-index: 2; width: max-content; max-width: 92%; white-space: normal; word-break: keep-all; text-align: center; line-height: 1.35; box-sizing: border-box; font-family: var(--f-display); }   /* v318 긴 안내가 휴대폰에서 양옆이 잘려 → 두 줄로 */
   .rg-msg[hidden] { display: none; }
+  .rg-first { position: absolute; left: 50%; top: 27%; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 10px; width: max-content; max-width: 78%; background: #FFD23F; color: #1D2340; border: 2px solid #1D2340; border-radius: 12px; padding: 7px 8px 7px 14px; box-shadow: 0 3px 0 #1D2340; font: 700 15px/1.35 inherit; font-family: inherit; word-break: keep-all; pointer-events: none; }
+  .rg-first[hidden] { display: none; } .rg-first b { color: #C2182B; }
+  .rg-first button { flex: none; pointer-events: auto; width: 30px; height: 30px; border-radius: 8px; border: 2px solid #1D2340; background: #FFFFFF; color: #1D2340; font-weight: 700; cursor: pointer; }
+  .rg-first-ar { position: absolute; right: 10px; top: 46%; z-index: 2; font-size: 44px; line-height: 1; color: #FFD23F; text-shadow: 0 0 0 #1D2340, 2px 2px 0 #1D2340, -2px -2px 0 #1D2340, 2px -2px 0 #1D2340, -2px 2px 0 #1D2340; pointer-events: none; animation: rgFirstAr .8s ease-in-out infinite alternate; }
+  .rg-first-ar[hidden] { display: none; } @keyframes rgFirstAr { from { transform: translateX(-14px); } to { transform: translateX(0); } }
+  @media (max-width: 900px) and (max-height: 520px) { .rg-first { font-size: 13px; top: 24%; max-width: 56%; } }
+  @media (max-width: 560px) { .rg-first { font-size: 12px; padding: 4px 4px 4px 8px; } .rg-first button { width: 26px; height: 26px; } .rg-first-ar { font-size: 30px; } }
   .rg-side { width: min(100%, 560px); display: grid; grid-template-columns: 1fr; gap: 12px; }
   /* v43 크게 보기 */
   /* v104 채널 이동 버튼 (게임 화면 왼쪽) · 창 */
@@ -1108,6 +1115,7 @@
             <div class="cabinet cab-blue" style="--cw:960px;--ar:1.7778"><div class="screen" id="rgScreen" tabindex="0">
               <canvas id="rgCanvas" aria-label="${CFG.name} 게임 화면"></canvas>
               <div class="rg-msg" id="rgMsg" hidden></div>
+              <div class="rg-first" id="rgFirst" hidden><span></span><button type="button" aria-label="안내 그만 보기">✕</button></div><div class="rg-first-ar" id="rgFirstAr" hidden>➜</div>
               <button type="button" class="rg-guest" id="rgGuest" hidden>⚠ 손님 플레이 중 · 계정에 저장되지 않아요 · 눌러서 로그인</button>
               <button type="button" class="rg-chbtn" id="rgChBtn" hidden aria-label="채널 이동"><span>1채널</span><small>채널 이동</small></button>
               <button type="button" class="rg-full" id="rgFull" aria-label="화면 크게 보기"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
@@ -1305,6 +1313,22 @@
 
       /* ---------- 글자 띄우기 ---------- */
       let msgT = 0;
+      /* v398 첫걸음 안내: 새로 시작한 학생이 마을에서 어디로 가고 어떻게 싸우는지 한 줄씩 (레벨 3이 되거나 ✕ 를 누르면 끝 · S.firstOff) */
+      const firstEl = $('#rgFirst'), firstAr = $('#rgFirstAr'); let firstT = 0, firstKey = '';
+      firstEl.querySelector('button').addEventListener('click', () => { S.firstOff = 1; markDirty(); firstTick(1); try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ } });
+      function firstTick(dt) {
+        if ((firstT += dt) < 0.3) return; firstT = 0;
+        let t = '', ar = false;
+        if (S && G.map && !S.firstOff && !(S.reb > 0) && S.lv < 3 && !pane && !G.duel && !G.party && !G.dead) {
+          const M = G.map.M, tch = G.touch;
+          if (M.kind === 'village' && S.kills < 3) { ar = true; t = `① <b>오른쪽 길 끝</b>으로 가면 첫 사냥터예요 · 이동: ${tch ? '화면 왼쪽 끌기' : '방향키'}`; }
+          else if (M.kind === 'field' && S.kills < 3) t = `② 몬스터 가까이에서 <b>${tch ? '공격 버튼' : 'Space'}</b> · 마법은 <b>1</b> (${S.kills}/3마리)`;
+          else if (S.lv >= 2 && S.sp > 0) t = `④ 레벨 업! <b>${tch ? '왼쪽 위 얼굴</b>을' : 'C</b>를'} 눌러 스탯 포인트 ${S.sp}개를 올려 보세요`;
+          else if (M.kind === 'field' && S.lv < 2) t = `③ 잘했어요! 레벨 2까지 계속 잡아요 · 체력이 줄면 <b>${tch ? '빨간 포션' : 'Z'}</b>`;
+        }
+        if (t !== firstKey) { firstKey = t; firstEl.hidden = !t; if (t) firstEl.querySelector('span').innerHTML = t; }
+        firstAr.hidden = !ar;
+      }
       let msgAt = 0; function say(t, sec) { msgEl.textContent = t; msgEl.hidden = false; msgT = sec || 2.4; msgAt = performance.now(); }
       window.GoRPGGuard = () => say('⚠ 서버에 더 진행된 내 캐릭터가 있어서 저장을 멈췄어요. 새로고침(F5) 해 주세요!', 8);   // v168 덮어쓰기 막음 알림
       const float = (x, y, text, color, big) => { if (G.texts.length >= 40) { const i = G.texts.findIndex(t => !t.big); G.texts.splice(i < 0 ? 0 : i, 1); } G.texts.push({ x, y, text, color: color || '#FFFFFF', t: 0, big }); };   // v174 렉: 떠오르는 글자 최대 40개
@@ -7551,6 +7575,7 @@
         raf = requestAnimationFrame(loop);
         const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
         if (!S || !G.map) { if (loadingText) { ctx.fillStyle = '#0F1430'; ctx.fillRect(0, 0, W, H); const k = imgOk('key'); if (k) { ctx.globalAlpha = 0.6; ctx.drawImage(k, 0, 0, W, H); ctx.globalAlpha = 1; } ctx.font = '22px "Jua", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(loadingText, W / 2, H - 40); } return; }
+        firstTick(dt);   // v398 첫걸음 안내
         rankTick(dt);   // v245 계급 대전 찾기·소개
         hellWaitTick();   // v250
         if (G.dead && G.party && !document.hidden) ptTick(dt);   // v372 쓰러져 있어도 파티 소식은 주고받음

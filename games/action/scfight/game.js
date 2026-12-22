@@ -282,6 +282,7 @@
   .sf-go:active:not([disabled]) { transform: translateY(3px); box-shadow: 0 1px 0 #0A0E24; }
   .sf-go[disabled] { background: #3A4170; color: #C7CDEB; cursor: default; box-shadow: none; }
   .sf-room { display: flex; align-items: center; gap: 10px; background: #1A2148; border: 2px solid #0A0E24; border-radius: 12px; padding: 10px 12px; }
+  @media (max-width: 560px) { .sf-room.cpu { flex-wrap: wrap; } .sf-room.cpu .grow { flex: 1 1 100%; } }   /* v398 휴대폰에서 제목이 네 줄로 꺾이던 것 */
   .sf-room .grow { flex: 1; min-width: 0; } .sf-room b { font-size: 15px; } .sf-room small { display: block; color: #AEB7E0; font-size: 12px; }
   .sf-room.cpu { background: linear-gradient(90deg, #3A2050, #1A2148); }
   .sf-btn { background: #FFD23F; color: #1D2340; border: 2px solid #0A0E24; border-radius: 8px; padding: 7px 14px; font-size: 14px; cursor: pointer; white-space: nowrap; font-family: inherit; }

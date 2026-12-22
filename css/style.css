@@ -242,7 +242,7 @@ a.card:hover { transform: translate(-2px, -3px); box-shadow: 6px 7px 0 var(--sha
   background: rgba(10, 14, 36, .78); color: #EEF1FF; padding: 20px;
 }
 .ov-box { display: grid; gap: 12px; justify-items: center; max-width: 280px; }
-.ov-title { font-family: var(--f-display); font-size: 30px; }
+.ov-title { font-family: var(--f-display); font-size: 30px; word-break: keep-all; }
 .ov-score { font-family: var(--f-pixel); font-size: 22px; color: var(--sun); }
 .ov-note { font-size: 13px; color: #C9D0F0; margin: 0; }
 .ov-note.ok { color: #4ADE9A; font-weight: 700; }
@@ -2236,3 +2236,19 @@ a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: mi
 @media (max-width: 560px) { .card .thumb-wrap .tag.beta-s1 { font-size: 9.5px; padding: 3px 6px; right: 6px; top: 6px; } .card .thumb-wrap .vid-live { display: none; } }
 @media (max-width: 560px) { .card-hero .hero-l { grid-template-columns: 1fr; } .card-hero .hero-l .card-body { padding: 6px 6px 0 !important; } .card .thumb-wrap .tag.beta-s1 { font-size: 11px; padding: 4px 8px; } }
 @media (min-width: 761px) { a.card.card-hero { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); } .card-hero .card-foot .rec4col { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* v330 영상 크게 · 랭킹 2칸×2줄 */
+
+/* ---------- v398 읽기 편하게 ---------- */
+/* 게임 제목 줄이 겨울 배경 그림(나무·썰매)과 어두운 바탕에 묻히던 것 → 바탕판 */
+.play-head, html.xmas .page-head { background: var(--surface); border: 2px solid #1D2340; border-radius: 12px; padding: 7px 14px; width: fit-content; max-width: 100%; box-sizing: border-box; }
+/* 초록·분홍 칩 위 파란 글자(대비 1.8) → 흰 글자 */
+.play-head .cat.ult-tag { color: #FFFFFF; } .play-head .cat.study-tag { background: #12733F; }
+.rot-tip { display: none; }
+@media (max-width: 560px) and (orientation: portrait) {
+  .rot-tip { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: #FFD23F; color: #1D2340; border: 2px solid #1D2340; font-weight: 700; font-size: 14px; line-height: 1.35; }
+  .rot-tip i { font-style: normal; font-size: 22px; }
+  /* 오목·체스·장기: 양옆 장식을 잘라 판을 화면 폭에 가득 (칸이 약 1.4배) */
+  .board-play .cabinet[data-g="omok"]:not(.fs-max):not(:fullscreen) .screen, .board-play .cabinet[data-g="chess"]:not(.fs-max):not(:fullscreen) .screen, .board-play .cabinet[data-g="janggi"]:not(.fs-max):not(:fullscreen) .screen { overflow: hidden; }
+  .board-play .cabinet[data-g="omok"]:not(.fs-max):not(:fullscreen) #gameCanvas { width: 138%; max-width: none; margin-left: -19%; }
+  .board-play .cabinet[data-g="chess"]:not(.fs-max):not(:fullscreen) #gameCanvas { width: 140%; max-width: none; margin-left: -20%; }
+  .board-play .cabinet[data-g="janggi"]:not(.fs-max):not(:fullscreen) #gameCanvas { width: 144%; max-width: none; margin-left: -22%; }
+}
