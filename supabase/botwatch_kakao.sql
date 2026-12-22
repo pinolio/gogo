@@ -103,6 +103,12 @@ create table if not exists public.kakao_auth (
   refresh_expires  timestamptz,
   updated_at       timestamptz not null default now()
 );
+alter table public.kakao_auth add column if not exists rest_key      text;   -- 카카오 REST API 키
+alter table public.kakao_auth add column if not exists client_secret text;   -- 카카오 로그인 클라이언트 시크릿
+alter table public.kakao_auth add column if not exists alert_key     text;   -- 이 서버 안에서만 쓰는 연결 키 (함수 부를 때 · 연결 주소)
+-- ※ 세 값은 SQL 편집기에서 한 번만 넣음 (이 파일에는 적지 않음):
+--   insert into public.kakao_auth (id, rest_key, client_secret, alert_key) values (1, '…', '…', '…')
+--   on conflict (id) do update set rest_key = excluded.rest_key, client_secret = excluded.client_secret, alert_key = excluded.alert_key;
 alter table public.kakao_auth enable row level security;
 revoke all on public.kakao_auth from anon, authenticated;
 
@@ -136,7 +142,7 @@ create or replace function public.kakao_kick()
 returns void language plpgsql security definer set search_path = public, extensions as $$
 declare k text;
 begin
-  select decrypted_secret into k from vault.decrypted_secrets where name = 'kakao_alert_key' limit 1;
+  select alert_key into k from public.kakao_auth where id = 1 and refresh_token is not null;
   if k is null then return; end if;   -- 아직 카카오 연결 전
   perform net.http_post(
     url     := 'https://kpsxnpfsnkbrbcqkzett.supabase.co/functions/v1/kakao-alert',
@@ -291,10 +297,9 @@ select cron.schedule('gogo-botwatch', '* * * * *', $$select public.bot_check()$$
 select cron.schedule('gogo-kakao-keepalive', '0 19 * * *', $cron$
   select net.http_post(
     url := 'https://kpsxnpfsnkbrbcqkzett.supabase.co/functions/v1/kakao-alert',
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-alert-key',
-                 (select decrypted_secret from vault.decrypted_secrets where name = 'kakao_alert_key' limit 1)),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-alert-key', a.alert_key),
     body := '{"mode":"keepalive"}'::jsonb)
-  where exists (select 1 from vault.decrypted_secrets where name = 'kakao_alert_key')
+  from public.kakao_auth a where a.id = 1 and a.alert_key is not null and a.refresh_token is not null
 $cron$);
 
 -- 확인

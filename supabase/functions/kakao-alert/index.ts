@@ -7,7 +7,7 @@
 //
 //  ■ 하는 일
 //   1) 처음 연결 · 다시 연결 (선생님이 브라우저에서 한 번)
-//      GET  ?start=<KAKAO_ALERT_KEY>  → 카카오 로그인·동의 화면으로 보냄 (talk_message)
+//      GET  ?start=<연결 키>  → 카카오 로그인·동의 화면으로 보냄 (talk_message)
 //      GET  ?code=...&state=...       → 카카오가 돌려보냄 → 토큰을 kakao_auth 표에 저장 → "연결됐어요" 카톡 1통
 //   2) 보내기 (서버 안에서만 · 헤더 x-alert-key 필요)
 //      POST {"mode":"flush"}          → bot_alerts 표에서 아직 안 보낸 글을 모두 보냄 (SQL kakao_kick() 이 부름)
@@ -18,8 +18,8 @@
 //      - 리프레시 토큰(약 2개월)은 남은 기간이 1개월 아래가 되면 카카오가 새것을 줌 → 매일 keepalive 로 계속 이어짐
 //      - 리프레시 토큰이 14일 안에 끝나면(이어지지 않은 경우) 하루 한 번 "다시 연결해 주세요" 카톡을 보냄
 //
-//  ■ 비밀 값 (Supabase → Edge Functions → Secrets · 파일·문서에 적지 않음)
-//     KAKAO_REST_KEY · KAKAO_CLIENT_SECRET · KAKAO_ALERT_KEY (SQL 쪽은 Vault 'kakao_alert_key' 에 같은 값)
+//  ■ 비밀 값 = kakao_auth 표(1줄)의 rest_key · client_secret · alert_key (파일·문서에 적지 않음)
+//     이 표는 학생·손님이 읽을 수 없음(RLS · 권한 없음). 이 함수(서비스 키)와 SQL 함수만 읽음.
 //     SUPABASE_URL · SUPABASE_SERVICE_ROLE_KEY 는 Supabase 가 자동으로 넣어 줌
 //  ■ 배포할 때 JWT 확인 끔 (verify_jwt = false) — 카카오가 로그인 뒤 돌려보낼 때 키를 못 붙이기 때문. 대신 위의 키로 확인.
 // =====================================================================
@@ -27,17 +27,15 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const SELF = 'https://kpsxnpfsnkbrbcqkzett.supabase.co/functions/v1/kakao-alert';
 const SITE = 'https://pinolio.github.io/gogo/';
-const REST_KEY = Deno.env.get('KAKAO_REST_KEY') ?? '';
-const CLIENT_SECRET = Deno.env.get('KAKAO_CLIENT_SECRET') ?? '';
-const ALERT_KEY = Deno.env.get('KAKAO_ALERT_KEY') ?? '';
+let REST_KEY = '', CLIENT_SECRET = '', ALERT_KEY = '';
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
-type Auth = { access_token: string | null; access_expires: string | null; refresh_token: string | null; refresh_expires: string | null; updated_at?: string };
+type Auth = { rest_key?: string; client_secret?: string; alert_key?: string; access_token: string | null; access_expires: string | null; refresh_token: string | null; refresh_expires: string | null; updated_at?: string };
 
+// ※ Supabase 기본 주소는 HTML 을 글자 그대로 보여 주므로(보안) 안내 화면은 보통 글로 보냄
 function html(body: string, status = 200) {
-  return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>gogo 카톡 알림</title>
-<body style="font-family:sans-serif;background:#1D2340;color:#FFE27A;display:flex;align-items:center;justify-content:center;min-height:90vh;text-align:center;font-size:20px;line-height:1.6"><div>${body}</div></body>`,
-    { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  const text = body.replace(/<br>/g, '\n').replace(/<[^>]+>/g, '');
+  return new Response('gogo 카톡 알림\n\n' + text + '\n', { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -155,7 +153,9 @@ async function flush() {
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   try {
-    if (!REST_KEY || !ALERT_KEY) return json({ error: '비밀 값(KAKAO_REST_KEY · KAKAO_ALERT_KEY)이 없어요' }, 500);
+    const cfg = await loadAuth();
+    REST_KEY = cfg?.rest_key ?? ''; CLIENT_SECRET = cfg?.client_secret ?? ''; ALERT_KEY = cfg?.alert_key ?? '';
+    if (!REST_KEY || !ALERT_KEY) return json({ error: 'kakao_auth 표에 rest_key · alert_key 가 없어요' }, 500);
 
     if (req.method === 'GET') {
       // 1-1) 연결 시작
@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
         const t = await tokenRequest({ grant_type: 'authorization_code', redirect_uri: SELF, code });
         const scope = String(t.scope ?? '');
         await saveTokens(t, await loadAuth());
-        if (scope && !scope.includes('talk_message')) return html('연결은 됐지만 <b>카카오톡 메시지 전송</b>에 동의하지 않으셨어요.<br>다시 열어 동의해 주세요.');
+        if (scope && !scope.includes('talk_message')) return html('연결은 됐지만 카카오톡 메시지 전송에 동의하지 않으셨어요.<br>다시 열어 동의해 주세요.');
         await sendText('[gogo 카톡 알림] 연결됐어요 ✅\n앞으로 자동 플레이 의심 알림이 이 채팅(나와의 채팅)으로 와요.');
         return html('✅ 카카오톡 연결 완료!<br>카카오톡 「나와의 채팅」에 시험 메시지를 보냈어요.<br>이 창은 닫으셔도 돼요.');
       }
@@ -208,6 +208,6 @@ Deno.serve(async (req) => {
   } catch (e) {
     const m = String((e as Error).message ?? e);
     console.error(m);
-    return req.method === 'GET' ? html('오류: ' + m.replace(/[<>&]/g, ''), 500) : json({ error: m }, 500);
+    return req.method === 'GET' ? html('오류: ' + m, 500) : json({ error: m }, 500);
   }
 });
