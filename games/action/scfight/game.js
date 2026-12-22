@@ -1245,7 +1245,7 @@
           raf = requestAnimationFrame(tick);
           if (B.net && !B.over && !me.dead && B.started && performance.now() - B.seenAt > AWAY) { me.hp = 0; A.toast('화면을 오래 비워서 진 것으로 끝났어요'); }   // v400 창을 숨기면 안 다치던 것
           B.seenAt = performance.now(); if (B.paused) { last = now; return; }
-          const dt = Math.min(0.05, (now - last) / 1000); last = now; B.t += dt;
+          const dt = clamp((now - last) / 1000, 0, 0.05); last = now; B.t += dt;
           const wait = B.net && !B.started && performance.now() - B.t0 < 20000 && units.some(u => !u.cpu && !u.own && !u.lastMsg && (!here || here.has(u.id)));   // v400 불러오기가 느린 상대를 기다렸다가 함께 시작
           if (B.net && !B.started && (B.sendT += dt) >= 0.3) { B.sendT = 0; sendPos(); }
           if (wait) { countdown = 3; if (!(B.waitTx > B.t)) { B.waitTx = B.t + 1; flash('상대를 기다리는 중…', 1.3); } } else
@@ -1407,7 +1407,7 @@
       (async () => {
         const rpg = await loadRow(CFG.levelFrom || 'rpg'); if (!alive) return;
         RPGS = window.__scfRpg || rpg || {}; const cn = clamp(Math.floor(+RPGS.ch || 0), 0, 2);   // __scfCard · __scfRpg = 점검용
-        CHARS = (Array.isArray(RPGS.chars) ? RPGS.chars : []).filter(c => c && typeof c === 'object').slice(0, 3).map((c, i) => i === cn ? { cid: c.cid, lv: +RPGS.lv || 1, fc: RPGS.fc, petOn: RPGS.petOn, own: RPGS } : { cid: c.cid, lv: +c.lv || 1, fc: c.fc && typeof c.fc === 'object' ? c.fc : null, petOn: c.petOn, own: c });
+        CHARS = (Array.isArray(RPGS.chars) ? RPGS.chars : []).filter(c => c && typeof c === 'object').slice(0, 3).map((c, i) => i === cn ? { cid: c.cid, lv: num(RPGS.lv, 1, 100, 1), fc: RPGS.fc, petOn: RPGS.petOn, own: RPGS } : { cid: c.cid, lv: num(c.lv, 1, 100, 1), fc: c.fc && typeof c.fc === 'object' ? c.fc : null, petOn: c.petOn, own: c });
         if (!CHARS.length) CHARS = [{ cid: '', lv: 1, fc: RPGS.fc, petOn: RPGS.petOn, own: RPGS }];
         setChar(Math.min(cn, CHARS.length - 1));
         BOSSES = bossList(window.__scfRpg || rpg);   // __scfRpg = 점검용 (보스 기록)
