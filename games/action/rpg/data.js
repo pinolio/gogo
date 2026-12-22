@@ -1818,5 +1818,33 @@
         { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
       ] },
   ];
-  window.GoRPGData = { DGT, DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  /* v399 마법 번호 → 실제 숫자 (예전 game.js skill() 을 그대로 옮김 · RPG 와 Skillcom Fight 가 같이 씀) */
+  const ROMAN = ['', ' Ⅱ', ' Ⅲ', ' Ⅳ', ' Ⅴ'];
+  // v334 kind 별 균형 (SKBAL) — 기본·융합 모두 여기서 한 번만
+  function bal(sk) {
+    const B = SKBAL[sk.kind]; if (!B) return sk;
+    if (B.pow) sk.pow = Math.round(sk.pow * B.pow * 10) / 10;
+    if (B.cd) sk.cd = Math.round(sk.cd * B.cd * 10) / 10;
+    if (B.cdMin) sk.cd = Math.max(B.cdMin, sk.cd);
+    if (B.rad && sk.radius) sk.radius = Math.round(sk.radius * B.rad);
+    if (B.len) sk.len = Math.round((sk.len || 300) * B.len);
+    if (B.w) sk.w = Math.round((sk.w || 30) * B.w);
+    if (B.waves) sk.waves = B.waves;
+    if (B.hits) sk.hits = B.hits;
+    if (B.poolTick) sk.poolTick = B.poolTick;
+    if (B.poolDur) sk.dur = (sk.dur || 4) + B.poolDur;
+    return sk;
+  }
+  function skillOf(id) {
+    if (!id || typeof id !== 'string') return null;   // v397 저장에 이상한 값이 있어도 열리게
+    if (SKILLS[id]) return bal(Object.assign({ els: [SKILLS[id].el] }, SKILLS[id]));
+    if (!id.startsWith('fu:')) return null;
+    const [a, b] = id.slice(3).split('+'), A = SKILLS[a], B = SKILLS[b]; if (!A || !B) return null;
+    const rec = fusionOf(A.el, B.el); if (!rec) return null;
+    const lv = Math.max(A.lv, B.lv), ap = X => (X.kind === 'heal' || X.kind === 'shield' ? 1.5 + X.lv / 40 : X.pow);
+    const kind = rec[3];
+    const pow = kind === 'heal' ? Math.min(0.85, 0.35 + lv / 250) : kind === 'shield' ? Math.min(0.7, 0.4 + lv / 400) : Math.round((ap(A) + ap(B)) * 0.85 * 10) / 10;
+    return bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
+  }
+  window.GoRPGData = { skillOf, DGT, DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();

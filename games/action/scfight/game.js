@@ -66,58 +66,54 @@
   const BASIC_CARD = () => ({ v: 1, lv: 1, reb: 0, basic: true, st: { atk: 9, mag: 9, def: 1, hp: 102, mp: 49, spd: 0, dmg: 0, mpRegen: 100, crit: 8, critD: 1.6, pdef: 0, edefs: {} },
     slots: [Object.assign({}, ARROW), { id: 'fireball', name: '파이어볼', el: 'fire', els: ['fire'], lv: 3, kind: 'bolt', pow: 1.6, mp: 6, cd: 1.2 }, null, null, null, null, null, null], at: 0 });
   const num = (v, a, b, d) => { v = +v; return isFinite(v) ? clamp(v, a, b) : d; };
-  function normCard(fc) {   // 저장에서 읽은 카드를 믿을 수 있는 모양으로 (없거나 망가지면 기본 카드)
+  /* v399 RPG 와 같은 숫자 쓰기: 마법 숫자는 rpg/data.js skillOf() 에서 바로 읽음(균형을 고치면 Fight 도 저절로 같아짐) · 등급·칸 숫자·검·세트·환생 쿨타임은 카드(v2)에서
+   *  예전 카드(v1)는 RPG 저장의 mgGrade·slotDice·reb 로 채움 → RPG 에 다시 들어가지 않아도 등급·주사위·환생 쿨타임은 바로 적용 (검·세트는 RPG 에 한 번 들어가면) */
+  const RD = () => window.GoRPGData || {};
+  const GRD = [['흰색', '#FFFFFF'], ['녹색', '#9AF0B0'], ['파랑', '#7FC8FF'], ['보라', '#D8A8FF'], ['노랑', '#FFD23F']];
+  const FXMAX = { sw: 1, undy: 2, setDr: 30, setShield: 40, setGust: 60, setSage: 100, setLowDmg: 40, setRally: 60, setNote: 5, setNoteDr: 40, setStand: 40, setEva: 20, setEvaAtk: 80, setMem: 6 };
+  const isHS = q => q.kind === 'heal' || q.kind === 'shield';
+  const mulOf = q => Math.max(0.1, 1 + (q.g || 0) * (isHS(q) ? 0.05 : 0.1) + (q.m || 0) * 0.1);   // 등급(공격 +10% · 회복·방패 +5%씩) + 칸 숫자(1당 10%)
+  const rebCdK = reb => { const R = RD().REBIRTH || {}; return 1 - Math.min(R.cdCap || 20, reb * (R.cdCut || 0.5)) / 100; };
+  function normCard(fc, own) {   // 저장에서 읽은 카드를 믿을 수 있는 모양으로 (없거나 망가지면 기본 카드)
     if (!fc || typeof fc !== 'object' || !fc.st || !Array.isArray(fc.slots)) return BASIC_CARD();
     const st = {}; ['atk', 'mag', 'def', 'hp', 'mp'].forEach(k => { st[k] = Math.round(num(fc.st[k], 1, 1e7, 1)); });
-    ['spd', 'dmg', 'pdef'].forEach(k => { st[k] = num(fc.st[k], -100, 1000, 0); }); st.mpRegen = num(fc.st.mpRegen, 0, 2000, 100); st.crit = num(fc.st.crit, 0, 100, 8); st.critD = num(fc.st.critD, 1, 10, 1.6);
+    ['spd', 'dmg', 'pdef'].forEach(k => { st[k] = num(fc.st[k], -100, k === 'dmg' ? 6000 : 1000, 0); }); st.mpRegen = num(fc.st.mpRegen, 0, 12000, 100);   // v399 환생 20 은 피해 +2,600% · 마나 회복 +2,900% 까지 감 (예전 1,000·2,000 에서 잘리던 것)
+    st.crit = num(fc.st.crit, 0, 100, 8); st.critD = num(fc.st.critD, 1, 10, 1.6);
     st.edefs = {}; Object.keys(RMAP).forEach(e => { st.edefs[e] = num(fc.st.edefs && fc.st.edefs[e], -100, 100, 0); });
+    const v2 = fc.v >= 2, R = own && typeof own === 'object' ? own : {};
     const mapSlots = arr => Array.from({ length: 8 }, (_, i) => {
-      const o = arr[i]; if (!o || typeof o !== 'object') return null;
+      let o = arr[i]; if (!o || typeof o !== 'object') return null;
+      const live = RD().skillOf && RD().skillOf(String(o.id || '')); const gr = v2 ? o.g : (R.mgGrade || {})[o.id], dv = v2 ? o.m : (Array.isArray(R.slotDice) && R.slotDice[i] ? R.slotDice[i] - 3 : 0); if (live) o = live;
       const els = (Array.isArray(o.els) ? o.els : [o.el]).filter(e => RMAP[e]).slice(0, 2); if (!els.length) return null;
       const q = { id: String(o.id || '').slice(0, 40), name: String(o.name || '마법').slice(0, 14), el: els[0], els, lv: Math.round(num(o.lv, 1, 100, 1)), kind: KINDN[o.kind] ? o.kind : 'bolt', pow: num(o.pow, 0, 20, 1), mp: Math.round(num(o.mp, 0, 200, 5)), cd: num(o.cd, 0.3, 60, 1) };
-      const LIM = { count: 12, radius: 300, len: 600, w: 120, dur: 12, speed: 3 }; ['count', 'radius', 'len', 'w', 'dur', 'speed'].forEach(k => { if (o[k] != null) q[k] = num(o[k], 0, LIM[k], 0); });   // v199 저장이 망가져도 마당 전체를 덮는 마법이 없게 (RPG 가장 큰 값: 둘레 260 · 길이 400 · 너비 80 · 10초 · 9번 · 속도 1.6)
+      const LIM = { count: 12, radius: 300, len: 600, w: 120, dur: 12, speed: 3, waves: 5, hits: 5, poolTick: 1 }; Object.keys(LIM).forEach(k => { if (o[k] != null) q[k] = num(o[k], 0, LIM[k], 0); });   // v199 저장이 망가져도 마당 전체를 덮는 마법이 없게 (RPG 가장 큰 값: 둘레 260 · 길이 400 · 너비 80 · 10초 · 9번 · 속도 1.6)
       if (o.pierce) q.pierce = true;
+      q.g = Math.round(num(gr, 0, 4, 0)); q.m = Math.round(num(dv, -2, 3, 0));
       return q;
     });
     const slots = mapSlots(fc.slots);
     if (!slots.some(Boolean)) slots[0] = Object.assign({}, ARROW);
     const s2 = Array.isArray(fc.slots2) ? mapSlots(fc.slots2) : null, slots2 = s2 && s2.some(Boolean) ? s2 : null;   // v215 RPG 마법 세팅 2번 (Y 로 바꿈)
-    return { v: 1, lv: Math.round(num(fc.lv, 1, 100, 1)), reb: Math.round(num(fc.reb, 0, 99, 0)), st, slots, slots2, setNo: fc.setNo === 2 ? 2 : 1, at: +fc.at || 0, basic: false };
+    const reb = Math.round(num(fc.reb, 0, 99, 0)), fx = { cdK: v2 && fc.fx && fc.fx.cdK > 0 ? num(fc.fx.cdK, 0.4, 1, 1) : rebCdK(reb) }; Object.keys(FXMAX).forEach(k => { const v = num(fc.fx && fc.fx[k], 0, FXMAX[k], 0); if (v) fx[k] = v; });
+    return { v: 1, lv: Math.round(num(fc.lv, 1, 100, 1)), reb, fx, st, slots, slots2, setNo: fc.setNo === 2 ? 2 : 1, at: +fc.at || 0, basic: false };
   }
   // 마법 칸 하나 → 대결 마법 (3단계: RPG 모양 그대로 · 거리는 RPG 22px = 1m)
   const PX = 1 / 22;
-  function slotSpell(q) {
-    return { name: q.name, id: q.id, els: q.els.slice(0, 2), kind: q.kind, pow: q.pow, mp: q.mp, cd: q.cd, count: q.count || 0, pierce: !!q.pierce, speed: q.speed || 1, radius: q.radius || 0, len: q.len || 0, w: q.w || 0, dur: q.dur || 0, fused: q.els.length > 1 };
+  function slotSpell(q, cdK) {
+    return { name: q.name, id: q.id, els: q.els.slice(0, 2), kind: q.kind, pow: q.pow * mulOf(q), mp: q.mp, cd: q.cd * (cdK || 1), waves: q.waves || 1, hits: q.hits || 1, poolTick: q.poolTick || 0.35, count: q.count || 0, pierce: !!q.pierce, speed: q.speed || 1, radius: q.radius || 0, len: q.len || 0, w: q.w || 0, dur: q.dur || 0, fused: q.els.length > 1 };
   }
   const BASIC_SP = { name: '기본 공격', id: 'basic', els: ['light'], kind: 'bolt', basic: true, pow: 1, mp: 0, cd: 0.675, count: 1, speed: 1.2, fused: false };   // v201 선생님 11/24: 기본 공격 빠르기 2/3 (0.45초 → 0.675초마다 한 발)   // RPG 지팡이 기본 공격 = 공격 0.6 + 마력 0.5
-  // 컴퓨터 마법 (원소마다 RPG 마법 하나 · 5단계에서 레벨에 맞게 더 다양하게)
-  const CPU_SK = {
-    fire: { id: 'fireball', name: '파이어볼', els: ['fire'], kind: 'bolt', pow: 1.6, mp: 6, cd: 1.2 },
-    water: { id: 'watershot', name: '물방울 탄', els: ['water'], kind: 'bolt', pow: 1.3, mp: 6, cd: 1.0, count: 2 },
-    wind: { id: 'windblade', name: '바람 칼날', els: ['wind'], kind: 'bolt', pow: 1.8, mp: 9, cd: 1.5, pierce: true },
-    earth: { id: 'earthsplit', name: '대지 가르기', els: ['earth'], kind: 'beam', pow: 2.8, mp: 16, cd: 4, len: 260, w: 40 },
-    thunder: { id: 'thunderarrow', name: '번개 화살', els: ['thunder'], kind: 'bolt', pow: 2.4, mp: 12, cd: 1.4, speed: 1.6 },
-    light: { id: 'lightspear', name: '빛의 창', els: ['light'], kind: 'beam', pow: 3.0, mp: 18, cd: 3.5, len: 320, w: 26 },
-    dark: { id: 'darkorb', name: '어둠 구슬', els: ['dark'], kind: 'bolt', pow: 1.6, mp: 8, cd: 1.2 }
-  };
-  // v192 5단계: 컴퓨터도 레벨에 맞는 RPG 마법 (rpg/data.js SK 표와 같음: [id, 이름, 원소, 배우는 레벨, 모양, 위력, 마나, 재사용, 추가])
-  const RPG_SK = [
-    ['magicarrow', '마법 화살', 'light', 1, 'bolt', 1.25, 3, 0.8, {}], ['fireball', '파이어볼', 'fire', 3, 'bolt', 1.6, 6, 1.2, {}], ['watershot', '물방울 탄', 'water', 6, 'bolt', 1.3, 6, 1.0, { count: 2 }],
-    ['heal1', '회복의 물', 'water', 10, 'heal', 0.25, 14, 8, {}], ['darkorb', '어둠 구슬', 'dark', 12, 'bolt', 1.6, 8, 1.2, {}], ['stonewall', '돌 방패', 'earth', 14, 'shield', 0.35, 12, 14, { dur: 6 }],
-    ['windblade', '바람 칼날', 'wind', 18, 'bolt', 1.8, 9, 1.5, { pierce: true }], ['firering', '불꽃 고리', 'fire', 22, 'nova', 2.2, 14, 4, { radius: 110 }], ['thunderarrow', '번개 화살', 'thunder', 26, 'bolt', 2.4, 12, 1.4, { speed: 1.6 }],
-    ['earthsplit', '대지 가르기', 'earth', 30, 'beam', 2.8, 16, 4, { len: 260, w: 40 }], ['tornado', '회오리', 'wind', 34, 'nova', 2.4, 16, 5, { radius: 130 }], ['lightspear', '빛의 창', 'light', 38, 'beam', 3.0, 18, 3.5, { len: 320, w: 26 }],
-    ['cursefog', '저주의 안개', 'dark', 42, 'nova', 2.3, 18, 5, { radius: 120 }], ['firerain', '화염 비', 'fire', 44, 'rain', 2.6, 24, 6, { count: 6, radius: 60 }], ['tidal', '해일', 'water', 48, 'beam', 3.2, 22, 5, { len: 300, w: 70 }],
-    ['chainbolt', '연쇄 번개', 'thunder', 52, 'bolt', 2.6, 20, 2.5, { count: 3, pierce: true }], ['gale', '질풍 돌진', 'wind', 56, 'dash', 3.0, 18, 5, { len: 220 }], ['holylight', '성스러운 빛', 'light', 60, 'heal', 0.5, 30, 14, {}],
-    ['thunderfall', '낙뢰', 'thunder', 64, 'rain', 3.2, 30, 6, { count: 5, radius: 70 }], ['quake', '지진', 'earth', 68, 'nova', 3.6, 30, 7, { radius: 170 }], ['shadowspear', '그림자 창', 'dark', 70, 'beam', 3.4, 28, 4.5, { len: 330, w: 34 }],
-    ['stormblade', '폭풍 칼날', 'wind', 72, 'bolt', 2.4, 26, 2.5, { count: 5, pierce: true }], ['barrier', '빛의 결계', 'light', 76, 'shield', 0.55, 30, 20, { dur: 8 }], ['waterfall', '대폭포', 'water', 80, 'rain', 3.4, 34, 7, { count: 7, radius: 70 }],
-    ['sunburst', '태양 폭발', 'fire', 84, 'nova', 4.4, 40, 8, { radius: 200 }], ['thorspear', '천둥의 창', 'thunder', 88, 'beam', 4.8, 40, 6, { len: 400, w: 50 }], ['abyss', '심연의 비', 'dark', 90, 'rain', 4.4, 46, 8, { count: 8, radius: 80 }],
-    ['earthrage', '대지의 분노', 'earth', 92, 'rain', 4.2, 44, 8, { count: 9, radius: 80 }], ['judgement', '심판의 빛', 'light', 96, 'rain', 4.8, 50, 9, { count: 8, radius: 90 }], ['elemental', '원소 해방', 'light', 100, 'nova', 6.0, 70, 15, { radius: 260 }]
-  ].map(([id, name, el, lv, kind, pow, mp, cd, ex]) => Object.assign({ id, name, el, els: [el], lv, kind, pow, mp, cd }, ex));
-  const RPG_SKID = {}; RPG_SK.forEach(q => { RPG_SKID[q.id] = q; });
+  // v192 5단계: 컴퓨터도 레벨에 맞는 RPG 마법 · v399 숫자는 RPG 표(data.js)에서 바로 (예전엔 여기 옛 숫자가 따로 적혀 있어 RPG 균형을 바꿔도 컴퓨터는 그대로였음)
+  let RPG_SK = null, RPG_SKID = {};
+  function rpgSk() {
+    if (RPG_SK) return RPG_SK; const D = RD(), L = D.skillOf ? SK_ORDER.map(id => D.skillOf(id)).filter(Boolean) : [];
+    if (!L.length) return [ARROW]; RPG_SK = L; L.forEach(q => { RPG_SKID[q.id] = q; }); return L;
+  }
+  const DASHK = () => 1 / (((RD().SKBAL || {}).dash || {}).pow || 1);   // 돌진은 RPG 대전처럼 사람에게는 예전 위력 (v334 의 ×3 은 보스에게만)
   const HERO_EL = { Haesu: 'water', Beopsan: 'light', Seonbi: 'wind', Taegang: 'earth', Kan: 'fire', Cute: 'dark', Seacher: 'thunder' };   // 장수마다 주 원소
   // 컴퓨터 마법 꾸러미: 배운 레벨 이하 · 주 원소 가장 센 공격 1개 + 다른 원소 공격 3개(모양이 겹치지 않게) + 회복·방패(배웠으면)
   function cpuKit(hero, lv) {
-    const have = RPG_SK.filter(q => q.lv <= lv), atk = have.filter(q => q.kind !== 'heal' && q.kind !== 'shield').sort((a, b) => b.lv - a.lv), kit = [], els = new Set(), kinds = {};
+    const have = rpgSk().filter(q => q.lv <= lv), atk = have.filter(q => q.kind !== 'heal' && q.kind !== 'shield').sort((a, b) => b.lv - a.lv), kit = [], els = new Set(), kinds = {};
     const add = q => { kit.push(q.id); els.add(q.el); kinds[q.kind] = (kinds[q.kind] || 0) + 1; };
     const main = atk.find(q => q.el === HERO_EL[hero]); if (main) add(main);
     atk.forEach(q => { if (kit.length < 4 && !kit.includes(q.id) && !els.has(q.el) && (kinds[q.kind] || 0) < 2) add(q); });
@@ -127,7 +123,10 @@
   }
 
   /* v192 6단계: RPG 보스 도전 — RPG 에서 이긴 보스만 (rpg 저장 bossWon[이름] = 이긴 레벨 · 그 전 기록은 hell·sasin·kingAt·ysp·ysAt 로 채움) */
-  const BOSS_TIER = { field: { n: '사냥터 보스', k: 1.0 }, hellMid: { n: '저승 옥졸·판관', k: 1.1 }, hell: { n: '저승 시왕', k: 1.25 }, sasin: { n: '사방신', k: 1.35 }, king: { n: '광개토대왕', k: 1.5 }, ys: { n: '이순신 던전 장수', k: 1.4 }, ysBoss: { n: '이순신 던전 대장', k: 1.6 } };
+  const BOSS_TIER = { field: { n: '사냥터 보스', k: 1.0 }, hellMid: { n: '저승 옥졸·판관', k: 1.1 }, hell: { n: '저승 시왕', k: 1.25 }, sasin: { n: '사방신', k: 1.35 }, king: { n: '광개토대왕', k: 1.5 }, ys: { n: '이순신 던전 장수', k: 1.4 }, ysBoss: { n: '이순신 던전 대장', k: 1.6 },
+    // v399 그 뒤에 생긴 던전 (장수·대장)
+    jj: { n: '진주성 왜장', k: 1.4 }, jjBoss: { n: '진주성 대장', k: 1.55, big: 1 }, cj: { n: '충주 요괴 장군', k: 1.42 }, cjBoss: { n: '충주 용소의 이무기', k: 1.58, big: 1 }, dr: { n: '동래성 왜장', k: 1.44 }, drBoss: { n: '동래성 대장', k: 1.6, big: 1 },
+    bs: { n: '부산왜성 왜장', k: 1.46 }, bsBoss: { n: '부산왜성 대장', k: 1.63, big: 1 }, tg: { n: '시간의 틈 요괴', k: 1.5 }, tgBoss: { n: '시간의 틈 요괴왕', k: 1.7, big: 1 } };
   let BOSSDEF = null;
   function bossDefs() {   // RPG 자료(GoRPGData)에서 보스 정의를 이름으로 찾음
     if (BOSSDEF) return BOSSDEF; BOSSDEF = {}; const D = window.GoRPGData; if (!D) return BOSSDEF;
@@ -135,6 +134,7 @@
     (D.HELL && D.HELL.gates || []).forEach(g => { put(g.boss, 'hell'); put(g.guard, 'hellMid'); put(g.judge, 'hellMid'); });
     if (D.SASIN && D.SASIN.boss) Object.keys(D.SASIN.boss).forEach(k => put(D.SASIN.boss[k], k === 'king' ? 'king' : 'sasin'));
     if (D.YS) { (D.YS.gens || []).forEach(g => put(g, 'ys')); put(D.YS.boss, 'ysBoss'); }
+    [['JJ', 'jj'], ['CJ', 'cj'], ['DR', 'dr'], ['BS', 'bs'], ['TG', 'tg']].forEach(([k, t]) => { const T = D[k]; if (!T) return; (T.gens || []).forEach(g => put(g, t)); put(T.tiger, t); put(T.boss || (T.K && T.K.def), t + 'Boss'); });   // v399
     (D.MAPS || []).forEach(m => { if (m.boss && m.mon) put(m.mon, 'field'); if (m.bossMon) put(m.bossMon, 'field'); });
     return BOSSDEF;
   }
@@ -151,19 +151,23 @@
     return Object.keys(won).filter(n => defs[n]).map(n => ({ name: n, lv: Math.round(+won[n] || 1), tier: defs[n].tier, def: defs[n].def })).sort((a, b) => order.indexOf(a.tier) - order.indexOf(b.tier) || a.lv - b.lv);
   }
   function bossKit(def, lv) {   // 보스 원소의 가장 센 공격 + 다른 원소 공격 + 방패 (회복은 안 씀)
-    const el = def.el || 'dark', have = RPG_SK.filter(q => q.lv <= lv), atk = have.filter(q => q.kind !== 'heal' && q.kind !== 'shield').sort((a, b) => b.lv - a.lv), kit = [], els = new Set();
+    const el = def.el || 'dark', have = rpgSk().filter(q => q.lv <= lv), atk = have.filter(q => q.kind !== 'heal' && q.kind !== 'shield').sort((a, b) => b.lv - a.lv), kit = [], els = new Set();
     atk.filter(q => q.el === el).slice(0, 2).forEach((q, i, a) => { if (i && q.lv < a[0].lv / 2) return; kit.push(q.id); els.add(q.el); });   // 둘째 것이 너무 약하면 뺌
     atk.forEach(q => { if (kit.length < 5 && !els.has(q.el)) { kit.push(q.id); els.add(q.el); } });
     const sh = have.filter(q => q.kind === 'shield').sort((a, b) => b.lv - a.lv)[0]; if (sh) kit.push(sh.id);
     return kit;
   }
-  // 보스 그림: 자세 그림(frames)이 있으면 대기·공격·마법·맞음, 없으면 한 장 (지역 보스는 rb{번호}_idle·atk·cast·hit)
+  /* 보스 그림: 자세마다 한 장(idle·atk·cast·hit) + v399 RPG 새 동작 장면(vidl·vatk·vcast 여러 장, data.js DBV·RBV) · vk = 장면 그림이 줄여 저장된 배수 */
   function bossFrames(def) {
-    if (def.frames) return { idle: def.frames.idle, atk: def.frames.melee || def.frames.atk2, cast: def.frames.cast2 || def.frames.cast, hit: def.frames.hit };
-    const one = def.img79 || def.img; if (one) return { idle: one };
-    if (def.ri != null && def.ri <= 8) return { idle: 'rb' + def.ri + '_idle', atk: 'rb' + def.ri + '_atk', cast: 'rb' + def.ri + '_cast', hit: 'rb' + def.ri + '_hit' };
-    if (def.ri != null) return { idle: 'boss_r' + def.ri };
-    return { idle: null };
+    const D = RD(), seq = (pre, a) => ({ idle: Array.from({ length: a[0] }, (_, i) => pre + '_vidl' + (i + 1)), atk: Array.from({ length: a[1] }, (_, i) => pre + '_vatk' + (i + 1)), cast: Array.from({ length: a[2] }, (_, i) => pre + '_vcast' + (i + 1)) });
+    const one = def.img79 || def.img, F = def.frames; let R;
+    if (F) R = { idle: F.idle, atk: F.melee || F.atk2, cast: F.cast2 || F.cast, hit: F.hit };
+    else if (one) R = { idle: one };
+    else if (def.ri != null && def.ri <= 8) R = { idle: 'rb' + def.ri + '_idle', atk: 'rb' + def.ri + '_atk', cast: 'rb' + def.ri + '_cast', hit: 'rb' + def.ri + '_hit' };
+    else R = { idle: def.ri != null ? 'boss_r' + def.ri : null };
+    const V = R.idle && D.DBV && D.DBV[R.idle], W = !F && !one && def.ri != null && D.RBV && D.RBV[def.ri];
+    if (V) { R.anim = seq(V[0], V.slice(1, 4)); R.vk = V[4] || 1; } else if (W) { R.anim = seq('rb' + def.ri, W); R.vk = 1; }
+    return R;
   }
 
   // RPG 마법 그림 (rpg/img/ic_skill.png 34px × 30칸 · ic_fusion.png 48px × 21칸 · 물약 ic_pot.png 80px × 19칸)
@@ -176,7 +180,18 @@
     h2: { name: '주작의 깃', cd: 180, dur: 3, els: ['fire'], icon: 'sx_jj', color: '#FF8A4C', desc: '3초 동안 불 피해 무시' },
     h3: { name: '백호의 발톱', cd: 180, dur: 3, els: ['earth'], icon: 'sx_bh', color: '#E0B070', desc: '3초 동안 땅 피해 무시' },
     h4: { name: '현무의 등껍질', cd: 180, dur: 3, els: ['water'], icon: 'sx_hm', color: '#7FC8FF', desc: '3초 동안 물 피해 무시' },
-    h5: { name: '거북선 철갑', cd: 300, dur: 0.5, inv: true, icon: 'ys_turtle', color: '#7FE0FF', desc: '0.5초 동안 무적' }
+    h5: { name: '거북선 철갑', cd: 300, dur: 0.5, inv: true, icon: 'ys_turtle', color: '#7FE0FF', desc: '0.5초 동안 무적' },
+    // v399 요괴 펫 (RPG 결투와 같이 효과는 절반 · 기절은 최대 0.8초 규칙)
+    h6: { kind: 'bat', name: '도깨비 방망이', cd: 180, dur: 0.6, r: 260, pow: 5, icon: 'cj_g1', color: '#E0B070', desc: '주변 상대에게 땅 큰 피해 (마력 ×5)' },
+    h7: { kind: 'drain', name: '쇠 먹는 몸', cd: 180, dur: 3, ratio: 0.15, icon: 'cj_g2', color: '#9AE6FF', desc: '3초 동안 받은 피해의 15%만큼 체력 회복' },
+    h8: { kind: 'slow', name: '커지는 어둠', cd: 180, dur: 3, r: 320, icon: 'cj_g3', color: '#B36BFF', desc: '주변 상대를 3초 동안 느리게' },
+    h9: { kind: 'revive', name: '한 번 더', cd: 300, dur: 0, no: true, icon: 'tg_b1_idle', color: '#C9A0FF', desc: 'RPG 사냥에서만 돼요 (대결에서는 안 됨)' },
+    h10: { kind: 'wall', name: '성벽 세우기', cd: 180, dur: 4, cut: 0.3, icon: 'tg_b2_idle', color: '#FFD23F', desc: '4초 동안 받는 피해 −30% · 밀려나지 않음' },
+    h11: { kind: 'shell', name: '철갑 껍데기', cd: 180, dur: 8, hp: 0.4, icon: 'tg_b3_idle', color: '#5AB8F5', desc: '8초 동안 최대 체력 40%짜리 보호막 (피해의 절반을 대신 받음)' },
+    l3: { kind: 'imugi', name: '여의주 승천', cd: 240, dur: 8, r: 260, pow: 3, spd: 0.1, icon: 'imugi', color: '#3DDCC0', desc: '8초 동안 1초마다 주변 상대에게 불 숨결 (마력 ×3) · 이동 +10%' },
+    l4: { kind: 'eye', name: '모든 것을 보는 눈', cd: 240, dur: 10, dmg: 0.1, icon: 'tg_b7_idle', color: '#DDE6F5', desc: '10초 동안 치명타 100% · 주는 피해 +10%' },
+    l5: { kind: 'stop', name: '시간 정지', cd: 300, dur: 4, r: 420, dmg: 0.25, icon: 'tg_b8_idle', color: '#FF6AD5', desc: '주변 상대 0.8초 멈춤 · 4초 동안 주는 피해 +25%' },
+    l6: { kind: 'rewind', name: '되감기', cd: 240, dur: 0.5, cdCut: 5, icon: 'pet_fairy', color: '#3DDCC0', desc: '3초 전 체력으로 돌아가고 마법 쿨타임이 모두 5초 줄어요' }
   };
   const petSpOf = rpg => { const p = rpg && Array.isArray(rpg.pets) && rpg.pets.find(q => q && q.u === rpg.petOn); return p && PET_SP[p.id] ? Object.assign({ id: p.id }, PET_SP[p.id]) : null; };
   const SK_ORDER = ['magicarrow', 'fireball', 'watershot', 'heal1', 'darkorb', 'stonewall', 'windblade', 'firering', 'thunderarrow', 'earthsplit', 'tornado', 'lightspear', 'cursefog', 'firerain', 'tidal', 'chainbolt', 'gale', 'holylight', 'thunderfall', 'quake', 'shadowspear', 'stormblade', 'barrier', 'waterfall', 'sunburst', 'thorspear', 'abyss', 'earthrage', 'judgement', 'elemental'];
@@ -191,7 +206,10 @@
   const potBg = k => `url(${RPG_IMG}ic_pot.png?v=102) ${((k === 'hp' ? 4 : 13) / 18 * 100).toFixed(3)}% 0 / 1900% 100% no-repeat`;   // 체력 물약 5단계 · 마나 물약 5단계 그림
 
   /* ================= v192 대결 능력치 (대결 카드 → 싸움 값) ================= */
-  const DMUL = CFG.dmgMul || 0.5, LVPEN = CFG.lvPen != null ? CFG.lvPen : 0.01, LVPENMAX = CFG.lvPenMax || 0.5;   // RPG 결투와 같은 피해 배율 0.5 · 레벨 보정 = 레벨 차이 1당 높은 쪽 −1% (최대 −50%)
+  /* v399 피해 배율: RPG 결투가 v263~v266 에 0.5 → 0.1 로 바뀌었는데 Fight 는 0.5 그대로라 환생한 캐릭터끼리는 두세 방에 끝남
+   *  → 그 판의 평균 레벨로 정함: Lv.10 까지 0.5 (약한 마법뿐이라 줄이면 너무 길어짐) → Lv.60 부터 0.1 = RPG 결투와 같음 · 온라인에서도 모두 같은 값 */
+  const dmulOf = lv => { const a = CFG.dmgMul || 0.5, b = CFG.dmgMulHigh || 0.1; return a * Math.pow(b / a, clamp((lv - 10) / 50, 0, 1)); };
+  const LVPEN = CFG.lvPen != null ? CFG.lvPen : 0.01, LVPENMAX = CFG.lvPenMax || 0.5;   // 레벨 보정 = 레벨 차이 1당 높은 쪽 −1% (최대 −50%)
   const normSt = st => normCard({ st: st || {}, slots: [ARROW] }).st;
   function cardF(st) {
     return { hp: st.hp, mp: st.mp, regen: st.mp * 0.03 * st.mpRegen / 100, spd: 6 * (1 + clamp(st.spd, 0, 100) / 200), atk: st.atk, mag: st.mag, def: st.def, pdef: clamp(st.pdef, -50, 75), edefs: st.edefs || {}, crit: st.crit, critD: st.critD, dmg: st.dmg, pen: 0 };
@@ -357,6 +375,9 @@
   .sf-slot { position: relative; background: #1A2148; border: 2px solid #0A0E24; border-top: 5px solid var(--c); border-radius: 10px; padding: 24px 7px 6px; min-height: 78px; }
   .sf-slot .k { position: absolute; left: 5px; top: 3px; background: #FFD23F; color: #1D2340; border-radius: 6px; font-size: 12px; padding: 0 6px; font-weight: 700; }
   .sf-slot b { display: block; font-size: 13px; line-height: 1.25; } .sf-slot small { display: block; color: #AEB7E0; font-size: 11px; line-height: 1.3; }
+  .sf-slot .gd { margin-top: 3px; display: flex; flex-wrap: wrap; gap: 3px; } .sf-slot .gd em { font-style: normal; font-weight: 700; color: #1D2340; border-radius: 5px; padding: 0 5px; font-size: 11px; }
+  .sf-fx { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 10px; align-items: center; } .sf-fx b { background: #9AE6FF; color: #1D2340; border-radius: 7px; padding: 2px 8px; font-size: 12px; } .sf-fx small, .sf-chars small { color: #DDE3FF; font-size: 12px; }
+  .sf-chars { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; align-items: center; } .sf-chars .sf-btn small { color: inherit; }
   .sf-slot.empty { border-top-color: #3A4373; } .sf-slot.empty b { color: #8FD3FF; font-weight: 400; }
   .sf-pots { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
   .sf-pots div { display: flex; align-items: center; gap: 8px; background: #141A3C; border: 2px solid #0A0E24; border-radius: 10px; padding: 6px 9px; font-size: 13px; }
@@ -388,7 +409,7 @@
       if (!document.getElementById('sfCss')) { const st = document.createElement('style'); st.id = 'sfCss'; st.textContent = CSS; document.head.appendChild(st); }
       el.innerHTML = `<div class="sf-page"><div class="play-head"><a class="back" href="#home">← 게임 목록</a><span class="cat">3D 대결</span><h1>${CFG.name}</h1></div><div id="sfBody"><p class="small">캐릭터를 불러오는 중…</p></div></div>`;
       const body = el.querySelector('#sfBody');
-      let alive = true, S = null, LV = 1, PSP = null, CARD = BASIC_CARD(), BOSSES = [], av = null, lobbyCh = null, roomCh = null, rooms = new Map(), myRoom = null, battle = null;
+      let RPGS = null, CHARS = [], CHI = 0, alive = true, S = null, LV = 1, PSP = null, CARD = BASIC_CARD(), BOSSES = [], av = null, lobbyCh = null, roomCh = null, rooms = new Map(), myRoom = null, battle = null;
       let isHost = false, roomSize = 2, roomPeers = [], roomHostId = '', seenHost = false, starting = false, joinAt = 0, myPick = null;
       const TEAM = ['청군', '홍군'];
       const nick = () => (Hub.user ? Hub.user.nickname : '손님');
@@ -397,7 +418,7 @@
       /* ---------- 대기방 (왼쪽) + 스킬 고르기 · 스탯 (오른쪽) ---------- */
       function renderLobby() {
         if (!alive) return;
-        const ST = CARD.st, cm = S.mode === 4 ? 4 : 2;
+        const cdK = CARD.fx && CARD.fx.cdK || 1, ST = CARD.st, cm = S.mode === 4 ? 4 : 2;
         const roomList = [...rooms.values()].filter(r => r.open && r.host !== Hub.clientId && r.code !== myRoom);
         const members = roomPeers.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
         const tcount = t => members.filter(p => p.team === t).length;
@@ -417,30 +438,44 @@
               <div class="sf-room cpu"><div class="grow"><b>Skillcom 컴퓨터와 대결</b><small>혼자 연습 · ${cm === 4 ? '2:2 는 내 편 컴퓨터 1명 + 상대 컴퓨터 2명' : '1:1'} · 쉬움 Lv.${Math.max(1, LV - 3)} · 보통 Lv.${LV} · 어려움 Lv.${Math.min(100, LV + 3)}</small>
                 <div class="sf-diff" style="justify-content:flex-start;margin-top:6px"><button type="button" class="sf-btn${cm === 2 ? ' on' : ' ghost'}" data-cpumode="2">1:1</button><button type="button" class="sf-btn${cm === 4 ? ' on' : ' ghost'}" data-cpumode="4">2:2</button></div></div>
                 <div class="sf-diff">${[['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']].map(([k, n]) => `<button type="button" class="sf-btn${k === S.diff ? ' on' : ' ghost'}" data-diff="${k}" aria-pressed="${k === S.diff}">${n}</button>`).join('')}</div></div>
-              ${myRoom ? '' : bossHtml()}
+              ${myRoom ? '' : startBar(members)}
               ${myRoomHtml}
-              ${startBar(members)}
+              ${myRoom ? startBar(members) : ''}
               ${roomList.length ? roomList.map(r => { const full = (r.n || 1) >= (r.size || 2); return `<div class="sf-room"><div class="grow"><b>${A.esc(r.nick)}의 방 · ${modeName(r.size || 2)}</b><small>Lv.${r.lv} · ${A.esc(r.code)} · ${r.n || 1}/${r.size || 2}명</small></div><button type="button" class="sf-btn" data-join="${A.esc(r.code)}" ${myRoom || full ? 'disabled' : ''}>${full ? '가득 참' : '들어가기'}</button></div>`; }).join('') : '<p class="sub" style="margin:4px 0 0">지금 열린 방이 없어요.</p>'}
+              ${myRoom ? '' : bossHtml() /* v399 보스가 82명까지 늘어 시작 버튼·방 목록 아래로 */}
             </div>
           </section>
           <section class="sf-card"><h3>내 대결 카드</h3>
             ${CARD.basic ? `<p class="sf-note">skillcom RPG 를 아직 안 해서 <b>Lv.1 기본 카드</b>(마법 화살 · 파이어볼)로 싸워요. <a href="#rpg">RPG 에서 키우면</a> 레벨·장비·마법이 그대로 들어와요!</p>` : ''}
             <div class="sf-stgrid">${[['공격', ST.atk], ['마력', ST.mag], ['방어', ST.def], ['체력', ST.hp], ['마나', ST.mp], ['이동', '+' + Math.round(ST.spd) + '%'], ['치명타', Math.round(ST.crit) + '%'], ['물리 방어', Math.round(ST.pdef) + '%']].map(([n, v]) => `<div><small>${n}</small><b>${v}</b></div>`).join('')}</div>
-            <h3>마법 8칸 <small style="font-size:12px;color:#AEB7E0;font-family:inherit">RPG 마법 창 그대로</small></h3>
-            <div class="sf-slots">${CARD.slots.map((q, i) => q ? `<div class="sf-slot" style="--c:${EL[RMAP[q.els[0]]].c}"><span class="k">${SLOTK[i]}</span><i class="ic" style="background:${skIconBg(q)}"></i><b>${A.esc(q.name)}</b><small>${q.els.map(e => RNAME[e]).join('+')} · ${KINDN[q.kind]}</small><small>마나 ${q.mp} · ${q.cd}초</small></div>` : `<div class="sf-slot empty"><span class="k">${SLOTK[i]}</span><b>빈칸</b><small>${i < 4 ? '기본 마법' : '융합 마법'}</small></div>`).join('')}</div>
-            <div class="sf-pots"><div class="hp"><i class="ic" style="background:${potBg('hp')}"></i><span><b>F</b> 체력 물약 × 3<br><small style="color:#AEB7E0">판마다 3개 · 가방은 안 줄어요</small></span></div><div class="mp"><i class="ic" style="background:${potBg('mp')}"></i><span><b>G</b> 마나 물약 × 3<br><small style="color:#AEB7E0">판마다 3개 · 가방은 안 줄어요</small></span></div></div>${PSP ? `<div class="sf-petsp"><img src="${RPG_IMG}v79/${PSP.icon}.png" alt=""><span><b>T</b> 펫 특수 능력 · <b style="color:${PSP.color}">${PSP.name}</b><br><small>${PSP.desc} · 판마다 쿨타임 ${PSP.cd / 60}분</small></span></div>` : ''}
+            ${charHtml()}<h3>마법 8칸 <small style="font-size:12px;color:#AEB7E0;font-family:inherit">RPG 마법 창 그대로</small></h3>
+            <div class="sf-slots">${CARD.slots.map((q, i) => q ? `<div class="sf-slot" style="--c:${EL[RMAP[q.els[0]]].c}"><span class="k">${SLOTK[i]}</span><i class="ic" style="background:${skIconBg(q)}"></i><b>${A.esc(q.name)}</b><small>${q.els.map(e => RNAME[e]).join('+')} · ${KINDN[q.kind]}</small><small>마나 ${q.mp} · ${Math.round(q.cd * cdK * 10) / 10}초</small>${q.g || q.m ? `<small class="gd">${q.g ? `<em style="background:${GRD[q.g][1]}">${GRD[q.g][0]} +${q.g * (isHS(q) ? 5 : 10)}%</em>` : ''}${q.m ? `<em style="background:${q.m > 0 ? '#FFD23F' : '#FF9A9E'}">칸 ${q.m > 0 ? '+' : '−'}${Math.abs(q.m) * 10}%</em>` : ''}</small>` : ''}</div>` : `<div class="sf-slot empty"><span class="k">${SLOTK[i]}</span><b>빈칸</b><small>${i < 4 ? '기본 마법' : '융합 마법'}</small></div>`).join('')}</div>
+            <div class="sf-pots"><div class="hp"><i class="ic" style="background:${potBg('hp')}"></i><span><b>F</b> 체력 물약 × 3<br><small style="color:#AEB7E0">판마다 3개 · 가방은 안 줄어요</small></span></div><div class="mp"><i class="ic" style="background:${potBg('mp')}"></i><span><b>G</b> 마나 물약 × 3<br><small style="color:#AEB7E0">판마다 3개 · 가방은 안 줄어요</small></span></div></div>${fxHtml()}${PSP ? `<div class="sf-petsp"><img src="${RPG_IMG}v79/${PSP.icon}.png" alt=""><span><b>T</b> 펫 특수 능력 · <b style="color:${PSP.color}">${PSP.name}</b><br><small>${PSP.desc}${PSP.no ? '' : ` · 쿨타임 ${PSP.cd / 60}분`}</small></span></div>` : ''}
             <h3>조작</h3>
-            <div class="sf-keys"><kbd>S Z X C</kbd><span>앞 · 왼쪽 · 뒤 · 오른쪽 (방향키도 돼요)</span><kbd>1 2 3 4</kbd><span>기본 마법</span><kbd>Q W E R</kbd><span>융합 마법</span><kbd>마우스 왼쪽</kbd><span>기본 공격 (마법 화살)</span><kbd>마우스</kbd><span>둘러보기 (처음 누르면 고정 · Esc 풀기)</span><kbd>F · G</kbd><span>체력 · 마나 물약</span><kbd>Space</kbd><span>대시 (3초마다)</span><kbd>B</kbd><span>1인칭 ↔ 3인칭</span></div>
-            <p class="sub" style="margin:10px 0 0">피해는 RPG 결투와 같은 계산(마력 × 위력 − 상대 방어 · 속성 방어 · 치명타)이에요. 레벨이 상대보다 높으면 1당 피해·체력 −1% (최대 −50%) · 회복·방패 마법은 RPG 의 절반</p>
+            <div class="sf-keys"><kbd>S Z X C</kbd><span>앞 · 왼쪽 · 뒤 · 오른쪽 (방향키도 돼요)</span><kbd>1 2 3 4</kbd><span>기본 마법</span><kbd>Q W E R</kbd><span>융합 마법</span><kbd>마우스 왼쪽</kbd><span>기본 공격 (마법 화살)</span><kbd>마우스</kbd><span>둘러보기 (처음 누르면 고정 · Esc 풀기)</span><kbd>F · G</kbd><span>체력 · 마나 물약</span><kbd>Space</kbd><span>대시 (3초마다)</span><kbd>T</kbd><span>펫 특수 능력</span><kbd>Y</kbd><span>마법 세팅 1 ↔ 2</span><kbd>B</kbd><span>1인칭 ↔ 3인칭</span></div>
+            <p class="sub" style="margin:10px 0 0">피해는 RPG 결투와 같은 계산(마력 × 위력 − 상대 방어 · 속성 방어 · 치명타)이고, 마법 등급·칸 숫자·쿨타임 감소도 그대로 들어가요. 레벨이 상대보다 높으면 1당 피해·체력 −1% (최대 −50%) · 회복·방패 마법은 RPG 의 절반</p>
           </section></div>
           <div class="panel" style="margin-top:14px"><h3>랭킹 (승리 수)</h3><ol class="rank" id="sfRank"><li class="empty">불러오는 중…</li></ol></div>`;
         const cv = body.querySelector('#sfMe'); if (cv) { const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; AV.draw(x, av, 0, 0, 3, { crop: 'bust' }); }
         loadRank();
       }
       // v192 6단계: RPG 보스 도전 칸 — RPG 에서 이긴 보스만 · 누르면 바로 1:1
+      function fxHtml() {   // v399 대결에 들어가는 검·세트·쿨타임
+        const X = CARD.fx || {}, L = [], c = Math.round((1 - (X.cdK || 1)) * 100);
+        if (c > 0) L.push(`마법 쿨타임 −${c}%`); if (X.sw) L.push('검 받는 피해 −15%'); if (X.undy) L.push('무한 갑옷 한 판에 한 번');
+        const has = (...k) => k.some(q => X[q]); [['청룡 수호', has('setDr', 'setShield')], ['바람 사냥꾼', has('setGust')], ['현자', has('setSage')], ['촉석루 의병', has('setLowDmg', 'setRally')], ['열두 줄 가야금', has('setNote', 'setNoteDr')], ['동래성 수성', has('setStand')], ['흑의장군', has('setEva', 'setEvaAtk', 'setMem')]].forEach(([n, on]) => { if (on) L.push(`세트 「${n}」`); });
+        return L.length ? `<div class="sf-fx">${L.map(t => `<b>${t}</b>`).join('')}<small>세트 효과는 RPG 결투처럼 절반이에요</small></div>` : '';
+      }
+      function charHtml() {   // v399 RPG 캐릭터가 둘 이상이면 골라서 싸움
+        if (CHARS.length < 2) return '';
+        return `<div class="sf-chars">${CHARS.map((c, i) => `<button type="button" class="sf-btn${i === CHI ? ' on' : ' ghost'}" data-char="${i}" aria-pressed="${i === CHI}" ${myRoom || !c.fc ? 'disabled' : ''}>캐릭 ${i + 1} <small>Lv.${c.lv}</small></button>`).join('')}${CHARS.some(c => !c.fc) ? '<small>눌러지지 않는 캐릭터는 RPG 에서 한 번 플레이하면 고를 수 있어요</small>' : ''}</div>`;
+      }
+      function setChar(i) {   // 고른 캐릭터의 카드 · 펫 · 레벨
+        const c = CHARS[i] || {}; CHI = i; CARD = normCard(window.__scfCard || c.fc, c.own); PSP = petSpOf({ pets: RPGS && RPGS.pets, petOn: c.petOn }); LV = CARD.lv;
+      }
       function bossHtml() {
         const bw = S.bw || {};
-        if (!BOSSES.length) return `<div class="sf-room boss"><div class="grow"><b>⚔ RPG 보스 도전</b><small>skillcom RPG 에서 보스를 이기면 여기서 그 보스와 다시 싸울 수 있어요 (사냥터 보스 · 저승 · 사방신 · 광개토대왕 · 이순신 던전)</small></div></div>`;
+        if (!BOSSES.length) return `<div class="sf-room boss"><div class="grow"><b>⚔ RPG 보스 도전</b><small>skillcom RPG 에서 보스를 이기면 여기서 그 보스와 다시 싸울 수 있어요 (사냥터 보스 · 저승 · 사방신 · 광개토대왕 · 이순신 · 진주성 · 충주 · 동래성 · 부산왜성 · 시간의 틈)</small></div></div>`;
         const groups = {}; BOSSES.forEach((b, i) => { (groups[b.tier] = groups[b.tier] || []).push([b, i]); });
         return `<div class="sf-room boss"><div class="grow"><b>⚔ RPG 보스 도전 <small style="display:inline">· 이긴 보스 ${BOSSES.length}명 · 누르면 1:1 시작</small></b>
           ${Object.keys(groups).map(t => `<div class="sf-bgrp"><small>${BOSS_TIER[t].n}</small><div>${groups[t].map(([b, i]) => `<button type="button" class="sf-boss${bw[b.name] ? ' won' : ''}" data-boss="${i}" title="RPG 에서 Lv.${b.lv} 로 이김">${bw[b.name] ? '★ ' : ''}${A.esc(b.name)}</button>`).join('')}</div></div>`).join('')}</div></div>`;
@@ -470,6 +505,7 @@
         const b = e.target.closest('button'); if (!b || b.disabled || battle) return; const d = b.dataset;
         if (d.boss != null && d.boss !== '') startBoss(+d.boss);
         else if (d.cpumode) { S.mode = +d.cpumode === 4 ? 4 : 2; saveRow(S); renderLobby(); }
+        else if (d.char) { if (!myRoom && CHARS[+d.char] && CHARS[+d.char].fc) { setChar(+d.char); S.chc = CHARS[+d.char].cid; saveRow(S); renderLobby(); } }
         else if (d.diff) { S.diff = d.diff; saveRow(S); renderLobby(); }
         else if ('go' in d) { if (need4()) startCpu(S.diff || 'normal'); }
         else if (d.make) makeRoom(+d.make === 4 ? 4 : 2);
@@ -663,21 +699,34 @@
         /* --- v192 RPG 보스 몸: RPG 그림을 세운 판(늘 카메라를 봄) · 자세 그림이 있으면 공격·마법·맞음 때 바꿈 · 크기는 등급마다 --- */
         function bossBody(U, name) {
           const bd = bossDefs()[name]; if (!bd) return null;
-          const def = bd.def, fr = bossFrames(def), H = bd.tier === 'sasin' ? 4.6 : bd.tier === 'king' || bd.tier === 'hell' || bd.tier === 'ysBoss' ? 3.6 : 3.1;
+          const def = bd.def, fr = bossFrames(def), H = bd.tier === 'sasin' ? 4.6 : bd.tier === 'tgBoss' ? 4.2 : bd.tier === 'king' || bd.tier === 'hell' || bd.tier === 'ysBoss' || BOSS_TIER[bd.tier].big ? 3.6 : 3.1;
           const grp = new THREE.Group(), tex = {}, mat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
           const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); grp.add(plane); plane.visible = false;
-          const fit = t => { const im = t.image; if (!im || !im.width) return; const w = H * im.width / im.height; plane.scale.set(w, H, 1); plane.position.y = H / 2; };
-          const loader = new THREE.TextureLoader();
-          Object.keys(fr).forEach(k => { const n = fr[k]; if (!n) return; tex[k] = loader.load(RPG_IMG + 'v79/' + n + '.png?v=80', t => { if ('colorSpace' in t && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; if (k === 'idle') { mat.map = t; mat.needsUpdate = true; fit(t); plane.visible = true; } }); });
-          let cur = 'idle', until = 0;
-          const show = k => { const t = tex[k] || tex.idle; if (!t || !t.image || !t.image.width || mat.map === t) return; mat.map = t; mat.needsUpdate = true; fit(t); };
-          U.act = n => { const k = n === 'hit' ? 'hit' : n === 'cast' || n === 'fuse' ? (tex.cast ? 'cast' : 'atk') : n === 'die' ? 'hit' : null; if (!k || !tex[k]) return; cur = k; until = B ? B.t + (n === 'hit' ? 0.25 : 0.45) : 0; show(k); };
+          // v399 크기: 기본(idle) 그림 높이 = H 가 되는 비율을 모든 장면에 같이 씀 (예전엔 장면마다 높이를 H 로 맞춰 칼을 들면 몸이 작아졌음) · 동작 장면은 vk 배로 줄여 저장됨
+          let flipX = 1; const idleT = () => tex.idle && tex.idle.image && tex.idle.image.height ? tex.idle.image.height : 0;
+          const fit = t => { const im = t.image, h0 = idleT(); if (!im || !im.width || !h0) return; const k = H / h0 / (t.userData && t.userData.v ? fr.vk || 1 : 1); plane.scale.set(im.width * k * flipX, im.height * k, 1); plane.position.y = im.height * k / 2; };
+          const loader = new THREE.TextureLoader(), ok = t => !!(t && t.image && t.image.width);
+          const load = (n, v, cb) => { const t = loader.load(RPG_IMG + 'v79/' + n + '.png?v=80', t2 => { if ('colorSpace' in t2 && THREE.SRGBColorSpace) t2.colorSpace = THREE.SRGBColorSpace; cb && cb(t2); }); t.userData = { v }; return t; };
+          const seq = {}, loadSeq = () => { if (fr.anim) ['idle', 'atk', 'cast'].forEach(k => { seq[k] = fr.anim[k].map(n => load(n, true)); }); };   // 기본 그림이 뜬 뒤에 나머지 장면을 받음
+          ['idle', 'atk', 'cast', 'hit'].forEach(k => { const n = fr[k]; if (n) tex[k] = load(n, false, k === 'idle' ? t => { mat.map = t; mat.needsUpdate = true; fit(t); plane.visible = true; loadSeq(); } : null); });
+          let cur = 'idle', t0 = 0, until = 0;
+          const put = t => { if (!ok(t) || mat.map === t) return; mat.map = t; mat.needsUpdate = true; fit(t); };
+          const show = () => {   // 지금 자세의 장면: 서 있기는 되풀이(0.12초에 한 장), 공격·마법은 처음부터 끝까지 한 번
+            const A = seq[cur], now = B ? B.t : 0;
+            if (A && A.length && A.every(ok)) { const i = cur === 'idle' ? Math.floor(now / 0.12) % A.length : Math.min(A.length - 1, Math.floor((now - t0) / Math.max(0.01, until - t0) * A.length)); put(A[i]); } else put(ok(tex[cur]) ? tex[cur] : tex.idle);
+          };
+          U.act = (n, sp) => {
+            if (n === 'die') { cur = 'hit'; until = 1e9; show(); return; }
+            const near = sp && (sp.basic || sp.kind === 'bolt' || sp.kind === 'dash' || sp.kind === 'beam'), k = n === 'hit' ? 'hit' : n === 'cast' || n === 'fuse' ? (near && tex.atk ? 'atk' : tex.cast ? 'cast' : 'atk') : null;
+            if (!k || !tex[k]) return; cur = k; t0 = B ? B.t : 0; until = t0 + (n === 'hit' ? 0.22 : seq[k] ? 0.85 : 0.45); show();
+          };
           const sh = new THREE.Mesh(new THREE.CircleGeometry(H * 0.28, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.01; grp.add(sh);
           grp.userData.bill = (yaw, cx, cz, dead) => {   // 카메라를 봄 · 보스가 보는 쪽(상대 쪽)에 맞춰 좌우 뒤집기 (RPG 그림은 오른쪽을 봄)
             const dx = cx - grp.position.x, dz = cz - grp.position.z; grp.rotation.set(dead ? -Math.PI / 2 : 0, Math.atan2(dx, dz), 0, 'YXZ');
             const fx = -Math.sin(yaw), fz = -Math.cos(yaw), L = Math.hypot(dx, dz) || 1, right = fx * (dz / L) - fz * (dx / L);
-            plane.scale.x = Math.abs(plane.scale.x) * (right > 0 ? -1 : 1);
-            if (cur !== 'idle' && B && B.t > until) { cur = 'idle'; show('idle'); }
+            flipX = right > 0 ? -1 : 1; plane.scale.x = Math.abs(plane.scale.x) * flipX;
+            if (cur !== 'idle' && !dead && B && B.t > until) cur = 'idle';
+            show();
             if (U.hp < U.lastHp - 0.5 && !dead && cur === 'idle') U.act('hit');
           };
           U.rad = H * 0.22; U.hh = H * 0.45; U.big = true;
@@ -706,10 +755,11 @@
 
         /* --- 참가자 (나 · 같은 편 · 상대). own = 이 기기가 움직이고 체력을 정하는 몸 (나 + 컴퓨터 대결의 컴퓨터 + 온라인 방장이 맡은 컴퓨터) --- */
         const ros = opt.roster, myR = ros.find(r => r.id === Hub.clientId && !r.cpu), myTeam = myR.team;
+        const DM = dmulOf(ros.reduce((a, r) => a + (r === myR ? LV : clamp(+r.lv || 1, 1, 100)), 0) / ros.length);   // v399 이 판의 피해 배율 (평균 레벨)
         const teamIdx = {}, units = ros.map(r => {
-          const isMe = r === myR, F = cardF(isMe ? CARD.st : normSt(r.st)),   /* v192 능력치 = RPG 대결 카드 (컴퓨터 = 내 카드 × 난이도) */ k = teamIdx[r.team] = (teamIdx[r.team] || 0) + 1, inTeam = ros.filter(q => q.team === r.team).length;
+          const isMe = r === myR, F = Object.assign(cardF(isMe ? CARD.st : normSt(r.st)), { fx: isMe ? CARD.fx || {} : {} }),   /* v192 능력치 = RPG 대결 카드 (컴퓨터 = 내 카드 × 난이도) */ k = teamIdx[r.team] = (teamIdx[r.team] || 0) + 1, inTeam = ros.filter(q => q.team === r.team).length;
           const x = inTeam > 1 ? (k === 1 ? -3 : 3) * (r.team ? -1 : 1) : 0, z = r.team ? -8 : 8;
-          const U = { id: r.id, uid: r.uid || null, me: isMe, cpu: !!r.cpu, owner: r.owner || '', team: r.team, nick: isMe ? nick() : String(r.nick || '').slice(0, r.cpu ? 40 : 12), lv: isMe ? LV : clamp(+r.lv || 1, 1, 100), sps: r.cpu ? (Array.isArray(r.kit) ? r.kit : cpuKit(r.hero, r.lv || 1)).filter(id => RPG_SKID[id]).map(id => slotSpell(RPG_SKID[id])) : [], bossName: r.boss ? String(r.boss) : null,
+          const U = { id: r.id, uid: r.uid || null, me: isMe, cpu: !!r.cpu, owner: r.owner || '', team: r.team, nick: isMe ? nick() : String(r.nick || '').slice(0, r.cpu ? 40 : 12), lv: isMe ? LV : clamp(+r.lv || 1, 1, 100), sps: r.cpu ? (Array.isArray(r.kit) ? r.kit : cpuKit(r.hero, r.lv || 1)).filter(id => rpgSk() && RPG_SKID[id]).map(id => slotSpell(RPG_SKID[id])) : [], bossName: r.boss ? String(r.boss) : null,
             x, z, y: 0, vy: 0, tx: x, tz: z, px: x, pz: z, vx: 0, vz: 0, yaw: r.team ? Math.PI : 0, pitch: 0, hp: F.hp, mp: F.mp, F, cds: {}, slow: 0, burn: 0, dead: false,
             own: isMe || (!!r.cpu && (opt.cpu || opt.host)), ai: r.cpu ? { t: 1.5, move: 0, strafe: 1, D: DIFFS[r.diff] || DIFFS.normal } : null };
           U.mesh = (r.boss && bossBody(U, r.boss)) || (r.cpu && heroBody(U, r.hero)) || voxel(isMe ? av : r.av, r.cpu && r.team !== myTeam ? '#3A2050' : null); scene.add(U.mesh);
@@ -734,16 +784,37 @@
         function fwd(yaw, pitch) { return new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)); }
         /* v192 3단계 마법: cast(U, sp, 조준, remote, key) — sp = 마법 정의(RPG 모양 kind) · 조준 = { dir(방향), pt(바닥 점) }
          *  피해 = RPG 결투와 같게: 쏜 쪽이 방어 전 피해(raw)를 정하고(마력×위력·주는 피해%·땅 ×1.2·치명타·×0.5·레벨 보정), 맞은 몸을 맡은 기기가 방어·속성 방어·방패로 줄여서 받음 */
-        const pack = sp => ({ name: sp.name, id: sp.id, els: sp.els, kind: sp.kind, pow: sp.pow, count: sp.count, pierce: sp.pierce, speed: sp.speed, radius: sp.radius, len: sp.len, w: sp.w, dur: sp.dur, basic: !!sp.basic });
+        const pack = sp => ({ name: sp.name, id: sp.id, els: sp.els, kind: sp.kind, pow: sp.pow, count: sp.count, pierce: sp.pierce, speed: sp.speed, radius: sp.radius, len: sp.len, w: sp.w, dur: sp.dur, waves: sp.waves, hits: sp.hits, poolTick: sp.poolTick, basic: !!sp.basic });
         function unpack(o) {   // 다른 기기가 보낸 마법 (믿을 수 있는 값으로)
           if (!o || !Array.isArray(o.els)) return null; const els = o.els.filter(e => RNAME[e]).slice(0, 2); if (!els.length) return null;
-          return { name: String(o.name || '').slice(0, 14), id: String(o.id || '').slice(0, 40), els, kind: KINDN[o.kind] ? o.kind : 'bolt', pow: num(o.pow, 0, 20, 1), count: Math.round(num(o.count, 0, 12, 0)), pierce: !!o.pierce, speed: num(o.speed, 0.3, 4, 1), radius: num(o.radius, 0, 400, 0), len: num(o.len, 0, 600, 0), w: num(o.w, 0, 200, 0), dur: num(o.dur, 0, 20, 0), basic: !!o.basic, fused: els.length > 1 };
+          return { name: String(o.name || '').slice(0, 14), id: String(o.id || '').slice(0, 40), els, kind: KINDN[o.kind] ? o.kind : 'bolt', pow: num(o.pow, 0, 20, 1), count: Math.round(num(o.count, 0, 12, 0)), pierce: !!o.pierce, speed: num(o.speed, 0.3, 4, 1), radius: num(o.radius, 0, 400, 0), len: num(o.len, 0, 600, 0), w: num(o.w, 0, 200, 0), dur: num(o.dur, 0, 20, 0), waves: Math.round(num(o.waves, 1, 5, 1)), hits: Math.round(num(o.hits, 1, 5, 1)), poolTick: num(o.poolTick, 0, 1, 0.35), basic: !!o.basic, fused: els.length > 1 };
+        }
+        /* v399 RPG 세트·검·무한 갑옷을 대결에서도 — 숫자는 RPG 결투처럼 모두 절반 (몬스터에게만 되는 효과: 되돌림·처치 회복·탄금·기왓장·전사이가도난은 빠짐)
+         *  F.fx 는 내 카드에만 있음 (컴퓨터·보스는 없음 · 온라인 상대 것은 상대 기기가 계산) */
+        const petOn = (U, k) => U === me && !!B.pg && B.pg.kind === k;
+        function fxDmg(U, sp) {   // 주는 피해 +% (더하기)
+          const X = U.F.fx; let v = 0; if (X.setLowDmg && U.hp < U.F.hp * 0.5) v += X.setLowDmg / 2; if (U.rallyT > 0) v += (X.setRally || 0) / 2; if (X.setNote) v += (U.notes || 0) * X.setNote / 2;
+          if (U.evaNext && X.setEvaAtk) { v += X.setEvaAtk / 2; U.evaNext = false; } return v;
+        }
+        function fxTick(U, dt) {
+          const X = U.F.fx; ['sageCd', 'rallyT', 'rallyCd', 'memCd', 'invT', 'noteGap'].forEach(k => { if (U[k] > 0) U[k] -= dt; });
+          if (X.setNote && U.notes > 0 && (U.noteT = (U.noteT || 0) - dt) <= 0) { U.notes--; U.noteT = 1; }
+          U.still = Math.hypot(U.vx, U.vz) > 0.3 ? 0 : (U.still || 0) + dt;
+          if (U.setSh) { if ((U.setSh.t -= dt) <= 0) U.setSh = null; } else if (X.setShield && (U.shCd = (U.shCd == null ? 30 : U.shCd) - dt) <= 0) { U.shCd = 30; U.setSh = { hp: U.F.hp * X.setShield / 100, t: 5 }; floatText(U, '청룡의 보호막!', '#7FF5E6'); }
+        }
+        function fxSave(U) {   // 맞거나 불탄 뒤: 무한 갑옷(한 판에 한 번) · 의병의 함성 · 첫 싸움의 기억
+          const X = U.F.fx; if (U.hp <= 0 && X.undy && !U.undyUsed) { U.undyUsed = true; U.hp = 1; U.invT = X.undy; U.burn = null; floatText(U, '진주성의 무한 갑옷!', '#FFD23F'); return; }
+          if (U.hp <= 0 || U.hp >= U.F.hp * 0.3) return;
+          if (X.setRally && !(U.rallyCd > 0)) { U.rallyT = 5; U.rallyCd = 60; floatText(U, '의병의 함성!', '#FF7A6B'); }
+          if (X.setMem && !(U.memCd > 0)) { U.invT = X.setMem / 2; U.memCd = 60; floatText(U, '첫 싸움의 기억!', '#E8C547'); }
         }
         function rawDmg(U, sp) {
-          const F = U.F; let raw = (sp.basic ? F.atk * 0.6 + F.mag * 0.5 : F.mag * sp.pow) * rand(0.9, 1.1) * (1 + (F.dmg || 0) / 100);
+          const F = U.F; let raw = (sp.basic ? F.atk * 0.6 + F.mag * 0.5 : F.mag * sp.pow) * rand(0.9, 1.1) * (1 + ((F.dmg || 0) + fxDmg(U, sp)) / 100);
+          if (petOn(U, 'eye')) raw *= 1 + PSP.dmg; if (petOn(U, 'stop')) raw *= 1 + PSP.dmg;
+          if (F.fx.setSage && !sp.basic && sp.kind !== 'heal' && sp.kind !== 'shield' && !(U.sageCd > 0)) { raw *= 1 + F.fx.setSage / 200; U.sageCd = 10; floatText(U, '현자의 힘!', '#C79BFF'); }
           if (sp.els.includes('earth')) raw *= 1.2;
-          const crit = Math.random() < F.crit / 100; if (crit) raw *= F.critD || 1.6;
-          return { raw: Math.max(1, Math.round(raw * DMUL * (1 - F.pen))), crit };
+          const crit = petOn(U, 'eye') || Math.random() < F.crit / 100; if (crit) raw *= F.critD || 1.6;
+          return { raw: Math.max(1, Math.round(raw * DM * (1 - F.pen))), crit };
         }
         // 조준: PC = 화면 가운데 조준점이 가리키는 곳 (바닥에 닿으면 그 점, 아니면 40m 앞) · 휴대폰 = 가장 가까운 상대
         const coarse = matchMedia('(pointer: coarse)').matches;
@@ -767,9 +838,9 @@
             U.mp -= sp.mp; U.cds[key] = sp.cd;
           }
           aim = aim || (U.me ? myAim() : { pt: new THREE.Vector3(U.x, 0, U.z).add(fwd(U.yaw, 0).multiplyScalar(10)), h: 1.1 });
-          const dmg = remote ? { raw: clamp(+net.raw || 0, 0, 1e7), crit: !!net.crit } : rawDmg(U, sp), cid = remote ? String(net.cid || '') : U.id + ':' + (++B.seq);
-          if (!remote && B.net && U.own) send({ t: 'c', id: U.id, s: pack(sp), raw: dmg.raw, crit: dmg.crit ? 1 : 0, cid, p: [+aim.pt.x.toFixed(2), +aim.pt.z.toFixed(2), +(aim.h || 1).toFixed(2)], y: +U.yaw.toFixed(3) });
-          const C = { U, sp, raw: dmg.raw, crit: dmg.crit, cid, team: U.team, els: sp.els, col: EL[sp.els[0]].c, col2: EL[sp.els[sp.els.length - 1]].c2 };
+          const dmg = remote ? { raw: clamp(+net.raw || 0, 0, 1e7), crit: !!net.crit } : rawDmg(U, sp), gust = remote ? clamp(+net.gu || 0, 0, 1e7) : U.F.fx.setGust && sp.kind !== 'heal' && sp.kind !== 'shield' && !sp.pet && Math.random() < U.F.fx.setGust / 200 ? Math.round(Math.max(U.F.atk, U.F.mag) * 0.5 * (1 + (U.F.dmg || 0) / 100) * DM * (1 - U.F.pen)) : 0, cid = remote ? String(net.cid || '') : U.id + ':' + (++B.seq);
+          if (!remote && B.net && U.own) send({ t: 'c', id: U.id, s: pack(sp), raw: dmg.raw, crit: dmg.crit ? 1 : 0, gu: gust || undefined, cid, p: [+aim.pt.x.toFixed(2), +aim.pt.z.toFixed(2), +(aim.h || 1).toFixed(2)], y: +U.yaw.toFixed(3) });
+          const C = { U, sp, gust, raw: dmg.raw, crit: dmg.crit, cid, team: U.team, els: sp.els, col: EL[sp.els[0]].c, col2: EL[sp.els[sp.els.length - 1]].c2 };
           const k = sp.kind, o = new THREE.Vector3(U.x, U.y + 1.3, U.z), fd = flatTo(U, aim.pt);
           if (k === 'heal' || k === 'shield') {   // 회복·방패 = RPG 의 절반 (선생님 결정)
             if (U.own) {
@@ -790,10 +861,12 @@
             const R = Math.max(2.5, (sp.radius || 120) * PX), c0 = new THREE.Vector3(U.x, 0.05, U.z);
             ringFx(c0, R, C.col, 0.45); discFx(c0, R, C.col, 0.35); burst(new THREE.Vector3(U.x, 1, U.z), sp.els[0], 24);
             later(0.12, () => areaHit(C, c0.x, c0.z, R, 1));
+            for (let w = 1; w < (sp.waves || 1); w++) later(0.12 + w * 0.3, () => { if (U.dead) return; const Rw = R * (1 - w * 0.08), c1 = new THREE.Vector3(U.x, 0.05, U.z); ringFx(c1, Rw, C.col2, 0.4); areaHit(C, c1.x, c1.z, Rw, 1); });   // v399 RPG v334: 주변 폭발 3번 (사람은 그중 한 번만 맞음 · 보스는 모두)
           } else if (k === 'beam') {
             const L = Math.max(4, (sp.len || 300) * PX), Wd = Math.max(0.8, (sp.w || 30) * PX), s0 = new THREE.Vector3(U.x, 0, U.z).addScaledVector(fd, 0.5);
             beamFx(s0, fd, L, Wd, C.col, C.col2);
             later(0.16, () => lineHit(C, s0, fd, L, Wd / 2, 1));
+            for (let h = 1; h < (sp.hits || 1); h++) later(0.16 + h * 0.25, () => { if (U.dead) return; beamFx(s0, fd, L, Wd * 0.8, C.col, C.col2, 0.3); lineHit(C, s0, fd, L, Wd / 2, 1); });   // v399 일직선 3번
           } else if (k === 'rain') {
             const n = clamp(Math.round(sp.count || 6), 1, 12), ctr = clampPt(U, aim.pt, 18), spread = 2.6, dr = Math.max(1.3, (sp.radius || 70) * PX * 0.8);
             markFx(ctr, spread + dr * 0.5, C.col, 1.1);
@@ -806,25 +879,40 @@
             if (U.own) U.dash = { t: L / 30, vx: fd.x * 30, vz: fd.z * 30 };
             later(0.05, () => lineHit(C, s0, fd, L, 1.4, 1)); beamFx(s0, fd, L, 1.2, C.col, C.col2, 0.25);
           }
-          if (U.act) U.act(sp.fused ? 'fuse' : 'cast');
+          if (U.act) U.act(sp.fused ? 'fuse' : 'cast', sp);
           if (U.me && !sp.basic) showCombo(sp);
           if (!(U.me && B.view === 1) && k !== 'heal' && k !== 'shield') burst(o, sp.els[0], 8);   // 1인칭에서는 눈앞 조각이 화면을 가려서 안 뿌림
           return true;
         }
         /* 맞음: 이 기기가 맡은 몸만 계산 (같은 마법은 0.12초 안에 한 번만 — RPG 결투와 같음) */
         function hitU(T, C, k) {
-          if (!T.own || T.dead || B.over) return;
+          if (T.dead || B.over) return;
+          if (C.U === me && me.F.fx.setNote && C.sp && !C.sp.basic && !(me.noteGap > 0)) { me.notes = Math.min(12, (me.notes || 0) + 1); me.noteT = 5; me.noteGap = 0.4; }   // v399 가야금 음표
+          if (!T.own) return;
+          if (C.sp && !T.bossName) {   // v399 RPG 대전과 같게: 여러 번 터지는 마법도 사람(장수)에게는 한 번만 · 돌진은 예전 위력
+            if (C.sp.kind === 'dash') k *= DASHK();
+            if (C.sp.waves > 1 || C.sp.hits > 1) { T.once = T.once || {}; if (T.once[C.cid]) return; T.once[C.cid] = 1; }
+          }
           const now = B.t; T.hitCd = T.hitCd || {}; if (now - (T.hitCd[C.cid] || -9) < 0.12) return; T.hitCd[C.cid] = now;
           const F = T.F, basic = !!(C.sp && C.sp.basic), el = basic ? null : C.els[0];
           if (T === me && B.pg && B.pg.t > 0 && (B.pg.inv || (el && B.pg.els && B.pg.els.includes(el)))) { if (!(B.pgTxt > B.t)) { B.pgTxt = B.t + 0.4; floatText(T, B.pg.inv ? '무적' : (EL[el] ? EL[el].n || '' : '') + ' 무시!', PSP ? PSP.color : '#FFE27A'); } return; }   // v214 펫 특수 능력   // v198 기본 공격 = 원소 없음 (RPG 와 같게: 물리 방어 · 원소 효과 없음)
+          if (T.invT > 0) { if (!(T.invTxt > B.t)) { T.invTxt = B.t + 0.4; floatText(T, '무적', '#FFE27A'); } return; }
+          if (C.sp && C.sp.id === 'pet_slow') { T.slow = Math.max(T.slow || 0, 3); floatText(T, '느려짐!', '#B36BFF', 0.35); return; }   // v399 요괴 펫 (피해 없음)
+          if (C.sp && C.sp.id === 'pet_stop') { if (!(T.stunImm > 0)) { T.stun = 0.8; T.stunImm = 3; floatText(T, '시간 정지!', '#FF6AD5', 0.35); } return; }
+          const X = F.fx; if (X.setEva && Math.random() < X.setEva / 200) { T.evaNext = true; floatText(T, '회피!', '#E8C547'); return; }
           let dmg = (C.raw * k - F.def * 0.5) * (1 - (el ? (F.edefs[el] || 0) : clamp(F.pdef || 0, 0, 75)) / 100);
           if (T.shieldT > 0) dmg *= 1 - (T.shieldPow || 0);
           if (C.els.includes('earth')) dmg *= 1.15;   // 땅 = 큰 피해
           if (T.curse > 0) dmg *= 1.15;   // 저주 걸린 몸
+          if (X.sw) dmg *= 0.85; if (X.setDr) dmg *= 1 - X.setDr / 200; if (T.rallyT > 0) dmg *= 0.85; if (X.setNoteDr && T.notes >= 6) dmg *= 1 - X.setNoteDr / 200; if (X.setStand && T.still >= 2) dmg *= 1 - X.setStand / 200;   // v399 검·청룡·의병·가야금·동래성
+          if (petOn(T, 'wall')) dmg *= 1 - PSP.cut;
+          if (C.gust && !(C.gusted || (C.gusted = {}))[T.id]) { C.gusted[T.id] = 1; const gd = Math.max(0, (C.gust - F.def * 0.5) * (1 - (F.edefs.wind || 0) / 100)); if (gd > 0) { dmg += gd; burst(new THREE.Vector3(T.x, T.y + 1, T.z), 'wind', 8); } }   // 바람 사냥꾼 돌풍
+          [T.petSh, T.setSh].forEach(h => { if (h && h.hp > 0) { const ab = Math.min(h.hp, dmg * 0.5); h.hp -= ab; dmg -= ab; } });   // 철갑 껍데기 · 청룡의 보호막
           dmg = Math.max(1, Math.round(dmg));
-          T.hp = Math.max(0, T.hp - dmg);
+          T.hp = Math.max(0, T.hp - dmg); if (petOn(T, 'drain') && T.hp > 0) T.hp = Math.min(F.hp, T.hp + Math.round(dmg * PSP.ratio));
+          fxSave(T);
           floatText(T, (C.crit ? '치명! ' : '') + '-' + dmg, C.crit ? '#FFD23F' : '#FFFFFF');
-          if (!basic) C.els.forEach(e => status(T, e, dmg, C.U));
+          if (!basic && !(T.invT > 0)) C.els.forEach(e => status(T, e, dmg, C.U));
         }
         /* v192 4단계 원소 효과 = RPG 에서 내가 받는 효과와 같음 (선생님 결정: 원소 효과만 · 기절 최대 0.8초 + 면역)
          *  불 화상(3초, 1초에 맞은 피해의 8%) · 물 느려짐(2초, 이동 −40%) · 바람 밀려남(약 2m) · 땅 큰 피해(+15%, 위에서)
@@ -836,7 +924,7 @@
           const k = Math.max(0.15, 1 - (T.F.edefs[el] || 0) / 100); let ok = true;
           if (el === 'fire') T.burn = { t: 3 * k, dps: dmg * 0.08 * k, tick: 0.5 };
           else if (el === 'water') T.slow = Math.max(T.slow || 0, 2 * k);
-          else if (el === 'wind' && src) { const dx = T.x - src.x, dz = T.z - src.z, l = Math.hypot(dx, dz) || 1; T.push = { t: 0.15, vx: dx / l * 13 * k, vz: dz / l * 13 * k }; }
+          else if (el === 'wind' && src && !petOn(T, 'wall')) { const dx = T.x - src.x, dz = T.z - src.z, l = Math.hypot(dx, dz) || 1; T.push = { t: 0.15, vx: dx / l * 13 * k, vz: dz / l * 13 * k }; }
           else if (el === 'thunder') { if ((T.stunImm || 0) > 0) ok = false; else { T.stun = Math.min(0.8, 0.4 * k); T.stunImm = 3; } }
           else if (el === 'light') T.mp = Math.max(0, T.mp - Math.round(dmg * 0.2 * k));
           else if (el === 'dark') T.curse = Math.max(T.curse || 0, 3 * k);
@@ -846,7 +934,7 @@
         // 효과 시간 줄이기 · 화상 피해 · 밀려남 (이 기기가 맡은 몸만 · 다른 기기에는 상태 표시만 보냄)
         function statusTick(U, dt) {
           ['slow', 'stun', 'stunImm', 'curse'].forEach(k2 => { if (U[k2] > 0) U[k2] -= dt; });
-          if (U.burn) { U.burn.t -= dt; U.burn.tick -= dt; if (U.burn.tick <= 0 && !U.dead && !B.over && !(U === me && B.pg && (B.pg.inv || (B.pg.els && B.pg.els.includes('fire'))))) { U.burn.tick = 0.5; const bd = Math.max(1, Math.round(U.burn.dps * 0.5)); U.hp = Math.max(0, U.hp - bd); floatText(U, '-' + bd, '#FF9A3D'); } if (U.burn.t <= 0) U.burn = null; }
+          if (U.burn) { U.burn.t -= dt; U.burn.tick -= dt; if (U.burn.tick <= 0 && !U.dead && !B.over && !(U.invT > 0) && !(U === me && B.pg && (B.pg.inv || (B.pg.els && B.pg.els.includes('fire'))))) { U.burn.tick = 0.5; const bd = Math.max(1, Math.round(U.burn.dps * 0.5)); U.hp = Math.max(0, U.hp - bd); floatText(U, '-' + bd, '#FF9A3D'); fxSave(U); } if (U.burn && U.burn.t <= 0) U.burn = null; }
           if (U.push) { moveBody(U, U.push.vx * dt, U.push.vz * dt); if ((U.push.t -= dt) <= 0) U.push = null; }
         }
         const stBits = U => (U.burn ? 1 : 0) | (U.slow > 0 ? 2 : 0) | (U.stun > 0 ? 4 : 0) | (U.curse > 0 ? 8 : 0);
@@ -878,7 +966,7 @@
         }
         function poolFx(C, p, R, dur) {
           const m = new THREE.Mesh(new THREE.CircleGeometry(R, 40), glowMat(C.col, 0.5)); m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.05, p.z);
-          let tick = 0; addM(m, dur, (mm, q, dt) => { mm.material.opacity = (0.35 + 0.15 * Math.sin(q * dur * 8)) * (q > 0.85 ? (1 - q) / 0.15 : 1); if ((tick -= dt) <= 0) { tick = 0.5; areaHit(C, p.x, p.z, R, 1.2 / Math.max(2, dur * 2)); if (Math.random() < 0.8) burst(new THREE.Vector3(p.x + rand(-R, R) * 0.6, 0.2, p.z + rand(-R, R) * 0.6), C.els[0], 3); } });
+          let tick = 0; addM(m, dur, (mm, q, dt) => { mm.material.opacity = (0.35 + 0.15 * Math.sin(q * dur * 8)) * (q > 0.85 ? (1 - q) / 0.15 : 1); if ((tick -= dt) <= 0) { tick = 0.5; areaHit(C, p.x, p.z, R, 1.2 * ((C.sp.poolTick || 0.35) / 0.35) / Math.max(2, dur * 2)); if (Math.random() < 0.8) burst(new THREE.Vector3(p.x + rand(-R, R) * 0.6, 0.2, p.z + rand(-R, R) * 0.6), C.els[0], 3); } });
         }
         function orb(el, r) {   // 날아가는 구슬 (얼음·땅·어둠은 Skillcom 원본 Meshy 모양)
           const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshBasicMaterial({ color: EL[el].c }));
@@ -898,10 +986,10 @@
           w.userData.spin = el === 'dark' ? 6 : 0; return w;
         }
         /* --- v192 마법 8칸 바로 쓰기 · 기본 공격 · 물약 · 대시 --- */
-        let SLOTSP = CARD.slots.map(q => q && slotSpell(q)); const BASICSP = BASIC_SP;
+        let SLOTSP = CARD.slots.map(q => q && slotSpell(q, CARD.fx && CARD.fx.cdK)); const BASICSP = BASIC_SP;
         // v215 마법 세팅 1↔2 (Y · 3초마다) — 쿨타임은 칸이 아니라 마법마다 (바꿔도 쿨타임 그대로)
         const SETS = CARD.slots2 ? [CARD.slots, CARD.slots2] : [CARD.slots]; B.setI = CARD.slots2 && CARD.setNo === 2 ? 1 : 0; B.setCd = 0;
-        if (B.setI) SLOTSP = SETS[1].map(q => q && slotSpell(q));
+        if (B.setI) SLOTSP = SETS[1].map(q => q && slotSpell(q, CARD.fx && CARD.fx.cdK));
         const spKey = (sp, i) => 'sp:' + ((sp && sp.id) || i);
         function paintNums() {
           const cur = SETS[B.setI];
@@ -911,7 +999,7 @@
         function swapSet() {
           if (SETS.length < 2) { flash('RPG 스킬 창에서 세팅 2번을 만들면 Y 로 바꿀 수 있어요', 1.6); return; }
           if (B.setCd > 0) { flash('세팅 바꾸기 ' + Math.ceil(B.setCd) + '초 뒤에', 0.7); return; }
-          B.setI = 1 - B.setI; B.setCd = 3; SLOTSP = SETS[B.setI].map(q => q && slotSpell(q)); paintNums(); flash('마법 세팅 ' + (B.setI + 1), 0.8);
+          B.setI = 1 - B.setI; B.setCd = 3; SLOTSP = SETS[B.setI].map(q => q && slotSpell(q, CARD.fx && CARD.fx.cdK)); paintNums(); flash('마법 세팅 ' + (B.setI + 1), 0.8);
         }
         function castSlot(i) {
           if (B.over || !B.started || me.dead) return false; const sp = SLOTSP[i]; if (!sp) return false;
@@ -944,8 +1032,15 @@
         function usePetF() {   // v214 펫 특수 능력
           if (B.over || !me || me.dead) return;
           if (!PSP) { flash('영웅·전설 펫을 RPG 에서 데리고 다니면 T 로 특수 능력', 1.6); return; }
+          if (PSP.no) { flash(`${PSP.name} · ${PSP.desc}`, 1.6); return; }
+          if (!B.started) return;
           if (B.petCd > 0) { flash(`${PSP.name} · ${Math.ceil(B.petCd)}초 뒤`, 1.2); return; }
-          B.petCd = PSP.cd; B.pg = { t: PSP.dur, els: PSP.els || null, inv: !!PSP.inv };
+          B.petCd = PSP.cd; B.pg = { t: PSP.dur, els: PSP.els || null, inv: !!PSP.inv, kind: PSP.kind || '', br: 0 };
+          const pcast = (id, el, pow) => cast(me, { id, name: PSP.name, els: [el], kind: 'nova', pow, mp: 0, cd: 0, radius: PSP.r, pet: true }, { pt: new THREE.Vector3(me.x, 0, me.z), h: 1 }, false, 'pet');   // 보통 마법처럼 쏘므로 온라인에서도 그대로 전해짐
+          if (PSP.kind === 'bat') pcast('pet_bat', 'earth', PSP.pow); else if (PSP.kind === 'slow') pcast('pet_slow', 'dark', 0); else if (PSP.kind === 'stop') pcast('pet_stop', 'light', 0);
+          else if (PSP.kind === 'shell') me.petSh = { hp: me.F.hp * PSP.hp };
+          else if (PSP.kind === 'rewind') { const h = (me.hist || [])[0]; if (h > me.hp) { floatText(me, '+' + Math.round(h - me.hp), '#9AF0B0'); me.hp = h; } Object.keys(me.cds).forEach(k => { me.cds[k] = Math.max(0, me.cds[k] - PSP.cdCut); }); }
+          else if (PSP.kind === 'imugi') B.pg.cast = () => pcast('pet_imugi', 'fire', PSP.pow);
           floatText(me, PSP.name + '!', PSP.color); flash(PSP.name + '!', 1);
           (PSP.els || ['light']).forEach(el => burst(new THREE.Vector3(me.x, me.y + 0.6, me.z), el, 10));
         }
@@ -1036,7 +1131,7 @@
             let ch = ready.find(([q]) => q.kind === 'heal' && hpR < 0.45) || ready.find(([q]) => q.kind === 'shield' && hpR < 0.7 && !(U.shieldT > 0));
             if (!ch) {
               const atk = ready.filter(([q]) => q.kind !== 'heal' && q.kind !== 'shield' && reach(q));
-              if (atk.length) ch = ai.D === DIFFS.easy ? pick(atk) : atk.map(x => [x, x[0].pow * rand(0.6, 1.4) * (x[0].kind === 'bolt' ? 0.9 : 1)]).sort((a, b) => b[1] - a[1])[0][0];
+              if (atk.length) ch = ai.D === DIFFS.easy ? pick(atk) : atk.map(x => [x, x[0].pow * rand(0.6, 1.4) * (x[0].kind === 'bolt' ? 0.9 : x[0].kind === 'dash' ? DASHK() : 1)]).sort((a, b) => b[1] - a[1])[0][0];
             }
             if (ch) {
               const [sp2, i] = ch, t = d / (30 * (sp2.speed || 1)), lx = T.x + T.vx * t * D.lead, lz = T.z + T.vz * t * D.lead, ang = rand(-1, 1) * D.aim * 3;
@@ -1090,9 +1185,10 @@
           const dt = Math.min(0.05, (now - last) / 1000); last = now; B.t += dt;
           if (!B.started) { const c0 = Math.ceil(countdown); countdown -= dt; const c1 = Math.ceil(countdown); if (c1 !== c0) flash(c1 > 0 ? String(c1) : '시작!'); if (countdown <= 0) { B.started = true; B.tStart = performance.now(); } }
           if (me.dashCd > 0) me.dashCd -= dt; if (B.potCd > 0) B.potCd -= dt;
-          if (B.setCd > 0) B.setCd -= dt; if (B.petCd > 0) B.petCd -= dt; if (B.pg && (B.pg.t -= dt) <= 0) B.pg = null;   // v214
+          if (B.setCd > 0) B.setCd -= dt; if (B.petCd > 0) B.petCd -= dt; if (B.pg && B.pg.cast && !B.over && !me.dead && (B.pg.br -= dt) <= 0) { B.pg.br = 1; B.pg.cast(); } if (B.pg && (B.pg.t -= dt) <= 0) { B.pg = null; me.petSh = null; }   // v214
+          if (B.started && !me.dead && (B.histT = (B.histT || 0) - dt) <= 0) { B.histT = 0.2; const H = me.hist || (me.hist = []); H.push(me.hp); if (H.length > 16) H.shift(); }   // v399 되감기 펫: 3초 전 체력
           if (B.holdAtk && B.started && !B.over && (me.cds.basic || 0) <= 0) basicAttack();
-          units.forEach(U => { U.px = U.x; U.pz = U.z; Object.keys(U.cds).forEach(k => { U.cds[k] -= dt; }); if (U.shieldT > 0) U.shieldT -= dt; if (U.own) statusTick(U, dt); statusLook(U, dt); });
+          units.forEach(U => { U.px = U.x; U.pz = U.z; Object.keys(U.cds).forEach(k => { U.cds[k] -= dt; }); if (U.shieldT > 0) U.shieldT -= dt; if (U.own) { statusTick(U, dt); fxTick(U, dt); } statusLook(U, dt); });
           if (B.started && !B.over) {
             // 내 움직임 (보는 방향 기준)
             if (!me.dead) {
@@ -1100,7 +1196,7 @@
               if (K.KeyS || K.ArrowUp) mz -= 1; if (K.KeyX || K.ArrowDown) mz += 1; if (K.KeyZ || K.ArrowLeft) mx -= 1; if (K.KeyC || K.ArrowRight) mx += 1;   // v192 S 앞 · Z 왼 · X 뒤 · C 오른
               if (B.joy) { mx = B.joy.vx; mz = B.joy.vy; }
               if (me.stun > 0) { mx = 0; mz = 0; }   // 기절 = 못 움직임
-              const l = Math.hypot(mx, mz), sp = me.F.spd * (me.slow > 0 ? 0.6 : 1);
+              const l = Math.hypot(mx, mz), sp = me.F.spd * (me.slow > 0 ? 0.6 : 1) * (petOn(me, 'imugi') ? 1 + PSP.spd : 1);
               if (l > 0.1) { const s2 = Math.sin(me.yaw), c2 = Math.cos(me.yaw), wx = (mx * c2 + mz * s2) / Math.max(1, l), wz = (-mx * s2 + mz * c2) / Math.max(1, l); moveBody(me, wx * sp * dt, wz * sp * dt); }
               if (me.dash) { moveBody(me, me.dash.vx * dt, me.dash.vz * dt); if ((me.dash.t -= dt) <= 0) me.dash = null; }   // 대시 · 돌진 마법
               me.mp = Math.min(me.F.mp, me.mp + me.F.regen * dt);
@@ -1160,11 +1256,11 @@
           // HUD
           $h('sfHp').style.width = (me.hp / me.F.hp * 100) + '%'; $h('sfHpT').textContent = me.dead ? '쓰러짐' : `체력 ${Math.ceil(me.hp)} / ${me.F.hp}`;
           $h('sfMp').style.width = (me.mp / me.F.mp * 100) + '%'; $h('sfMpT').textContent = `마나 ${Math.floor(me.mp)} / ${me.F.mp}`;
-          { const ch = [me.burn && ['화상', '#FF9A3D'], me.slow > 0 && ['느림', '#3BA8F5'], me.stun > 0 && ['기절', '#FFE45C'], me.curse > 0 && ['저주', '#B08AFF'], me.shieldT > 0 && ['방패', '#9AE6FF']].filter(Boolean).map(([t, c]) => `<b style="background:${c}">${t}</b>`).join(''); const el = $h('sfChips'); if (el.dataset.v !== ch) { el.dataset.v = ch; el.innerHTML = ch; } }
+          { const ch = [me.burn && ['화상', '#FF9A3D'], me.slow > 0 && ['느림', '#3BA8F5'], me.stun > 0 && ['기절', '#FFE45C'], me.curse > 0 && ['저주', '#B08AFF'], me.shieldT > 0 && ['방패', '#9AE6FF'], (me.setSh || me.petSh) && ['보호막', '#7FF5E6'], me.rallyT > 0 && ['함성', '#FF9A8C'], me.invT > 0 && ['무적', '#FFE27A'], me.notes > 0 && ['음표 ' + me.notes, '#7FC8FF'], me.F.fx.setSage && !(me.sageCd > 0) && ['현자', '#D8B8FF']].filter(Boolean).map(([t, c]) => `<b style="background:${c}">${t}</b>`).join(''); const el = $h('sfChips'); if (el.dataset.v !== ch) { el.dataset.v = ch; el.innerHTML = ch; } }
           units.forEach(U => {
             if (U.me) return;
             U.bar.style.width = (Math.max(0, U.hp) / U.F.hp * 100) + '%'; U.barT.textContent = U.dead ? '쓰러짐' : `체력 ${Math.ceil(U.hp)} / ${U.F.hp}`; U.row.classList.toggle('dead', U.dead);
-            const v = new THREE.Vector3(U.x, U.y + 2.15, U.z).project(cam);
+            const v = new THREE.Vector3(U.x, U.y + (U.big ? U.hh * 2 / 0.9 + 0.25 : 2.15), U.z).project(cam);
             if (U.dead || v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) U.tag.style.display = 'none';
             else { U.tag.style.display = ''; U.tag.style.left = ((v.x + 1) / 2 * 100) + '%'; U.tag.style.top = ((1 - v.y) / 2 * 100) + '%'; }
           });
@@ -1230,12 +1326,15 @@
       /* ================= 시작 ================= */
       (async () => {
         const rpg = await loadRow(CFG.levelFrom || 'rpg'); if (!alive) return;
-        CARD = normCard(rpg && rpg.fc); if (window.__scfCard) CARD = normCard(window.__scfCard);
-        PSP = petSpOf(window.__scfRpg || rpg);   // v214 데리고 다니는 펫의 특수 능력   // __scfCard = 점검용
+        RPGS = window.__scfRpg || rpg || {}; const cn = clamp(Math.floor(+RPGS.ch || 0), 0, 2);   // __scfCard · __scfRpg = 점검용
+        CHARS = (Array.isArray(RPGS.chars) ? RPGS.chars : []).filter(c => c && typeof c === 'object').slice(0, 3).map((c, i) => i === cn ? { cid: c.cid, lv: +RPGS.lv || 1, fc: RPGS.fc, petOn: RPGS.petOn, own: RPGS } : { cid: c.cid, lv: +c.lv || 1, fc: c.fc && typeof c.fc === 'object' ? c.fc : null, petOn: c.petOn, own: c });
+        if (!CHARS.length) CHARS = [{ cid: '', lv: 1, fc: RPGS.fc, petOn: RPGS.petOn, own: RPGS }];
+        setChar(Math.min(cn, CHARS.length - 1));
         BOSSES = bossList(window.__scfRpg || rpg);   // __scfRpg = 점검용 (보스 기록)
         LV = CARD.lv;
         av = Hub.user ? Hub.user.avatar : AV.normalize({});
-        S = fixSave(await loadRow(GAME), LV);
+        S = fixSave(await loadRow(GAME), LV); if (!alive) return;
+        { const i = CHARS.findIndex(c => c.fc && c.cid && c.cid === S.chc); if (i >= 0 && i !== CHI) { setChar(i); S = fixSave(S, LV); } }   // v399 지난번에 고른 캐릭터
         lobby(); renderLobby(); BGM.play();
       })();
 

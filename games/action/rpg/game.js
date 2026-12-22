@@ -33,32 +33,7 @@
   const dTxt = v => (v > 0 ? '+' + v : String(v));
   const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   const diceHtml = (f, big) => `<span class="mk-die${big ? ' big' : ''}">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => `<i${(DOTS[f] || []).includes(k) ? ' class="on"' : ''}></i>`).join('')}</span>`;
-  // v334 kind 별 균형 (data.js SKBAL) — 기본·융합 모두 여기서 한 번만
-  function bal(sk) {
-    const B = (D.SKBAL || {})[sk.kind]; if (!B) return sk;
-    if (B.pow) sk.pow = Math.round(sk.pow * B.pow * 10) / 10;
-    if (B.cd) sk.cd = Math.round(sk.cd * B.cd * 10) / 10;
-    if (B.cdMin) sk.cd = Math.max(B.cdMin, sk.cd);
-    if (B.rad && sk.radius) sk.radius = Math.round(sk.radius * B.rad);
-    if (B.len) sk.len = Math.round((sk.len || 300) * B.len);
-    if (B.w) sk.w = Math.round((sk.w || 30) * B.w);
-    if (B.waves) sk.waves = B.waves;
-    if (B.hits) sk.hits = B.hits;
-    if (B.poolTick) sk.poolTick = B.poolTick;
-    if (B.poolDur) sk.dur = (sk.dur || 4) + B.poolDur;
-    return sk;
-  }
-  function skill(id) {
-    if (!id || typeof id !== 'string') return null;   // v397 저장에 이상한 값이 있어도 열리게
-    if (SKILLS[id]) return bal(Object.assign({ els: [SKILLS[id].el] }, SKILLS[id]));
-    if (!id.startsWith('fu:')) return null;
-    const [a, b] = id.slice(3).split('+'), A = SKILLS[a], B = SKILLS[b]; if (!A || !B) return null;
-    const rec = D.fusionOf(A.el, B.el); if (!rec) return null;
-    const lv = Math.max(A.lv, B.lv), ap = X => (X.kind === 'heal' || X.kind === 'shield' ? 1.5 + X.lv / 40 : X.pow);
-    const kind = rec[3];
-    const pow = kind === 'heal' ? Math.min(0.85, 0.35 + lv / 250) : kind === 'shield' ? Math.min(0.7, 0.4 + lv / 400) : Math.round((ap(A) + ap(B)) * 0.85 * 10) / 10;
-    return bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
-  }
+  const skill = D.skillOf;   // v399 마법 하나의 숫자(균형·융합까지)는 data.js 로 옮김 — Skillcom Fight 도 같은 숫자를 씀
   const fusePrice = (a, b) => { const lv = Math.max(SKILLS[a].lv, SKILLS[b].lv); return Math.round(100 + lv * lv * 2); };
   function describe(sk) {
     const els = sk.els.map(e => `<b style="color:${ELEM[e].color}">${ELEM[e].name}</b>`).join(' + ');
@@ -1214,12 +1189,14 @@
       const godAcct = () => !!(Hub.user && Hub.isAdmin && Hub.isAdmin() && Hub.user.nickname === '파워복복');
       const godOn = () => godAcct() && !S.godOff;
       function fightCard() {   // v174 Skillcom Fight 용: 지금 능력치(장비·옵션·강화·펫·스탯 다 반영) + 마법 8칸(1~4 · QWER)
-        const K = ['id', 'name', 'el', 'els', 'lv', 'kind', 'pow', 'mp', 'cd', 'count', 'radius', 'len', 'w', 'dur', 'pierce', 'speed'];
-        const sl = S.slots.concat(S.fslots).map(id => { const sk = skill(id); if (!sk) return null; const o = {}; K.forEach(k => { if (sk[k] != null) o[k] = sk[k]; }); return o; });
+        const K = ['id', 'name', 'el', 'els', 'lv', 'kind', 'pow', 'mp', 'cd', 'count', 'radius', 'len', 'w', 'dur', 'pierce', 'speed', 'waves', 'hits', 'poolTick'];
+        const card = ids => ids.map((id, i) => { const sk = skill(id); if (!sk) return null; const o = { g: mgG(id), m: dVal(i) || 0 }; K.forEach(k => { if (sk[k] != null) o[k] = sk[k]; }); return o; });   // v399 g = 마법 등급 0~4 · m = 스킬 창 칸 숫자 −2~+3
+        const sl = card(S.slots.concat(S.fslots));
         const st = {}; ['atk', 'mag', 'def', 'hp', 'mp', 'spd', 'dmg', 'mpRegen', 'crit', 'critD', 'pdef', 'edefs'].forEach(k => { st[k] = ST[k]; });
-        const sl2 = (S.alt && Array.isArray(S.alt.s) && Array.isArray(S.alt.f) ? S.alt.s.concat(S.alt.f) : []).map(id => { const sk = skill(id); if (!sk) return null; const o = {}; K.forEach(k => { if (sk[k] != null) o[k] = sk[k]; }); return o; });   // v215 세팅 2
+        const sl2 = card(S.alt && Array.isArray(S.alt.s) && Array.isArray(S.alt.f) ? S.alt.s.concat(S.alt.f) : []);   // v215 세팅 2
+        const fx = { sw: ST.swordOn ? 1 : 0, cdK: Math.round(cdK() * 1000) / 1000 }; ['undy', 'setDr', 'setShield', 'setGust', 'setSage', 'setLowDmg', 'setRally', 'setNote', 'setNoteDr', 'setStand', 'setEva', 'setEvaAtk', 'setMem'].forEach(k => { if (ST[k]) fx[k] = ST[k]; });   // v399 검·세트·무한 갑옷 · 쿨타임 배수(검·현자·환생)
         const one = S.setNo === 2 ? sl2 : sl, two = S.setNo === 2 ? sl : sl2;   // Fight 에서도 번호가 RPG 와 같게 (slots = 1번 · slots2 = 2번 · setNo = 마지막에 쓴 세팅)
-        return { v: 1, lv: S.lv, reb: S.reb || 0, st, slots: one, slots2: two.some(Boolean) ? two : null, setNo: S.setNo === 2 && two.some(Boolean) ? 2 : 1, at: Date.now() };
+        return { v: 2, lv: S.lv, reb: S.reb || 0, st, fx, slots: one, slots2: two.some(Boolean) ? two : null, setNo: S.setNo === 2 && two.some(Boolean) ? 2 : 1, at: Date.now() };
       }
       let ST = null; const restat = () => { ST = stats(); S.hp = clamp(S.hp, 0, ST.hp); S.mp = clamp(S.mp, 0, ST.mp); };
 
@@ -7614,7 +7591,7 @@
         if (G.map && isFinite(at.x) && isFinite(at.y)) { S.x = Math.round(at.x); S.y = Math.round(at.y); } S.savedAt = Date.now();   // v394 지도에 들어가기 전(캐릭 고르기 창)에는 자리를 그대로
         if (!G.trade) pruneGear(S);   // v60 판 장비·부서진 장비 정보 지우기 (거래 중에는 그대로)
         chSync(S);   // v394 고르기 창에 보일 지금 캐릭 값
-        if (ST) S.fc = fightCard();   // v174 Skillcom Fight 가 읽는 대결 카드
+        if (ST) { S.fc = fightCard(); (S.chars || []).forEach((c, i) => { if (i === S.ch && S.chars.length > 1) c.fc = S.fc; }); }   // v174 Skillcom Fight 가 읽는 대결 카드 · v399 캐릭터가 둘 이상이면 캐릭마다 하나씩
         const copy = JSON.parse(JSON.stringify(S));
         if (G.duel) { copy.hp = G.duel.hp0; copy.mp = G.duel.mp0; }   // v143 결투 중 저장: HP·MP 는 결투 전 값
         const uidNow = (Hub.user && Hub.user.id) || null;

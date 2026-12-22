@@ -64,8 +64,8 @@
   const O3 = [0, -0.12, 0.12], O5 = [0, -0.06, 0.06, -0.12, 0.12], O7 = [0, -0.04, 0.04, -0.08, 0.08, -0.14, 0.14];
   const LV = [null,
     { pairs: 2, offs: O3, pows: [0.6, 0.85, 1], angle: 0.13, power: 0.25 },
-    { pairs: 5, offs: O3, pows: [0.6, 0.85, 1], angle: 0.05, power: 0.12 },
-    { pairs: 9, offs: O3, pows: [0.6, 0.85, 1], angle: 0.015, power: 0.05 },
+    { pairs: 3, offs: O3, pows: [0.6, 0.85, 1], angle: 0.09, power: 0.19 },   // v399 쉽게 (예전 5·0.05·0.12 = 학생 11판 2승)
+    { pairs: 4, offs: O3, pows: [0.6, 0.85, 1], angle: 0.06, power: 0.13 },   // v399 쉽게 (예전 9·0.015·0.05 = 학생 20판 0승)
     { pairs: 12, offs: O5, pows: [0.6, 0.8, 1], angle: 0.01, power: 0.04, safe: 0, ms: 600 },
     { pairs: 16, offs: O5, pows: [0.6, 0.8, 1], angle: 0.008, power: 0.03, safe: 1, ms: 800 },
     { pairs: 20, offs: O7, pows: [0.5, 0.7, 0.85, 1], angle: 0.006, power: 0.025, safe: 1.5, ms: 1000 },

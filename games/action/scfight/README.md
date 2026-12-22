@@ -66,3 +66,11 @@ skillcom RPG 에서 키운 캐릭터(**아바타 + 레벨만**, 장비 X)로 겨
 - 원본 → 웹 변환: 원본 Godot `characters/motions/<이름>_<상황>.glb` 7개를 한 파일로 합치고 면 수를 줄여 압축 (`작업도구/meshy변환/hero.mjs` · `prop.mjs`).
 - 내 캐릭터는 그대로 사이트 아바타(블록).
 - 시험: `scfarena.js`(전장 3곳 사진) · `close.js`(장수 움직임 · 마법 모양)
+
+
+## v399 — RPG 에서 바뀐 것 맞추기 (2026-12-22)
+- 마법 숫자는 `rpg/data.js` `skillOf(id)` 하나를 RPG·Fight 가 같이 씀 → RPG 균형(SKBAL)을 고치면 내 마법·컴퓨터·보스 마법이 저절로 같아짐.
+- 대결 카드 v2 (`rpg/game.js fightCard`): 칸마다 `g`(등급 0~4)·`m`(칸 숫자 −2~+3), `fx`(검 `sw`·쿨타임 배수 `cdK`·세트·무한 갑옷). 옛 카드는 RPG 저장의 mgGrade·slotDice·reb 로 채움. 캐릭터가 둘 이상이면 `chars[i].fc`.
+- 여러 번 터지는 마법은 사람에게 한 번만, 보스에게는 모두 맞음. 돌진은 사람에게 1/3. 세트·펫 효과는 절반, 기절은 최대 0.8초.
+- 피해 배율 `dmulOf(평균 레벨)`: Lv.10 까지 `dmgMul` 0.5 → Lv.60 부터 `dmgMulHigh` 0.1 (RPG 결투와 같음).
+- 보스 등급 `BOSS_TIER` 에 진주성·충주·동래·부산·시간의 틈. 그림은 `DBV`·`RBV` 동작 장면.

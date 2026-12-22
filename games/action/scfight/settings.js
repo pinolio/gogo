@@ -26,6 +26,7 @@ GoSettings.register({
   statPerLevel: 2,                    // 레벨당 스탯 포인트
   statMax: 50,                        // 스탯마다 최대
   points: { win: 1, lose: 0 },        // 이기면 +1P (로그인한 사람)
+  dmgMul: 0.5, dmgMulHigh: 0.1,        // v399 피해 배율: 평균 레벨 Lv.10 까지 0.5 → Lv.60 부터 0.1 (RPG 결투와 같음). 작을수록 판이 길어짐
   roundHp: 100,                       // 기본 체력 (레벨·체력 스탯으로 늘어남)
   scoreText(score) { return score ? score + '승' : '-'; },
   bgm: { file: 'bgm/bgm.mp3', volume: 0.35 }
