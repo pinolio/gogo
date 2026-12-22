@@ -423,8 +423,19 @@
   }`;
 
   /* ================= 본체 ================= */
+  // 12/22 선생님: 컴퓨터 전용. 마우스 없는 휴대폰·태블릿은 안내만 (휴대폰용 화면 코드는 남겨 둠 · 점검용 __GOGO_QA.scfPhone)
+  const phoneOnly = () => !(window.__GOGO_QA && window.__GOGO_QA.scfPhone) && matchMedia('(pointer: coarse)').matches && !/Windows|CrOS|X11; Linux/.test(navigator.userAgent) && (!matchMedia('(any-pointer: fine)').matches || Math.min(screen.width, screen.height) < 600);
   window.GoSCFight = {
     render(el, A) {
+      if (phoneOnly()) {
+        el.innerHTML = `<div class="play-head"><a class="back" href="#home">← 게임 목록</a><span class="cat">3D 대결</span><h1>${CFG.name}</h1></div>
+          <div style="max-width:560px;margin:0 auto;background:#1D2340;color:#FFFFFF;border:3px solid #0A0E24;border-radius:16px;padding:26px 18px;text-align:center">
+            <h3 style="margin:0 0 10px;font-size:22px;color:#FFD23F">컴퓨터에서 해 주세요</h3>
+            <p style="margin:0 0 18px;line-height:1.7">Skillcom Fight 는 키보드와 마우스로 하는 게임이에요.<br>컴퓨터로 접속하면 바로 할 수 있어요.</p>
+            <a href="#home" style="display:inline-block;background:#FFD23F;color:#1D2340;border:2px solid #0A0E24;border-radius:10px;padding:10px 18px;font-weight:700;text-decoration:none">다른 게임 하러 가기</a></div>`;
+        [0, 200].forEach(ms => setTimeout(() => { if (window.GoUpdates && el.isConnected) GoUpdates.hide(); }, ms));   // 업데이트 띠가 안내를 가리지 않게
+        return () => {};
+      }
       BGM.load(GAME);
       if (!document.getElementById('sfCss')) { const st = document.createElement('style'); st.id = 'sfCss'; st.textContent = CSS; document.head.appendChild(st); }
       el.innerHTML = `<div class="sf-page"><div class="play-head"><a class="back" href="#home">← 게임 목록</a><span class="cat">3D 대결</span><h1>${CFG.name}</h1></div><div id="sfBody"><p class="small">캐릭터를 불러오는 중…</p></div></div>`;
