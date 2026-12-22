@@ -166,9 +166,13 @@
       /* ---------- 총알 (방장 · 혼자 · 한 기기가 계산) ---------- */
       const target = () => { const al = P.filter(p => p.alive); return al.length ? al[Math.floor(seedR() * al.length)] : { x: W / 2, y: H / 2 }; };
       function spawn() {
-        const side = Math.floor(seedR() * 4), u = seedR();
-        const x = side === 0 ? u * W : side === 1 ? W + 6 : side === 2 ? u * W : -6;
-        const y = side === 0 ? -6 : side === 1 ? u * H : side === 2 ? H + 6 : u * H;
+        let x = 0, y = 0;
+        for (let n = 0; n < 8; n++) {   // v397 시작하고 1초 동안은 바로 옆(120점 안)에서 나오지 않게 — 벽에 붙어 시작하면 0초에 맞던 것
+          const side = Math.floor(seedR() * 4), u = seedR();
+          x = side === 0 ? u * W : side === 1 ? W + 6 : side === 2 ? u * W : -6;
+          y = side === 0 ? -6 : side === 1 ? u * H : side === 2 ? H + 6 : u * H;
+          if (t >= 1 || !P.some(p => p.alive && Math.hypot(p.x - x, p.y - y) < 120)) break;
+        }
         const tg = target(), aim = C().bulletAim == null ? 0.22 : C().bulletAim;
         const a = Math.atan2(tg.y - y, tg.x - x) + (seedR() * 2 - 1) * aim;
         const [s0, s1] = C().bulletSpeed || [100, 165], up = Math.min(C().speedUpMax || 2.2, 1 + t * (C().speedUpPerSec == null ? 0.015 : C().speedUpPerSec)), sp = (s0 + seedR() * (s1 - s0)) * up;   // 시간이 갈수록 빨라짐

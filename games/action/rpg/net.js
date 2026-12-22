@@ -101,12 +101,12 @@
     function onPeers(list) {
       const seen = new Set(); let fresh = false;
       (list || []).forEach(st => {
-        if (!st || !st.cid || st.cid === Hub.clientId) return;
+        if (!st || !/^c[a-z0-9]{1,12}$/.test(String(st.cid)) || st.cid === Hub.clientId) return;   // v397 이상한 번호(글자·꺾쇠)는 무시
         if (Hub.user && st.uid === Hub.user.id) return;            // 같은 계정의 다른 창은 안 보임
         seen.add(st.cid);
         let p = net.peers.get(st.cid);
-        if (!p) { p = { cid: st.cid, x: st.x, y: st.y, tx: st.x, ty: st.y, vx: 0, vy: 0, face: 1, at: performance.now(), walk: 0 }; net.peers.set(st.cid, p); fresh = true; }
-        Object.assign(p, { title: String(st.title || '').slice(0, 12), nick: String(st.nick || '').slice(0, 12), lv: +st.lv || 1, av: st.av, eq: st.eq || {}, wen: Math.max(0, Math.min(20, Math.floor(+st.wen || 0))), rk: Math.max(-1, Math.min(8, Math.floor(+st.rk || 0))), hide: !!st.hide, pet: String(st.pet || '').slice(0, 8), uid: String(st.uid || '') });   // v149 pet = 데리고 다니는 펫 id   // v143 uid = 결투 기록용
+        if (!p) { p = { cid: st.cid, x: +st.x || 0, y: +st.y || 0, tx: +st.x || 0, ty: +st.y || 0, vx: 0, vy: 0, face: 1, at: performance.now(), walk: 0 }; net.peers.set(st.cid, p); fresh = true; }
+        Object.assign(p, { title: String(st.title || '').slice(0, 12), nick: String(st.nick || '').replace(/[<>&"]/g, '').slice(0, 12), lv: +st.lv || 1, av: st.av, eq: st.eq || {}, wen: Math.max(0, Math.min(20, Math.floor(+st.wen || 0))), rk: Math.max(-1, Math.min(8, Math.floor(+st.rk || 0))), hide: !!st.hide, pet: String(st.pet || '').slice(0, 8), uid: String(st.uid || '') });   // v149 pet = 데리고 다니는 펫 id   // v143 uid = 결투 기록용
       });
       net.peers.forEach((p, k) => { if (!seen.has(k)) { net.peers.delete(k); h.onLeave && h.onLeave(k); } });
       if (fresh) { net.lastKey = ''; net.sendT = 9; net.forceOnce = true; }   // 새로 온 사람에게 내 자리를 바로 알려 줌
@@ -115,7 +115,7 @@
     function onMsg(m) {
       if (!m || !m.cid) return;
       const p = net.peers.get(m.cid); if (!p) return;
-      if (m.t === 'p') { p.tx = m.x; p.ty = m.y; p.vx = m.vx || 0; p.vy = m.vy || 0; p.face = m.f || p.face; p.at = performance.now(); if (Math.hypot(p.x - m.x, p.y - m.y) > 200) { p.x = m.x; p.y = m.y; } }
+      if (m.t === 'p') { if (!isFinite(m.x) || !isFinite(m.y)) return; m.x = +m.x; m.y = +m.y; p.tx = m.x; p.ty = m.y; p.vx = +m.vx || 0; p.vy = +m.vy || 0; p.face = m.f || p.face; p.at = performance.now(); if (Math.hypot(p.x - m.x, p.y - m.y) > 200) { p.x = m.x; p.y = m.y; } }
       else if (m.t === 'c') { h.onFx && h.onFx(m, p); }
       else if (m.t === 'tr' && m.to === Hub.clientId) { h.onTrade && h.onTrade(m, p); }   // v44 1:1 거래 (나에게 온 것만)
     }

@@ -49,7 +49,7 @@
     return sk;
   }
   function skill(id) {
-    if (!id) return null;
+    if (!id || typeof id !== 'string') return null;   // v397 저장에 이상한 값이 있어도 열리게
     if (SKILLS[id]) return bal(Object.assign({ els: [SKILLS[id].el] }, SKILLS[id]));
     if (!id.startsWith('fu:')) return null;
     const [a, b] = id.slice(3).split('+'), A = SKILLS[a], B = SKILLS[b]; if (!A || !B) return null;
@@ -197,7 +197,9 @@
     const n = newSave(); if (!s || typeof s !== 'object' || s.v !== SAVE_V) { fixChars(n, {}); return n; }   // v394 새 캐릭도 1칸
     const oldStatV = s.statV;   // 기본값을 채우기 전에 기억 (v44 스탯 바뀜 확인용)
     Object.keys(n).forEach(k => { if (s[k] === undefined) s[k] = n[k]; });
-    s.lv = clamp(Math.floor(+s.lv || 1), 1, D.MAX_LV); s.exp = Math.max(0, +s.exp || 0); s.gold = Math.max(0, Math.floor(+s.gold || 0));
+    s.lv = clamp(Math.floor(+s.lv || 1), 1, D.MAX_LV); { const nn = (v, d) => { v = +v; return isFinite(v) && v >= 0 ? Math.min(v, 9e15) : d; }; s.exp = nn(s.exp, 0); s.gold = Math.floor(nn(s.gold, 0)); s.hp = nn(s.hp, 0); s.mp = nn(s.mp, 0); s.play = nn(s.play, 0); s.kills = Math.floor(nn(s.kills, 0));
+      ['x', 'y'].forEach(k => { if (s[k] != null && !(typeof s[k] === 'number' && isFinite(s[k]))) s[k] = null; });
+      [s.inv, s.store].forEach(L => { if (Array.isArray(L)) L.forEach(x => { if (x && typeof x === 'object') x.n = Math.floor(nn(x.n, 0)); }); }); }   // v397 숫자 자리에 글자·빈 값·끝없는 수가 있으면 바로잡음
     if (!MAPBY[s.home] || MAPBY[s.home].kind !== 'village') s.home = 'v1'; if (!MAPBY[s.map]) { s.map = s.home; s.x = 0; }   // v134 특별 지역이 없어지면(비공개·삭제) 마지막 마을로
     // v60 장비 하나하나 등록 → 가방·장비 확인 → 예전 기본 장비는 +0 장비로 바꿈 → 안 쓰는 정보 지움
     s.gear = s.gear && typeof s.gear === 'object' && !Array.isArray(s.gear) ? s.gear : {};
@@ -1215,6 +1217,7 @@
 
       /* ---------- 가방 ---------- */
       const count = id => (S.inv.find(x => x.id === id) || { n: 0 }).n;
+      const giveGear = id => { if (!id) return ''; if (addItem(id, 1)) return 'bag'; S.store.push({ id, n: 1 }); return 'store'; };   // v397 던전 특별·세트 보상: 가방이 가득 차면 창고로 (모든 던전 같게)
       const bagMax = () => D.BAG.base + D.BAG.step * Math.min(D.BAG.max, S.bagUp || 0);   // v72 가방 칸 (약방에서 늘림)
       function addItem(id, n) {
         n = n || 1;
@@ -1375,7 +1378,7 @@
        *  같은 지도에 있는 사람을 누르거나(F 키: 가까운 사람) → 거래 신청 → 상대가 수락 → 서로 아이템·골드를 올림
        *  둘 다 '확인'을 누르면 교환. 올린 것이 바뀌면 확인이 풀림. 입고 있는 장비는 못 올림(가방에 있는 것만)
        *  확인은 '두 사람이 올린 것 전체'를 글자로 만든 열쇠(key)로 맞춰 봄 → 둘이 본 내용이 같을 때만 교환 */
-      const offerOf = o => ({ items: Object.keys(o.items).filter(id => o.items[id] > 0).sort().map(id => [id, o.items[id]]), gold: o.gold | 0 });
+      const offerOf = o => ({ items: Object.keys(o.items).filter(id => o.items[id] > 0).sort().map(id => [id, o.items[id]]), gold: Math.floor(+o.gold || 0) });   // v397 | 0 은 21억이 넘으면 다른 수가 됨
       const tradeKey = () => { const T = G.trade, a = JSON.stringify(offerOf(T.mine)), b = JSON.stringify(offerOf(T.theirs)); return Hub.clientId < T.with ? a + '|' + b : b + '|' + a; };
       function cleanOffer(m) {
         // v60 장비(g:uid)는 장비 정보(defs)도 함께 받음 → 확인해서 ITEMS 에 등록 (내 장비와 번호가 같으면 무시)
@@ -1508,7 +1511,7 @@
         const origin = { map: S.map, back: G.room ? G.room.back : { x: G.px, y: G.py } };
         S.gold -= bet; save(true);   // 배팅금은 결투장에 들어가며 맡김 (이기면 2배로 돌아옴)
         G.duel = { id, opp, nick, bet, side, st: 'join', t: 0, origin, hp0: S.hp, mp0: S.mp, oppHp: 1, oppLv: pp ? pp.lv : 1, oppUid: pp ? pp.uid : '', gone: 0, hpT: 0, hpLast: 1 };
-        G.dreq = null; G.dpend = null;
+        G.dreq = null; G.dpend = null; G.dead = false;   // v397 쓰러진 순간 짝이 잡히면 결투장에서 멈춰 있던 것
         if (pane) { pane = null; panel.hidden = true; G.paused = false; }
         const map = getArena(), p = side === 'L' ? map.startL : map.startR;
         G.map = map; G.room = { type: 'duel', duel: true, id, back: origin.back, village: origin.map };
@@ -2301,9 +2304,9 @@
         }
         const drops = [];
         (Array.isArray(m.d) ? m.d : []).slice(0, 12).forEach(sp => { const id = ptDropMake(sp); if (id) drops.push(id); });
-        drops.forEach((id, i) => { const it = ITEMS[id]; if (addItem(id, 1) && q) setTimeout(() => float(q.x, q.y - q.spr.h - 34 - i * 14, '획득: ' + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : '') + ' (파티)', it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
-        if (drops.some(id => ITEMS[id].legend)) { G.title = { t: 0, text: '전설 장비!', sub: drops.map(id => ITEMS[id]).find(it => it.legend).name }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
-        if (drops.some(id => ITEMS[id].slot)) say('파티 몫으로 장비를 얻었어요! 가방(I)에서 옵션을 보고 입어 보세요');
+        const gotD = []; drops.forEach((id, i) => { const it = ITEMS[id]; if (addItem(id, 1) && gotD.push(id) && q) setTimeout(() => float(q.x, q.y - q.spr.h - 34 - i * 14, '획득: ' + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : '') + ' (파티)', it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
+        if (gotD.some(id => ITEMS[id].legend)) { G.title = { t: 0, text: '전설 장비!', sub: gotD.map(id => ITEMS[id]).find(it => it.legend).name }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
+        if (gotD.some(id => ITEMS[id].slot)) say('파티 몫으로 장비를 얻었어요! 가방(I)에서 옵션을 보고 입어 보세요');
         markDirty(drops.length > 0 || e > 0);
       }
       // v376 파티원 쪽: 던전 보스·장수를 방장이 잡았을 때 = 던전 진행·단계 깸·클리어 보상은 둘 다 (경험치·골드는 'mk' 의 피해량 비례)
@@ -3110,12 +3113,12 @@
           if (roll < SS.spDrop) {
           const u = newUid(), base = ITEMS.rgKing, good = base.goodOpts.slice().sort(() => Math.random() - 0.5).slice(0, 1), rest = rollOpts(9, 5).filter(o => !good.includes(o[0]) && o[0] !== 'e_all').slice(0, 2);   // v149 선생님 11/15: ① 모든 속성 방어 15% 고정 ② 좋은 옵션 1개 최대치 ③④ 무작위
           S.gear[u] = { b: 'rgKing', en: 0, q: rollQ(), op: [['e_all', 15]].concat(good.map(q => [q, OPTS[q].max]), rest) };
-          const id = regGear(u, S.gear[u]); got = addItem(id, 1); gotNm = '광개토대왕의 반지';
-          } else if (roll < SS.spDrop + SS.drop) { const id = makeSetGear('cr'); got = !!id && addItem(id, 1); gotNm = id ? ITEMS[id].name.replace(/^\+\d+ /, '') : ''; }
+          const id = regGear(u, S.gear[u]); got = giveGear(id); gotNm = '광개토대왕의 반지';
+          } else if (roll < SS.spDrop + SS.drop) { const id = makeSetGear('cr'); got = giveGear(id); gotNm = id ? ITEMS[id].name.replace(/^\+\d+ /, '') : ''; }
           if (!S.kingAt) S.kingAt = Date.now(); setTimeout(() => submitRank(0, true), 500); setTimeout(() => { G.kingTop = null; }, 4000);   /* v176 10명 목록 새로 */   // v158 최초 토벌 기록 (메인 카드)
           S.petOpen.legend = 1; D.SASIN.gods.forEach(q => { S.sasin[q] = 0; }); S.sasinAll = 0;
           const kT = bossTimeRec('king');
-          G.title = { t: 0, text: '광개토대왕을 이겼다!', sub: kT + (gotNm ? (got ? `${gotNm}을(를) 얻었다! · ` : `가방이 가득 차서 ${gotNm}을(를) 못 받았어요… · `) : '이번에는 특별한 장비가 나오지 않았어요 · ') + '이장 댁 펫 뽑기에 「전설」이 열렸어요' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
+          G.title = { t: 0, text: '광개토대왕을 이겼다!', sub: kT + (gotNm ? `${gotNm}을(를) 얻었다! ${got === 'store' ? '(가방이 가득 차서 창고로) ' : ''}· ` : '이번에는 특별한 장비가 나오지 않았어요 · ') + '이장 댁 펫 뽑기에 「전설」이 열렸어요' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
           save(true); setTimeout(() => { if (!G.dead && inKingRoom()) { enter(SX.home, { from: SX.entry }); say('광개토대왕 던전이 처음으로 돌아갔어요. 다시 사방신을 이기면 광개토대왕을 만날 수 있어요', 5); } }, 6000);
           return;
         }
@@ -3194,14 +3197,14 @@
       function imugiDrop() {
         const SS = D.SETS.gy, roll = Math.random(); let nm = '', got = false;
         if (roll < SS.spDrop) { const bb = Math.random() < 0.5 ? 'stIm' : 'swIm', base = ITEMS[bb], fq = Object.keys(base.fixOpt)[0], good = base.goodOpts.slice().sort(() => Math.random() - 0.5).slice(0, 1), rest = rollOpts(9, 6).filter(o => !good.includes(o[0]) && o[0] !== fq).slice(0, 2);
-          const u = newUid(); S.gear[u] = { b: bb, en: 0, q: rollQ(), op: [[fq, base.fixOpt[fq]]].concat(good.map(q => [q, OPTS[q].max]), rest) }; const id = regGear(u, S.gear[u]); got = addItem(id, 1); nm = base.name; }
-        else if (roll < SS.spDrop + SS.drop) { const id = makeSetGear('gy'); got = !!id && addItem(id, 1); nm = id ? ITEMS[id].name.replace(/^\+\d+ /, '') : ''; }
+          const u = newUid(); S.gear[u] = { b: bb, en: 0, q: rollQ(), op: [[fq, base.fixOpt[fq]]].concat(good.map(q => [q, OPTS[q].max]), rest) }; const id = regGear(u, S.gear[u]); got = giveGear(id); nm = base.name; }
+        else if (roll < SS.spDrop + SS.drop) { const id = makeSetGear('gy'); got = giveGear(id); nm = id ? ITEMS[id].name.replace(/^\+\d+ /, '') : ''; }
         return { nm, got };
       }
       function cjKill(m) {
         const d = m.def; if (d.cjBoss) return imugiWin(m); if (d.cjGen == null) return; const i = d.cjGen; if (S.cjg[i]) return;
         S.cjg[i] = 1; if (S.petOpen && i >= 1) S.petOpen['cj' + i] = 1; const n = cjStr();   // v328 요괴 펫 영웅
-        let gyNm = ''; if (Math.random() < ((D.SETS.gy || {}).genDrop || 0.05)) { const id = makeSetGear('gy'); gyNm = id ? (addItem(id, 1) ? ' · ' + ITEMS[id].name.replace(/^\+\d+ /, '') + '을(를) 얻었다!' : ' · 가방이 가득 차서 세트 장비를 못 받았어요…') : ''; }   // v272 요괴 장군 세트 5%
+        let gyNm = ''; if (Math.random() < ((D.SETS.gy || {}).genDrop || 0.05)) { const id = makeSetGear('gy'), gw = giveGear(id); gyNm = id ? ' · ' + ITEMS[id].name.replace(/^\+\d+ /, '') + '을(를) 얻었다!' + (gw === 'store' ? ' (가방이 가득 차서 창고로)' : '') : ''; }   // v272 요괴 장군 세트 5%
         G.title = { t: 0, text: `${d.name}을(를) 이겼다!`, sub: `우륵의 가야금 줄 3개를 되찾았다 (${n}/12)` + (n >= 12 ? ' · 열두 줄이 모두 모였다!' : '') + gyNm }; G.flash = 0.45; save(true);
       }
       /* ── v295 이무기 (용소 보스) ── 이기면 imugiDrop() (특별 10% · 세트 30%) · 가야금 줄은 다시 0 (다시 도전하려면 요괴 장군 넷을 또 이김) */
@@ -3209,7 +3212,7 @@
         const r = imugiDrop(); S.cjg = [0, 0, 0, 0]; S.cjWin = (S.cjWin || 0) + 1; G.imPsn = 0;
         if (!S.cjAt) { S.cjAt = Date.now(); setTimeout(() => say('🏅 탄금대 용소의 이무기를 처음으로 물리쳤어요!', 6), 7000); }
         const t = bossTimeRec('cj');
-        G.title = { t: 0, text: '용소의 이무기를 물리쳤다!', sub: t + (r.nm ? (r.got ? r.nm + '을(를) 얻었다!' : '가방이 가득 차서 ' + r.nm + '을(를) 받지 못했어요…') : '이번에는 장비가 나오지 않았어요 (특별 10% · 열두 줄 가야금 세트 30%)') };
+        G.title = { t: 0, text: '용소의 이무기를 물리쳤다!', sub: t + (r.nm ? r.nm + '을(를) 얻었다!' + (r.got === 'store' ? ' (가방이 가득 차서 창고로)' : '') : '이번에는 장비가 나오지 않았어요 (특별 10% · 열두 줄 가야금 세트 30%)') };
         G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py); save(true); setTimeout(() => submitRank(0, true), 800);
         setTimeout(() => { if (G.map && G.map.M.cj === 'boss') { enter(CJ.entry, { from: CJ.home }); say('용소가 다시 잠잠해졌어요. 요괴 장군 넷을 다시 이기고 가야금 줄 12개를 모으면 또 도전할 수 있어요', 5); } }, 9000);
       }
@@ -4772,13 +4775,13 @@
           if (ysSp) {
           const u = newUid(), base = ITEMS.btYi, good = base.goodOpts.slice().sort(() => Math.random() - 0.5).slice(0, 1), rest = rollOpts(9, 6).filter(o => !good.includes(o[0]) && o[0] !== 'spdP').slice(0, 2);
           S.gear[u] = { b: 'btYi', en: 0, q: rollQ(), op: [['spdP', base.spdOpt]].concat(good.map(q => [q, OPTS[q].max]), rest) };
-          got = addItem(regGear(u, S.gear[u]), 1); gotNm = '이순신 장군의 신발';
-          } else if (roll < WS.spDrop + WS.drop) { const id = makeSetGear('wh'); got = !!id && addItem(id, 1); gotNm = id ? ITEMS[id].name.replace(/^\+\d+ /, '') : ''; }
+          got = giveGear(regGear(u, S.gear[u])); gotNm = '이순신 장군의 신발';
+          } else if (roll < WS.spDrop + WS.drop) { const id = makeSetGear('wh'); got = giveGear(id); gotNm = id ? ITEMS[id].name.replace(/^\+\d+ /, '') : ''; }
           S.ysp = S.ysp.map(() => 0); S.ysMural = 0; S.ysAll = 0; S.ysWin = (S.ysWin || 0) + 1;
           const firstYs = !S.ysAt; if (firstYs) S.ysAt = Date.now(); if (!S.petOpen.ysY) { S.petOpen.ysY = 1; setTimeout(() => say('👑 이장 댁 펫 뽑기에 「이순신」(전설) · 「거북선」(영웅)이 나오기 시작해요! · 타이틀 「이순신과 함께한 자」를 얻었어요', 6), 2500); }   // v182 첫 공략 시각 · 이순신 펫 · 타이틀
           setTimeout(() => submitRank(0, true), 800); setTimeout(() => { G.ysTop = null; }, 4500);
           const yT = bossTimeRec('ys');
-          G.title = { t: 0, text: '와키자카 야스하루를 이겼다!', sub: yT + (!gotNm ? '이번에는 특별한 장비가 나오지 않았어요' : got ? `${gotNm}을(를) 얻었다!` : `가방이 가득 차서 ${gotNm}을(를) 못 받았어요…`) }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
+          G.title = { t: 0, text: '와키자카 야스하루를 이겼다!', sub: yT + (!gotNm ? '이번에는 특별한 장비가 나오지 않았어요' : `${gotNm}을(를) 얻었다!${got === 'store' ? ' (가방이 가득 차서 창고로)' : ''}`) }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
           save(true); setTimeout(() => { if (!G.dead && G.map && G.map.M.ys === 'boss') { enter(YS.entry, { from: YS.home }); say('이순신 장군님 던전이 처음으로 돌아갔어요. 왜장 아홉을 다시 이기면 또 도전할 수 있어요', 5); } }, 6000);
           return;
         }
@@ -5426,9 +5429,9 @@
           roll(0.10, () => (Math.random() < 0.6 ? 'hp' : 'mp') + (t + 1));
         }
         if (SX.on && M.id === SX.swordMap && S.reb >= 1 && Math.random() < (m.boss ? SX.swordRate.boss : SX.swordRate.mob)) { const u = newUid(); S.gear[u] = { b: 'swKing', en: 0, q: rollQ(), op: rollOpts(8, optCount(false, m.boss, false)) }; drops.push(regGear(u, S.gear[u])); }   // v150 왕을 죽인 검
-        drops.forEach((id, i) => { const it = ITEMS[id]; if (addItem(id, 1)) setTimeout(() => float(m.x, m.y - m.spr.h - 34 - i * 14, '획득: ' + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : ''), it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
-        if (drops.some(id => ITEMS[id].legend)) { G.title = { t: 0, text: '전설 장비!', sub: drops.map(id => ITEMS[id]).find(it => it.legend).name }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
-        if (drops.some(id => ITEMS[id].slot)) say('장비를 얻었어요! 가방(I)에서 옵션을 보고 입어 보세요');
+        const gotD = []; drops.forEach((id, i) => { const it = ITEMS[id]; if (addItem(id, 1) && gotD.push(id)) setTimeout(() => float(m.x, m.y - m.spr.h - 34 - i * 14, '획득: ' + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : ''), it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
+        if (gotD.some(id => ITEMS[id].legend)) { G.title = { t: 0, text: '전설 장비!', sub: gotD.map(id => ITEMS[id]).find(it => it.legend).name }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
+        if (gotD.some(id => ITEMS[id].slot)) say('장비를 얻었어요! 가방(I)에서 옵션을 보고 입어 보세요');
         if (PS) net.pSend({ t: 'mk', r: roomKey(), i: G.mons.indexOf(m), e: Math.round(m.exp * (1 - sh)), g: Math.round(m.gold * (1 - sh)), lv: m.lvl, b: m.boss && sh < 1 ? 1 : 0, d: mateD });   // v372 파티원 몫
         markDirty(drops.length > 0);   // 얻은 물건은 곧 계정에 저장 (다른 서버·기기에서도 그대로)
       }
@@ -7619,6 +7622,7 @@
       let pane = null, paneArg = null, tab = {};
       function openPanel(kind, arg) {
         if (G.duel && kind !== 'help') { say('결투 중에는 창을 열 수 없어요', 2); return; }   // v143
+        if (G.dead && pane === 'dead' && kind !== 'dead') return;   // v397 쓰러짐 창을 다른 창이 덮으면 되살아날 단추가 없어 멈추던 것
         pane = kind; paneArg = arg || null; G.keys = {}; G.btnDown = {}; G.joy = null;
         tab.trash = false; tab.trashAsk = null; tab.trashSel = []; tab.sellAsk = null; tab.sellAll = false; tab.ysPz = null;   // v68 창을 새로 열면 버리기·팔기 확인은 꺼짐
         G.paused = !(net && net.joined && kind !== 'help');   // 온라인이면 창을 열어도 세상은 계속 (다른 사람이 계속 움직임)
@@ -8351,7 +8355,7 @@
       panel.addEventListener('input', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.set) return; const k = t.dataset.set; SET[k] = +t.value; const v = panel.querySelector(`[data-setv="${k}"]`); if (v) v.textContent = setTxt(k); setApply(); setSave(); });   // v351 설정 막대
       panel.addEventListener('change', e => {
         const t = e.target;
-        if (t.matches('[data-trgold]')) { const T = G.trade; if (!T || tradeLocked()) { if (T) t.value = T.mine.gold; return; } T.mine.gold = clamp(Math.floor(+t.value || 0), 0, S.gold); sendOffer(); renderPanel(); return; }
+        if (t.matches('[data-trgold]')) { const T = G.trade; if (!T || tradeLocked()) { if (T) t.value = T.mine.gold; return; } T.mine.gold = clamp(Math.floor(+t.value || 0), 0, Math.min(S.gold, 1e9));   /* v397 받는 쪽 한도(10억)와 같게 */ sendOffer(); renderPanel(); return; }
         if (t.matches('[data-ptnoinv]')) { try { localStorage.setItem('gogogogo.rpg.pnoinv', t.checked ? '1' : '0'); } catch (e2) { /* noop */ } say(t.checked ? '이제 파티 초대를 받지 않아요' : '파티 초대를 다시 받아요', 2.4); return; }   // v372
         if (t.matches('[data-ptrec]')) { if (G.party) G.party.recruit = t.checked; ptFindSync(); return; }
         if (t.matches('[data-setsel]')) { SET[t.dataset.setsel] = t.value; setSave(); setApply(); return; }   // v351
@@ -8521,7 +8525,7 @@
         }
         else if (d.dno) { net.trade({ k: 'dno', to: d.dno }); pane = null; panel.hidden = true; G.paused = false; return; }
         else if ('trcancel' in d) { if (tradeLocked()) return; endTrade(true); say('거래를 취소했어요', 2); return; }
-        else if (d.tradd) { const T = G.trade; if (!T || tradeLocked()) return; const id = d.tradd; if (ITEMS[id] && ITEMS[id].noTrade) { say('이 물건은 거래할 수 없어요 (팔기만 돼요)', 2.6); return; } if (count(id) - (T.mine.items[id] || 0) > 0 && Object.keys(T.mine.items).filter(q => T.mine.items[q] > 0).length < 12) { T.mine.items[id] = (T.mine.items[id] || 0) + 1; sendOffer(); } }
+        else if (d.tradd) { const T = G.trade; if (!T || tradeLocked()) return; const id = d.tradd; if (ITEMS[id] && ITEMS[id].noTrade) { say('이 물건은 거래할 수 없어요 (팔기만 돼요)', 2.6); return; } if ((T.mine.items[id] || 0) >= 999) { say('한 번에 999개까지 올릴 수 있어요', 2); return; } if (count(id) - (T.mine.items[id] || 0) > 0 && Object.keys(T.mine.items).filter(q => T.mine.items[q] > 0).length < 12) { T.mine.items[id] = (T.mine.items[id] || 0) + 1; sendOffer(); } }
         else if (d.trdel) { const T = G.trade; if (!T || tradeLocked()) return; T.mine.items[d.trdel] = Math.max(0, (T.mine.items[d.trdel] || 0) - 1); sendOffer(); }
         else if ('trok' in d) { const T = G.trade; if (!T || tradeLocked()) return; T.myOk = !T.myOk; if (T.myOk) { net.trade({ k: 'ok', to: T.with, key: tradeKey() }); if (T.theirOk && Hub.clientId < T.with) { tradeCommit(); return; } } else net.trade({ k: 'unok', to: T.with }); }
         else if (d.fgsel) { if (tab.fgRun) return; tab.fgSel = d.fgsel; tab.fgAsk = null; tab.fgTgt = 0; }

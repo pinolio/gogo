@@ -1552,7 +1552,9 @@
       else if (current === 'room' && window.GoRoom.refresh) window.GoRoom.refresh();
       else if (current === 'admin' || current === 'maker' || current === 'avstudio' || current === 'mapadmin' || current === 'mapedit' || String(current).startsWith('test')) route();
     });
-    try { await Hub.init(); } catch (e) { console.error(e); }
+    // v397 서버가 답하지 않으면 화면이 계속 비어 있던 것 → 7초까지만 기다리고 먼저 보여 줌 (늦게 로그인되면 위 onChange 가 고쳐 그림)
+    let slow = 0; const late = new Promise(r => { slow = setTimeout(() => { toast('서버 답이 늦어요. 로그인은 연결되면 저절로 돼요.'); r(); }, 7000); });
+    await Promise.race([Hub.init().catch(e => console.error(e)), late]); clearTimeout(slow);
     renderUserChip();
     window.addEventListener('hashchange', route);
     route();
