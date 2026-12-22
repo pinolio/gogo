@@ -236,7 +236,7 @@
     const total = (lv - 1) * PER; if (used > total) STATS.forEach(([k]) => { st[k] = 0; });
     s.stat = st; s.sp = total - STATS.reduce((a, [k]) => a + st[k], 0);
     s.skills = (Array.isArray(s.skills) ? s.skills : []).filter(e => SK[e]).slice(0, 4); ELS.forEach(e => { if (s.skills.length < 4 && !s.skills.includes(e)) s.skills.push(e); });
-    s.wins = Math.max(0, +s.wins || 0); s.losses = Math.max(0, +s.losses || 0); s.view = s.view === 3 ? 3 : 1; s.mode = s.mode === 4 ? 4 : 2; s.diff = ['easy', 'normal', 'hard'].includes(s.diff) ? s.diff : 'normal';
+    s.wins = Math.floor(clamp(+s.wins || 0, 0, 1e6)); s.losses = Math.floor(clamp(+s.losses || 0, 0, 1e6)); if (!s.bw || typeof s.bw !== 'object' || Array.isArray(s.bw)) s.bw = {}; s.view = s.view === 3 ? 3 : 1; s.mode = s.mode === 4 ? 4 : 2; s.diff = ['easy', 'normal', 'hard'].includes(s.diff) ? s.diff : 'normal';
     return s;
   }
   const online = () => Hub.mode === 'online' && Hub.user && Hub._sb;
@@ -404,7 +404,7 @@
   /* v400 잠깐 멈춤 · 안내 한 줄 · 휴대폰 배치 */
   .sf-msg.long { top: 21%; }
   .sf-pause { position: absolute; right: 2%; bottom: calc(4% + 84px); pointer-events: auto; padding: 6px 8px; display: grid; place-items: center; }
-  .sf-hint { position: absolute; left: 50%; bottom: 31%; transform: translateX(-50%); background: #FFD23F; color: #1D2340; border: 2px solid #0A0E24; border-radius: 10px; padding: 5px 14px; font-size: 16px; white-space: nowrap; } .sf-hint[hidden] { display: none; }
+  .sf-hint { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); background: #FFD23F; color: #1D2340; border: 2px solid #0A0E24; border-radius: 10px; padding: 5px 14px; font-size: 16px; white-space: nowrap; } .sf-hint[hidden] { display: none; }
   .sf-over .sf-card .sub { color: #DDE3FF; } .sf-over .sf-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   .sf-touch { display: none; }
   @media (pointer: coarse) {
@@ -605,7 +605,7 @@
             const sig = JSON.stringify([myPick, isHost, roomPeers.map(p => [p.id, p.nick, p.team, p.bk])]); if (sig !== roomSig) { roomSig = sig; renderLobby(); }
           },
           onMsg: m => {
-            if (!m) return;
+            if (!m || typeof m !== 'object') return;
             if (m.t === 'start') { if (!isHost && !battle && !starting) guestStart(m); return; }
             if (battle && battle.net) battle.onMsg(m);
           }
@@ -629,9 +629,9 @@
         startBattle({ net: true, host: true, size: roomSize, roster: ros, arena, gid: msg.gid });
       }
       function guestStart(m) {
-        if (!(Array.isArray(m.roster) ? m.roster : []).some(r => r.id === Hub.clientId && !r.cpu)) { A.toast('방이 가득 차서 못 들어갔어요'); closeRoom(); return; }
+        if (!(Array.isArray(m.roster) ? m.roster : []).some(r => r && r.id === Hub.clientId && !r.cpu)) { A.toast('방이 가득 차서 못 들어갔어요'); closeRoom(); return; }
         starting = true;
-        startBattle({ net: true, host: false, size: m.size === 4 ? 4 : 2, gid: String(m.gid || '').slice(0, 12), roster: m.roster, arena: ARENAS[m.arena] ? m.arena : 'wall' });
+        startBattle({ net: true, host: false, size: m.size === 4 ? 4 : 2, gid: String(m.gid || '').slice(0, 12), roster: m.roster.filter(r => r && typeof r === 'object').slice(0, 4), arena: ARENAS[m.arena] ? m.arena : 'wall' });
       }
 
       /* ================= 3D 대결 ================= */
@@ -652,7 +652,7 @@
         try { battle = makeBattle(THREE, opt); }
         catch (e) {   // 혹시 대결 화면을 못 만들면 '불러오는 중' 화면에 갇히지 않게 대기방으로
           battle = null; starting = false; if (window.console) console.error(e);
-          A.toast('대결을 시작하지 못했어요. 다시 눌러 주세요'); renderLobby(); return;
+          A.toast(/webgl/i.test(e && e.message) ? '이 브라우저에서 3D 화면을 열지 못했어요. 크롬을 다시 켜거나 다른 컴퓨터에서 해 주세요' : '대결을 시작하지 못했어요. 다시 눌러 주세요'); renderLobby(); return;
         }
         starting = false;
       }
@@ -678,9 +678,11 @@
         const size = () => { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); cam.aspect = r.width / Math.max(1, r.height); cam.updateProjectionMatrix(); fitNums(); };
         function fitNums() {   // v198 마법 칸이 물약·대시 · 시점 버튼과 겹치지 않게 (화면이 좁으면 가운데 빈자리에 맞춰 줄임)
           const nb = stage.querySelector('.sf-nums'), pb = stage.querySelector('.sf-hudpot'), vb = stage.querySelector('.sf-view'); if (!nb || !pb || !vb) return;
-          nb.style.left = ''; nb.style.transform = ''; if (matchMedia('(pointer: coarse)').matches) return;
+          nb.style.left = ''; nb.style.transform = ''; nb.style.bottom = ''; if (matchMedia('(pointer: coarse)').matches) return;
           const r = stage.getBoundingClientRect(), a = pb.getBoundingClientRect().right - r.left + 14, b = vb.getBoundingClientRect().left - r.left - 14, need = nb.scrollWidth + 12;
-          const k = Math.min(1, (b - a) / need); nb.style.left = ((a + b) / 2) + 'px'; nb.style.transformOrigin = '50% 100%'; nb.style.transform = `translateX(-50%) scale(${Math.max(0.6, k).toFixed(3)})`;
+          const k = Math.min(1, (b - a) / need);
+          if (k < 0.62) { nb.style.bottom = (pb.offsetHeight + 34) + 'px'; nb.style.transformOrigin = '50% 100%'; nb.style.transform = `translateX(-50%) scale(${Math.min(0.9, (r.width - 24) / need).toFixed(3)})`; return; }   // v401 창이 좁으면 물약·시점 버튼 위로 한 줄 올림 (예전엔 겹침)
+          nb.style.left = ((a + b) / 2) + 'px'; nb.style.transformOrigin = '50% 100%'; nb.style.transform = `translateX(-50%) scale(${Math.max(0.6, k).toFixed(3)})`;
         }
         size(); const onRs = () => size(); window.addEventListener('resize', onRs);
         try { const r = stage.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) window.scrollBy(0, r.height > innerHeight - 16 ? r.top - 6 : r.bottom - innerHeight + 10); } catch (e) { /* noop */ }   // v400 낮은 노트북 화면에서 마법 칸이 잘리던 것
@@ -815,7 +817,7 @@
           $h(ally(u) ? 'sfAllies' : 'sfFoes').appendChild(row); u.bar = row.querySelector('i'); u.barT = row.querySelector('span'); u.row = row;
           const tag = document.createElement('div'); tag.className = 'sf-tag ' + (ally(u) ? 'ally' : 'foe'); tag.textContent = (ally(u) ? '내 편 ' : '') + u.nick; $h('sfTags').appendChild(tag); u.tag = tag;
         });
-        const B = { petCd: 0, pg: null, net: !!opt.net, over: false, shots: [], parts: [], fx: [], seq: 0, view: S.view || 1, keys: {}, ch: null, t: 0, sendT: 0, joy: null, look: null, lock: false };
+        const B = { ft: 0, petCd: 0, pg: null, net: !!opt.net, over: false, shots: [], parts: [], fx: [], seq: 0, view: S.view || 1, keys: {}, ch: null, t: 0, sendT: 0, joy: null, look: null, lock: false };
 
         /* --- 마법 쓰기 --- */
         function fwd(yaw, pitch) { return new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)); }
@@ -922,6 +924,7 @@
           return true;
         }
         /* 맞음: 이 기기가 맡은 몸만 계산 (같은 마법은 0.12초 안에 한 번만 — RPG 결투와 같음) */
+        const OT = 90, otK = () => (opt.boss == null && B.ft > OT ? 1 + (B.ft - OT) / 20 : 1);   // 싸움 시작 90초 뒤부터 20초마다 피해 +100% (보스 도전은 빼고)
         function hitU(T, C, k) {
           if (T.dead || B.over) return;
           if (C.U === me && me.F.fx.setNote && C.sp && !C.sp.basic && !(me.noteGap > 0)) { me.notes = Math.min(12, (me.notes || 0) + 1); me.noteT = 5; me.noteGap = 0.4; }   // v399 가야금 음표
@@ -945,6 +948,7 @@
           if (petOn(T, 'wall')) dmg *= 1 - PSP.cut;
           if (C.gust && !(C.gusted || (C.gusted = {}))[T.id]) { C.gusted[T.id] = 1; const gd = Math.max(0, (C.gust - F.def * 0.5) * (1 - (F.edefs.wind || 0) / 100)); if (gd > 0) { dmg += gd; burst(new THREE.Vector3(T.x, T.y + 1, T.z), 'wind', 8); } }   // 바람 사냥꾼 돌풍
           [T.petSh, T.setSh].forEach(h => { if (h && h.hp > 0) { const ab = Math.min(h.hp, dmg * 0.5); h.hp -= ab; dmg -= ab; } });   // 철갑 껍데기 · 청룡의 보호막
+          const ot = otK(); if (ot > 1) dmg = Math.max(dmg, C.raw * k * 0.15) * ot;   // v401 오래 끌면 방어를 뚫고 점점 아파짐 → 끝나지 않는 대결이 없게
           dmg = Math.max(1, Math.round(dmg));
           T.hp = Math.max(0, T.hp - dmg); if (petOn(T, 'drain') && T.hp > 0) T.hp = Math.min(F.hp, T.hp + Math.round(dmg * PSP.ratio));
           fxSave(T);
@@ -1252,6 +1256,7 @@
           if (B.holdAtk && B.started && !B.over && (me.cds.basic || 0) <= 0) basicAttack();
           units.forEach(U => { U.px = U.x; U.pz = U.z; Object.keys(U.cds).forEach(k => { U.cds[k] -= dt; }); if (U.shieldT > 0) U.shieldT -= dt; if (U.own) { statusTick(U, dt); fxTick(U, dt); } statusLook(U, dt); });
           if (B.started && !B.over) {
+            B.ft += dt; if (opt.boss == null && B.ft > OT && !B.otTx) { B.otTx = true; flash('시간이 오래 지났어요! 이제 피해가 점점 커져요', 2.6); }
             // 내 움직임 (보는 방향 기준)
             if (!me.dead) {
               let mx = 0, mz = 0; const K = B.keys;
@@ -1297,7 +1302,8 @@
             if (U.me) { B.ch = null; markCharge(); if (units.some(o => ally(o) && !o.dead)) flash('쓰러졌어요! 같은 편을 응원해요', 2.4); }
             else if (!B.over) flash((ally(U) ? '같은 편 ' : '') + U.nick + ' 쓰러짐!', 1.2);
           });
-          if (!B.over && B.started) { if (!foes().some(u => !u.dead)) end(true); else if (!units.some(u => ally(u) && !u.dead)) end(false); }
+          if (!B.over && B.started) { const fd = !foes().some(u => !u.dead), ad = !units.some(u => ally(u) && !u.dead);
+            if (fd && ad && B.net) { B.draw = true; end(false); } else if (fd) end(true); else if (ad && (!B.net || (B.deadT = (B.deadT || 0) + dt) > 0.4)) end(false); }   // v401 온라인에서 동시에 쓰러지면 둘 다 '패배'이던 것 → 0.4초 기다려 보고 무승부
           // 몸 · 카메라 (내가 쓰러지면 살아 있는 같은 편을 따라 봄)
           units.forEach(U => {
             if (U.anim) {   // 3D 장수: 쓰러짐 · 맞음도 움직임으로
@@ -1356,13 +1362,14 @@
           units.forEach(u => { if (u.act && !u.dead && ally(u) === win) u.act('win'); });
           if (B.net) { sendPos(); [400, 1200, 2500].forEach(ms => setTimeout(() => { if (roomCh && battle === B) sendPos(); }, ms)); }   // v400 마지막 소식을 놓치면 상대 화면이 안 끝나던 것 → 몇 번 더
           if (B.menu) closeMenu(); $h('sfHint').hidden = true;
-          const early = B.net && B.early;   // v68 무효 판: 승패·포인트·전적 없음
+          const early = B.net && (B.early || (B.draw && { draw: true }));   // v68 무효 판: 승패·포인트·전적 없음
           if (!early) { if (win) S.wins++; else S.losses++; if (win && opt.boss != null && BOSSES[opt.boss]) { S.bw = S.bw || {}; S.bw[BOSSES[opt.boss].name] = (S.bw[BOSSES[opt.boss].name] || 0) + 1; } saveRow(S); }   // v192 보스를 이기면 대기방에 ★
           const pts = win && !early ? ((CFG.points && CFG.points.win) || 0) : 0;
           const ov = document.createElement('div'), shown = performance.now(); ov.className = 'sf-over';
           const DN = { easy: '쉬움', normal: '보통', hard: '어려움' }, low = opt.cpu && opt.boss == null && !win ? { hard: 'normal', normal: 'easy' }[opt.diff] : null, sec = Math.max(0, Math.round(B.t - 3));
           const h3 = t => `<h3 style="justify-content:center;font-size:34px">${t}</h3>`, btn = (k, t, g) => `<button type="button" class="sf-btn${g ? ' ghost' : ''}" ${k}>${t}</button>`;
-          ov.innerHTML = `<div class="sf-card">` + (early ? h3('무효 판') + `<p class="sub">${A.esc(early.nick || '상대')} 님이 시작 ${Hub.QUIT_SEC || 5}초 안에 나가서 승패·포인트 없이 끝났어요. 전적에 남지 않아요. · ${S.wins}승 ${S.losses}패</p><div class="sf-btns">${btn('data-lobby', '대기방으로')}</div>`
+          ov.innerHTML = `<div class="sf-card">` + (early && early.draw ? h3('무승부') + `<p class="sub">동시에 쓰러졌어요! 승패 없이 끝나고 전적에 남지 않아요 · ${S.wins}승 ${S.losses}패</p><div class="sf-btns">${btn('data-again', '이 방에서 한 번 더')}${btn('data-lobby', '대기방', 1)}</div>`
+            : early ? h3('무효 판') + `<p class="sub">${A.esc(early.nick || '상대')} 님이 시작 ${Hub.QUIT_SEC || 5}초 안에 나가서 승패·포인트 없이 끝났어요. 전적에 남지 않아요. · ${S.wins}승 ${S.losses}패</p><div class="sf-btns">${btn('data-lobby', '대기방으로')}</div>`
             : h3(opt.size === 4 ? TEAM[win ? me.team : 1 - me.team] + ' 승리!' + (win ? '' : ' (우리 편 패배…)') : (win ? '승리!' : '패배…')) + `<p class="sub">${modeName(opt.size)} 대결 · ${sec}초 · ${anyLeft.v ? '나간 사람은 쓰러진 것으로 쳤어요. ' : ''}${S.wins}승 ${S.losses}패${win && pts && Hub.user ? ` · +${pts}P` : ''}</p>${low ? `<p class="sub">조금 어려웠나요? ${DN[low]}으로 먼저 연습해 봐요</p>` : ''}<div class="sf-btns">${btn('data-again', opt.cpu ? '다시 대결' : '이 방에서 한 번 더')}${low ? btn(`data-low="${low}"`, DN[low] + '으로 대결') : ''}${btn('data-lobby', '대기방', 1)}</div>`) + '</div>';
           stage.querySelector('.sf-hud').appendChild(ov);
           ov.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || performance.now() - shown < 500) return;   // 공격하려고 누르던 손가락이 단추를 누르지 않게
@@ -1382,7 +1389,8 @@
             scene.traverse(o => { if (o.geometry && o.geometry.dispose) o.geometry.dispose(); (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach(m => { Object.keys(m).forEach(k => addT(m[k])); if (m.uniforms) Object.values(m.uniforms).forEach(u => addT(u && u.value)); m.dispose(); }); });
             tex.forEach(t => t.dispose());
           } catch (er) { /* noop */ }
-          renderer.dispose(); battle = null;
+          renderer.dispose(); try { renderer.forceContextLoss(); } catch (er) { /* noop */ }   // v401 여러 판 하면 3D 화면이 쌓이던 것
+          battle = null;
           if (B.net && keep && roomCh) {
             starting = false; lastGid = opt.gid || ''; roomCh.track(myInfo());
             if (!isHost && !roomPeers.some(p => p.id === roomHostId)) { A.toast('방장이 방을 닫았어요'); closeRoom(); return; }
