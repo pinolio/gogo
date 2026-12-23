@@ -176,19 +176,18 @@
     s.job = JB.cls[s.job] ? s.job : ''; s.job2 = s.job && JB.sub[s.job2] && JB.sub[s.job2].cls === s.job ? s.job2 : ''; s.job3 = s.job2 && s.job3 ? JB.sub[s.job2].master : '';
     const q = s.jq && typeof s.jq === 'object' ? s.jq : {}; s.jq = {}; JB.dgs.forEach(k => { const v = clamp(Math.floor(+q[k] || 0), 0, 3); if (v) s.jq[k] = v; }); s.jbN = Math.max(0, Math.floor(+s.jbN || 0));
   }
-  /* 베타 시즌 2 시작 (12/23 선생님): 레벨·환생·스탯·마법·던전 기록은 처음으로 · 장비·골드·펫·가방·창고는 그대로 · 얻은 타이틀은 s.s1 에 남김
+  /* 베타 시즌 2 시작 (12/23 선생님): 레벨·환생·스탯·마법·던전 기록은 처음으로 · 장비·골드·펫·가방·창고는 그대로 · 타이틀도 처음으로 (12/23 22:31 선생님)
    *  처치 수(kills)는 줄이지 않음 → 옛 화면의 덮어쓰기 막기(Store.push)가 그대로 통함 */
   const S1_LEGEND = [['l1', s => (s.petOpen && s.petOpen.legend) || s.kingAt], ['l2', s => (s.petOpen && s.petOpen.ysY) || s.ysAt], ['l3', s => s.cjAt || s.cjWin], ['l4', s => s.tgEnd], ['l5', s => (+s.tgKWin || 0) >= 3]];
-  const S1_TITLE = [['reb10', s => s._reb >= 10], ['reb20', s => s._reb >= 20], ['king', s => (s.petOpen && s.petOpen.legend) || s.kingAt], ['ys', s => s.ysAt], ['jj', s => s.jjAt], ['bs', s => s.bsAt], ['tg', s => s.tgEnd]];
   const S1_WIPE = ['sasin', 'sasinAll', 'ysp', 'ysMural', 'ysAll', 'ysAt', 'ysBest', 'ysWin', 'jjg', 'jjl', 'jjAt', 'jjBest', 'jjWin', 'cjg', 'cjAt', 'cjBest', 'cjWin', 'cjFound', 'drg', 'drGate', 'drAt', 'drBest', 'drWin', 'bsg', 'bsQuiet', 'bsAt', 'bsBest', 'bsWin',
-    'tgb', 'tgEnd', 'tgKWin', 'tgKBest', 'tgBest', 'tgHole', 'tgStory', 'tgBack', 'awCd', 'kingAt', 'kingBest', 'orbAt', 'dgSel', 'dgClr', 'dg3', 'hell', 'hellCd', 'toonSeen', 'petOpen', 'visited', 'statReset'];
+    'tgb', 'tgEnd', 'tgKWin', 'tgKBest', 'tgBest', 'tgHole', 'tgStory', 'tgBack', 'awCd', 'kingAt', 'kingBest', 'orbAt', 'dgSel', 'dgClr', 'dg3', 'hell', 'hellCd', 'toonSeen', 'petOpen', 'visited', 'statReset', 'title'];
   function seasonReset(s) {
     if (!s || typeof s !== 'object' || s.v !== SAVE_V || (+s.season || 1) >= D.SEASON.no) return s;
     const L = (Array.isArray(s.chars) ? s.chars : []).filter(c => c && typeof c === 'object').slice(0, CH_MAX), ch = clamp(Math.floor(+s.ch || 0), 0, Math.max(0, L.length - 1));
     if (L.length) Object.assign(L[ch], chSnap(s)); else L.push(Object.assign({ cid: 'c1', made: 0 }, chSnap(s)));   // 지금 캐릭의 진짜 값은 맨 위에 있음
     s._reb = Math.max(...L.map(c => +c.reb || 0));
     const pets = S1_LEGEND.filter(x => x[1](s)).map(x => x[0]);
-    s.s1 = { lv: Math.max(...L.map(c => +c.lv || 1)), reb: s._reb, tt: S1_TITLE.filter(x => x[1](s)).map(x => x[0]), pets, box: pets.length ? 1 : 0, at: Date.now(), seen: 0 };
+    s.s1 = { lv: Math.max(...L.map(c => +c.lv || 1)), reb: s._reb, pets, box: pets.length ? 1 : 0, at: Date.now(), seen: 0 };
     if (!pets.length) { const b = Array.isArray(s.petBox) ? s.petBox : []; s.petBox = [0, 1, 2, 3, 4].map(i => (+b[i] || 0) + (i === 2 ? 1 : 0)); }   // 고를 전설 펫이 없으면 희귀 선택 상자 1개
     // 입던 장비는 Lv.1 이 못 입음 → 가방(80칸까지), 넘치면 창고로
     s.inv = Array.isArray(s.inv) ? s.inv : []; s.store = Array.isArray(s.store) ? s.store : [];
@@ -221,7 +220,7 @@
       .filter(x => !String(x.id).startsWith('g:') || (!seenG[x.id] && (seenG[x.id] = 1))).slice(0, STORE_MAX + 100);   // v396 가득 찬 창고로 온 던전 보상이 불러올 때 잘리지 않게 (넣기는 그대로 STORE_MAX 까지)
     Object.keys(s.eq).forEach(k => { if (!ITEMS[s.eq[k]].base) s.eq[k] = inst(s.eq[k]); else if (seenG[s.eq[k]]) delete s.eq[k]; });
     fixJob(s);
-    if (s.s1 && typeof s.s1 === 'object') { s.s1.tt = Array.isArray(s.s1.tt) ? s.s1.tt : []; s.s1.pets = (Array.isArray(s.s1.pets) ? s.s1.pets : []).filter(id => PETBY[id]); s.s1.box = s.s1.box ? 1 : 0; } else delete s.s1;
+    if (s.s1 && typeof s.s1 === 'object') { s.s1.pets = (Array.isArray(s.s1.pets) ? s.s1.pets : []).filter(id => PETBY[id]); s.s1.box = s.s1.box ? 1 : 0; } else delete s.s1;
     fixChars(s, seenG);   // v394 캐릭터 3칸
     pruneGear(s);
     const arr = v => (Array.isArray(v) ? v : []);   // v210: 망가진 저장(숫자·글자)이면 RPG 가 안 열리던 것
@@ -5682,7 +5681,7 @@
       /* 시즌 1 보상: 시즌 1 에서 이긴 던전의 전설 펫 중 하나 */
       function s1Html() {
         const A = S.s1; let h = head(`${D.SEASON.name} 시작!`, '모두 Lv.1 부터 새로 시작해요');
-        h += `<ul class="rg-list"><li class="rg-row"><span class="grow"><span class="nm">처음으로 돌아간 것</span><span class="ds" style="color:#FFF4D0">레벨 · 환생 · 스탯 · 마법 · 던전 기록</span></span></li><li class="rg-row"><span class="grow"><span class="nm">그대로 남은 것</span><span class="ds" style="color:#FFF4D0">장비 · 골드 · 펫 · 가방 · 창고 · 타이틀 (입던 장비는 가방이나 창고에 있어요)</span></span></li></ul>`;
+        h += `<ul class="rg-list"><li class="rg-row"><span class="grow"><span class="nm">처음으로 돌아간 것</span><span class="ds" style="color:#FFF4D0">레벨 · 환생 · 스탯 · 마법 · 던전 기록 · 타이틀</span></span></li><li class="rg-row"><span class="grow"><span class="nm">그대로 남은 것</span><span class="ds" style="color:#FFF4D0">장비 · 골드 · 펫 · 가방 · 창고 (입던 장비는 가방이나 창고에 있어요)</span></span></li></ul>`;
         if (A.box) h += `<h4 style="margin:10px 0 4px;color:#FFD23F">시즌 1 보상 · 전설 펫 1마리를 골라 주세요</h4><div style="display:flex;flex-wrap:wrap;gap:8px">${A.pets.map(id => { const u = petUrl(id); return `<button type="button" class="rg-mini" data-s1pet="${id}" style="padding:8px 12px;${tab.s1Sel === id ? 'outline:3px solid #5FE08A' : ''}">${u ? `<img src="${u}" alt="" style="height:56px;display:block;margin:0 auto 4px">` : ''}${PETBY[id].name}</button>`; }).join('')}</div>${tab.s1Sel ? `<p style="margin:8px 0"><b>${PETBY[tab.s1Sel].name}</b>을(를) 받을까요? 한 번만 고를 수 있어요. <button type="button" class="rg-mini" data-s1ok>받기</button></p>` : '<p class="sub" style="color:#FFF4D0">나중에 고르려면 창을 닫아요. 이장 댁 펫 창에서 다시 열 수 있어요.</p>'}`;
         else if (!A.pets.length) h += '<p class="rg-fuse">시즌 1 보상으로 <b>희귀 펫 선택 상자 1개</b>를 받았어요! 이장 댁 펫 창에서 열 수 있어요.</p>';
         return h;
@@ -7814,7 +7813,7 @@
       const npcBox = () => { const a = paneArg; if (!a || !a.npc) return ''; const d = a.npc.def; return `<div class="rg-npc"><img src="${npcFace(d)}" alt=""><div><b style="color:${d.color}">${d.name}</b><p>“${a.hello}”</p></div></div>`; };
       /* v176 타이틀: 얻었는지 · 스탯 창 고르기 칸 · 이름 위 표시 */
       const TT = D.TITLES || [], ttBy = id => TT.find(t => t.id === id);
-      const titleHave = id => (S.s1 && S.s1.tt.includes(id)) ? true : id === 'reb10' ? (S.reb || 0) >= 10 : id === 'reb20' ? (S.reb || 0) >= 20 : id === 'king' ? !!S.kingAt : id === 'ys' ? !!S.ysAt : id === 'ys1' ? !!(Hub.user && G.ysFirst && G.ysFirst === Hub.user.id) : id === 'jj' ? !!S.jjAt : id === 'bs' ? !!S.bsAt : id === 'tg' ? !!S.tgEnd : id === 'tg1' ? !!(Hub.user && G.tgFirst && G.tgFirst === Hub.user.id) : id === 'jj1' ? !!(Hub.user && G.jjFirst && G.jjFirst === Hub.user.id) : id === 'king1' ? !!(Hub.user && G.kingFirst && G.kingFirst === Hub.user.id) : false;
+      const titleHave = id => id === 'reb10' ? (S.reb || 0) >= 10 : id === 'reb20' ? (S.reb || 0) >= 20 : id === 'king' ? !!S.kingAt : id === 'ys' ? !!S.ysAt : id === 'ys1' ? !!(S.ysAt && Hub.user && G.ysFirst && G.ysFirst === Hub.user.id) : id === 'jj' ? !!S.jjAt : id === 'bs' ? !!S.bsAt : id === 'tg' ? !!S.tgEnd : id === 'tg1' ? !!(S.tgEnd && Hub.user && G.tgFirst && G.tgFirst === Hub.user.id) : id === 'jj1' ? !!(S.jjAt && Hub.user && G.jjFirst && G.jjFirst === Hub.user.id) : id === 'king1' ? !!(S.kingAt && Hub.user && G.kingFirst && G.kingFirst === Hub.user.id) : false;
       const myTitle = () => (S && S.title && titleHave(S.title) ? S.title : '');
       const titleBox = () => { const have = TT.filter(t => titleHave(t.id));
         return `<div class="rg-ttl"><label>🏅 타이틀 <select data-title${have.length ? '' : ' disabled'}><option value="">${have.length ? '보이지 않기' : '아직 없음'}</option>${have.map(t => `<option value="${t.id}"${myTitle() === t.id ? ' selected' : ''}>${t.name}</option>`).join('')}</select></label><small>${TT.map(t => `${titleHave(t.id) ? '✔' : '·'} ${t.name} — ${t.how}`).join('<br>')}</small></div>`; };
