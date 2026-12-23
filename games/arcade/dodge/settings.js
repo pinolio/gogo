@@ -14,7 +14,7 @@ GoSettings.register({
   tag: 'NEW',
   board: true,                         // 대결 화면 사용 (혼자 / 한 기기 둘이서 / 온라인)
   // v211 12월 이벤트: 12월 1일 0시(한국 시간)부터 홈 이벤트 칸 왼쪽 (오른쪽 = 타자연습)
-  event: true, eventFrom: '2026-12-01',   // v212: 끝내는 날은 선생님이 알려 주실 때 (eventUntil 또는 event: false)
+  event: false, eventFrom: '2026-12-01',   // v410 선생님 12/23 "이벤트게임 2개도 내려줘" → 메인 이벤트 칸에서 내림 (게임은 목록에 그대로 · 되살리기 = true)
   eventRankFrom: true, eventOrder: 1,
   eventTitle: '크리스마스 닷지', eventArt: 'img/xmas/ev_dodge.jpg',   // v211 Gemini
   eventDesc: '눈 내리는 밤하늘에서 쏟아지는 <b>크리스마스 장식 총알</b>을 피해 오래 버티기! <b>12월 시즌 1위</b>에게 보상 포인트를 드려요.',

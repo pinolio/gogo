@@ -14,7 +14,7 @@ GoSettings.register({
   w: 720, ar: 720 / 540,
   blurb: '떨어지는 낱말을 바닥에 닿기 전에 입력! 갈수록 빨라져요. 타수·정확도도 재요.',
   // v211 12월 이벤트: 12월 1일 0시(한국 시간)부터 홈 이벤트 칸 오른쪽 (왼쪽 = 닷지)
-  event: true, eventFrom: '2026-12-01',   // v212: 끝내는 날은 선생님이 알려 주실 때 (eventUntil 또는 event: false)
+  event: false, eventFrom: '2026-12-01',   // v410 선생님 12/23 "이벤트게임 2개도 내려줘" → 메인 이벤트 칸에서 내림 (게임은 목록에 그대로 · 되살리기 = true)
   eventRankFrom: true, eventOrder: 2,
   eventTitle: '크리스마스 타자연습', eventArt: 'img/xmas/ev_typing.jpg',   // v211 Gemini
   eventDesc: '눈 내리는 마을에 떨어지는 <b>선물 상자 낱말</b>을 바닥에 닿기 전에 쳐서 열어 주세요! <b>12월 시즌 1위</b>에게 보상 포인트를 드려요.',
