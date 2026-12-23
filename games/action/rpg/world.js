@@ -1766,14 +1766,14 @@
   const swBoxC = {};
   /* v151 선생님 11/15: 왕을 죽인 검을 손에 든 모양 — 광개토대왕의 전당 안 = 화려한 검(ic_sw_kingh) · 밖 = 허술한 검(ic_sw_kingp) (Gemini 아이콘을 칼끝이 위로 가게 세운 그림) */
   const kingWp = wp => !!(wp && (wp.kingSword || (D.ITEMS[wp.base] || {}).kingSword));
-  const kingKey = () => (window.GoRPGKingRoom ? 'K' : 'k') + (img79('ic_sw_kingh') ? 1 : 0) + (img79('ic_sw_kingp') ? 1 : 0);
+  const kingKey = () => (window.GoRPGKingRoom ? 'K' : 'k') + (img79('ic_sw_holyh') ? 1 : 0) + (img79('ic_sw_kingp') ? 1 : 0);
   /* v252 전설(세트) 입은 모습: 기본 장비의 worn = 'cr' 이면 img/v79/cr3_sw·st(손에 든 무기) · cr3_bt(옆)·btb(뒤)·btf(앞) 한 칸 그림 */
   const wornOf = it => it && (it.worn || (D.ITEMS[it.base] || {}).worn);
   const wornBoots = (it, view, side) => { const w = wornOf(it); if (!w) return null; const nm = w + '3_' + (view === 'b' ? 'btb' : side ? 'bt' : 'btf'), im = img79(nm); return im ? { nm, im } : null; };
   const wornKey = eq => { const w = eq && eq.weapon && wornOf(D.ITEMS[eq.weapon]), b = eq && eq.boots && wornOf(D.ITEMS[eq.boots]); return (w ? w + (img79(w + '3_sw') ? 1 : 0) + (img79(w + '3_st') ? 1 : 0) : '') + '/' + (b ? b + (img79(b + '3_bt') ? 1 : 0) + (img79(b + '3_btb') ? 1 : 0) + (img79(b + '3_btf') ? 1 : 0) : ''); };
   function wpPick(wp) {
     { const w = wornOf(wp); if (w) { const nm = w + '3_' + (wp.look === 'staff' ? 'st' : 'sw'), im = img79(nm); if (im) return { nm, im, one: true }; } }
-    if (kingWp(wp)) { const nm = window.GoRPGKingRoom ? 'ic_sw_kingh' : 'ic_sw_kingp', im = img79(nm); if (im) return { nm, im, one: true }; }
+    if (kingWp(wp)) { const nm = window.GoRPGKingRoom ? 'ic_sw_holyh' : 'ic_sw_kingp', im = img79(nm); if (im) return { nm, im, one: true }; }
     const n3 = wp.look === 'staff' ? 'ic3_st' : 'ic3_sw', i3 = imgOk(n3); if (i3) return { nm: n3, im: i3, one: false };   // v244 손에 든 무기 = 새 그림 (가방 아이콘을 세운 것)
     const nm = WP_IC[wp.look]; return { nm, im: nm && imgOk(nm), one: false };
   }
@@ -2031,14 +2031,14 @@
   function itemImg(id) {
     const it = D.ITEMS[id]; if (!it) return '';
     if (it.base) return itemImg(it.base);   // v60 장비 하나하나(g:…) 는 기본 장비 그림을 같이 씀
-    if (it.kingSword) return IMG_DIR + 'ic4/' + (window.GoRPGKingRoom ? 'king2' : 'king') + '.webp?v=407';
+    if (it.kingSword) return IMG_DIR + 'ic4/' + (window.GoRPGKingRoom ? 'king3' : 'king') + '.webp?v=411';
     if (IC4.has(id)) return IMG_DIR + 'ic4/' + id + '.webp?v=407';   // v407 새 아바타 느낌의 아이템 그림 (192px · 아이템마다 한 장)
     if (it.icon79 || (D.ITEMS[it.base] || {}).icon79) {   // v151 따로 그린 아이콘 (광개토대왕의 반지 ic_rg_king · Gemini) — 그림이 있을 때만
       const nm = it.icon79 || D.ITEMS[it.base].icon79, im = img79(nm, () => { delete icC[id]; });   // v252 그림이 늦게 오면 임시 그림 기억을 지움
       if (im) { if (icC[nm]) return icC[nm]; const C = im.naturalWidth >= 128 ? 128 : 80, [c2, x2] = mk(C, C); x2.imageSmoothingEnabled = true; x2.imageSmoothingQuality = 'high'; x2.drawImage(im, 0, 0, C, C); return (icC[nm] = c2.toDataURL()); }   // v252 128px 아이콘은 그대로
     }
     if (it.kingSword) {   // v150 왕을 죽인 검: 평소 허술한 검 · 광개토대왕의 전당 안에서는 화려한 검 (선생님 Gemini 그림)
-      const nm = window.GoRPGKingRoom ? 'ic_sw_king2' : 'ic_sw_king', im = imgOk(nm) || img79(nm);
+      const nm = window.GoRPGKingRoom ? 'ic_sw_holy' : 'ic_sw_king', im = imgOk(nm) || img79(nm);
       if (im) { if (icC[nm]) return icC[nm]; const [c2, x2] = mk(80, 80); x2.drawImage(im, 0, 0, 80, 80); return (icC[nm] = c2.toDataURL()); }
     }
     if (icC[id]) return icC[id];

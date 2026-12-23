@@ -87,6 +87,7 @@
    *  그림 이름: [동작 띠 그림(img/v79), 한 장 너비, 높이, 서 있기 장수, 공격 장수, 발 y, 몸 가운데 x, 서 있을 때 몸 높이]  (game.js drawMon 의 vmDraw · 도구 gogo-work 작업도구/모션/gridcut.py) */
   /* v354 던전 보스 영상 장면: 서 있기 그림 이름(frames.idle): [접두어, 서 있기, 공격, 마법 장수, 줄인 배율(없으면 1)] · 그림 {접두어}_vidl1~ · _vatk1~ · _vcast1~ (game.js dbvF) */
   const DBV = {
+    sx_yo_idle: ['sx_yo', 10, 11, 12, 0.5],   // 검은 요괴 (v411)
     imugi: ['imugi', 11, 9, 15, 0.5],   // 충주 용소의 이무기 (12/20)
     bs_boss_idle1: ['bsboss', 10, 11, 14, 0.5],   // 부산 도요토미 히데요시의 원혼 (12/20)
     bs_tiger_idle1: ['bstg', 9, 9, 11, 0.5],   // 부산 호랑이 요괴 (12/20)
@@ -424,8 +425,8 @@
   // v150 숨은 던전 '사신의 땅' 특별 장비 (설계서 6·7장) — 일반 장비처럼 하나하나 옵션이 붙음 (드랍 목록 GEAR_BASE 에는 안 넣음)
   //  왕을 죽인 검: Lv.80 · 공격 120 (선생님 11/15) · 환생한 사람만 39번 사냥터에서 (일반 3% · 보스 30%) · 광개토대왕에게 평타·마법 ×2 (끼지 않으면 0)
   //  광개토대왕의 반지: Lv.100 · 전설 반지(rg10)의 1.2배 · 옵션 4개 = ① 모든 속성 방어 15% 고정 ② 좋은 옵션 1개 최대치 ③④ 무작위(마이너스 가능) · 거래 안 됨(팔기만)
-  ITEMS.swKing = { id: 'swKing', slot: 'weapon', name: '왕을 죽인 검', tier: 8, rare: false, legend: false, req: 80, st: { atk: 120 }, price: Math.round(20 + 80 * 80 * 0.9), look: 'sword', kingSword: true,
-    desc: '어디선가 굴러들어온 검.', descKing: '어느 날 광개토대왕을 죽인 검.' };
+  ITEMS.swKing = { id: 'swKing', slot: 'weapon', name: '먼지 묻은 검', nameKing: '성스러운 검', tier: 8, rare: false, legend: false, req: 80, st: { atk: 120 }, price: Math.round(20 + 80 * 80 * 0.9), look: 'sword', kingSword: true,
+    desc: '먼지가 두껍게 앉은 낡은 검. 광개토대왕 던전에서만 나와요. 검은 기운 앞에 서면 진짜 모습을 드러낸다고 해요.', descKing: '먼지를 벗고 깨어난 성스러운 검. 대왕을 묶은 검은 기운을 벨 수 있는 단 하나의 검이에요.' };   // v411 선생님 12/23: 왕을 죽인 검 → 먼지 묻은 검 (보스 방 안에서만 '성스러운 검')
   ITEMS.rgKing = { id: 'rgKing', slot: 'ring', name: '광개토대왕의 반지', tier: 9, rare: true, legend: true, req: 100, st: { mp: Math.round(ITEMS.rg10.st.mp * 1.2), mag: Math.round(ITEMS.rg10.st.mag * 1.2) }, price: ITEMS.rg10.price /* v182 선생님 11/23: 팔 때 전설과 같은 값 */,
     noTrade: true, icon79: 'ic_rg_king', desc: '사방신을 거느린 대왕의 반지. 잡을 때마다 하나씩.', goodOpts: ['dmg', 'atkP', 'magP', 'critD', 'crit'], fixOpt: { e_all: 15 } };   // v187 fixOpt = 고정 옵션 (보통 최대치 8 을 넘어도 그대로)
   /* v224 진주성의 무한 갑옷 (선생님 11/27): 우키타 히데이에를 이기면 · 전설 갑옷(ar10)의 1.2배 · 옵션 4개 = ① 불사(체력 1 → 2초 무적 · 쿨 5분 · v235 3→2초) 고정 ② 좋은 옵션 1개 최대치 ③④ 무작위 · 거래 안 됨 */
@@ -459,7 +460,7 @@
   ITEMS.rgKing.special = ITEMS.arJJ.special = ITEMS.btYi.special = ITEMS.hmJR.special = ITEMS.stIm.special = ITEMS.swIm.special = true;
   const LEG_KIND = { base: { name: '전설(기본)', color: '#FFD23F' }, sp: { name: '전설(특별)', color: '#FF8A3D' }, set: { name: '전설(세트)', color: '#3DE0D0' } };
   const SETS = {
-    cr: { id: 'cr', name: '청룡 수호', color: '#3DE0D0', boss: '광개토대왕', drop: 0.30, spDrop: 0.10,
+    cr: { id: 'cr', name: '청룡 수호', color: '#3DE0D0', boss: '광개토대왕 던전 · 검은 요괴', drop: 0.30, spDrop: 0.10,
       fx: [{ n: 2, key: 'setDr', v: 8, txt: '받는 피해 −8%' }, { n: 3, key: 'setRefl', v: 10, txt: '받은 피해의 10%를 공격한 몬스터에게 되돌림' }, { n: 5, key: 'setShield', v: 15, txt: '30초마다 5초 동안 보호막 (최대 체력의 15%)' }],
       pvpHalf: true },   // 계급 대전·결투에서는 ①③ 절반 · ②(되돌림)는 몬스터만
     /* v255 선생님 12/1: 이순신 장군님 던전 세트 「바람 사냥꾼」 = 청룡(방어)과 반대로 공격·속도 (A안)
@@ -500,7 +501,7 @@
   [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {
     const B = ITEMS[k + '10'];
     ITEMS[k + 'CR'] = Object.assign({ id: k + 'CR', slot, name: '청룡 수호 ' + nm, tier: 9, rare: true, legend: true, set: 'cr', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
-      icon79: 'set_cr_' + k, desc: '청룡이 지키는 푸른 비늘 장비 (전설 세트). 광개토대왕을 이기면 30% 확률로 하나.' }, k !== 'rg' ? { worn: 'cr' } : {}, ex || {});
+      icon79: 'set_cr_' + k, desc: '청룡이 지키는 푸른 비늘 장비 (전설 세트). 광개토대왕을 구하면 30% 확률로 하나.' }, k !== 'rg' ? { worn: 'cr' } : {}, ex || {});
   });
   [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {   // v255 바람 사냥꾼 6부위
     const B = ITEMS[k + '10'];
@@ -798,7 +799,7 @@
     { k: 'a', name: '고급', color: '#9AF0B0', stat: 5, rate: 30 },
     { k: 'r', name: '희귀', color: '#7FC8FF', stat: 10, rate: 20 },
     { k: 'h', name: '영웅', color: '#D8A8FF', stat: 20, rate: 8, lock: 'hero', lockTxt: '사방신 넷을 모두 이기면 열려요' },
-    { k: 'l', name: '전설', color: '#FFD23F', stat: 40, rate: 2, lock: 'legend', lockTxt: '광개토대왕을 이기면 열려요' }
+    { k: 'l', name: '전설', color: '#FFD23F', stat: 40, rate: 2, lock: 'legend', lockTxt: '광개토대왕을 구하면 열려요' }
   ];
   const PETS = [];
   [['초록 슬라임', '아기 토끼버섯', '노랑 꽃잎몬', '보라 독버섯', '동굴 박쥐', '반딧불 정령', '도깨비불', '모래 슬라임', '눈 슬라임', '빛 버섯'],
@@ -920,23 +921,28 @@
         { bh: 380, aura: true, baseCol: '#BDE8FF', frames: Object.assign(SXF('bh'), { walk: ['sx_bh_walk1', 'sx_bh_walk2'] }) }),   // v150 선생님 그림 · 땅을 딛고 섬 + 발밑 바람·번개 기운
       hm: Object.assign(B('현무', 'sx_hm', 'water', 'water', '#3C78F0', { a: '#3A4A7A', b: '#1D2340', c: '#3C78F0', d: '#9AE6FF' }, '북쪽을 지키는 검은 거북이 깨어났다! (물의 힘은 통하지 않는다)', ['slam', 'ring', 'fan', 'blades', 'windwall']),
         { bh: 380, aura: true, baseCol: '#3C78F0', frames: Object.assign(SXF('hm'), { walk: ['sx_hm_walk1', 'sx_hm_walk2'] }) }),   // v150 선생님 그림 · 땅을 딛고 섬 + 발밑 물결
-      king: Object.assign(B('광개토대왕', 'sx_king_idle', 'light', 'all', '#FFD23F', { a: '#FFD23F', b: '#8A5A10', c: '#FFFFFF', d: '#FF4A3A' }, '광개토대왕께서 일어나셨다! 어떤 공격도 통하지 않는다…', ['blades', 'ring', 'charge', 'slam', 'fan']), { noFx: true,
+      king: Object.assign(B('조종당하는 광개토대왕', 'sx_king_idle', 'light', 'all', '#FFD23F', { a: '#FFD23F', b: '#8A5A10', c: '#FFFFFF', d: '#FF4A3A' }, '검은 구름이 대왕을 조종하고 있다! 보통 무기는 통하지 않는다…', ['blades', 'ring', 'charge', 'slam', 'fan']), { noFx: true, freeTo: 'yo',   // v411 선생님 12/23: 왕이 적인 것이 이상함 → 머리 위 검은 구름에 조종당함 · 쓰러뜨리면 풀려나고 구름에서 검은 요괴(yo)가 나옴 (game.js kingFreed)
         // v150 선생님 Gemini 그림 7장 (11/15) · 사방신과 같은 380px · 땅을 딛고 섬 · 칼(blades·charge·slam)=들기→내려치기 · 마법(ring·fan)=손 뻗기 · 걸을 때 두 장 번갈아 · 맞으면 잠깐 움찔
         bh: 380, aura: true, baseCol: '#FF4A3A', ax: 234 / 417, skCd: [0.9, 1.3], slamR: 195, slamCd: 0.7, bladeR: 70, bladeSpread: 1.4,   // v171 선생님 11/20: 범위 기술 쿨타임 더 짧게(1.5~2.2 → 0.9~1.3초 · 내려찍기 뒤 1.2 → 0.7초) · 범위 1.5배(내려찍기 130 → 195 · 칼비 46 → 70, 퍼지는 폭 1.4배)
         castAt: [0.39, 0.66], castCol: '#FF4A8A',
-        frames: { idle: 'sx_king_idle', walk: ['sx_king_walk1', 'sx_king_walk2'], atk1: 'sx_king_atk1', atk2: 'sx_king_atk2', cast: 'sx_king_cast', hit: 'sx_king_hit', melee: 'sx_king_melee', cast2: 'sx_king_cast2' } })   // v149 선생님 11/15: 넉백(움찔·밀어내기)은 안 걸림 · 상태 이상(불·느려짐·기절·저주)은 왕을 죽인 검을 끼면 걸림
-    };
+        frames: { idle: 'sx_king_idle', walk: ['sx_king_walk1', 'sx_king_walk2'], atk1: 'sx_king_atk1', atk2: 'sx_king_atk2', cast: 'sx_king_cast', hit: 'sx_king_hit', melee: 'sx_king_melee', cast2: 'sx_king_cast2' } }),
+      /* v411 검은 요괴 — 대왕을 조종하던 구름 속 요괴. 던전의 진짜 마지막 보스(보상·단계 깸·기록은 여기서) · 체력 = 대왕의 hpK 배 · 성스러운 검만 통함 · 그림 sx_yo_* */
+      yo: Object.assign(B('검은 요괴', 'sx_yo_idle', 'dark', 'all', '#FF3D5A', { a: '#1A1026', b: '#0A0614', c: '#FF3D5A', d: '#B03CFF' }, '왕의 몸이 없어도 너쯤은 내가 직접 삼켜 주마!', ['fan', 'slam', 'ring', 'blades', 'mines']), { noFx: true, bh: 340, float: true, baseCol: '#8A2CC8', hpK: 0.5, doomAt: [0.4],
+        skCd: [0.9, 1.3], slamR: 180, slamCd: 0.7, bladeR: 66, bladeSpread: 1.4,
+        frames: { idle: 'sx_yo_idle', atk1: 'sx_yo_atk', atk2: 'sx_yo_atk', cast: 'sx_yo_cast', hit: 'sx_yo_hit' } })
+    };   // v149 선생님 11/15: 넉백(움찔·밀어내기)은 안 걸림 · 상태 이상(불·느려짐·기절·저주)은 왕을 죽인 검을 끼면 걸림
     ['cr', 'jj', 'bh', 'hm'].forEach(k => { boss[k].fxQ = 0.25; });
-    ['cr', 'jj', 'bh', 'hm', 'king'].forEach(k => { boss[k].noKnock = true; boss[k].hard = true; });   // v157 선생님 11/17: 사방신·광개토대왕 넉백(움찔·밀려남) 없음 · 더 어렵게(hard = 공격 빨리 · 마법 자주·많이 · 쿨타임 짧게, game.js bossSkill)   // v152 선생님 11/16: 사방신은 넉백·상태 이상이 1/4 만 걸림 (광개토대왕 noFx = 안 걸림 · 왕을 죽인 검을 끼면 1/4)
+    ['cr', 'jj', 'bh', 'hm', 'king', 'yo'].forEach(k => { boss[k].noKnock = true; boss[k].hard = true; });   // v157 선생님 11/17: 사방신·광개토대왕 넉백(움찔·밀려남) 없음 · 더 어렵게(hard = 공격 빨리 · 마법 자주·많이 · 쿨타임 짧게, game.js bossSkill)   // v152 선생님 11/16: 사방신은 넉백·상태 이상이 1/4 만 걸림 (광개토대왕 noFx = 안 걸림 · 왕을 죽인 검을 끼면 1/4)
     const lv = { path: 150, god: 250, king: 400 };
     const rock = '광개토대왕 던전은 한 번 환생한 사람만 들어갈 수 있어요.';   // v188 입구 바위는 없앰 (평양에 광개토대왕비가 있음) → 막힐 때 알림 글로만 씀
-    const npc = { name: '광개토대왕 던전 지킴이', img: 'sx_npc', h: 70, color: '#9AE6FF', nearSay: '왕을 죽일 준비된 자만 들어와라',   // v162 선생님 11/17: 가까이 오면 머리 위 말풍선 av: { skin: 's2', hair: 'h_long', top: 't_hanbok', bottom: 'b_hanbok', shoes: 'sh_black', back: 'bk_cape' },
+    const npc = { name: '광개토대왕 던전 지킴이', img: 'sx_npc', h: 70, color: '#9AE6FF', nearSay: '대왕을 구할 준비가 된 자만 들어와라',   // v162 선생님 11/17: 가까이 오면 머리 위 말풍선 av: { skin: 's2', hair: 'h_long', top: 't_hanbok', bottom: 'b_hanbok', shoes: 'sh_black', back: 'bk_cape' },
       lines: ['여기는 광개토대왕 던전, 네 신이 지키는 땅이다. 동쪽 청룡, 남쪽 주작, 서쪽 백호, 북쪽 현무가 저마다 자기 땅을 지키고 있지.',
         '청룡에게는 번개가, 주작에게는 불이, 현무에게는 물이, 백호에게는 땅의 힘이 통하지 않는다. 다른 힘으로 맞서라.',
         '네 신을 모두 이기면 위쪽 문에 네 개의 불이 켜지고, 네 신이 한꺼번에 기다리는 방이 열린다.',
-        '그 너머에는 광개토대왕께서 계신다. 그분께는 어떤 공격도 통하지 않는다고 하지… 준비가 다 된 자만 들어가라.'] };
+        '그 너머에는 광개토대왕께서 계신다. 그런데 얼마 전부터 머리 위에 검은 구름이 떠 있고, 대왕께서 전혀 다른 분이 되셨다. 누군가 조종하는 게 틀림없어…',
+        '보통 무기는 대왕께 통하지 않는다. 이 던전 어딘가에 먼지 묻은 검 한 자루가 떨어져 있다더군. 몬스터나 네 신이 갖고 있을지도 모르지. 그 검을 차고 들어가라.'] };
     // on: false = 아직 숨김 (선생님 그림이 오면 true 로 · v150). 꺼져 있으면 지도 20장·18번 입구·39번 검 떨어짐이 모두 없음
-    return { on: true, rows, boss, lv, rock, npc, gateMap: 'v2', entry: 'sx_v3', rockImg: 'sx_rock' /* v151 입구 바위 그림(img/v79/sx_rock.png)이 들어오면 'sx_rock' */, home: 'v2', swordMap: 'f18',   /* v188 선생님 11/23: 입구 = 평양(마을 2) 12시 방향 · 왕을 죽인 검 = 18번 사냥터 (예전 39번) */ swordRate: { mob: 0.03, boss: 0.3 },
+    return { on: true, rows, boss, lv, rock, npc, gateMap: 'v2', entry: 'sx_v3', rockImg: 'sx_rock' /* v151 입구 바위 그림(img/v79/sx_rock.png)이 들어오면 'sx_rock' */, home: 'v2', swordSx: true,   /* v411 선생님 12/23: 먼지 묻은 검 = 광개토대왕 던전 안 몬스터·사방신 (예전 18번 사냥터) */   /* v188 선생님 11/23: 입구 = 평양(마을 2) 12시 방향 · 왕을 죽인 검 = 18번 사냥터 (예전 39번) */ swordRate: { mob: 0.03, boss: 0.3 },
       gods: ['cr', 'jj', 'bh', 'hm'], godName: { cr: '청룡', jj: '주작', bh: '백호', hm: '현무' }, fire: { cr: '#FFE45C', jj: '#FF4A3A', bh: '#B07A45', hm: '#3C78F0' } };
   })();
   /* v172 이순신 장군님 던전 (선생님 11/20 엑셀 지도) — 통영(마을 7) 남쪽 출구 → 아래로 내려가는 던전
@@ -1610,7 +1616,7 @@
          2: { mob: [300, 400], gen: [400, 500], boss: [600, 700], sk: 0.8, rw: 3, gear: 0.4, reb: 10, wear: 10 },
          3: { mob: [600, 700], gen: [700, 800], boss: [900, 1000], sk: 1.0, rw: 9, gear: 0.8, reb: 20, wear: 20 } },
     hellReb: [0, 10, 20],
-    dg: { sx: { name: '광개토대왕 던전', mob: [150, 190], gen: [250, 250], boss: 400, bx: 0, img: 'sx_king_idle', bossName: '광개토대왕' },
+    dg: { sx: { name: '광개토대왕 던전', mob: [150, 190], gen: [250, 250], boss: 400, bx: 0, img: 'sx_king_idle', bossName: '조종당하는 광개토대왕' },
           ys: { name: '이순신 장군님 던전', mob: [230, 290], gen: [300, 396], boss: 500, bx: 0.2, img: 'ys_boss', bossName: '와키자카 야스하루' },
           jj: { name: '진주성 던전', mob: [210, 236], gen: [400, 400], boss: 600, bx: 0.4, img: 'jj_boss', bossName: '우키타 히데이에' },
           cj: { name: '탄금대 용소', mob: [300, 350], gen: [500, 500], boss: 800, bx: 0.6, img: 'imugi', bossName: '용소의 이무기' },
@@ -1681,8 +1687,8 @@
   const TITLES = [
     { id: 'reb10', name: '환생 10회를 마친 자', color: '#9AF0B0', how: '환생 10번을 모두 마치면' },
     { id: 'reb20', name: '환생 20회를 마친 자', color: '#5CF0E0', how: '환생 20번을 모두 마치면' },   /* v241 선생님 11/30 (reb10 은 그대로) */
-    { id: 'king', name: '광개토대왕을 죽인 자', color: '#FF9A3D', how: '광개토대왕을 이기면' },
-    { id: 'king1', name: '최초로 광개토대왕을 죽인 자', color: '#FFD23F', how: '가장 먼저 광개토대왕을 이긴 단 한 사람' },
+    { id: 'king', name: '광개토대왕을 구한 자', color: '#FF9A3D', how: '광개토대왕을 구하면 (검은 요괴를 이기면)' },
+    { id: 'king1', name: '최초로 광개토대왕을 구한 자', color: '#FFD23F', how: '가장 먼저 광개토대왕을 구한 단 한 사람' },
     { id: 'ys', name: '이순신과 함께한 자', color: '#9AE6FF', how: '이순신 장군님 던전에서 와키자카를 이기면' },
     { id: 'ys1', name: '처음으로 이순신과 함께한 자', color: '#FF9AE0', how: '가장 먼저 이순신 장군님 던전을 깬 단 한 사람' },
     { id: 'jj', name: '진주성 던전을 토벌한 자', color: '#FF6B6B', how: '진주성 던전에서 우키타 히데이에를 이기면' },   /* v232 선생님 11/29 */

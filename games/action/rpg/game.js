@@ -1325,7 +1325,7 @@
         if (G.rq && !G.rkPass && rkBossMap(M) && G.map && !rkBossMap(G.map.M)) { if (pane !== 'rkBoss') openPanel('rkBoss', { id, side, quiet, name: M.name }); return; }
         G.rkPass = false;
         const map = getMap(id); G.ysNav = null; G.bfx = []; G.dmark = null; G.stackN = 0; G.slideV = null;
-        window.GoRPGKingRoom = M.sx === 'king';   // v150 왕을 죽인 검 아이콘: 전당 안에서만 화려한 그림
+        window.GoRPGKingRoom = M.sx === 'king'; swordName(M.sx === 'king'); G.kingSc = null; G.noSwT = 0;   // v150 왕을 죽인 검 아이콘: 전당 안에서만 화려한 그림
         G.bossParty = !!(G.party && ptMate() && !ptMate().goneAt);   // v376 파티 던전: 보스 방에 들어갈 때 파티면 구슬·최단 기록 없음 (선생님 12/16 09:48)
         G.bossT0 = M.sx === 'king' || M.ys === 'boss' || M.jj === 'boss' ? Date.now() : 0;   // v256 보스 빨리 잡기 시계 (방에 들어간 때부터)
         G.map = map; S.map = id; G.room = null; G.npcs = M.kind === 'village' ? villagers(map).concat(smithNpc(map), stationNpc(map), hellNpc(map), storeNpc(map)) : []; if (map.paintV) G.npcs.forEach(n => { if (n.chest || n.stall || !solidAt(map, n.x, n.y - 4)) return; const tx0 = Math.floor(n.x / TS), ty0 = Math.floor(n.y / TS); for (let r = 1; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = (tx0 + dx + 0.5) * TS, y = (ty0 + dy + 0.8) * TS; if (!solidAt(map, x, y - 4) && !solidAt(map, x, y - 20)) { n.x = x; n.y = y; if (n.home) { n.home.x = x; n.home.y = y; } if (n.hx != null) { n.hx = x; n.hy = y; } return; } } });   /* v233 그림 마을: 건물·숲 안에 선 사람은 가까운 빈칸으로 */ G.hellRun = null; G.hellWait = null; G.onNpc = null; G.pst = null; G.shots = []; G.fxs = []; G.pools = []; G.texts = []; Fx.reset(); G.hpGhost = null;
@@ -2388,6 +2388,7 @@
       }
       // 드롭 한 가지 만들기: 'hp3' 같은 아이템 이름 · ['g', rare, boss, 단계] = 새 장비 (옵션은 받는 사람 컴퓨터에서)
       function ptDropMake(sp) {
+        if (sp === 'swKing') { const u = newUid(); S.gear[u] = { b: 'swKing', en: 0, q: rollQ(), op: rollOpts(8, optCount(false, false, false)) }; return regGear(u, S.gear[u]); }   // v411 먼지 묻은 검
         if (typeof sp === 'string') return ITEMS[sp] && ITEMS[sp].stack ? sp : null;
         if (!Array.isArray(sp) || sp[0] !== 'g') return null;
         const tt = clamp(Math.floor(+sp[3] || 0), 0, 9), rare = !!sp[1], boss = !!sp[2];
@@ -2558,6 +2559,7 @@
       function spawnNone() { G.mons = []; }
       function spawnAll() {
         const M = G.map.M; G.mons = [];
+        if (M.kind === 'village') return;   // v411 파티원이 마을로 돌아온 순간 몬스터를 만들려다 나던 오류 막기
         if (M.hell) return spawnHell();
         if (M.sx && M.sx !== 'path') return spawnSasin(M);
         if (M.ys && M.id === D.YS.muralAt) {   // v177 쌍룡 벽화 틀 + 석등·벽화 빛 (어두운 곳에서도 보이게)
@@ -2865,7 +2867,7 @@
       const DOOM_NEW = { sx: 1, ys: 1, bs: 1, hell: 1 };
       function gdoomTick(m, dt) {
         if (m.dgRole !== 'boss' || m.isClone || !DOOM_NEW[dgKeyOf(G.map && G.map.M)]) return false;
-        if (!m.gdq) m.gdq = DGT.doomAt.slice();
+        if (!m.gdq) m.gdq = (m.def.doomAt || DGT.doomAt).slice();
         if (!m.gdoom) {
           if (!m.gdq.length || m.hp > m.max * m.gdq[0] || G.dead) return false;
           m.gdq.shift(); let x = G.px, y = G.py;
@@ -3000,17 +3002,17 @@
         if (c.kind === 'nar') { const g = c.gate; return `<div class="tn-cut nar" style="--c:${c.col};background-image:linear-gradient(rgba(14,6,24,.5),rgba(14,6,24,.82)),url(${TIMG}hellfloor${g.no}.jpg?v=80)"><div class="tn-big"><small>저승 제${g.no}관문 · ${g.day}</small>${g.hell}</div><div class="tn-box">${g.about}</div></div>`; }
         return `<div class="tn-cut say ${c.side === 'r' ? 'r' : ''}${c.king ? ' king' : ''}" style="--c:${c.col}"><img src="${c.src || TIMG + c.img + '.png' + (/^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(c.img) ? '?v=403' : '?v=80')}" alt="${c.name}"><div class="tn-bub"><span class="tn-nm">${c.name}<small>${c.role}</small></span><p>${c.text}</p></div></div>`;
       }
-      /* v170 왕을 죽인 검이 깨어나는 웹툰 (선생님 11/19: 저승 관문 소개처럼) — 광개토대왕의 전당에 그 검을 차고 처음 들어갈 때 (새로고침마다 한 번)
+      /* v170 먼지 묻은 검이 성스러운 검으로 깨어나는 웹툰 (v411 이름·대사 바꿈) (선생님 11/19: 저승 관문 소개처럼) — 광개토대왕의 전당에 그 검을 차고 처음 들어갈 때 (새로고침마다 한 번)
        *  그림 img/v79/toon_sw1~3.jpg (Gemini) · 닫으면 예전 게임 속 변신 연출(머리 위로 떠올라 바뀜)이 이어짐 */
       const swordCuts = () => {
         const av = Hub.user ? Hub.user.avatar : AV.normalize({}), kr = window.GoRPGKingRoom; window.GoRPGKingRoom = false; const me = bigFig(av, S.eq, S.hide); window.GoRPGKingRoom = kr; const nick = Hub.user ? Hub.user.nickname : '나';
         return [
-          { kind: 'nar2', bg: 'arena_sx_king.png?v=80', col: '#FFD23F', small: '숨은 던전 · 마지막 방', big: '광개토대왕의 전당', text: '전당 문턱을 넘자, 허리에 찬 낡은 검이 덜덜 떨리기 시작했다…', wait: 3000 },
-          { kind: 'pic', img: 'toon_sw1.jpg', fx: 'shake', sfx: '우우웅…', cap: '녹슨 칼날 위로 <b>금빛 금</b>이 번져 간다!', wait: 2800 },
+          { kind: 'nar2', bg: 'arena_sx_king.png?v=80', col: '#FFD23F', small: '숨은 던전 · 마지막 방', big: '광개토대왕의 전당', text: '전당 문턱을 넘자, 허리에 찬 먼지 묻은 검이 덜덜 떨리기 시작했다…', wait: 3000 },
+          { kind: 'pic', img: 'toon_sw1.jpg', fx: 'shake', sfx: '우우웅…', cap: '먼지 앉은 칼날 위로 <b>금빛 금</b>이 번져 간다!', wait: 2800 },
           { kind: 'say', src: me, name: nick, role: '나', text: '검이… 스스로 울고 있어?!', side: 'r', col: '#9AE6FF', wait: 2200 },
-          { kind: 'pic', img: 'toon_sw2.jpg', fx: 'flash', sfx: '번쩍!!', sfxCls: 'big l', cap: '녹슨 껍데기가 <b>산산조각</b> 났다!', wait: 2600 },
-          { kind: 'pic', img: 'toon_sw3.jpg', sfx: '화르륵', cap: '<b>왕을 죽인 검</b>이 깨어났다! 이 검이라야 대왕에게 피해가 들어가고 상태 이상도 걸려요', wait: 3200 },
-          { kind: 'say', img: 'sx_king_idle', name: '광개토대왕', role: '전당의 주인', text: '그 검은… 나를 쓰러뜨렸던 바로 그 검이로구나. 좋다, 덤벼 보거라!', side: 'l', king: true, col: '#FFD23F', wait: 3400 }
+          { kind: 'pic', img: 'toon_sw2.jpg', fx: 'flash', sfx: '번쩍!!', sfxCls: 'big l', cap: '묵은 먼지와 녹이 <b>산산조각</b> 났다!', wait: 2600 },
+          { kind: 'pic', img: 'toon_holy3.jpg', sfx: '화아아악', cap: '먼지 묻은 검이 <b>성스러운 검</b>으로 변했다! 이 검이라야 피해가 들어가고 상태 이상도 걸려요', wait: 3200 },
+          { kind: 'say', img: 'sx_king_idle', name: '조종당하는 광개토대왕', role: '검은 구름에 붙잡힘', text: '크윽… 머리 위의 구름이… 내 몸을 멋대로…! 용사여, 그 검으로… 나를 멈춰 다오!', side: 'l', king: true, col: '#FFD23F', wait: 3400 }
         ];
       };
       let swordToonSeen = false;
@@ -3061,7 +3063,7 @@
         const k = M.sx, mk2 = (def, lv, dx, dy) => { const m = makeMon(Object.assign({ sx: k }, def), lv, true); m.noRespawn = true; m.ptK = ['sx', k, def.god || '', def.allRoom ? 1 : 0];   /* v376 파티원도 같은 보스 */ if (dx != null) { const cx = G.map.w * TS / 2, cy = (G.map.h >> 1) * TS; m.x = m.hx = cx + dx; m.y = m.hy = cy + dy; } return m; };
         if (SX.boss[k] && k !== 'king') { if (!S.sasin[k]) { const def = Object.assign({ god: k }, SX.boss[k]); G.mons.push(mk2(def, SX.lv.god, 0, def.bh >= 250 ? 140 : -40)); /* v150 큰 사방신은 아래쪽에 (머리까지 지도 안에) */ G.title = { t: 0, text: def.name + ` (Lv.${dgLv(SX.lv.god)})`, sub: def.say }; G.shake = 6; } return; }
         if (k === 'all' && godsDone() === 4 && !S.sasinAll) { [[-300, 20], [300, 20], [-300, 230], [300, 230]].forEach(([dx, dy], i) => { const g = SX.gods[i]; G.mons.push(mk2(Object.assign({ god: g, allRoom: true }, SX.boss[g], { bh: 300 }), SX.lv.god, dx, dy)); }); /* v150 회합 방: 넷이 함께 나오니 크기를 줄임 (300) */ G.title = { t: 0, text: '사방신이 한꺼번에 나타났다!', sub: '넷 모두 자기 속성의 힘은 통하지 않는다' }; G.shake = 10; return; }
-        if (k === 'king' && S.sasinAll) { G.mons.push(mk2(Object.assign({ god: 'king' }, SX.boss.king), SX.lv.king, 0, 140)); G.title = { t: 0, text: `광개토대왕 (Lv.${dgLv(SX.lv.king)})`, sub: SX.boss.king.say }; G.shake = 12; G.flash = 0.4; }
+        if (k === 'king' && S.sasinAll) { G.mons.push(mk2(Object.assign({ god: 'king' }, SX.boss.king), SX.lv.king, 0, 140)); G.title = { t: 0, text: `조종당하는 광개토대왕 (Lv.${dgLv(SX.lv.king)})`, sub: SX.boss.king.say }; G.shake = 12; G.flash = 0.4; }
         if (k === 'npc') G.npcs = [{ key: 'sxnpc', def: SX.npc, x: (G.map.w >> 1) * TS + 70, y: ((G.map.h >> 1) + 0.6) * TS, face: -1, ph: 1, smith: true }];
       }
       // 들어갈 수 있는지 (막히면 까닭) — 18번 숨은 입구 = 환생 1번 · 사방신 모두 방 = 불 넷 · 광개토대왕 방 = 사방신 모두 방을 깸
@@ -3098,6 +3100,8 @@
       function sxPush() { const m = G.map, b = 40; if (G.py < b) G.py = b + 4; else if (G.py > m.h * TS - b) G.py = m.h * TS - b - 4; else if (G.px < b) G.px = b + 4; else if (G.px > m.w * TS - b) G.px = m.w * TS - b - 4; else G.py += 26; }
       // 왕을 죽인 검: 광개토대왕 방에서만 화려한 모양 · 설명
       const kingSwordOn = () => { const w = S.eq.weapon && ITEMS[S.eq.weapon]; return !!(w && (w.kingSword || (ITEMS[w.base] || {}).kingSword)); };
+      // v411 전당 안 = '성스러운 검' · 밖 = '먼지 묻은 검' (가방·장비 창·획득 글씨에 쓰는 이름을 함께 바꿈)
+      const swordName = on => { const B = ITEMS.swKing, nm = [D.ITEMS.swKing.name0 || (D.ITEMS.swKing.name0 = B.name), B.nameKing], a = nm[on ? 0 : 1], b = nm[on ? 1 : 0]; Object.keys(ITEMS).forEach(id => { const it = ITEMS[id]; if (it && it.kingSword && it.name.endsWith(a)) it.name = it.name.slice(0, -a.length) + b; }); };
       const inKingRoom = () => !!(G.map && G.map.M.sx === 'king');
       /* v252 전설(세트) 한 개 만들기: 세트 sk 의 부위 하나 무작위 · 옵션 = 무작위 1개, 언제나 플러스(v260 · 예전 마이너스) (세트 효과 ①②③ 은 D.SETS 에서 · 장비에 안 적음) */
       function makeSetGear(sk) {
@@ -3106,9 +3110,77 @@
         o[1] = Math.max(0.5, r1(Math.abs(o[1])));   // v260 선생님 12/1: ④ 는 언제나 플러스 (세트 효과는 세트당 한 번이라 ④ 마이너스가 개수만큼 쌓여서)
         const u = newUid(); S.gear[u] = { b, en: 0, q: rollQ(), op: [o] }; return regGear(u, S.gear[u]);
       }
+      /* ================= v411 조종당하는 광개토대왕 → 검은 요괴 (선생님 12/23) =================
+       *  대왕 머리 위 검은 구름이 조종함 → 대왕 체력 0 = 죽지 않고 풀려남(kingFreed) → 구름에서 검은 요괴(SX.boss.yo)가 나옴 → 요괴를 이기면 던전 끝(sasinKill 'yo')
+       *  G.kingSc = { t, x, y, tx, ty, yo } · 파티원 쪽도 대왕이 쓰러진 것을 보고 같은 장면을 스스로 시작함 · 요괴를 만드는 것은 방장(또는 혼자)만 */
+      const KSC = { toon: 1.5, spawn: 2.6, tx: 300, ty: 640 };   // 초 · 풀려난 대왕이 물러나 서는 자리(전당 왼쪽 빈 바닥)
+      let yoToonSeen = false;
+      const yoCuts = () => [
+        { kind: 'say', img: 'sx_king_hit', name: '광개토대왕', role: '정신을 되찾음', text: '머리가… 맑아진다. 고맙다, 용사여. 나를 조종하던 것은 바로 저 구름이다!', side: 'l', king: true, col: '#FFD23F', wait: 3200 },
+        { kind: 'pic', img: 'toon_yo1.jpg', fx: 'shake', sfx: '쿠구구궁…', cap: '대왕에게서 떨어져 나온 <b>검은 구름</b>이 꿈틀거린다!', wait: 2800 },
+        { kind: 'pic', img: 'toon_yo2.jpg', fx: 'flash', sfx: '크하하하!', sfxCls: 'big l', cap: '구름 속에 숨어 있던 <b>검은 요괴</b>가 모습을 드러냈다!', wait: 3000 },
+        { kind: 'say', img: 'sx_yo_idle', name: '검은 요괴', role: '대왕을 조종하던 자', text: SX.boss.yo.say, side: 'r', col: '#FF6A7E', wait: 3000 }
+      ];
+      function kingFreed(m) {   // 대왕 체력 0 → 보상 없이 풀려남 (killMon 에서)
+        m.hp = 0; m.dead = true; m.respawn = 1e9; m.noRespawn = true; m.cast = null; m.slam = null; m.gdoom = null; G.gdoom = null; G.dmark = null;
+        G.shots = G.shots.filter(q => q.mine || q.me || q.own); G.hitstop = 0.12; G.slowmo = HITFX.slow; sfxBoom(); kingSceneOn(m);
+      }
+      function kingSceneOn(m) {
+        if (G.kingSc) return;
+        const W = S.bossWon || (S.bossWon = {}); W[m.def.name] = Math.max(W[m.def.name] || 0, m.lvl || 1);   // Skillcom Fight 보스 도전
+        G.kingSc = { t: 0, x: m.x, y: m.y, h: m.spr.h, face: G.px < m.x ? -1 : 1, yo: null, toon: 0 }; G.flash = 0.6; G.shake = 14;
+        G.title = { t: 0, text: '대왕을 묶던 검은 기운이 끊어졌다!', sub: '그런데… 머리 위 구름이 꿈틀거린다' };
+        Fx.nova(m.x, m.y - m.spr.h * 0.5, 200, ['light', 'light']);
+      }
+      function kingTick(dt) {   // 전당 안에서 매 프레임
+        const k = G.mons.find(q => q.def.god === 'king');
+        if (k && !k.dead) { G.kingSc = null; return; }
+        if (!G.kingSc) { if (!k) return; kingSceneOn(k); }
+        const K = G.kingSc; K.t += dt; K.yo = G.mons.find(q => q.def.god === 'yo') || null;
+        if (K.yo) { if (!K.came) { K.came = K.t; G.title = { t: 0, text: `검은 요괴 (Lv.${K.yo.lvl})`, sub: SX.boss.yo.say }; G.flash = 0.5; G.shake = 14; Fx.nova(K.yo.x, K.yo.y - 60, 220, ['dark', 'dark']); } return; }
+        if (G.dead || G.ptDown || ptSync() === 'guest') return;
+        if (K.t >= KSC.toon && !K.toon) { K.toon = 1;
+          if (!yoToonSeen && toonEl && !ptSync()) { yoToonSeen = true; const t0 = Date.now(); showToon(yoCuts(), { title: '☁ 검은 구름의 정체', go: '⚔ 요괴와 싸우기', done: () => { if (G.bossT0) G.bossT0 += Date.now() - t0; } }); return; } }   // 파티 중에는 게임이 멈추면 안 되므로 웹툰 없이 바로 · 이야기를 읽은 시간은 최단 기록에서 뺌
+        if (K.t < KSC.spawn) return;
+        const m = makeMon(Object.assign({ sx: 'king', god: 'yo' }, SX.boss.yo), SX.lv.king, true); m.noRespawn = true; m.ptK = ['sx', 'king', 'yo', 0]; m.max = m.hp = Math.round(m.max * SX.boss.yo.hpK); m.x = m.hx = K.x; m.y = m.hy = K.y; m.aggro = true; m.inv2 = 1; m.skCd = 2;
+        G.mons.push(m);
+      }
+      // 검은 구름 (x, y = 구름 가운데) · a = 진하기 · s = 크기 · wild = 몸부림
+      function drawKingCloud(c, x, y, s, a, now, wild) {
+        const im = img79('sx_cloud'); if (!im || a <= 0) return; const t = now / 1000, w0 = 250 * s, h0 = w0 * im.naturalHeight / im.naturalWidth;
+        c.save(); c.globalAlpha = a; c.translate(x + (wild ? rand(-5, 5) * wild : 0), y + Math.sin(t * 1.7) * 5);
+        [[-0.2, 0.05, 0.78, 1.3, 0.55], [0.22, 0.04, 0.74, 1.7, 0.55], [0, 0, 1, 1.1, 1]].forEach(([dx, dy, k, sp, al], i) => { const q = 1 + 0.045 * Math.sin(t * sp * 1.6 + i * 2), w = w0 * k * q, h = h0 * k * (2 - q); c.globalAlpha = a * al; c.save(); if (i === 1) c.scale(-1, 1); c.drawImage(im, (i === 1 ? -1 : 1) * dx * w0 - w / 2 + Math.sin(t * sp + i) * 6, dy * h0 - h / 2, w, h); c.restore(); });
+        const bl = (t % 3.4) < 0.14 ? 0.15 : 1, g = s * (1 + 0.06 * Math.sin(t * 5)); c.globalAlpha = a; c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, 0, 4 * s, 60 * s, '#FF2A4A', 0.4 + 0.15 * Math.sin(t * 4)); c.globalCompositeOperation = 'source-over';
+        [-1, 1].forEach(e => { c.fillStyle = '#FF3D5A'; c.beginPath(); c.moveTo(e * 8 * g, 6 * g); c.lineTo(e * 34 * g, (6 - 14 * bl) * g); c.lineTo(e * 28 * g, (6 + 3 * bl) * g); c.closePath(); c.fill(); c.fillStyle = '#FFE8E0'; c.beginPath(); c.moveTo(e * 13 * g, 4.5 * g); c.lineTo(e * 28 * g, (5 - 8 * bl) * g); c.lineTo(e * 24 * g, (5 + 0.5 * bl) * g); c.closePath(); c.fill(); });
+        c.restore();
+        if (Math.random() < 0.35 + (wild || 0) * 0.4) Fx.emit({ x: x + rand(-w0 * 0.4, w0 * 0.4), y: y + rand(0, h0 * 0.35), vx: rand(-14, 14), vy: rand(8, 34), life: rand(0.7, 1.2), size: rand(4, 8), color: pick(['#2A1838', '#4A2068', '#1A1026']), shape: 'glow' });
+      }
+      function drawKingStrings(c, x0, y0, m, hh, now) {   // 구름 → 대왕 머리·두 어깨·손: 꼭두각시 줄
+        const t = now / 1000; c.save(); c.lineCap = 'round';
+        [[-0.02, 0.86, 0], [-0.17, 0.7, 1], [0.17, 0.7, 2], [0.3, 0.5, 3]].forEach(([dx, dy, i]) => { const x1 = m.x + dx * hh, y1 = m.y - dy * hh, sx = x0 + dx * hh * 1.1, cx = (sx + x1) / 2 + Math.sin(t * 2.3 + i * 1.7) * 14, cy = (y0 + y1) / 2;
+          c.globalAlpha = 0.85; c.strokeStyle = '#1A0A2A'; c.lineWidth = 4.5; c.beginPath(); c.moveTo(sx, y0); c.quadraticCurveTo(cx, cy, x1, y1); c.stroke(); c.strokeStyle = '#B03CFF'; c.lineWidth = 1.8; c.globalAlpha = 0.6 + 0.35 * Math.sin(t * 6 + i); c.stroke();
+          const k = (t * 0.8 + i * 0.27) % 1, px = (1 - k) * (1 - k) * sx + 2 * k * (1 - k) * cx + k * k * x1, py = (1 - k) * (1 - k) * y0 + 2 * k * (1 - k) * cy + k * k * y1; c.globalAlpha = 1; c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, px, py, 9, '#D88AFF', 0.9); c.globalCompositeOperation = 'source-over'; });
+        c.restore();
+      }
+      function kingProps(list, now) {
+        const k = G.mons.find(q => q.def.god === 'king' && !q.dead), K = G.kingSc;
+        if (k) { if (!k.hidden) list.push({ y: k.y + 1, drp: c => { const hh = k.spr.h, mx = k._mo && isFinite(k._mo.x) ? k._mo.x : k.x, my = k._mo && isFinite(k._mo.y) ? k._mo.y : k.y, cy = Math.max(cam.y + 100, my - hh - 34); if (cy < my - hh * 0.75) drawKingStrings(c, mx, cy + 34, { x: mx, y: my }, hh, now); drawKingCloud(c, mx, cy, 0.84, 1, now, 0); } }); return; }
+        if (!K) return;
+        const Y = K.yo && !K.yo.dead && !K.yo.hidden ? K.yo : null;
+        if (Y) { const yx = Y._mo && isFinite(Y._mo.x) ? Y._mo.x : Y.x, yy = Y._mo && isFinite(Y._mo.y) ? Y._mo.y : Y.y, im = img79('sx_cloud');   // 요괴: 어두운 전당에서도 잘 보이게 보랏빛 뒷빛 + 발밑 검은 구름
+          list.push({ y: yy - 1, drp: c => { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, yx, yy - Y.spr.h * 0.55, Y.spr.h * 0.62, '#A24CFF', 0.5 + 0.08 * Math.sin(now / 300)); c.restore(); } });
+          if (im) list.push({ y: yy + 1, drp: c => { c.save(); [[-62, 0, 150], [58, 4, 160], [0, 12, 190]].forEach(([dx, dy, w], i) => { const h = w * im.naturalHeight / im.naturalWidth; c.globalAlpha = 0.8; c.drawImage(im, yx + dx + Math.sin(now / 700 + i * 2) * 8 - w / 2, yy + dy - 18 - h / 2 + Math.sin(now / 500 + i) * 3, w, h); }); c.restore(); } }); }
+        // 풀려난 대왕: 무릎 꿇은 듯 멈춤 → 요괴가 나오면 빛이 되어 전당 왼쪽으로 물러나 지켜봄
+        const e = K.came ? K.t - K.came : 0, back = K.came && e > 0.7, a = !K.came ? 1 : e < 0.7 ? 1 - e / 0.7 : Math.min(1, (e - 0.7) / 0.7), x = back ? KSC.tx : K.x, y = back ? KSC.ty : K.y, hh = back ? 190 : K.h;
+        list.push({ y: back ? 1 : y, drp: c => { const im = img79(back ? 'sx_king_idle' : 'sx_king_hit'); if (!im) return; const w = hh * im.naturalWidth / im.naturalHeight; c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(x, y, w * 0.3, w * 0.08, 0, 0, Math.PI * 2); c.fill();
+          c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, y - hh * 0.5, hh * 0.6, '#FFD23F', (back ? 0.28 : 0.4) + 0.08 * Math.sin(now / 260)); c.globalCompositeOperation = 'source-over'; c.translate(x, y); if (!back && K.face < 0) c.scale(-1, 1); c.drawImage(im, -w * 0.5, -hh, w, hh); c.restore();
+          if (back) { const won = K.yo && K.yo.dead, tx = won ? '고맙다, 용사여. 그대가 나를 구했다!' : e < 7 ? '성스러운 검으로 저 요괴를 베어라!' : ''; if (tx) bubble(c, x, y - hh - 8, tx, '#FFD23F'); } } });
+        if (!K.came || e < 0.8) { const k2 = Math.min(1, K.t / 1.2), out = K.came ? 1 - e / 0.8 : 1; list.push({ y: y + 2, drp: c => { drawKingCloud(c, K.x, K.y - K.h - 34 + (K.came ? K.h * 0.5 * (e / 0.8) : -8 * k2 + 60 * Math.max(0, K.t - 1.2) / 1.4), 1 + 0.35 * k2 + (K.came ? e : 0), out, now, 1); } }); }
+      }
       function sasinKill(m) {
         const g = m.def.god; if (!g) return;
-        if (g === 'king') {   // 반지 · 전설 펫 열림 · 지역 처음으로 → 18번 사냥터
+        if (g === 'king') return;   // v411 대왕은 풀려날 뿐 (kingFreed) · 보상은 검은 요괴
+        if (g === 'yo') {   // 반지 · 전설 펫 열림 · 지역 처음으로 → 18번 사냥터
           /* v252 선생님 11/30: 반지(전설 특별) 10% · 청룡 수호(전설 세트, 부위 무작위) 30% · 나머지 60% 는 없음 */
           const SS = D.SETS.cr, roll = Math.random(); let got = false, gotNm = '';
           if (roll < SS.spDrop) {
@@ -3119,8 +3191,8 @@
           if (!S.kingAt) S.kingAt = Date.now(); setTimeout(() => submitRank(0, true), 500); setTimeout(() => { G.kingTop = null; }, 4000);   /* v176 10명 목록 새로 */   // v158 최초 토벌 기록 (메인 카드)
           S.petOpen.legend = 1; D.SASIN.gods.forEach(q => { S.sasin[q] = 0; }); S.sasinAll = 0;
           const kT = bossTimeRec('king');
-          G.title = { t: 0, text: '광개토대왕을 이겼다!', sub: kT + (gotNm ? `${gotNm}을(를) 얻었다! ${got === 'store' ? '(가방이 가득 차서 창고로) ' : ''}· ` : '이번에는 특별한 장비가 나오지 않았어요 · ') + '이장 댁 펫 뽑기에 「전설」이 열렸어요' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
-          save(true); setTimeout(() => { if (!G.dead && inKingRoom()) { enter(SX.home, { from: SX.entry }); say('광개토대왕 던전이 처음으로 돌아갔어요. 다시 사방신을 이기면 광개토대왕을 만날 수 있어요', 5); } }, 6000);
+          G.title = { t: 0, text: '광개토대왕을 구했다!', sub: kT + (gotNm ? `${gotNm}을(를) 얻었다! ${got === 'store' ? '(가방이 가득 차서 창고로) ' : ''}· ` : '이번에는 특별한 장비가 나오지 않았어요 · ') + '이장 댁 펫 뽑기에 「전설」이 열렸어요' }; G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py);
+          save(true); setTimeout(() => { if (!G.dead && inKingRoom()) { enter(SX.home, { from: SX.entry }); say('광개토대왕 던전이 처음으로 돌아갔어요. 다시 사방신을 이기면 전당에 들어갈 수 있어요', 5); } }, 6000);
           return;
         }
         if (m.def.allRoom) { if (G.mons.every(x => x.dead || !x.def.allRoom)) { S.sasinAll = 1; G.title = { t: 0, text: '사방신을 모두 이겼다!', sub: '위쪽 광개토대왕의 방이 열렸어요' }; G.flash = 0.5; save(true); bagWarn(); } return; }
@@ -5342,7 +5414,7 @@
         if (m.curse > 0) dmg *= 1.2;   // v87 저주 걸린 적
         if (G.awLamp > 0) dmg *= 1 + TG.AW.lamp.dmg; if (G.awHide > 0) dmg *= 1 + TG.AW.hide.dmg; if (petOn('eye')) dmg *= 1 + G.petP.dmg * pvpK(); if (petOn('stop')) dmg *= 1 + G.petP.dmg * pvpK();   // v328 천 개의 눈·요괴왕 펫   // v328 구슬 각성 세 등불·그림자 숨기
         const imm = m.def.immune;   // v150 사신의 땅: 사방신 = 자기 속성(기본·융합 마법에 그 속성) 피해 0 · 광개토대왕 = 왕을 죽인 검이 없으면 0, 있으면 ×1 (v171 · 예전 ×2)
-        if (imm === 'all') { if (!kingSwordOn()) { immTxt(m, '무효! (어떤 공격도 통하지 않는다)', '#FFD23F'); return 0; } }   // v171 선생님 11/20: 왕을 죽인 검 피해 ×2 → ×1 (너무 쉽게 잡음 · 검이 있어야 피해가 들어가는 것만 남김)
+        if (imm === 'all') { if (!kingSwordOn()) { immTxt(m, '무효! (어떤 공격도 통하지 않는다)', '#FFD23F'); if (!(G.noSwT > performance.now())) { G.noSwT = performance.now() + 12000; say('⚠ 「먼지 묻은 검」을 차야 피해가 들어가요 · 광개토대왕 던전의 몬스터와 사방신에게서 나와요', 5); } return 0; } }   // v171 선생님 11/20: 왕을 죽인 검 피해 ×2 → ×1 (너무 쉽게 잡음 · 검이 있어야 피해가 들어가는 것만 남김)
         if (m.def.bsBoss && bsWpnEn() < BS.minEn) { immTxt(m, `무효! 무기가 +${BS.minEn}강 이상이어야 피해가 들어가요 (지금 +${bsWpnEn()})`, '#FFD23F'); return 0; }   // v309 선생님 12/11: 히데요시 = 무기 +12강 이상만
         else if (Array.isArray(imm)) { const hit = (els || []).find(e => imm.includes(e)); if (hit) { immTxt(m, ELEM[hit].name + ' 무효!', ELEM[hit].color); return 0; } }   // v177 이순신 던전 장수: 원소 2가지 무시 (융합 마법에 들어 있어도)
         else if (imm && (els || []).includes(imm)) { immTxt(m, '무효!', ELEM[imm].color); return 0; }
@@ -5386,6 +5458,7 @@
       function killMon(m) {
         if (m.ptR && G.party && G.party.sync === 'guest') { m.hp = 0; m.pend = performance.now(); return; }   // v372 파티원 쪽: 죽음은 방장이 정함
         if (m.isClone) { m.dead = true; Fx.death(m.x, m.y - 40, m.def.colors, false); float(m.x, m.y - 80, '가짜였다!', '#9AE6FF'); return; }
+        if (m.def.freeTo) { if (!m.dead) kingFreed(m); return; }   // v411 조종당하는 광개토대왕: 죽지 않고 풀려남 → 검은 요괴
         if (m.def.tgBoss && tgUndie(m)) return;   // v324 망령: 3초 뒤 되살아남   // v173 분신 (보상 없음)
         if (m.def.undying && !m.undyUsed) { m.dead = false; m.hp = 1; m.undyUsed = true; m.inv2 = m.def.undyT || 4; return; }
         if (m.def.egg && !m.eggUsed) { m.dead = false; m.eggUsed = true; m.eggT = 6; m.cast = null; m.slam = null; m.hp = Math.round(m.max * 0.2); float(m.x, m.y - m.spr.h - 30, '알이 되었다! 6초 안에 깨세요', '#FF9A3D', true); return; }   // v173 59 알 부활
@@ -5429,7 +5502,8 @@
           if (t === 8 && k >= 7) roll(0.003, ['g', true, false, 9]);
           roll(0.10, () => (Math.random() < 0.6 ? 'hp' : 'mp') + (t + 1));
         }
-        if (SX.on && M.id === SX.swordMap && S.reb >= 1 && Math.random() < (m.boss ? SX.swordRate.boss : SX.swordRate.mob)) { const u = newUid(); S.gear[u] = { b: 'swKing', en: 0, q: rollQ(), op: rollOpts(8, optCount(false, m.boss, false)) }; drops.push(regGear(u, S.gear[u])); }   // v150 왕을 죽인 검
+        const swP = SX.on && SX.swordSx && M.sx && M.sx !== 'king' ? (m.boss ? SX.swordRate.boss : SX.swordRate.mob) : 0; if (PS && Math.random() < swP) mateD.push('swKing');   // v411 파티원도 따로 굴림
+        if (S.reb >= 1 && Math.random() < swP) { const u = newUid(); S.gear[u] = { b: 'swKing', en: 0, q: rollQ(), op: rollOpts(8, optCount(false, m.boss, false)) }; drops.push(regGear(u, S.gear[u])); }   // v150 왕을 죽인 검
         const gotD = []; drops.forEach((id, i) => { const it = ITEMS[id]; if (addItem(id, 1) && gotD.push(id)) setTimeout(() => float(m.x, m.y - m.spr.h - 34 - i * 14, '획득: ' + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : ''), it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
         if (gotD.some(id => ITEMS[id].legend)) { G.title = { t: 0, text: '전설 장비!', sub: gotD.map(id => ITEMS[id]).find(it => it.legend).name }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
         if (gotD.some(id => ITEMS[id].slot)) say('장비를 얻었어요! 가방(I)에서 옵션을 보고 입어 보세요');
@@ -6153,6 +6227,7 @@
           }
         });
         Fx.mon = false;
+        if (G.map.M.sx === 'king') kingTick(dt);   // v411 대왕 풀려남 → 검은 요괴
         ptAfterMons(dt);   // v372 파티원 쪽 몬스터 자리·피해
         // 탄
         G.shots = G.shots.filter(s => {
@@ -6316,6 +6391,7 @@
         if (DR && map.M.id === DR.home) drGateMark(list, now);   // v306 동래 12시 던전 입구 표시
         if (map.M.tg) tgProps2(list, now);   // v324 껍데기 · 즉사기 · 등불 · 정예
         if (G.tgHole || map.M.tg) tgProps(list, now);   // v321 화이트홀 · 장영실 · 일곱 구슬 제단
+        if (map.M.sx === 'king') kingProps(list, now);   // v411 검은 구름 · 풀려난 대왕
         if (map.M.bs) bsProps(list, now);   // v309 부산 소품·넋·천자문 글자
         if (map.M.dr) drProps(list, now);   // v301 성벽·성문·지붕·넋
         list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
@@ -6444,14 +6520,14 @@
         }
         if (M.sx === 'king' && kingSwordOn()) {   // 왕을 죽인 검이 화려하게 (빛 · 불꽃 · 번쩍)
           if (!G.kingSwordShown) { G.kingSwordShown = true;
-            if (!swordToonSeen && toonEl) { swordToonSeen = true; showToon(swordCuts(), { title: '⚔ 왕을 죽인 검', go: '⚔ 싸우러 가기', done: () => { G.swordMorph = { t0: performance.now(), burst: false }; G.shake = 3; } }); }   // v170 처음엔 웹툰 먼저
+            if (!swordToonSeen && toonEl) { swordToonSeen = true; showToon(swordCuts(), { title: '⚔ 먼지 묻은 검이 깨어난다', go: '⚔ 싸우러 가기', done: () => { G.swordMorph = { t0: performance.now(), burst: false }; G.shake = 3; } }); }   // v170 처음엔 웹툰 먼저
             else { G.swordMorph = { t0: now, burst: false }; G.shake = 3; } }   // v151 선생님 11/15: 검이 머리 위로 떠올라 허술한 검 → 화려한 검으로 바뀌는 연출 (2.6초)
           const sm = G.swordMorph;
           if (sm) {
-            const e = (now - sm.t0) / 1000, old = img79('ic_sw_king'), neu = img79('ic_sw_king2'), sx = G.px, sy = G.py - 80 - Math.min(1, e / 0.6) * 34, S0 = 78;
+            const e = (now - sm.t0) / 1000, old = img79('ic_sw_king'), neu = img79('ic_sw_holy'), sx = G.px, sy = G.py - 80 - Math.min(1, e / 0.6) * 34, S0 = 78;
             if (e > 2.6) G.swordMorph = null;
             else {
-              if (!sm.burst && e >= 0.95) { sm.burst = true; G.flash = 0.7; G.shake = 9; G.title = { t: 0, text: '왕을 죽인 검이 깨어났다!', sub: '광개토대왕을 쓰러뜨린 그 검 — 이 검이라야 대왕에게 피해가 들어감 · 상태 이상도 걸림' };
+              if (!sm.burst && e >= 0.95) { sm.burst = true; G.flash = 0.7; G.shake = 9; G.title = { t: 0, text: '성스러운 검으로 변했다!', sub: '먼지를 벗은 진짜 모습 — 이 검이라야 피해가 들어감 · 상태 이상도 걸림' };
                 for (let i = 0; i < 48; i++) { const a = Math.random() * Math.PI * 2, v = rand(120, 320); Fx.emit({ x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 260, life: 1.1, size: rand(2.5, 4.5), color: pick(['#FFD23F', '#FFFFFF', '#FF8A3D', '#9AE6FF']), shape: 'glow', add: true }); } }
               c.save();
               // 빛기둥: 땅에서 하늘로
@@ -6476,8 +6552,8 @@
             }
           }
           const hx = G.px + (G.face || 1) * 18, hy = G.py - 34;
-          c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, hx, hy, 38 + 8 * Math.sin(now / 120), '#FFD23F', 0.55); Fx.drawGlow(c, G.px, G.py - 30, 70 + 10 * Math.sin(now / 300), '#FF8A3D', 0.18); c.restore();
-          if (Math.random() < 0.6) Fx.emit({ x: hx + rand(-10, 10), y: hy + rand(-16, 10), vx: rand(-30, 30), vy: rand(-90, -30), g: -20, life: 0.7, size: 2.5, color: pick(['#FFD23F', '#FFFFFF', '#FFB13D']) });
+          c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, hx, hy, 38 + 8 * Math.sin(now / 120), '#BDE8FF', 0.55); Fx.drawGlow(c, G.px, G.py - 30, 70 + 10 * Math.sin(now / 300), '#FFF0B0', 0.18); c.restore();
+          if (Math.random() < 0.6) Fx.emit({ x: hx + rand(-10, 10), y: hy + rand(-16, 10), vx: rand(-30, 30), vy: rand(-90, -30), g: -20, life: 0.7, size: 2.5, color: pick(['#BDE8FF', '#FFFFFF', '#FFE9A0']) });
         } else if (M.sx !== 'king') G.kingSwordShown = false;
       }
       function drawObj(c, o, now) {
@@ -7374,7 +7450,7 @@
         const boss = G.mons.find(m => m.boss && !m.isClone && !m.dead && (m.aggro || Math.hypot(m.x - G.px, m.y - G.py) < 420));
         if (boss) {
           const bw = 372, bx = W / 2 - bw / 2, by = net && net.joined ? 84 : 58, shOn = boss.shieldHp > 0 && boss.shieldMax > 0; panelBox(c, bx - 8, by - 4, bw + 16, shOn ? 50 : 34, 8);   // v245 보호막이 있으면 아래 줄 하나 더
-          c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#FF8A8E'; { const bt = '보스 ' + boss.name + ' Lv.' + boss.lvl + (boss.def && boss.def.cjRule ? ' · ' + cjHint(boss.def) : boss.def && boss.def.immune ? (Array.isArray(boss.def.immune) ? ' · ' + boss.def.immune.map(e => ELEM[e].name).join('·') + ' 공격 무효' : boss.def.immune === 'all' ? ' · 모든 공격 무효' : ' · ' + ELEM[boss.def.immune].name + ' 공격 무효') : boss.el && ELEM[boss.el] ? ' · ' + ELEM[boss.el].name + ' 속성 (약점 ' + ELEM[D.HELL.weak[boss.el]].name + ')' : ''); if (c.measureText(bt).width > bw - 46) c.font = '11px "Jua", "Malgun Gothic", sans-serif'; c.fillText(bt, bx, by + 7, bw - 46); c.font = '13px "Jua", "Malgun Gothic", sans-serif'; }   /* v318 막대를 줄여 내 체력 창과 안 겹치게 · 긴 이름은 작은 글씨 */
+          c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#FF8A8E'; { const bt = '보스 ' + boss.name + ' Lv.' + boss.lvl + (boss.def && boss.def.cjRule ? ' · ' + cjHint(boss.def) : boss.def && boss.def.immune ? (Array.isArray(boss.def.immune) ? ' · ' + boss.def.immune.map(e => ELEM[e].name).join('·') + ' 공격 무효' : boss.def.immune === 'all' ? ' · 성스러운 검만 통함' : ' · ' + ELEM[boss.def.immune].name + ' 공격 무효') : boss.el && ELEM[boss.el] ? ' · ' + ELEM[boss.el].name + ' 속성 (약점 ' + ELEM[D.HELL.weak[boss.el]].name + ')' : ''); if (c.measureText(bt).width > bw - 46) c.font = '11px "Jua", "Malgun Gothic", sans-serif'; c.fillText(bt, bx, by + 7, bw - 46); c.font = '13px "Jua", "Malgun Gothic", sans-serif'; }   /* v318 막대를 줄여 내 체력 창과 안 겹치게 · 긴 이름은 작은 글씨 */
           c.textAlign = 'right'; c.fillStyle = '#FFFFFF'; c.fillText(Math.ceil(boss.hp / boss.max * 100) + '%', bx + bw, by + 7);
           boss.hpShow = boss.hpShow == null ? boss.hp / boss.max : Math.max(boss.hp / boss.max, boss.hpShow - 0.3 / 60);
           bar(c, bx, by + 16, bw, 9, boss.hp / boss.max, ['#FF5A5F', '#8A1E22'], null, boss.hpShow);
@@ -7774,7 +7850,7 @@
           h += `<div class="rg-petlock" style="margin:8px 0;padding:9px 12px;border-radius:10px;background:#1D2340;border:2px solid #D8A8FF;line-height:1.55">`
             + `<b style="color:#FFE45C">🔒 영웅·전설 펫은 보스를 이겨야 뽑기에 나와요</b><br>`
             + (petOpenOf(hero) ? '' : `<span style="color:${hero.color}">🐉 영웅</span> <span style="color:#FFFFFF">청룡·주작·백호·현무 — 숨은 「광개토대왕 던전」에서 <b style="color:${hero.color}">사방신 넷을 모두 이기면</b> 열려요</span><br>`)
-            + (petOpenOf(leg) ? '' : `<span style="color:${leg.color}">👑 전설</span> <span style="color:#FFFFFF">광개토대왕 — 광개토대왕 던전 가장 깊은 곳에서 <b style="color:${leg.color}">광개토대왕을 이기면</b> 열려요</span><br>`)
+            + (petOpenOf(leg) ? '' : `<span style="color:${leg.color}">👑 전설</span> <span style="color:#FFFFFF">광개토대왕 — 광개토대왕 던전 가장 깊은 곳에서 <b style="color:${leg.color}">광개토대왕을 구하면</b> 열려요</span><br>`)
             + `<small style="color:#9AE6FF">${soon ? '광개토대왕 던전은 곧 열려요! (환생한 사람만 들어갈 수 있어요)' : '환생한 사람만 들어갈 수 있는 숨은 입구를 찾아보세요'}</small></div>`;
         }
         { const yl = D.PETS.filter(p => p.plock && !plockOk(p.plock));   // v182 거북선·이순신 펫 잠김 안내
@@ -8105,7 +8181,7 @@
           {   // v176 광개토대왕을 먼저 이긴 10명 (서버 기록 · 날짜·시간)
             const esc2 = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]), K = G.kingTop, fmt = v => { const d = new Date(9e12 - v); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
             if (!K && !G.kingTopReq && Hub.extraTopN) { G.kingTopReq = 1; Hub.extraTopN(GAME, 'king', 10).then(r => { G.kingTop = r || []; G.kingTopReq = 0; if (pane === 'sxnpc') renderPanel(); }).catch(() => { G.kingTop = []; G.kingTopReq = 0; if (pane === 'sxnpc') renderPanel(); }); }
-            h += recPairHtml('king', '#FFD23F', '', '광개토대왕을 가장 빨리 이긴 용사 10명', `<div class="rg-king10"><b class="tt">👑 광개토대왕을 먼저 이긴 용사 10명</b>${!K ? '<p class="sub">불러오는 중…</p>' : !K.length ? '<p class="sub">아직 아무도 광개토대왕을 이기지 못했어요. 첫 번째 용사가 되어 보세요!</p>' : `<ol>${K.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small>${fmt(r.value)}</small></li>`).join('')}</ol>`}</div>`, fmt, esc2);
+            h += recPairHtml('king', '#FFD23F', '', '광개토대왕을 가장 빨리 구한 용사 10명', `<div class="rg-king10"><b class="tt">👑 광개토대왕을 먼저 구한 용사 10명</b>${!K ? '<p class="sub">불러오는 중…</p>' : !K.length ? '<p class="sub">아직 아무도 광개토대왕을 구하지 못했어요. 첫 번째 용사가 되어 보세요!</p>' : `<ol>${K.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small>${fmt(r.value)}</small></li>`).join('')}</ol>`}</div>`, fmt, esc2);
           }
         } else if (k === 'pet') {   // v149 펫 창 (P)
           h = petPaneHtml();

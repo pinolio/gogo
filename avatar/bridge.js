@@ -29,8 +29,8 @@
       if (b && P) { const F = P.fig, one = v => F.wornBoots(b, v === 's' ? 's' : v, v === 's'), nm = { s: 'ic3_bt', f: 'ic3_btf', b: 'ic3_btb' }, n0 = F.nOfIt(b); gear.bt = {}; ['s', 'f', 'b'].forEach(v => { const o = one(v), im = o ? o.im : P.imgOk(nm[v]); if (im) gear.bt[v] = { im, b: F.swBox(im, o ? 0 : n0, o ? o.nm : nm[v]) }; }); if (b.id !== 'btYi') { const u = w(b) || n0, bn = { s: 'bt', f: 'btf', b: 'btb' }; ['s', 'f', 'b'].forEach(v => { const e = gi(bn[v] + u); if (e) gear.bt[v] = { im: e.im, b: gbox(e) }; }); } if (!gear.bt.s) delete gear.bt; }
       if (h && P && P.fig.hwImg) { const n0 = w(h) || P.fig.nOfIt(h), im = P.fig.hwImg(n0); const e2 = gi('hm' + n0); if (im || e2) gear.hm = { im: e2 ? e2.im : im, k: e2 ? 2 / 3 : 1, n: n0, fit: P.fig.HW_FIT[n0], open: ['sg', 'gy', 'jr'].includes(n0) }; }
       if (s && P) { const k = P.fig.wpPick(s); if (k.im) { const bx = P.fig.swBox(k.im, k.one ? 0 : P.fig.nOfIt(s), k.nm), st = s.look === 'staff'; gear.wp = { im: k.im, b: bx, len: st ? 74 : 60, gf: st ? 0.62 : 0.84, staff: st }; const W = bx.w * gear.wp.len / bx.h; if (W > 40) gear.wp.len *= 40 / W;
-          const kd = st ? 'st' : 'sw', k1 = k.one ? (/king/.test(k.nm) ? k.nm.replace('ic_', '').replace('_', '') : w(s) ? kd + w(s) : null) : kd + P.fig.nOfIt(s), e3 = k1 && gi(k1); if (e3) { const b3 = gbox(e3); gear.wp.im = e3.im; gear.wp.b = b3; gear.wp.len = (st ? 78 : 66); const W3 = b3.w * gear.wp.len / b3.h; if (W3 > 44) gear.wp.len *= 44 / W3; }
-          const gc = /king/.test(k.nm) ? GLW.king : GLW[w(s) || P.fig.nOfIt(s)]; if (gc) { gear.wp.glow = gc; gear.wp.ga = 0.62; } gear.wp.tc = gc || '#BFE6FF'; } }
+          const kd = st ? 'st' : 'sw', k1 = k.one ? (/king|holy/.test(k.nm) ? k.nm.replace('ic_', '').replace('_', '') : w(s) ? kd + w(s) : null) : kd + P.fig.nOfIt(s), e3 = k1 && gi(k1); if (e3) { const b3 = gbox(e3); gear.wp.im = e3.im; gear.wp.b = b3; gear.wp.len = (st ? 78 : 66); const W3 = b3.w * gear.wp.len / b3.h; if (W3 > 44) gear.wp.len *= 44 / W3; }
+          const gc = /holy/.test(k.nm) ? '#BDE8FF' : /king/.test(k.nm) ? null : GLW[w(s) || P.fig.nOfIt(s)]; if (gc) { gear.wp.glow = gc; gear.wp.ga = 0.62; } gear.wp.tc = gc || '#BFE6FF'; } }
     }
     return { L, gear };
   }
@@ -91,7 +91,7 @@
     const sf = gear && gear.wp && gear.wp.staff, a = Math.min(1, o.wamp || 0), A = a > 0.85 ? 1 : a > 0.5 ? 0.66 : a > 0.12 ? 0.33 : 0, NP = A && A < 1 ? 8 : 16, ph = ((Math.round((o.wph || 0) / (2 * PI) * NP) % NP) + NP) % NP * (16 / NP), t = now / 1000 + (seed || 0) * 1.7, bl = !act && !A && t % 3.7 < 0.13 ? 1 : 0, id = Math.floor(t * 2.1 / (2 * PI) * 12) % 12, ak = act ? act.k + Math.min(13, Math.floor(act.t * 14)) : '', k = (A ? 'w' + A + '_' + ph : 'i' + (act ? 0 : bl ? 0 : id)) + (bl ? 'b' : '') + ak;
     return [k, () => poseOf({ wph: ph / 16 * 2 * PI, wamp: A }, 0, act && { k: act.k, t: (Math.min(13, Math.floor(act.t * 14)) + 0.5) / 14 }, gear, 0, act || bl ? 0 : id, bl)];
   }
-  const eqKey = eq => eq ? ['weapon', 'helmet', 'armor', 'boots'].map(k => eq[k] || '').join() : '', LC = {};
+  const eqKey = eq => eq ? ['weapon', 'helmet', 'armor', 'boots'].map(k => eq[k] || '').join() + (window.GoRPGKingRoom ? 'K' : '') : '', LC = {};
   function lookC(av, eq, hide) { const n = AV.normalize(av), gk = hide ? '' : eqKey(eq), k = [n.g, n.hair, n.top, n.bottom, gk].join('|'); let r = LC[k]; if (r && !r.pend) return r; r = look(av, eq, hide); r.gk = gk; if (!r.pend) LC[k] = r; return r; }
   // 쉬는 틈에 걷는 장면을 미리 그려 둠 (처음 걸을 때 끊기지 않게) — 내 캐릭터·친구만
   const WQ = []; let wOn = 0; const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 9 }), 60));

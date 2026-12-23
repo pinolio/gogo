@@ -318,10 +318,10 @@
     if (king) {   /* v151 왕을 죽인 검(광개토대왕의 전당 안): 금빛·불꽃 빛 꼬리 — 더 넓고 오래 남는 세 겹 호 + 불티 */
       add({ dur: 0.34, draw(c, k) {
         c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.rotate(ang); upright(c, ang); const a0 = -1.6 + Math.min(1, k * 1.7) * 2.0, span = 2.0;
-        [[58, 18, '#FF4A1A', 0.55], [56, 10, '#FFB13D', 0.85], [55, 4, '#FFFFFF', 1]].forEach(([r, lw, cc, al]) => { c.globalAlpha = (1 - k) * al; c.strokeStyle = cc; c.lineWidth = lw * (1 - k * 0.5); c.beginPath(); c.arc(0, 0, r, a0 - span * (0.35 + 0.65 * (1 - k)), a0); c.stroke(); });
-        c.globalAlpha = (1 - k) * 0.6; const tip = a0; drawGlow(c, Math.cos(tip) * 56, Math.sin(tip) * 56, 22, '#FFD23F', 0.9);
+        [[58, 18, '#4AA8FF', 0.55], [56, 10, '#FFE9A0', 0.85], [55, 4, '#FFFFFF', 1]].forEach(([r, lw, cc, al]) => { c.globalAlpha = (1 - k) * al; c.strokeStyle = cc; c.lineWidth = lw * (1 - k * 0.5); c.beginPath(); c.arc(0, 0, r, a0 - span * (0.35 + 0.65 * (1 - k)), a0); c.stroke(); });
+        c.globalAlpha = (1 - k) * 0.6; const tip = a0; drawGlow(c, Math.cos(tip) * 56, Math.sin(tip) * 56, 22, '#BDE8FF', 0.9);
       } });
-      for (let i = 0; i < 10; i++) { const a = ang + rand(-1.1, 0.9), r = rand(30, 60); emit({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: Math.cos(a) * rand(40, 120), vy: Math.sin(a) * rand(40, 120) - 40, g: 120, life: rand(0.35, 0.7), size: rand(2, 4), color: ['#FFD23F', '#FF8A3D', '#FFFFFF', '#FF4A1A'][i % 4], shape: 'glow', add: true }); }
+      for (let i = 0; i < 10; i++) { const a = ang + rand(-1.1, 0.9), r = rand(30, 60); emit({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: Math.cos(a) * rand(40, 120), vy: Math.sin(a) * rand(40, 120) - 40, g: 120, life: rand(0.35, 0.7), size: rand(2, 4), color: ['#FFE9A0', '#BDE8FF', '#FFFFFF', '#6AC0FF'][i % 4], shape: 'glow', add: true }); }
       return;
     }
     add({ dur: 0.22, draw(c, k) {   // v286 칼 궤적을 초승달 모양(가운데 두껍고 끝이 가늘게)으로 · 끝에 반짝임
