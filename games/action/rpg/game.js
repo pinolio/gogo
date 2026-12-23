@@ -1364,7 +1364,7 @@
         net = window.GoRPGNet.create({
           me: () => ({ nick: Hub.user ? Hub.user.nickname : '손님', title: myTitle(), lv: S.lv, av: Hub.user ? Hub.user.avatar : AV.normalize({}), eq: baseEq(), rk: S.rkOff ? -1 : G.rk ? G.rk.tier : 0, wen: (S.eq.weapon && ITEMS[S.eq.weapon] && ITEMS[S.eq.weapon].en) || 0, hide: S.hide, pet: myPetId(), x: G.px, y: G.py }),   /* v241 wen = 무기 강화 (아우라용) */
           onPeers: () => {},
-          onFx: (m, p) => { if (p) p.poseUntil = performance.now() + 380; peerFx(m, p); },   // v79 다른 사람이 마법 쓰면 팔 들기
+          onFx: (m, p) => { if (p) { p.poseUntil = performance.now() + 380; if (m.dx || m.dy) p._aim = Math.atan2(m.dx || 0, m.dy || 0); } peerFx(m, p); },   // v79 다른 사람이 마법 쓰면 팔 들기
           onTrade: (m, p) => onTrade(m, p),
           onLeave: cid => {
             if (G.trade && G.trade.with === cid) { say('상대가 떠나서 거래가 취소됐어요', 2.6); endTrade(false); }
@@ -7311,7 +7311,7 @@
       // 다른 플레이어 (아바타 + 장비, 이름 하늘색)
       function drawPeer(c, p, now) {
         if (!p.av) return;
-        if (Math.hypot(p.vx || 0, p.vy || 0) > 12) { const ay = Math.abs(p.vy), ax = Math.abs(p.vx), cur = p.view || 'f'; if (cur === 's' ? ay > ax * 1.5 : ax > ay * 1.5) p.view = ay > ax ? (p.vy > 0 ? 'f' : 'b') : 's'; else if (cur !== 's' && ay > ax) p.view = p.vy > 0 ? 'f' : 'b'; }   // v107 · v218 문턱 둘
+        if (Math.hypot(p.vx || 0, p.vy || 0) > 12) { if (p.moving) { p.fx = p.vx; p.fy = p.vy; } const ay = Math.abs(p.vy), ax = Math.abs(p.vx), cur = p.view || 'f'; if (cur === 's' ? ay > ax * 1.5 : ax > ay * 1.5) p.view = ay > ax ? (p.vy > 0 ? 'f' : 'b') : 's'; else if (cur !== 's' && ay > ax) p.view = p.vy > 0 ? 'f' : 'b'; }   // v107 · v218 문턱 둘
         { const dtp = Math.min(0.1, (now - (p._at || now)) / 1000), d = p._ax == null ? 0 : Math.hypot(p.x - p._ax, p.y - p._ay); p._at = now; p._ax = p.x; p._ay = p.y; stepAnim(p, d < 60 ? d : 0, dtp, !!p.moving); }   // v218 다른 사람 걸음도 거리로
         const pose = actPose(p, now), pv = pose && p.view === 'b' ? 'f' : p.view || 'f', fs = figSet(AV.normalize(p.av), p.eq || {}, p.hide, 0, pv), img = fs.img;   // v218 다른 사람 마법 동작도 팔을 돌려서
         const k = img.width > AV.size.w ? 1 : 2, w = img.width * k, h = img.height * k, x = Math.round(p.x - w / 2), y = Math.round(p.y - h + 2);

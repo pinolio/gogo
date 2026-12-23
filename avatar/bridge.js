@@ -50,15 +50,15 @@
   const R0P = st => { const p = G.REST(); p.bl = RB(st); if (st) p.arms[0] = SA(); return p; };
   // 휘두르기: 뒤로 들었다가 앞으로 벰
   const swing = (t, st) => seqP(t, [[0, R0P(st)],
-    [0.3, M({ bl: { p: st ? -30 : -52, o: 18 }, lean: -5, twist: -24, arms: [{ a: 158, o: 16, e: 46 }, { a: 42, o: 16, e: 34 }], legs: [{ h: -14, o: 4, k: 12, t: 0 }, { h: 14, o: 4, k: 14, t: 4 }], lag: 1 })],
-    [0.55, M({ bl: { p: 118, o: 4 }, lean: 13, twist: 26, arms: [{ a: 68, o: 2, e: 6 }, { a: -22, o: 18, e: 30 }], legs: [{ h: -22, o: 4, k: 10, t: -6 }, { h: 30, o: 4, k: 30, t: 0 }], lag: -2 })],
-    [0.72, M({ bl: { p: 132, o: 4 }, lean: 11, twist: 22, arms: [{ a: 52, o: 2, e: 8 }, { a: -16, o: 18, e: 30 }], legs: [{ h: -20, o: 4, k: 10, t: -6 }, { h: 28, o: 4, k: 28, t: 0 }], lag: -1 })],
+    [0.3, M({ sx: -0.5, bl: { p: st ? -30 : -52, o: 18 }, lean: -5, twist: -24, arms: [{ a: 158, o: 16, e: 46 }, { a: 42, o: 16, e: 34 }], legs: [{ h: -14, o: 4, k: 12, t: 0 }, { h: 14, o: 4, k: 14, t: 4 }], lag: 1 })],
+    [0.55, M({ sx: 1, bl: { p: 118, o: 4 }, lean: 13, twist: 26, arms: [{ a: 68, o: 2, e: 6 }, { a: -22, o: 18, e: 30 }], legs: [{ h: -22, o: 4, k: 10, t: -6 }, { h: 30, o: 4, k: 30, t: 0 }], lag: -2 })],
+    [0.72, M({ sx: 1, bl: { p: 132, o: 4 }, lean: 11, twist: 22, arms: [{ a: 52, o: 2, e: 8 }, { a: -16, o: 18, e: 30 }], legs: [{ h: -20, o: 4, k: 10, t: -6 }, { h: 28, o: 4, k: 28, t: 0 }], lag: -1 })],
     [1, R0P(st)]]);
   // 마법: 두 손을 앞으로 뻗음
   const cast = (t, st, wp) => seqP(t, [[0, R0P(st)],
-    [0.22, M({ bl: { p: st ? -6 : 14, o: st ? 16 : 10 }, lean: -4, nod: -4, arms: [st ? { a: 70, o: 36, e: 40 } : { a: 108, o: 18, e: 34 }, { a: 74, o: 20, e: 34 }], legs: [{ h: -10, o: 5, k: 8, t: 0 }, { h: 10, o: 5, k: 10, t: 0 }], lag: 1 })],
-    [0.42, M({ bl: { p: st ? 24 : 40, o: st ? 14 : 8 }, lean: 6, arms: [st ? { a: 78, o: 30, e: 6 } : { a: 98, o: 8, e: 4 }, { a: 90, o: 10, e: 6 }], legs: [{ h: -16, o: 5, k: 8, t: -4 }, { h: 20, o: 5, k: 22, t: 0 }], lag: -1.4 })],
-    [0.78, M({ bl: { p: st ? 20 : 38, o: st ? 14 : 8 }, lean: 5, arms: [st ? { a: 76, o: 30, e: 8 } : { a: 96, o: 8, e: 6 }, { a: 86, o: 10, e: 8 }], legs: [{ h: -15, o: 5, k: 8, t: -4 }, { h: 18, o: 5, k: 20, t: 0 }], lag: -0.6 })],
+    [0.22, M({ bl: { p: st ? 12 : 14, o: st ? 16 : 10 }, lean: -4, nod: -4, arms: [st ? { a: 70, o: 36, e: 40 } : { a: 88, o: 20, e: 34 }, { a: 66, o: 22, e: 34 }], legs: [{ h: -10, o: 5, k: 8, t: 0 }, { h: 10, o: 5, k: 10, t: 0 }], lag: 1 })],
+    [0.42, M({ bl: { p: st ? 24 : 40, o: st ? 14 : 8 }, lean: 6, arms: [st ? { a: 78, o: 30, e: 6 } : { a: 84, o: 9, e: 3 }, { a: 78, o: 11, e: 5 }], legs: [{ h: -16, o: 5, k: 8, t: -4 }, { h: 20, o: 5, k: 22, t: 0 }], lag: -1.4 })],
+    [0.78, M({ bl: { p: st ? 20 : 38, o: st ? 14 : 8 }, lean: 5, arms: [st ? { a: 76, o: 30, e: 8 } : { a: 82, o: 9, e: 5 }, { a: 75, o: 11, e: 7 }], legs: [{ h: -15, o: 5, k: 8, t: -4 }, { h: 18, o: 5, k: 20, t: 0 }], lag: -0.6 })],
     [1, R0P(st)]]);
   const nzz = a => Math.atan2(Math.sin(a), Math.cos(a));
   // o = 캐릭터(걸음 wph·wamp · 방향) → 자세
@@ -76,12 +76,14 @@
   const st = s => s <= 0.75 ? 1 : s <= 1.1 ? 1.5 : s <= 2 ? 2 : s <= 3 ? 3 : s <= 4 ? 4 : 6;
   function frame(R0, kL, kP, mk, yaw, s, o) {   // s = 화면 점/칸 · o._lf = 바로 전 장면(새 장면을 그릴 틈이 없으면 잠깐 대신)
     const q = st(s), d = U.dirOf(yaw), key = kL + '|' + kP + '|' + d + '|' + q; let f = FC.get(key); if (f) { FC.delete(key); FC.set(key, f); if (o) o._lf = f; return f; }
-    const now = performance.now(); if (now - budT > 12) { budT = now; budN = 0; } if (o && o._lf && o._lf.kL === kL && !o._lf.dead && (budN > 7 || (slow > 9 && now - lastR < 60))) return o._lf;   // 느린 기기: 새 장면은 0.06초에 한 장만
-    const c = document.createElement('canvas'); c.width = Math.ceil(FW * q); c.height = Math.ceil(FH * q); const x = c.getContext('2d'); x.setTransform(q, 0, 0, q, c.width / 2, (FH - FY) * q); const p0 = mk(); if (R0.gear.wp && R0.gear.wp.staff) staffFwd(p0, d * PI / 4); const J = U.draw(x, R0.L, p0, d * PI / 4, { gear: R0.gear, now }); const dt = performance.now() - now; budN += dt; ms += dt; cnt++; lastR = performance.now(); slow += (dt - slow) * 0.2;
+    const now = performance.now(); if (now - budT > 12) { budT = now; budN = 0; } if (o && o._lf && o._lf.kL === kL && !o._lf.dead && (budN > 7 || (slow > 9 && now - lastR < (o._act ? 32 : 60)))) return o._lf;   // 느린 기기: 새 장면은 0.06초에 한 장만
+    const c = document.createElement('canvas'); c.width = Math.ceil(FW * q); c.height = Math.ceil(FH * q); const x = c.getContext('2d'); x.setTransform(q, 0, 0, q, c.width / 2, (FH - FY) * q); const p0 = mk(); if (R0.gear.wp && p0.sx) slant(p0, d * PI / 4); if (R0.gear.wp && R0.gear.wp.staff) staffFwd(p0, d * PI / 4); const J = U.draw(x, R0.L, p0, d * PI / 4, { gear: R0.gear, now }); const dt = performance.now() - now; budN += dt; ms += dt; cnt++; lastR = performance.now(); slow += (dt - slow) * 0.2;
     f = { c, kL, J, pend: J.pend || R0.pend, ok: J.ok }; if (!f.pend) { FC.set(key, f); px += c.width * c.height; while (px > CAP && FC.size > 8) { const [k0, v] = FC.entries().next().value; FC.delete(k0); px -= v.c.width * v.c.height; v.c.width = 1; v.c.height = 1; v.dead = 1; } } else if (o && o._lf && !J.ok && !o._lf.dead) return o._lf; if (o && J.ok && !f.pend) o._lf = f; return f;
   }
   // v404 옆에서 보면 지팡이 머리가 얼굴을 가리던 것: 옆을 볼수록 손을 앞으로 내밀고 지팡이를 앞으로 기울임
-  function staffFwd(p, yaw) { const s = Math.abs(Math.sin(yaw)), q = p.arms[0], k = s * Math.max(0, 1 - Math.max(0, q.a - 20) / 50); q.a += 40 * k; q.e -= 14 * k; if (p.bl) p.bl = Object.assign({}, p.bl, { p: p.bl.p + 14 * k }); }
+  function staffFwd(p, yaw) { const s = Math.abs(Math.sin(yaw)), q = p.arms[0], k = s * Math.max(0, 1 - Math.max(0, q.a - 20) / 50); q.a += 40 * k; q.e -= 14 * k; if (p.bl) p.bl = Object.assign({}, p.bl, { p: p.bl.p + 14 * k });
+    const dg = Math.sin(yaw) * Math.cos(yaw) * 2; if (dg > 0.1 && p.bl) { const w = dg * Math.max(0, Math.min(1, (118 - q.a) / 28)); p.bl.p += (Math.max(p.bl.p, 60) - p.bl.p) * w; p.bl.o += (-12 - p.bl.o) * w; } }   // v412
+  function slant(p, yaw) { const k = Math.sin(yaw) * Math.cos(yaw) < -0.1 ? 0 : p.sx * Math.cos(yaw) ** 2; p.bl = Object.assign({}, p.bl, { o: p.bl.o - 52 * k }); p.arms[0].o -= 24 * k; }   // v412 앞·뒤 모습은 비스듬히 벰
   const blit = (c, f) => { if (f.dead) return; const a = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'low'; c.drawImage(f.c, -FW / 2, -(FH - FY), FW, FH); c.imageSmoothingEnabled = a; };
   const scOf = c => { const m = c.getTransform(); return Math.hypot(m.a, m.b) || 1; };
   const LK = new WeakMap(); let lkN = 0; const keyL = R0 => { let k = LK.get(R0); if (!k) { k = [R0.L.g, R0.L.hair, R0.L.top, R0.L.bottom].join() + (Object.keys(R0.gear).length ? '#' + (R0.gk || ++lkN) : ''); LK.set(R0, k); } return k; };
@@ -100,10 +102,11 @@
   function drawEnt(c, o, f, x, y, h, now, act, npc) {
     // v404 마법·공격을 잇달아 쓰면 팔을 내렸다 다시 들지 않고 이어 감 · 멈춰 서서 쓴 뒤에는 그 방향을 계속 봄
     if (act) { if (o._as !== o._ps) { o._ch = o._ae && now - o._ae < 90 ? 1 : 0; o._as = o._ps; } o._ae = now; if (o._ch) act = { k: act.k, t: 0.2 + 0.8 * act.t }; if (o._aim != null && (o.wamp || 0) <= 0.05) o._keep = o._aim; }
+    o._act = act ? 1 : 0;   // v412 공격·마법은 짧아서 느린 기기에서도 장면을 더 자주 그림
     // x,y = 발 가운데 · h = 칸 그림 높이(29칸)
-    const R0 = lookC(f.av, f.eq, f.hide), s = h * 27.4 / 29 / 112, yaw = yawOf(o, now, act && o._aim != null ? o._aim : tgtOf(o, npc)), [kp, mk] = poseKey(o, now, act, R0.gear, o.ph || 0);
+    const R0 = lookC(f.av, f.eq, f.hide), s = h * 27.4 / 29 / 112, yaw = yawOf(o, now, act && o._aim != null ? o._aim : tgtOf(o, npc)), rev = act && o._aim != null && (o.fx || o.fy) && Math.cos(o._aim - Math.atan2(o.fx || 0, o.fy || 0)) < -0.3, [kp, mk] = poseKey(rev ? { wph: -(o.wph || 0), wamp: o.wamp } : o, now, act, R0.gear, o.ph || 0);
     c.save(); c.translate(x, y); c.scale(s, s); const sc = scOf(c), F = frame(R0, keyL(R0), kp, mk, yaw, sc, o), J = F.J; if (!npc && !F.pend) warm(R0, sc); blit(c, F);
-    if (act && act.k === 'a' && J.tip && act.t > 0.26 && act.t < 0.85) { const Q = o._tr || (o._tr = []), z0 = Q[Q.length - 1]; if (!z0 || z0[1] !== J.tip) Q.push([J.grip, J.tip]); if (Q.length > 5) Q.shift();
+    if (act && act.k === 'a' && J.tip && act.t > 0.26 && act.t < 0.85) { const Q = o._tr || (o._tr = []), z0 = Q[Q.length - 1]; if (act.t < 0.64 && (!z0 || z0[1] !== J.tip)) Q.push([J.grip, J.tip]); if (Q.length > 5) Q.shift();
       if (Q.length > 2) {   // v404 칼자국: 꺾인 선 대신 둥근 띠로 (점 사이를 곡선으로 이음)
         const E = Q.map(q => [[q[0][0] + (q[1][0] - q[0][0]) * 0.45, q[0][1] + (q[1][1] - q[0][1]) * 0.45], q[1]]), N = E.length, at = (i, j, u) => { const g = k => E[Math.max(0, Math.min(N - 1, k))][j], p = [g(i - 1), g(i), g(i + 1), g(i + 2)]; return [0, 1].map(d => 0.5 * (2 * p[1][d] + (p[2][d] - p[0][d]) * u + (2 * p[0][d] - 5 * p[1][d] + 4 * p[2][d] - p[3][d]) * u * u + (3 * p[1][d] - p[0][d] - 3 * p[2][d] + p[3][d]) * u * u * u)); };
         const K = 7, T = [], B = []; for (let i = 0; i < N - 1; i++) for (let k = 0; k < K; k++) { T.push(at(i, 1, k / K)); B.push(at(i, 0, k / K)); } T.push(E[N - 1][1]); B.push(E[N - 1][0]); const fade = Math.max(0, 1 - (act.t - 0.26) / 0.6);
@@ -164,7 +167,7 @@
     s1: RP({ lean: 13, twist: 22, gnd: 0, arms: [{ a: 112, o: 5, e: 6 }, { a: 22, o: 14, e: 40 }], legs: [{ h: -6, o: 3, k: 52, t: -28 }, { h: 16, o: 3, k: 40, t: -24 }], nod: 6, lag: -2 }),
     s2: RP({ lean: 17, twist: 30, gnd: 0, arms: [{ a: 44, o: 2, e: 14 }, { a: -14, o: 16, e: 34 }], legs: [{ h: 10, o: 3, k: 40, t: -22 }, { h: 8, o: 3, k: 34, t: -20 }], nod: 8, lag: -1 }),
     t0: RP({ lean: 5, arms: [{ a: 96, o: 8, e: 62 }, { a: 108, o: 8, e: 58 }], legs: [{ h: 24, o: 6, k: 46, t: 0 }, { h: 4, o: 6, k: 38, t: 0 }], nod: -12 }),
-    t1: RP({ lean: 2, arms: [{ a: 130, o: 7, e: 4 }, { a: 146, o: 7, e: 6 }], legs: [{ h: 5, o: 5, k: 6, t: -6 }, { h: -7, o: 5, k: 8, t: -10 }], nod: -14, lag: 1.4 }),
+    t1: RP({ lean: 2, arms: [{ a: 118, o: 7, e: 3 }, { a: 127, o: 7, e: 3 }], legs: [{ h: 5, o: 5, k: 6, t: -6 }, { h: -7, o: 5, k: 8, t: -10 }], nod: -14, lag: 1.4 }),
     ht: RP({ lean: -24, twist: -14, arms: [{ a: 74, o: 26, e: 18 }, { a: 46, o: 32, e: 24 }], legs: [{ h: 34, o: 5, k: 14, t: 14 }, { h: -16, o: 5, k: 22, t: -6 }], nod: 22, lag: 2.4 })
   };
   const SEQ = { punch: [[0, () => P_.pw], [70, A0.punch]], kick: [[0, () => P_.kw], [90, A0.kick], [340, A0.kick], [440, () => P_.kw]], guard: [[0, A0.guard]], jump: [[0, A0.jump]], hit: [[0, () => P_.ht], [150, () => P_.ht], [300, A0.hit]],
@@ -187,9 +190,10 @@
     if (Q && !(hand && pose === 'guard')) { const u = Math.floor(Math.min(Q[Q.length - 1][0], now - (S.c === c ? S.t : now)) / 33); k = 'A' + pose + u; mk = () => seqAt(Q, u * 33 + (u * 33 + 33 > Q[Q.length - 1][0] ? 33 : 0)); }
     else { const am = S.am > 0.85 ? 1 : S.am > 0.5 ? 0.66 : S.am > 0.15 ? 0.33 : 0; if (am) { const i = Math.round(S.ph / (2 * PI) * 16) % 16, bk = S.bk; k = 'R' + am + '_' + i + (bk ? 'b' : ''); mk = () => runP(i / 16 * 2 * PI, am, bk); }
       else { const i = Math.floor(now / 1000 * 2.1 / (2 * PI) * 12) % 12, h = !!hand; k = 'I' + i + (h ? 't' : ''); mk = () => { const p = idleT(i); if (h) { p.legs = A0.idle().legs; p.lean = 4; } return p; }; } }
-    if (S.c !== c) { if (S.c) { S.fk = S.k; S.fm = S.m; S.ct = now; } S.c = c; S.t = now; } S.k = k; S.m = mk;
-    const v = Math.ceil((now - S.ct + 1) / 30); if (S.fm && v < 4) { const f0 = S.fm, m0 = mk; k = S.fk + '>' + k + '@' + v; mk = () => G.blend(f0(), m0(), [0, 0.35, 0.65, 0.88][v]); }
-    if (hand) { const m0 = mk; k += 'h' + Math.round(hand[0] * 3) + '_' + Math.round(hand[1] * 3); mk = () => { const p = m0(); p.hand = { i: 0, at: [-6, HY(hand[1]), HX(hand[0])] }; return p; }; }
+    if (S.c !== c) { if (S.c) { S.fk = S.k; S.fm = S.m; S.ct = now; } S.c = c; S.t = now; }
+    const v = Math.ceil((now - S.ct + 1) / 30); if (S.fm && v < 4) { const f0 = S.fm, m0 = mk; k = S.fk + '>' + k + '@' + v; mk = () => G.blend(f0(), m0(), [0, 0.35, 0.65, 0.88][v]); } S.k = k; S.m = mk;
+    if (hand) { const m0 = mk; k += 'h' + Math.round(hand[0] * 3) + '_' + Math.round(hand[1] * 3); mk = () => { const p = m0(); p.hand = { i: 0, at: [-6, HY(hand[1]), HX(hand[0])] }; return p; };
+      const m = U.solve(mk()).arms[0], ex = m.W[2] - m.E[2], ey = m.W[1] - m.E[1], el = Math.hypot(ex, ey) || 1; AV.handAt = [(m.W[2] + ex / el * 3.6) / CELL + 9, 28.4 - (m.W[1] + ey / el * 3.6) / CELL]; }   // v412 라켓을 붙일 손 자리
     ctx.save(); if (alpha != null) ctx.globalAlpha = alpha; ctx.translate(x, y); if (face < 0) ctx.scale(-1, 1); ctx.scale(scale / CELL, scale / CELL); const F = frame(R0, kL, k, mk, PI / 2, scOf(ctx), S.o);
     if (pose === 'hit' && !F.pend && now - S.t < 320 && Math.floor((now - S.t) / 55) % 2 === 0) { if (!F.fl) { const [c2, z] = mkc(F.c.width, F.c.height); z.drawImage(F.c, 0, 0); z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(255,255,255,.55)'; z.fillRect(0, 0, c2.width, c2.height); F.fl = { c: c2 }; } blit(ctx, F.fl); } else blit(ctx, F);
     ctx.restore();

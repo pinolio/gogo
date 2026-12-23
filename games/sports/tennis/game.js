@@ -96,7 +96,7 @@
   /* ---------- 라켓 (아바타 손 위치에) ---------- */
   const HAND = { idle: [13.5, 19.5, 0.9, 1.1], walk1: [13.5, 19.5, 0.9, 1.1], walk2: [13.5, 19.5, 0.9, 1.1], punch: [20, 13.5, 1, -0.5], spike: [13.5, 3.5, 0.25, -1], jump: [14, 8.5, 0.6, -1] };
   // v404 라켓 휘두르기: 뒤로 빼기 → 맞히기 → 어깨 위로 마무리 (치기 전에는 뒤로 빼고 기다림)
-  const SW_BACK = [5.5, 15.5, -0.9, -0.5], SW_HIT = HAND.punch, SW_END = [12, 7.5, -0.35, -1], SW_TOP = [16.5, 4.5, 0.8, -1], SW_LOW = [18.5, 17, 0.9, 0.8];
+  const SW_BACK = [5.5, 15.5, -0.9, -0.5], SW_HIT = HAND.punch, SW_END = [17, 9.5, 0.05, -1], SW_TOP = [16.5, 4.5, 0.8, -1], SW_LOW = [18.5, 17, 0.9, 0.8];
   const mixH = (a, b, t) => { t = t < 0 ? 0 : t > 1 ? 1 : t; t = t * t * (3 - 2 * t); return a.map((v, i) => v + (b[i] - v) * t); };
   function handOf(p, tm) {
     if (p.toss) { p._srv = tm; return HAND.spike; }
@@ -108,7 +108,8 @@
   }
   function drawRacket(ctx, pose, x, y, sc, face) {
     const h = Array.isArray(pose) ? pose : HAND[pose] || HAND.idle, gw = AV.size.w;
-    const hx = x + face * (h[0] - gw / 2) * sc, hy = y - S.SPRITE.h * sc + h[1] * sc;
+    const at = window.GoFigB && AV.handAt; if (at) AV.handAt = null;   // v412 그린 손 자리에 라켓을 붙임
+    const hx = at ? x + face * (at[0] - 9) * sc : x + face * (h[0] - gw / 2) * sc, hy = at ? y - (28.4 - at[1]) * sc : y - S.SPRITE.h * sc + h[1] * sc;
     const dx = face * h[2], dy = h[3], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
     const ex = hx + ux * 3.2 * sc, ey = hy + uy * 3.2 * sc, cx = hx + ux * 5.6 * sc, cy = hy + uy * 5.6 * sc;
     ctx.save(); ctx.lineCap = 'round';
@@ -290,7 +291,7 @@
         ball.serve = true; ball.live = true; ball.last = side; ball.bounces = 0; ball.fx = 0; ball.curve = 0;
         const boost = applyArmed(p, ball);
         launch(ball, tx, ty, (15 + q * 11) * SPD() * (boost > 1 ? 1 + (boost - 1) * 0.6 : 1), q > 0.35 ? 1.02 : 0.85); bend(ball);
-        p.swing = 0.3; p.toss = 0; phase = 'rally'; rallies++;
+        p.swing = 0.3; p.toss = 0; if (Math.abs(ball.vx) > 0.3) p.face = ball.vx > 0 ? 1 : -1; phase = 'rally'; rallies++;
         if (q > 0.85) say('나이스 서브!', '#FFD23F', 0.8);
       }
 
@@ -427,7 +428,7 @@
           if (mv.mx || mv.my) p.walk += dt * 9; else p.walk = 0;
           if (p.swing > 0) p.swing -= dt; if (p.ready > 0) p.ready -= dt;
           // 공 쪽을 바라봄 (화면 기준 좌우)
-          if (ball) { const ps = proj(p.x, p.y, 0), bs = proj(ball.x, ball.y, 0); if (Math.abs(bs.x - ps.x) > 4) p.face = bs.x > ps.x ? 1 : -1; }
+          if (ball) { const ps = proj(p.x, p.y, 0), bs = proj(ball.x, ball.y, 0); if (p.swing <= 0 && Math.abs(bs.x - ps.x) > (phase === 'rally' ? 14 : 4)) p.face = bs.x > ps.x ? 1 : -1; }
           if (phase === 'rally') tryHit(p, dt);
           // 컴퓨터 서브
           if (!p.human && P[server] === p) {
