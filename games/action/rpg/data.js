@@ -1830,8 +1830,14 @@
    *  only = 그 클래스만 쓰는 마법 (적지 않은 8개는 공통) · 융합 칸 = 1 + 전직한 횟수 */
   const JOBS = {
     cls: { 기사: { npc: 'jobk', color: '#FF8A5C', next: ['검사', '창술사'] }, 법사: { npc: 'jobm', color: '#8AB4FF', next: ['원소술사', '소환술사'] } },
-    sub: { 검사: { cls: '기사', master: '김유신' }, 창술사: { cls: '기사', master: '광개토대왕' }, 원소술사: { cls: '법사', master: '최무선' }, 소환술사: { cls: '법사', master: '사명대사' } },
-    img: { 기사: 'knight1', 법사: 'mage1', 검사: 'sword2', 창술사: 'spear2', 원소술사: 'elem2', 소환술사: 'summ2', 김유신: 'sword3', 광개토대왕: 'spear3', 최무선: 'elem3', 사명대사: 'summ3' },   // 전직 모습 그림 img/job/*.webp (gogo-work 작업도구/전직시안/comp.js)
+    sub: { 검사: { cls: '기사', masters: ['김유신', '계백'] }, 창술사: { cls: '기사', masters: ['광개토대왕', '을지문덕'] }, 원소술사: { cls: '법사', masters: ['최무선', '장영실'] }, 소환술사: { cls: '법사', masters: ['사명대사', '곽재우'] } },
+    grade: ['입문 제자'],   // 제자 등급 — 3차 전직하면 입문 제자. 위 등급은 나중에 뒤에 더함
+    who: {   // 스승 소개 (한국민족문화대백과사전 기준 · 출처는 gogo-work 베타시즌2_준비안 7장)
+      김유신: '신라의 장군. 산골짜기에서 기도하자 보검에 빛이 내렸다는 이야기가 전해요.', 계백: '백제의 장군. 황산벌에서 5천 결사대로 5만 대군과 싸워 네 번을 이겼어요.',
+      광개토대왕: '고구려의 왕. 보병과 기병 5만 명을 보내 신라를 구했어요.', 을지문덕: '고구려의 장군. 612년 살수에서 수나라 30만 별동대를 크게 이겼어요.',
+      최무선: '고려의 발명가. 화약을 만들어 진포에서 왜선 500여 척을 물리쳤어요.', 장영실: '조선의 과학자. 스스로 시간을 알리는 물시계 자격루를 만들었어요.',
+      사명대사: '조선의 승병장. 임진왜란 때 승병 800여 명을 모아 싸웠어요.', 곽재우: '조선의 의병장. 붉은 옷을 입고 의병을 이끌어 정암진에서 크게 이겼어요.' },
+    img: { 기사: 'knight1', 법사: 'mage1', 검사: 'sword2', 창술사: 'spear2', 원소술사: 'elem2', 소환술사: 'summ2', 김유신: 'sword3', 광개토대왕: 'spear3', 최무선: 'elem3', 사명대사: 'summ3', 계백: 'sword3b', 을지문덕: 'spear3b', 장영실: 'elem3b', 곽재우: 'summ3b' },   // 전직 모습 그림 img/job/*.webp (gogo-work 작업도구/전직시안/comp.js)
     dgs: ['sx', 'ys', 'jj', 'cj', 'dr', 'bs', 'hell'],   // 단계가 있는 일곱 던전 (시간의 틈 제외)
     lv: 100, reb2: 10, reb3: 20, swap: 100000,           // 바꾸기: 첫 번째 무료 · 다음부터 골드
     only: {"windblade": "기사", "firering": "기사", "thunderarrow": "기사", "earthsplit": "기사", "lightspear": "기사", "gale": "기사", "quake": "기사", "shadowspear": "기사", "stormblade": "기사", "thorspear": "기사", "earthrage": "기사", "tornado": "법사", "cursefog": "법사", "firerain": "법사", "tidal": "법사", "chainbolt": "법사", "thunderfall": "법사", "waterfall": "법사", "sunburst": "법사", "abyss": "법사", "judgement": "법사", "elemental": "법사"}

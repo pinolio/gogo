@@ -169,11 +169,11 @@
     return n;
   }
   /* 베타 시즌 2: 직업 */
-  const jobTxt = c => (c.job ? [c.job, c.job2, c.job3 ? c.job3 + '의 제자' : ''].filter(Boolean).join(' · ') : '아직 없음');
+  const jobTxt = c => (c.job ? [c.job, c.job2, c.job3 ? `${c.job3}의 ${D.JOBS.grade[0]}` : ''].filter(Boolean).join(' · ') : '아직 없음');
   const JB = D.JOBS, fuMax = s => 1 + (s.job ? 1 : 0) + (s.job2 ? 1 : 0) + (s.job3 ? 1 : 0);   // 열린 융합 마법 칸 (1 → 4)
   const skJobOk = (s, id) => { if (!s.job) return true; const L = String(id).startsWith('fu:') ? id.slice(3).split('+') : [id]; return L.every(k => !JB.only[k] || JB.only[k] === s.job); };
   function fixJob(s) {   // 이상한 값 정리 · 3차는 2차와 짝
-    s.job = JB.cls[s.job] ? s.job : ''; s.job2 = s.job && JB.sub[s.job2] && JB.sub[s.job2].cls === s.job ? s.job2 : ''; s.job3 = s.job2 && s.job3 ? JB.sub[s.job2].master : '';
+    s.job = JB.cls[s.job] ? s.job : ''; s.job2 = s.job && JB.sub[s.job2] && JB.sub[s.job2].cls === s.job ? s.job2 : ''; s.job3 = s.job2 && s.job3 ? (JB.sub[s.job2].masters.includes(s.job3) ? s.job3 : JB.sub[s.job2].masters[0]) : '';
     const q = s.jq && typeof s.jq === 'object' ? s.jq : {}; s.jq = {}; JB.dgs.forEach(k => { const v = clamp(Math.floor(+q[k] || 0), 0, 3); if (v) s.jq[k] = v; }); s.jbN = Math.max(0, Math.floor(+s.jbN || 0));
   }
   /* 베타 시즌 2 시작 (12/23 선생님): 레벨·환생·스탯·마법·던전 기록은 처음으로 · 장비·골드·펫·가방·창고는 그대로 · 타이틀도 처음으로 (12/23 22:31 선생님)
@@ -339,7 +339,7 @@
   .rg-panel.rg-more::after { content: '▼ 아래로 더 있어요'; position: sticky; bottom: 0; display: block; height: 52px; margin: -52px -14px -12px; padding-top: 28px; box-sizing: border-box; background: linear-gradient(180deg, rgba(12,16,40,0), rgba(12,16,40,.96) 64%); color: #FFE45C; font: 700 13px/1 var(--f-body, sans-serif); text-align: center; text-shadow: 0 1px 0 #0A0E24; pointer-events: none; z-index: 5; }
   .rg-panel[hidden] { display: none; }
   /* 시즌 2 전직 모습 */
-  .rg-jobs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 8px 0; }
+  .rg-jobs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; } .rg-jobs .j1 { grid-row: 1 / 3; align-self: start; } .rg-jbt { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
   .rg-jobs figure { margin: 0; border: 2px solid #5C74C8; border-radius: 10px; overflow: hidden; background: #0E1530; } .rg-jobs figure.on { border-color: #FFD23F; box-shadow: 0 0 12px rgba(255,210,63,.7); }
   .rg-jobs img { display: block; width: 100%; aspect-ratio: 640 / 760; object-fit: cover; } .rg-jobs figcaption { padding: 4px 2px 6px; text-align: center; font-weight: 700; font-size: 13px; line-height: 1.25; word-break: keep-all; } .rg-jobs small { display: block; color: #FFD23F; font-size: 12px; }
   .rg-jobup { display: flex; gap: 18px; align-items: center; justify-content: center; } .rg-jobup img { height: min(350px, 58vh); border-radius: 14px; border: 3px solid #FFD23F; box-shadow: 0 0 26px rgba(255,210,63,.55); animation: rgJobUp .6s ease-out; } .rg-jobup b { font-family: var(--f-display); font-size: 28px; color: #FFD23F; } .rg-jobup p { margin: 8px 0; color: #FFF4D0; }
@@ -5667,28 +5667,37 @@
           jobDone(`${name}이(가) 됐어요!`.replace('기사이(가)', '기사가').replace('법사이(가)', '법사가'), `융합 마법 칸이 ${fuMax(S)}칸이 됐어요${back ? ` · 다른 직업 마법 ${out.length}개 값 ${fmtN(back)} G 를 돌려받았어요` : ''}`, name);
         } else if (JB.sub[name] && JB.sub[name].cls === S.job && S.job === n) {
           if (!S.job2) { if (!st || !st.ok) return; S.job2 = name; jobDone(`${name}가 됐어요!`, `융합 마법 칸이 ${fuMax(S)}칸이 됐어요`, name); return; }
-          if (S.job2 === name) return; const cost = S.jbN ? JB.swap : 0; if (S.gold < cost) { say('골드가 모자라요'); return; }
-          S.gold -= cost; S.jbN = (S.jbN || 0) + 1; S.job2 = name; if (S.job3) S.job3 = JB.sub[name].master;
-          jobDone(`${name}로 바꿨어요!`, S.job3 ? `이제 ${S.job3}의 제자예요` : '', S.job3 || name);
+          if (S.job2 === name || S.job3 || !jobPay()) return;   // 3차 뒤에는 스승을 고르며 바꿈
+          S.job2 = name; jobDone(`${name}로 바꿨어요!`, '', name);
+        } else {
+          const sub = C2.find(x => JB.sub[x].masters.includes(name)); if (!sub || JB.sub[sub].cls !== S.job || S.job !== n || !S.job2 || S.job3 === name) return;
+          if (!S.job3) { if (sub !== S.job2 || !st || !st.ok) return; S.job3 = name; jobDone(`${name}의 ${JB.grade[0]}가 됐어요!`, `융합 마법 칸이 모두 열렸어요`, name); return; }
+          if (!jobPay()) return; S.job2 = sub; S.job3 = name; jobDone(`${name}의 ${JB.grade[0]}가 됐어요!`, '', name);
         }
       }
+      const C2 = Object.keys(JB.sub), swapCost = () => (S.jbN ? JB.swap : 0);
+      function jobPay() { const c = swapCost(); if (S.gold < c) { say('골드가 모자라요'); return false; } S.gold -= c; S.jbN = (S.jbN || 0) + 1; return true; }   // 바꾸기: 첫 번째 무료 · 다음부터 10만 골드
       function jobUpHtml() {   // 전직한 순간: 새 모습을 크게
-        const A = paneArg || {}, n3 = JB.sub[S.job2] && S.job3 === A.pic;
-        return head(A.txt || '', '') + `<div class="rg-jobup"><img src="${jobImg(A.pic)}" alt="${A.pic} 모습"><div><b>${n3 ? A.pic + '의 제자' : A.pic}</b><p>${A.sub || ''}</p><p>지금 직업: ${jobTxt(S)}</p><button type="button" class="rg-mini" data-x>계속하기</button></div></div>`;
+        const A = paneArg || {}, n3 = S.job3 && S.job3 === A.pic;
+        return head(A.txt || '', '') + `<div class="rg-jobup"><img src="${jobImg(A.pic)}" alt="${A.pic} 모습"><div><b>${n3 ? `${A.pic}의 ${JB.grade[0]}` : A.pic}</b>${n3 ? `<p>${JB.who[A.pic]}</p>` : ''}${A.sub ? `<p>${A.sub}</p>` : ''}<p>지금 직업: ${jobTxt(S)}</p><button type="button" class="rg-mini" data-x>계속하기</button></div></div>`;
       }
-      function jobMaster() { const st = jobStep(); if (!S.job2 || S.job3 || S.job !== tab.jobNpc || !st || !st.ok) return; S.job3 = JB.sub[S.job2].master; jobDone(`${S.job3}의 제자가 됐어요!`, '융합 마법 칸이 모두 열렸어요', S.job3); }
       function jobHtml() {
         const c = tab.jobNpc, C = JB.cls[c], st = jobStep(), mine = !S.job || S.job === c;
         let h = head(`${c} 전직관`, `지금 직업: <b>${jobTxt(S)}</b> · 융합 마법 칸 ${fuMax(S)}/4`) + npcBox();
         if (!mine) return h + `<div class="rg-fuse">이 캐릭터는 <b>${S.job}</b>예요. 1차 직업은 바꿀 수 없으니 ${S.job} 전직관에게 가 보세요.</div>`;
-        const now3 = [S.job, S.job2, S.job3], cell = (n, x) => { const on = now3[n - 1] === x; return `<figure class="${on ? 'on' : ''}"><img src="${jobImg(x)}" alt="${x} 모습" loading="lazy"><figcaption><small>${n}차${on ? ' ✔' : ''}</small>${n === 3 ? x + '의 제자' : x}</figcaption></figure>`; };
-        h += `<div class="rg-jobs">${cell(1, c)}${C.next.map(x => cell(2, x)).join('')}${C.next.map(x => cell(3, JB.sub[x].master)).join('')}</div>`;
+        const now3 = [S.job, S.job2, S.job3], cell = (n, x) => { const on = now3[n - 1] === x; return `<figure class="${on ? 'on ' : ''}j${n}"><img src="${jobImg(x)}" alt="${x} 모습" loading="lazy"><figcaption><small>${n}차${on ? ' ✔' : ''}</small>${n === 3 ? x + '의 제자' : x}</figcaption></figure>`; };
+        const H4 = t => `<h4 style="margin:10px 0 4px;color:#FFD23F">${t}</h4>`, ask = tab.jobAsk, btns = L => `<div class="rg-jbt">${L.map(([x, t]) => `<button type="button" class="rg-mini" data-jobask="${x}">${t}</button>`).join('')}</div>`;
+        const confirm = extra => `<div class="rg-fuse" style="display:block"><div style="margin-bottom:6px">${JB.who[ask] ? `<b>${ask}</b> · ${JB.who[ask]}<br>${ask}의 ${JB.grade[0]}가 될까요?` : `<b>${ask}</b>로 정할까요?`}${extra}</div><button type="button" class="rg-mini" data-jobgo="${ask}">정하기</button> <button type="button" class="rg-mini ghost" data-jobask="">취소</button></div>`;
         if (st) {
-          h += `<h4 style="margin:10px 0 4px;color:#FFD23F">${st.n}차 전직 퀘스트</h4><div class="rg-jq">${st.need.map(x => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:999px;border:2px solid ${x.ok ? '#5FE08A' : '#FFB03A'};color:${x.ok ? '#5FE08A' : '#FFE9C0'};background:#0E1530">${x.ok ? '✔' : '○'} ${x.t}</span>`).join('')}</div><p class="sub" style="color:#FFF4D0">던전 기록은 캐릭터마다 따로예요 · 파티로 깨도 인정돼요</p>`;
-          if (st.ok) h += tab.jobAsk ? `<div class="rg-fuse" style="display:block"><div style="margin-bottom:6px"><b>${tab.jobAsk}</b>${st.n === 1 ? '로 정할까요? <b style="color:#FF9A3D">한 번 정하면 바꿀 수 없어요.</b> 다른 직업 마법은 사라지고 배운 값을 돌려받아요.' : '로 정할까요?'}</div><button type="button" class="rg-mini" data-jobgo="${tab.jobAsk}">정하기</button> <button type="button" class="rg-mini ghost" data-jobask="">취소</button></div>`
-            : st.n === 3 ? `<button type="button" class="rg-mini" data-jobmaster>${JB.sub[S.job2].master}의 제자 되기</button>` : (st.n === 1 ? [c] : C.next).map(x => `<button type="button" class="rg-mini" data-jobask="${x}">${x} 되기</button> `).join('');
+          h += H4(`${st.n}차 전직 퀘스트`) + `<div class="rg-jq">${st.need.map(x => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:999px;border:2px solid ${x.ok ? '#5FE08A' : '#FFB03A'};color:${x.ok ? '#5FE08A' : '#FFE9C0'};background:#0E1530">${x.ok ? '✔' : '○'} ${x.t}</span>`).join('')}</div><p class="sub" style="color:#FFF4D0">던전 기록은 캐릭터마다 따로예요 · 파티로 깨도 인정돼요</p>`;
+          const L = st.n === 1 ? [c] : st.n === 2 ? C.next : JB.sub[S.job2].masters;
+          if (st.ok) h += ask && L.includes(ask) ? confirm(st.n === 1 ? ' <b style="color:#FF9A3D">한 번 정하면 바꿀 수 없어요.</b> 다른 직업 마법은 사라지고 배운 값을 돌려받아요.' : '') : (st.n === 3 ? '<p class="sub" style="color:#FFF4D0">두 스승 가운데 한 분을 골라요</p>' : '') + btns(L.map(x => [x, st.n === 3 ? `${x}의 제자 되기` : `${x} 되기`]));
         } else h += '<p class="sub" style="color:#FFF4D0">모든 전직을 마쳤어요!</p>';
-        if (S.job2) { const o = C.next.find(x => x !== S.job2), cost = S.jbN ? JB.swap : 0; h += `<h4 style="margin:10px 0 4px;color:#FFD23F">직업 바꾸기</h4><button type="button" class="rg-mini" data-jobgo="${o}" ${S.gold >= cost ? '' : 'disabled'}>${o}${S.job3 ? ` · ${JB.sub[o].master}의 제자` : ''}로 바꾸기 · ${cost ? fmtN(cost) + ' G' : '첫 번째 무료'}</button>`; }
+        if (S.job2) {   // 같은 클래스 안에서만 바꾸기
+          const cost = swapCost(), L = S.job3 ? C.next.flatMap(s => JB.sub[s].masters.filter(m => m !== S.job3).map(m => [m, `${s} · ${m}의 제자`])) : C.next.filter(x => x !== S.job2).map(x => [x, x]);
+          h += H4(`직업 바꾸기 · ${cost ? fmtN(cost) + ' G' : '첫 번째 무료'}`) + (ask && L.some(x => x[0] === ask) ? confirm(cost ? ` <b style="color:#FFD23F">${fmtN(cost)} G</b>를 내요.` : ' 이번은 무료예요.') : btns(L));
+        }
+        h += H4('전직하면 이런 모습이 돼요') + `<div class="rg-jobs">${cell(1, c)}${C.next.map(x => cell(2, x) + JB.sub[x].masters.map(m => cell(3, m)).join('')).join('')}</div>`;
         return h;
       }
       /* 시즌 1 보상: 시즌 1 에서 이긴 던전의 전설 펫 중 하나 */
@@ -8667,7 +8676,6 @@
           mgShow({ id, g, old, fail: g < 0 }); markDirty(true);
         } else if ('jobask' in d) { tab.jobAsk = d.jobask || null;
         } else if (d.jobgo) { jobPick(d.jobgo);
-        } else if ('jobmaster' in d) { jobMaster();
         } else if ('s1open' in d) { openPanel('season'); return;
         } else if (d.s1pet) { tab.s1Sel = d.s1pet;
         } else if ('s1ok' in d) { s1Take(tab.s1Sel); return;
