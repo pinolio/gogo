@@ -123,7 +123,7 @@
   }
 
   /* v192 6단계: RPG 보스 도전 — RPG 에서 이긴 보스만 (rpg 저장 bossWon[이름] = 이긴 레벨 · 그 전 기록은 hell·sasin·kingAt·ysp·ysAt 로 채움) */
-  const BOSS_TIER = { field: { n: '사냥터 보스', k: 1.0 }, hellMid: { n: '저승 옥졸·판관', k: 1.1 }, hell: { n: '저승 시왕', k: 1.25 }, sasin: { n: '사방신', k: 1.35 }, king: { n: '광개토대왕', k: 1.5 }, ys: { n: '이순신 던전 장수', k: 1.4 }, ysBoss: { n: '이순신 던전 대장', k: 1.6 },
+  const BOSS_TIER = { field: { n: '사냥터 보스', k: 1.0 }, hellMid: { n: '저승 옥졸·판관', k: 1.1 }, hell: { n: '저승 시왕', k: 1.25 }, sasin: { n: '사방신', k: 1.35 }, king: { n: '광개토대왕의 전당', k: 1.5 }, ys: { n: '이순신 던전 장수', k: 1.4 }, ysBoss: { n: '이순신 던전 대장', k: 1.6 },
     // v399 그 뒤에 생긴 던전 (장수·대장)
     jj: { n: '진주성 왜장', k: 1.4 }, jjBoss: { n: '진주성 대장', k: 1.55, big: 1 }, cj: { n: '충주 요괴 장군', k: 1.42 }, cjBoss: { n: '충주 용소의 이무기', k: 1.58, big: 1 }, dr: { n: '동래성 왜장', k: 1.44 }, drBoss: { n: '동래성 대장', k: 1.6, big: 1 },
     bs: { n: '부산왜성 왜장', k: 1.46 }, bsBoss: { n: '부산왜성 대장', k: 1.63, big: 1 }, tg: { n: '시간의 틈 요괴', k: 1.5 }, tgBoss: { n: '시간의 틈 요괴왕', k: 1.7, big: 1 } };
@@ -132,7 +132,7 @@
     if (BOSSDEF) return BOSSDEF; BOSSDEF = {}; const D = window.GoRPGData; if (!D) return BOSSDEF;
     const put = (def, tier) => { if (def && def.name && !BOSSDEF[def.name]) BOSSDEF[def.name] = { def, tier }; };
     (D.HELL && D.HELL.gates || []).forEach(g => { put(g.boss, 'hell'); put(g.guard, 'hellMid'); put(g.judge, 'hellMid'); });
-    if (D.SASIN && D.SASIN.boss) Object.keys(D.SASIN.boss).forEach(k => put(D.SASIN.boss[k], k === 'king' ? 'king' : 'sasin'));
+    if (D.SASIN && D.SASIN.boss) Object.keys(D.SASIN.boss).forEach(k => put(D.SASIN.boss[k], k === 'king' || k === 'yo' ? 'king' : 'sasin'));
     if (D.YS) { (D.YS.gens || []).forEach(g => put(g, 'ys')); put(D.YS.boss, 'ysBoss'); }
     [['JJ', 'jj'], ['CJ', 'cj'], ['DR', 'dr'], ['BS', 'bs'], ['TG', 'tg']].forEach(([k, t]) => { const T = D[k]; if (!T) return; (T.gens || []).forEach(g => put(g, t)); put(T.tiger, t); put(T.boss || (T.K && T.K.def), t + 'Boss'); });   // v399
     (D.MAPS || []).forEach(m => { if (m.boss && m.mon) put(m.mon, 'field'); if (m.bossMon) put(m.bossMon, 'field'); });
@@ -140,6 +140,7 @@
   }
   function bossList(rpg) {
     const D = window.GoRPGData, defs = bossDefs(), won = Object.assign({}, rpg && rpg.bossWon || {}), add = (n, lv) => { if (n && !won[n]) won[n] = lv || 1; };
+    if (D && D.SASIN && D.SASIN.boss.king && won['광개토대왕']) add(D.SASIN.boss.king.name, won['광개토대왕']);   // v411 이름이 바뀌기 전 기록
     if (rpg && D) {
       const h = +rpg.hell || 0; (D.HELL && D.HELL.gates || []).forEach((g, i) => { const b = i * 5; if (h >= b + 3 && g.guard) add(g.guard.name); if (h >= b + 4 && g.judge) add(g.judge.name); if (h >= b + 5 && g.boss) add(g.boss.name); });
       if (rpg.sasin && D.SASIN && D.SASIN.boss) Object.keys(rpg.sasin).forEach(k => { if (rpg.sasin[k] && D.SASIN.boss[k]) add(D.SASIN.boss[k].name); });
