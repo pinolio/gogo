@@ -6024,7 +6024,7 @@
         }
         if (G.undyT > 0) G.undyT -= dt;   // v235 무한 갑옷 무적 시간
         if (G.godT > 0) G.godT -= dt; G.shake = Math.max(0, G.shake * Math.pow(0.002, dt) - dt); G.hurt = Math.max(0, G.hurt - dt); G.flash = Math.max(0, G.flash - dt); if (G.title) G.title.t += dt;
-        Fx.updateParts(dt, { x: G.px, y: G.py }); Fx.updateFx(dt); if (!G.room) Fx.ambient(M.region, dt, W, H, cam);
+        Fx.updateParts(dt, { x: G.px, y: G.py }); Fx.updateFx(dt); if (!G.room) Fx.ambient(M.region, dt, W, H, cam, moodOf(M));
         Object.keys(G.cds).forEach(k => { G.cds[k] -= dt; });
         if (G.shield && (G.shield.t -= dt) <= 0) G.shield = null;
         // 자연 회복
@@ -6223,6 +6223,32 @@
       }
       let cam = { x: 0, y: 0 };
       const glowLights = [];
+      /* v408 지역 분위기 (햇살·노을·달빛) — 느려지지 않게 땅 그림에 한 번만 입힘
+       *  사냥터: 나무·바위 그림자 + 구름 그늘 + 빛나는 곳을 따로 한 장(MG.c)에 구움. 그림이 늦게 오면 처음 몇 초만 다시 구움
+       *  마을: 미리 만든 그림을 그대로 씀 · 사람과 나무는 화면 전체에 옅은 색을 한 번 곱함(MOODC) */
+      const moodOf = P.moodOf, MOODC = { dusk: ['#FFD6B0', '#FFEBD8'], night: ['#C2CEFF', '#D8E0FF'] }, MOODS = { sun: ['#3E5A86', 0.34, 0.5, 0.24], dusk: ['#3A2458', 0.42, 0.95, 0.26], night: ['#101C50', 0.42, -0.6, 0.24] };
+      const MG = { c: null, map: null, g: null, gv: -1, n: -1, t: 0, end: 0 };
+      let moodShade = null;
+      function moodGround(map, now) {
+        const md = moodOf(map.M); if (!md) return null; if (map.M.kind === 'village') return map.ground;
+        if (MG.map === map && MG.g === map.ground && (now > MG.end || now < MG.t)) return MG.c;
+        const nm = o => o.im || o.alt2 || o.alt || o.p79; let n = 0; map.objs.forEach(o => { const k = nm(o); if (!k || img79(k)) n++; });
+        const same = MG.map === map && MG.g === map.ground; if (!same) MG.end = now + 12000; MG.t = now + 700;
+        if (same && MG.gv === (map.gv | 0) && MG.n === n) return MG.c;
+        const gw = map.ground.width, gh = map.ground.height, C = MG.c && MG.c.width === gw && MG.c.height === gh ? MG.c : (MG.c = P.mk(gw, gh)[0]), x = C.getContext('2d'), [sh, sa, kx, ky] = MOODS[md];
+        MG.map = map; MG.g = map.ground; MG.gv = map.gv | 0; MG.n = n;
+        x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'copy'; x.drawImage(map.ground, 0, 0); x.globalCompositeOperation = 'source-over'; x.imageSmoothingEnabled = true;
+        const [sc, s] = P.mk(gw >> 1, gh >> 1);   // 그림자: 절반 크기로 그려 가장자리를 부드럽게
+        s.imageSmoothingEnabled = true;
+        map.objs.forEach(o => { if (o.sign || o.b || o.label || o.fire) return; const by = o.sy; s.setTransform(0.5, 0, -kx / 2, -ky / 2, kx * by / 2, (by + ky * by) / 2); s.globalAlpha = 1; try { drawObj(s, o, 0); } catch (e) { /* 그림이 아직 없음 */ } });
+        s.setTransform(1, 0, 0, 1, 0, 0); s.globalAlpha = 1; s.globalCompositeOperation = 'source-in'; s.fillStyle = sh; s.fillRect(0, 0, sc.width, sc.height);
+        x.globalAlpha = sa; x.drawImage(sc, 0, 0, gw, gh); x.globalAlpha = 1;
+        if (!moodShade) { const [a, ax] = P.mk(16, 11), r = P.seeded('mood-shade'); for (let i = 0; i < 176; i++) { ax.globalAlpha = r() * r(); ax.fillStyle = '#FFFFFF'; ax.fillRect(i % 16, Math.floor(i / 16), 1, 1); } moodShade = a; }
+        const [cc, cx2] = P.mk(gw >> 3, gh >> 3); cx2.imageSmoothingEnabled = true; cx2.imageSmoothingQuality = 'high'; cx2.drawImage(moodShade, 0, 0, cc.width, cc.height); cx2.globalCompositeOperation = 'source-in'; cx2.fillStyle = sh; cx2.fillRect(0, 0, cc.width, cc.height);
+        x.imageSmoothingQuality = 'high'; x.globalAlpha = md === 'sun' ? 0.2 : 0.5; x.drawImage(cc, 0, 0, gw, gh); x.globalAlpha = 1;
+        x.globalCompositeOperation = 'lighter'; map.glows.forEach(g => Fx.drawGlow(x, g.x, g.y, g.r, g.col, 0.3)); x.globalCompositeOperation = 'source-over';
+        return C;
+      }
       function draw(now) {
         const map = G.map, c = ctx;
         // v150 큰 보스(사방신)가 가까우면 화면 가운데를 플레이어와 보스 몸 사이로 옮겨 보스가 더 잘 보이게
@@ -6237,7 +6263,9 @@
         const cx = Math.round(cam.x + sx), cy = Math.round(cam.y + sy);
         if (G.room) { c.fillStyle = '#0F1430'; c.fillRect(0, 0, W, H); c.drawImage(map.ground, -cx, -cy); }
         else { c.fillStyle = map.R.sky; c.fillRect(0, 0, W, H);
-        c.drawImage(map.ground, clamp(cx, 0, map.ground.width - W), clamp(cy, 0, map.ground.height - H), W, H, clamp(cx, 0, map.ground.width - W) - cx, clamp(cy, 0, map.ground.height - H) - cy, W, H); }
+        const mg = moodGround(map, now), gr = mg || map.ground, sm0 = c.imageSmoothingEnabled; if (mg) c.imageSmoothingEnabled = true;   // v408 지역 분위기 (땅을 매끈하게)
+        c.drawImage(gr, clamp(cx, 0, gr.width - W), clamp(cy, 0, gr.height - H), W, H, clamp(cx, 0, gr.width - W) - cx, clamp(cy, 0, gr.height - H) - cy, W, H); c.imageSmoothingEnabled = sm0; }
+        const mood = G.room ? null : moodOf(map.M);
         c.save(); c.translate(-cx, -cy);
         if (G.room) drawRoomFx(c, now, true);
         const view = { x: cx, y: cy, w: W, h: H };
@@ -6293,6 +6321,10 @@
         list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
         lblHook(c); lblQ.length = 0; lblOn = !G.room && !lblDark(map);   // v333 여기부터 글자는 모아 두기
         list.forEach(e => (e.me ? drawMe(c, now) : e.pet ? drawPetAt(c, e.pet.id, e.pet.x, e.pet.y, e.pet.face, now, e.pet.ph) : e.m ? drawMon(c, e.m, now) : e.n ? drawNpc(c, e.n, now) : e.pp ? drawPeer(c, e.pp, now) : e.drp ? e.drp(c) : drawObj(c, e.o, now)));
+        if (mood && MOODC[mood] && map.M.region !== 6 && map.M.region !== 8 || mood && map.paintV && MOODC[mood]) {   // v408 사람·나무·몬스터에 노을·달빛 색 (한 번 곱하기) · 밤에는 내 둘레가 은은하게 밝음
+          c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = MOODC[mood][map.M.kind === 'village' ? 1 : 0]; c.fillRect(cx, cy, W, H);
+          if (mood === 'night' && map.M.region !== 6) { c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, G.px, G.py - 24, 130, '#FFD9A0', 0.16); } c.restore();
+        }
         if (G.ysNav) drawYsNav(c, now);   // v173 왜선 · 거북선
         if (G.bfx) drawBossFx(c, now);   // v173 보스 기술 표시
         drawSasinFx(c, map, now);   // v150 사신의 땅 (바위 글씨 · 사방신 불 · 왕을 죽인 검 빛)
@@ -6336,7 +6368,7 @@
           map.glows.forEach(g => { const fl = 0.85 + 0.15 * Math.sin(now / 130 + g.x); Fx.drawGlow(c, g.x - cx, g.y - cy, g.r, g.col, 0.32 * fl); });
           c.restore();
           Fx.vign(c, W, H, 0.35, 0.95, '10,14,36', '10,14,36', 0.55);   // v386
-        } else Fx.drawAmbient(c, map.R === D.REGIONS[map.M.region] ? map.M.region : 0, W, H, { x: cx, y: cy }, now, glowLights, map.paintV ? 0.3 : null);
+        } else Fx.drawAmbient(c, map.R === D.REGIONS[map.M.region] ? map.M.region : 0, W, H, { x: cx, y: cy }, now, glowLights, map.paintV ? 0.3 : mood ? 0.4 : null, mood);
         if (map.M && map.M.hell && !map.noTint) { c.fillStyle = `rgba(150, 20, 30, ${0.2 + Math.sin(now / 900) * 0.04})`; c.fillRect(0, 0, W, H); }   // v69 저승: 붉은 기운
         if (map.M.dr || map.M.bs) drMood(c, now, cx, cy);   // v316 부산왜성도 불씨·재   // v306 불씨·재 · 붉은 가장자리
         if (map.M.cj) drawCjMood(c, now, cx, cy);

@@ -356,10 +356,13 @@
     { tint: 'rgba(200,230,255,.08)', bits: 'petal', rate: 8, cols: ['#FFB3D1', '#FFD8E8', '#FFFFFF'], clouds: true },
     { tint: 'rgba(255,60,20,.12)', bits: 'ember', rate: 14, cols: ['#FFB13D', '#FF6A3D', '#FFE45C'], haze: true, dark: 0.25 }
   ];
+  // v408 지역 분위기에 맞춘 공기 색 · 빛줄기 (마을·사냥터만)
+  const MOOD = { sun: { tint: 'rgba(255,250,220,.05)', rays: '#FFFBE0' }, dusk: { tint: 'rgba(255,140,70,.08)', rays: '#FFB868' }, night: { tint: 'rgba(80,110,230,.08)', rays: null } };
+  const moodAmb = (A, md, region) => (md ? Object.assign({}, A, MOOD[md], A.rays ? null : { rays: null }, region === 1 ? { cols: ['#FFD27A', '#FFB060'] } : null, region === 8 ? { rays: null, tint: 'rgba(255,110,50,.05)' } : region === 5 ? { rays: null, tint: null } : region !== 6 && md !== 'sun' ? { tint: null } : null) : A);
   const amb = [];    // 화면 좌표 입자 (날씨)
   let ambT = 0;
-  function ambient(region, dt, W, H, cam) {
-    const A = AMB[region] || AMB[0]; ambT += dt;
+  function ambient(region, dt, W, H, cam, md) {
+    const A = moodAmb(AMB[region] || AMB[0], md, region); ambT += dt;
     const want = A.rate * dt; let n = Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
     while (n-- > 0 && amb.length < 220) {
       const p = { t: 0, x: rand(-20, W + 20), y: rand(-20, H), cx: cam.x, cy: cam.y, seed: Math.random() * 10, col: A.cols[Math.floor(Math.random() * A.cols.length)], kind: A.bits };
@@ -377,12 +380,12 @@
       if (p.t > p.life || p.y > H + 30 || p.y < -40 || p.x > W + 40) amb.splice(i, 1);
     }
   }
-  function drawAmbient(ctx, region, W, H, cam, now, lights, darkK) {
-    const A0 = AMB[region] || AMB[0], A = darkK != null && A0.dark ? Object.assign({}, A0, { dark: A0.dark * darkK }) : A0;   // v233 그림 마을은 어둠을 덜
+  function drawAmbient(ctx, region, W, H, cam, now, lights, darkK, md) {
+    const A0 = moodAmb(AMB[region] || AMB[0], md, region), A = darkK != null && A0.dark ? Object.assign({}, A0, { dark: A0.dark * darkK }) : A0;   // v233 그림 마을은 어둠을 덜
     ctx.save();
     if (A.rays) {   // 숲: 비스듬한 햇살
       ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 4; i++) { const x0 = ((i * 300 - cam.x * 0.3 + now / 60) % (W + 400)) - 200; ctx.globalAlpha = 0.06 + 0.03 * Math.sin(now / 900 + i); ctx.fillStyle = '#FFF6C2'; ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + 80, 0); ctx.lineTo(x0 - 120, H); ctx.lineTo(x0 - 220, H); ctx.fill(); }
+      for (let i = 0; i < 4; i++) { const x0 = ((i * 300 - cam.x * 0.3 + now / 60) % (W + 400)) - 200; ctx.globalAlpha = 0.06 + 0.03 * Math.sin(now / 900 + i); ctx.fillStyle = A.rays === true ? '#FFF6C2' : A.rays; ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + 80, 0); ctx.lineTo(x0 - 120, H); ctx.lineTo(x0 - 220, H); ctx.fill(); }
       ctx.globalCompositeOperation = 'source-over';
     }
     if (A.clouds) {   // 하늘섬: 지나가는 구름 그림자
@@ -392,7 +395,7 @@
     if (A.fog) {   // 늪: 흘러가는 안개
       for (let i = 0; i < 5; i++) { const x0 = ((i * 260 - cam.x * 0.5 + now / 40) % (W + 600)) - 300, y0 = (i * 130 + 60 - cam.y * 0.5) % (H + 100); const g = glow('#E8F0E8', 180); ctx.globalAlpha = 0.18; ctx.drawImage(g, x0 - 180, y0 - 90, 360, 180); }
     }
-    ctx.globalAlpha = 1; ctx.fillStyle = A.tint; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1; if (A.tint) { ctx.fillStyle = A.tint; ctx.fillRect(0, 0, W, H); }
     // 날씨 입자
     ctx.globalCompositeOperation = A.bits === 'firefly' || A.bits === 'sparkle' || A.bits === 'ember' ? 'lighter' : 'source-over';
     for (const p of amb) {

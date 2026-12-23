@@ -356,7 +356,7 @@
       const s2 = S * (0.8 + rnd() * 0.4), bx = x * TS + 16 + (rnd() - 0.5) * 16, by = y * TS + 26; flat.push({ im, dw: s2, flip: rnd() < 0.5, bx, by }); } });
     const g = map.ground && map.ground.getContext('2d'); if (!g) return;
     const bake = () => { let miss = null;
-      flat.forEach(o => { if (o.baked) return; const im = img79(o.im); if (!im) { miss = o.im; return; } o.baked = true; const w2 = o.dw, h2 = w2 * im.height / im.width;
+      flat.forEach(o => { if (o.baked) return; const im = img79(o.im); if (!im) { miss = o.im; return; } o.baked = true; map.gv = (map.gv | 0) + 1; const w2 = o.dw, h2 = w2 * im.height / im.width;
         g.save(); g.imageSmoothingEnabled = true; g.translate(o.bx, o.by); if (o.flip) g.scale(-1, 1); g.drawImage(im, -w2 / 2, -h2 + 6, w2, h2); g.restore(); });
       if (miss) img79(miss, bake); };
     bake();
@@ -628,7 +628,7 @@
     map.paintV = P; map.houses = []; map.props = []; map.ponds = [];
   }
   function paintedArt(map) {   // 바닥 전체 = 그림 · 나무·소품·건물 그림은 안 그림 (건물 이름표만 · game.js)
-    const P = map.paintV, keep = () => { map.objs = (map.objs || []).filter(o => o.b || o.sign || o.jjGate); map.glows = (P.glows || []).map(g => ({ x: g[0], y: g[1], r: g[2] || 80, col: g[3] || '#FFD27A' })); };
+    const P = Object.assign({}, map.paintV, moodOf(map.M) ? { img: map.paintV.img.replace('_ground', 'm_ground') } : null), keep = () => { map.objs = (map.objs || []).filter(o => o.b || o.sign || o.jjGate); map.glows = (P.glows || []).map(g => ({ x: g[0], y: g[1], r: g[2] || 80, col: g[3] || '#FFD27A' })); };
     const art = () => { const im = img79(P.img); if (!im) return false; const g = map.ground.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, map.w * TS, map.h * TS); return true; };
     keep(); map.reArt = () => { keep(); if (art()) map.mini = map.ground; }; if (!art()) img79(P.img, map.reArt); else map.mini = map.ground;
   }
@@ -1672,15 +1672,24 @@
       const im = new Image(); im.decoding = 'async'; e = V79[n] = { im, ok: false, bad: false, cbs: [] };
       im.onload = () => { e.ok = true; e.cbs.splice(0).forEach(f => { try { f(); } catch (er) { console.warn('[rpg] 그림', er); } }); };
       im.onerror = () => { e.bad = true; e.cbs.length = 0; };
-      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : '.png') + (/^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
+      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : '.png') + (/^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
     }
     if (e.ok) return e.im;
     if (cb && !e.bad) e.cbs.push(cb);
     return null;
   }
   // 지도 재질: [땅, 길, 물]. 저승은 관문마다 바닥 그림 (물 = 용암 · 3관문 얼음 · 6관문 독늪)
+  /* v408 지역마다 다른 분위기 (선생님 12/23 "4번 추천대로"): 햇살 · 노을 · 달빛
+   *  마을 = 분위기를 미리 입힌 그림 vilvNm_ground · 사냥터 = 새 땅 무늬 rNm_ground/rNm_path + 나무 그림자(game.js moodGround)
+   *  던전(저승·시간의 틈·진주성·부산·동래·사신·이순신)과 그림 지도는 그대로 */
+  const MOOD_R = ['sun', 'dusk', 'night', 'dusk', 'sun', 'night', 'night', 'sun', 'dusk'];
+  function moodOf(M) {
+    if (!M || (M.kind !== 'village' && M.kind !== 'field') || M.hell || M.tg || M.jj || M.bs || M.dr || M.cj || M.sx || M.ys || M.tex || (M.def && M.def.art)) return null;
+    return MOOD_R[M.region] || null;
+  }
   function texOf(map) {
     const M = map.M;
+    if (M.kind === 'field' && moodOf(M)) { const r = 'r' + M.region; return [r + 'm_ground', r + 'm_path', r + '_water']; }
     if (M.hell) { const g = 'hellfloor' + M.gate, wt = M.gate === 3 ? 'r5_water' : M.gate === 6 ? 'r2_water' : 'r8_water'; return [g, g, wt]; }
     if (M.tg) return ['hellfloor10', 'hellfloor10', 'r5_water'];   // v321 시간의 틈 = 흑암 바닥 + 얼어붙은 물(멈춘 시간)
     if (M.tex) return [M.tex + '_ground', M.tex + '_path', M.tex + '_water'];   // v150 사신의 땅 바닥
@@ -2080,5 +2089,5 @@
   }
 
   registerCustom([]);   // v150 사신의 땅 20장은 서버 지도 목록이 없어도(체험 모드) 늘 있게
-  window.__GoRPGParts = { fig: { wornBoots, hwImg, nOfIt, HW_FIT, wpPick, swBox }, warm, VX, VY, VXf, VYf, RB_ART, registerCustom, arrivePos, gateAt, gatePos, dungeonAt, CUSTOM, previewMap, drawMapObj, texOf, POND, DUNGEON, DUNGEON_KEYS, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, itemImg, seeded, clamp, rand, pick, dist, fmtN, shade, mk, MAPBY, SOLID, W, H, TS, SAVE_V, GAME };
+  window.__GoRPGParts = { fig: { wornBoots, hwImg, nOfIt, HW_FIT, wpPick, swBox }, warm, VX, VY, VXf, VYf, RB_ART, registerCustom, arrivePos, gateAt, gatePos, dungeonAt, CUSTOM, previewMap, drawMapObj, texOf, moodOf, POND, DUNGEON, DUNGEON_KEYS, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, itemImg, seeded, clamp, rand, pick, dist, fmtN, shade, mk, MAPBY, SOLID, W, H, TS, SAVE_V, GAME };
 })();
