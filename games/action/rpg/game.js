@@ -2998,7 +2998,7 @@
         if (c.kind === 'pic') return `<div class="tn-cut pic${c.fx ? ' ' + c.fx : ''}"><img src="${TIMG}${c.img}?v=170" alt="">${c.sfx ? `<div class="tn-sfx${c.sfxCls ? ' ' + c.sfxCls : ''}">${c.sfx}</div>` : ''}${c.cap ? `<div class="tn-cap">${c.cap}</div>` : ''}</div>`;   // v170 그림 컷
         if (c.kind === 'nar2') return `<div class="tn-cut nar" style="--c:${c.col};background-image:linear-gradient(rgba(14,6,24,.45),rgba(14,6,24,.8)),url(${TIMG}${c.bg})"><div class="tn-big"><small>${c.small}</small>${c.big}</div><div class="tn-box">${c.text}</div></div>`;
         if (c.kind === 'nar') { const g = c.gate; return `<div class="tn-cut nar" style="--c:${c.col};background-image:linear-gradient(rgba(14,6,24,.5),rgba(14,6,24,.82)),url(${TIMG}hellfloor${g.no}.jpg?v=80)"><div class="tn-big"><small>저승 제${g.no}관문 · ${g.day}</small>${g.hell}</div><div class="tn-box">${g.about}</div></div>`; }
-        return `<div class="tn-cut say ${c.side === 'r' ? 'r' : ''}${c.king ? ' king' : ''}" style="--c:${c.col}"><img src="${c.src || TIMG + c.img + '.png?v=80'}" alt="${c.name}"><div class="tn-bub"><span class="tn-nm">${c.name}<small>${c.role}</small></span><p>${c.text}</p></div></div>`;
+        return `<div class="tn-cut say ${c.side === 'r' ? 'r' : ''}${c.king ? ' king' : ''}" style="--c:${c.col}"><img src="${c.src || TIMG + c.img + '.png' + (/^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(c.img) ? '?v=403' : '?v=80')}" alt="${c.name}"><div class="tn-bub"><span class="tn-nm">${c.name}<small>${c.role}</small></span><p>${c.text}</p></div></div>`;
       }
       /* v170 왕을 죽인 검이 깨어나는 웹툰 (선생님 11/19: 저승 관문 소개처럼) — 광개토대왕의 전당에 그 검을 차고 처음 들어갈 때 (새로고침마다 한 번)
        *  그림 img/v79/toon_sw1~3.jpg (Gemini) · 닫으면 예전 게임 속 변신 연출(머리 위로 떠올라 바뀜)이 이어짐 */
@@ -5619,7 +5619,7 @@
         if (S.mp < sk.mp) { say('마나가 부족해요 (X: 마나 포션)'); return; }
         { const B = wpnB(); if (B && B.imStaff && Math.random() < B.imStaff / 100 * (G.duel && G.duel.st !== 'end' ? 0.5 : 1)) float(G.px, G.py - 88, '여의주! 마나 그대로', '#9AF0FF'); else S.mp -= sk.mp; }
         if (ST.glyph && !G.glyphSh && Math.random() < ST.glyph / 100 * (G.duel && G.duel.st !== 'end' ? 0.5 : 1)) { G.glyphSh = true; float(G.px, G.py - 100, '글자 방패! (다음 피해 1번 막음)', '#FFE45C'); }   // v310 왕인의 천자문 책갑   // v272 이무기의 여의주 지팡이: 10%(대전 5%) 마나가 줄지 않음
-        G.cds[id] = sk.cd * cdK(); sfxCast(sk); Fx.castCircle(G.px, G.py, sk.els, !!sk.fusion || sk.lv >= 60); G.poseK = 'c'; G.poseUntil = performance.now() + 380;   // v79 마법 동작
+        G.cds[id] = sk.cd * cdK(); sfxCast(sk); Fx.castCircle(G.px, G.py, sk.els, !!sk.fusion || sk.lv >= 60); G.poseK = 'c'; G.poseUntil = performance.now() + 380; { const _a = aimDir(420); G._aim = Math.atan2(_a[0], _a[1]); }   // v79 마법 동작
         G.mot = Fx.motionFor ? Fx.motionFor(sk) : null; G.motEl = sk.els[0];   // v153 마법마다 몸 동작 (vfx.js)
         if (G.mot) { G.poseUntil = performance.now() + Math.max(380, G.mot.dur * 800); if (G.mot.k === 'ult') G.flash = Math.max(G.flash || 0, 0.35); if (G.mot.k === 'slam') setTimeout(() => { G.shake = Math.max(G.shake || 0, 9); }, G.mot.dur * 620); }
         if (net && net.joined) { const [adx, ady] = aimDir(sk.len || 420); net.cast({ id, x: Math.round(G.px), y: Math.round(G.py - 22), dx: +adx.toFixed(2), dy: +ady.toFixed(2) }); }
@@ -5666,7 +5666,7 @@
       function basicAttack() {
         if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
         if (G.atkCd > 0 || G.dead || (G.pst && (G.pst.stun > 0 || G.pst.fear > 0 || G.pst.charm > 0)) || (G.duel && G.duel.st !== 'fight')) return;
-        G.atkCd = ST.atkCd; G.poseK = 'a'; G.poseUntil = performance.now() + 300;   // v79 공격 동작
+        G.atkCd = ST.atkCd; G.poseK = 'a'; G.poseUntil = performance.now() + 300; { const _a = aimDir(420); G._aim = Math.atan2(_a[0], _a[1]); }   // v79 공격 동작
         const staff = S.eq.weapon && ITEMS[S.eq.weapon].look === 'staff';
         const [dx, dy] = aimDir(staff ? 150 : 70);
         G.face = dx < 0 ? -1 : 1;
@@ -6561,9 +6561,9 @@
         c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(n.x, n.y, n.still ? 28 : 16, 5, 0, 0, Math.PI * 2); c.fill();
         if (!im) return;
         const h = H0, w = Math.round(im.naturalWidth * h / im.naturalHeight), y = Math.round(n.y - h + 3);
-        if (!n.cv) { const [cv, cx] = P.mk(w, h); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, w, h); n.cv = cv; }   // v83 병사도 팔다리 움직임 (그림을 한 번 줄여 둠)
+        if (!n.cv) { const z = 2, [cv, cx] = P.mk(w * z, h * z); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, w * z, h * z); n.cv = cv; }   // v83 병사도 팔다리 움직임 (그림을 한 번 줄여 둠)
         c.save(); c.translate(n.x, y); if (n.face < 0) c.scale(-1, 1); c.translate(-w / 2, 0);
-        if (n.still) c.drawImage(n.cv, 0, 0); else rig(c, n.cv, w, h, n.def.img === 'jo_horse' ? 'quad' : 'biped', n.moving ? (n.walk || 0) * 8.5 : now / 700 + n.ph, n.moving, 0);
+        c.imageSmoothingEnabled = true; if (n.still) c.drawImage(n.cv, 0, 0, w, h); else rig(c, n.cv, w, h, n.def.img === 'jo_horse' ? 'quad' : n.moving && /^(jo_(spear|monk|porter)|npc_vil[23])$/.test(n.def.img) ? 'sway' : 'chibi', n.moving ? (n.walk || 0) * 8.5 : now / 700 + n.ph, n.moving, 0);
         c.restore();
         npcTags(c, n, y, now);
       }
@@ -6681,7 +6681,7 @@
         const mt = Fx.motionTf ? Fx.motionTf(G.mot, now, G.face) : null;   // v153 마법 동작 (발밑을 기준으로 옮기고·기울이고·늘이고)
         if (mt) { c.save(); c.translate(G.px + mt.dx, G.py + mt.dy); c.rotate(mt.rot); c.scale(mt.sx, mt.sy); c.translate(-G.px, -G.py); }
         if (AU) drawAura(c, 'sil', AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3);   // v241 무기 강화 아우라 (뒤) · v243 마법 동작(뛰기·돌기)을 따라가게 변환 안에서
-        drawFig(c, img, x, y, w, h, G.face, G.wph || 0, walkMv, S.eq.weapon && !S.hide ? 'left' : true, fs.side, walkMv ? G.wamp : undefined, turnK(G), { pose, wp: fs.wp, held: fs.held, look: fs.look });
+        drawFig(c, img, x, y, w, h, G.face, G.wph || 0, walkMv, S.eq.weapon && !S.hide ? 'left' : true, fs.side, walkMv ? G.wamp : undefined, turnK(G), { pose, o: G, f: { av: Hub.user ? Hub.user.avatar : AV.normalize({}), eq: S.eq, hide: S.hide } });
         if (mt) c.restore();
         if (Fx.motionGlow) Fx.motionGlow(c, G.mot, now, G.px, G.py, G.motEl);
         c.globalAlpha = 1;
@@ -6724,7 +6724,7 @@
        *  → 걸음 한 바퀴를 16장으로 나눠 미리 그려 두고(그림·크기·걷는지·화면 배율마다) 한 번에 붙임. 공격 중·유령·박쥐·식물은 예전처럼 바로 그림 */
       let RIGC = new WeakMap(), RIG_PX = 0; const RIG_N = 16, RIG_MAX = 9e6;   // 미리 그린 그림 전체가 900만 픽셀(약 36MB)을 넘으면 비우고 다시 (휴대폰 메모리)
       function rig(c, im, w, h, kind, p, mv, atk) {
-        if (atk || !(kind === 'biped' || kind === 'quad') || !im || !im.width || w < 4 || h < 4) return rigLive(c, im, w, h, kind, p, mv, atk);
+        if (atk || !(kind === 'biped' || kind === 'chibi' || kind === 'sway' || kind === 'quad') || !im || !im.width || w < 4 || h < 4) return rigLive(c, im, w, h, kind, p, mv, atk);
         const T = c.getTransform(), sc = Math.max(1, Math.min(3, Math.round(Math.hypot(T.a, T.b) * 2) / 2));
         const fr = ((Math.round(p / (Math.PI * 2) * RIG_N) % RIG_N) + RIG_N) % RIG_N;
         let M = RIGC.get(im); if (!M) { M = new Map(); RIGC.set(im, M); }
@@ -6755,6 +6755,13 @@
           pc(0.28, 0, 0.72, HIP + 0.04, 0, 0, 0, bob); pc(0, 0, 1, SHO + 0.02, 0, 0, 0, bob);  // 몸통 · 머리
           pc(0.6, SHO, 1, HIP + 0.03, -arm + atk * 0.2, SHO, 0, bob);                       // 앞팔 쪽
           c.restore();
+        } else if (kind === 'sway') {   // 긴 창·지팡이·수레를 든 사람: 몸 전체가 살짝 흔들리며 걸음 (든 것이 휘지 않게)
+          c.save(); c.translate(w / 2, h); c.rotate(s * 0.035); c.translate(-w / 2, -h - Math.abs(cs) * h * 0.022); c.drawImage(im, 0, 0, w, h); c.restore();
+        } else if (kind === 'chibi') {   // 새 NPC 그림(머리가 큰 비율): 어깨 0.52 · 엉덩이 0.76
+          const HIP = 0.76, SHO = 0.52, bob = mv ? -Math.abs(cs) * h * 0.022 : Math.sin(p) * h * 0.005, leg = s * 0.38, arm = -s * 0.1, side = x => Math.max(-1, Math.min(1, (0.5 - x) * 5)), N = 24;
+          for (let i = 0; i < N; i++) { const a = i / N, b = Math.min(1, (i + 1) / N + 0.008), xm = (a + b) / 2; pc(a, HIP - 0.03, b, 1, mv ? leg * side(xm) : 0, HIP, 0, mv ? -Math.max(0, -cs * side(xm)) * h * 0.025 : 0); }
+          if (mv) { pc(0, SHO, 0.36, HIP + 0.03, arm, SHO, 0, bob); pc(0.64, SHO, 1, HIP + 0.03, -arm, SHO, 0, bob); pc(0.24, SHO, 0.76, HIP + 0.03, 0, 0, 0, bob); } else pc(0, SHO, 1, HIP + 0.03, 0, 0, 0, bob);
+          pc(0, 0, 1, SHO + 0.01, 0, 0, 0, bob);
         } else if (kind === 'quad') {
           const HIP = 0.6, bob = mv ? -Math.abs(cs) * h * 0.025 : Math.sin(p) * h * 0.006, leg = s * 0.4;
           { const wv = x => Math.cos(x * Math.PI * 4 - Math.PI / 4) * (x > 0.5 ? 0.9 : 1), N = 32; for (let i = 0; i < N; i++) { const a = i / N, b = Math.min(1, (i + 1) / N + 0.006), xm = (a + b) / 2; pc(a, HIP - 0.03, b, 1, leg * wv(xm), HIP, 0, -Math.max(0, -cs * wv(xm)) * h * 0.02); } }   // v218 네 다리 = 물결 두 번 (꼬리가 찢어지지 않게)
@@ -7096,6 +7103,7 @@
       const HOLD = { sword: [32, 100], staff: [18, -12] };   // 들고 있을 때 칼날 기울기(도) [앞, 옆] — world.js WP_ANG·WP_ANG_S 와 같게
       const bladeAt = (ps, side, H) => { const K = side ? ps.bs : ps.bf; return keyf(ps.t, [[0, H]].concat(K, [[1, H]])); };
       function drawFig(c, img, x, y, w, h, face, ph, mv, arms, side, amp, tk, ex) {
+        if (ex && ex.o && window.GoFigB) { window.GoFigB.drawEnt(c, ex.o, ex.f, x + w / 2, y + h * 28.4 / 29, h, performance.now(), ex.pose, ex.npc); return; }
         c.save(); if (face < 0) { c.translate(x + w, y); c.scale(-1, 1); } else c.translate(x, y);
         if (tk && tk < 1) { c.translate(w / 2, 0); c.scale(tk, 1); c.translate(-w / 2, 0); }
         const ps = ex && ex.pose, wp = ex && ex.wp, o = amp == null && !ps && !wp ? undefined : { amp: (amp == null ? 1 : amp) * (side && mv && amp != null ? 1.45 : 1), arms: wp ? 'left' : arms };   // v288 옆으로 걸을 때 보폭 1.45배
@@ -7125,6 +7133,7 @@
       function figSet(av, eq, hide, fr, view) {
         const held = !hide && eq && eq.weapon, split = held && view === 'f' && !fr;
         const img = avatarSprite(av, eq, hide, fr, view, split ? 'noWp' : undefined);
+        if (window.GoFigB) return { img, held: !!held };
         return { img, held: !!held, look: held && ITEMS[eq.weapon] ? ITEMS[eq.weapon].look : null, wp: split ? avatarSprite(av, eq, hide, 0, 'f', 'wp') : null, side: view === 's' ? { body: avatarSprite(av, eq, hide, 0, 's', 'noArm'), arm: avatarSprite(av, eq, hide, 0, 's', 'arm') } : null };
       }
       function drawNpc(c, n, now) {
@@ -7139,7 +7148,7 @@
         const x = Math.round(n.x - w / 2), y = Math.round(n.y - h + 2 + bob);
         c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(n.x, n.y, 16 * (n.scale || 1), 5, 0, 0, Math.PI * 2); c.fill();
         { const dtn = Math.min(0.1, (now - (n._at || now)) / 1000), d = n._ax == null ? 0 : Math.hypot(n.x - n._ax, n.y - n._ay); n._at = now; n._ax = n.x; n._ay = n.y; stepAnim(n, d < 60 ? d : 0, dtn, !!n.moving); }   // v218 마을 사람 걸음도 거리로 · 서서히 멈춤
-        drawFig(c, img, x, y, w, h, n.face, n.wph || 0, (n.wamp || 0) > 0.02, true, fs && fs.side, n.wamp || 0, turnK(n));
+        drawFig(c, img, x, y, w, h, n.face, n.wph || 0, (n.wamp || 0) > 0.02, true, fs && fs.side, n.wamp || 0, turnK(n), { o: n, npc: 1, f: { av: n.def.av, hide: true } });
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
         c.strokeText(n.def.name, n.x, y - 6); c.fillStyle = n.def.color || '#9AE6FF'; c.fillText(n.def.name, n.x, y - 6);
         let top = y - 22;
@@ -7181,7 +7190,7 @@
         c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(p.x, p.y, 16, 5, 0, 0, Math.PI * 2); c.fill();
         const PA = !p.hide && p.eq && p.eq.weapon ? auraOf(p.wen) : null, pseed = p._aseed || (p._aseed = 0.5 + [...String(p.cid || p.nick || 'x')].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 97 / 97);   // v241 다른 사람 무기 강화 아우라
         if (PA) drawAura(c, true, PA, img, x, y, w, h, p.x, p.y, p.face, now, pseed);
-        drawFig(c, img, x, y, w, h, p.face, p.wph || 0, (p.wamp || 0) > 0.02, p.eq && p.eq.weapon && !p.hide ? 'left' : true, fs.side, p.wamp || 0, turnK(p), { pose, wp: fs.wp, held: fs.held, look: fs.look });
+        drawFig(c, img, x, y, w, h, p.face, p.wph || 0, (p.wamp || 0) > 0.02, p.eq && p.eq.weapon && !p.hide ? 'left' : true, fs.side, p.wamp || 0, turnK(p), { pose, o: p, f: { av: p.av, eq: p.eq || {}, hide: p.hide } });
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
         if (PA) { drawAura(c, false, PA, img, x, y, w, h, p.x, p.y, p.face, now, pseed); c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340'; }
         const pm = G.party && G.party.mate && G.party.mate.cid === p.cid, nm = (pm ? '🤝 ' : '') + p.nick + ' Lv.' + p.lv, nw = c.measureText(nm).width; if (SET.names === 'all' || pm) { c.strokeText(nm, p.x + 8, y - 6); c.fillStyle = pm ? '#7CFFB2' : '#9AE6FF'; c.fillText(nm, p.x + 8, y - 6); if ((p.rk | 0) >= 0) rkIcon(c, p.rk | 0, p.x + 8 - nw / 2 - 17, y - 19, 15); }   // v351 이름표 설정   // v245 이름 앞 계급
@@ -7267,7 +7276,7 @@
         const av = Hub.user ? Hub.user.avatar : AV.normalize({}), k = JSON.stringify(av);
         if (portrait && portraitKey === k) return portrait;
         const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
-        AV.draw(x, av, 0, 0, 4, { crop: 'bust' }); portraitKey = k; return (portrait = cv);
+        x.imageSmoothingEnabled = true; if (AV.draw(x, av, 0, 0, 4, { crop: 'bust' }) === false) return cv; portraitKey = k; return (portrait = cv);   /* 그림을 받는 중이면 간직하지 않음 */
       }
       function drawHud(c, now) {
         const M = G.map.M;

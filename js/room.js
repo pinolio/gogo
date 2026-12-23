@@ -197,16 +197,16 @@
     if (me.act === 'sit' && ib && SEATI[it.id]) {
       const q = SEATI[it.id], bs = useB ? AV.bodyCanvas(av, 's') : null, x = q[0] * ib.w, y = -q[1] * ib.w;
       c.save(); c.translate(ib.cx, ib.by); if (ib.r) c.scale(-1, 1);
-      c.translate(x, y); c.scale(q[2], 1); if (bs) sitSide(c, bs, q[3] * ib.w); c.restore();
+      c.translate(x, y); c.scale(q[2], 1); if (AV.sit) AV.sit(c, av, 2, 'd'); else if (bs) sitSide(c, bs, q[3] * ib.w); c.restore();
       nameTag(c, me, ib.cx + (ib.r ? -x : x), ib.by + y - 52); return;
     }
     if (me.act === 'sleep' && ib && BEDI[it.id]) {
-      const q = BEDI[it.id], bf = useB ? AV.bodyCanvas(av, 'f') : null; if (!bf) return;
+      const q = BEDI[it.id], bf = useB ? AV.bodyCanvas(av, AV.sit ? 'z' : 'f') : null; if (!bf) return;
       const hx = q[0] * ib.w, hy = -q[1] * ib.w, ex = q[2] * ib.w, ey = -q[3] * ib.w, k = 1 / Math.sqrt(5);
       c.save(); c.translate(ib.cx, ib.by); if (ib.r) c.scale(-1, 1);
       // 몸: 머리 위 → 머리맡(오른쪽 위) · 몸 가로 → 오른쪽 아래 (바닥과 나란한 면에 눕힘)
       c.save(); c.transform(2 * k, k, -2 * k * 0.92, k * 0.92, hx, hy); const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true;
-      c.drawImage(bf, 0, 0, 72, 84, -18, -9, 36, 42); c.imageSmoothingEnabled = sm; c.restore();
+      { const z = bf.width / 72; c.imageSmoothingQuality = 'high'; c.drawImage(bf, 0, 0, 72 * z, 84 * z, -18, -9, 36, 42); } c.imageSmoothingEnabled = sm; c.restore();
       // 이불: 같은 침대 그림을 이불 윗선 아래(발 쪽)만 다시 그려 몸을 덮음
       c.save(); c.beginPath(); const big = ib.w * 3; c.moveTo(ex - 2 * big, ey - big); c.lineTo(ex + 2 * big, ey + big); c.lineTo(ex + 2 * big - big, ey + big + 2 * big); c.lineTo(ex - 2 * big - big, ey - big + 2 * big); c.closePath(); c.clip();
       c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(ib.im, -ib.w / 2, -ib.h, ib.w, ib.h); c.restore();
@@ -222,7 +222,7 @@
       nameTag(c, me, x, y - s[2] - 46);
       c.save(); c.translate(x, y); if (me.face < 0) c.scale(-1, 1);
       const bc = AV.useBody && AV.useBody(av) ? AV.bodyCanvas(av, 'f') : null;   // v163 앉은 모습: 엉덩이 = 앉는 면 · 허벅지는 앞으로 짧게 · 종아리는 의자 앞으로 내려옴
-      if (bc) { const H = s[2], sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true;
+      if (bc && AV.sit) { c.translate(0, -s[2]); AV.sit(c, av, 2, 'f'); } else if (bc) { const H = s[2], sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true;
         c.drawImage(bc, 0, 97, 72, 19, -18, -H + 4, 36, 9.5);    // 종아리·신발 (무릎 아래)
         c.drawImage(bc, 0, 80, 72, 17, -18.5, -H - 0.5, 37, 5);  // 허벅지 (앞으로 뻗어 짧아 보임)
         c.drawImage(bc, 0, 0, 72, 81, -18, -H - 40, 36, 40.5);   // 머리·몸통
@@ -233,7 +233,7 @@
     const b = BED[it.id] || [16, '#4A8AE8', 0.05, 0.95], z = b[0] + 2;
     // 아바타 그림(36 × 58)을 매트리스 위 평면에 눕힘: 머리 = 베개 쪽(v 작음) · 발 = 침대 끝
     const o0 = L.P(0.05, 0.02, z + 16), ox = L.P(1.05, 0.02, z + 16), oy = L.P(0.05, 1.86, z + 1);   // 머리 쪽을 베개 위로 살짝 세움
-    const bcs = AV.useBody && AV.useBody(av) ? AV.bodyCanvas(av, 'f') : null;   // v114 새 몸 그림
+    const bcs = AV.useBody && AV.useBody(av) ? AV.bodyCanvas(av, AV.sit ? 'z' : 'f') : null;   // v114 새 몸 그림
     const hi = bcs; if (!hi) return;   // v120 예전 도트(자는 모습)는 안 씀
     c.save(); c.transform((ox[0] - o0[0]) / 36, (ox[1] - o0[1]) / 36, (oy[0] - o0[0]) / 58, (oy[1] - o0[1]) / 58, o0[0], o0[1]);
     const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = !!bcs; c.drawImage(hi, 0, 0, 36, 58); c.imageSmoothingEnabled = sm; c.restore();

@@ -481,13 +481,13 @@
             <div class="sf-stgrid">${[['공격', ST.atk], ['마력', ST.mag], ['방어', ST.def], ['체력', ST.hp], ['마나', ST.mp], ['이동', '+' + Math.round(ST.spd) + '%'], ['치명타', Math.round(ST.crit) + '%'], ['물리 방어', Math.round(ST.pdef) + '%']].map(([n, v]) => `<div><small>${n}</small><b>${v}</b></div>`).join('')}</div>
             ${charHtml()}<h3>마법 8칸 <small style="font-size:12px;color:#BFD6FF;font-family:inherit">RPG 마법 창 그대로</small></h3>
             <div class="sf-slots">${CARD.slots.map((q, i) => q ? `<div class="sf-slot" style="--c:${EL[RMAP[q.els[0]]].c}"><span class="k">${SLOTK[i]}</span><i class="ic" style="background:${skIconBg(q)}"></i><b>${A.esc(q.name)}</b><small>${q.els.map(e => RNAME[e]).join('+')} · ${KINDN[q.kind]}</small><small>마나 ${q.mp} · ${Math.round(q.cd * cdK * 10) / 10}초</small>${q.g || q.m ? `<small class="gd">${q.g ? `<em style="background:${GRD[q.g][1]}">${GRD[q.g][0]} +${q.g * (isHS(q) ? 5 : 10)}%</em>` : ''}${q.m ? `<em style="background:${q.m > 0 ? '#FFD23F' : '#FF9A9E'}">칸 ${q.m > 0 ? '+' : '−'}${Math.abs(q.m) * 10}%</em>` : ''}</small>` : ''}</div>` : `<div class="sf-slot empty"><span class="k">${SLOTK[i]}</span><b>빈칸</b><small>${i < 4 ? '기본 마법' : '융합 마법'}</small></div>`).join('')}</div>
-            <div class="sf-pots"><div class="hp"><i class="ic" style="background:${potBg('hp')}"></i><span><b>F</b> 체력 물약 × 3<br><small style="color:#BFD6FF">판마다 3개 · 가방은 안 줄어요</small></span></div><div class="mp"><i class="ic" style="background:${potBg('mp')}"></i><span><b>G</b> 마나 물약 × 3<br><small style="color:#BFD6FF">판마다 3개 · 가방은 안 줄어요</small></span></div></div>${fxHtml()}${PSP ? `<div class="sf-petsp"><img src="${RPG_IMG}v79/${PSP.icon}.png" alt=""><span><b>T</b> 펫 특수 능력 · <b style="color:${PSP.color}">${PSP.name}</b><br><small>${PSP.desc}${PSP.no ? '' : ` · 쿨타임 ${PSP.cd / 60}분`}</small></span></div>` : ''}
+            <div class="sf-pots"><div class="hp"><i class="ic" style="background:${potBg('hp')}"></i><span><b>F</b> 체력 물약 × 3<br><small style="color:#BFD6FF">판마다 3개 · 가방은 안 줄어요</small></span></div><div class="mp"><i class="ic" style="background:${potBg('mp')}"></i><span><b>G</b> 마나 물약 × 3<br><small style="color:#BFD6FF">판마다 3개 · 가방은 안 줄어요</small></span></div></div>${fxHtml()}${PSP ? `<div class="sf-petsp"><img src="${RPG_IMG}v79/${PSP.icon}.png?v=403" alt=""><span><b>T</b> 펫 특수 능력 · <b style="color:${PSP.color}">${PSP.name}</b><br><small>${PSP.desc}${PSP.no ? '' : ` · 쿨타임 ${PSP.cd / 60}분`}</small></span></div>` : ''}
             <h3>조작</h3>
             <div class="sf-touch sub" style="color:#DDE3FF;font-size:13px;line-height:1.7">왼쪽 화면 끌기 = 이동<br>오른쪽 화면 끌기 = 둘러보기<br>마법 버튼 = 가까운 상대에게 자동으로 겨눠서 쏘기<br>기본 공격 버튼은 누르고 있으면 계속 나가요</div><div class="sf-keys sf-mouse"><kbd>S Z X C</kbd><span>앞 · 왼쪽 · 뒤 · 오른쪽 (방향키도 돼요)</span><kbd>1 2 3 4</kbd><span>기본 마법</span><kbd>Q W E R</kbd><span>융합 마법</span><kbd>마우스 왼쪽</kbd><span>기본 공격 (마법 화살)</span><kbd>마우스</kbd><span>둘러보기 (처음 누르면 고정 · Esc 풀기)</span><kbd>F · G</kbd><span>체력 · 마나 물약</span><kbd>Space</kbd><span>대시 (3초마다)</span><kbd>T</kbd><span>펫 특수 능력</span><kbd>Y</kbd><span>마법 세팅 1 ↔ 2</span><kbd>B</kbd><span>1인칭 ↔ 3인칭</span><kbd>P</kbd><span>잠깐 멈춤 · 그만하기</span></div>
             <p class="sub" style="margin:10px 0 0">피해는 RPG 결투와 같은 계산(마력 × 위력 − 상대 방어 · 속성 방어 · 치명타)이고, 마법 등급·칸 숫자·쿨타임 감소도 그대로 들어가요. 레벨이 상대보다 높으면 1당 피해·체력 −1% (최대 −50%) · 회복·방패 마법은 RPG 의 절반</p>
           </section></div>
           <div class="panel" style="margin-top:14px"><h3>랭킹 (승리 수)</h3><ol class="rank" id="sfRank"><li class="empty">불러오는 중…</li></ol></div>`;
-        const cv = body.querySelector('#sfMe'); if (cv) { const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; AV.draw(x, av, 0, 0, 3, { crop: 'bust' }); }
+        const cv = body.querySelector('#sfMe'); if (cv) { const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; const pt = () => { if (!cv.isConnected) return; x.clearRect(0, 0, cv.width, cv.height); AV.draw(x, av, 0, 0, 3, { crop: 'bust', onBody: pt }); }; pt(); }
         loadRank();
       }
       // v192 6단계: RPG 보스 도전 칸 — RPG 에서 이긴 보스만 · 누르면 바로 1:1
@@ -693,6 +693,7 @@
         /* v120 선생님 11/12 "도트 아바타는 안 나오게": 사람 몸 = 새 몸 그림(앞·뒤)을 붙인 판 두 장 (예전: 도트 칸 → 3D 블록)
          *  걸을 때는 사이트 아바타처럼 부드럽게 걷는 그림으로 다시 그림 (userData.walk(위상 | null)) */
         function voxel(avatar, tint) {
+          if (window.GoFigB) return window.GoFigB.billboard(THREE, avatar, tint);
           const av = AV.normalize(avatar), grp = new THREE.Group(), H = 1.8, Wd = H * AV.size.w / AV.size.h;
           const mk2 = view => {
             const cvs = document.createElement('canvas'), tex = new THREE.CanvasTexture(cvs);
@@ -801,7 +802,7 @@
           const U = { id: r.id, uid: r.uid || null, me: isMe, cpu: !!r.cpu, owner: r.owner || '', team: r.team, nick: isMe ? nick() : String(r.nick || '').slice(0, r.cpu ? 40 : 12), lv: isMe ? LV : clamp(+r.lv || 1, 1, 100), sps: r.cpu ? (Array.isArray(r.kit) ? r.kit : cpuKit(r.hero, r.lv || 1)).filter(id => rpgSk() && RPG_SKID[id]).map(id => slotSpell(RPG_SKID[id])) : [], bossName: r.boss ? String(r.boss) : null,
             x, z, y: 0, vy: 0, tx: x, tz: z, px: x, pz: z, vx: 0, vz: 0, yaw: r.team ? Math.PI : 0, pitch: 0, hp: F.hp, mp: F.mp, F, cds: {}, slow: 0, burn: 0, dead: false,
             own: isMe || (!!r.cpu && (opt.cpu || opt.host)), ai: r.cpu ? { t: 1.5, move: 0, strafe: 1, D: DIFFS[r.diff] || DIFFS.normal } : null };
-          U.mesh = (r.boss && bossBody(U, r.boss)) || (r.cpu && heroBody(U, r.hero)) || voxel(isMe ? av : r.av, r.cpu && r.team !== myTeam ? '#3A2050' : null); scene.add(U.mesh);
+          U.mesh = (r.boss && bossBody(U, r.boss)) || (r.cpu && heroBody(U, r.hero)) || voxel(isMe ? av : r.av, r.cpu && r.team !== myTeam ? '#3A2050' : null); if (U.mesh.userData.act && !U.act) U.act = U.mesh.userData.act; scene.add(U.mesh);
           U.lastHp = U.hp;
           return U;
         });
@@ -1310,7 +1311,7 @@
               if (U.hp < U.lastHp - 0.5 && !U.dead) U.act('hit');
               U.anim(dt, Math.hypot(U.vx, U.vz) > 0.6);
               U.mesh.position.set(U.x, U.y, U.z); U.mesh.rotation.set(0, U.yaw + Math.PI, 0);   // v201 고침(선생님 11/24 '상대가 뒤를 보고 있다'): Skillcom 장수 Meshy 몸은 앞이 +z 라서 반 바퀴 돌림 (7명 모두 확인)
-            } else { if (U.mesh.userData.walk) U.mesh.userData.walk(!U.dead && Math.hypot(U.vx, U.vz) > 0.5 ? B.t * 9 : null);   // v120 새 몸 그림 걷기
+            } else { if (U.act && U.hp < U.lastHp - 0.5 && !U.dead) U.act('hit'); if (U.mesh.userData.walk) U.mesh.userData.walk(!U.dead && Math.hypot(U.vx, U.vz) > 0.5 ? B.t * 9 : null);   // v120 새 몸 그림 걷기
               U.mesh.position.set(U.x, U.y + (U.dead ? 0.25 : 0), U.z);
               if (U.mesh.userData.bill) U.mesh.userData.bill(U.yaw, cam.position.x, cam.position.z, U.dead); else U.mesh.rotation.set(U.dead ? -Math.PI / 2 : 0, U.yaw + Math.PI, 0, 'YXZ'); }
             U.lastHp = U.hp;

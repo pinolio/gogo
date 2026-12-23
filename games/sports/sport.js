@@ -124,6 +124,7 @@
     spike: (ctx, k, co) => arm(ctx, k, co, 188, 178)
   };
   function bodyFighter(ctx, av, pose, x, y, scale, face, alpha, walk, hand) {
+    if (AV.fighter) { AV.fighter(ctx, av, pose, x, y, scale, face, alpha, walk, hand); return true; }   // 새 아바타: 관절 동작
     if (!AV.useBody || !AV.useBody(av) || !AV.bodyCanvas) return false;
     let bc = AV.bodyCanvas(av, 's'); if (!bc) return false;
     if (pose === 'hit') {

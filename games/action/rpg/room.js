@@ -21,7 +21,7 @@
   const portC = {};
   function npcPortrait(av) {
     const key = JSON.stringify(av); if (portC[key]) return portC[key];
-    const [c, x] = mk(64, 64); AV.draw(x, AV.normalize(av), 0, 0, 4, { crop: 'bust' });
+    const [c, x] = mk(64, 64); if (AV.draw(x, AV.normalize(av), 0, 0, 4, { crop: 'bust' }) === false) return c.toDataURL();
     return (portC[key] = c.toDataURL());
   }
 

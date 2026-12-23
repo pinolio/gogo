@@ -1672,7 +1672,7 @@
       const im = new Image(); im.decoding = 'async'; e = V79[n] = { im, ok: false, bad: false, cbs: [] };
       im.onload = () => { e.ok = true; e.cbs.splice(0).forEach(f => { try { f(); } catch (er) { console.warn('[rpg] 그림', er); } }); };
       im.onerror = () => { e.bad = true; e.cbs.length = 0; };
-      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : '.png') + '?v=80';
+      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : '.png') + (/^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
     }
     if (e.ok) return e.im;
     if (cb && !e.bad) e.cbs.push(cb);
@@ -1951,6 +1951,7 @@
   /* v172 장비(갑옷 등)가 바뀌어 새 몸 그림(옷 색 그림)을 받는 동안 캐릭터가 잠깐 투명해지던 것 → 같은 사람의 바로 전 그림을 대신 씀 */
   const spLast = {}; let spLastN = 0;
   function avatarSprite(av, eq, hide, frame, view, part) {
+    if (window.GoFigB) return window.GoFigB.sprite(av, eq, hide, view);
     const r = avatarSprite0(av, eq, hide, frame, view, part), k = JSON.stringify([av, view || 'f', part || '', frame]);
     if (r === blankC) return spLast[k] || r;
     if (!spLast[k]) { if (++spLastN > 400) { Object.keys(spLast).forEach(q => delete spLast[q]); spLastN = 1; } }
@@ -2077,5 +2078,5 @@
   }
 
   registerCustom([]);   // v150 사신의 땅 20장은 서버 지도 목록이 없어도(체험 모드) 늘 있게
-  window.__GoRPGParts = { warm, VX, VY, VXf, VYf, RB_ART, registerCustom, arrivePos, gateAt, gatePos, dungeonAt, CUSTOM, previewMap, drawMapObj, texOf, POND, DUNGEON, DUNGEON_KEYS, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, itemImg, seeded, clamp, rand, pick, dist, fmtN, shade, mk, MAPBY, SOLID, W, H, TS, SAVE_V, GAME };
+  window.__GoRPGParts = { fig: { wornBoots, hwImg, nOfIt, HW_FIT, wpPick, swBox }, warm, VX, VY, VXf, VYf, RB_ART, registerCustom, arrivePos, gateAt, gatePos, dungeonAt, CUSTOM, previewMap, drawMapObj, texOf, POND, DUNGEON, DUNGEON_KEYS, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, itemImg, seeded, clamp, rand, pick, dist, fmtN, shade, mk, MAPBY, SOLID, W, H, TS, SAVE_V, GAME };
 })();
