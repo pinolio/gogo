@@ -31,7 +31,7 @@
   // v125 정비 중 게임(settings.js maint: true)은 목록에 없지만 관리자는 테스트 게임 메뉴에서 들어가 해 볼 수 있음
   const MAINT = SET.listAll().filter(g => g.maint).map(g => Object.assign(Object.create(g), { cat: CATNAME[g.category] || g.category }));
   const gameById = id => GAMES.find(g => g.id === id && !g.battle) || (Hub.isAdmin() ? MAINT.find(g => g.id === id) : undefined);
-  const nameOf = id => (SET.get(id) || {}).name || id;
+  const nameOf = id => (SET.get(id) || {}).name || (id === 'rpg_s1' ? 'skillcom RPG 시즌 1' : id);
 
   /* ---------- 공통 조각 ---------- */
   // 아바타 캔버스 (그린 뒤 AV.paintAll 로 채움)

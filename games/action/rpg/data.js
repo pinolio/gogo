@@ -1686,14 +1686,18 @@
     { id: 'reb10', name: '환생 10회를 마친 자', color: '#9AF0B0', how: '환생 10번을 모두 마치면' },
     { id: 'reb20', name: '환생 20회를 마친 자', color: '#5CF0E0', how: '환생 20번을 모두 마치면' },   /* v241 선생님 11/30 (reb10 은 그대로) */
     { id: 'king', name: '광개토대왕을 죽인 자', color: '#FF9A3D', how: '광개토대왕을 이기면' },
-    { id: 'king1', name: '최초로 광개토대왕을 죽인 자', color: '#FFD23F', how: '가장 먼저 광개토대왕을 이긴 단 한 사람' },
+    { id: 'king1', name: '최초로 광개토대왕을 죽인 자', color: '#FFD23F', how: '이번 시즌에 가장 먼저 광개토대왕을 이기면' },
     { id: 'ys', name: '이순신과 함께한 자', color: '#9AE6FF', how: '이순신 장군님 던전에서 와키자카를 이기면' },
-    { id: 'ys1', name: '처음으로 이순신과 함께한 자', color: '#FF9AE0', how: '가장 먼저 이순신 장군님 던전을 깬 단 한 사람' },
+    { id: 'ys1', name: '처음으로 이순신과 함께한 자', color: '#FF9AE0', how: '이번 시즌에 가장 먼저 이순신 장군님 던전을 깨면' },
     { id: 'jj', name: '진주성 던전을 토벌한 자', color: '#FF6B6B', how: '진주성 던전에서 우키타 히데이에를 이기면' },   /* v232 선생님 11/29 */
-    { id: 'jj1', name: '최초로 진주성 던전을 토벌한 자', color: '#C9A0FF', how: '가장 먼저 진주성 던전을 깬 단 한 사람' },
+    { id: 'jj1', name: '최초로 진주성 던전을 토벌한 자', color: '#C9A0FF', how: '이번 시즌에 가장 먼저 진주성 던전을 깨면' },
     { id: 'bs', name: '일곱 구슬의 주인', color: '#E8C547', how: '부산왜성 잠입에서 도요토미 히데요시를 이기면 (일곱 번째 구슬)' },   /* v310 선생님 12/8 ⑥ */
     { id: 'tg', name: '시간을 되돌린 자', color: '#7DFFC4', how: '시간의 틈에서 시간을 삼킨 요괴왕을 이기면' },   /* v328 선생님 12/12 최종 던전 보상 */
-    { id: 'tg1', name: '최초로 시간을 되돌린 자', color: '#FFB3F0', how: '가장 먼저 시간을 삼킨 요괴왕을 이긴 단 한 사람' }
+    { id: 'tg1', name: '최초로 시간을 되돌린 자', color: '#FFB3F0', how: '이번 시즌에 가장 먼저 시간을 삼킨 요괴왕을 이기면' },
+    { id: 'hl1', name: '최초로 명부를 되찾은 자', color: '#C9B0FF', how: '이번 시즌에 가장 먼저 저승 10-5 오도전륜대왕을 이기면' },   /* 시즌 2 (12/23 선생님): 던전마다 최초 · 파티로 함께 깨면 두 사람 모두 */
+    { id: 'cj1', name: '최초로 용소의 이무기를 잠재운 자', color: '#7DE0FF', how: '이번 시즌에 가장 먼저 탄금대 용소의 이무기를 이기면' },
+    { id: 'dr1', name: '최초로 동래성을 되찾은 자', color: '#FF8A7A', how: '이번 시즌에 가장 먼저 동래성 던전의 고니시 유키나가를 이기면' },
+    { id: 'bs1', name: '최초로 일곱 번째 구슬을 얻은 자', color: '#FFE08A', how: '이번 시즌에 가장 먼저 부산왜성의 도요토미 히데요시를 이기면' }
   ];
   /* v245 선생님 11/30 계급 대전 (포트리스 계급처럼) — 점수(포인트)는 서버 표 rpg_rank (supabase/rpg_rank_v245.sql)
    *  해골 0 · 동별 100 · 은별 250 · 금별 450 · 동메달 700 · 은메달 1000 · 금메달 1400 · 은왕관 = 금메달 중 2·3위 · 금왕관 = 1위
@@ -1827,6 +1831,7 @@
   const JOBS = {
     cls: { 기사: { npc: 'jobk', color: '#FF8A5C', next: ['검사', '창술사'] }, 법사: { npc: 'jobm', color: '#8AB4FF', next: ['원소술사', '소환술사'] } },
     sub: { 검사: { cls: '기사', master: '김유신' }, 창술사: { cls: '기사', master: '광개토대왕' }, 원소술사: { cls: '법사', master: '최무선' }, 소환술사: { cls: '법사', master: '사명대사' } },
+    img: { 기사: 'knight1', 법사: 'mage1', 검사: 'sword2', 창술사: 'spear2', 원소술사: 'elem2', 소환술사: 'summ2', 김유신: 'sword3', 광개토대왕: 'spear3', 최무선: 'elem3', 사명대사: 'summ3' },   // 전직 모습 그림 img/job/*.webp (gogo-work 작업도구/전직시안/comp.js)
     dgs: ['sx', 'ys', 'jj', 'cj', 'dr', 'bs', 'hell'],   // 단계가 있는 일곱 던전 (시간의 틈 제외)
     lv: 100, reb2: 10, reb3: 20, swap: 100000,           // 바꾸기: 첫 번째 무료 · 다음부터 골드
     only: {"windblade": "기사", "firering": "기사", "thunderarrow": "기사", "earthsplit": "기사", "lightspear": "기사", "gale": "기사", "quake": "기사", "shadowspear": "기사", "stormblade": "기사", "thorspear": "기사", "earthrage": "기사", "tornado": "법사", "cursefog": "법사", "firerain": "법사", "tidal": "법사", "chainbolt": "법사", "thunderfall": "법사", "waterfall": "법사", "sunburst": "법사", "abyss": "법사", "judgement": "법사", "elemental": "법사"}
