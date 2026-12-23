@@ -2018,10 +2018,12 @@
     return (avCache[key] = c);
   }
   // 창에 쓰는 작은 그림 (아이템 아이콘): 장비는 그 장비만 따로 그려서 확대, 포션은 병 그림
-  const icC = {};
+  const icC = {}, IC4 = new Set('sw1 st1 hm1 ar1 bt1 rg1 sw1r st1r hm1r ar1r bt1r rg1r sw2 st2 hm2 ar2 bt2 rg2 sw2r st2r hm2r ar2r bt2r rg2r sw3 st3 hm3 ar3 bt3 rg3 sw3r st3r hm3r ar3r bt3r rg3r sw4 st4 hm4 ar4 bt4 rg4 sw4r st4r hm4r ar4r bt4r rg4r sw5 st5 hm5 ar5 bt5 rg5 sw5r st5r hm5r ar5r bt5r rg5r sw6 st6 hm6 ar6 bt6 rg6 sw6r st6r hm6r ar6r bt6r rg6r sw7 st7 hm7 ar7 bt7 rg7 sw7r st7r hm7r ar7r bt7r rg7r sw8 st8 hm8 ar8 bt8 rg8 sw8r st8r hm8r ar8r bt8r rg8r sw9 st9 hm9 ar9 bt9 rg9 sw9r st9r hm9r ar9r bt9r rg9r sw10 st10 hm10 ar10 bt10 rg10 rgKing arJJ btYi hmJR stIm swIm arSH rgWI swCR stCR hmCR arCR btCR rgCR swWH stWH hmWH arWH btWH rgWH swSG stSG hmSG arSG btSG rgSG swUI stUI hmUI arUI btUI rgUI swGY stGY hmGY arGY btGY rgGY swDR stDR hmDR arDR btDR rgDR swBK stBK hmBK arBK btBK rgBK hp1 mp1 hp2 mp2 hp3 mp3 hp4 mp4 hp5 mp5 hp6 mp6 hp7 mp7 hp8 mp8 hp9 mp9 scroll warp firework meteor'.split(' '));
   function itemImg(id) {
     const it = D.ITEMS[id]; if (!it) return '';
     if (it.base) return itemImg(it.base);   // v60 장비 하나하나(g:…) 는 기본 장비 그림을 같이 씀
+    if (it.kingSword) return IMG_DIR + 'ic4/' + (window.GoRPGKingRoom ? 'king2' : 'king') + '.webp?v=407';
+    if (IC4.has(id)) return IMG_DIR + 'ic4/' + id + '.webp?v=407';   // v407 새 아바타 느낌의 아이템 그림 (192px · 아이템마다 한 장)
     if (it.icon79 || (D.ITEMS[it.base] || {}).icon79) {   // v151 따로 그린 아이콘 (광개토대왕의 반지 ic_rg_king · Gemini) — 그림이 있을 때만
       const nm = it.icon79 || D.ITEMS[it.base].icon79, im = img79(nm, () => { delete icC[id]; });   // v252 그림이 늦게 오면 임시 그림 기억을 지움
       if (im) { if (icC[nm]) return icC[nm]; const C = im.naturalWidth >= 128 ? 128 : 80, [c2, x2] = mk(C, C); x2.imageSmoothingEnabled = true; x2.imageSmoothingQuality = 'high'; x2.drawImage(im, 0, 0, C, C); return (icC[nm] = c2.toDataURL()); }   // v252 128px 아이콘은 그대로

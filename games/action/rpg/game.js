@@ -352,7 +352,7 @@
   .rg-duelask .rg-mini { justify-self: start; }
   .rg-mini[disabled] { opacity: .45; cursor: default; }
   .rg-mini.on { background: #3DDC84; }
-  .rg-ic { width: 40px; height: 40px; flex: none; border-radius: 8px; background: radial-gradient(circle at 35% 30%, #2E3870, #0F1430 70%); border: 2px solid var(--c); image-rendering: pixelated; padding: 1px; box-sizing: border-box; }
+  .rg-ic { width: 40px; height: 40px; flex: none; border-radius: 8px; background: radial-gradient(circle at 35% 30%, #2E3870, #0F1430 70%); border: 2px solid var(--c); image-rendering: auto; padding: 1px; box-sizing: border-box; }
   .rg-ic.rare { box-shadow: 0 0 10px var(--g), 0 0 0 1px var(--g) inset; animation: rgShine 1.6s ease-in-out infinite; }
   @keyframes rgShine { 50% { box-shadow: 0 0 16px var(--g), 0 0 0 1px var(--g) inset; } }
   .mk-res { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; border: 3px solid var(--g, #FFD23F); background: #0E1532; color: #FFF4D0; font-size: 14px; animation: mkpop .35s ease-out; box-shadow: 0 0 14px var(--g, #FFD23F); }
@@ -499,7 +499,7 @@
   .rg-dexg.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
   .rg-dexc { display: flex; gap: 8px; align-items: flex-start; padding: 7px; border-radius: 10px; border: 2px solid var(--c, #5A6CA8); background: linear-gradient(180deg, #1E2A55, #0E1532); }
   .rg-dexc.own { box-shadow: 0 0 0 2px #3DDC84 inset; }
-  .rg-dexc img { width: 44px; height: 44px; image-rendering: pixelated; flex: 0 0 44px; background: rgba(10,14,36,.6); border-radius: 8px; }
+  .rg-dexc img { width: 44px; height: 44px; image-rendering: auto; flex: 0 0 44px; background: rgba(10,14,36,.6); border-radius: 8px; }
   .rg-dexc .tx { display: grid; gap: 2px; min-width: 0; }
   .rg-dexc .nm { font-family: var(--f-display); font-size: 14px; color: #FFFFFF; } .rg-dexc .nm .ok { font-style: normal; color: #3DDC84; margin-right: 3px; }
   .rg-dexc .dlv { color: #9AE6FF; font-size: 12px; background: none; padding: 0; }
@@ -513,7 +513,7 @@
   .rg-dexset .rg-opts li.off { color: #8FA0D8; }
   .rg-dexset .parts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .rg-dexset .pt { display: grid; justify-items: center; gap: 1px; width: 62px; padding: 3px; border-radius: 8px; border: 1px solid #2A3266; background: rgba(10,14,36,.6); }
-  .rg-dexset .pt.own { border-color: #3DDC84; } .rg-dexset .pt img { width: 40px; height: 40px; image-rendering: pixelated; } .rg-dexset .pt small { font-size: 11px; color: #FFFFFF; }
+  .rg-dexset .pt.own { border-color: #3DDC84; } .rg-dexset .pt img { width: 40px; height: 40px; image-rendering: auto; } .rg-dexset .pt small { font-size: 11px; color: #FFFFFF; }
   .rg-dext { width: 100%; border-collapse: collapse; font-size: 13px; color: #FFFFFF; }
   .rg-dext th { background: #F3D27A; color: #1D2340; padding: 4px; text-align: center; font-family: var(--f-display); font-weight: 400; } .rg-dext th small { font-size: 11px; }
   .rg-dext td { padding: 3px 6px; border-bottom: 1px solid #2A3266; text-align: center; } .rg-dext td.nm { text-align: left; color: #FFE45C; }
@@ -605,7 +605,7 @@
   .rg-ch-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: min(100%, 860px); }
   .rg-ch { position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 210px; padding: 12px 10px 10px; border-radius: 12px; background: linear-gradient(180deg, #2C3A66, #1A2446); border: 3px solid #8FA6C8; box-shadow: 0 0 0 2px #0A0E24, 0 5px 0 rgba(0,0,0,.35); box-sizing: border-box; }
   .rg-ch.last { border-color: #FFD23F; }
-  .rg-ch .rg-ch-av { position: absolute; top: 6px; right: 8px; height: 104px; width: auto; image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(10,14,36,.6)); pointer-events: none; }   /* 캐릭 모습 (입은 장비 그대로) */
+  .rg-ch .rg-ch-av { position: absolute; top: 6px; right: 8px; height: 104px; width: auto; image-rendering: auto; filter: drop-shadow(0 3px 0 rgba(10,14,36,.6)); pointer-events: none; }   /* 캐릭 모습 (입은 장비 그대로) */
   .rg-ch .no { font-weight: 800; font-size: 15px; color: #FFFFFF; }
   .rg-ch .no em { font-style: normal; font-size: 11px; margin-left: 6px; padding: 2px 6px; border-radius: 5px; background: #FFD23F; color: #1D2340; }
   .rg-ch .rg-ch-lv { font: 800 30px/1 var(--f-display, inherit); color: #FFE45C; text-shadow: 0 2px 0 #0A0E24; }
@@ -1717,8 +1717,8 @@
         const I = G.rintro; if (!I) return;
         const t = I.t, left = Math.max(1, Math.ceil(RK.introSec - t)), ap = Math.min(1, t / 0.5);
         const pp = rkPeer(I.opp.uid), meAv = Hub.user ? Hub.user.avatar : AV.normalize({});
-        const me = { nick: Hub.user ? Hub.user.nickname : '나', lv: S.lv, pts: G.rk.pts, tier: G.rk.tier, img: avatarSprite(meAv, S.eq, S.hide, 0, 'f') };
-        const op = { nick: I.opp.nick, lv: I.opp.lv, pts: I.opp.pts, tier: pp && (pp.rk | 0) >= 0 ? (pp.rk | 0) : RK.of(I.opp.pts, 0), img: pp && pp.av ? avatarSprite(AV.normalize(pp.av), pp.eq || {}, pp.hide, 0, 'f') : null };
+        const me = { nick: Hub.user ? Hub.user.nickname : '나', lv: S.lv, pts: G.rk.pts, tier: G.rk.tier, img: bigCv(meAv, S.eq, S.hide) };
+        const op = { nick: I.opp.nick, lv: I.opp.lv, pts: I.opp.pts, tier: pp && (pp.rk | 0) >= 0 ? (pp.rk | 0) : RK.of(I.opp.pts, 0), img: pp && pp.av ? bigCv(AV.normalize(pp.av), pp.eq || {}, pp.hide) : null };
         const Lp = I.side === 'L' ? me : op, Rp = I.side === 'L' ? op : me;
         c.save();
         const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#1A3A8A'); g.addColorStop(0.5, '#0A0E24'); g.addColorStop(1, '#8A1A2A'); c.globalAlpha = 0.94 * ap; c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalAlpha = 1;
@@ -1726,7 +1726,7 @@
         const side = (P2, cx, dir, mine) => {
           const slide = (1 - ap) * 200 * dir, x = cx + slide;
           c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, H * 0.7, 90, 18, 0, 0, Math.PI * 2); c.fill();
-          if (P2.img && P2.img.width) { const k = 230 / P2.img.height, w = P2.img.width * k; c.imageSmoothingEnabled = false; c.save(); c.translate(x, 0); if (dir > 0) c.scale(-1, 1); c.drawImage(P2.img, -w / 2, H * 0.7 - 230 + 6, w, 230); c.restore(); c.imageSmoothingEnabled = true; }
+          if (P2.img && P2.img.width) { const k = 230 / P2.img.height, w = P2.img.width * k; c.imageSmoothingEnabled = !!window.GoFigB; c.save(); c.translate(x, 0); if (dir > 0) c.scale(-1, 1); c.drawImage(P2.img, -w / 2, H * 0.7 - 230 + 6, w, 230); c.restore(); c.imageSmoothingEnabled = true; }
           else { c.font = '120px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(255,255,255,.4)'; c.fillText('?', x, H * 0.5); }
           rkIcon(c, P2.tier, x - 30, H * 0.74, 60);
           c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 5; c.strokeStyle = '#0A0E24';
@@ -3003,7 +3003,7 @@
       /* v170 왕을 죽인 검이 깨어나는 웹툰 (선생님 11/19: 저승 관문 소개처럼) — 광개토대왕의 전당에 그 검을 차고 처음 들어갈 때 (새로고침마다 한 번)
        *  그림 img/v79/toon_sw1~3.jpg (Gemini) · 닫으면 예전 게임 속 변신 연출(머리 위로 떠올라 바뀜)이 이어짐 */
       const swordCuts = () => {
-        const av = Hub.user ? Hub.user.avatar : AV.normalize({}), kr = window.GoRPGKingRoom; window.GoRPGKingRoom = false; const me = avatarSprite(av, S.eq, S.hide, 0).toDataURL(); window.GoRPGKingRoom = kr; const nick = Hub.user ? Hub.user.nickname : '나';
+        const av = Hub.user ? Hub.user.avatar : AV.normalize({}), kr = window.GoRPGKingRoom; window.GoRPGKingRoom = false; const me = bigFig(av, S.eq, S.hide); window.GoRPGKingRoom = kr; const nick = Hub.user ? Hub.user.nickname : '나';
         return [
           { kind: 'nar2', bg: 'arena_sx_king.png?v=80', col: '#FFD23F', small: '숨은 던전 · 마지막 방', big: '광개토대왕의 전당', text: '전당 문턱을 넘자, 허리에 찬 낡은 검이 덜덜 떨리기 시작했다…', wait: 3000 },
           { kind: 'pic', img: 'toon_sw1.jpg', fx: 'shake', sfx: '우우웅…', cap: '녹슨 칼날 위로 <b>금빛 금</b>이 번져 간다!', wait: 2800 },
@@ -4074,7 +4074,7 @@
         if (M.tg === 'npc' && !S.tgStory) setTimeout(() => { if (G.map && G.map.M.id === TG.entry && !G.dead) tgStory(); }, 900);
       }
       function tgStory() {
-        const nick = Hub.user ? Hub.user.nickname : '용사', av = Hub.user ? Hub.user.avatar : AV.normalize({}), me = avatarSprite(av, S.eq, S.hide, 0).toDataURL(), src = TG.NPC.img && img79(TG.NPC.img) ? TIMG + TG.NPC.img + '.png?v=80' : tgNpcSprite().toDataURL();
+        const nick = Hub.user ? Hub.user.nickname : '용사', av = Hub.user ? Hub.user.avatar : AV.normalize({}), me = bigFig(av, S.eq, S.hide), src = TG.NPC.img && img79(TG.NPC.img) ? TIMG + TG.NPC.img + '.png?v=80' : tgNpcSprite().toDataURL();
         const N = TG.NPC, cuts = [{ kind: 'nar2', bg: 'hellfloor10.jpg?v=80', col: '#FFFFFF', small: '최종 던전', big: '시간의 틈', text: '하얀 빛을 지나자 소리가 사라졌다. 거꾸로 흐르는 별 아래, 물방울 하나가 허공에 멈춰 있다…', wait: 3200 },
           { kind: 'say', src: me, name: nick, role: '나', text: '여기는… 어디지? 박물관에서 봤던 그 하얀 빛이랑 똑같아!', side: 'r', col: '#FFE45C', wait: 2600 }]
           .concat(N.story.map((t, k) => ({ kind: 'say', src, name: N.name, role: N.role, text: t.replace('{nick}', nick), side: 'l', col: N.col, wait: k === N.story.length - 1 ? 3600 : 3400 })));
@@ -4804,7 +4804,7 @@
       }
       /* v173 선생님 11/20: 벽화를 완성하면 벽화에서 이순신 장군이 나와 축복 (웹툰 · Gemini 그림 img/v79/toon_ys1~3.jpg · ys_yi.png) */
       const ysCuts = () => {
-        const av = Hub.user ? Hub.user.avatar : AV.normalize({}), me = avatarSprite(av, S.eq, S.hide, 0).toDataURL(), nick = Hub.user ? Hub.user.nickname : '나';
+        const av = Hub.user ? Hub.user.avatar : AV.normalize({}), me = bigFig(av, S.eq, S.hide), nick = Hub.user ? Hub.user.nickname : '나';
         return [
           { kind: 'pic', img: 'toon_ys1.jpg', fx: 'shake', sfx: '우우웅…', cap: '마지막 조각이 맞춰지자 <b>벽화가 빛나기 시작했다</b>!', wait: 2800 },
           { kind: 'pic', img: 'toon_ys2.jpg', fx: 'flash', sfx: '번쩍!!', sfxCls: 'big l', cap: '벽화 속에서 <b>이순신 장군</b>이 걸어 나온다!', wait: 2800 },
@@ -7871,12 +7871,16 @@
           <table class="rg-dext"><thead><tr><th>옵션</th><th>1단계<br><small>가죽</small></th><th>4단계<br><small>철</small></th><th>7단계<br><small>자수정</small></th><th>9단계<br><small>불꽃 용</small></th><th>전설</th></tr></thead><tbody>${rows}</tbody></table>
           <div class="rg-dexrule"><b>특별한 옵션</b><ul>${Object.values(OPTS).filter(O => O.special).map(O => `<li><b>${O.name}</b> — ${O.txt ? O.txt(2) : ''} <small>(진주성의 무한 갑옷에만)</small></li>`).join('')}<li>고정 옵션은 보통 최대치를 넘을 수 있어요 (광개토대왕의 반지: 모든 속성 방어 +15%)</li></ul></div>`;
       }
+      // v407 창에 나오는 내 모습은 크게 그린 새 아바타 (전에는 게임 화면용 작은 그림을 늘려서 흐렸음)
+      function bigCv(av, eq, hide, cb) { return window.GoFigB ? window.GoFigB.big(av, eq, hide, cb) : avatarSprite(av, eq, hide, 0, 'f'); }
+      function bigFig(av, eq, hide, cb) { return bigCv(av, eq, hide, cb).toDataURL(); }
+      const figAgain = () => { const im = document.querySelector('.rg-doll .rg-fig img'); if (im) im.src = bigFig(Hub.user ? Hub.user.avatar : AV.normalize({}), S.eq, S.hide, figAgain); };
       function renderPanel() {
         const k = pane; let h = '';
         if (k === 'inv') {   // v41 가방 창: 왼쪽 = 내 캐릭터 + 장비 칸 5개 + 능력치 · 오른쪽 = 가방 40칸 + 고른 물건 자세히
           const f = tab.invF || 'all', sel = tab.invSel || null;
           h = head('가방 · 장비', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸${(S.bagUp || 0) < D.BAG.max ? ' · 약방에서 늘릴 수 있어요' : ''}`);
-          const av = Hub.user ? Hub.user.avatar : AV.normalize({}), fig = avatarSprite(av, S.eq, S.hide, 0).toDataURL();
+          const av = Hub.user ? Hub.user.avatar : AV.normalize({}), fig = bigFig(av, S.eq, S.hide, figAgain);
           const soft = c => /^#(F|E)[0-9A-F](F|E)[0-9A-F](F|E)[0-9A-F]$/i.test(c) ? '#8FD3FF' : c;   // v242 흰색에 가까운 테두리·빛 → 하늘색 (선생님 '하얀 부분이 많다')
           const tierStyle = it => it && it.slot ? (legKind(it) === 'set' ? '--c:#3DE0D0;--g:#7FF5E6' : legKind(it) === 'sp' ? '--c:#FF8A3D;--g:#FFB070' : `--c:${soft(D.TIER[it.tier].color)};--g:${soft(D.TIER[it.tier].gem)}`) : '--c:#5A64A0;--g:#8FD3FF';   // v252 세트 청록 · 특별 주황
           const slotBtn = sl => { const id = S.eq[sl], it = ITEMS[id]; return `<button type="button" class="rg-eqs${sel === 'eq:' + sl ? ' sel' : ''}${it && it.rare ? ' rare' : ''}${it ? '' : ' empty'}" data-pick="eq:${sl}" style="grid-area:${sl};${tierStyle(it)}">${it ? `<img src="${P.itemImg(id)}" alt="">` : `<img class="ph" src="${P.itemImg(Object.keys(ITEMS).find(q => ITEMS[q].slot === sl && !ITEMS[q].tier && !ITEMS[q].rare))}" alt="">`}<small>${D.SLOT_NAME[sl]}</small></button>`; };
@@ -8153,7 +8157,7 @@
           h += `<div class="rg-srvact" style="justify-content:center;gap:10px">${ok ? '<button type="button" class="btn btn-primary" data-rebgo>♻ 환생하기</button>' : `<span class="sub">${n >= max ? '환생을 모두 마쳤어요.' : '저승 10-5 오도전륜대왕을 이기면 환생할 수 있어요.'}</span>`}<button type="button" class="rg-mini" data-x>${ok ? '나중에 할게요' : '닫기'}</button></div>`;
         } else if (k === 'stat') {   // v44 스탯 창: 왼쪽 캐릭터 · 오른쪽 힘·민첩·지혜·체력 올리기 · 아래 자세한 능력치
           const T = D.STAT, a = S.stat, PT = stats(true), used = T.keys.reduce((x, q) => x + a[q], 0), per = CFG.statPerLevel || 2;
-          const av = Hub.user ? Hub.user.avatar : AV.normalize({}), fig = avatarSprite(av, S.eq, S.hide, 0).toDataURL(), ex = S.lv >= D.MAX_LV ? 100 : S.exp / D.F.need(S.lv) * 100;
+          const av = Hub.user ? Hub.user.avatar : AV.normalize({}), fig = bigFig(av, S.eq, S.hide, figAgain), ex = S.lv >= D.MAX_LV ? 100 : S.exp / D.F.need(S.lv) * 100;
           h = head('스탯', `레벨이 오를 때마다 포인트 ${per}개 · 원하는 스탯에 올려요 · 최대치 없음${petBonus(S) ? ` · 펫 올스탯 +${petBonus(S)}` : ''}`);
           h += `<div class="rg-statui"><div class="rg-statwin"><section class="rg-doll rg-statfig"><div class="rg-fig"><img src="${fig}" alt="내 캐릭터"><span class="lv">Lv.${S.lv}</span></div><b class="nm">${Hub.user ? Hub.user.nickname : '손님'}</b><div class="rg-xp"><i style="width:${ex.toFixed(1)}%"></i></div><small>경험치 ${ex.toFixed(1)}%</small>${rebBox()}${titleBox()}${godAcct() ? `<label class="rg-god"><input type="checkbox" data-god${S.godOff ? '' : ' checked'}> 🛡 무적 (파워복복 전용)</label>` : ''}</section>`;
           h += `<section class="rg-bag rg-alloc"><div class="rg-sp">남은 포인트 <b>${S.sp}</b></div>${T.keys.map(q => { const full = a[q] >= statMax(S), cap = T.defCap, pF = ST.pdef >= cap, eF = Object.values(ST.edefs).every(v => v >= cap), mx = q === 'dex' && ST.spd >= (T.spdMax || 100) ? '최대 도달' : q === 'res' && pF && eF ? '최대 도달' : q === 'res' && pF ? '물리 방어 최대' : q === 'res' && eF ? '속성 방어 최대' : '';   /* v187 선생님 11/23: 효과가 최대에 닿은 스탯 표시 (민첩 = 이동 속도 +100% · 저항 = 방어 75%) */ return `<div class="rg-st" style="--c:${T[q].color}"><div class="lab"><b>${T[q].name}</b><span>${a[q]}${petBonus(S) ? `<small class="mx"> +펫 ${petBonus(S)}</small>` : ''}</span>${mx ? `<em class="rg-stmax" title="더 올려도 효과가 늘지 않아요 (장비·옵션 포함)">${mx}</em>` : ''}</div><small>${T[q].desc}</small><div class="btns"><button type="button" class="rg-mini" data-addst="${q}:1" ${S.sp < 1 || full ? 'disabled' : ''}>+1</button><button type="button" class="rg-mini ghost" data-addst="${q}:5" ${S.sp < 1 || full ? 'disabled' : ''}>+5</button></div></div>`; }).join('')}<div class="rg-srvact"><button type="button" class="rg-mini ghost" data-streset ${used ? '' : 'disabled'}>포인트 다시 나누기 (무료)</button></div></section>${rankCard()}</div>`;   // v245 오른쪽 = 계급·전적
@@ -8856,7 +8860,7 @@
             h += `</div><div class="rg-ch-busy">${busy}</div>`;
             chEl.innerHTML = h;
             const av = Hub.user ? Hub.user.avatar : AV.normalize({});
-            chEl.querySelectorAll('[data-chav]').forEach(im => { const i = +im.dataset.chav, c = i === S.ch ? S : L[i]; im.onload = chAvAll; try { im.src = avatarSprite(av, (c && c.eq) || {}, S.hide, 0, 'f').toDataURL(); } catch (e) { im.remove(); } });   // 캐릭 모습 (입은 장비)
+            chEl.querySelectorAll('[data-chav]').forEach(im => { const i = +im.dataset.chav, c = i === S.ch ? S : L[i]; im.onload = chAvAll; try { const q = (c && c.eq) || {}; im.src = bigFig(av, q, S.hide, () => { if (im.isConnected) im.src = bigFig(av, q, S.hide); }); } catch (e) { im.remove(); } });   // 캐릭 모습 (입은 장비)
             const inp = chEl.querySelector('[data-chdelin]'); if (inp) inp.focus();
           };
           const finish = async k => {

@@ -119,6 +119,16 @@
     const k = 2, PAD = R0.gear.wp ? 9 * k : 0, [c, x] = mkc(18 * k + PAD * 2, 29 * k); x.translate(8.875 * k + PAD, 28.4 * k); x.scale(k / CELL, k / CELL); const p = R0P(R0.gear.wp && R0.gear.wp.staff);
     const J = U.draw(x, R0.L, p, view === 'b' ? PI : view === 's' ? PI / 2 : 0, { gear: R0.gear }); if (!R0.pend && !J.pend) spC[key] = c; return c;
   }
+  // v407 창에 크게 보이는 모습 (가방·스탯·캐릭터 고르기·계급 소개·이야기 장면): 크게 그려서 빈 곳을 잘라 냄. 그림을 받는 중이면 다 받은 뒤 cb 로 한 번 더
+  const bgC = new Map();
+  function big(av, eq, hide, cb) {
+    const R0 = lookC(av, eq, hide), key = keyL(R0); if (bgC.has(key)) return bgC.get(key);
+    const k = 3.4, [c, x] = mkc(150 * k, 160 * k); x.translate(75 * k, 134 * k); x.scale(k, k); const J = U.draw(x, R0.L, R0P(R0.gear.wp && R0.gear.wp.staff), 0, { gear: R0.gear });
+    const d = x.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0; for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) if (d[(j * c.width + i) * 4 + 3] > 24) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+    if (x1 <= x0) { if (cb) U.wait(cb); return sprite(av, eq, hide); }
+    const mid = 75 * k, hw = Math.max(mid - x0, x1 - mid) + 6, [o, ox] = mkc(hw * 2, y1 - y0 + 12); ox.drawImage(c, hw - mid, 6 - y0);   // 몸이 가운데에 오게 양쪽을 같은 너비로
+    if (R0.pend || J.pend) { if (cb) U.wait(cb); } else { bgC.set(key, o); if (bgC.size > 12) bgC.delete(bgC.keys().next().value); } return o;
+  }
   /* ── 사이트 곳곳의 아바타 (상점·머리 그림·내 방·오목 등) ── */
   const CROP = { full: [0, 0, 18, 29], bust: [1, 0, 16, 16], feet: [3.5, 23.9, 11, 5.3], torso: [2.4, 12.1, 13, 12], legs: [2.4, 17.2, 13, 12] }, BGI = {};
   const bgOf = (av, cb) => { const u = AV.bgImg(av); if (!u) return null; const e = BGI[u] || (BGI[u] = (() => { const o = { im: new Image(), ok: 0 }; o.im.onload = () => { o.ok = 1; U.wake(); }; o.im.src = u; return o; })()); return e.ok ? e.im : (cb && U.wait(cb), null); };
@@ -202,6 +212,6 @@
     grp.userData.bill = (yw, cx, cz, dd) => { const dx = cx - grp.position.x, dz = cz - grp.position.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, fx = -Math.sin(yw), fz = -Math.cos(yw); yaw = Math.atan2(fx * uz - fz * ux, fx * ux + fz * uz); dead = dd; grp.rotation.set(dd ? -PI / 2 : 0, Math.atan2(ux, uz), 0, 'YXZ'); const now = performance.now(); if (now - last > 30) paint(now); };
     const sh = new THREE.Mesh(new THREE.CircleGeometry(0.45, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 })); sh.rotation.x = -PI / 2; sh.position.y = 0.01; grp.add(sh); grp.userData.body = m; paint(performance.now()); return grp;
   }
-  window.GoFigB = { look, drawEnt, sprite, billboard, fighter: AV.fighter, stat: () => ({ n: cnt, ms: ms / cnt, keep: FC.size, mb: px * 4 / 1e6 }) };
+  window.GoFigB = { look, drawEnt, sprite, big, billboard, fighter: AV.fighter, stat: () => ({ n: cnt, ms: ms / cnt, keep: FC.size, mb: px * 4 / 1e6 }) };
   { let n = 0, last = ''; const iv = setInterval(() => { const u = window.GameHub && window.GameHub.user; if (u && u.avatar) { const k = JSON.stringify(u.avatar); if (k !== last) { last = k; AV.preload(u.avatar); } } if (++n > 60) clearInterval(iv); }, 500); }
 })();
