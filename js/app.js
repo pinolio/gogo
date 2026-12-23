@@ -479,8 +479,11 @@
   const XMAS = true;
   if (XMAS) document.documentElement.classList.add('xmas');
   const HERO_SLIDES = [
+    // v409 선생님 12/23 22:36: 다른 배너는 모두 내리고 시즌 안내만 (시즌 2 를 여는 날 바꿈 · 날짜로 저절로 바뀌지 않음)
+    { id: 'rpgs2', href: '#rpg', art: 'img/hero/fin4.jpg', pos: '50% 40%', theme: ['#140E2A', '#6A3FC8'], v: 330,
+      tag: '📣 skillcom RPG 시즌 안내', title: '시즌 1 종료 12/31<br>시즌 2 시작 1/1', sub: 'skillcom RPG <b>베타 시즌 1</b>이 <b>12월 31일</b>에 끝나고, <b>1월 1일</b>에 <b>시즌 2</b>가 시작돼요.', cta: '시즌 1 모험하기' },
     // v330 선생님 12/14: skillcom RPG 총 스토리 완결 배너 · 그림 = 실제 게임 화면 4칸(가로 2 · 세로 2)
-    { id: 'rpgfin', href: '#rpg', theme: ['#140E2A', '#6A3FC8'], v: 330,
+    { id: 'rpgfin', until: '2026-12-23' /* v409 선생님 12/23: 배너 모두 내림 */, href: '#rpg', theme: ['#140E2A', '#6A3FC8'], v: 330,
       grid: [['img/hero/fin1.jpg', '저승 · 염라대왕'], ['img/hero/fin2.jpg', '이순신의 바다 · 와키자카'], ['img/hero/fin3.jpg', '부산왜성 · 히데요시'], ['img/hero/fin4.jpg', '시간의 틈 · 요괴왕']],
       tag: 'BETA TEST 시즌1 · skillcom RPG', title: 'skillcom RPG<br>총 스토리 완결!', sub: '저승 열 단계 · 광개토대왕 · 이순신 · 진주성 · 탄금대 · 동래성 · 부산왜성, 그리고 마지막 <b>「시간의 틈」 요괴왕</b>까지 — <b>구슬 7개</b>의 모든 이야기가 열렸어요!', cta: '마지막 이야기까지 모험하기' },
     // v319 선생님 12/12 10:58: 부산왜성 잠입 공개 (그림 = v317 Gemini 배너 img/hero/bs.jpg · 승리 영상은 다음에)
@@ -501,10 +504,10 @@
     { id: 'scfight', until: '2026-12-11' /* v308 내림 */, href: '#scfight', art: 'img/hero/scfight.jpg', pos: '60% 50%', theme: ['#5A1A12', '#C8452A'],
       tag: 'NEW · Skillcom Fight 정식 오픈', title: 'RPG 캐릭터로<br>3D 마법 대결!', sub: 'skillcom RPG 에서 키운 <b>능력치·마법 8칸</b> 그대로! 1~4 · QWER 로 마법을 쏘고 컴퓨터·친구와 1:1 · 2:2, <b>RPG 에서 이긴 보스</b>와도 다시 겨뤄요.', cta: '대결하러 가기', v: 199 },
     // v206 크리스마스 타자연습 배너 (12월 이벤트 예정)
-    { id: 'xmastyping', href: '#typing', art: 'img/hero/xmas_typing.jpg', pos: '70% 50%', theme: ['#123A2A', '#C8202A'],
+    { id: 'xmastyping', until: '2026-12-23' /* v409 선생님 12/23: 배너 모두 내림 */, href: '#typing', art: 'img/hero/xmas_typing.jpg', pos: '70% 50%', theme: ['#123A2A', '#C8202A'],
       tag: 'CHRISTMAS · 12월 이벤트', title: '선물 상자를<br>타자로 열어라!', sub: (Date.now() >= Date.parse('2026-12-01T00:00:00+09:00') ? '눈 내리는 크리스마스 마을에 <b>선물 상자 낱말</b>이 떨어져요 · 눈밭에 닿기 전에 빨리 쳐서 열어 주세요. <b>12월 이벤트 진행 중!</b>' : '눈 내리는 크리스마스 마을에 <b>선물 상자 낱말</b>이 떨어져요 · 눈밭에 닿기 전에 빨리 쳐서 열어 주세요. <b>12월 이벤트</b>로 열릴 예정이에요!'), cta: '타자연습 하러 가기', v: 206 },
     // v238 선생님 11/29: 크리스마스 닷지 배너 (12월 이벤트 · 타자연습 배너와 짝)
-    { id: 'xmasdodge', href: '#dodge', art: 'img/xmas/ev_dodge.jpg', pos: '50% 50%', theme: ['#1A1E5A', '#C8202A'], v: 211,
+    { id: 'xmasdodge', until: '2026-12-23' /* v409 선생님 12/23: 배너 모두 내림 */, href: '#dodge', art: 'img/xmas/ev_dodge.jpg', pos: '50% 50%', theme: ['#1A1E5A', '#C8202A'], v: 211,
       tag: 'CHRISTMAS · 12월 이벤트', title: '크리스마스 장식을<br>피해라! 닷지', sub: (Date.now() >= Date.parse('2026-12-01T00:00:00+09:00') ? '눈 내리는 밤하늘에서 쏟아지는 <b>크리스마스 장식 총알</b>을 피해 오래 버티기! <b>12월 시즌 1위</b>에게 보상 포인트를 드려요. <b>12월 이벤트 진행 중!</b>' : '눈 내리는 밤하늘에서 쏟아지는 <b>크리스마스 장식 총알</b>을 피해 오래 버티기! <b>12월 1일</b>부터 이벤트가 시작돼요 · 시즌 1위에게 보상 포인트!'), cta: '닷지 하러 가기' },
     // v238 선생님 11/29: 진주성 던전 · 환생 20회 = 12월 4일(금) 오후 1시 오픈 (그 전엔 '오픈 예정', 그 뒤엔 '오픈!')
     // v278 선생님 12/4 13:49: 13시 오픈 확인 → 진주성 던전·환생 20회 배너 내림 (until 지난 날)
@@ -520,7 +523,7 @@
     // v238 선생님 11/29: 광개토대왕 던전 배너 내림 (until 지난 날)
     { id: 'dungeon', until: '2026-11-29', href: '#rpg', art: 'img/hero/dungeon.jpg', pos: '50% 55%', theme: ['#2A1B5E', '#6A3FC8'],
       tag: 'NEW · skillcom RPG 숨은 던전', title: '광개토대왕 던전 오픈!', sub: '환생한 용사만 찾을 수 있는 숲속 입구 · 사방신 넷을 이기고 <b>광개토대왕</b>에게 도전해 보세요. 먼저 이긴 10명은 던전 어귀 지킴이 곁에 이름이 남아요!', cta: '던전 찾으러 가기' },
-    { id: 'event', art: 'img/hero/gugu.jpg', pos: '50% 50%', theme: ['#1E2A6B', '#3E7BD8'],
+    { id: 'event', until: '2026-12-23' /* v409 선생님 12/23: 배너 모두 내림 */, art: 'img/hero/gugu.jpg', pos: '50% 50%', theme: ['#1E2A6B', '#3E7BD8'],
       tag: 'EVENT · 이벤트 진행 중', title: '신호등 구구단<br>이번 시즌 1위에 도전!', sub: '<b>녹색불</b>이면 바른 답, <b>빨간불</b>이면 답의 십의 자리와 일의 자리를 바꿔서! 45초 · 10점마다 +1P (한 판 최대 3P)', cta: '이벤트 도전하기' }
   ];
   function startHeroRain() {
@@ -529,6 +532,7 @@
     const slides = HERO_SLIDES.filter(s => (!s.from || Date.now() >= kstDay(s.from)) && (!s.until || Date.now() < kstDay(s.until))).filter(s => !s.adminOnly || (Hub.isAdmin && Hub.isAdmin()))   // v211: until 날짜(한국 0시)부터 내림
      .filter(s => s.id !== 'event' || evg).map(s => Object.assign({}, s, { href: s.href || '#' + evg.id }));
     if (!slides.length) return;
+    const one = slides.length < 2;   // v409 배너가 하나면 넘기기 단추·10초 막대 없음
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     box.innerHTML = slides.map((g, i) => `
       <div class="hero-slide hs2${g.podium ? ' hs2-pod' : ''}${g.grid ? ' hs2-g4' : ''}" data-i="${i}" ${i ? 'hidden' : ''} style="--h1:${g.theme[0]};--h2:${g.theme[1]}">
@@ -539,10 +543,10 @@
           <p class="hs2-sub">${g.sub}</p>${g.ribbon ? `<p class="hs2-ribbon">${g.ribbon}</p>` : ''}
           <a class="btn btn-sun hs2-go" href="${g.href}">${g.cta} ▶</a>
         </div>${g.podium ? `<div class="hs2-podium" data-podium aria-label="구구단 이벤트 1·2·3등">${[2, 1, 3].map(r => `<div class="pd pd${r}" data-rank="${r}"><span class="pd-medal">${['', '🥇', '🥈', '🥉'][r]}</span><b class="pd-nick">…</b><small class="pd-sc"></small><div class="pd-step"><i>${r}</i><em>+${[0, 200, 150, 100][r]}P</em></div></div>`).join('')}<span class="pd-conf" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 53) % 100}%;--d:${(i % 6) * 0.45}s;--c:${['#FFD23F', '#FF6B9D', '#5FE3A1', '#5EB8FF', '#FFFFFF'][i % 5]}"></i>`).join('')}</span></div>` : ''}
-      </div>`).join('') + `
+      </div>`).join('') + (one ? '' : `
       <div class="hs2-nav"><button type="button" class="hs2-arrow" data-step="-1" aria-label="이전 소개">◀</button>
         <div class="hs2-dots">${slides.map((g, i) => `<button type="button" data-go="${i}" aria-label="${i + 1}번째 소개"></button>`).join('')}</div>
-        <button type="button" class="hs2-arrow" data-step="1" aria-label="다음 소개">▶</button></div>`;
+        <button type="button" class="hs2-arrow" data-step="1" aria-label="다음 소개">▶</button></div>`);
     if (slides.some(g => g.podium) && Hub.guguTop) Hub.guguTop().then(top => {   // v211 구구단 이벤트 1·2·3등 닉네임
       $$('[data-podium] .pd', box).forEach(el => { const r = +el.dataset.rank, x = top.find(t => t.rank === r);
         el.querySelector('.pd-nick').textContent = x ? x.nickname : '—'; el.querySelector('.pd-sc').textContent = x ? x.score + '점' : ''; el.classList.toggle('empty', !x); });
@@ -564,7 +568,7 @@
     // 손가락으로 밀어서 넘기기 (민 경우에는 그림 링크로 가지 않음)
     let sx = null, swiped = false;
     hero.addEventListener('pointerdown', e => { sx = e.clientX; swiped = false; });
-    hero.addEventListener('pointerup', e => { if (sx == null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 40) { swiped = true; go(heroIndex + (dx < 0 ? 1 : -1)); } });
+    hero.addEventListener('pointerup', e => { if (sx == null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 40) { swiped = true; if (!one) go(heroIndex + (dx < 0 ? 1 : -1)); } });
     hero.addEventListener('click', e => { if (swiped) { e.preventDefault(); swiped = false; } }, true);
     const bar = $('#heroBar');
     function tick(t) {
@@ -574,6 +578,7 @@
       if (bar) bar.style.width = (elapsed / HERO_MS * 100).toFixed(1) + '%';
     }
     go(heroIndex % slides.length);
+    if (one) { if (bar) bar.style.width = '0'; return; }
     raf = requestAnimationFrame(tick);
     cleanups.push(() => cancelAnimationFrame(raf));
   }
