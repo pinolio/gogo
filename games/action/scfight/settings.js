@@ -29,5 +29,5 @@ GoSettings.register({
   dmgMul: 0.5, dmgMulHigh: 0.1,        // v399 피해 배율: 평균 레벨 Lv.10 까지 0.5 → Lv.60 부터 0.1 (RPG 결투와 같음). 작을수록 판이 길어짐
   roundHp: 100,                       // 기본 체력 (레벨·체력 스탯으로 늘어남)
   scoreText(score) { return score ? score + '승' : '-'; },
-  bgm: { file: 'bgm/bgm.mp3', volume: 0.35 }
+  bgm: { file: 'bgm/lobby.mp3', volume: 0.35 }   // v404 대기방 · 전장(wall·ship·gwana)·보스·승리 곡은 game.js bgmTo (곡 이름표 = bgm/README.md)
 });

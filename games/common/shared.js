@@ -169,7 +169,8 @@
   const KEY = 'gogogogo.bgmMuted';
   let muted = false; try { muted = localStorage.getItem(KEY) === '1'; } catch (e) { /* noop */ }
   const subs = new Set();
-  const B = { audio: null, id: null, ready: false, wanted: false };
+  const B = { audio: null, id: null, ready: false, wanted: false, file: '', fading: false };
+  let base = '', folder = '', next = null, fadeT = 0; const pos = {}, bad = {};   // v404 곡 바꾸기: 돌아왔을 때 이어서 틀 자리 · 못 읽은 곡
   const emit = () => subs.forEach(fn => { try { fn(B); } catch (e) { /* noop */ } });
   B.onChange = fn => { subs.add(fn); return () => subs.delete(fn); };
   B.isMuted = () => muted;
@@ -179,22 +180,49 @@
     if (!s || !s.bgm || !s.bgm.file) return;
     const a = new Audio(s.folder + '/' + s.bgm.file);
     a.loop = s.bgm.loop !== false; a.volume = s.bgm.volume == null ? 0.5 : s.bgm.volume; a.preload = 'auto';
-    a.addEventListener('canplay', () => { if (B.audio === a) { B.ready = true; emit(); if (B.wanted && !muted) a.play().catch(() => {}); } }, { once: true });
-    a.addEventListener('error', () => { if (B.audio === a) { B.ready = false; emit(); } });
+    a.addEventListener('canplay', () => { if (B.audio !== a) return; if (!B.ready) { B.ready = true; emit(); } if (B.wanted && !muted && a.paused) a.play().catch(() => {}); });
+    a.addEventListener('error', () => { if (B.audio !== a) return; if (B.file !== base) { bad[B.file] = Date.now(); setSrc(a, base, false); return; } B.ready = false; emit(); });   // v404 고른 곡을 못 읽으면 기본 곡으로
+    base = B.file = s.bgm.file; folder = s.folder; next = null; Object.keys(pos).forEach(k => delete pos[k]);
     B.audio = a; B.id = id; B.ready = false; emit();
+  };
+  /* v404 게임 안에서 곡 바꾸기: B.swap('bgm/f1.mp3', { keep: true }) — 지금 곡을 0.4초 동안 줄인 뒤 바꿈 · keep = 다시 돌아오면 듣던 자리부터
+   *  음악을 꺼 둔 동안에는 받지 않고 기억만 했다가 켤 때 바꿈 (데이터 아끼기) · 같은 곡이면 아무 일도 안 함 */
+  function setSrc(a, file, keep) {
+    if (a.dataset.keep === '1' && a.currentTime > 0) pos[B.file] = a.currentTime;
+    B.file = file; a.dataset.keep = keep ? '1' : ''; a.src = folder + '/' + file; a.load();
+    const at = keep ? pos[file] || 0 : 0;
+    if (at > 1) a.addEventListener('loadedmetadata', () => { if (B.file === file && at < a.duration - 5) { try { a.currentTime = at; } catch (e) { /* noop */ } } }, { once: true });
+    if (B.wanted && !muted) a.play().catch(() => {});
+  }
+  function fadeEnd(vol) { clearInterval(fadeT); fadeT = 0; if (B.fading && B.audio) B.audio.volume = vol; B.fading = false; }
+  B.swap = function (file, o) {
+    const a = B.audio, keep = !!(o && o.keep); if (!a || !file) return;
+    if (bad[file] && Date.now() - bad[file] < 6e4) file = base;
+    if (muted) { next = file === B.file ? null : { file, keep }; return; }
+    if (B.fading) { next = { file, keep }; return; }   // 줄이는 중이면 마지막에 고른 곡으로
+    if (file === B.file) return;
+    next = { file, keep };
+    const done = () => { const n = next; next = null; if (n && n.file !== B.file) setSrc(a, n.file, n.keep); };
+    if (a.paused) { done(); return; }
+    const v = a.volume; let i = 8; B.fading = true;
+    fadeT = setInterval(() => {
+      if (B.audio !== a) { clearInterval(fadeT); fadeT = 0; B.fading = false; return; }
+      if (--i > 0 && !a.paused) { a.volume = v * i / 8; return; }
+      fadeEnd(v); if (!muted) done();
+    }, 50);
   };
   B.play = function () { B.wanted = true; if (B.audio && B.ready && !muted) B.audio.play().catch(() => {}); };
   B.pause = function () { B.wanted = false; if (B.audio) B.audio.pause(); };
   B.restart = function () { if (B.audio) { try { B.audio.currentTime = 0; } catch (e) { /* noop */ } } B.play(); };
   B.stop = function () {
-    B.wanted = false;
+    B.wanted = false; clearInterval(fadeT); fadeT = 0; B.fading = false; next = null;
     if (B.audio) { B.audio.pause(); B.audio.removeAttribute('src'); try { B.audio.load(); } catch (e) { /* noop */ } }
     B.audio = null; B.id = null; B.ready = false; emit();
   };
   B.toggleMute = function () {
     muted = !muted;
     try { localStorage.setItem(KEY, muted ? '1' : '0'); } catch (e) { /* noop */ }
-    if (B.audio) { if (muted) B.audio.pause(); else if (B.wanted) B.audio.play().catch(() => {}); }
+    if (B.audio) { if (muted) B.audio.pause(); else { if (next && !B.fading) { const n = next; next = null; if (n.file !== B.file) setSrc(B.audio, n.file, n.keep); } if (B.wanted) B.audio.play().catch(() => {}); } }
     emit(); return muted;
   };
   window.GoBGM = B;

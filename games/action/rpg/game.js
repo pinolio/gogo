@@ -5195,7 +5195,7 @@
         if (canvas.style.filter !== f) canvas.style.filter = f;
         if (SND.finG) SND.finG.gain.value = SND.fin * SET.sfxV / 100;
         const a = BGM.audio, st = window.GoSettings && window.GoSettings.get(GAME), base = st && st.bgm && st.bgm.volume != null ? st.bgm.volume : 0.35, v = Math.max(0, Math.min(1, base * SET.bgmV / 100));
-        if (a && Math.abs(a.volume - v) > 0.005) a.volume = v;
+        if (a && !BGM.fading && Math.abs(a.volume - v) > 0.005) a.volume = v;   // v404 곡 바꾸며 줄이는 중엔 그대로
       }
       /* v351 색약 보정: 색 보정 행렬(daltonize, sRGB 근사) 을 SVG 필터로 만들어 게임 화면에 씌움 — 적록(1형·2형)·청황 */
       function cbSvg() {
@@ -5968,16 +5968,36 @@
       }
 
       /* ---------- 한 틱 ---------- */
-      /* v190 선생님 11/23: 지역마다 다른 배경음악 (Suno) — 마을·사냥터 = bgm.mp3 · 저승 = hell · 광개토대왕 던전 = sx · 이순신 던전 = ys · 가까이(700px) 살아 있는 보스가 있으면 boss
-       *  GoBGM 의 audio 하나에서 src 만 바꿈 (음악 끄기·켜기는 그대로) · 보스가 사라져도 4초 동안은 보스 음악 유지 */
-      const TRACK = { bgm: 'bgm/bgm.mp3', hell: 'bgm/hell.mp3', sx: 'bgm/sx.mp3', ys: 'bgm/ys.mp3', boss: 'bgm/boss.mp3' };
+      /* v404 선생님 12/23: 구글 드라이브 음악 179곡에서 골라 지역마다 배치 (곡 이름표 = bgm/README.md · v190 의 6곡 중 bgm·hell·sx·ys·boss 도 그대로 씀)
+       *  마을 5곡 · 사냥터 지역마다 1곡 · 저승 앞/뒤 · 던전마다 1곡 · 넋이 있는 조용한 곳 calm · 보스는 급에 따라 6곡 · 결투장 duel
+       *  가까이(700px) 살아 있는 보스가 있으면 보스 음악, 보스가 사라져도 4초 동안은 유지 · 곡 바꾸기는 GoBGM.swap (줄였다가 바꿈 · 돌아오면 이어서) */
+      const TOWN_BGM = ['town1', 'town1', 'town2', 'town3', 'town3', 'town4', 'town4', 'town5', 'town5'];
+      function bossTrack(M) {   // 이 지도 보스의 급
+        if (M.hell) return 'bossh';
+        if (M.tg) return M.tg === 'boss' ? 'bossz' : 'bosst';
+        if (M.sx) return 'boss';
+        for (const k of ['ys', 'jj', 'cj', 'dr', 'bs']) if (M[k]) return M[k] === 'boss' ? 'bossk' : 'bossg';
+        return 'bossf';
+      }
+      function mapTrack(M) {
+        const R = clamp(M.region | 0, 0, 8);
+        if (M.arena) return 'duel';
+        if (G.room || M.kind === 'village') return TOWN_BGM[R];   // 건물 안 = 그 마을 음악
+        if (M.hell) return M.gate > 5 ? 'hell2' : 'hell';
+        if (M.tg) return M.tg === 'npc' ? 'calm' : bossTrack(M);
+        if (M.jj) return M.jj === 'boss' ? 'bossk' : M.jj === 'shrine' ? 'calm' : 'jj';
+        if (M.cj) return M.cj === 'boss' ? 'bossk' : M.cj === 'gen' ? 'bossg' : 'cj';
+        if (M.dr) return M.dr === 'boss' ? 'bossk' : M.dr === 'gate' ? 'bossg' : M.dr === 'hub' ? 'calm' : 'dr';
+        if (M.bs) return M.bs === 'boss' ? 'bossk' : M.bs === 'floor' ? 'bossg' : M.bs === 'hub' ? 'calm' : 'bs';
+        if (M.sx) return 'sx';
+        if (M.ys) return 'ys';
+        return 'f' + R;
+      }
       function bgmPick(M) {
-        let k = M.hell ? 'hell' : M.tg ? (M.tg === 'npc' ? 'hell' : 'boss') : M.bs ? (M.bs === 'floor' || M.bs === 'boss' ? 'boss' : M.bs === 'hub' ? 'hell' : 'ys') : M.dr ? (M.dr === 'gate' || M.dr === 'boss' ? 'boss' : M.dr === 'hub' ? 'hell' : 'ys') : M.cj ? (M.cj === 'gen' || M.cj === 'boss' ? 'boss' : 'ys') : M.sx ? 'sx' : M.jj ? (M.jj === 'boss' ? 'boss' : M.jj === 'shrine' ? 'hell' : 'ys') : M.ys ? 'ys' : 'bgm';   // v228 선생님 11/28: 진주성 = 길·마당·왜장 이순신 던전 음악(같은 임진왜란) · 사당(장군의 넋) 저승 음악 · 보스 방 보스 음악 (진주성 전용 곡은 나중에 Suno)
+        if (G.bgmMap !== M.id) { G.bgmMap = M.id; G.bossMusic = 0; }   // 지도가 바뀌면 앞 지도의 보스 음악은 바로 끝
         if (!G.room && G.mons.some(m => !m.dead && m.boss && Math.abs(m.x - G.px) < 700 && Math.abs(m.y - G.py) < 500)) G.bossMusic = 4; else G.bossMusic = Math.max(0, (G.bossMusic || 0) - 0.5);
-        if (G.bossMusic > 0) k = 'boss';
-        const a = BGM.audio; if (!a) return; const cur = ((a.getAttribute('src') || a.src || '').match(/bgm\/(\w+)\.mp3/) || [])[1]; if (!cur || cur === k) return;
-        const st = window.GoSettings && window.GoSettings.get(GAME); if (!st) return;
-        try { a.src = st.folder + '/' + TRACK[k]; a.load(); if (BGM.wanted && !BGM.isMuted()) a.play().catch(() => {}); } catch (e) { /* noop */ }
+        const k = G.bossMusic > 0 && !G.room ? bossTrack(M) : mapTrack(M);
+        BGM.swap('bgm/' + k + '.mp3', { keep: !/^boss|^duel/.test(k) });
       }
       function update(dt) {
         if (G.ptDown) { G.keys = {}; G.btnDown = {}; G.joy = null; G.dash = null; S.hp = 0; }   // v372 쓰러져 기다리는 동안: 세상은 계속, 나는 못 움직임

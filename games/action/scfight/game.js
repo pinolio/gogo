@@ -635,6 +635,7 @@
       }
 
       /* ================= 3D 대결 ================= */
+      const bgmTo = k => BGM.swap('bgm/' + k + '.mp3');   // v404 대기방 lobby · 전장 wall/ship/gwana · RPG 보스 boss · 이겼을 때 win
       async function startBattle(opt) {
         if (battle) return;
         starting = true; let THREE;
@@ -654,7 +655,7 @@
           battle = null; starting = false; if (window.console) console.error(e);
           A.toast(/webgl/i.test(e && e.message) ? '이 브라우저에서 3D 화면을 열지 못했어요. 크롬을 다시 켜거나 다른 컴퓨터에서 해 주세요' : '대결을 시작하지 못했어요. 다시 눌러 주세요'); renderLobby(); return;
         }
-        starting = false;
+        starting = false; bgmTo(opt.boss != null ? 'boss' : opt.arena);
       }
 
       const viewTx = v => `<span class="sf-mouse">시점: </span>${v}인칭<span class="sf-mouse"> (B)</span>`;
@@ -1365,6 +1366,7 @@
           if (B.menu) closeMenu(); $h('sfHint').hidden = true;
           const early = B.net && (B.early || (B.draw && { draw: true }));   // v68 무효 판: 승패·포인트·전적 없음
           if (!early) { if (win) S.wins++; else S.losses++; if (win && opt.boss != null && BOSSES[opt.boss]) { S.bw = S.bw || {}; S.bw[BOSSES[opt.boss].name] = (S.bw[BOSSES[opt.boss].name] || 0) + 1; } saveRow(S); }   // v192 보스를 이기면 대기방에 ★
+          if (win && !early) bgmTo('win');   // v404
           const pts = win && !early ? ((CFG.points && CFG.points.win) || 0) : 0;
           const ov = document.createElement('div'), shown = performance.now(); ov.className = 'sf-over';
           const DN = { easy: '쉬움', normal: '보통', hard: '어려움' }, low = opt.cpu && opt.boss == null && !win ? { hard: 'normal', normal: 'easy' }[opt.diff] : null, sec = Math.max(0, Math.round(B.t - 3));
@@ -1391,7 +1393,7 @@
             tex.forEach(t => t.dispose());
           } catch (er) { /* noop */ }
           renderer.dispose(); try { renderer.forceContextLoss(); } catch (er) { /* noop */ }   // v401 여러 판 하면 3D 화면이 쌓이던 것
-          battle = null;
+          battle = null; if (alive) bgmTo('lobby');   // v404
           if (B.net && keep && roomCh) {
             starting = false; lastGid = opt.gid || ''; roomCh.track(myInfo());
             if (!isHost && !roomPeers.some(p => p.id === roomHostId)) { A.toast('방장이 방을 닫았어요'); closeRoom(); return; }
