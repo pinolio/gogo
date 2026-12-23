@@ -3113,7 +3113,7 @@
       /* ================= v411 조종당하는 광개토대왕 → 검은 요괴 (선생님 12/23) =================
        *  대왕 머리 위 검은 구름이 조종함 → 대왕 체력 0 = 죽지 않고 풀려남(kingFreed) → 구름에서 검은 요괴(SX.boss.yo)가 나옴 → 요괴를 이기면 던전 끝(sasinKill 'yo')
        *  G.kingSc = { t, x, y, tx, ty, yo } · 파티원 쪽도 대왕이 쓰러진 것을 보고 같은 장면을 스스로 시작함 · 요괴를 만드는 것은 방장(또는 혼자)만 */
-      const KSC = { toon: 1.5, spawn: 2.6, tx: 300, ty: 640 };   // 초 · 풀려난 대왕이 물러나 서는 자리(전당 왼쪽 빈 바닥)
+      const KSC = { fall: 0.35, lie: 0.75, toon: 1.5, spawn: 2.6, up: 1.1 };   // 초 · v413 대왕은 체력이 다 떨어진 그 자리에 쓰러져 있음(fall 뒤 lie 동안 넘어짐) · 요괴를 이기고 up 초 뒤 일어남
       let yoToonSeen = false;
       const yoCuts = () => [
         { kind: 'say', img: 'sx_king_hit', name: '광개토대왕', role: '정신을 되찾음', text: '머리가… 맑아진다. 고맙다, 용사여. 나를 조종하던 것은 바로 저 구름이다!', side: 'l', king: true, col: '#FFD23F', wait: 3200 },
@@ -3142,7 +3142,7 @@
         if (K.t >= KSC.toon && !K.toon) { K.toon = 1;
           if (!yoToonSeen && toonEl && !ptSync()) { yoToonSeen = true; const t0 = Date.now(); showToon(yoCuts(), { title: '☁ 검은 구름의 정체', go: '⚔ 요괴와 싸우기', done: () => { if (G.bossT0) G.bossT0 += Date.now() - t0; } }); return; } }   // 파티 중에는 게임이 멈추면 안 되므로 웹툰 없이 바로 · 이야기를 읽은 시간은 최단 기록에서 뺌
         if (K.t < KSC.spawn) return;
-        const m = makeMon(Object.assign({ sx: 'king', god: 'yo' }, SX.boss.yo), SX.lv.king, true); m.noRespawn = true; m.ptK = ['sx', 'king', 'yo', 0]; m.max = m.hp = Math.round(m.max * SX.boss.yo.hpK); m.x = m.hx = K.x; m.y = m.hy = K.y; m.aggro = true; m.inv2 = 1; m.skCd = 2;
+        const m = makeMon(Object.assign({ sx: 'king', god: 'yo' }, SX.boss.yo), SX.lv.king, true); m.noRespawn = true; m.ptK = ['sx', 'king', 'yo', 0]; m.max = m.hp = Math.round(m.max * SX.boss.yo.hpK); m.x = m.hx = K.x + (K.x > G.map.w * TS / 2 + 10 ? -250 : 250); m.y = m.hy = K.y - 20; m.aggro = true; m.inv2 = 1; m.skCd = 2;   // v413 쓰러진 대왕을 가리지 않게 옆(전당 가운데 쪽)에서 나옴
         G.mons.push(m);
       }
       // 검은 구름 (x, y = 구름 가운데) · a = 진하기 · s = 크기 · wild = 몸부림
@@ -3170,11 +3170,16 @@
         if (Y) { const yx = Y._mo && isFinite(Y._mo.x) ? Y._mo.x : Y.x, yy = Y._mo && isFinite(Y._mo.y) ? Y._mo.y : Y.y, im = img79('sx_cloud');   // 요괴: 어두운 전당에서도 잘 보이게 보랏빛 뒷빛 + 발밑 검은 구름
           list.push({ y: yy - 1, drp: c => { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, yx, yy - Y.spr.h * 0.55, Y.spr.h * 0.62, '#A24CFF', 0.5 + 0.08 * Math.sin(now / 300)); c.restore(); } });
           if (im) list.push({ y: yy + 1, drp: c => { c.save(); [[-62, 0, 150], [58, 4, 160], [0, 12, 190]].forEach(([dx, dy, w], i) => { const h = w * im.naturalHeight / im.naturalWidth; c.globalAlpha = 0.8; c.drawImage(im, yx + dx + Math.sin(now / 700 + i * 2) * 8 - w / 2, yy + dy - 18 - h / 2 + Math.sin(now / 500 + i) * 3, w, h); }); c.restore(); } }); }
-        // 풀려난 대왕: 무릎 꿇은 듯 멈춤 → 요괴가 나오면 빛이 되어 전당 왼쪽으로 물러나 지켜봄
-        const e = K.came ? K.t - K.came : 0, back = K.came && e > 0.7, a = !K.came ? 1 : e < 0.7 ? 1 - e / 0.7 : Math.min(1, (e - 0.7) / 0.7), x = back ? KSC.tx : K.x, y = back ? KSC.ty : K.y, hh = back ? 190 : K.h;
-        list.push({ y: back ? 1 : y, drp: c => { const im = img79(back ? 'sx_king_idle' : 'sx_king_hit'); if (!im) return; const w = hh * im.naturalWidth / im.naturalHeight; c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(x, y, w * 0.3, w * 0.08, 0, 0, Math.PI * 2); c.fill();
-          c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, y - hh * 0.5, hh * 0.6, '#FFD23F', (back ? 0.28 : 0.4) + 0.08 * Math.sin(now / 260)); c.globalCompositeOperation = 'source-over'; c.translate(x, y); if (!back && K.face < 0) c.scale(-1, 1); c.drawImage(im, -w * 0.5, -hh, w, hh); c.restore();
-          if (back) { const won = K.yo && K.yo.dead, tx = won ? '고맙다, 용사여. 그대가 나를 구했다!' : e < 7 ? '성스러운 검으로 저 요괴를 베어라!' : ''; if (tx) bubble(c, x, y - hh - 8, tx, '#FFD23F'); } } });
+        // v413 선생님 12/24: 풀려난 대왕은 체력이 다 떨어진 자리에 쓰러져 있음 → 요괴를 이기면 그 자리에서 일어남
+        const e = K.came ? K.t - K.came : 0, won = !!(K.yo && K.yo.dead); if (won && K.wonT == null) K.wonT = K.t;
+        const f0 = clamp((K.t - KSC.fall) / KSC.lie, 0, 1), f1 = won ? clamp((K.t - K.wonT - KSC.up) / KSC.lie, 0, 1) : 0, f = f0 * f0 * (1 - f1 * f1 * (3 - 2 * f1));   // f: 0 = 서 있음 · 1 = 누움
+        const x = K.x, y = K.y, hh = K.h, lie = f > 0.5;
+        list.push({ y: lie ? 1 : y, drp: c => { const im = img79(won && f1 > 0.5 ? 'sx_king_idle' : lie ? 'sx_king_down' : 'sx_king_hit') || img79('sx_king_hit'); if (!im) return; const w = hh * im.naturalWidth / im.naturalHeight, sq = 1 - 0.36 * f;   // 누우면 바닥에 붙어 보이게 세로로 눌림
+          const cy = y - hh * (0.5 - 0.3 * f);   // 그림 가운데 높이
+          c.save(); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x, y - hh * 0.06 * f, w * (0.3 + 0.18 * f), w * (0.08 + 0.1 * f), 0, 0, Math.PI * 2); c.fill();
+          c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, cy, hh * 0.55, '#FFD23F', 0.26 + 0.08 * Math.sin(now / 260)); c.globalCompositeOperation = 'source-over';
+          c.translate(x, cy); c.scale(K.face < 0 ? -1 : 1, sq); c.rotate(-f * Math.PI * 0.47); c.drawImage(im, -w * 0.5, -hh * 0.5, w, hh); c.restore();
+          const tx = won ? '고맙다, 용사여. 그대가 나를 구했다!' : K.came && e < 6 ? '용사여… 저 요괴를… 베어 다오…' : ''; if (tx) bubble(c, x, lie ? y - hh * 0.46 : Math.max(cam.y + 110, y - hh - 8), tx, '#FFD23F'); } });
         if (!K.came || e < 0.8) { const k2 = Math.min(1, K.t / 1.2), out = K.came ? 1 - e / 0.8 : 1; list.push({ y: y + 2, drp: c => { drawKingCloud(c, K.x, K.y - K.h - 34 + (K.came ? K.h * 0.5 * (e / 0.8) : -8 * k2 + 60 * Math.max(0, K.t - 1.2) / 1.4), 1 + 0.35 * k2 + (K.came ? e : 0), out, now, 1); } }); }
       }
       function sasinKill(m) {
