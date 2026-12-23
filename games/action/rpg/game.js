@@ -119,9 +119,9 @@
    *  지금 캐릭(s.ch)의 값은 늘 맨 위(s.lv 등)에 있음 → 기존 코드 그대로 · s.chars[s.ch] 는 저장할 때 맞춤(고르기 창 표시용) */
   const CH_MAX = 3;
   const CH_SKILL = true;   // 마법(배운 마법·칸·등급·주사위)도 캐릭마다 따로 — 환생하면 마법이 지워지기 때문 (같이 쓰려면 false)
-  const CH_KEYS = ['lv', 'exp', 'reb', 'rebReady', 'stat', 'statV', 'sp', 'job', 'job2', 'petOn', 'eq', 'map', 'x', 'y', 'home', 'hp', 'mp'].concat(CH_SKILL ? ['skills', 'slots', 'fslots', 'alt', 'setNo', 'mgGrade', 'slotDice'] : []);
+  const CH_KEYS = ['lv', 'exp', 'reb', 'rebReady', 'stat', 'statV', 'sp', 'job', 'job2', 'job3', 'jq', 'jbN', 'petOn', 'eq', 'map', 'x', 'y', 'home', 'hp', 'mp'].concat(CH_SKILL ? ['skills', 'slots', 'fslots', 'alt', 'setNo', 'mgGrade', 'slotDice'] : []);
   const chSnap = s => { const o = {}; CH_KEYS.forEach(k => { o[k] = s[k] === undefined ? null : JSON.parse(JSON.stringify(s[k])); }); return o; };
-  const chNew = () => ({ cid: 'c' + newUid(), made: Date.now(), lv: 1, exp: 0, reb: 0, rebReady: false, stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, job: '', job2: '', petOn: '', eq: {}, map: 'v1', x: null, y: null, home: 'v1', hp: 0, mp: 0, skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, mgGrade: {}, slotDice: [] });
+  const chNew = () => ({ cid: 'c' + newUid(), made: Date.now(), lv: 1, exp: 0, reb: 0, rebReady: false, stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, job: '', job2: '', job3: '', jq: {}, jbN: 0, petOn: '', eq: {}, map: 'v1', x: null, y: null, home: 'v1', hp: 0, mp: 0, skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, mgGrade: {}, slotDice: [] });
   function chSync(s) { const c = s.chars && s.chars[s.ch]; if (c) Object.assign(c, chSnap(s)); }
   function fixChars(s, seenG) {
     let L = (Array.isArray(s.chars) ? s.chars : []).filter(c => c && typeof c === 'object').slice(0, CH_MAX);
@@ -145,7 +145,7 @@
   function newSave() {
     const s = { v: SAVE_V, lv: 1, exp: 0, gold: 50, hp: 0, mp: 0, map: 'v1', x: null, y: null, home: 'v1',
       inv: [{ id: 'hp1', n: 5 }, { id: 'mp1', n: 3 }, { id: 'scroll', n: 1 }], store: [], eq: {}, gear: {}, hide: false,
-      stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0, job: '', job2: '' };   // v394 직업·전직 (아직 비어 있음 · 캐릭마다 따로)
+      stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0, job: '', job2: '', job3: '', jq: {}, jbN: 0, season: D.SEASON.no };   // v394 직업·전직 (아직 비어 있음 · 캐릭마다 따로)
     s.pets = []; s.petOn = ''; s.petOpen = { hero: 0, legend: 0 }; s.petCd = {}; s.petSoul = [0, 0, 0, 0, 0]; s.petBox = [0, 0, 0, 0, 0];   // v312 펫 영혼석·선택 상자 · v213 petCd = 전설 펫 특수 능력 다시 쓸 수 있는 때(ms)
     s.sasin = { cr: 0, jj: 0, bh: 0, hm: 0 }; s.sasinAll = 0; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0]; s.ysMural = 0; s.ysAll = 0; s.jjg = [0, 0, 0]; s.jjl = [0, 0, 0]; s.cjg = [0, 0, 0, 0]; s.drg = [0, 0, 0, 0]; s.drGate = [0, 0, 0, 0]; s.bsg = [0, 0, 0, 0]; s.bsQuiet = [0, 0, 0, 0]; s.orbAt = {};   /* v301 동래성 장수·지킨 문·구슬 */   /* v269 탄금대 용소: 이긴 요괴 장군 */   /* v224 진주성 던전: 이긴 왜장 · 켠 등불 */   // v172 이순신 장군님 던전: 벽화 조각 9 · 벽화 완성 · 왜장 회합을 깸
       // v150 사신의 땅: 이긴 사방신(불) · 사방신 모두 방을 깸   // v149 펫: [{u, id, en}] · 데리고 다니는 펫 u · 열린 등급
@@ -168,6 +168,37 @@
     for (let g = 0; g < 5; g++) while (s.petSoul[g] >= D.PET.soul) { s.petSoul[g] -= D.PET.soul; s.petBox[g]++; }
     return n;
   }
+  /* 베타 시즌 2: 직업 */
+  const jobTxt = c => (c.job ? [c.job, c.job2, c.job3 ? c.job3 + '의 제자' : ''].filter(Boolean).join(' · ') : '아직 없음');
+  const JB = D.JOBS, fuMax = s => 1 + (s.job ? 1 : 0) + (s.job2 ? 1 : 0) + (s.job3 ? 1 : 0);   // 열린 융합 마법 칸 (1 → 4)
+  const skJobOk = (s, id) => { if (!s.job) return true; const L = String(id).startsWith('fu:') ? id.slice(3).split('+') : [id]; return L.every(k => !JB.only[k] || JB.only[k] === s.job); };
+  function fixJob(s) {   // 이상한 값 정리 · 3차는 2차와 짝
+    s.job = JB.cls[s.job] ? s.job : ''; s.job2 = s.job && JB.sub[s.job2] && JB.sub[s.job2].cls === s.job ? s.job2 : ''; s.job3 = s.job2 && s.job3 ? JB.sub[s.job2].master : '';
+    const q = s.jq && typeof s.jq === 'object' ? s.jq : {}; s.jq = {}; JB.dgs.forEach(k => { const v = clamp(Math.floor(+q[k] || 0), 0, 3); if (v) s.jq[k] = v; }); s.jbN = Math.max(0, Math.floor(+s.jbN || 0));
+  }
+  /* 베타 시즌 2 시작 (12/23 선생님): 레벨·환생·스탯·마법·던전 기록은 처음으로 · 장비·골드·펫·가방·창고는 그대로 · 얻은 타이틀은 s.s1 에 남김
+   *  처치 수(kills)는 줄이지 않음 → 옛 화면의 덮어쓰기 막기(Store.push)가 그대로 통함 */
+  const S1_LEGEND = [['l1', s => (s.petOpen && s.petOpen.legend) || s.kingAt], ['l2', s => (s.petOpen && s.petOpen.ysY) || s.ysAt], ['l3', s => s.cjAt || s.cjWin], ['l4', s => s.tgEnd], ['l5', s => (+s.tgKWin || 0) >= 3]];
+  const S1_TITLE = [['reb10', s => s._reb >= 10], ['reb20', s => s._reb >= 20], ['king', s => (s.petOpen && s.petOpen.legend) || s.kingAt], ['ys', s => s.ysAt], ['jj', s => s.jjAt], ['bs', s => s.bsAt], ['tg', s => s.tgEnd]];
+  const S1_WIPE = ['sasin', 'sasinAll', 'ysp', 'ysMural', 'ysAll', 'ysAt', 'ysBest', 'ysWin', 'jjg', 'jjl', 'jjAt', 'jjBest', 'jjWin', 'cjg', 'cjAt', 'cjBest', 'cjWin', 'cjFound', 'drg', 'drGate', 'drAt', 'drBest', 'drWin', 'bsg', 'bsQuiet', 'bsAt', 'bsBest', 'bsWin',
+    'tgb', 'tgEnd', 'tgKWin', 'tgKBest', 'tgBest', 'tgHole', 'tgStory', 'tgBack', 'awCd', 'kingAt', 'kingBest', 'orbAt', 'dgSel', 'dgClr', 'dg3', 'hell', 'hellCd', 'toonSeen', 'petOpen', 'visited', 'statReset'];
+  function seasonReset(s) {
+    if (!s || typeof s !== 'object' || s.v !== SAVE_V || (+s.season || 1) >= D.SEASON.no) return s;
+    const L = (Array.isArray(s.chars) ? s.chars : []).filter(c => c && typeof c === 'object').slice(0, CH_MAX), ch = clamp(Math.floor(+s.ch || 0), 0, Math.max(0, L.length - 1));
+    if (L.length) Object.assign(L[ch], chSnap(s)); else L.push(Object.assign({ cid: 'c1', made: 0 }, chSnap(s)));   // 지금 캐릭의 진짜 값은 맨 위에 있음
+    s._reb = Math.max(...L.map(c => +c.reb || 0));
+    const pets = S1_LEGEND.filter(x => x[1](s)).map(x => x[0]);
+    s.s1 = { lv: Math.max(...L.map(c => +c.lv || 1)), reb: s._reb, tt: S1_TITLE.filter(x => x[1](s)).map(x => x[0]), pets, box: pets.length ? 1 : 0, at: Date.now(), seen: 0 };
+    if (!pets.length) { const b = Array.isArray(s.petBox) ? s.petBox : []; s.petBox = [0, 1, 2, 3, 4].map(i => (+b[i] || 0) + (i === 2 ? 1 : 0)); }   // 고를 전설 펫이 없으면 희귀 선택 상자 1개
+    // 입던 장비는 Lv.1 이 못 입음 → 가방(80칸까지), 넘치면 창고로
+    s.inv = Array.isArray(s.inv) ? s.inv : []; s.store = Array.isArray(s.store) ? s.store : [];
+    const has = {}, room = D.BAG.base + D.BAG.step * Math.min(D.BAG.max, +s.bagUp || 0); s.inv.concat(s.store).forEach(x => { if (x) has[x.id] = 1; });
+    L.forEach(c => Object.values(c.eq && typeof c.eq === 'object' ? c.eq : {}).forEach(id => { if (typeof id !== 'string' || (id.startsWith('g:') && has[id])) return; has[id] = 1; (s.inv.length < room ? s.inv : s.store).push({ id, n: 1 }); }));
+    s.chars = L.map(c => Object.assign(chNew(), { cid: c.cid, made: c.made, petOn: c.petOn || '' })); s.ch = ch;
+    CH_KEYS.forEach(k => { s[k] = JSON.parse(JSON.stringify(s.chars[ch][k])); });
+    S1_WIPE.forEach(k => { delete s[k]; }); delete s._reb; s.season = D.SEASON.no;
+    return s;
+  }
   function fixSave(s) {
     const n = newSave(); if (!s || typeof s !== 'object' || s.v !== SAVE_V) { fixChars(n, {}); return n; }   // v394 새 캐릭도 1칸
     const oldStatV = s.statV;   // 기본값을 채우기 전에 기억 (v44 스탯 바뀜 확인용)
@@ -189,23 +220,25 @@
     s.store = (Array.isArray(s.store) ? s.store : []).filter(x => x && ITEMS[x.id] && x.n > 0 && (!ITEMS[x.id].slot || ITEMS[x.id].base)).map(x => ({ id: x.id, n: ITEMS[x.id].slot ? 1 : Math.floor(x.n) }))
       .filter(x => !String(x.id).startsWith('g:') || (!seenG[x.id] && (seenG[x.id] = 1))).slice(0, STORE_MAX + 100);   // v396 가득 찬 창고로 온 던전 보상이 불러올 때 잘리지 않게 (넣기는 그대로 STORE_MAX 까지)
     Object.keys(s.eq).forEach(k => { if (!ITEMS[s.eq[k]].base) s.eq[k] = inst(s.eq[k]); else if (seenG[s.eq[k]]) delete s.eq[k]; });
-    if (typeof s.job !== 'string') s.job = ''; if (typeof s.job2 !== 'string') s.job2 = '';
+    fixJob(s);
+    if (s.s1 && typeof s.s1 === 'object') { s.s1.tt = Array.isArray(s.s1.tt) ? s.s1.tt : []; s.s1.pets = (Array.isArray(s.s1.pets) ? s.s1.pets : []).filter(id => PETBY[id]); s.s1.box = s.s1.box ? 1 : 0; } else delete s.s1;
     fixChars(s, seenG);   // v394 캐릭터 3칸
     pruneGear(s);
     const arr = v => (Array.isArray(v) ? v : []);   // v210: 망가진 저장(숫자·글자)이면 RPG 가 안 열리던 것
     if (!Array.isArray(s.slots)) s.slots = []; if (!Array.isArray(s.fslots)) s.fslots = [];
-    s.skills = arr(s.skills).filter(id => skill(id));
+    s.skills = arr(s.skills).filter(id => skill(id) && skJobOk(s, id));
     if (!s.skills.includes('magicarrow')) { s.skills.unshift('magicarrow'); if (Array.isArray(s.slots) && !s.slots.includes('magicarrow')) { const i = s.slots.indexOf(null); if (i >= 0) s.slots[i] = 'magicarrow'; } }   // v41 기본 마법
     // v53: 1~4 = 기본 마법 칸, Q W E R = 융합 마법 칸. 예전 저장의 1~4 칸에 있던 융합 마법은 융합 칸으로 옮김
     const oldF = s.slots.filter(id => id && String(id).startsWith('fu:'));
     s.slots = [0, 1, 2, 3].map(i => (s.slots && s.skills.includes(s.slots[i]) && !String(s.slots[i]).startsWith('fu:') ? s.slots[i] : null));
-    s.fslots = [0, 1, 2, 3].map(i => (s.fslots && s.skills.includes(s.fslots[i]) && String(s.fslots[i]).startsWith('fu:') ? s.fslots[i] : null));
+    const fm = fuMax(s);
+    s.fslots = [0, 1, 2, 3].map(i => (i < fm && s.fslots && s.skills.includes(s.fslots[i]) && String(s.fslots[i]).startsWith('fu:') ? s.fslots[i] : null));
     { const al = s.alt && typeof s.alt === 'object' ? s.alt : {}, as = Array.isArray(al.s) ? al.s : [], af = Array.isArray(al.f) ? al.f : [];   // v215 마법 세팅 (지금 안 쓰는 쪽)
-      s.alt = { s: [0, 1, 2, 3].map(i => (s.skills.includes(as[i]) && !String(as[i]).startsWith('fu:') ? as[i] : null)), f: [0, 1, 2, 3].map(i => (s.skills.includes(af[i]) && String(af[i]).startsWith('fu:') ? af[i] : null)) };
+      s.alt = { s: [0, 1, 2, 3].map(i => (s.skills.includes(as[i]) && !String(as[i]).startsWith('fu:') ? as[i] : null)), f: [0, 1, 2, 3].map(i => (i < fm && s.skills.includes(af[i]) && String(af[i]).startsWith('fu:') ? af[i] : null)) };
       s.setNo = s.setNo === 2 ? 2 : 1; }
     { const mg = s.mgGrade && typeof s.mgGrade === 'object' ? s.mgGrade : {}; s.mgGrade = {}; s.skills.forEach(id => { const g = Math.floor(+mg[id] || 0); if (g >= 1 && g <= 4) s.mgGrade[id] = g; }); }   // v361 마법 등급 (흰색 = 안 적음)
     { const dc = Array.isArray(s.slotDice) ? s.slotDice : []; s.slotDice = dc.length ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const f = Math.floor(+dc[i] || 0); return f >= 1 && f <= 6 ? f : 0; }) : []; }   // v361 스킬 창 강화 (주사위 눈)
-    oldF.forEach(id => { if (s.skills.includes(id) && !s.fslots.includes(id)) { const j = s.fslots.indexOf(null); if (j >= 0) s.fslots[j] = id; } });
+    oldF.forEach(id => { if (s.skills.includes(id) && !s.fslots.includes(id)) { const j = s.fslots.indexOf(null); if (j >= 0 && j < fm) s.fslots[j] = id; } });
     s.visited = arr(s.visited).filter(id => MAPBY[id]); if (!s.visited.includes('v1')) s.visited.unshift('v1');
     // v44 스탯 4가지(v60 저항 더해 5가지) · 레벨당 2포인트 · 스탯마다 최대 50. v43(힘·민첩·지혜, 레벨당 3) 저장은 한 번 모두 돌려받아 다시 나눔
     const st = s.stat && typeof s.stat === 'object' && oldStatV === 2 ? s.stat : {}; if (oldStatV !== 2) { s.statV = 2; if (s.lv > 1) s.statReset = true; }
@@ -262,9 +295,10 @@
       try {
         // v168 지킴이: 처치 수(kills)는 절대 줄지 않음 → 서버에 더 많은 처치 수가 있으면 '덮어쓰기' 대신 멈춤
         //   (11/18 한 학생 캐릭터가 Lv.1 새 캐릭터로 덮어써짐 — 서버를 못 읽은 채 새로 시작한 저장이 올라간 것으로 보임)
-        const { data: cur, error: e1 } = await Hub._sb.from('game_saves').select('kills:data->kills').eq('user_id', Hub.user.id).eq('game_id', GAME).maybeSingle();
+        const { data: cur, error: e1 } = await Hub._sb.from('game_saves').select('kills:data->kills,season:data->season').eq('user_id', Hub.user.id).eq('game_id', GAME).maybeSingle();
         if (e1) { console.warn('[rpg] 서버 확인 실패 → 이번 저장은 건너뜀', e1.message); return false; }
-        if (cur && (+cur.kills || 0) > (+s.kills || 0)) { this.guard = true; console.warn('[rpg] 서버에 더 진행된 캐릭터가 있어 덮어쓰지 않음', cur.kills, s.kills); if (window.GoRPGGuard) window.GoRPGGuard(); return false; }
+        if (cur && (+cur.season || 1) > (+s.season || 1)) { this.guard = true; console.warn('[rpg] 서버가 더 새 시즌이라 덮어쓰지 않음'); if (window.GoRPGGuard) window.GoRPGGuard(); return false; }
+        if (cur && (+cur.season || 1) === (+s.season || 1) && (+cur.kills || 0) > (+s.kills || 0)) { this.guard = true; console.warn('[rpg] 서버에 더 진행된 캐릭터가 있어 덮어쓰지 않음', cur.kills, s.kills); if (window.GoRPGGuard) window.GoRPGGuard(); return false; }
         const { error } = await Hub._sb.from('game_saves').upsert({ user_id: Hub.user.id, game_id: GAME, data: s, updated_at: new Date().toISOString() });
         if (error) { if (/relation|does not exist|schema cache|permission/i.test(error.message)) this.noServer = true; console.warn('[rpg] 서버 저장 실패', error.message); return false; }
         return true;
@@ -277,9 +311,10 @@
       // v203 고침(선생님 11/24 '파워복복 Lv.1'): 이 기기 저장이 더 '나중'이어도 서버 캐릭터가 더 많이 진행했으면(처치 수 — 절대 줄지 않음) 서버 것을 씀
       //   (로그인이 늦게 붙어 손님 Lv.1 로 시작한 판이 계정 칸에 저장되면, 다음에 그 Lv.1 이 '더 최근'이라 불려 나오던 것)
       const kk = o => +(o && o.kills) || 0;
-      if (srv && (!s || kk(srv) > kk(s) || (kk(srv) === kk(s) && (srv.savedAt || 0) > (s.savedAt || 0)))) s = srv;
+      const sn = o => +(o && o.season) || 1;   // 시즌이 새것인 쪽이 먼저
+      if (srv && (!s || sn(srv) > sn(s) || (sn(srv) === sn(s) && (kk(srv) > kk(s) || (kk(srv) === kk(s) && (srv.savedAt || 0) > (s.savedAt || 0)))))) s = srv;
       if (!s && uid) { const g = this.local(null); if (g && g.lv > 1) s = g; }   // 손님으로 하던 기록을 로그인 계정으로 이어서
-      return fixSave(s);
+      return fixSave(seasonReset(s));
     }
   };
 
@@ -2313,7 +2348,7 @@
       // v376 파티원 쪽: 던전 보스·장수를 방장이 잡았을 때 = 던전 진행·단계 깸·클리어 보상은 둘 다 (경험치·골드는 'mk' 의 피해량 비례)
       function ptDgKill(q) {
         if (!q || q.ptKilled || !G.map) return; q.ptKilled = true; const M = G.map.M;
-        if (q.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(M), t = dgTierRaw(); if (k) { S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { S.dgClr[k] = t; if (t < 3) say(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`, 3.5); } } }   // 구슬은 파티라 없음
+        if (q.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(M), t = dgTierRaw(); if (k) { jqMark(k, t); S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { S.dgClr[k] = t; if (t < 3) say(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`, 3.5); } } }   // 구슬은 파티라 없음
         if (q.boss || q.def.kind === 'boss') { const bk = q.def.name; if (bk) { const W2 = S.bossWon || (S.bossWon = {}); W2[bk] = Math.max(W2[bk] || 0, q.lvl || 1); } }
         if (M.sx) sasinKill(q);
         if (M.ys) ysKill(q);   // v379
@@ -5390,7 +5425,7 @@
         if (m.def.undying && !m.undyUsed) { m.dead = false; m.hp = 1; m.undyUsed = true; m.inv2 = m.def.undyT || 4; return; }
         if (m.def.egg && !m.eggUsed) { m.dead = false; m.eggUsed = true; m.eggT = 6; m.cast = null; m.slam = null; m.hp = Math.round(m.max * 0.2); float(m.x, m.y - m.spr.h - 30, '알이 되었다! 6초 안에 깨세요', '#FF9A3D', true); return; }   // v173 59 알 부활
         if (m.def.ysBoss && !m.ysPh) { ysNavStart(m); return; }   // v173 불 등으로 한 번에 쓰러져도 먼저 왜선 단계
-        if (m.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(G.map.M), t = dgTierRaw(); if (k) { S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { S.dgClr[k] = t; markDirty(true); if (t < 3) say(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`, 3.5); } } }   // v358 단계 깸 · v360 왜선 단계·알 부활 뒤로 옮김 (진짜로 쓰러졌을 때만)
+        if (m.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(G.map.M), t = dgTierRaw(); if (k) { jqMark(k, t); S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { S.dgClr[k] = t; markDirty(true); if (t < 3) say(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`, 3.5); } } }   // v358 단계 깸 · v360 왜선 단계·알 부활 뒤로 옮김 (진짜로 쓰러졌을 때만)
         if (m.dgRole === 'boss' && dgTierRaw() === 3 && G.bossParty) say('🤝 파티로 깬 Lv3 이라 구슬은 없어요 (구슬은 혼자 깰 때만)', 4);
         else if (m.dgRole === 'boss' && dgTierRaw() === 3) { const k = dgKeyOf(G.map.M); if (k && (k !== 'hell' || G.map.M.gate === 10)) { S.dg3 = S.dg3 || {}; if (!S.dg3[k]) { S.dg3[k] = Date.now(); markDirty(true); setTimeout(() => orbSync(true), 2500); } } }   // v358 Lv3 보스 = 구슬
         m.dead = true; m.respawn = m.boss ? (CFG.bossRespawnSec || 30) : (CFG.respawnSec || 3); S.kills++;
@@ -5448,7 +5483,7 @@
           restat(); S.hp = ST.hp; S.mp = ST.mp;
           float(G.px, G.py - 70, `레벨 업! Lv.${S.lv}`, '#FFE45C', true);
           Fx.levelUp(G.px, G.py); G.flash = 0.25;
-          const learnable = Object.values(SKILLS).filter(s => s.lv === S.lv);
+          const learnable = Object.values(SKILLS).filter(s => s.lv === S.lv && skJobOk(S, s.id));
           if (learnable.length) say(`Lv.${S.lv} — 도술 서원에서 '${learnable[0].name}'을(를) 배울 수 있어요!`, 3.5);
           else say(`스탯 포인트 +${CFG.statPerLevel || 2}! 왼쪽 위 얼굴을 눌러 원하는 스탯을 올려요`, 3.2);
           submitRank(); markDirty(true); if (net) net.retrack();
@@ -5600,7 +5635,59 @@
         const m = nearest(range); if (m) { const q = mPt(m, G.px, G.py - 20), a = Math.atan2(q.y - (G.py - 20), q.x - G.px); return [Math.cos(a), Math.sin(a)]; }   // v238 보스는 가장 가까운 몸 쪽으로
         const l = Math.hypot(G.fx, G.fy) || 1; return [G.fx / l, G.fy / l];
       }
-      const FKEY = ['Q', 'W', 'E', 'R'];
+      const FKEY = ['Q', 'W', 'E', 'R'], FLOCK = ['', '1차 전직', '2차 전직', '3차 전직'];   // 융합 칸이 열리는 때
+      /* ===== 베타 시즌 2 전직 (도술 서원의 전직관 2명) ===== */
+      function jqMark(k, t) {   // 던전 단계를 깸 (파티도) → 이 캐릭터의 전직 퀘스트 기록
+        S.jq = S.jq || {}; if ((S.jq[k] || 0) >= t) return; S.jq[k] = t; markDirty(true);
+        const st = jobStep(); if (st && st.ok) setTimeout(() => say(`${st.n}차 전직 퀘스트를 마쳤어요! 도술 서원의 전직관에게 말을 걸어 보세요`, 5), 4500);
+      }
+      function jobStep() {   // 다음 전직과 조건 (모두 마쳤으면 null)
+        const q = S.jq || {}, all = t => JB.dgs.map(k => ({ t: `${DGT.dg[k].name} Lv${t}`, ok: (q[k] || 0) >= t })), reb = S.reb || 0; let n, need;
+        if (!S.job) { n = 1; need = [{ t: `레벨 ${JB.lv}`, ok: S.lv >= JB.lv || reb > 0 }, { t: `${DGT.dg.hell.name} Lv1`, ok: (q.hell || 0) >= 1 }]; }   // 깬 뒤 먼저 환생해도 전직할 수 있게
+        else if (!S.job2) { n = 2; need = [{ t: `환생 ${JB.reb2}회`, ok: reb >= JB.reb2 }].concat(all(1)); }
+        else if (!S.job3) { n = 3; need = [{ t: `환생 ${JB.reb3}회`, ok: reb >= JB.reb3 }].concat(all(2)); }
+        else return null;
+        return { n, need, ok: need.every(x => x.ok) };
+      }
+      const skPrice = id => { const s = skill(id); return !s ? 0 : s.fusion ? fusePrice(s.fusion[0], s.fusion[1]) : s.price || 0; };
+      function jobDone(txt, sub) { restat(); markDirty(true); save(true); G.title = { t: 0, text: txt, sub }; G.flash = 0.5; Fx.levelUp(G.px, G.py); tab.jobAsk = null; }
+      function jobPick(name) {   // 1차 · 2차 고르기 · 2차 바꾸기
+        const st = jobStep(), n = tab.jobNpc;
+        if (JB.cls[name]) {
+          if (S.job || name !== n || !st || !st.ok) return;
+          S.job = name; const out = S.skills.filter(id => !skJobOk(S, id)), back = out.reduce((a, id) => a + skPrice(id), 0);   // 못 쓰게 된 마법 값은 돌려줌
+          S.gold += back; const f = a => a.map(id => (out.includes(id) ? null : id)); S.skills = S.skills.filter(id => !out.includes(id)); S.slots = f(S.slots); S.fslots = f(S.fslots); S.alt = { s: f(S.alt.s), f: f(S.alt.f) }; out.forEach(id => { if (S.mgGrade) delete S.mgGrade[id]; });
+          jobDone(`${name}이(가) 됐어요!`.replace('기사이(가)', '기사가').replace('법사이(가)', '법사가'), `융합 마법 칸이 ${fuMax(S)}칸이 됐어요${back ? ` · 다른 직업 마법 ${out.length}개 값 ${fmtN(back)} G 를 돌려받았어요` : ''}`);
+        } else if (JB.sub[name] && JB.sub[name].cls === S.job && S.job === n) {
+          if (!S.job2) { if (!st || !st.ok) return; S.job2 = name; jobDone(`${name}가 됐어요!`, `융합 마법 칸이 ${fuMax(S)}칸이 됐어요`); return; }
+          if (S.job2 === name) return; const cost = S.jbN ? JB.swap : 0; if (S.gold < cost) { say('골드가 모자라요'); return; }
+          S.gold -= cost; S.jbN = (S.jbN || 0) + 1; S.job2 = name; if (S.job3) S.job3 = JB.sub[name].master;
+          jobDone(`${name}로 바꿨어요!`, S.job3 ? `이제 ${S.job3}의 제자예요` : '');
+        }
+      }
+      function jobMaster() { const st = jobStep(); if (!S.job2 || S.job3 || S.job !== tab.jobNpc || !st || !st.ok) return; S.job3 = JB.sub[S.job2].master; jobDone(`${S.job3}의 제자가 됐어요!`, '융합 마법 칸이 모두 열렸어요'); }
+      function jobHtml() {
+        const c = tab.jobNpc, C = JB.cls[c], st = jobStep(), mine = !S.job || S.job === c;
+        let h = head(`${c} 전직관`, `지금 직업: <b>${jobTxt(S)}</b> · 융합 마법 칸 ${fuMax(S)}/4`) + npcBox();
+        if (!mine) return h + `<div class="rg-fuse">이 캐릭터는 <b>${S.job}</b>예요. 1차 직업은 바꿀 수 없으니 ${S.job} 전직관에게 가 보세요.</div>`;
+        h += `<ul class="rg-list">${[[1, c, '다른 직업으로 바꿀 수 없어요'], [2, C.next.join(' 또는 '), '같은 직업 안에서 바꿀 수 있어요'], [3, C.next.map(x => JB.sub[x].master).join(' 또는 ') + '의 제자', '2차 직업에 맞는 위인의 제자가 돼요']].map(([n, nm, ds]) => { const have = n === 1 ? S.job : n === 2 ? S.job2 : S.job3; return `<li class="rg-row" style="--c:${C.color}"><span class="grow"><span class="nm">${n}차 · ${have ? (n === 3 ? have + '의 제자' : have) : nm}</span><span class="ds" style="color:#FFF4D0">${ds}</span></span><span class="rg-mini${have ? ' on' : ''}" style="cursor:default">${have ? '✔ 완료' : st && st.n === n ? '도전 중' : '잠김'}</span></li>`; }).join('')}</ul>`;
+        if (st) {
+          h += `<h4 style="margin:10px 0 4px;color:#FFD23F">${st.n}차 전직 퀘스트</h4><div class="rg-jq">${st.need.map(x => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:999px;border:2px solid ${x.ok ? '#5FE08A' : '#FFB03A'};color:${x.ok ? '#5FE08A' : '#FFE9C0'};background:#0E1530">${x.ok ? '✔' : '○'} ${x.t}</span>`).join('')}</div><p class="sub" style="color:#FFF4D0">던전 기록은 캐릭터마다 따로예요 · 파티로 깨도 인정돼요</p>`;
+          if (st.ok) h += tab.jobAsk ? `<div class="rg-fuse" style="display:block"><div style="margin-bottom:6px"><b>${tab.jobAsk}</b>${st.n === 1 ? '로 정할까요? <b style="color:#FF9A3D">한 번 정하면 바꿀 수 없어요.</b> 다른 직업 마법은 사라지고 배운 값을 돌려받아요.' : '로 정할까요?'}</div><button type="button" class="rg-mini" data-jobgo="${tab.jobAsk}">정하기</button> <button type="button" class="rg-mini ghost" data-jobask="">취소</button></div>`
+            : st.n === 3 ? `<button type="button" class="rg-mini" data-jobmaster>${JB.sub[S.job2].master}의 제자 되기</button>` : (st.n === 1 ? [c] : C.next).map(x => `<button type="button" class="rg-mini" data-jobask="${x}">${x} 되기</button> `).join('');
+        } else h += '<p class="sub" style="color:#FFF4D0">모든 전직을 마쳤어요!</p>';
+        if (S.job2) { const o = C.next.find(x => x !== S.job2), cost = S.jbN ? JB.swap : 0; h += `<h4 style="margin:10px 0 4px;color:#FFD23F">직업 바꾸기</h4><button type="button" class="rg-mini" data-jobgo="${o}" ${S.gold >= cost ? '' : 'disabled'}>${o}${S.job3 ? ` · ${JB.sub[o].master}의 제자` : ''}로 바꾸기 · ${cost ? fmtN(cost) + ' G' : '첫 번째 무료'}</button>`; }
+        return h;
+      }
+      /* 시즌 1 보상: 시즌 1 에서 이긴 던전의 전설 펫 중 하나 */
+      function s1Html() {
+        const A = S.s1; let h = head(`${D.SEASON.name} 시작!`, '모두 Lv.1 부터 새로 시작해요');
+        h += `<ul class="rg-list"><li class="rg-row"><span class="grow"><span class="nm">처음으로 돌아간 것</span><span class="ds" style="color:#FFF4D0">레벨 · 환생 · 스탯 · 마법 · 던전 기록</span></span></li><li class="rg-row"><span class="grow"><span class="nm">그대로 남은 것</span><span class="ds" style="color:#FFF4D0">장비 · 골드 · 펫 · 가방 · 창고 · 타이틀 (입던 장비는 가방이나 창고에 있어요)</span></span></li></ul>`;
+        if (A.box) h += `<h4 style="margin:10px 0 4px;color:#FFD23F">시즌 1 보상 · 전설 펫 1마리를 골라 주세요</h4><div style="display:flex;flex-wrap:wrap;gap:8px">${A.pets.map(id => { const u = petUrl(id); return `<button type="button" class="rg-mini" data-s1pet="${id}" style="padding:8px 12px;${tab.s1Sel === id ? 'outline:3px solid #5FE08A' : ''}">${u ? `<img src="${u}" alt="" style="height:56px;display:block;margin:0 auto 4px">` : ''}${PETBY[id].name}</button>`; }).join('')}</div>${tab.s1Sel ? `<p style="margin:8px 0"><b>${PETBY[tab.s1Sel].name}</b>을(를) 받을까요? 한 번만 고를 수 있어요. <button type="button" class="rg-mini" data-s1ok>받기</button></p>` : '<p class="sub" style="color:#FFF4D0">나중에 고르려면 창을 닫아요. 이장 댁 펫 창에서 다시 열 수 있어요.</p>'}`;
+        else if (!A.pets.length) h += '<p class="rg-fuse">시즌 1 보상으로 <b>희귀 펫 선택 상자 1개</b>를 받았어요! 이장 댁 펫 창에서 열 수 있어요.</p>';
+        return h;
+      }
+      function s1Take(id) { const A = S.s1; if (!A || !A.box || !A.pets.includes(id)) return; A.box = 0; A.got = id; const u = newUid(); S.pets.push({ u, id, en: 0 }); if (!S.petOn) S.petOn = u; petSoulize(S); tab.s1Sel = null; restat(); markDirty(true); save(true); petNet(); closePanel(); say(`전설 펫 「${PETBY[id].name}」을(를) 받았어요!`, 5); Fx.levelUp(G.px, G.py); }
       // slot: 0~3 = 기본 마법(1~4), 4~7 = 융합 마법(Q W E R)
       const rebCd = (n) => { const R = D.REBIRTH; return Math.min(R.cdCap, Math.max(0, n == null ? S.reb || 0 : n) * R.cdCut); };   // v305 선생님 12/10: 환생 1번마다 마법 쿨타임 −0.5% · 최대 −20% (퍼센트 값)
       const cdK = () => (ST && ST.swordOn ? 1 - D.STAT.sword.cdCut : 1) * (ST && ST.setCdCut ? 1 - ST.setCdCut / 100 : 1) * (1 - rebCd() / 100);   // v305 환생 몫도 곱함   // v237 검을 끼면 마법 쿨타임 −20% · v261 현자 ② −10% (곱함)
@@ -5946,7 +6033,7 @@
       function talk(n) {
         if (n.key === 'jjsoul') { jjSoulTalk(n); return; }
         if (n.key === 'dgguard') { n.say = null; openPanel('dgtier', { to: n.to, how: n.how, k: n.k }); return; }   // v358 던전 지킴이   // v224 사당의 넋 → 웹툰 → 등불
-        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop'].includes(n.key)) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
+        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'jobk', 'jobm'].includes(n.key)) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
         n.say = null; openPanel(n.key, { npc: n, hello: n.def.hello && n.def.hello.length ? pick(n.def.hello) : '' });   // v180 인사말이 없는 NPC(송희립·벽화 틀)도 열리게
       }
       function updateNpcs(dt) {
@@ -7519,6 +7606,7 @@
           if (S.mp < sk.mp) { c.fillStyle = 'rgba(40,60,160,.6)'; c.fillRect(x, y, s, s); }
           c.restore();
         }
+        if (fu && i - 4 >= fuMax(S)) { c.font = '18px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFD23F'; c.fillText('🔒', x + s / 2, y + s / 2 + 2); }
         if (sk) { c.lineWidth = 3; c.strokeStyle = MGR[mgG(id)].c; rr(c, x + 0.5, y + 0.5, s - 1, s - 1, 6); c.stroke(); }   // v361 등급 테두리
         c.fillStyle = '#0A0E24'; rr(c, x - 3, y - 3, 15, 15, 4); c.fill(); c.font = '11px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = fu ? '#E7A6FF' : '#FFD23F'; c.fillText(fu ? FKEY[i - 4] : String(i + 1), x + 4.5, y + 5);
         { const v = dVal(i); if (v != null) { const t = dTxt(v); c.font = '13px "Jua", sans-serif'; const w = Math.max(16, c.measureText(t).width + 7); c.fillStyle = '#0A0E24'; rr(c, x + s - w + 4, y - 5, w, 16, 5); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = dCol(v); c.fillText(t, x + s - w / 2 + 4, y + 3.5); } }   // v361 스킬 창 강화 숫자
@@ -7598,7 +7686,7 @@
           const fu = k[0] === 'f', i = +k[1], sk = skill(fu ? S.fslots[i] : S.slots[i]);
           c.save(); c.beginPath(); c.arc(b.x, b.y, b.r - 4, 0, Math.PI * 2); c.clip();
           if (sk) { c.drawImage(Fx.icon(sk, 64), b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); const cd = G.cds[sk.id] || 0; if (cd > 0) { c.fillStyle = 'rgba(10,14,36,.7)'; c.beginPath(); c.moveTo(b.x, b.y); c.arc(b.x, b.y, b.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, cd / (sk.cd * cdK()))); c.fill(); c.font = '14px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFFFFF'; c.fillText(cd.toFixed(1), b.x, b.y + 1); } }
-          else { c.fillStyle = fu ? '#3A2470' : '#24306E'; c.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); c.font = '17px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFFFFF'; c.fillText(fu ? FKEY[i] : String(i + 1), b.x, b.y + 1); }
+          else { c.fillStyle = fu ? '#3A2470' : '#24306E'; c.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); c.font = '17px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFFFFF'; c.fillText(fu ? (i < fuMax(S) ? FKEY[i] : '🔒') : String(i + 1), b.x, b.y + 1); }
           c.restore();
           c.lineWidth = sk ? 3.5 : 2.5; c.strokeStyle = sk ? MGR[mgG(sk.id)].c : fu ? '#C08BFF' : '#FFD23F'; c.globalAlpha = sk ? 1 : 0.8; c.beginPath(); c.arc(b.x, b.y, b.r - 3, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1;   // v361 마법이 있으면 등급 색 테두리
           { const v = dVal(fu ? 4 + i : i); if (v != null) { const t = dTxt(v), rx = b.x + (b.r - 6) * 0.72, ry = b.y - (b.r - 6) * 0.72; c.font = '12px "Jua", sans-serif'; const w = Math.max(16, c.measureText(t).width + 6); c.fillStyle = '#0A0E24'; rr(c, rx - w / 2, ry - 8, w, 16, 6); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = dCol(v); c.fillText(t, rx, ry + 1); } }   // v361 칸 숫자   // v331 마법 버튼 테두리 (기본 노랑 · 융합 보라)
@@ -7687,7 +7775,7 @@
         if (G.duel && kind !== 'help') { say('결투 중에는 창을 열 수 없어요', 2); return; }   // v143
         if (G.dead && pane === 'dead' && kind !== 'dead') return;   // v397 쓰러짐 창을 다른 창이 덮으면 되살아날 단추가 없어 멈추던 것
         pane = kind; paneArg = arg || null; G.keys = {}; G.btnDown = {}; G.joy = null;
-        tab.trash = false; tab.trashAsk = null; tab.trashSel = []; tab.sellAsk = null; tab.sellAll = false; tab.ysPz = null;   // v68 창을 새로 열면 버리기·팔기 확인은 꺼짐
+        tab.jobAsk = null; tab.trash = false; tab.trashAsk = null; tab.trashSel = []; tab.sellAsk = null; tab.sellAll = false; tab.ysPz = null;   // v68 창을 새로 열면 버리기·팔기 확인은 꺼짐
         G.paused = !(net && net.joined && kind !== 'help');   // 온라인이면 창을 열어도 세상은 계속 (다른 사람이 계속 움직임)
         if (kind === 'rank') { G.rkTop = null; rankTopLoad(); G.rkReq = false; rankLoad(); }   // v245
         if (kind === 'chan') { chList = null; loadChans(); clearInterval(srvTimer); srvTimer = setInterval(() => { if (pane === 'chan') loadChans(); else clearInterval(srvTimer); }, 4000); }
@@ -7708,7 +7796,7 @@
         if (pane === 'partyApply' && paneArg && net) net.fSend({ t: 'deny', to: paneArg.cid, why: 'no' });
         const was = pane; pane = null; panel.hidden = true; G.paused = false;
         if (was === 'party' || was === 'dgtier') { ptFindSync(); if (was === 'dgtier' && G.dgApply && net) { net.fSend({ t: 'deny', to: G.dgApply.cid, why: 'no' }); G.dgApply = null; } }
-        if (was === 'help' && Hub.user && net && !net.joined && !G.srvAsked) { G.srvAsked = true; openPanel('servers'); return; }
+        if ((was === 'help' || was === 'season') && Hub.user && net && !net.joined && !G.srvAsked) { G.srvAsked = true; openPanel('servers'); return; }
         if (wasDoor && G.onDoor) { const b = G.onDoor; G.px = (b.door.x + 0.5) * TS; G.py = (b.door.y + 1.9) * TS; G.onDoor = null; }
         if (!S.help) { S.help = true; markDirty(); }
         try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ }
@@ -7726,7 +7814,7 @@
       const npcBox = () => { const a = paneArg; if (!a || !a.npc) return ''; const d = a.npc.def; return `<div class="rg-npc"><img src="${npcFace(d)}" alt=""><div><b style="color:${d.color}">${d.name}</b><p>“${a.hello}”</p></div></div>`; };
       /* v176 타이틀: 얻었는지 · 스탯 창 고르기 칸 · 이름 위 표시 */
       const TT = D.TITLES || [], ttBy = id => TT.find(t => t.id === id);
-      const titleHave = id => id === 'reb10' ? (S.reb || 0) >= 10 : id === 'reb20' ? (S.reb || 0) >= 20 : id === 'king' ? !!S.kingAt : id === 'ys' ? !!S.ysAt : id === 'ys1' ? !!(Hub.user && G.ysFirst && G.ysFirst === Hub.user.id) : id === 'jj' ? !!S.jjAt : id === 'bs' ? !!S.bsAt : id === 'tg' ? !!S.tgEnd : id === 'tg1' ? !!(Hub.user && G.tgFirst && G.tgFirst === Hub.user.id) : id === 'jj1' ? !!(Hub.user && G.jjFirst && G.jjFirst === Hub.user.id) : id === 'king1' ? !!(Hub.user && G.kingFirst && G.kingFirst === Hub.user.id) : false;
+      const titleHave = id => (S.s1 && S.s1.tt.includes(id)) ? true : id === 'reb10' ? (S.reb || 0) >= 10 : id === 'reb20' ? (S.reb || 0) >= 20 : id === 'king' ? !!S.kingAt : id === 'ys' ? !!S.ysAt : id === 'ys1' ? !!(Hub.user && G.ysFirst && G.ysFirst === Hub.user.id) : id === 'jj' ? !!S.jjAt : id === 'bs' ? !!S.bsAt : id === 'tg' ? !!S.tgEnd : id === 'tg1' ? !!(Hub.user && G.tgFirst && G.tgFirst === Hub.user.id) : id === 'jj1' ? !!(Hub.user && G.jjFirst && G.jjFirst === Hub.user.id) : id === 'king1' ? !!(Hub.user && G.kingFirst && G.kingFirst === Hub.user.id) : false;
       const myTitle = () => (S && S.title && titleHave(S.title) ? S.title : '');
       const titleBox = () => { const have = TT.filter(t => titleHave(t.id));
         return `<div class="rg-ttl"><label>🏅 타이틀 <select data-title${have.length ? '' : ' disabled'}><option value="">${have.length ? '보이지 않기' : '아직 없음'}</option>${have.map(t => `<option value="${t.id}"${myTitle() === t.id ? ' selected' : ''}>${t.name}</option>`).join('')}</select></label><small>${TT.map(t => `${titleHave(t.id) ? '✔' : '·'} ${t.name} — ${t.how}`).join('<br>')}</small></div>`; };
@@ -7804,6 +7892,7 @@
       function petPaneHtml() {
         const t = tab.pet || 'my', pb = petBonus(S);
         let h = head('🐾 펫', `${S.pets.length}마리 · 가진 펫 모두 더해서 올스탯 <b>+${pb}</b> (힘·민첩·지혜·체력·저항) · 데리고 다니는 펫 1마리 · 이장 댁에서 뽑기`) + tabs('pet', [['my', '내 펫'], ['soul', '💠 영혼석' + (S.petBox.some(x => x > 0) ? ' 🎁' : '')], ['book', '도감']]);
+        if (S.s1 && S.s1.box) h += '<div class="rg-fuse">🎁 시즌 1 보상 전설 펫을 아직 안 골랐어요 <button type="button" class="rg-mini" data-s1open>고르기</button></div>';
         if (t === 'soul') return h + petSoulHtml();
         if (t === 'book') {
           PG.forEach((g, gi) => {
@@ -7947,7 +8036,7 @@
           const slotHtml = (id, key, empty, si) => { const sk = skill(id), v = dVal(si); return `<span class="rg-slot"><b>${key}</b>${v != null ? `<em class="mk-sv" style="color:${dCol(v)}">${dTxt(v)}</em>` : ''}${sk ? `<img class="rg-sk" src="${Fx.iconURL(sk)}" alt="" style="border-color:${MGR[mgG(id)].c};border-width:3px">${sk.name}` : `<i>${empty}</i>`}</span>`; };   // v361 등급 테두리 · 칸 숫자
           h += `<div class="rg-setbar"><span>마법 세팅</span>${[1, 2].map(n => `<button type="button" data-skset="${n}" aria-pressed="${(S.setNo || 1) === n}">${n}번 세팅</button>`).join('')}<small>지금 보는 세팅이 게임에 쓰여요 · 게임 중에는 <b>Y</b> 또는 아래 ⇄ 칸으로 바꿔요</small></div>`;   // v215
           h += `<div class="rg-skbar"><section class="rg-skset${tab.skf === 'b' ? ' on' : ''}" data-skf="b" role="button" tabindex="0" title="눌러서 기본 마법만 보기"><h4>⚡ 기본 마법<small>숫자 1~4</small><em>${tab.skf === 'b' ? '✔ 기본 마법만 보는 중' : '눌러서 기본 마법만 보기'}</em></h4><div class="rg-slots">${[0, 1, 2, 3].map(i => slotHtml(S.slots[i], i + 1, '비어 있음', i)).join('')}</div></section>`;
-          h += `<section class="rg-skset fu${tab.skf === 'f' ? ' on' : ''}" data-skf="f" role="button" tabindex="0" title="눌러서 융합 마법만 보기"><h4>✦ 융합 마법<small>Q W E R</small><em>${tab.skf === 'f' ? '✔ 융합 마법만 보는 중' : '눌러서 융합 마법만 보기'}</em></h4><div class="rg-slots">${[0, 1, 2, 3].map(i => slotHtml(S.fslots[i], FKEY[i], '융합 마법', 4 + i)).join('')}</div></section></div>`;
+          h += `<section class="rg-skset fu${tab.skf === 'f' ? ' on' : ''}" data-skf="f" role="button" tabindex="0" title="눌러서 융합 마법만 보기"><h4>✦ 융합 마법<small>Q W E R</small><em>${tab.skf === 'f' ? '✔ 융합 마법만 보는 중' : '눌러서 융합 마법만 보기'}</em></h4><div class="rg-slots">${[0, 1, 2, 3].map(i => slotHtml(S.fslots[i], FKEY[i], i < fuMax(S) ? '융합 마법' : '🔒 ' + FLOCK[i], 4 + i)).join('')}</div></section></div>`;
           const skCol = sk => (ELEM[(sk.els || [])[0]] || {}).color || '#C9A24A';
           const skShow = byLv(S.skills.filter(id => { const sk = skill(id); return sk && (tab.skf === 'b' ? !sk.fusion : tab.skf === 'f' ? !!sk.fusion : true); }));   // v217 · v221 선생님 11/27: 배운 순서 → 레벨 높은 순서
           if (tab.skf) h += `<p class="rg-skfnote">${tab.skf === 'b' ? '⚡ 기본 마법' : '✦ 융합 마법'}만 보여요 (${skShow.length}개) · 위 판을 한 번 더 누르면 모두 보여요</p>`;
@@ -7981,7 +8070,7 @@
             h += `<div class="mk-tbl">${[1, 2, 3, 4, 5, 6].map(f => `<span>${diceHtml(f)}<b style="color:${dCol(f - 3)}">${dTxt(f - 3)}</b><small>${f - 3 ? (f > 3 ? '+' : '−') + Math.abs((f - 3) * 10) + '%' : '그대로'}</small></span>`).join('')}</div>`;
             h += `<p class="sub" style="margin-top:6px">피해·회복량·보호막이 함께 바뀌어요 (−2 = −20% · +3 = +30%) · 마법 등급과 더해져요 (노랑 +40% 에 +3 이면 +70%) · 세팅 1·2 모두 같은 칸 숫자 · 계급 대전·결투에서도 똑같이 적용</p></div>`;
           } else if (t === 'learn') {
-            const list = Object.values(SKILLS).filter(s => s.village <= ri).sort((a, b) => b.lv - a.lv);   // v221 높은 레벨부터
+            const list = Object.values(SKILLS).filter(s => s.village <= ri && skJobOk(S, s.id)).sort((a, b) => b.lv - a.lv);   // v221 높은 레벨부터
             h += `${(() => { const R = tab.mgRes; if (!R || Date.now() - R.at > 8000) return ''; const sk = skill(R.id), nm = sk ? sk.name : ''; if (R.fail) return `<div class="mk-res fail"><b>💥 실패!</b><span>${R.first ? `'${nm}' ${sk && sk.fusion ? '융합' : '배우기'}에 실패했어요. 골드만 사라졌어요. 다시 해 보세요` : `'${nm}' 등급 다시 뽑기 실패 · 등급은 그대로 (${MGR[mgG(R.id)].n})`}</span></div>`; const G2 = MGR[R.g]; return `<div class="mk-res" style="--g:${G2.c}"><img class="rg-sk" src="${Fx.iconURL(sk)}" alt="" style="border-color:${G2.c};border-width:3px"><b>${R.first ? (sk && sk.fusion ? '융합 성공!' : '배움!') : '다시 뽑기!'}</b><span>'${nm}' <b class="mk-gtag" style="background:${G2.c}">${G2.n} +${R.g * (isHealK(sk) ? 5 : 10)}%</b>${R.old != null && !R.first ? (R.g > R.old ? ' ⬆ 올라갔어요' : R.g < R.old ? ' ⬇ 내려갔어요' : ' · 같은 등급') : ''}</span></div>`; })()}<div class="mk-rate"><b>등급 확률</b>${MGR.map(g => `<span style="background:${g.c}">${g.n} ${g.p}%<small>피해 +${MGR.indexOf(g) * 10}%</small></span>`).join('')}<span class="fail">실패 ${MG_FAIL}%</span><small style="flex-basis:100%;color:#FFF4D0">실패하면 골드만 사라져요 · 등급 확률은 성공했을 때 · 회복·보호막 마법은 한 등급에 +5% · 다시 뽑으면 낮게 나와도 새 등급으로 바뀌어요</small></div><p class="sub">이 마을까지의 마법을 배울 수 있어요. 배울 때 등급(테두리 색)이 정해지고, 배운 마법은 같은 값으로 등급을 다시 뽑을 수 있어요.</p><ul class="rg-list">${list.map(s => { const has = S.skills.includes(s.id), ok = S.lv >= s.lv, sk = skill(s.id); return `<li class="rg-row${ok || has ? '' : ' off'}" style="--c:${(ELEM[(sk.els || [])[0]] || {}).color || '#C9A24A'}"><img class="rg-sk" src="${Fx.iconURL(sk)}" alt=""${has ? ` style="border-color:${MGR[mgG(s.id)].c};border-width:3px"` : ''}><span class="grow"><span class="nm">${s.name}${has ? gTag(s.id) : ''} <small style="color:#AEB7E0">Lv.${s.lv} · ${fmtN(s.price)} G</small></span><span class="ds">${describe(sk)}</span></span>${has ? `<button type="button" class="rg-mini" data-mkre="${s.id}" ${S.gold >= s.price ? '' : 'disabled'}>등급 다시 뽑기 ${fmtN(s.price)} G</button>` : `<button type="button" class="rg-mini" data-learn="${s.id}" ${ok && S.gold >= s.price ? '' : 'disabled'}>${ok ? '배우기' : 'Lv.' + s.lv}</button>`}</li>`; }).join('')}</ul>`;
           } else {
             /* v271 선생님 12/1: 재료 두 개를 고르는 대신, 배운 마법으로 만들 수 있는 융합 마법을 모두 목록으로 (기본 마법 배우기처럼 눌러서 융합) */
@@ -8065,6 +8154,8 @@
           }
           if (RUN) h += enhRunHtml(RUN);
           h += '</section></div>';
+        } else if (k === 'jobk' || k === 'jobm') { tab.jobNpc = k === 'jobk' ? '기사' : '법사'; h = jobHtml();
+        } else if (k === 'season') { h = s1Html();
         } else if (k === 'chief') {
           const vis = S.visited;
           h = head('이장 댁', '이 마을이 귀환 장소가 돼요. 가 본 마을·사냥터로 무료 이동 · 🐾 펫 뽑기') + npcBox() + tabs('chief', [['go', '🗺 이동'], ['pet', '🐾 펫 뽑기']]);
@@ -8285,7 +8376,7 @@
             <li><b>죽음의 위험</b>: 사냥터 1~100 에서는 쓰러져도 경험치만 조금 잃어요. 권장 <b>Lv.101 이상</b> 사냥터(저승 관문 등)에서 쓰러지면 착용 장비 · 가방 속 장비가 하나하나 <b>2%</b> 확률로 증발해요 (쓰러진 창에 사라진 장비가 나와요).</li>
             <li><b>포인트 교환</b>: 약방의 💱 포인트 교환 탭에서 골드 <b>100 G = 사이트 포인트 1 P</b> (양쪽 모두 · 하루 방향마다 100P 까지).</li>
             <li><b>거래</b>: 온라인 서버에서 같은 지도에 있는 사람을 누르거나 가까이 가서 F → 거래 신청. 둘 다 확인을 누르면 아이템·골드가 바뀌어요.</li>
-            <li>직업은 없어요. 레벨이 오르면 도술 서원에서 새 마법을 배우고, 두 원소를 섞어 <b>융합 마법</b>을 만들어요.</li>
+            <li>레벨 100 에 저승 10-5 를 깨면 도술 서원의 전직관에게서 <b>기사</b>나 <b>법사</b>가 될 수 있어요. 레벨이 오르면 도술 서원에서 새 마법을 배우고, 두 원소를 섞어 <b>융합 마법</b>을 만들어요.</li>
             <li><b>마법 등급</b>(v361): 배우거나 융합할 때 테두리 색이 정해져요 — 흰 55% · <b style="color:#9AF0B0">녹</b> 28% · <b style="color:#7FC8FF">파랑</b> 12% · <b style="color:#D8A8FF">보라</b> 4% · <b style="color:#FFD23F">노랑</b> 1% (실패 20%). 한 등급마다 피해 +10% (회복·보호막 +5%). 도술 서원 「🎲 스킬 창 강화」에서 주사위 8개를 굴리면 1~4·Q~R 칸마다 −2 ~ +3 (1당 10%).</li>
             <li><b>속성 상성</b>: 몬스터마다 속성이 있어요(이름 앞 동그라미). <b>약점 속성</b> 마법은 피해 ×1.3 (‘약점!’), 같은 속성은 ×0.7. 약점: 불←물, 물←번개, 번개←땅, 땅←바람, 바람←불, 빛←번개, 어둠←빛. 원소 효과: 불 화상 · 물 느려짐 · 바람 밀어내기 · 땅 큰 피해 · 번개 기절 · 빛 체력 흡수 · <b>어둠 저주(받는 피해 +20%)</b>. 몬스터의 속성 공격도 나에게 같은 종류의 효과를 줘요(속성 방어로 줄어요).</li>
             <li>장비는 몬스터가 떨어뜨려요(보스는 꼭). 장비마다 <b>옵션</b>이 무작위로 붙어요 (예: 공격력 +12% · 물리 방어 −6%). 같은 장비라도 옵션에 따라 성능이 크게 달라져요. 또 떨어질 때마다 <b>기본 능력치</b>도 −5% ~ +5% 로 조금씩 달라요 (이름 옆 <b style="color:#9AF0B0">기본 +3%</b> 표시). 옵션 수에 따라 일반·고급·희귀·영웅, Lv.100 <b>전설</b> 장비도 있어요. 장비마다 입을 수 있는 레벨이 달라요.</li>
@@ -8521,7 +8612,7 @@
         else if (d.slot) {
           // v53: 융합 마법 id 에 ':' 가 들어 있어(fu:a+b) 예전엔 칸에 안 들어갔음 → '|' 로 나눔
           const cut = d.slot.indexOf('|'), key = d.slot.slice(0, cut), id = d.slot.slice(cut + 1), fu = key[0] === 'f', n = +key.replace('f', '');
-          const arr = fu ? 'fslots' : 'slots';
+          const arr = fu ? 'fslots' : 'slots'; if (fu && n >= fuMax(S)) { say(`이 칸은 ${FLOCK[n]}을 하면 열려요`, 2.5); return; }
           if (fu !== String(id).startsWith('fu:')) return;
           if (S[arr][n] === id) S[arr][n] = null; else { S[arr] = S[arr].map(x => (x === id ? null : x)); S[arr][n] = id; }
           markDirty();
@@ -8553,8 +8644,14 @@
           S.gold -= price; const g = mgRoll(), old = mgG(id); S.mgGrade = S.mgGrade || {};
           if (g >= 0) { if (g) S.mgGrade[id] = g; else delete S.mgGrade[id]; }
           mgShow({ id, g, old, fail: g < 0 }); markDirty(true);
+        } else if ('jobask' in d) { tab.jobAsk = d.jobask || null;
+        } else if (d.jobgo) { jobPick(d.jobgo);
+        } else if ('jobmaster' in d) { jobMaster();
+        } else if ('s1open' in d) { openPanel('season'); return;
+        } else if (d.s1pet) { tab.s1Sel = d.s1pet;
+        } else if ('s1ok' in d) { s1Take(tab.s1Sel); return;
         } else if (d.learn) {
-          const s = SKILLS[d.learn]; if (S.lv < s.lv || S.gold < s.price || S.skills.includes(s.id)) return;
+          const s = SKILLS[d.learn]; if (S.lv < s.lv || S.gold < s.price || S.skills.includes(s.id) || !skJobOk(S, s.id)) return;
           S.gold -= s.price; const g = mgRoll();   // v361 배울 때 등급 · 실패 20%
           if (g < 0) { mgShow({ id: s.id, fail: true, first: true }); markDirty(true); }
           else { S.skills.push(s.id); S.mgGrade = S.mgGrade || {}; if (g) S.mgGrade[s.id] = g; else delete S.mgGrade[s.id]; const free = S.slots.indexOf(null); if (free >= 0) S.slots[free] = s.id;
@@ -8563,10 +8660,10 @@
         } else if (d.fown) { tab.fown = !tab.fown; renderPanel(); return;   // v271 이미 있는 융합 마법도 보기
         } else if (d.fuse) {
           const [a, bb] = d.fuse.split('+'), id = fuseId(a, bb), price = fusePrice(a, bb);
-          if (S.gold < price || S.skills.includes(id) || !skill(id)) return;
+          if (S.gold < price || S.skills.includes(id) || !skill(id) || !skJobOk(S, id)) return;
           S.gold -= price; const g = mgRoll();   // v361 융합할 때 등급 · 실패 20%
           if (g < 0) { mgShow({ id, fail: true, first: true }); markDirty(true); }
-          else { S.skills.push(id); S.mgGrade = S.mgGrade || {}; if (g) S.mgGrade[id] = g; else delete S.mgGrade[id]; const free = S.fslots.indexOf(null); if (free >= 0) S.fslots[free] = id;
+          else { S.skills.push(id); S.mgGrade = S.mgGrade || {}; if (g) S.mgGrade[id] = g; else delete S.mgGrade[id]; let free = S.fslots.indexOf(null); if (free >= fuMax(S)) free = -1; if (free >= 0) S.fslots[free] = id;
             mgShow({ id, g, first: true }); say(`융합 성공! '${skill(id).name}' (${MGR[g].n} 등급)${free >= 0 ? ` ${FKEY[free]} 키로 써 보세요` : ' 마법 창(K)에서 Q W E R 칸에 넣어요'}`, 3); markDirty(true); }
         } else if (d.stsx) { stationSx(); return;   // v157 광개토대왕 던전 어귀로
         } else if (d.stgo) { stationGo(d.stgo); return;   // v85 역참 출발
@@ -8840,7 +8937,7 @@
        *  서버 고르기 전에 나옴 · 최대 3명 · 삭제(2명 이상일 때 · '삭제' 라고 써야) · 바꾸면 저장 → 지도 들어가기
        *  캐릭마다 다른 것 = CH_KEYS · 나머지(가방·창고·골드·마법·펫 목록…)는 같이 씀 */
       const chEl = $('#rgChars');
-      const chJob = c => (c.job ? c.job + (c.job2 ? ' → ' + c.job2 : '') : '아직 없음');
+      const chJob = jobTxt;
       const chPet = c => { const p = (S.pets || []).find(q => q.u === c.petOn); return p && PETBY[p.id] ? PETBY[p.id].name + (p.en ? ' +' + p.en : '') : '없음'; };
       const chPlace = c => (MAPBY[c.map] ? MAPBY[c.map].name : MAPBY.v1.name);
       function chUse(k) {   // k 번 캐릭을 맨 위로 (저장은 부른 쪽에서)
@@ -8951,6 +9048,7 @@
         if (S.statReset) { delete S.statReset; markDirty(true); setTimeout(() => say(`스탯이 힘·민첩·지혜·체력 4가지로 바뀌었어요! 포인트 ${S.sp}개를 다시 나눠 주세요 (왼쪽 위 얼굴)`, 5), 900); }
         else if (G.touch && innerHeight < 520 && !fsNow()) setTimeout(() => say('오른쪽 위 [ ] 버튼을 누르면 화면이 크게 보여요', 3.5), 1200);
         if (!Hub.user) openPanel('guest');   // v203 선생님 11/24: 손님이면 꼭 경고 (로그인하고 플레이) — 도움말보다 먼저
+        else if (S.s1 && !S.s1.seen) { S.s1.seen = 1; markDirty(true); openPanel('season'); }   // 시즌 2 안내 (처음 한 번) → 닫으면 서버 고르기
         else if (!S.help) openPanel('help');
         else { G.srvAsked = true; openPanel('servers'); }
         loadRank();

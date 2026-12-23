@@ -188,6 +188,7 @@
     school: {
       solid: [[0, 3, 26, 2], [0, 5, 3, 1], [23, 5, 3, 1], [10, 5, 6, 2], [8, 6, 1, 1], [18, 6, 1, 1], [3, 7, 3, 2], [1, 8, 1, 2], [24, 7, 2, 4], [1, 10, 1, 2], [2, 11, 3, 1], [21, 11, 3, 1], [8, 12, 1, 1], [18, 12, 1, 1], [1, 12, 1, 2], [2, 13, 3, 1], [24, 11, 1, 3], [22, 13, 2, 1]],
       npc: { x: 13 * TS, y: 5.2 * TS, top: 90 }, talk: { x: 13 * TS, y: 7.5 * TS, r: 66 },
+      extra: [{ key: 'jobk', x: 6.5 * TS, y: 9.6 * TS, talk: { x: 6.5 * TS, y: 10.4 * TS, r: 56 }, face: 1 }, { key: 'jobm', x: 20 * TS, y: 9.6 * TS, talk: { x: 20 * TS, y: 10.4 * TS, r: 56 }, face: -1 }],   // 시즌 2 전직관
       glows: [[8.5, 5.5, 60, '#FFD27A'], [18.5, 5.5, 60, '#FFD27A'], [8.5, 11.6, 60, '#FFD27A'], [18.5, 11.6, 60, '#FFD27A'], [14.7, 4.3, 50, '#FFD27A'], [25, 7.2, 50, '#FFD27A'], [0.9, 8, 50, '#FFD27A'], [4.5, 7.2, 90, '#C8A8FF'], [13, 9.3, 120, '#B48CFF']]
     }
   };
@@ -245,6 +246,7 @@
       wall(stained(), 13 * TS, 2.5 * TS);
       put(counter(5, 'book'), 0, 6 * TS + 2, { cx: 13 * TS }); solid(11, 5, 4, 1);
       npc('school', 13 * TS, 4.75 * TS, { x: 13 * TS, y: 6.6 * TS, r: 62 });
+      npc('jobk', 6.5 * TS, 9.6 * TS, { x: 6.5 * TS, y: 10.4 * TS, r: 56 }); npc('jobm', 20 * TS, 9.6 * TS, { x: 20 * TS, y: 10.4 * TS, r: 56 }, { face: -1 });
       map.fx.push({ type: 'circle', x: 13 * TS, y: 9.6 * TS, r: 86 });
       put(pedestal(), 0, 9 * TS, { cx: 4.5 * TS }); solid(4, 8, 1, 1); map.glows.push({ x: 4.5 * TS, y: 7.6 * TS, r: 80, col: '#C8A8FF' });
       [[8, 6], [18, 6], [8, 12], [18, 12]].forEach(([a, b]) => { put(candle(), 0, (b + 1) * TS - 2, { cx: (a + 0.5) * TS }); solid(a, b, 1, 1); map.fx.push({ type: 'flame', x: (a + 0.5) * TS, y: (b + 1) * TS - 46 }); map.glows.push({ x: (a + 0.5) * TS, y: (b + 1) * TS - 46, r: 60, col: '#FFD27A' }); });

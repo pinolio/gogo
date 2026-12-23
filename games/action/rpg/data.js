@@ -742,6 +742,10 @@
       hello: ['어서 와요! 오늘 끓인 물약이 아주 잘 됐어요.', '사냥 가기 전에 물약은 넉넉히! 쓰러지면 손해예요.', '안 쓰는 물건은 여기서 팔아도 돼요. 값은 좀 깎이지만요.'] },
     school: { name: '서원 도사 루멘', img: 'npc_school', h: 66, names: ['서원 도사 루멘', '서원 도사 청암', '서원 도사 운곡', '서원 도사 해암', '서원 도사 석봉', '서원 도사 설봉', '서원 도사 현무', '서원 도사 운학', '서원 도사 백운'], color: '#D8B8FF', av: { skin: 's1', hair: 'h_long', hat: 'hat_wizard', face: 'f_beard', top: 't_robe', bottom: 'b_ninja', shoes: 'sh_black' },
       hello: ['마법은 원소의 대화란다. 두 원소를 섞으면 새 마법이 태어나지.', '레벨이 오르면 다시 오너라. 더 강한 마법을 가르쳐 주마.', '같은 원소끼리는 섞이지 않는단다. 서로 다른 것이 만나야 새것이 되지.'] },
+    jobk: { name: '기사 전직관', img: 'npc_guard', h: 66, color: '#FF8A5C', av: { skin: 's2', hair: 'h_short', top: 't_armor', bottom: 'b_armor', shoes: 'sh_black' }, nearSay: '기사의 길을 걷겠는가?',
+      hello: ['칼과 창으로 앞에 서는 자, 그가 기사다.', '저승의 마지막 문을 넘은 자만 기사가 될 수 있다.'] },
+    jobm: { name: '법사 전직관', img: 'gw_scholar', h: 66, color: '#8AB4FF', av: { skin: 's1', hair: 'h_long', top: 't_robe', bottom: 'b_ninja', shoes: 'sh_black' }, nearSay: '법사의 길이 궁금한가요?',
+      hello: ['원소와 이야기하는 사람, 그가 법사랍니다.', '저승의 마지막 문을 넘으면 법사가 될 수 있어요.'] },
     chief: { name: '이장님', img: 'npc_chief', h: 66, names: ['의주 이장님', '평양 이장님', '한양 이장님', '충주 이장님', '남원 이장님', '진주 이장님', '통영 이장님', '동래 이장님', '부산 이장님'], color: '#9AF0B0', av: { skin: 's3', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
       hello: ['어서 오게! 여기가 자네의 귀환 장소일세.', '가 본 곳이면 어디든 보내 주지. 이동은 무료라네.', '무리하지 말게. 쓰러지면 이 집 앞에서 다시 깨어날 걸세.'] },
     castle: { name: '도원수', img: 'npc_castle', h: 70, color: '#FFE45C', av: { skin: 's1', hair: 'h_curly', hat: 'hat_emperor', face: 'f_beard', top: 't_suit', bottom: 'b_armor', shoes: 'sh_gold', back: 'bk_cape' },
@@ -1818,6 +1822,16 @@
         { a: 12.8, b: 14.8, text: '✨ <b>이순신의 축복</b>을 받았다! (이 던전 안에서만)' }
       ] },
   ];
+  /* 베타 시즌 2 (12/23 선생님) — 직업·전직. 1차는 못 바꿈 · 2·3차는 같은 클래스 안에서만 · 퀘스트 기록(jq)은 캐릭터마다 따로
+   *  only = 그 클래스만 쓰는 마법 (적지 않은 8개는 공통) · 융합 칸 = 1 + 전직한 횟수 */
+  const JOBS = {
+    cls: { 기사: { npc: 'jobk', color: '#FF8A5C', next: ['검사', '창술사'] }, 법사: { npc: 'jobm', color: '#8AB4FF', next: ['원소술사', '소환술사'] } },
+    sub: { 검사: { cls: '기사', master: '김유신' }, 창술사: { cls: '기사', master: '광개토대왕' }, 원소술사: { cls: '법사', master: '최무선' }, 소환술사: { cls: '법사', master: '사명대사' } },
+    dgs: ['sx', 'ys', 'jj', 'cj', 'dr', 'bs', 'hell'],   // 단계가 있는 일곱 던전 (시간의 틈 제외)
+    lv: 100, reb2: 10, reb3: 20, swap: 100000,           // 바꾸기: 첫 번째 무료 · 다음부터 골드
+    only: {"windblade": "기사", "firering": "기사", "thunderarrow": "기사", "earthsplit": "기사", "lightspear": "기사", "gale": "기사", "quake": "기사", "shadowspear": "기사", "stormblade": "기사", "thorspear": "기사", "earthrage": "기사", "tornado": "법사", "cursefog": "법사", "firerain": "법사", "tidal": "법사", "chainbolt": "법사", "thunderfall": "법사", "waterfall": "법사", "sunburst": "법사", "abyss": "법사", "judgement": "법사", "elemental": "법사"}
+  };
+  const SEASON = { no: 2, name: '베타 시즌 2' };   // 저장의 season 이 이보다 작으면 불러올 때 한 번 초기화 (game.js seasonReset)
   /* v399 마법 번호 → 실제 숫자 (예전 game.js skill() 을 그대로 옮김 · RPG 와 Skillcom Fight 가 같이 씀) */
   const ROMAN = ['', ' Ⅱ', ' Ⅲ', ' Ⅳ', ' Ⅴ'];
   // v334 kind 별 균형 (SKBAL) — 기본·융합 모두 여기서 한 번만
@@ -1846,5 +1860,5 @@
     const pow = kind === 'heal' ? Math.min(0.85, 0.35 + lv / 250) : kind === 'shield' ? Math.min(0.7, 0.4 + lv / 400) : Math.round((ap(A) + ap(B)) * 0.85 * 10) / 10;
     return bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
   }
-  window.GoRPGData = { skillOf, DGT, DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { JOBS, SEASON, skillOf, DGT, DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
