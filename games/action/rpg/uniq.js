@@ -120,6 +120,25 @@
     souls: (v, o) => `적의 넋을 ${o.n}개 모으면 다음 공격 마법 피해 +${v}%`,
     tag: (v, o) => `맞힐 때 ${o.p}% 확률로 부적이 붙어 1.5초 뒤 터져요 (둘레까지 ${v}% 피해)`,
     ward: v => `${v}초마다 공격 한 번을 완전히 막아 줘요`,
+    // 망토·허리띠·목걸이 (12/24)
+    farGuard: v => `멀리 있는 적에게 받는 피해 −${v}%`,
+    hurtSpd: (v, o) => `맞으면 ${o.sec}초 동안 이동 속도 +${v}%`,
+    spdUp: v => `이동 속도 +${v}%`,
+    goldUp: v => `골드를 ${v}% 더 얻어요`,
+    potUp: v => `체력 물약이 ${v}% 더 많이 회복돼요`,
+    bossGuard: v => `보스에게 받는 피해 −${v}%`,
+    hpUp: v => `최대 체력 +${v}%`,
+    mpKill: v => `적을 잡으면 마나를 ${v}% 회복해요`,
+    resAll: v => `모든 속성 방어 +${v}%`,
+    lowGuard: v => `체력이 35% 아래면 받는 피해 −${v}%`,
+    slowHit: v => `맞힐 때 ${v}% 확률로 적이 느려져요`,
+    critDmg: v => `치명타 피해 +${v}%`,
+    castSpd: (v, o) => `마법을 쓰면 ${o.sec}초 동안 이동 속도 +${v}%`,
+    mpFull: v => `마나가 80% 이상이면 주는 피해 +${v}%`,
+    spell: v => `마법 피해 +${v}%`,
+    basicSpd: v => `기본 공격이 ${v}% 빨라져요`,
+    dashSh: (v, o) => `돌진 마법을 쓰면 최대 체력 ${v}%의 보호막이 생겨요 (${o.cd}초마다)`,
+    fuMp: v => `융합 마법에 드는 마나 −${v}%`,
     // 직업·스승의 힘 (패시브) 에서만 쓰는 것
     guard: v => `받는 피해 −${v}%`,
     petGuard: v => `펫과 함께 있으면 받는 피해 −${v}%`,
@@ -262,7 +281,34 @@
     ['uc06', 'st', 9, 1, '봉수대 지팡이', '소환술사', [['turret', 55, { n: 4, sec: 8 }]], '봉수대를 불러내 불꽃을 쏘게 하는 지팡이.', '#FFA050'],
     ['uc07', 'hm', 9, 1, '혼령 방울관', '소환술사', [['souls', 100, { n: 8 }]], '떠도는 넋이 방울 속에 하나씩 모여요.', '#80FFE0'],
     ['uc08', 'rg', 9, 1, '붉은 부적 반지', '소환술사', [['tag', 140, { p: 20 }]], '적의 등에 몰래 부적을 붙이는 반지.', '#FF4A5A'],
-    ['uc09', 'ar', 9, 1, '수호령 도포', '소환술사', [['ward', 15]], '보이지 않는 수호령이 한 번씩 대신 막아 줘요.', '#B0F0FF']
+    ['uc09', 'ar', 9, 1, '수호령 도포', '소환술사', [['ward', 15]], '보이지 않는 수호령이 한 번씩 대신 막아 줘요.', '#B0F0FF'],
+    // ---------------- 12/24 망토(cp)·허리띠(bl)·목걸이(nk) 23개 ----------------
+    // 공용
+    ['uq45', 'cp', 2, 0, '도롱이 망토', '', [['farGuard', 12]], '짚을 엮어 비도 화살도 흘려보내는 망토.', '#D8B860'],
+    ['uq46', 'cp', 5, 1, '눈토끼 망토', '', [['hurtSpd', 25, { sec: 3 }]], '놀라면 깡충 달아나는 눈토끼 털 망토.', '#D8F0FF'],
+    ['uq47', 'cp', 9, 1, '구름 용포 망토', '', [['spdUp', 12]], '구름 속을 나는 용이 수놓인 가벼운 망토.', '#80B8FF'],
+    ['uq48', 'bl', 1, 0, '복주머니 허리띠', '', [['goldUp', 20]], '복이 데굴데굴 굴러 들어오는 주머니 허리띠.', '#FF7088'],
+    ['uq49', 'bl', 4, 1, '약초 주머니 허리띠', '', [['potUp', 40]], '물약에 약초를 한 줌 더 넣어 주는 허리띠.', '#90E070'],
+    ['uq50', 'bl', 9, 1, '대장장이의 허리띠', '', [['bossGuard', 15]], '아무리 큰 망치질에도 끄떡없는 두꺼운 허리띠.', '#FF9040'],
+    ['uq51', 'nk', 3, 0, '곡옥 목걸이', '', [['hpUp', 10]], '초승달처럼 굽은 푸른 옥을 꿴 목걸이.', '#50E0A0'],
+    ['uq52', 'nk', 6, 1, '서리 이슬 목걸이', '', [['mpKill', 4]], '싸움이 끝날 때마다 찬 이슬이 맺히는 목걸이.', '#80D8FF'],
+    ['uq53', 'nk', 9, 1, '칠보 목걸이', '', [['resAll', 12]], '일곱 가지 보석이 일곱 가지 기운을 막아 줘요.', '#FF90E0'],
+    // 1차
+    ['uk15', 'cp', 4, 1, '맹호 망토', '기사', [['lowGuard', 20]], '다칠수록 사나워지는 호랑이의 가죽 망토.', '#FFA040'],
+    ['uk16', 'bl', 7, 1, '철퇴 사슬 허리띠', '기사', [['slowHit', 25]], '맞은 적의 발에 사슬이 감겨요.', '#B0C0E0'],
+    ['uk17', 'nk', 9, 1, '장수의 호패', '기사', [['critDmg', 25]], '이름난 장수가 목에 걸던 나무 패.', '#E8A860'],
+    ['um15', 'cp', 4, 1, '별빛 망토', '법사', [['castSpd', 15, { sec: 2 }]], '주문을 욀 때마다 별이 등을 밀어 주는 망토.', '#A090FF'],
+    ['um16', 'bl', 7, 1, '두루마리 허리띠', '법사', [['mpFull', 15]], '가득 찬 마나로 주문을 또렷하게 읽는 허리띠.', '#F0D8A0'],
+    ['um17', 'nk', 9, 1, '여의 구슬 목걸이', '법사', [['spell', 14]], '마법의 뜻을 알아듣는 신비한 구슬.', '#70E0FF'],
+    // 2차
+    ['us10', 'bl', 9, 1, '검집 허리띠', '검사', [['basicSpd', 15]], '칼을 뽑는 손이 한 박자 빨라지는 허리띠.', '#80C0FF'],
+    ['us11', 'nk', 9, 1, '붉은 검술 목걸이', '검사', [['exec', 12], ['critDmg', 12]], '마지막 한 칼을 놓치지 않는 검사의 목걸이.', '#FF5060'],
+    ['up10', 'cp', 9, 1, '기병대장의 망토', '창술사', [['dashSh', 12, { cd: 6 }]], '달려 나가면 바람이 방패가 되는 붉은 망토.', '#FF6050'],
+    ['up11', 'bl', 9, 1, '등자 허리띠', '창술사', [['line', 10], ['dashCd', 10]], '말 위에서도 흔들리지 않게 잡아 주는 허리띠.', '#D8A860'],
+    ['ue10', 'nk', 9, 1, '무지개 목걸이', '원소술사', [['weak', 10]], '적이 싫어하는 색이 먼저 빛나는 목걸이.', '#FFB0FF'],
+    ['ue11', 'cp', 9, 1, '화약 장인의 망토', '원소술사', [['fuMp', 30]], '주머니마다 섞어 둔 재료가 들어 있는 망토.', '#FF9050'],
+    ['uc10', 'cp', 9, 1, '혼령 망토', '소환술사', [['petGuard', 10]], '함께하는 친구가 등을 지켜 주는 망토.', '#80FFE0'],
+    ['uc11', 'nk', 9, 1, '방울 목걸이', '소환술사', [['pet', 12]], '방울을 울리면 펫이 더 힘차게 싸워요.', '#FFE070']
   ];
   /* ---------------- 직업·스승마다 늘 켜져 있는 힘 (패시브): 1차 + 2차 + 스승이 모두 더해짐 ---------------- */
   const PASS = {
@@ -278,7 +324,7 @@
     사명대사: [['의승의 뜻', [['pet', 8]]]], 곽재우: [['홍의장군', [['petGuard', 8]]]]
   };
   const passTxt = j => (PASS[j] || []).map(([n, fx]) => ({ n, t: fx.map(([k, v, o]) => FX[k](v, o || {})).join(' · ') }));
-  const SID = { sw: ['weapon', 'sword'], st: ['weapon', 'staff'], hm: ['helmet'], ar: ['armor'], bt: ['boots'], rg: ['ring'] };
+  const SID = { sw: ['weapon', 'sword'], st: ['weapon', 'staff'], hm: ['helmet'], ar: ['armor'], bt: ['boots'], rg: ['ring'], cp: ['cape'], bl: ['belt'], nk: ['neck'] };
   LIST.forEach(([id, s, t, rare, name, job, fx, desc, col]) => {
     const B = ITEMS[s + (t + 1) + (rare && t < 9 ? 'r' : '')], [slot, look] = SID[s], st = {};
     Object.keys(B.st).forEach(k => { st[k] = k === 'spd' ? B.st[k] : Math.round(B.st[k] * (t < 9 ? 1.08 : 1)); });   // 능력치는 같은 단계와 비슷하게 · 차이는 고유 효과로
@@ -311,6 +357,8 @@
     const a = (U.hp2atk ? st.hp * U.hp2atk.v / 100 : 0) + (U.def2atk ? st.def * U.def2atk.v / 100 : 0);
     if (a) st.atk = Math.round(st.atk + a);
     if (U.critUp) st.crit += U.critUp.v; if (U.mpReg) st.mpRegen += U.mpReg.v; if (U.cdCut) st.setCdCut += U.cdCut.v;
+    if (U.hpUp) st.hp = Math.round(st.hp * (1 + U.hpUp.v / 100)); if (U.spdUp) st.spd = Math.min(D.STAT.spdMax || 100, Math.round((st.spd + U.spdUp.v) * 10) / 10); if (U.goldUp) st.goldP = (st.goldP || 0) + U.goldUp.v;
+    if (U.critDmg) st.critD = Math.round((st.critD + U.critDmg.v / 100) * 100) / 100; if (U.basicSpd) st.atkCd /= 1 + U.basicSpd.v / 100; if (U.resAll) Object.keys(st.edefs).forEach(e => { st.edefs[e] = Math.min(D.STAT.defCap, Math.round((st.edefs[e] + U.resAll.v) * 10) / 10); });
     if (U.exp) st.expP = (st.expP || 0) + U.exp.v;
     if (U.mp2mag) st.mag = Math.round(st.mag + st.mp * U.mp2mag.v / 100);
   }
@@ -383,6 +431,7 @@
         if (u.mpPow) p += Math.floor(S.mp / ST.mp * 10 + 1e-6) * u.mpPow.v;
         if (u.sheath && (R.idle >= u.sheath.sec || R.shtT > 0)) { if (!(R.shtT > 0)) { R.shtT = 0.12; float(G.px, G.py - 96, '발도!', '#A0E8FF'); } p += u.sheath.v; }   // 같은 순간에 맞은 적은 모두
         if (u.counter && R.ctT > 0) p += u.counter.v;
+        if (u.spell && !bas) p += u.spell.v; if (u.mpFull && S.mp >= ST.mp * 0.8) p += u.mpFull.v;
         if (u.dashPow && R.dpT > 0) p += u.dashPow.v;
         if (u.wet && m.uqWet > performance.now() && els && (els.includes('fire') || els.includes('thunder'))) p += u.wet.v;
         return p;
@@ -391,6 +440,7 @@
       crit: () => { const u = U(); return u && u.critStack ? R.crS || 0 : 0; },   // 더해지는 치명타 확률
       pen: () => { const u = U(); return u && u.pen ? 1 - Math.min(100, u.pen.v) / 100 : 1; },   // 남는 적의 방어
       potion() { const u = U(); if (u && u.potSh && !(R.poT > 0)) { R.poT = 5; shield(u.potSh.v, u.potSh.v); } },
+      potK: () => { const u = U(); return u && u.potUp ? 1 + u.potUp.v / 100 : 1; },   // 체력 물약 회복 배수
       mustCrit: m => { const u = U(); return !!(u && u.first && m.hp >= m.max * 0.9); },
       // 맞힌 뒤
       hit(m, dmg, crit, els, opt) {
@@ -400,7 +450,7 @@
         if (u.same) { if (R.same === m) R.sameN = (R.sameN || 0) + 1; else { R.same = m; R.sameN = 1; } }
         if (u.leech) heal(Math.min(ST.hp * 0.02, dmg * u.leech.v / 100));
         if (u.manaHit) S.mp = Math.min(ST.mp, S.mp + u.manaHit.v);
-        if (u.vuln) m.uqVul = 4;
+        if (u.vuln) m.uqVul = 4; if (u.slowHit && Math.random() < u.slowHit.v / 100) slow(m, 2.5);
         const spell = !!(els && els.length); R.idle = 0;
         if (u.critStack) R.crS = crit ? 0 : Math.min(40, (R.crS || 0) + u.critStack.v);
         if (u.weaveM && !spell) R.wm = true;
@@ -425,6 +475,7 @@
         if (u.killCd) Object.keys(G.cds).forEach(k => { if (G.cds[k] > 0) G.cds[k] = Math.max(0, G.cds[k] - u.killCd.v); });
         if (u.killSpd) R.spdT = u.killSpd.sec; if (u.killDmg) R.kdT = u.killDmg.sec;
         if (u.killHeal) heal(X.ST().hp * u.killHeal.v / 100, true);
+        if (u.mpKill) { const S = X.S(), mx = X.ST().mp; S.mp = Math.min(mx, S.mp + Math.round(mx * u.mpKill.v / 100)); }
         if (u.killSh) shield(u.killSh.v, u.killSh.max);
         if (u.streak) { const n = performance.now(), L = R.str = (R.str || []).filter(t => n - t < u.streak.sec * 1000); L.push(n); if (L.length >= u.streak.n) { L.length = 0; R.strT = u.streak.sec; float(G.px, G.py - 96, '연속 승리!', '#FFB0A0'); } }
         if (u.souls) R.soul = Math.min(u.souls.n, (R.soul || 0) + 1);
@@ -434,7 +485,7 @@
         return more;
       },
       // 마법: 드는 마나 · 바뀐 숫자 · 피해 배수 · 쓴 뒤
-      mp: sk => { const u = U(); return u && u.mpCut ? Math.round(sk.mp * (1 - u.mpCut.v / 100)) : sk.mp; },
+      mp: sk => { const u = U(); return u ? Math.round(sk.mp * (1 - (u.mpCut ? u.mpCut.v : 0) / 100) * (1 - (u.fuMp && sk.fusion ? u.fuMp.v : 0) / 100)) : sk.mp; },
       skill(sk) {
         const u = U(); if (!u) return sk; let q = sk;
         if (u.extra && sk.kind === 'bolt') q = Object.assign({}, q, { count: (sk.count || 1) + u.extra.v });
@@ -459,7 +510,8 @@
         if (u.castHeal) heal(ST.hp * u.castHeal.v / 100, true);
         if (u.castSh && !(R.shCd > 0)) { R.shCd = u.castSh.cd; R.sh = Math.round(ST.hp * u.castSh.v / 100); R.shMax = R.sh; }
         if (u.castOrb && atk) later(() => { for (let i = 0; i < u.castOrb.n; i++) orb(G.px, G.py - 40, u.castOrb.v, 'light', -Math.PI / 2 + (i - (u.castOrb.n - 1) / 2) * 1.6); }, 120);
-        if (u.weaveB) R.wb = u.weaveB.n;
+        if (u.weaveB) R.wb = u.weaveB.n; if (u.castSpd) R.csT = u.castSpd.sec;
+        if (u.dashSh && sk.kind === 'dash' && !(R.dsC > 0)) { R.dsC = u.dashSh.cd; shield(u.dashSh.v, u.dashSh.v); }
         if (u.refund && atk) R.rf = { mp: used, s: new Set(), t: 1.5 };
         if (u.castNova && atk) later(() => boom(G.px, G.py - 24, 110, u.castNova.v, 'water'), 100);
         if (u.dashPow && sk.kind === 'dash') R.dpT = u.dashPow.sec;
@@ -482,7 +534,7 @@
         G.shots.push({ x: G.px, y: G.py - 24, vx: dx * 460, vy: dy * 460, life: 0.7, dmg: pow(u.wave.v), els: ['wind'], pierce: true, hit: new Set(), r: 16, mine: true, uq: true, color: '#FFFFFF', color2: '#FFFFFF' });
       },
       // 받는 피해: 배수 → 막기·마나·보호막 → 맞은 뒤
-      take: src => { const u = U(); return !u || (src && src.pvp) ? 1 : (u.glass ? 1 + u.glass.take / 100 : 1) * (1 - (u.guard ? u.guard.v : 0) / 100) * (1 - (u.petGuard && X.S().petOn ? u.petGuard.v : 0) / 100) * (1 - (u.runGuard && !(R.still > 0.15) ? u.runGuard.v : 0) / 100) * (1 - (u.awe && nearSrc(src) ? u.awe.v : 0) / 100); },
+      take: src => { const u = U(); return !u || (src && src.pvp) ? 1 : (u.glass ? 1 + u.glass.take / 100 : 1) * (1 - (u.guard ? u.guard.v : 0) / 100) * (1 - (u.petGuard && X.S().petOn ? u.petGuard.v : 0) / 100) * (1 - (u.runGuard && !(R.still > 0.15) ? u.runGuard.v : 0) / 100) * (1 - (u.awe && nearSrc(src) ? u.awe.v : 0) / 100) * (1 - (u.farGuard && farSrc(src) ? u.farGuard.v : 0) / 100) * (1 - (u.bossGuard && bossSrc(src) ? u.bossGuard.v : 0) / 100) * (1 - (u.lowGuard && X.S().hp < X.ST().hp * 0.35 ? u.lowGuard.v : 0) / 100); },
       absorb(dmg, src) {
         const u = U(); if (!u || (src && src.pvp) || dmg <= 0) return dmg; const S = X.S();
         if (u.block && Math.random() < u.block.v / 100) { G.texts.push({ x: G.px, y: G.py - 84, text: '막기!', color: '#7FF5E6', t: 0 }); return 0; }
@@ -497,16 +549,16 @@
         const u = U(); if (!u || (src && src.pvp)) return; const m = src && (src.src || src);
         if (u.thorn && m && m.def && !m.dead && m.hp > 0) later(() => { if (!m.dead && G.mons.includes(m)) hitMon(m, dmg * u.thorn.v / 100, [], { uq: true }); });
         if (u.rage) { R.rage = Math.min(u.rage.max, (R.rage || 0) + 1); R.rgT = 6; }
-        if (u.counter) R.ctT = u.counter.sec;
+        if (u.counter) R.ctT = u.counter.sec; if (u.hurtSpd) R.hsT = u.hurtSpd.sec;
         if (u.hurtCd) cdDown(Object.keys(G.cds), u.hurtCd.v);
         if (u.hurtNova && Math.random() < u.hurtNova.p / 100) later(() => { boom(G.px, G.py - 24, 130, u.hurtNova.v, 'water'); live().forEach(q => { if (mDist(q, G.px, G.py - 24) < 130) slow(q, 2.5); }); });
       },
-      speed: () => { const u = U(); return u ? (u.killSpd && R.spdT > 0 ? u.killSpd.v : 0) + (u.sway && R.sw === 1 ? u.sway.v : 0) : 0; },
+      speed: () => { const u = U(); return u ? (u.killSpd && R.spdT > 0 ? u.killSpd.v : 0) + (u.sway && R.sw === 1 ? u.sway.v : 0) + (u.hurtSpd && R.hsT > 0 ? u.hurtSpd.v : 0) + (u.castSpd && R.csT > 0 ? u.castSpd.v : 0) : 0; },
       tick(dt) {
         const u = U(); if (!u) { if (R.on) R = {}; return; } R.on = true;
         const S = X.S(), ST = X.ST(), mv = R.x == null ? 0 : Math.hypot(G.px - R.x, G.py - R.y); R.x = G.px; R.y = G.py;
         R.still = mv < 0.5 ? (R.still || 0) + dt : 0;
-        ['blastT', 'spdT', 'shCd', 'kdT', 'backT', 'poT', 'bpT', 'sfT', 'strT', 'ctT', 'dpT', 'wdT', 'stC'].forEach(k => { if (R[k] > 0) R[k] -= dt; });
+        ['blastT', 'spdT', 'shCd', 'kdT', 'backT', 'poT', 'bpT', 'sfT', 'strT', 'ctT', 'dpT', 'wdT', 'stC', 'hsT', 'csT', 'dsC'].forEach(k => { if (R[k] > 0) R[k] -= dt; });
         if (R.comboT > 0 && (R.comboT -= dt) <= 0) R.combo = 0;
         if (R.altT > 0 && (R.altT -= dt) <= 0) { R.alt = 0; R.altE = ''; }
         if (R.boomN > 0 && (R.boomR = (R.boomR || 0) + dt) > 1) { R.boomR = 0; R.boomN = 0; }
@@ -554,6 +606,8 @@
         if (R.sh > 0) { c.save(); c.globalAlpha = 0.35 + 0.3 * R.sh / R.shMax; c.strokeStyle = '#8FE8FF'; c.lineWidth = 3; c.beginPath(); c.ellipse(G.px, G.py - 28, 30, 40, 0, 0, Math.PI * 2); c.stroke(); c.restore(); }
       }
     };
+    function farSrc(src) { const m = src && (src.src || src); return !!(m && m.def && m.spr && mDist(m, G.px, G.py - 24) >= 170); }
+    function bossSrc(src) { const m = src && (src.src || src); return !!(m && m.boss); }
     function nearSrc(src) { const m = src && (src.src || src); return !!(m && m.def && m.spr && mDist(m, G.px, G.py - 24) < 170); }
     function tower(c, x, y, now, a) {   // 봉수대
       c.save(); c.globalAlpha = a; c.translate(x, y); c.lineWidth = 2; c.strokeStyle = '#1D2340';

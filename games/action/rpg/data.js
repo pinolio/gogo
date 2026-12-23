@@ -400,13 +400,15 @@
     { name: '전설의', color: '#FFC83D', dark: '#B07A10', gem: '#FFFFFF', legend: true }   // v60 Lv.100 · 마지막 보스(사냥터 90)와 마지막 사냥터에서만
   ];
   const OPEN_1204 = Date.parse('2026-12-04T13:00:00+09:00');   // v238 진주성 던전 공개 · 환생 20회 (한국 시간)
-  const SLOT_NAME = { weapon: '무기', helmet: '투구', armor: '갑옷', boots: '신발', ring: '장신구' };
+  /* 시즌 2 선생님 12/24: 장비 칸 9개 — 반지 2개(서로 다른 종류만)·망토·허리띠·목걸이. 저장 S.eq 의 열쇠 = EQ_KEYS (ring2 = 두 번째 반지 칸) */
+  const SLOT_NAME = { weapon: '무기', helmet: '투구', armor: '갑옷', boots: '신발', ring: '반지', ring2: '반지', cape: '망토', belt: '벨트', neck: '목걸이' };
+  const EQ_KEYS = ['helmet', 'cape', 'armor', 'belt', 'boots', 'weapon', 'neck', 'ring', 'ring2'], slotOf = k => (k === 'ring2' ? 'ring' : k);
   const ITEMS = {};
   /* v60 착용 레벨을 부위마다 다르게 (같은 단계라도 무기가 가장 먼저, 갑옷이 가장 늦게)
    *  부위 순서(+레벨): 검 0 · 신발 +1 · 투구 +2 · 지팡이 +2 · 반지 +3 · 갑옷 +4
    *  마을 1~8 단계: 보통 = 지역 첫 레벨 + 순서 (1~5 … 71~75), 정예 = 지역 중간 + 순서 (6~10 … 76~80)
    *  마을 9 단계(불꽃 용): 보통 81~89, 정예 90~98 (2씩) · 전설 단계: 모두 Lv.100 */
-  const REQ_OFF = { sw: 0, bt: 1, hm: 2, st: 2, rg: 3, ar: 4 };
+  const REQ_OFF = { sw: 0, bt: 1, hm: 2, st: 2, rg: 3, ar: 4, bl: 1, nk: 3, cp: 4 };
   const reqOf = (t, rare, sid) => { const o = REQ_OFF[sid]; return t >= 9 ? 100 : t < 8 ? t * 10 + (rare ? 6 : 1) + o : (rare ? 90 : 81) + o * 2; };
   const GEAR_BASE = [];   // 떨어뜨릴 수 있는 기본 장비 id (단계 t, 정예 여부로 고름)
   TIER.forEach((T, t) => {
@@ -420,6 +422,9 @@
       add('armor', 'ar', '갑옷', r => ({ def: Math.round(2 + r * 0.9), hp: Math.round(r * 5) }));
       add('boots', 'bt', '신발', r => ({ def: Math.round(1 + r * 0.4), spd: 3 + Math.round(t * 0.75) }));
       add('ring', 'rg', '반지', r => ({ mp: Math.round(10 + r * 2), mag: Math.round(r * 0.5) }));
+      add('cape', 'cp', '망토', r => ({ def: Math.round(1 + r * 0.3), hp: Math.round(3 + r * 2) }));   // 시즌 2 새 부위 셋 (무기·갑옷보다 작게)
+      add('belt', 'bl', '벨트', r => ({ atk: Math.round(1 + r * 0.25), hp: Math.round(3 + r * 2.5) }));
+      add('neck', 'nk', '목걸이', r => ({ atk: Math.round(1 + r * 0.25), mag: Math.round(1 + r * 0.35), mp: Math.round(5 + r) }));
     });
   });
   // v150 숨은 던전 '사신의 땅' 특별 장비 (설계서 6·7장) — 일반 장비처럼 하나하나 옵션이 붙음 (드랍 목록 GEAR_BASE 에는 안 넣음)
@@ -461,41 +466,41 @@
   const LEG_KIND = { base: { name: '전설(기본)', color: '#FFD23F' }, sp: { name: '전설(특별)', color: '#FF8A3D' }, set: { name: '전설(세트)', color: '#3DE0D0' } };
   const SETS = {
     cr: { id: 'cr', name: '청룡 수호', color: '#3DE0D0', boss: '광개토대왕 던전 · 검은 요괴', drop: 0.30, spDrop: 0.10,
-      fx: [{ n: 2, key: 'setDr', v: 8, txt: '받는 피해 −8%' }, { n: 3, key: 'setRefl', v: 10, txt: '받은 피해의 10%를 공격한 몬스터에게 되돌림' }, { n: 5, key: 'setShield', v: 15, txt: '30초마다 5초 동안 보호막 (최대 체력의 15%)' }],
+      fx: [{ n: 2, key: 'setDr', v: 8, txt: '받는 피해 −8%' }, { n: 3, key: 'setRefl', v: 10, txt: '받은 피해의 10%를 공격한 몬스터에게 되돌림' }, { n: 5, key: 'setShield', v: 15, txt: '30초마다 5초 동안 보호막 (최대 체력의 15%)' }, { n: 7, key: 'setDr', v: 7, txt: '받는 피해가 7% 더 줄어듦' }],
       pvpHalf: true },   // 계급 대전·결투에서는 ①③ 절반 · ②(되돌림)는 몬스터만
     /* v255 선생님 12/1: 이순신 장군님 던전 세트 「바람 사냥꾼」 = 청룡(방어)과 반대로 공격·속도 (A안)
      *  ① 2개 이동 속도 +8% (대전 절반) ② 3개 돌풍: 공격이 맞으면 20% 확률로 바람 칼날 한 번 더 = 공격력·마력 중 큰 쪽 50% · 바람 속성 (대전 10%)
      *  ③ 5개 순풍: 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15% (대전엔 몬스터가 없어 안 켜짐) · ④ 무작위 옵션(v260 언제나 플러스) */
     wh: { id: 'wh', name: '바람 사냥꾼', color: '#9EDCFF', boss: '와키자카 야스하루', drop: 0.30, spDrop: 0.10, gustK: 0.5, tailSec: 5,
-      fx: [{ n: 2, key: 'setSpd', v: 8, txt: '이동 속도 +8%' }, { n: 3, key: 'setGust', v: 20, txt: '돌풍 — 공격이 맞으면 20% 확률로 바람 칼날 한 번 더 (공격력·마력 중 큰 쪽의 50%, 바람 속성)' }, { n: 5, key: 'setTail', v: 15, txt: '순풍 — 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15%' }],
+      fx: [{ n: 2, key: 'setSpd', v: 8, txt: '이동 속도 +8%' }, { n: 3, key: 'setGust', v: 20, txt: '돌풍 — 공격이 맞으면 20% 확률로 바람 칼날 한 번 더 (공격력·마력 중 큰 쪽의 50%, 바람 속성)' }, { n: 5, key: 'setTail', v: 15, txt: '순풍 — 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15%' }, { n: 7, key: 'setGust', v: 15, txt: '돌풍이 불 확률 +15%' }],
       pvpHalf: true },
     /* v261 선생님 12/1: 저승 세트 「현자」 = 마법·마나 (저승 10-5 오도전륜대왕 30%)
      *  ① 2개 마나 회복 +30 (mpRegen) ② 3개 마법 재사용 시간 −10% (검 −20% 와 곱함) ③ 5개 10초마다 다음 마법 하나 피해 +50% (평타 빼고 · 대전 +25%) */
     sg: { id: 'sg', name: '현자', color: '#C79BFF', boss: '오도전륜대왕', drop: 0.30, spDrop: 0.10, sageSec: 10,
-      fx: [{ n: 2, key: 'setMpReg', v: 30, txt: '마나 회복 +30%' }, { n: 3, key: 'setCdCut', v: 10, txt: '마법 재사용 시간 −10%' }, { n: 5, key: 'setSage', v: 50, txt: '10초마다 다음 마법 하나의 피해 +50% (평타 제외)' }],
+      fx: [{ n: 2, key: 'setMpReg', v: 30, txt: '마나 회복 +30%' }, { n: 3, key: 'setCdCut', v: 10, txt: '마법 재사용 시간 −10%' }, { n: 5, key: 'setSage', v: 50, txt: '10초마다 다음 마법 하나의 피해 +50% (평타 제외)' }, { n: 7, key: 'setCdCut', v: 8, txt: '마법 재사용 시간 −8% 더' }],
       pvpHalf: true },
     /* v262 선생님 12/1: 진주성 세트 「촉석루 의병」 = 역전형 (우키타 히데이에 30% · 무한 갑옷은 100% → 10%)
      *  ① 2개 체력 50% 아래일 때 주는 피해 +10 (대전 +5) ② 3개 몬스터를 잡으면 체력 5% 회복 ③ 5개 체력 30% 아래가 되면 5초 동안 받는 피해 −30% · 주는 피해 +20% (60초마다 · 대전 절반) */
     ui: { id: 'ui', name: '촉석루 의병', color: '#FF7A6B', boss: '우키타 히데이에', drop: 0.30, spDrop: 0.10, rallySec: 5, rallyCd: 60, rallyDr: 30,
-      fx: [{ n: 2, key: 'setLowDmg', v: 10, txt: '체력 50% 아래일 때 주는 피해 +10%' }, { n: 3, key: 'setKillHeal', v: 5, txt: '몬스터를 잡으면 체력 5% 회복' }, { n: 5, key: 'setRally', v: 20, txt: '체력이 30% 아래가 되면 5초 동안 받는 피해 −30% · 주는 피해 +20% (60초마다)' }],
+      fx: [{ n: 2, key: 'setLowDmg', v: 10, txt: '체력 50% 아래일 때 주는 피해 +10%' }, { n: 3, key: 'setKillHeal', v: 5, txt: '몬스터를 잡으면 체력 5% 회복' }, { n: 5, key: 'setRally', v: 20, txt: '체력이 30% 아래가 되면 5초 동안 받는 피해 −30% · 주는 피해 +20% (60초마다)' }, { n: 7, key: 'setLowDmg', v: 12, txt: '체력 50% 아래일 때 주는 피해 +12% 더' }],
       pvpHalf: true },
     /* v272 선생님 12/1 A안: 충주 세트 「열두 줄 가야금」 = 음표 쌓기 (이무기 30% · 요괴 장군 넷 5%)
      *  ① 2개 마법을 맞힐 때마다 음표 1개(최대 12 · 0.4초에 하나 · 5초 동안 못 맞히면 1초마다 하나씩 사라짐) · 음표마다 주는 피해 +1% (대전 절반)
      *  ② 3개 음표 6개 이상이면 받는 피해 −10% (대전 절반) ③ 5개 음표 12개 → 「탄금!」 둘레 적 2초 기절 + 큰 피해(공격력·마력 중 큰 쪽 ×3) · 음표 0 (몬스터만) */
     gy: { id: 'gy', name: '열두 줄 가야금', color: '#5AB8FF', boss: '이무기', drop: 0.30, spDrop: 0.10, genDrop: 0.05, noteMax: 12, noteGap: 0.4, noteKeep: 5, noteDr: 10, noteDrAt: 6, tanK: 3, tanR: 230, tanStun: 2,
-      fx: [{ n: 2, key: 'setNote', v: 1, txt: '마법을 맞힐 때마다 음표 1개(최대 12) · 음표마다 주는 피해 +1%' }, { n: 3, key: 'setNoteDr', v: 10, txt: '음표 6개 이상이면 받는 피해 −10%' }, { n: 5, key: 'setTan', v: 1, txt: '음표 12개가 모이면 「탄금!」 — 둘레 적 2초 기절 + 큰 피해 · 음표 0으로' }],
+      fx: [{ n: 2, key: 'setNote', v: 1, txt: '마법을 맞힐 때마다 음표 1개(최대 12) · 음표마다 주는 피해 +1%' }, { n: 3, key: 'setNoteDr', v: 10, txt: '음표 6개 이상이면 받는 피해 −10%' }, { n: 5, key: 'setTan', v: 1, txt: '음표 12개가 모이면 「탄금!」 — 둘레 적 2초 기절 + 큰 피해 · 음표 0으로' }, { n: 7, key: 'setNote', v: 0.5, txt: '음표마다 주는 피해 +0.5% 더' }],
       pvpHalf: true },
     /* v302 선생님 12/5: 동래 세트 「동래성 수성(守城)」 = 버티기·반격 (고니시 30% · 장수 넷 5%)
      *  ① 2개 맞을 때 10% 확률로 기왓장 (둘레 적 1초 기절) ② 3개 2초 이상 제자리면 받는 피해 −12% (대전 절반)
      *  ③ 5개 「전사이가도난」 반격: 5초 동안 받은 피해의 50% 를 모아 기왓장 비로 되돌림 (20초마다 · 몬스터만) · ④ 무작위 옵션(언제나 플러스) */
     dr: { id: 'dr', name: '동래성 수성', color: '#E8504A', boss: '고니시 유키나가', drop: 0.30, spDrop: 0.10, genDrop: 0.05, tileR: 120, standSec: 2, ctrSec: 5, ctrCd: 20, ctrR: 320,
-      fx: [{ n: 2, key: 'setTile', v: 10, txt: '맞을 때 10% 확률로 기왓장 — 둘레 적 1초 기절' }, { n: 3, key: 'setStand', v: 12, txt: '2초 이상 제자리에 서 있으면 받는 피해 −12%' }, { n: 5, key: 'setCtr', v: 50, txt: '「전사이가도난」 반격 — 5초 동안 받은 피해의 50%를 모아 기왓장 비로 되돌림 (20초마다)' }],
+      fx: [{ n: 2, key: 'setTile', v: 10, txt: '맞을 때 10% 확률로 기왓장 — 둘레 적 1초 기절' }, { n: 3, key: 'setStand', v: 12, txt: '2초 이상 제자리에 서 있으면 받는 피해 −12%' }, { n: 5, key: 'setCtr', v: 50, txt: '「전사이가도난」 반격 — 5초 동안 받은 피해의 50%를 모아 기왓장 비로 되돌림 (20초마다)' }, { n: 7, key: 'setCtr', v: 40, txt: '되돌리는 피해 +40%' }],
       pvpHalf: true },
     /* v310 선생님 12/11 「지금 그대로」: 부산 세트 「흑의장군」 = 회피형 (히데요시 30% · 장수 넷 5%) — 정발 장군의 검은 갑옷
      *  ① 2개 공격을 6% 확률로 피함 (대전 3%) ② 3개 피한 뒤 다음 공격 하나 피해 +25% (대전 절반)
      *  ③ 5개 「첫 싸움의 기억」 체력 30% 아래가 되면 3초 동안 모든 공격을 피함 (60초마다 · 대전엔 1.5초) · ④ 무작위 옵션(언제나 플러스) */
     bk: { id: 'bk', name: '흑의장군', color: '#E8C547', boss: '도요토미 히데요시', drop: 0.30, spDrop: 0.10, genDrop: 0.05, memSec: 3, memCd: 60, memAt: 0.3,
-      fx: [{ n: 2, key: 'setEva', v: 6, txt: '공격을 6% 확률로 피함' }, { n: 3, key: 'setEvaAtk', v: 25, txt: '피한 뒤 다음 공격 하나의 피해 +25%' }, { n: 5, key: 'setMem', v: 3, txt: '「첫 싸움의 기억」 — 체력 30% 아래가 되면 3초 동안 모든 공격을 피함 (60초마다)' }],
+      fx: [{ n: 2, key: 'setEva', v: 6, txt: '공격을 6% 확률로 피함' }, { n: 3, key: 'setEvaAtk', v: 25, txt: '피한 뒤 다음 공격 하나의 피해 +25%' }, { n: 5, key: 'setMem', v: 3, txt: '「첫 싸움의 기억」 — 체력 30% 아래가 되면 3초 동안 모든 공격을 피함 (60초마다)' }, { n: 7, key: 'setEva', v: 5, txt: '공격을 피할 확률 +5%' }],
       pvpHalf: true }
   };
   [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지']].forEach(([k, slot, nm, ex]) => {
@@ -534,6 +539,14 @@
     const B = ITEMS[k + '10'];
     ITEMS[k + 'BK'] = Object.assign({ id: k + 'BK', slot, name: '흑의장군 ' + nm, tier: 9, rare: true, legend: true, set: 'bk', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
       icon79: 'set_bk_' + k, desc: '부산진성을 끝까지 지킨 정발 장군의 검은 옷과 금빛 테 장비 (전설 세트). 도요토미 히데요시를 이기면 30% · 왜성의 장수 넷을 이기면 5% 확률로 하나.' }, k !== 'rg' ? { worn: 'bk' } : {}, ex || {});   // v317 입은 모습 (투구 hw/hmbk · 무기·목화 v79/bk3_* · 갑옷 avatar.js rpgk)
+  });
+
+  /* 시즌 2 선생님 12/24: 세트마다 망토·허리띠·목걸이를 더함 (모두 9부위 · 무기는 둘 중 하나라 최대 8개) · 7개를 끼면 네 번째 효과 (SETS fx n: 7) */
+  Object.values(SETS).forEach(SS => {
+    [['cp', 'cape', '망토'], ['bl', 'belt', '벨트'], ['nk', 'neck', '목걸이']].forEach(([k, slot, nm]) => {
+      const B = ITEMS[k + '10'], id = k + SS.id.toUpperCase();
+      ITEMS[id] = { id, slot, name: SS.name + ' ' + nm, tier: 9, rare: true, legend: true, set: SS.id, req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true, desc: ITEMS['rg' + SS.id.toUpperCase()].desc };
+    });
   });
 
   /* ---------------- v60 장비 옵션 (떨어질 때 무작위로 붙음) ----------------
@@ -1877,5 +1890,5 @@
     const pow = kind === 'heal' ? Math.min(0.85, 0.35 + lv / 250) : kind === 'shield' ? Math.min(0.7, 0.4 + lv / 400) : Math.round((ap(A) + ap(B)) * 0.85 * 10) / 10;
     return bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
   }
-  window.GoRPGData = { JOBS, SEASON, skillOf, DGT, DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { EQ_KEYS, slotOf, JOBS, SEASON, skillOf, DGT, DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();

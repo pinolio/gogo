@@ -50,7 +50,22 @@
     const B = BAG[id], { c, vi } = w; if (!B || vi > 1) return; const dx = vi ? 1.6 : 0, ln = (a, b, d, e, f, g) => { c.lineCap = 'butt'; [['#2A1A1E', 3.3], [B.st, 2.5]].forEach(([s, z]) => { c.strokeStyle = s; c.lineWidth = z; c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo(d, e, f, g); c.stroke(); }); };
     w.bodyF(() => { if (B.one) { ln(-8.4 + dx, -28, -1, -17, 9 + dx * 0.4, -5); return; } ln(-7.6 + dx * 0.6, -28.6, -7.4 + dx * 0.4, -18, -10.2 + dx * 0.2, -8.5); ln(7.6 + dx * 0.5, -28.6, 7.6 + dx * 0.8, -18, 10 + dx * 0.4, -8.5); });
   }
+  /* ── RPG 망토 (시즌 2 · 등 자리) ── K = { c: 바탕, t: 테두리 } · 앞을 보면 몸 뒤, 뒤를 보면 몸 위에 그림 */
+  const mixC = (h, k) => { const n = parseInt(h.slice(1), 16), f = v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+  function cloak(w) {
+    const { c, X, J, C, S, p, K, sho } = w, lg = p.lag || 0, L = p.legs || [{ h: 0 }, { h: 0 }], wk = (L[0].h - L[1].h) / 50, run = Math.max(0, Math.min(1.4, (p.lean || 0) / 7)), bk = 3.5 + 7 * run;
+    const rows = [[sho + 0.5, 8.2, 4.4], [sho - 5, 11.6, 6.4], [sho * 0.62, 13.6, 7.4 + bk * 0.35], [sho * 0.36, 15.4, 8 + bk * 0.75], [9 + 3 * run, 17, 8.4 + bk]], A = [], Z = [];
+    rows.forEach(([h, a, z], i) => { const sw = (lg * 0.6 + wk * 1.6) * i * 0.35, l = X(J.up(-a + sw, h, -z)), r = X(J.up(a + sw, h, -z)), m = X(J.up(sw, h, -z - 2.5)), n = Math.min(l[0], r[0]), x = Math.max(l[0], r[0]), pad = Math.max(0, 3.4 + i * 0.9 - (x - n) / 2); A.push([Math.min(n, m[0]) - pad * 0.7, l[1]]); Z.push([Math.max(x, m[0]) + pad * 0.7, r[1]]); });
+    const cv = Q => { for (let i = 0; i < Q.length - 1; i++) { const a = Q[Math.max(0, i - 1)], b = Q[i], d = Q[i + 1], e = Q[Math.min(Q.length - 1, i + 2)]; c.bezierCurveTo(b[0] + (d[0] - a[0]) / 6, b[1] + (d[1] - a[1]) / 6, d[0] - (e[0] - b[0]) / 6, d[1] - (e[1] - b[1]) / 6, d[0], d[1]); } };
+    const N = 4, a = A[N], b = Z[N], W = b[0] - a[0], hem = o => { for (let i = 1; i <= 4; i++) { const x = a[0] + W * i / 4, y = a[1] + (b[1] - a[1]) * i / 4 - o; c.quadraticCurveTo(x - W / 8, y + 2.4, x, y); } };
+    const path = () => { c.beginPath(); c.moveTo(A[0][0], A[0][1]); cv(A); hem(0); cv(Z.slice().reverse()); c.closePath(); };
+    c.save(); c.lineJoin = c.lineCap = 'round'; path(); c.strokeStyle = mixC(K.c, -0.72); c.lineWidth = 1.7; c.stroke(); const inn = C > 0.05, g = c.createLinearGradient(a[0], 0, b[0], 0); g.addColorStop(0, mixC(K.c, inn ? -0.5 : -0.22)); g.addColorStop(0.32, mixC(K.c, inn ? -0.34 : 0.12)); g.addColorStop(0.65, mixC(K.c, inn ? -0.44 : -0.06)); g.addColorStop(1, mixC(K.c, -0.48)); c.fillStyle = g; c.fill(); path(); c.clip();
+    [0.2, 0.42, 0.64, 0.84].forEach((u, i) => { c.beginPath(); A.forEach((q, j) => { if (!j) return; const k = 0.5 + (u - 0.5) * (0.35 + j * 0.16), x = q[0] + (Z[j][0] - q[0]) * k; j === 1 ? c.moveTo(x, q[1]) : c.lineTo(x, q[1]); }); c.strokeStyle = mixC(K.c, i % 2 ? (inn ? -0.2 : 0.2) : -0.5); c.lineWidth = i % 2 ? 0.9 : 1.1; c.stroke(); });
+    c.strokeStyle = K.t; [[1.4, 1.8], [4, 0.7]].forEach(([o, l]) => { c.lineWidth = l; c.beginPath(); c.moveTo(a[0], a[1] - o); hem(o); c.stroke(); }); c.restore();
+  }
+  // 앞에서 보이는 목 여밈: 어깨를 두르는 깃 + 단추
+  function clasp(w) { const { c, bodyF, K, vi } = w; if (vi > 1) return; bodyF(() => { const d = vi ? 1.4 : 0; c.lineCap = 'round'; [[mixC(K.c, -0.72), 4.4], [K.c, 3], [K.t, 0.8]].forEach(([s, l], i) => { c.strokeStyle = s; c.lineWidth = l; c.beginPath(); c.moveTo(-9.6 + d * 0.5, -27.4 + (i === 2 ? 1.3 : 0)); c.quadraticCurveTo(d, -20.6 + (i === 2 ? 1.2 : 0), 9.6 + d * 0.5, -27.4 + (i === 2 ? 1.3 : 0)); c.stroke(); }); c.fillStyle = K.t; c.strokeStyle = mixC(K.c, -0.72); c.lineWidth = 0.8; c.beginPath(); c.arc(d, -23.4, 2, 0, 7); c.fill(); c.stroke(); }); }
   // 작은 그림 칸에 모자·날개가 잘리지 않게 줄이는 비율 (full = 온몸 칸)
   const fit = (L, full, helm) => Math.min(!helm && HAT[L.hat] ? (/cat|phone/.test(L.hat) ? 0.96 : 0.92) : 1, full && WING[L.back] ? 0.83 : 1);
-  root.GoAcc = { fit, hat, hatClip, face, back, strap, HAT, WING, BAG };
+  root.GoAcc = { fit, hat, hatClip, face, back, strap, cloak, clasp, HAT, WING, BAG };
 })(window);
