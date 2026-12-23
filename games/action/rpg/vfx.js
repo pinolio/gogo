@@ -336,7 +336,16 @@
   const MOT_SK = { quake: 'slam', earthrage: 'slam', earthsplit: 'slam', tornado: 'spin', firering: 'spin', cursefog: 'spin', sunburst: 'ult', elemental: 'ult', judgement: 'ult', thorspear: 'push', tidal: 'push', waterfall: 'raise', thunderfall: 'raise', firerain: 'raise', abyss: 'raise' };
   const MOT_KIND = { bolt: 'thrust', nova: 'spin', beam: 'push', rain: 'raise', pool: 'raise', heal: 'pray', shield: 'pray', dash: 'dashm' };
   function motionFor(sk) { if (!sk) return null; const k = (!sk.fusion && MOT_SK[sk.id]) || MOT_KIND[sk.kind] || 'thrust'; return { k, t0: performance.now(), dur: MOT_DUR[k] }; }
-  function motionTf(m, now, face) {
+  /* v413 8방향 아바타: aim(겨냥 방향)이 있으면 그 방향으로 찌르고 밀리며, 돌기는 그림을 납작하게 누르지 않고 몸을 실제로 돌림(spin = 더할 방향) */
+  function motionTf(m, now, face, aim) {
+    const q = motionTf0(m, now, face); if (!q || aim == null) return q;
+    const s = Math.sin(aim), v = Math.cos(aim), f = face < 0 ? -1 : 1, k = (now - m.t0) / 1000 / m.dur;
+    if (m.k === 'spin') { q.sx = 1; q.spin = easeIO(Math.min(1, k / 0.78)) * TAU * f; } else if (m.k === 'ult') { q.sx = 1; q.spin = easeIO(clamp((k - 0.12) / 0.64, 0, 1)) * TAU * 2 * f; }
+    else { q.dy += q.dx * f * v * 0.6; q.dx *= f * s; q.rot *= f * s; if (m.k === 'dashm' || m.k === 'push') q.sx = 1 + (q.sx - 1) * Math.abs(s); }
+    return q;
+  }
+  const easeIO = u => u * u * (3 - 2 * u);
+  function motionTf0(m, now, face) {
     if (!m) return null; const t = (now - m.t0) / 1000, k = t / m.dur; if (k < 0 || k >= 1) return null;
     const f = face < 0 ? -1 : 1, bump = Math.sin(k * Math.PI);
     switch (m.k) {

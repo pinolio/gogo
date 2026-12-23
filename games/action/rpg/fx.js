@@ -338,6 +338,11 @@
     add({ dur: 0.28, draw(c, k) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.45; if (flip) { c.translate(x + w, y); c.scale(-1, 1); } else c.translate(x, y); c.drawImage(img, 0, 0, w, h); } });
     if (Math.random() < 0.6) emit({ x: x + w / 2 + rand(-8, 8), y: y + h * rand(0.3, 0.9), vx: rand(-30, 30), vy: rand(-30, 30), life: 0.4, size: rand(3, 5), color, shape: 'glow', add: true });
   }
+  // v413 새 아바타 돌진 잔상: 그 순간 자세·방향 그대로 (예전에는 늘 앞을 보는 그림이 하얗게 겹침)
+  function afterfig(im, x, y, h, color) {
+    add({ dur: 0.26, draw(c, k) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.4; window.GoFigB.silAt(c, im, x, y, h); } });
+    if (Math.random() < 0.6) emit({ x: x + rand(-8, 8), y: y - h * rand(0.1, 0.7), vx: rand(-30, 30), vy: rand(-30, 30), life: 0.4, size: rand(3, 5), color, shape: 'glow', add: true });
+  }
   function slamWarn(c, x, y, r, k, now) {
     c.save(); c.globalAlpha = 0.25 + k * 0.4; c.fillStyle = '#FF3D4A'; c.beginPath(); c.ellipse(x, y, r * k, r * k * 0.6, 0, 0, TAU); c.fill();
     c.globalAlpha = 0.9; c.strokeStyle = Math.floor(now / 80) % 2 ? '#FFD23F' : '#FF3D4A'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, r, r * 0.6, 0, 0, TAU); c.stroke(); c.restore();
@@ -945,7 +950,7 @@
 
   function reset() { parts.length = 0; fxs.length = 0; amb.length = 0; }
 
-  const Fx = { PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, afterimage, slamWarn, strokeBolt, boltPath,
+  const Fx = { PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
     ambient, drawAmbient, ambDark: r => ((AMB[r] || AMB[0]).dark || 0) >= 0.5 /* v333 진짜 어두운 곳(수정 동굴)만 */, icon, iconURL, reset, use, shotHit, shieldCast, dash, SFX, onBoom: null, count: () => parts.length + fxs.length };
   window.GoRPGFx = Fx;
 })();
