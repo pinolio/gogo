@@ -78,7 +78,7 @@
     const q = st(s), d = U.dirOf(yaw), key = kL + '|' + kP + '|' + d + '|' + q; let f = FC.get(key); if (f) { FC.delete(key); FC.set(key, f); if (o) o._lf = f; return f; }
     const now = performance.now(); if (now - budT > 12) { budT = now; budN = 0; } if (o && o._lf && o._lf.kL === kL && !o._lf.dead && (budN > 7 || (slow > 9 && now - lastR < (o._act ? 32 : 60)))) return o._lf;   // 느린 기기: 새 장면은 0.06초에 한 장만
     const c = document.createElement('canvas'); c.width = Math.ceil(FW * q); c.height = Math.ceil(FH * q); const x = c.getContext('2d'); x.setTransform(q, 0, 0, q, c.width / 2, (FH - FY) * q); const p0 = mk(); if (R0.gear.wp && p0.sx) slant(p0, d * PI / 4); if (R0.gear.wp && R0.gear.wp.staff) staffFwd(p0, d * PI / 4); const J = U.draw(x, R0.L, p0, d * PI / 4, { gear: R0.gear, now }); const dt = performance.now() - now; budN += dt; ms += dt; cnt++; lastR = performance.now(); slow += (dt - slow) * 0.2;
-    f = { c, kL, J, pend: J.pend || R0.pend, ok: J.ok }; if (!f.pend) { FC.set(key, f); px += c.width * c.height; while (px > CAP && FC.size > 8) { const [k0, v] = FC.entries().next().value; FC.delete(k0); px -= v.c.width * v.c.height; v.c.width = 1; v.c.height = 1; v.dead = 1; } } else if (o && o._lf && !J.ok && !o._lf.dead) return o._lf; if (o && J.ok && !f.pend) o._lf = f; return f;
+    f = { c, kL, J, pend: J.pend || R0.pend, ok: J.ok }; if (!f.pend) { FC.set(key, f); px += c.width * c.height; while (px > CAP && FC.size > 8) { const [k0, v] = FC.entries().next().value; FC.delete(k0); px -= v.c.width * v.c.height + (v.sp || 0); v.c.width = 1; v.c.height = 1; v.dead = 1; } } else if (o && o._lf && !J.ok && !o._lf.dead) return o._lf; if (o && J.ok && !f.pend) o._lf = f; return f;
   }
   // v404 옆에서 보면 지팡이 머리가 얼굴을 가리던 것: 옆을 볼수록 손을 앞으로 내밀고 지팡이를 앞으로 기울임
   function staffFwd(p, yaw) { const s = Math.abs(Math.sin(yaw)), q = p.arms[0], k = s * Math.max(0, 1 - Math.max(0, q.a - 20) / 50); q.a += 40 * k; q.e -= 14 * k; if (p.bl) p.bl = Object.assign({}, p.bl, { p: p.bl.p + 14 * k });
@@ -99,12 +99,20 @@
   const WQ = []; let wOn = 0; const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 9 }), 60));
   function warm(R0, s) { if (R0.wm === st(s) || R0.pend) return; R0.wm = st(s); if (WQ.length > 260) return; for (const d of [2, 6, 0, 4, 1, 7, 3, 5]) for (let i = 0; i < 16; i++) WQ.push([R0, i, d, s]); if (!wOn) { wOn = 1; ric(warmGo); } }
   function warmGo(dl) { let n = 0; while (WQ.length && (n++ === 0 || dl.timeRemaining() > 7) && n < 5) { const [R0, i, d, s] = WQ.shift(), [k, mk] = poseKey({ wph: i / 16 * 2 * PI, wamp: 1 }, 0, null, R0.gear, 0); if (!FC.has(keyL(R0) + '|' + k + '|' + d + '|' + st(s))) { budN = 0; frame(R0, keyL(R0), k, mk, d * PI / 4, s, null); } } if (WQ.length) ric(warmGo); else wOn = 0; }
+  // v413 지금 자세 그대로의 한 색 그림자 (무기 강화 빛 번짐 · 돌진 잔상): 작은 그림으로 만들어 장면마다 하나씩만 간직
+  function sil(o, col, r) {
+    const f = o && o._lf; if (!f || f.dead) return null; const M = f.sil || (f.sil = {}), k = col + r; if (M[k]) return M[k];
+    const [c, x] = mkc(Math.ceil(FW * 0.75), Math.ceil(FH * 0.75)); for (let i = 0; i < (r ? 8 : 1); i++) { const a = i * PI / 4; x.drawImage(f.c, r * Math.cos(a), r * Math.sin(a), c.width, c.height); }
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); if (FC.size && !f.pend) { f.sp = (f.sp || 0) + c.width * c.height; px += c.width * c.height; } return M[k] = c;
+  }
+  // x,y = 발 가운데 · h = 칸 그림 높이(drawEnt 와 같음)
+  const silAt = (c, im, x, y, h, z) => { const s = h * 27.4 / 29 / 112 * (z || 1); c.drawImage(im, x - FW / 2 * s, y - (FH - FY) * s, FW * s, FH * s); };
   function drawEnt(c, o, f, x, y, h, now, act, npc) {
     // v404 마법·공격을 잇달아 쓰면 팔을 내렸다 다시 들지 않고 이어 감 · 멈춰 서서 쓴 뒤에는 그 방향을 계속 봄
     if (act) { if (o._as !== o._ps) { o._ch = o._ae && now - o._ae < 90 ? 1 : 0; o._as = o._ps; } o._ae = now; if (o._ch) act = { k: act.k, t: 0.2 + 0.8 * act.t }; if (o._aim != null && (o.wamp || 0) <= 0.05) o._keep = o._aim; }
     o._act = act ? 1 : 0;   // v412 공격·마법은 짧아서 느린 기기에서도 장면을 더 자주 그림
     // x,y = 발 가운데 · h = 칸 그림 높이(29칸)
-    const R0 = lookC(f.av, f.eq, f.hide), s = h * 27.4 / 29 / 112, yaw = yawOf(o, now, act && o._aim != null ? o._aim : tgtOf(o, npc)), rev = act && o._aim != null && (o.fx || o.fy) && Math.cos(o._aim - Math.atan2(o.fx || 0, o.fy || 0)) < -0.3, [kp, mk] = poseKey(rev ? { wph: -(o.wph || 0), wamp: o.wamp } : o, now, act, R0.gear, o.ph || 0);
+    const R0 = lookC(f.av, f.eq, f.hide), s = h * 27.4 / 29 / 112, yaw = yawOf(o, now, act && o._aim != null ? o._aim : tgtOf(o, npc)) + (act && o._spin || 0), rev = act && o._aim != null && (o.fx || o.fy) && Math.cos(o._aim - Math.atan2(o.fx || 0, o.fy || 0)) < -0.3, [kp, mk] = poseKey(rev ? { wph: -(o.wph || 0), wamp: o.wamp } : o, now, act, R0.gear, o.ph || 0);
     c.save(); c.translate(x, y); c.scale(s, s); const sc = scOf(c), F = frame(R0, keyL(R0), kp, mk, yaw, sc, o), J = F.J; if (!npc && !F.pend) warm(R0, sc); blit(c, F);
     if (act && act.k === 'a' && J.tip && act.t > 0.26 && act.t < 0.85) { const Q = o._tr || (o._tr = []), z0 = Q[Q.length - 1]; if (act.t < 0.64 && (!z0 || z0[1] !== J.tip)) Q.push([J.grip, J.tip]); if (Q.length > 5) Q.shift();
       if (Q.length > 2) {   // v404 칼자국: 꺾인 선 대신 둥근 띠로 (점 사이를 곡선으로 이음)
@@ -216,6 +224,6 @@
     grp.userData.bill = (yw, cx, cz, dd) => { const dx = cx - grp.position.x, dz = cz - grp.position.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, fx = -Math.sin(yw), fz = -Math.cos(yw); yaw = Math.atan2(fx * uz - fz * ux, fx * ux + fz * uz); dead = dd; grp.rotation.set(dd ? -PI / 2 : 0, Math.atan2(ux, uz), 0, 'YXZ'); const now = performance.now(); if (now - last > 30) paint(now); };
     const sh = new THREE.Mesh(new THREE.CircleGeometry(0.45, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 })); sh.rotation.x = -PI / 2; sh.position.y = 0.01; grp.add(sh); grp.userData.body = m; paint(performance.now()); return grp;
   }
-  window.GoFigB = { look, drawEnt, sprite, big, billboard, fighter: AV.fighter, stat: () => ({ n: cnt, ms: ms / cnt, keep: FC.size, mb: px * 4 / 1e6 }) };
+  window.GoFigB = { look, drawEnt, sil, silAt, sprite, big, billboard, fighter: AV.fighter, stat: () => ({ n: cnt, ms: ms / cnt, keep: FC.size, mb: px * 4 / 1e6 }) };
   { let n = 0, last = ''; const iv = setInterval(() => { const u = window.GameHub && window.GameHub.user; if (u && u.avatar) { const k = JSON.stringify(u.avatar); if (k !== last) { last = k; AV.preload(u.avatar); } } if (++n > 60) clearInterval(iv); }, 500); }
 })();

@@ -6758,7 +6758,7 @@
         oc.shadowColor = col; oc.shadowBlur = 6; oc.drawImage(t, p, p); oc.drawImage(t, p, p); oc.shadowBlur = 3; oc.drawImage(t, p, p);
         o.pad = p; return (m[col] = o);
       }
-      function drawAura(c, back, A, img, x, y, w, h, px, py, face, now, seed) {
+      function drawAura(c, back, A, img, x, y, w, h, px, py, face, now, seed, who) {
         if (!A) return;
         const T = now / 1000, pul = 0.5 + 0.5 * Math.sin(T * (2.4 + A.i * 0.3) + seed), lvK = (A.i + A.k / 3) / 4.6;   // 0(+8) ~ 1(+20)
         c.save(); c.globalCompositeOperation = 'lighter';
@@ -6769,7 +6769,9 @@
           if (A.i >= 2) { c.globalAlpha = (0.35 + 0.3 * pul) * (0.6 + 0.4 * lvK); c.strokeStyle = A.c1; c.lineWidth = 1.5; c.beginPath(); c.ellipse(px, py, rx * (0.7 + 0.25 * ((T * 0.9 + seed) % 1)), rx * 0.24 * (0.7 + 0.25 * ((T * 0.9 + seed) % 1)), 0, 0, Math.PI * 2); c.stroke(); }
         }
         if (back && back !== 'ring') {   // v243 몸 둘레 번짐 ('sil' = 번짐만 · 마법 동작 변환 안에서)
-          if (img && img.width) {
+          const fs2 = who && window.GoFigB && window.GoFigB.sil(who, A.c1, 2.4);   // v413 새 아바타: 지금 자세·방향 그대로 번짐
+          if (fs2) { const z = 1.04 + 0.03 * pul + 0.03 * lvK; c.globalAlpha = Math.min(1, 0.5 + 0.3 * lvK + 0.2 * pul); window.GoFigB.silAt(c, fs2, px, y + h * 28.4 / 29 + 1, h, z); if (A.i >= 3) { c.globalAlpha *= 0.5; window.GoFigB.silAt(c, fs2, px, y + h * 28.4 / 29 + 1, h, z * 1.05); } }
+          else if (img && img.width) {
             const sl = auraSil(img, A.c1), k = w / img.width, pd = sl.pad * k, gw = sl.width * k, gh = sl.height * k, z = 1.04 + 0.03 * pul + 0.03 * lvK;
             c.globalAlpha = Math.min(1, 0.6 + 0.3 * lvK + 0.2 * pul);
             c.translate(px, y + h); if (face < 0) c.scale(-1, 1); c.scale(z, z);
@@ -6808,12 +6810,12 @@
         if (G.setSh) { const sp = Math.max(0.25, G.setSh.hp / G.setSh.max), r = 34 + Math.sin(now / 160) * 2; c.save(); c.globalAlpha = 0.35 * sp + 0.1; const gr = c.createRadialGradient(G.px, G.py - 30, 8, G.px, G.py - 30, r); gr.addColorStop(0, 'rgba(61,224,208,0)'); gr.addColorStop(0.75, 'rgba(61,224,208,.35)'); gr.addColorStop(1, 'rgba(127,245,230,.9)'); c.fillStyle = gr; c.beginPath(); c.ellipse(G.px, G.py - 30, r, r * 1.15, 0, 0, Math.PI * 2); c.fill(); c.restore(); }   // v252 청룡의 보호막
         if (G.sageReady) { const fl = Math.sin(now / 120) * 2; c.save(); c.globalAlpha = 0.9; const fx0 = G.px, fy0 = G.py - 74 + fl; const g2 = c.createRadialGradient(fx0, fy0, 1, fx0, fy0, 13); g2.addColorStop(0, 'rgba(255,240,255,1)'); g2.addColorStop(0.45, 'rgba(199,155,255,.9)'); g2.addColorStop(1, 'rgba(140,80,230,0)'); c.fillStyle = g2; c.beginPath(); c.moveTo(fx0, fy0 - 15); c.quadraticCurveTo(fx0 + 11, fy0 + 2, fx0, fy0 + 9); c.quadraticCurveTo(fx0 - 11, fy0 + 2, fx0, fy0 - 15); c.fill(); c.restore(); }   // v261 현자의 깨달음 (보라 불꽃)
         if (G.rallyT > 0) { const r = 30 + Math.sin(now / 90) * 3; c.save(); c.globalAlpha = 0.45; const gr = c.createRadialGradient(G.px, G.py - 30, 6, G.px, G.py - 30, r); gr.addColorStop(0, 'rgba(255,122,107,0)'); gr.addColorStop(0.7, 'rgba(255,90,80,.35)'); gr.addColorStop(1, 'rgba(255,200,120,.85)'); c.fillStyle = gr; c.beginPath(); c.ellipse(G.px, G.py - 30, r, r * 1.2, 0, 0, Math.PI * 2); c.fill(); c.restore(); }   // v262 의병의 함성 (붉은 빛)
-        if (G.dash) Fx.afterimage(img, x, y, w, h, G.face < 0, Fx.pal(G.dash.els[0])[2]);
+        if (G.dash) { const dc = Fx.pal(G.dash.els[0])[2], im = window.GoFigB && window.GoFigB.sil(G, dc, 0), L = G._dgh; if (!im) Fx.afterimage(img, x, y, w, h, G.face < 0, dc); else if (!L || L[2] !== G.dash || Math.hypot(G.px - L[0], G.py - L[1]) > 16) { G._dgh = [G.px, G.py, G.dash]; Fx.afterfig(im, G.px, y + h * 28.4 / 29, h, dc); } }
         if (G.inv > 0 && !G.dash && Math.floor(now / 60) % 2) c.globalAlpha = 0.45;
         const AU = myAura(); if (AU) drawAura(c, 'ring', AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3);   // v243 고리는 땅에
-        const mt = Fx.motionTf ? Fx.motionTf(G.mot, now, G.face) : null;   // v153 마법 동작 (발밑을 기준으로 옮기고·기울이고·늘이고)
+        const mt = Fx.motionTf ? Fx.motionTf(G.mot, now, G.face, window.GoFigB ? G._aim : null) : null; G._spin = mt && mt.spin || 0;   // v153 마법 동작 (발밑을 기준으로 옮기고·기울이고·늘이고)
         if (mt) { c.save(); c.translate(G.px + mt.dx, G.py + mt.dy); c.rotate(mt.rot); c.scale(mt.sx, mt.sy); c.translate(-G.px, -G.py); }
-        if (AU) drawAura(c, 'sil', AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3);   // v241 무기 강화 아우라 (뒤) · v243 마법 동작(뛰기·돌기)을 따라가게 변환 안에서
+        if (AU) drawAura(c, 'sil', AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3, G);   // v241 무기 강화 아우라 (뒤) · v243 마법 동작(뛰기·돌기)을 따라가게 변환 안에서
         drawFig(c, img, x, y, w, h, G.face, G.wph || 0, walkMv, S.eq.weapon && !S.hide ? 'left' : true, fs.side, walkMv ? G.wamp : undefined, turnK(G), { pose, o: G, f: { av: Hub.user ? Hub.user.avatar : AV.normalize({}), eq: S.eq, hide: S.hide } });
         if (mt) c.restore();
         if (Fx.motionGlow) Fx.motionGlow(c, G.mot, now, G.px, G.py, G.motEl);
@@ -7322,7 +7324,7 @@
         const k = img.width > AV.size.w ? 1 : 2, w = img.width * k, h = img.height * k, x = Math.round(p.x - w / 2), y = Math.round(p.y - h + 2);
         c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(p.x, p.y, 16, 5, 0, 0, Math.PI * 2); c.fill();
         const PA = !p.hide && p.eq && p.eq.weapon ? auraOf(p.wen) : null, pseed = p._aseed || (p._aseed = 0.5 + [...String(p.cid || p.nick || 'x')].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 97 / 97);   // v241 다른 사람 무기 강화 아우라
-        if (PA) drawAura(c, true, PA, img, x, y, w, h, p.x, p.y, p.face, now, pseed);
+        if (PA) drawAura(c, true, PA, img, x, y, w, h, p.x, p.y, p.face, now, pseed, p);
         drawFig(c, img, x, y, w, h, p.face, p.wph || 0, (p.wamp || 0) > 0.02, p.eq && p.eq.weapon && !p.hide ? 'left' : true, fs.side, p.wamp || 0, turnK(p), { pose, o: p, f: { av: p.av, eq: p.eq || {}, hide: p.hide } });
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
         if (PA) { drawAura(c, false, PA, img, x, y, w, h, p.x, p.y, p.face, now, pseed); c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340'; }
