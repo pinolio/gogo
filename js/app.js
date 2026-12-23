@@ -130,14 +130,14 @@
     m.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gTitle">
       <button class="modal-x" type="button" data-gclose aria-label="닫기">×</button>
       <h2 id="gTitle" class="modal-title">기본 아바타 고르기</h2>
-      <p class="small" style="margin:6px 0 12px">새 기본 몸이 생겼어요! <b>처음 한 번은 무료</b>로 골라요. 그 뒤에 바꾸려면 상점의 <b>성별 변환권(${Hub.GENDER_PRICE || 100}P)</b>이 필요해요.</p>
+      <p class="small" style="margin:6px 0 12px"><b>처음 한 번은 무료</b>로 골라요. 그 뒤에 바꾸려면 상점의 <b>성별 변환권(${Hub.GENDER_PRICE || 100}P)</b>이 필요해요.</p>
       <div class="gpick" role="radiogroup" aria-label="기본 아바타">
-        <button type="button" role="radio" aria-checked="false" data-g="m"><img src="avatar/pup/pre_m.png?v=403" alt="" width="54" height="117"><b>남자</b></button>
-        <button type="button" role="radio" aria-checked="false" data-g="f"><img src="avatar/pup/pre_f.png?v=403" alt="" width="53" height="115"><b>여자</b></button>
+        <button type="button" role="radio" aria-checked="false" data-g="m"><img src="avatar/pup/pre_m.png?v=405" alt="" width="54" height="117"><b>남자</b></button>
+        <button type="button" role="radio" aria-checked="false" data-g="f"><img src="avatar/pup/pre_f.png?v=405" alt="" width="53" height="115"><b>여자</b></button>
       </div>
       <p class="err" id="gErr" hidden></p>
       <button class="btn btn-primary btn-block" type="button" data-gok style="margin-top:12px">이걸로 할게요</button>
-      <p class="small" style="margin:8px 0 0">지금은 skillcom RPG 에서 기본 옷을 입었을 때 새 몸으로 보여요. 다른 게임과 상점 옷은 차례로 바뀔 예정이에요.</p>
+      <p class="small" style="margin:8px 0 0">고른 모습은 상점·내 방·모든 게임에 똑같이 나와요. 머리와 옷은 상점에서 바꿀 수 있어요.</p>
     </div>`;
     document.body.appendChild(m);
     const close = () => m.remove();

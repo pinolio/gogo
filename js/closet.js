@@ -16,7 +16,7 @@
 
   const saved = () => (Hub.user ? Hub.user.avatar : AV.normalize({}));
   const same = (a, b) => JSON.stringify(AV.normalize(a)) === JSON.stringify(AV.normalize(b));
-  const ownedOf = s => AV.ITEMS.filter(it => it.slot === s && Hub.owns(it.id)).sort((a, b) => Hub.price(a.id) - Hub.price(b.id));
+  const ownedOf = s => AV.ITEMS.filter(it => it.slot === s && !(it.id === 'h_short' && ((Hub.user && Hub.user.avatar) || {}).g === 'f') && Hub.owns(it.id)).sort((a, b) => Hub.price(a.id) - Hub.price(b.id));
   const ownedCount = () => AV.ITEMS.filter(it => Hub.owns(it.id)).length;
   // 코디를 불러올 때: 지금 가지고 있지 않은 아이템은 빼고(기본값으로) 입힘
   const wearable = av => { const out = {}; AV.SLOTS.forEach(([s]) => { const id = av && av[s]; out[s] = id && Hub.owns(id) ? id : (AV.OPTIONAL[s] ? null : AV.DEFAULT[s]); }); return out; };
@@ -78,7 +78,7 @@
   function card(id) {
     const it = id ? AV.byId[id] : null, on = look[slot] === id, wearing = saved()[slot] === id;
     return `<button type="button" class="item ${on ? 'sel' : ''}" data-item="${id || ''}" aria-pressed="${on}">
-      ${canvas(Object.assign({}, look, { [slot]: id }), 2)}
+      ${canvas(Object.assign({}, look, { [slot]: id }), ({ hair: 4, top: 5, bottom: 5 })[slot] || 2, '', ({ hair: 'data-crop="bust"', top: 'data-crop="torso"', bottom: 'data-crop="legs"' })[slot])}
       <span class="it-name">${it ? A.esc(it.name) : '없음'}</span>
       ${wearing ? '<span class="it-badge wearing">착용 중</span>' : it && Hub.price(id) === 0 ? '<span class="it-badge free">기본</span>' : it ? '<span class="it-badge owned">보유</span>' : '<span class="it-badge">벗기</span>'}</button>`;
   }

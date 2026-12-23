@@ -95,8 +95,19 @@
 
   /* ---------- 라켓 (아바타 손 위치에) ---------- */
   const HAND = { idle: [13.5, 19.5, 0.9, 1.1], walk1: [13.5, 19.5, 0.9, 1.1], walk2: [13.5, 19.5, 0.9, 1.1], punch: [20, 13.5, 1, -0.5], spike: [13.5, 3.5, 0.25, -1], jump: [14, 8.5, 0.6, -1] };
+  // v404 라켓 휘두르기: 뒤로 빼기 → 맞히기 → 어깨 위로 마무리 (치기 전에는 뒤로 빼고 기다림)
+  const SW_BACK = [5.5, 15.5, -0.9, -0.5], SW_HIT = HAND.punch, SW_END = [12, 7.5, -0.35, -1], SW_TOP = [16.5, 4.5, 0.8, -1], SW_LOW = [18.5, 17, 0.9, 0.8];
+  const mixH = (a, b, t) => { t = t < 0 ? 0 : t > 1 ? 1 : t; t = t * t * (3 - 2 * t); return a.map((v, i) => v + (b[i] - v) * t); };
+  function handOf(p, tm) {
+    if (p.toss) { p._srv = tm; return HAND.spike; }
+    if (p.swing > 0) { if (!p._sw) p._sw = tm; } else p._sw = 0;
+    let to; const u = p._sw ? (tm - p._sw) * 1000 : 0, srv = p._srv && p._sw && p._sw - p._srv < 0.4;
+    if (p._sw) to = srv ? (u < 60 ? mixH(HAND.spike, SW_TOP, u / 60) : mixH(SW_TOP, SW_LOW, (u - 60) / 170)) : u < 60 ? mixH(SW_BACK, SW_HIT, 0.45 + u / 110) : mixH(SW_HIT, SW_END, (u - 60) / 170);
+    else to = p.ready > 0 ? SW_BACK : HAND.idle;
+    const dt = Math.min(0.1, tm - (p._ht || tm)); p._ht = tm; p._h = p._h && !p._sw ? p._h.map((v, i) => v + (to[i] - v) * (1 - Math.exp(-dt * 16))) : to.slice(); return p._h;
+  }
   function drawRacket(ctx, pose, x, y, sc, face) {
-    const h = HAND[pose] || HAND.idle, gw = AV.size.w;
+    const h = Array.isArray(pose) ? pose : HAND[pose] || HAND.idle, gw = AV.size.w;
     const hx = x + face * (h[0] - gw / 2) * sc, hy = y - S.SPRITE.h * sc + h[1] * sc;
     const dx = face * h[2], dy = h[3], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
     const ex = hx + ux * 3.2 * sc, ey = hy + uy * 3.2 * sc, cx = hx + ux * 5.6 * sc, cy = hy + uy * 5.6 * sc;
@@ -583,9 +594,9 @@
         const t = now(), big = t < p.giantUntil, cold = t < p.slowUntil;
         const g = proj(p.x, p.y, 0), sc = Math.max(1, 2.1 * g.s / S.SPRITE.h) * (big ? 1.5 : 1);
         S.shadow(ctx, g.x, g.y + 2, 0.9 * g.s);
-        const pose = p.toss ? 'spike' : p.swing > 0 ? 'punch' : p.walk > 0 ? (Math.floor(p.walk) % 2 ? 'walk1' : 'walk2') : 'idle';
-        S.drawFighter(ctx, p.av, pose, g.x, g.y, sc, p.face, null, p.walk > 0 && pose.startsWith('walk') ? p.walk * Math.PI : null, 'left', HAND[pose] || HAND.idle);   // v120 새 몸 그림: 라켓 쥔 손까지 팔
-        drawRacket(ctx, pose, g.x, g.y, sc, p.face);
+        const hd = handOf(p, t), pose = p.toss ? 'jump0' : p.swing > 0 ? 'punch' : p.walk > 0 ? (Math.floor(p.walk) % 2 ? 'walk1' : 'walk2') : 'idle';
+        S.drawFighter(ctx, p.av, pose, g.x, g.y, sc, p.face, null, p.walk > 0 && pose.startsWith('walk') ? p.walk * Math.PI : null, 'left', hd);   // v120 새 몸 그림: 라켓 쥔 손까지 팔
+        drawRacket(ctx, hd, g.x, g.y, sc, p.face);
         if (cold) { ctx.fillStyle = 'rgba(159,232,255,.38)'; ctx.fillRect(g.x - 0.5 * g.s, g.y - S.SPRITE.h * sc, g.s, S.SPRITE.h * sc); }
         const top = g.y - S.SPRITE.h * sc - 10;
         S.text(ctx, (p.mine && online() ? '▼ ' : '') + p.name, g.x, top, Math.max(11, Math.min(15, 0.32 * g.s)), p.side === 0 ? '#FFE48A' : '#BFE3FF');

@@ -172,12 +172,37 @@
     AV.draw(c, av, -18, -56 + (walking ? 0 : bob), 2, walking && !reduce ? { walk: AV.step ? e.wph : e.walkT * Math.PI * 3.5, amp: e.wamp == null ? 1 : e.wamp, view, hold: e } : { frame, view: view === 's' ? 'f' : view, breathe: !reduce, hold: e });   // v172 hold = 새 그림을 받는 동안 전 그림 (깜빡임 방지)   // v105 부드러운 걷기 · v154 서 있을 때 숨쉬기
     c.restore();
   }
-  // v163 그림 가구에 맞춘 자세 — 값은 그림 가로(w) 대비 비율 · 가운데 아래 기준 (fx 오른쪽 +, fy 위쪽 +)
-  // 앉기: [엉덩이 fx, 앉는 면 fy, 보는 쪽(1 오른쪽 아래 · -1 왼쪽 아래), 무릎에서 바닥까지 fy]
-  const SEATI = { f_chair: [-0.07, 0.79, -1, 0.6], f_sofa: [-0.06, 0.385, 1, 0.27], f_stool: [-0.02, 0.92, 1, 0.57], f_beanbag: [0.02, 0.53, 1, 0.3], f_rocking: [-0.09, 0.58, -1, 0.45],
-    f_sofa2: [-0.09, 0.375, -1, 0.25], f_armchair: [-0.04, 0.5, -1, 0.3], f_gamechair: [-0.04, 0.76, -1, 0.6], f_swing: [0.06, 0.48, -1, 0.3], f_bench: [0.01, 0.41, -1, 0.27] };
-  // 눕기: [머리 가운데 fx, fy, 이불 윗선 fx, fy]
-  const BEDI = { f_bed1: [0.22, 0.62, 0.06, 0.53], f_bed2: [0.12, 0.62, -0.02, 0.52], f_bunk: [0.27, 0.52, 0.11, 0.44], f_canopy: [0.3, 0.6, 0.14, 0.52], f_yo: [0.3, 0.44, 0.14, 0.36] };
+  /* v404 새 아바타에 맞춘 자세 — 자리는 모두 가구 그림 안의 비율 [가로 u(왼→오른쪽), 세로 v(위→아래)]
+   *  앉기: [엉덩이 u, 앉는 면 v, 보는 쪽(1 오른쪽 아래 · -1 왼쪽 아래), 몸 앞으로 다시 그릴 곳(팔걸이) 다각형들] */
+  const SEATI = {
+    f_chair: [0.42, 0.575, -1], f_stool: [0.55, 0.3, 1], f_bench: [0.55, 0.6, 1],
+    f_gamechair: [0.42, 0.6, -1, [[0.56, 0.55, 0.84, 0.475, 0.87, 0.56, 0.62, 0.65]]],
+    f_armchair: [0.37, 0.6, -1, [[0.47, 0.6, 0.6, 0.5, 0.95, 0.35, 1, 0.5, 0.95, 0.85, 0.55, 1, 0.47, 0.9]]],
+    f_sofa: [0.47, 0.6, 1, [[0, 0.45, 0.12, 0.47, 0.35, 0.6, 0.375, 0.72, 0.36, 1, 0, 1]]],
+    f_sofa2: [0.47, 0.6, 1, [[0, 0.45, 0.12, 0.47, 0.35, 0.6, 0.375, 0.72, 0.36, 1, 0, 1]]],
+    f_beanbag: [0.44, 0.6, -1],
+    f_rocking: [0.42, 0.6, -1, [[0.48, 0.545, 0.86, 0.42, 0.9, 0.49, 0.62, 0.6, 0.6, 0.71, 0.53, 0.71, 0.53, 0.6, 0.48, 0.59]]],
+    f_swing: [0.7, 0.71, 1] };
+  // 눕기: [머리 가운데 u, v, 이불 두께(px · 0 = 이불 그림 그대로), 몸 앞으로 다시 그릴 곳(난간·커튼) 다각형들]
+  const BEDI = {
+    f_bed1: [0.72, 0.35, 4, [[0, 0.46, 0.08, 0.5, 0.36, 0.66, 0.42, 0.63, 0.45, 1, 0, 1]]], f_bed2: [0.79, 0.38, 4],
+    f_bunk: [0.73, 0.19, 3, [[0, 0.27, 0.07, 0.3, 0.34, 0.465, 0.42, 0.43, 0.42, 0.62, 0, 0.5], [0.57, 0.38, 0.95, 0.22, 1, 0.22, 1, 0.37, 0.6, 0.52]]],   // 위층에서 잠
+    f_canopy: [0.77, 0.5, 4, [[0, 0, 1, 0, 1, 0.29, 0.47, 0.475, 0, 0.3], [0.36, 0.42, 0.63, 0.42, 0.6, 0.6, 0.54, 0.75, 0.62, 1, 0.38, 1]]],
+    f_yo: [0.72, 0.17, 0] };
+  // 이불 속 몸: 침대 그림을 위로 살짝 올려 타원 모양으로 부드럽게 오려 냄 (48×48 칸 · 가운데 = 몸 가운데)
+  let bumpCv = null;
+  function bump(ib, x, y, up) {
+    const K = 4, w = bumpCv || (bumpCv = document.createElement('canvas')); w.width = w.height = 48 * K; const b = w.getContext('2d'); b.scale(K, K); b.translate(24, 24);
+    b.save(); b.translate(-x, -y - up); b.imageSmoothingQuality = 'high'; b.drawImage(ib.im, -ib.w / 2, -ib.h, ib.w, ib.h); b.restore(); b.globalCompositeOperation = 'source-atop';
+    const g = b.createLinearGradient(-3.8, -8.5, 3.8, 8.5); g.addColorStop(0, 'rgba(255,255,255,.42)'); g.addColorStop(0.4, 'rgba(255,255,255,.08)'); g.addColorStop(0.62, 'rgba(24,20,70,.10)'); g.addColorStop(1, 'rgba(24,20,70,.36)'); b.fillStyle = g; b.fillRect(-24, -24, 48, 48);
+    b.globalCompositeOperation = 'destination-in'; b.translate(0, -up * 0.5); b.rotate(Math.atan2(1, -2)); b.scale(14, 8); const m = b.createRadialGradient(0, 0, 0, 0, 0, 1); m.addColorStop(0, '#000'); m.addColorStop(0.74, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)'); b.fillStyle = m; b.fillRect(-4, -4, 8, 8);
+    return w;
+  }
+  function overlay(c, ib, polys) {   // 팔걸이·난간처럼 몸보다 앞에 있는 부분을 다시 그림 (원점 = 그림 가운데 아래)
+    if (!polys) return; c.save(); c.beginPath();
+    polys.forEach(q => { for (let n = 0; n < q.length; n += 2) c[n ? 'lineTo' : 'moveTo']((q[n] - 0.5) * ib.w, (q[n + 1] - 1) * ib.h); c.closePath(); });
+    c.clip(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(ib.im, -ib.w / 2, -ib.h, ib.w, ib.h); c.restore();
+  }
   // 옆모습으로 앉기: 원점 = 앉는 면 위 엉덩이 · 오른쪽을 봄 (몸 그림 72×116 → 반으로 줄여 그림)
   function sitSide(c, bs, drop) {
     const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true;
@@ -194,26 +219,28 @@
   function drawOnFurn(c, g, now, o) {
     const it = o.it, L = F.local(g, o.i, o.j, o.r), av = myAv(), ib = F.imgBox ? F.imgBox(g, it, o.i, o.j, o.r) : null;
     const useB = AV.useBody && AV.useBody(av);
-    if (me.act === 'sit' && ib && SEATI[it.id]) {
-      const q = SEATI[it.id], bs = useB ? AV.bodyCanvas(av, 's') : null, x = q[0] * ib.w, y = -q[1] * ib.w;
+    if (me.act === 'sit' && ib && SEATI[it.id] && AV.sit) {
+      const q = SEATI[it.id], x = (q[0] - 0.5) * ib.w, y = (q[1] - 1) * ib.h;
       c.save(); c.translate(ib.cx, ib.by); if (ib.r) c.scale(-1, 1);
-      c.translate(x, y); c.scale(q[2], 1); if (AV.sit) AV.sit(c, av, 2, 'd'); else if (bs) sitSide(c, bs, q[3] * ib.w); c.restore();
+      c.save(); c.translate(x, y); c.fillStyle = 'rgba(29,20,50,.22)'; c.beginPath(); c.ellipse(0, 0.5, 8, 3.2, 0, 0, Math.PI * 2); c.fill(); c.scale(q[2], 1); AV.sit(c, av, 2, 'd'); c.restore();
+      overlay(c, ib, q[3]); c.restore();
       nameTag(c, me, ib.cx + (ib.r ? -x : x), ib.by + y - 52); return;
     }
     if (me.act === 'sleep' && ib && BEDI[it.id]) {
       const q = BEDI[it.id], bf = useB ? AV.bodyCanvas(av, AV.sit ? 'z' : 'f') : null; if (!bf) return;
-      const hx = q[0] * ib.w, hy = -q[1] * ib.w, ex = q[2] * ib.w, ey = -q[3] * ib.w, k = 1 / Math.sqrt(5);
-      c.save(); c.translate(ib.cx, ib.by); if (ib.r) c.scale(-1, 1);
-      // 몸: 머리 위 → 머리맡(오른쪽 위) · 몸 가로 → 오른쪽 아래 (바닥과 나란한 면에 눕힘)
-      c.save(); c.transform(2 * k, k, -2 * k * 0.92, k * 0.92, hx, hy); const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true;
-      { const z = bf.width / 72; c.imageSmoothingQuality = 'high'; c.drawImage(bf, 0, 0, 72 * z, 84 * z, -18, -9, 36, 42); } c.imageSmoothingEnabled = sm; c.restore();
-      // 이불: 같은 침대 그림을 이불 윗선 아래(발 쪽)만 다시 그려 몸을 덮음
-      c.save(); c.beginPath(); const big = ib.w * 3; c.moveTo(ex - 2 * big, ey - big); c.lineTo(ex + 2 * big, ey + big); c.lineTo(ex + 2 * big - big, ey + big + 2 * big); c.lineTo(ex - 2 * big - big, ey - big + 2 * big); c.closePath(); c.clip();
-      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(ib.im, -ib.w / 2, -ib.h, ib.w, ib.h); c.restore();
-      c.restore();
+      const hx = (q[0] - 0.5) * ib.w, hy = (q[1] - 1) * ib.h, ux = -2 / Math.sqrt(5), uy = 1 / Math.sqrt(5);   // u = 머리에서 발 쪽 (침대 길이 방향)
+      const br = reduce ? 0 : Math.sin(now / 900), img = dy => c.drawImage(ib.im, -ib.w / 2, -ib.h + dy, ib.w, ib.h);
+      c.save(); c.translate(ib.cx, ib.by); if (ib.r) c.scale(-1, 1); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.fillStyle = 'rgba(40,40,90,.16)'; c.beginPath(); c.ellipse(hx + 1, hy + 4, 14, 8, 0.46, 0, Math.PI * 2); c.fill();   // 베개에 눌린 그늘
+      c.save(); c.translate(hx, hy); c.rotate(Math.atan2(2, 1)); c.scale(0.94, 0.94); { const z = bf.width / 72; c.drawImage(bf, 0, 0, 72 * z, 84 * z, -18, -17, 36, 42); } c.restore();
+      // 이불: 같은 침대 그림을 가슴 아래(발 쪽)만 다시 그려 몸을 덮고, 몸 모양으로 살짝 부풀림 (숨 쉴 때 오르내림)
+      const ex = hx + ux * 14, ey = hy + uy * 14, big = ib.w * 3;
+      c.save(); c.beginPath(); c.moveTo(ex - 2 * big, ey - big); c.lineTo(ex + 2 * big, ey + big); c.lineTo(ex + 2 * big + ux * 3 * big, ey + big + uy * 3 * big); c.lineTo(ex - 2 * big + ux * 3 * big, ey - big + uy * 3 * big); c.closePath(); c.clip(); img(0);
+      if (q[2]) c.drawImage(bump(ib, hx + ux * 24, hy + uy * 24, q[2] + br * 0.6), hx + ux * 24 - 24, hy + uy * 24 - 24, 48, 48);
+      c.restore(); overlay(c, ib, q[3]); c.restore();
       const zx = ib.cx + (ib.r ? -hx : hx), zy = ib.by + hy;
-      nameTag(c, me, zx, zy - 22);
-      c.font = '12px "Jua", sans-serif'; c.fillStyle = '#4A5AA8'; const t = (now / 600) % 3; c.fillText('Z', zx + 8 + t * 4, zy - 10 - t * 8); c.fillText('z', zx + 16 + t * 3, zy - 24 - t * 6);
+      nameTag(c, me, zx, zy - 24);
+      c.font = '12px "Jua", sans-serif'; c.fillStyle = '#4A5AA8'; const t = (now / 600) % 3; c.fillText('Z', zx + 10 + t * 4, zy - 12 - t * 8); c.fillText('z', zx + 18 + t * 3, zy - 26 - t * 6);
       return;
     }
   // 의자에 앉은 모습 · 침대에 누워 이불 덮은 모습 (그 가구를 그린 바로 다음에 그림)

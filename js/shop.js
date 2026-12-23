@@ -19,8 +19,10 @@
   const HIDE_SLOTS = ['skin', 'hat', 'face', 'shoes', 'back'];   // v392 레고식 새 아바타: 헤어·상의·하의·배경만 (피부·모자·얼굴·신발·등은 새 아바타에 없음) · 옛 메모 v140 선생님 11/13 "헤어는 잠시 보류 · 상점 메뉴에서도 빼줘" (헤어 상품 10종은 avatar.js 에서 뺌 · 그림·코드는 남겨 둠)
   const slotName = id => (AV.SLOTS.find(s => s[0] === id) || [])[1] || id;
   // 테마 고르기: 'all' 전체 · 'basic' 처음부터 있던 아이템 · 그 밖은 avatar.js 의 theme 값
+  // v404 카드에서는 그 부위를 크게: 상의는 윗몸 · 하의는 다리 · 헤어는 얼굴
+  const CARD = { shoes: [9, 'feet'], face: [6, 'bust'], hat: [6, 'bust'], hair: [6, 'bust'], top: [7.4, 'torso'], bottom: [7.4, 'legs'] };
   const inTheme = it => theme === 'all' || (theme === 'basic' ? !it.theme : it.theme === theme);
-  const itemsOf = s => AV.ITEMS.filter(it => it.slot === s && inTheme(it)).sort((a, b) => Hub.price(a.id) - Hub.price(b.id));
+  const itemsOf = s => AV.ITEMS.filter(it => it.slot === s && !(it.id === 'h_short' && saved().g === 'f') && inTheme(it)).sort((a, b) => Hub.price(a.id) - Hub.price(b.id));
   const PREMIUM = 40;   // 이 가격 이상은 '고급' 표시
 
   function statusOf(id) {
@@ -58,7 +60,7 @@
         : `<div class="g-row">${fig(g, true)}<span class="g-arrow" aria-hidden="true">→</span>${fig(to, false)}</div>
           <button class="btn btn-sun" type="button" id="gChange" ${u.points < price ? 'disabled' : ''}>${price}P로 ${nm(to)}로 바꾸기</button>
           <p class="small ${u.points < price ? 'bad' : ''}" style="margin:8px 0 0">${u.points < price ? `포인트가 ${price - u.points}P 부족해요.` : '바꾸면 포인트는 돌려받을 수 없어요.'}</p>`}
-      <ul class="small nick-rules"><li>기본 몸(얼굴·머리·옷 모양)이 남자 ↔ 여자로 바뀌어요. 산 옷은 그대로 가지고 있어요.</li><li>지금은 skillcom RPG 에서 기본 옷을 입었을 때 새 몸으로 보여요.</li></ul></div>
+      <ul class="small nick-rules"><li>기본 몸(얼굴·머리·옷 모양)이 남자 ↔ 여자로 바뀌어요. 산 옷은 그대로 가지고 있어요.</li><li>상점·내 방·모든 게임에서 바뀐 모습으로 나와요.</li></ul></div>
     </div>`;
   }
   function bindGender() {
@@ -243,7 +245,7 @@
     return `<button type="button" class="item${tier} ${sel ? 'sel' : ''}" data-item="${id || ''}" aria-pressed="${sel}">
       ${slot === 'skin' && id && AV.BODY_SKINS && AV.BODY_SKINS.includes(id) ? `<span class="it-img"><img src="${AV.bodySrc(trial.g || 'm', 'f', id)}" alt="" loading="lazy"></span>`
         : slot === 'bg' && it && it.img ? `<span class="it-img it-bg"><img src="${(window.GOGO_BASE || '') + it.img}" alt="" loading="lazy"></span>`   // v120 선생님 그림 배경은 그림 그대로
-        : `<canvas data-avatar="${AV.attr(look)}" data-scale="${slot === 'shoes' ? 9 : slot === 'face' || slot === 'hat' || slot === 'hair' ? 6 : 3}"${slot === 'shoes' ? ' data-crop="feet"' : slot === 'face' || slot === 'hat' || slot === 'hair' ? ' data-crop="bust"' : ''} data-scene data-body aria-hidden="true"></canvas>`}
+        : `<canvas data-avatar="${AV.attr(look)}" data-scale="${(CARD[slot] || [3])[0]}"${CARD[slot] ? ` data-crop="${CARD[slot][1]}"` : ''} data-scene data-body aria-hidden="true"></canvas>`}
       <span class="it-name">${it ? A.esc(it.name) : '없음'}</span>${badge(id)}</button>`;
   }
 
@@ -254,7 +256,7 @@
     // 다른 칸 썸네일도 새 미리보기 기준으로 다시 그림
     $$('[data-item]', root).forEach(b => {
       const c = b.querySelector('canvas'), v = b.dataset.item || null; if (!c) return;   // v114 그림 카드(피부·헤어)는 그대로
-      const look = Object.assign({}, trial, { [slot]: v }), o = slot === 'shoes' ? { scale: 9, crop: 'feet', scene: true, body: true } : slot === 'face' || slot === 'hat' || slot === 'hair' ? { scale: 6, crop: 'bust', scene: true, body: true } : { scale: 3, scene: true, body: true };   // v138 얼굴 장식 카드는 상반신
+      const look = Object.assign({}, trial, { [slot]: v }), o = CARD[slot] ? { scale: CARD[slot][0], crop: CARD[slot][1], scene: true, body: true } : { scale: 3, scene: true, body: true };   // v138 얼굴 장식 카드는 상반신
       o.onBody = () => AV.paint(c, look, o);   // v137 신발 카드는 발만 크게
       AV.paint(c, look, o);
     });

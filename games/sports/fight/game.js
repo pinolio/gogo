@@ -307,7 +307,7 @@
       /* ---------- 그리기 ---------- */
       function poseOf(f) {
         if (f.hp <= 0) return 'hit';
-        if (f.stun > 0) return f.stun % 4 < 2 ? 'hit' : 'idle';
+        if (f.stun > 0) return 'hit';   // v404 반짝임은 그림 쪽에서 (몸이 덜덜 떨리지 않게)
         if (f.guardT > 0) return 'guard';
         if (f.attacking) return f.type === 2 ? 'kick' : 'punch';
         if (f.air) return 'jump';

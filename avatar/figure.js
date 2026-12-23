@@ -85,7 +85,9 @@
     spikeHit: () => Object.assign(REST(), { lean: 17, twist: 24, gnd: 0, arms: [{ a: 100, o: 3, e: 4 }, { a: 10, o: 18, e: 44 }], legs: [{ h: 24, o: 3, k: 30, t: -20 }, { h: -6, o: 3, k: 42, t: -26 }], nod: 6, lag: -2 }),
     hit: () => Object.assign(REST(), { lean: -14, arms: [{ a: 34, o: 26, e: 26 }, { a: 20, o: 30, e: 34 }], legs: [{ h: 16, o: 5, k: 14, t: 6 }, { h: -14, o: 5, k: 16, t: 0 }], nod: 16, lag: 2 })
   };
-  function blend(a, b, t) { const o = {}; for (const k in b) { const x = a[k], y = b[k]; o[k] = Array.isArray(y) ? y.map((v, i) => blend(x[i], v, t)) : typeof y === 'number' ? lp(x == null ? 0 : x, y, t) : y; } return o; }
+  // v404 묶음 값(칼날 방향 bl 등)도 함께 이어 줌 — 예전에는 칼·지팡이 방향만 툭툭 끊겨 바뀌었음
+  const mixV = (x, y, t) => typeof y === 'number' ? lp(typeof x === 'number' ? x : y, y, t) : Array.isArray(y) ? y.map((v, i) => mixV(x && x[i], v, t)) : y && typeof y === 'object' ? blend(x || {}, y, t) : y;
+  function blend(a, b, t) { const o = {}; for (const k in b) o[k] = typeof b[k] === 'number' ? lp(a[k] == null ? 0 : a[k], b[k], t) : mixV(a[k], b[k], t); return o; }
 
   /* ── 뼈대 셈 ── */
   function solve(p) {

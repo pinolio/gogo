@@ -70,16 +70,18 @@
     return p;
   }
   function yawOf(o, now, tgt) { const dt = Math.min(0.1, (now - (o._yt || now)) / 1000); o._yt = now; if (o._yaw == null) o._yaw = tgt; o._yaw += nzz(tgt - o._yaw) * (1 - Math.exp(-dt * 13)); return o._yaw; }
-  const tgtOf = (o, npc) => { if (npc) return o.moving ? (o.face < 0 ? -PI / 2 : PI / 2) : (o.face < 0 ? -0.32 : 0.32); if (o.fx != null || o.fy != null) return Math.atan2(o.fx || 0, o.fy || 0); return o.view === 'b' ? PI : o.view === 's' ? (o.face < 0 ? -PI / 2 : PI / 2) : 0; };
+  const tgtOf = (o, npc) => { if (o._keep != null) { if ((o.wamp || 0) > 0.05) o._keep = null; else return o._keep; } if (npc) return o.moving ? (o.face < 0 ? -PI / 2 : PI / 2) : (o.face < 0 ? -0.32 : 0.32); if (o.fx != null || o.fy != null) return Math.atan2(o.fx || 0, o.fy || 0); return o.view === 'b' ? PI : o.view === 's' ? (o.face < 0 ? -PI / 2 : PI / 2) : 0; };
   /* ── 한 번 그린 장면을 간직해 다시 씀 (렉 줄이기): 걸음 16장 · 숨쉬기 12장 · 동작 14장 × 8방향, 오래 안 쓴 것부터 버림 ── */
   const small = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), CAP = (small ? 22 : 48) * 1e6 / 4, FC = new Map(); let px = 0, ms = 0, cnt = 0, budT = 0, budN = 0, lastR = 0, slow = 4; const FW = 150, FH = 160, FY = 26;
   const st = s => s <= 0.75 ? 1 : s <= 1.1 ? 1.5 : s <= 2 ? 2 : s <= 3 ? 3 : s <= 4 ? 4 : 6;
   function frame(R0, kL, kP, mk, yaw, s, o) {   // s = 화면 점/칸 · o._lf = 바로 전 장면(새 장면을 그릴 틈이 없으면 잠깐 대신)
     const q = st(s), d = U.dirOf(yaw), key = kL + '|' + kP + '|' + d + '|' + q; let f = FC.get(key); if (f) { FC.delete(key); FC.set(key, f); if (o) o._lf = f; return f; }
     const now = performance.now(); if (now - budT > 12) { budT = now; budN = 0; } if (o && o._lf && o._lf.kL === kL && !o._lf.dead && (budN > 7 || (slow > 9 && now - lastR < 60))) return o._lf;   // 느린 기기: 새 장면은 0.06초에 한 장만
-    const c = document.createElement('canvas'); c.width = Math.ceil(FW * q); c.height = Math.ceil(FH * q); const x = c.getContext('2d'); x.setTransform(q, 0, 0, q, c.width / 2, (FH - FY) * q); const J = U.draw(x, R0.L, mk(), d * PI / 4, { gear: R0.gear, now }); const dt = performance.now() - now; budN += dt; ms += dt; cnt++; lastR = performance.now(); slow += (dt - slow) * 0.2;
+    const c = document.createElement('canvas'); c.width = Math.ceil(FW * q); c.height = Math.ceil(FH * q); const x = c.getContext('2d'); x.setTransform(q, 0, 0, q, c.width / 2, (FH - FY) * q); const p0 = mk(); if (R0.gear.wp && R0.gear.wp.staff) staffFwd(p0, d * PI / 4); const J = U.draw(x, R0.L, p0, d * PI / 4, { gear: R0.gear, now }); const dt = performance.now() - now; budN += dt; ms += dt; cnt++; lastR = performance.now(); slow += (dt - slow) * 0.2;
     f = { c, kL, J, pend: J.pend || R0.pend, ok: J.ok }; if (!f.pend) { FC.set(key, f); px += c.width * c.height; while (px > CAP && FC.size > 8) { const [k0, v] = FC.entries().next().value; FC.delete(k0); px -= v.c.width * v.c.height; v.c.width = 1; v.c.height = 1; v.dead = 1; } } else if (o && o._lf && !J.ok && !o._lf.dead) return o._lf; if (o && J.ok && !f.pend) o._lf = f; return f;
   }
+  // v404 옆에서 보면 지팡이 머리가 얼굴을 가리던 것: 옆을 볼수록 손을 앞으로 내밀고 지팡이를 앞으로 기울임
+  function staffFwd(p, yaw) { const s = Math.abs(Math.sin(yaw)), q = p.arms[0], k = s * Math.max(0, 1 - Math.max(0, q.a - 20) / 50); q.a += 40 * k; q.e -= 14 * k; if (p.bl) p.bl = Object.assign({}, p.bl, { p: p.bl.p + 14 * k }); }
   const blit = (c, f) => { if (f.dead) return; const a = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'low'; c.drawImage(f.c, -FW / 2, -(FH - FY), FW, FH); c.imageSmoothingEnabled = a; };
   const scOf = c => { const m = c.getTransform(); return Math.hypot(m.a, m.b) || 1; };
   const LK = new WeakMap(); let lkN = 0; const keyL = R0 => { let k = LK.get(R0); if (!k) { k = [R0.L.g, R0.L.hair, R0.L.top, R0.L.bottom].join() + (Object.keys(R0.gear).length ? '#' + (R0.gk || ++lkN) : ''); LK.set(R0, k); } return k; };
@@ -95,11 +97,19 @@
   const WQ = []; let wOn = 0; const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 9 }), 60));
   function warm(R0, s) { if (R0.wm === st(s) || R0.pend) return; R0.wm = st(s); if (WQ.length > 260) return; for (const d of [2, 6, 0, 4, 1, 7, 3, 5]) for (let i = 0; i < 16; i++) WQ.push([R0, i, d, s]); if (!wOn) { wOn = 1; ric(warmGo); } }
   function warmGo(dl) { let n = 0; while (WQ.length && (n++ === 0 || dl.timeRemaining() > 7) && n < 5) { const [R0, i, d, s] = WQ.shift(), [k, mk] = poseKey({ wph: i / 16 * 2 * PI, wamp: 1 }, 0, null, R0.gear, 0); if (!FC.has(keyL(R0) + '|' + k + '|' + d + '|' + st(s))) { budN = 0; frame(R0, keyL(R0), k, mk, d * PI / 4, s, null); } } if (WQ.length) ric(warmGo); else wOn = 0; }
-  function drawEnt(c, o, f, x, y, h, now, act, npc) {   // x,y = 발 가운데 · h = 칸 그림 높이(29칸)
+  function drawEnt(c, o, f, x, y, h, now, act, npc) {
+    // v404 마법·공격을 잇달아 쓰면 팔을 내렸다 다시 들지 않고 이어 감 · 멈춰 서서 쓴 뒤에는 그 방향을 계속 봄
+    if (act) { if (o._as !== o._ps) { o._ch = o._ae && now - o._ae < 90 ? 1 : 0; o._as = o._ps; } o._ae = now; if (o._ch) act = { k: act.k, t: 0.2 + 0.8 * act.t }; if (o._aim != null && (o.wamp || 0) <= 0.05) o._keep = o._aim; }
+    // x,y = 발 가운데 · h = 칸 그림 높이(29칸)
     const R0 = lookC(f.av, f.eq, f.hide), s = h * 27.4 / 29 / 112, yaw = yawOf(o, now, act && o._aim != null ? o._aim : tgtOf(o, npc)), [kp, mk] = poseKey(o, now, act, R0.gear, o.ph || 0);
     c.save(); c.translate(x, y); c.scale(s, s); const sc = scOf(c), F = frame(R0, keyL(R0), kp, mk, yaw, sc, o), J = F.J; if (!npc && !F.pend) warm(R0, sc); blit(c, F);
     if (act && act.k === 'a' && J.tip && act.t > 0.26 && act.t < 0.85) { const Q = o._tr || (o._tr = []), z0 = Q[Q.length - 1]; if (!z0 || z0[1] !== J.tip) Q.push([J.grip, J.tip]); if (Q.length > 5) Q.shift();
-      if (Q.length > 2) { c.globalCompositeOperation = 'lighter'; for (let i = 1; i < Q.length; i++) { const a = Q[i - 1], b = Q[i], u = i / Q.length * (1 - (act.t - 0.26) / 0.6); c.globalAlpha = 0.75 * u; c.fillStyle = R0.gear.wp.tc || '#AAE1FF'; c.beginPath(); const m = q => [q[0][0] + (q[1][0] - q[0][0]) * 0.45, q[0][1] + (q[1][1] - q[0][1]) * 0.45], a0 = m(a), b0 = m(b); c.moveTo(a[1][0], a[1][1]); c.lineTo(b[1][0], b[1][1]); c.lineTo(b0[0], b0[1]); c.lineTo(a0[0], a0[1]); c.fill(); } const z = Q[0][1]; c.globalAlpha = 0.8; c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(z[0], z[1]); Q.forEach(q => c.lineTo(q[1][0], q[1][1])); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } } else o._tr = null;
+      if (Q.length > 2) {   // v404 칼자국: 꺾인 선 대신 둥근 띠로 (점 사이를 곡선으로 이음)
+        const E = Q.map(q => [[q[0][0] + (q[1][0] - q[0][0]) * 0.45, q[0][1] + (q[1][1] - q[0][1]) * 0.45], q[1]]), N = E.length, at = (i, j, u) => { const g = k => E[Math.max(0, Math.min(N - 1, k))][j], p = [g(i - 1), g(i), g(i + 1), g(i + 2)]; return [0, 1].map(d => 0.5 * (2 * p[1][d] + (p[2][d] - p[0][d]) * u + (2 * p[0][d] - 5 * p[1][d] + 4 * p[2][d] - p[3][d]) * u * u + (3 * p[1][d] - p[0][d] - 3 * p[2][d] + p[3][d]) * u * u * u)); };
+        const K = 7, T = [], B = []; for (let i = 0; i < N - 1; i++) for (let k = 0; k < K; k++) { T.push(at(i, 1, k / K)); B.push(at(i, 0, k / K)); } T.push(E[N - 1][1]); B.push(E[N - 1][0]); const fade = Math.max(0, 1 - (act.t - 0.26) / 0.6);
+        c.globalCompositeOperation = 'lighter'; c.fillStyle = R0.gear.wp.tc || '#AAE1FF'; c.strokeStyle = '#FFFFFF'; c.lineCap = 'round';
+        for (let i = 1; i < T.length; i++) { const u = i / (T.length - 1); c.globalAlpha = 0.62 * u * u * fade; c.beginPath(); c.moveTo(T[i - 1][0], T[i - 1][1]); c.lineTo(T[i][0], T[i][1]); c.lineTo(B[i][0], B[i][1]); c.lineTo(B[i - 1][0], B[i - 1][1]); c.fill(); c.globalAlpha = 0.85 * u * fade; c.lineWidth = 0.3 + 1.7 * u; c.beginPath(); c.moveTo(T[i - 1][0], T[i - 1][1]); c.lineTo(T[i][0], T[i][1]); c.stroke(); }
+      } } else o._tr = null;
     c.restore();
   }
   // 창·가방·빛 효과용 멈춘 그림 (예전과 같은 크기)
@@ -110,7 +120,7 @@
     const J = U.draw(x, R0.L, p, view === 'b' ? PI : view === 's' ? PI / 2 : 0, { gear: R0.gear }); if (!R0.pend && !J.pend) spC[key] = c; return c;
   }
   /* ── 사이트 곳곳의 아바타 (상점·머리 그림·내 방·오목 등) ── */
-  const CROP = { full: [0, 0, 18, 29], bust: [1, 0, 16, 16], feet: [3.5, 23.9, 11, 5.3] }, BGI = {};
+  const CROP = { full: [0, 0, 18, 29], bust: [1, 0, 16, 16], feet: [3.5, 23.9, 11, 5.3], torso: [2.4, 12.1, 13, 12], legs: [2.4, 17.2, 13, 12] }, BGI = {};
   const bgOf = (av, cb) => { const u = AV.bgImg(av); if (!u) return null; const e = BGI[u] || (BGI[u] = (() => { const o = { im: new Image(), ok: 0 }; o.im.onload = () => { o.ok = 1; U.wake(); }; o.im.src = u; return o; })()); return e.ok ? e.im : (cb && U.wait(cb), null); };
   AV.draw = function (ctx, av, x, y, scale, opt) {
     opt = opt || {}; const [cx, cy, cw, ch] = CROP[opt.crop || 'full'], full = !opt.crop || opt.crop === 'full', R0 = lookC(av, null, true), v = opt.view, y0 = v === 'b' ? PI : v === 's' ? PI / 2 : 0, sm = ctx.imageSmoothingEnabled;
@@ -136,14 +146,42 @@
   // 의자에 옆으로 앉은 모습 (원점 = 앉는 면 위 엉덩이, 오른쪽을 봄 · k = 1칸 크기)
   AV.sit = function (c, av, k, view) { const R0 = lookC(av, null, true); c.save(); c.scale(k / CELL, k / CELL); c.translate(0, 13 - 5); const F = frame(R0, keyL(R0), 'sit', U.ACT.sit, view === 's' ? PI / 2 : view === 'd' ? PI / 4 : 0, scOf(c), null); blit(c, F); c.restore(); return !F.pend; };
   /* 운동 경기 (격투·배구·테니스): 자세 이름 → 관절 동작. 자세가 바뀌면 0.1초 동안 이어 줌 */
-  const FA = { punch: 'punch', kick: 'kick', guard: 'guard', jump: 'jump', spike: 'spike', hit: 'hit', crouch: 'crouch' }, FS = new Map(), HX = x => (x - 9) * CELL, HY = y => (28.4 - y) * CELL;
+  const FS = new Map(), HX = x => (x - 9) * CELL, HY = y => (28.4 - y) * CELL, RP = o => Object.assign(G.REST(), o), A0 = U.ACT, ease = v => v * v * (3 - 2 * v);
+  // 동작 = [시작한 뒤 밀리초, 관절 자세] 를 이어 감 (v404: 한 자세로 멈춰 있지 않고 준비 → 치기 → 마무리)
+  const P_ = {
+    pw: RP({ lean: 2, twist: -20, arms: [{ a: -8, o: 14, e: 104 }, { a: 52, o: 10, e: 96 }], legs: [{ h: -16, o: 4, k: 14, t: -4 }, { h: 24, o: 4, k: 30, t: 0 }] }),
+    kw: RP({ lean: -7, twist: 6, arms: [{ a: 20, o: 18, e: 80 }, { a: 48, o: 12, e: 92 }], legs: [{ h: 78, o: 3, k: 98, t: 0 }, { h: 3, o: 4, k: 14, t: 0 }], nod: 4 }),
+    s1: RP({ lean: 13, twist: 22, gnd: 0, arms: [{ a: 112, o: 5, e: 6 }, { a: 22, o: 14, e: 40 }], legs: [{ h: -6, o: 3, k: 52, t: -28 }, { h: 16, o: 3, k: 40, t: -24 }], nod: 6, lag: -2 }),
+    s2: RP({ lean: 17, twist: 30, gnd: 0, arms: [{ a: 44, o: 2, e: 14 }, { a: -14, o: 16, e: 34 }], legs: [{ h: 10, o: 3, k: 40, t: -22 }, { h: 8, o: 3, k: 34, t: -20 }], nod: 8, lag: -1 }),
+    t0: RP({ lean: 5, arms: [{ a: 96, o: 8, e: 62 }, { a: 108, o: 8, e: 58 }], legs: [{ h: 24, o: 6, k: 46, t: 0 }, { h: 4, o: 6, k: 38, t: 0 }], nod: -12 }),
+    t1: RP({ lean: 2, arms: [{ a: 130, o: 7, e: 4 }, { a: 146, o: 7, e: 6 }], legs: [{ h: 5, o: 5, k: 6, t: -6 }, { h: -7, o: 5, k: 8, t: -10 }], nod: -14, lag: 1.4 }),
+    ht: RP({ lean: -24, twist: -14, arms: [{ a: 74, o: 26, e: 18 }, { a: 46, o: 32, e: 24 }], legs: [{ h: 34, o: 5, k: 14, t: 14 }, { h: -16, o: 5, k: 22, t: -6 }], nod: 22, lag: 2.4 })
+  };
+  const SEQ = { punch: [[0, () => P_.pw], [70, A0.punch]], kick: [[0, () => P_.kw], [90, A0.kick], [340, A0.kick], [440, () => P_.kw]], guard: [[0, A0.guard]], jump: [[0, A0.jump]], hit: [[0, () => P_.ht], [150, () => P_.ht], [300, A0.hit]],
+    leap: [[0, A0.jump], [130, A0.jump], [300, A0.spike]], spike: [[0, A0.spike], [60, () => P_.s1], [130, () => P_.s1], [240, () => P_.s2]], toss: [[0, () => P_.t0], [80, () => P_.t1], [200, () => P_.t1], [330, () => P_.t0]] };
+  const seqAt = (Q, t) => { let i = 0; while (i < Q.length - 1 && Q[i + 1][0] <= t) i++; const a = Q[i], b = Q[i + 1]; return b ? G.blend(a[1](), b[1](), ease((t - a[0]) / (b[0] - a[0]))) : a[1](); };
+  const runP = (ph, A, back) => { const w = G.walk(ph, 1.25); w.lean = back ? -2 : 9; w.arms.forEach(m => { m.a = m.a * 0.9 + 6; m.e += 46; }); return A < 1 ? G.blend(G.REST(), w, A) : w; };
+  // 같은 옷을 입은 두 사람이 있어도 섞이지 않게: 옷이 같은 상태들 가운데 방금 있던 자리와 가장 가까운 것을 씀
+  function fState(kL, x, y, scale, now) {
+    let L = FS.get(kL); if (!L) { FS.set(kL, L = []); if (FS.size > 16) FS.delete(FS.keys().next().value); }
+    for (let i = L.length - 1; i >= 0; i--) if (now - L[i].n > 2500) L.splice(i, 1);
+    let S = null, d0 = 24 * scale; L.forEach(q => { if (now - q.n < 3) return; const d = Math.hypot(q.x - x, q.y - y); if (d < d0) { d0 = d; S = q; } });
+    if (!S) { S = { x, y, n: now - 16, c: null, t: now, ct: -1e9, w: null, wt: -1e9, am: 0, ph: 0, sp: 0, o: {} }; L.push(S); } return S;
+  }
   AV.fighter = function (ctx, av, pose, x, y, scale, face, alpha, walk, hand) {
-    const R0 = lookC(av, null, true), now = performance.now(), kL = keyL(R0), w = walk != null && /^(idle|walk)/.test(pose), id = kL + Math.sign(face || 1) + Math.round(scale * 4); let S = FS.get(id); if (!S) { S = { p: pose, q: pose, t: 0, o: {} }; FS.set(id, S); if (FS.size > 24) FS.delete(FS.keys().next().value); } if (S.p !== pose) { S.q = S.p; S.p = pose; S.t = now; }
-    const act = FA[pose], prev = FA[S.q], u = Math.min(3, Math.floor((now - S.t) / 32)), hk = hand ? 'h' + hand.map(v => Math.round(v * 3) / 3).join('_') : ''; let k, mk;
-    if (w && !act) { const r = poseKey({ wph: walk, wamp: 1 }, now, null, null, 0); k = r[0]; mk = r[1]; } else { const id2 = Math.floor(now / 1000 * 2.1 / (2 * PI) * 12) % 12, base = () => { const p = idleT(id2); if (hand) { p.legs = U.ACT.idle().legs; p.lean = 4; } return p; }, A = act && !(hand && act === 'guard') ? U.ACT[act] : base; k = act ? 'A' + act + (u < 3 ? u + (prev || '') : '') : 'I' + id2; mk = () => { const p = A(); return act && u < 3 ? G.blend(prev ? U.ACT[prev]() : base(), p, [0.45, 0.75, 0.92][u]) : p; }; }
-    if (hand) { const m0 = mk; k += hk; mk = () => { const p = m0(); p.hand = { i: 0, at: [-6, HY(hand[1]), HX(hand[0])] }; return p; }; }
+    const R0 = lookC(av, null, true), now = performance.now(), kL = keyL(R0), S = fState(kL, x, y, scale, now), dt = Math.min(0.1, Math.max(0.001, (now - S.n) / 1000)), Q = SEQ[pose], c = Q ? pose : 'mv';
+    if (walk != null && walk !== S.w) S.wt = now; S.w = walk;
+    const go = !Q && walk != null && now - S.wt < 150, dx = x - S.x; S.am += ((go ? 1 : 0) - S.am) * (1 - Math.exp(-dt * 15)); S.sp += (Math.min(3.1, Math.max(1.9, Math.abs(dx) / dt / (26 * scale))) - S.sp) * (1 - Math.exp(-dt * 8)); if (go && Math.abs(dx) > 0.2) S.bk = dx * (face || 1) < 0;
+    S.ph = (S.ph + (S.bk ? -1 : 1) * S.sp * dt * 2 * PI + 2 * PI) % (2 * PI); S.x = x; S.y = y; S.n = now;
+    let k, mk;
+    if (Q && !(hand && pose === 'guard')) { const u = Math.floor(Math.min(Q[Q.length - 1][0], now - (S.c === c ? S.t : now)) / 33); k = 'A' + pose + u; mk = () => seqAt(Q, u * 33 + (u * 33 + 33 > Q[Q.length - 1][0] ? 33 : 0)); }
+    else { const am = S.am > 0.85 ? 1 : S.am > 0.5 ? 0.66 : S.am > 0.15 ? 0.33 : 0; if (am) { const i = Math.round(S.ph / (2 * PI) * 16) % 16, bk = S.bk; k = 'R' + am + '_' + i + (bk ? 'b' : ''); mk = () => runP(i / 16 * 2 * PI, am, bk); }
+      else { const i = Math.floor(now / 1000 * 2.1 / (2 * PI) * 12) % 12, h = !!hand; k = 'I' + i + (h ? 't' : ''); mk = () => { const p = idleT(i); if (h) { p.legs = A0.idle().legs; p.lean = 4; } return p; }; } }
+    if (S.c !== c) { if (S.c) { S.fk = S.k; S.fm = S.m; S.ct = now; } S.c = c; S.t = now; } S.k = k; S.m = mk;
+    const v = Math.ceil((now - S.ct + 1) / 30); if (S.fm && v < 4) { const f0 = S.fm, m0 = mk; k = S.fk + '>' + k + '@' + v; mk = () => G.blend(f0(), m0(), [0, 0.35, 0.65, 0.88][v]); }
+    if (hand) { const m0 = mk; k += 'h' + Math.round(hand[0] * 3) + '_' + Math.round(hand[1] * 3); mk = () => { const p = m0(); p.hand = { i: 0, at: [-6, HY(hand[1]), HX(hand[0])] }; return p; }; }
     ctx.save(); if (alpha != null) ctx.globalAlpha = alpha; ctx.translate(x, y); if (face < 0) ctx.scale(-1, 1); ctx.scale(scale / CELL, scale / CELL); const F = frame(R0, kL, k, mk, PI / 2, scOf(ctx), S.o);
-    if (pose === 'hit' && !F.pend) { if (!F.fl) { const [c, z] = mkc(F.c.width, F.c.height); z.drawImage(F.c, 0, 0); z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(255,255,255,.55)'; z.fillRect(0, 0, c.width, c.height); F.fl = { c }; } blit(ctx, F.fl); } else blit(ctx, F);
+    if (pose === 'hit' && !F.pend && now - S.t < 320 && Math.floor((now - S.t) / 55) % 2 === 0) { if (!F.fl) { const [c2, z] = mkc(F.c.width, F.c.height); z.drawImage(F.c, 0, 0); z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(255,255,255,.55)'; z.fillRect(0, 0, c2.width, c2.height); F.fl = { c: c2 }; } blit(ctx, F.fl); } else blit(ctx, F);
     ctx.restore();
   };
   // Skillcom Fight: 카메라를 보는 판 한 장에 아무 방향이나

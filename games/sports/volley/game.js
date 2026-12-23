@@ -187,6 +187,7 @@
       }
 
       /* ---------- 한 프레임 (방장·혼자일 때만 계산) ---------- */
+      function settle(dt) { players.forEach(p => { if (p.spike > 0) p.spike -= dt; if (p.air) { p.vy += G; p.y += p.vy; if (p.y >= GROUND) { p.y = GROUND; p.vy = 0; p.air = false; } } }); }   // v404 점수가 난 뒤에도 뛰어오른 사람은 바닥에 내려옴
       function step(dt) {
         const t = now();
         players.forEach(p => {
@@ -293,7 +294,7 @@
         players.forEach(p => {
           const k = size(p), sc = SCALE * k;
           S.shadow(ctx, p.x, GROUND + 4, 60 * k);
-          const pose = p.spike > 0 ? 'spike' : p.air ? 'jump' : (t < p.snareUntil ? 'guard' : (Math.floor(p.walk) % 2 ? 'walk1' : (p.walk ? 'walk2' : 'idle')));
+          const pose = p.spike > 0 ? (p.air ? 'spike' : 'toss') : p.air ? 'leap' : (t < p.snareUntil ? 'guard' : (Math.floor(p.walk) % 2 ? 'walk1' : (p.walk ? 'walk2' : 'idle')));
           S.drawFighter(ctx, p.av, pose, p.x, p.y, sc, p.face, null, p.walk && pose.startsWith('walk') ? p.walk * Math.PI : null);
           const sk = SKILLS[p.skill - 1], ready = sk ? Math.min(1, (t - p.lastSkill) / sk.cd) : 0, top = p.y - PH * k - 34;
           S.text(ctx, (p.mine && n > 2 ? '▼ ' : '') + p.name, p.x, top - 10, 14, p.side === 0 ? '#FFE48A' : '#BFE3FF');
@@ -352,7 +353,7 @@
         const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
         if (!isHost()) { if (phase !== 'over') { clientPose(); clientInput(); } }
         else if (phase === 'count') { count -= dt; if (count <= 0) { phase = 'play'; status(); } }
-        else if (phase === 'point') { timer -= dt; if (timer <= 0) startRally(false); }
+        else if (phase === 'point') { settle(dt); timer -= dt; if (timer <= 0) startRally(false); }
         else if (phase === 'play') { let acc = dt * 60; while (acc > 0 && phase === 'play') { step(Math.min(1, acc) / 60); acc -= 1; } }
         if (net && net.host && phase !== 'over' && phase !== 'pick' && phase !== 'waitpick' && ts - net.lastSnap >= SNAP_MS && ball) { net.lastSnap = ts; hostSnap(); }
         fx.forEach(f => { f.x += f.vx; f.y += f.vy; f.vy += 0.3; f.life--; }); fx = fx.filter(f => f.life > 0);

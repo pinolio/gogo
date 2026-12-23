@@ -2252,3 +2252,6 @@ a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: mi
   .board-play .cabinet[data-g="chess"]:not(.fs-max):not(:fullscreen) #gameCanvas { width: 140%; max-width: none; margin-left: -20%; }
   .board-play .cabinet[data-g="janggi"]:not(.fs-max):not(:fullscreen) #gameCanvas { width: 144%; max-width: none; margin-left: -22%; }
 }
+
+/* v404 새 아바타는 도트가 아닌 고운 그림 → 부드럽게 줄여 보이기 */
+canvas[data-avatar], .closet-stage canvas, .outfit-pv canvas, .item canvas, .pv-stage canvas, .me canvas, .profile canvas, .players canvas, .userchip canvas, .cm-av, .rm-side-cv { image-rendering: auto !important; }
