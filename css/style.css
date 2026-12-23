@@ -2239,7 +2239,7 @@ a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: mi
 
 /* ---------- v398 읽기 편하게 ---------- */
 /* 게임 제목 줄이 겨울 배경 그림(나무·썰매)과 어두운 바탕에 묻히던 것 → 바탕판 */
-.play-head, html.xmas .page-head { background: var(--surface); border: 2px solid #1D2340; border-radius: 12px; padding: 7px 14px; width: fit-content; max-width: 100%; box-sizing: border-box; }
+.play-head, html.xmas .page-head:not(.shop-hero) { background: var(--surface); border: 2px solid #1D2340; border-radius: 12px; padding: 7px 14px; width: fit-content; max-width: 100%; box-sizing: border-box; }
 /* 초록·분홍 칩 위 파란 글자(대비 1.8) → 흰 글자 */
 .play-head .cat.ult-tag { color: #FFFFFF; } .play-head .cat.study-tag { background: #12733F; }
 .rot-tip { display: none; }
