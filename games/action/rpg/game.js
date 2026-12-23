@@ -5464,7 +5464,7 @@
         else if (Array.isArray(imm)) { const hit = (els || []).find(e => imm.includes(e)); if (hit) { immTxt(m, ELEM[hit].name + ' 무효!', ELEM[hit].color); return 0; } }   // v177 이순신 던전 장수: 원소 2가지 무시 (융합 마법에 들어 있어도)
         else if (imm && (els || []).includes(imm)) { immTxt(m, '무효!', ELEM[imm].color); return 0; }
         let weakHit = false;
-        if (m.el && !m.def.immune) { if ((els || []).includes(m.el)) dmg *= D.HELL.resist; if ((els || []).includes(D.HELL.weak[m.el])) { dmg *= D.HELL.weakMul; weakHit = true; } }   // v69 저승 몬스터 속성: 같은 원소 ×0.7 · 약점 ×1.3
+        if (m.el && !m.def.immune) { if ((els || []).includes(m.el)) dmg *= D.HELL.resist; if ((els || []).includes(D.HELL.weak[m.el])) { dmg *= D.HELL.weakMul * uq.weak(); weakHit = true; } }   // v69 저승 몬스터 속성: 같은 원소 ×0.7 · 약점 ×1.3
         const crit = Math.random() < ST.crit / 100 || petOn('eye') || uq.mustCrit(m); if (crit) dmg *= ST.critD || D.STAT.critDmg;
         if (m.def.cjRule) dmg *= (1 - m.def.cjRule.cut) * (1 - (m.cjCut || 0));
         if (m.def.bsK || m.bsObj || m.bsGuard) dmg = bsDmg(m, dmg, els);   // v309 부산 층 풀이
@@ -5748,14 +5748,14 @@
           if (S.job || name !== n || !st || !st.ok) return;
           S.job = name; const out = S.skills.filter(id => !skJobOk(S, id)), back = out.reduce((a, id) => a + skPrice(id), 0);   // 못 쓰게 된 마법 값은 돌려줌
           S.gold += back; const f = a => a.map(id => (out.includes(id) ? null : id)); S.skills = S.skills.filter(id => !out.includes(id)); S.slots = f(S.slots); S.fslots = f(S.fslots); S.alt = { s: f(S.alt.s), f: f(S.alt.f) }; out.forEach(id => { if (S.mgGrade) delete S.mgGrade[id]; });
-          jobDone(`${name}이(가) 됐어요!`.replace('기사이(가)', '기사가').replace('법사이(가)', '법사가'), `융합 마법 칸이 ${fuMax(S)}칸이 됐어요${back ? ` · 다른 직업 마법 ${out.length}개 값 ${fmtN(back)} G 를 돌려받았어요` : ''}`, name);
+          restat(); jobDone(`${name}이(가) 됐어요!`.replace('기사이(가)', '기사가').replace('법사이(가)', '법사가'), `융합 마법 칸이 ${fuMax(S)}칸이 됐어요${back ? ` · 다른 직업 마법 ${out.length}개 값 ${fmtN(back)} G 를 돌려받았어요` : ''}`, name);
         } else if (JB.sub[name] && JB.sub[name].cls === S.job && S.job === n) {
-          if (!S.job2) { if (!st || !st.ok) return; S.job2 = name; jobDone(`${name}가 됐어요!`, `융합 마법 칸이 ${fuMax(S)}칸이 됐어요`, name); return; }
+          if (!S.job2) { if (!st || !st.ok) return; S.job2 = name; restat(); jobDone(`${name}가 됐어요!`, `융합 마법 칸이 ${fuMax(S)}칸이 됐어요`, name); return; }
           if (S.job2 === name || S.job3 || !jobPay()) return;   // 3차 뒤에는 스승을 고르며 바꿈
           S.job2 = name; jobStrip(); jobDone(`${name}로 바꿨어요!`, '', name);
         } else {
           const sub = C2.find(x => JB.sub[x].masters.includes(name)); if (!sub || JB.sub[sub].cls !== S.job || S.job !== n || !S.job2 || S.job3 === name) return;
-          if (!S.job3) { if (sub !== S.job2 || !st || !st.ok) return; S.job3 = name; jobDone(`${name}의 ${JB.grade[0]}가 됐어요!`, `융합 마법 칸이 모두 열렸어요`, name); return; }
+          if (!S.job3) { if (sub !== S.job2 || !st || !st.ok) return; S.job3 = name; restat(); jobDone(`${name}의 ${JB.grade[0]}가 됐어요!`, `융합 마법 칸이 모두 열렸어요`, name); return; }
           if (!jobPay()) return; S.job2 = sub; S.job3 = name; jobStrip(); jobDone(`${name}의 ${JB.grade[0]}가 됐어요!`, '', name);
         }
       }
@@ -5766,13 +5766,16 @@
         const A = paneArg || {}, n3 = S.job3 && S.job3 === A.pic;
         return head(A.txt || '', '') + `<div class="rg-jobup"><img src="${jobImg(A.pic)}" alt="${A.pic} 모습"><div><b>${n3 ? `${A.pic}의 ${JB.grade[0]}` : A.pic}</b>${n3 ? `<p>${JB.who[A.pic]}</p>` : ''}${A.sub ? `<p>${A.sub}</p>` : ''}<p>지금 직업: ${jobTxt(S)}</p><button type="button" class="rg-mini" data-x>계속하기</button></div></div>`;
       }
+      // 직업·스승의 힘(패시브) 목록 (uniq.js PASS)
+      const passHtml = (js, t) => { const L = js.flatMap(j => UQ.passTxt(j).map(x => `<li>★ <b>${x.n}</b> ${x.t}</li>`)); return L.length ? `<div style="margin:6px 0;text-align:left"><b style="color:#FF86E0;font-size:13px">${t}</b><ul class="rg-opts rg-uq">${L.join('')}</ul></div>` : ''; };
       function jobHtml() {
         const c = tab.jobNpc, C = JB.cls[c], st = jobStep(), mine = !S.job || S.job === c;
         let h = head(`${c} 전직관`, `지금 직업: <b>${jobTxt(S)}</b> · 융합 마법 칸 ${fuMax(S)}/4`) + npcBox();
         if (!mine) return h + `<div class="rg-fuse">이 캐릭터는 <b>${S.job}</b>예요. 1차 직업은 바꿀 수 없으니 ${S.job} 전직관에게 가 보세요.</div>`;
+        h += passHtml([S.job, S.job2, S.job3].filter(Boolean), '지금 내 직업의 힘');
         const now3 = [S.job, S.job2, S.job3], cell = (n, x) => { const on = now3[n - 1] === x; return `<figure class="${on ? 'on ' : ''}j${n}"><img src="${jobImg(x)}" alt="${x} 모습" loading="lazy"><figcaption><small>${n}차${on ? ' ✔' : ''}</small>${n === 3 ? x + '의 제자' : x}</figcaption></figure>`; };
         const H4 = t => `<h4 style="margin:10px 0 4px;color:#FFD23F">${t}</h4>`, ask = tab.jobAsk, btns = L => `<div class="rg-jbt">${L.map(([x, t]) => `<button type="button" class="rg-mini" data-jobask="${x}">${t}</button>`).join('')}</div>`;
-        const confirm = extra => `<div class="rg-fuse" style="display:block"><div style="margin-bottom:6px">${JB.who[ask] ? `<b>${ask}</b> · ${JB.who[ask]}<br>${ask}의 ${JB.grade[0]}가 될까요?` : `<b>${ask}</b>로 정할까요?`}${extra}</div><button type="button" class="rg-mini" data-jobgo="${ask}">정하기</button> <button type="button" class="rg-mini ghost" data-jobask="">취소</button></div>`;
+        const confirm = extra => `<div class="rg-fuse" style="display:block"><div style="margin-bottom:6px">${JB.who[ask] ? `<b>${ask}</b> · ${JB.who[ask]}<br>${ask}의 ${JB.grade[0]}가 될까요?` : `<b>${ask}</b>로 정할까요?`}${extra}</div>${passHtml([ask], '늘 켜져 있는 힘')}<button type="button" class="rg-mini" data-jobgo="${ask}">정하기</button> <button type="button" class="rg-mini ghost" data-jobask="">취소</button></div>`;
         if (st) {
           h += H4(`${st.n}차 전직 퀘스트`) + `<div class="rg-jq">${st.need.map(x => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:999px;border:2px solid ${x.ok ? '#5FE08A' : '#FFB03A'};color:${x.ok ? '#5FE08A' : '#FFE9C0'};background:#0E1530">${x.ok ? '✔' : '○'} ${x.t}</span>`).join('')}</div><p class="sub" style="color:#FFF4D0">던전 기록은 캐릭터마다 따로예요 · 파티로 깨도 인정돼요</p>`;
           const L = st.n === 1 ? [c] : st.n === 2 ? C.next : JB.sub[S.job2].masters;
@@ -8158,7 +8161,7 @@
           if (tq) { const it = ITEMS[tq], n = count(tq), gd = it.slot && it.grade != null ? GRADE[it.grade] : null;
             h += `<div class="rg-warnbg"><div class="rg-warn" role="alertdialog" aria-label="아이템 버리기 경고"><b class="t">⚠ 정말 버릴까요?</b>${itemIcon(tq)}<p class="nm"${gd ? ` style="color:${gd.color}"` : ''}>${it.name}${n > 1 ? ' ×' + n : ''}${gd ? `<span class="rg-grade">${gd.name}</span>` : ''}</p><p>버린 물건은 <b>사라지고 되돌릴 수 없어요.</b>${it.slot ? ` 약방에 팔면 <b class="rg-price">${fmtN(sellPrice(tq))} G</b> 를 받을 수 있어요.` : ''}</p><div class="btns"><button type="button" class="rg-mini warn" data-trashdo="${tq}:1">${n > 1 ? '1개 버리기' : '버리기'}</button>${n > 1 ? `<button type="button" class="rg-mini warn" data-trashdo="${tq}:${n}">${n}개 모두 버리기</button>` : ''}<button type="button" class="rg-mini" data-trashno>취소</button></div></div></div>`; }
         } else if (k === 'skill') {   // v146 금테 꾸미기: 위 두 판(기본 1~4 · 융합 QWER) + 아래 배운 마법 (원소 색 줄)
-          h = head('마법', '기본 마법은 <b>1~4</b> 칸, 융합 마법은 <b>Q W E R</b> 칸에 넣어요. 같은 마법을 다른 칸에 넣으면 옮겨져요. 새 마법은 마을의 <b>도술 서원</b>에서 배워요.');
+          h = head('마법', '기본 마법은 <b>1~4</b> 칸, 융합 마법은 <b>Q W E R</b> 칸에 넣어요. 같은 마법을 다른 칸에 넣으면 옮겨져요. 새 마법은 마을의 <b>도술 서원</b>에서 배워요.') + passHtml([S.job, S.job2, S.job3].filter(Boolean), `${jobTxt(S)}의 힘 (늘 켜져 있어요 · 대전에서는 대부분 꺼져요)`);
           const slotHtml = (id, key, empty, si) => { const sk = skill(id), v = dVal(si); return `<span class="rg-slot"><b>${key}</b>${v != null ? `<em class="mk-sv" style="color:${dCol(v)}">${dTxt(v)}</em>` : ''}${sk ? `<img class="rg-sk" src="${Fx.iconURL(sk)}" alt="" style="border-color:${MGR[mgG(id)].c};border-width:3px">${sk.name}` : `<i>${empty}</i>`}</span>`; };   // v361 등급 테두리 · 칸 숫자
           h += `<div class="rg-setbar"><span>마법 세팅</span>${[1, 2].map(n => `<button type="button" data-skset="${n}" aria-pressed="${(S.setNo || 1) === n}">${n}번 세팅</button>`).join('')}<small>지금 보는 세팅이 게임에 쓰여요 · 게임 중에는 <b>Y</b> 또는 아래 ⇄ 칸으로 바꿔요</small></div>`;   // v215
           h += `<div class="rg-skbar"><section class="rg-skset${tab.skf === 'b' ? ' on' : ''}" data-skf="b" role="button" tabindex="0" title="눌러서 기본 마법만 보기"><h4>⚡ 기본 마법<small>숫자 1~4</small><em>${tab.skf === 'b' ? '✔ 기본 마법만 보는 중' : '눌러서 기본 마법만 보기'}</em></h4><div class="rg-slots">${[0, 1, 2, 3].map(i => slotHtml(S.slots[i], i + 1, '비어 있음', i)).join('')}</div></section>`;

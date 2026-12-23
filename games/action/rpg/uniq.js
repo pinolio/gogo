@@ -71,6 +71,20 @@
     pulse: (v, o) => `${o.sec}초마다 저절로 ${EL[o.el]} 기운이 터져 둘레에 ${v}% 피해를 줘요`,
     spirit: (v, o) => `${o.name} 넋 ${o.n}마리가 따라다니며 적을 쏴요 (${v}% 피해)`,
     aura: v => `둘레 적이 느려지고 1초마다 ${v}% 피해를 받아요`,
+    // 직업·스승의 힘 (패시브) 에서만 쓰는 것
+    guard: v => `받는 피해 −${v}%`,
+    petGuard: v => `펫과 함께 있으면 받는 피해 −${v}%`,
+    mpReg: v => `마나 회복 +${v}%`,
+    cdCut: v => `마법 재사용 시간 −${v}%`,
+    critUp: v => `치명타 확률 +${v}%`,
+    same: (v, o) => `같은 적을 계속 때리면 피해가 ${v}%씩, 최대 +${v * o.top}%`,
+    line: v => `일직선 마법과 돌진 마법 피해 +${v}%`,
+    ring: v => `서로 다른 속성 마법을 세 번 이어 쓰면 다음 공격 마법 피해 +${v}%`,
+    weak: v => `약점 속성으로 맞히면 피해가 ${v}% 더 커져요`,
+    half: v => `체력이 50% 이상이면 주는 피해 +${v}%`,
+    under: v => `체력이 50% 아래면 주는 피해 +${v}%`,
+    killDmg: (v, o) => `적을 잡으면 ${o.sec}초 동안 주는 피해 +${v}%`,
+    back: (v, o) => `적에게서 물러나면 ${o.sec}초 동안 주는 피해 +${v}%`,
     rest: v => `제자리에 서 있으면 1초마다 체력을 ${v}% 회복해요`
   };
 
@@ -145,6 +159,20 @@
     ['uc04', 'bt', 9, 1, '구름 짚신', '소환술사', [['pulse', 160, { sec: 4, el: 'thunder' }]], '발밑의 비구름이 저절로 번개를 떨어뜨려요.', '#A0A8FF'],
     ['uc05', 'rg', 9, 1, '혼불 반지', '소환술사', [['killWisp', 90, { n: 3 }]], '쓰러진 적의 기운이 혼불이 되어 날아가요.', '#50FFD0']
   ];
+  /* ---------------- 직업·스승마다 늘 켜져 있는 힘 (패시브): 1차 + 2차 + 스승이 모두 더해짐 ---------------- */
+  const PASS = {
+    기사: [['강철 몸', [['guard', 5]]], ['무기 숙련', [['basic', 30]]]],
+    법사: [['마력 순환', [['mpReg', 20]]], ['집중', [['cdCut', 5]]]],
+    검사: [['연격', [['same', 1, { top: 10 }]]], ['칼날 감각', [['critUp', 5]]]],
+    창술사: [['긴 창', [['reach', 40]]], ['꿰뚫는 힘', [['line', 10]]]],
+    원소술사: [['원소 고리', [['ring', 30]]], ['약점 간파', [['weak', 8]]]],
+    소환술사: [['동료의 보호', [['petGuard', 5]]], ['깊은 인연', [['pet', 6]]]],
+    김유신: [['화랑의 기개', [['half', 8]]]], 계백: [['결사의 각오', [['under', 12]]]],
+    광개토대왕: [['정복자', [['killDmg', 8, { sec: 5 }], ['killSpd', 8, { sec: 5 }]]]], 을지문덕: [['유인', [['back', 10, { sec: 3 }]]]],
+    최무선: [['화약의 대가', [['fuse', 8]]]], 장영실: [['시간의 장인', [['cdCut', 6]]]],
+    사명대사: [['의승의 뜻', [['pet', 8]]]], 곽재우: [['홍의장군', [['petGuard', 8]]]]
+  };
+  const passTxt = j => (PASS[j] || []).map(([n, fx]) => ({ n, t: fx.map(([k, v, o]) => FX[k](v, o || {})).join(' · ') }));
   const SID = { sw: ['weapon', 'sword'], st: ['weapon', 'staff'], hm: ['helmet'], ar: ['armor'], bt: ['boots'], rg: ['ring'] };
   LIST.forEach(([id, s, t, rare, name, job, fx, desc, col]) => {
     const B = ITEMS[s + (t + 1) + (rare && t < 9 ? 'r' : '')], [slot, look] = SID[s], st = {};
@@ -168,16 +196,16 @@
 
   /* 입은 장비의 고유 효과 모으기 → { 열쇠: { v, ...덧붙임 } } */
   function collect(s) {
-    const U = {}; Object.values(s.eq || {}).forEach(id => {
-      const it = ITEMS[id]; if (!it || !it.uq || !jobOk(it, s)) return;
-      it.uq.forEach(([k, v, o]) => { if (U[k]) U[k].v += v; else { U[k] = Object.assign({}, o, { v }); } });
-    });
+    const U = {}, add = ([k, v, o]) => { if (U[k]) U[k].v += v; else U[k] = Object.assign({}, o, { v }); };
+    Object.values(s.eq || {}).forEach(id => { const it = ITEMS[id]; if (it && it.uq && jobOk(it, s)) it.uq.forEach(add); });
+    [s.job, s.job2, s.job3].forEach(j => (PASS[j] || []).forEach(p => p[1].forEach(add)));
     return Object.keys(U).length ? U : null;
   }
   function applyStat(st) {   // 능력치 바꾸기 (stats() 끝에서)
     const U = st.uq; if (!U) return;
     const a = (U.hp2atk ? st.hp * U.hp2atk.v / 100 : 0) + (U.def2atk ? st.def * U.def2atk.v / 100 : 0);
     if (a) st.atk = Math.round(st.atk + a);
+    if (U.critUp) st.crit += U.critUp.v; if (U.mpReg) st.mpRegen += U.mpReg.v; if (U.cdCut) st.setCdCut += U.cdCut.v;
     if (U.mp2mag) st.mag = Math.round(st.mag + st.mp * U.mp2mag.v / 100);
   }
 
@@ -227,14 +255,21 @@
         if (u.alt) p += (R.alt || 0) * u.alt.v;
         if (u.charge && R.run > 0) { if (!R.runT) R.runT = 0.12; p += Math.min(1, R.run / 420) * u.charge.v; }   // 같은 순간에 맞은 적은 모두 강하게
         if (u.vuln && m.uqVul > 0) p += u.vuln.v;
+        if (u.same && R.same === m) p += Math.min(u.same.top, R.sameN || 0) * u.same.v;
+        if (u.half && hp >= 0.5) p += u.half.v;
+        if (u.under && hp < 0.5) p += u.under.v;
+        if (u.killDmg && R.kdT > 0) p += u.killDmg.v;
+        if (u.back && R.backT > 0) p += u.back.v;
         return p;
       },
+      weak: () => { const u = U(); return u && u.weak ? 1 + u.weak.v / 100 : 1; },
       mustCrit: m => { const u = U(); return !!(u && u.first && m.hp >= m.max * 0.9); },
       // 맞힌 뒤
       hit(m, dmg, crit, els, opt) {
         const u = U(); if (!u || opt.uq || opt.refl) return;
         const S = X.S(), ST = X.ST(), x = m.x, y = m.y - m.spr.h / 2;
         if (u.combo) { R.combo = Math.min(u.combo.max, (R.combo || 0) + 1); R.comboT = 3; }
+        if (u.same) { if (R.same === m) R.sameN = (R.sameN || 0) + 1; else { R.same = m; R.sameN = 1; } }
         if (u.leech) heal(Math.min(ST.hp * 0.02, dmg * u.leech.v / 100));
         if (u.manaHit) S.mp = Math.min(ST.mp, S.mp + u.manaHit.v);
         if (u.vuln) m.uqVul = 4;
@@ -248,7 +283,7 @@
         const u = U(); if (!u || m.dummy) return 0; const x = m.x, y = m.y - m.spr.h / 2; let more = 0;
         if (u.killBoom && !m.uqBoomed) { m.uqBoomed = true; if (!(R.boomN > 5)) { R.boomN = (R.boomN || 0) + 1; later(() => boom(x, y, 115, u.killBoom.v, 'fire', m), 90); } }   // 한꺼번에 여섯 번까지
         if (u.killCd) Object.keys(G.cds).forEach(k => { if (G.cds[k] > 0) G.cds[k] = Math.max(0, G.cds[k] - u.killCd.v); });
-        if (u.killSpd) R.spdT = u.killSpd.sec;
+        if (u.killSpd) R.spdT = u.killSpd.sec; if (u.killDmg) R.kdT = u.killDmg.sec;
         if (u.killWisp) later(() => { for (let i = 0; i < u.killWisp.n; i++) orb(x, y, u.killWisp.v, 'dark', i * 2.1 + 0.4); }, 60);
         if (u.luck && gold > 0 && Math.random() < u.luck.v / 100) { more = gold * 2; float(x, y - 60, '도깨비 금덩이!', '#FFD23F'); }
         return more;
@@ -264,11 +299,14 @@
       castMul(sk) {
         const u = U(); if (!u || sk.kind === 'heal' || sk.kind === 'shield') return 1; let k = 1;
         if (u.spent && R.spentOn) { R.spentOn = false; k += u.spent.v / 100; float(G.px, G.py - 96, '용의 눈!', '#FF7A60'); }
+        if (u.line && (sk.kind === 'beam' || sk.kind === 'dash')) k *= 1 + u.line.v / 100;
+        if (u.ring && R.ringOn) { R.ringOn = false; k *= 1 + u.ring.v / 100; float(G.px, G.py - 104, '원소 고리!', '#FFC0F0'); }
         return k;
       },
       cast(sk, id, used) {
         const u = U(); if (!u) return; const ST = X.ST(), atk = sk.kind !== 'heal' && sk.kind !== 'shield';
         if (u.alt && atk) { const e = sk.els.join(); R.alt = R.altE && R.altE !== e ? Math.min(u.alt.max, (R.alt || 0) + 1) : 0; R.altE = e; R.altT = 8; }
+        if (u.ring && atk) { const e = sk.els.join(), L = R.ring || (R.ring = []); if (L.includes(e)) L.length = 0; L.push(e); if (L.length >= 3) { L.length = 0; R.ringOn = true; } }
         if (u.spent) { R.spent = (R.spent || 0) + used; if (R.spent >= u.spent.mp) { R.spent %= u.spent.mp; R.spentOn = true; } }
         if (u.reset && Math.random() < u.reset.v / 100) { G.cds[id] = Math.min(G.cds[id], 0.3); float(G.px, G.py - 88, '메아리!', '#D8A0FF'); }
         if (u.castHeal) heal(ST.hp * u.castHeal.v / 100, true);
@@ -282,7 +320,7 @@
         G.shots.push({ x: G.px, y: G.py - 24, vx: dx * 460, vy: dy * 460, life: 0.7, dmg: pow(u.wave.v), els: ['wind'], pierce: true, hit: new Set(), r: 16, mine: true, uq: true, color: '#FFFFFF', color2: '#FFFFFF' });
       },
       // 받는 피해: 배수 → 막기·마나·보호막 → 맞은 뒤
-      take: src => { const u = U(); return u && u.glass && !(src && src.pvp) ? 1 + u.glass.take / 100 : 1; },
+      take: src => { const u = U(); return !u || (src && src.pvp) ? 1 : (u.glass ? 1 + u.glass.take / 100 : 1) * (1 - (u.guard ? u.guard.v : 0) / 100) * (1 - (u.petGuard && X.S().petOn ? u.petGuard.v : 0) / 100); },
       absorb(dmg, src) {
         const u = U(); if (!u || (src && src.pvp) || dmg <= 0) return dmg; const S = X.S();
         if (u.block && Math.random() < u.block.v / 100) { G.texts.push({ x: G.px, y: G.py - 84, text: '막기!', color: '#7FF5E6', t: 0 }); return 0; }
@@ -300,12 +338,13 @@
         const u = U(); if (!u) { if (R.on) R = {}; return; } R.on = true;
         const S = X.S(), ST = X.ST(), mv = R.x == null ? 0 : Math.hypot(G.px - R.x, G.py - R.y); R.x = G.px; R.y = G.py;
         R.still = mv < 0.5 ? (R.still || 0) + dt : 0;
-        ['blastT', 'spdT', 'shCd'].forEach(k => { if (R[k] > 0) R[k] -= dt; });
+        ['blastT', 'spdT', 'shCd', 'kdT', 'backT'].forEach(k => { if (R[k] > 0) R[k] -= dt; });
         if (R.comboT > 0 && (R.comboT -= dt) <= 0) R.combo = 0;
         if (R.altT > 0 && (R.altT -= dt) <= 0) { R.alt = 0; R.altE = ''; }
         if (R.boomN > 0 && (R.boomR = (R.boomR || 0) + dt) > 1) { R.boomR = 0; R.boomN = 0; }
         if (u.charge) { if (mv < 60) R.run = Math.min(420, (R.run || 0) + mv); if (R.runT > 0 && (R.runT -= dt) <= 0) { R.runT = 0; R.run = 0; } }
         if (u.vuln) G.mons.forEach(m => { if (m.uqVul > 0) m.uqVul -= dt; });
+        if (u.back) { let n = 1e9; live().forEach(m => { n = Math.min(n, mDist(m, G.px, G.py - 24)); }); if (n < 320 && R.near < 320 && mv > 0 && mv < 60) { R.away = n > R.near ? (R.away || 0) + mv : 0; if (R.away > 60) { R.away = 0; R.backT = u.back.sec; } } R.near = n; }   // 60 넘게 물러남
         if (G.dead || G.ptDown) return;
         if (u.rest && R.still > 1 && (R.restT = (R.restT || 0) + dt) >= 1) { R.restT = 0; heal(ST.hp * u.rest.v / 100, true); }
         const field = G.map && (G.map.M.kind === 'field' || G.map.M.train) && !G.room; if (!field) return;
@@ -340,5 +379,5 @@
 
   D.LEG_KIND.uq = { name: '고유', color: '#FF86E0' };
   D.UNIQ = LIST.map(r => r[0]);
-  window.GoRPGUniq = { LIST, FX, RATE, jobOk, fxTxt, pickBase, collect, applyStat, engine };
+  window.GoRPGUniq = { LIST, PASS, passTxt, FX, RATE, jobOk, fxTxt, pickBase, collect, applyStat, engine };
 })();
