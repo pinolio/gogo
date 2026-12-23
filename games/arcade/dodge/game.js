@@ -71,7 +71,7 @@
     if (fl < 0 || tk < 1) { ctx.save(); ctx.translate(Math.round(x), 0); ctx.scale(fl * tk, 1); ctx.translate(-Math.round(x), 0); }   // v220 왼쪽으로 가면 옆모습을 뒤집음 · 돌아설 때 살짝 좁아졌다 펴짐
     AV.draw(ctx, av, Math.round(x - 9), Math.round(y - 15), 1, fo ? fo : { frame });
     if (fl < 0 || tk < 1) ctx.restore();
-    if (XMAS) santaHat(ctx, Math.round(x), Math.round(y - 15));
+    if (XMAS && !(av && window.GoAcc && GoAcc.HAT[av.hat])) santaHat(ctx, Math.round(x), Math.round(y - 15));
     if (name) { ctx.font = '700 11px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#05070F'; ctx.strokeText(name, x, y - 20); ctx.fillStyle = RING[slot] ? '#FFFFFF' : '#FFFFFF'; ctx.fillText(name, x, y - 20); }
   }
 

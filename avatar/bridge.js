@@ -18,7 +18,7 @@
   const GLW = { 5: '#7FD8FF', 6: '#B070FF', 7: '#FFF0B0', 8: '#FF6A20', 9: '#FFD040', 14: '#40D0FF', 15: '#60E0FF', 16: '#B060FF', 17: '#FFE080', 18: '#FF5020', cr: '#40B0FF', wh: '#70FFC0', sg: '#A070FF', ui: '#FF6060', gy: '#70C8FF', dr: '#FF6040', bk: '#FFC060', im: '#FFC860', king: '#FFD060' };
   function look(av0, eq, hide) { const p0 = pend, r = look0(av0, eq, hide); r.pend = pend !== p0; return r; }
   function look0(av0, eq, hide) {
-    const n = AV.normalize(av0), sk = AV.byId[n.skin], L = { g: n.g, hair: n.hair || 'h_short', top: n.top || 't_basic', bottom: n.bottom || 'b_jeans', skin: (sk && sk.color) || '#F9D3B0' };
+    const n = AV.normalize(av0), sk = AV.byId[n.skin], L = { g: n.g, hair: n.hair || 'h_short', top: n.top || 't_basic', bottom: n.bottom || 'b_jeans', skin: (sk && sk.color) || '#F9D3B0', hat: n.hat, face: n.face, back: n.back };
     if (L.skin.length !== 7) L.skin = '#F9D3B0'; const X = window.GoRPGData || window.__rpgD, P = window.__GoRPGParts;
     const I = X && X.ITEMS, T = X && X.TIER, gear = {};
     if (I && !hide && eq) {
@@ -86,7 +86,7 @@
   function slant(p, yaw) { const k = Math.sin(yaw) * Math.cos(yaw) < -0.1 ? 0 : p.sx * Math.cos(yaw) ** 2; p.bl = Object.assign({}, p.bl, { o: p.bl.o - 52 * k }); p.arms[0].o -= 24 * k; }   // v412 앞·뒤 모습은 비스듬히 벰
   const blit = (c, f) => { if (f.dead) return; const a = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'low'; c.drawImage(f.c, -FW / 2, -(FH - FY), FW, FH); c.imageSmoothingEnabled = a; };
   const scOf = c => { const m = c.getTransform(); return Math.hypot(m.a, m.b) || 1; };
-  const LK = new WeakMap(); let lkN = 0; const keyL = R0 => { let k = LK.get(R0); if (!k) { k = [R0.L.g, R0.L.hair, R0.L.top, R0.L.bottom].join() + (Object.keys(R0.gear).length ? '#' + (R0.gk || ++lkN) : ''); LK.set(R0, k); } return k; };
+  const LK = new WeakMap(); let lkN = 0; const keyL = R0 => { let k = LK.get(R0); if (!k) { k = [R0.L.g, R0.L.hair, R0.L.top, R0.L.bottom, R0.L.hat || '', R0.L.face || '', R0.L.back || ''].join() + (Object.keys(R0.gear).length ? '#' + (R0.gk || ++lkN) : ''); LK.set(R0, k); } return k; };
   const idleT = k => { const p = G.idle(k / 12 * 2 * PI / 2.1); p.blink = 0; return p; };
   // 걸음·숨쉬기·동작을 몇 장으로 나눈 이름표 → 같은 장면은 다시 그리지 않음
   function poseKey(o, now, act, gear, seed) {
@@ -94,7 +94,7 @@
     return [k, () => poseOf({ wph: ph / 16 * 2 * PI, wamp: A }, 0, act && { k: act.k, t: (Math.min(13, Math.floor(act.t * 14)) + 0.5) / 14 }, gear, 0, act || bl ? 0 : id, bl)];
   }
   const eqKey = eq => eq ? ['weapon', 'helmet', 'armor', 'boots'].map(k => eq[k] || '').join() + (window.GoRPGKingRoom ? 'K' : '') : '', LC = {};
-  function lookC(av, eq, hide) { const n = AV.normalize(av), gk = hide ? '' : eqKey(eq), k = [n.g, n.hair, n.top, n.bottom, gk].join('|'); let r = LC[k]; if (r && !r.pend) return r; r = look(av, eq, hide); r.gk = gk; if (!r.pend) LC[k] = r; return r; }
+  function lookC(av, eq, hide) { const n = AV.normalize(av), gk = hide ? '' : eqKey(eq), k = [n.g, n.hair, n.top, n.bottom, n.hat || '', n.face || '', n.back || '', gk].join('|'); let r = LC[k]; if (r && !r.pend) return r; r = look(av, eq, hide); r.gk = gk; if (!r.pend) LC[k] = r; return r; }
   // 쉬는 틈에 걷는 장면을 미리 그려 둠 (처음 걸을 때 끊기지 않게) — 내 캐릭터·친구만
   const WQ = []; let wOn = 0; const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 9 }), 60));
   function warm(R0, s) { if (R0.wm === st(s) || R0.pend) return; R0.wm = st(s); if (WQ.length > 260) return; for (const d of [2, 6, 0, 4, 1, 7, 3, 5]) for (let i = 0; i < 16; i++) WQ.push([R0, i, d, s]); if (!wOn) { wOn = 1; ric(warmGo); } }
@@ -127,7 +127,7 @@
   const spC = {};
   function sprite(av, eq, hide, view) {
     const R0 = lookC(av, eq, hide), key = keyL(R0) + view; if (spC[key]) return spC[key];
-    const k = 2, PAD = R0.gear.wp ? 9 * k : 0, [c, x] = mkc(18 * k + PAD * 2, 29 * k); x.translate(8.875 * k + PAD, 28.4 * k); x.scale(k / CELL, k / CELL); const p = R0P(R0.gear.wp && R0.gear.wp.staff);
+    const k = 2, PAD = R0.gear.wp ? 9 * k : 0, [c, x] = mkc(18 * k + PAD * 2, 29 * k); x.translate(8.875 * k + PAD, 28.4 * k); { const z = window.GoAcc ? GoAcc.fit(R0.L, true, R0.gear.hm) : 1; x.scale(k / CELL * z, k / CELL * z); } const p = R0P(R0.gear.wp && R0.gear.wp.staff);
     const J = U.draw(x, R0.L, p, view === 'b' ? PI : view === 's' ? PI / 2 : 0, { gear: R0.gear }); if (!R0.pend && !J.pend) spC[key] = c; return c;
   }
   // v407 창에 크게 보이는 모습 (가방·스탯·캐릭터 고르기·계급 소개·이야기 장면): 크게 그려서 빈 곳을 잘라 냄. 그림을 받는 중이면 다 받은 뒤 cb 로 한 번 더
@@ -141,13 +141,13 @@
     if (R0.pend || J.pend) { if (cb) U.wait(cb); } else { bgC.set(key, o); if (bgC.size > 12) bgC.delete(bgC.keys().next().value); } return o;
   }
   /* ── 사이트 곳곳의 아바타 (상점·머리 그림·내 방·오목 등) ── */
-  const CROP = { full: [0, 0, 18, 29], bust: [1, 0, 16, 16], feet: [3.5, 23.9, 11, 5.3], torso: [2.4, 12.1, 13, 12], legs: [2.4, 17.2, 13, 12] }, BGI = {};
+  const CROP = { full: [0, 0, 18, 29], bust: [1, 0, 16, 16], feet: [3.5, 23.9, 11, 5.3], torso: [2.4, 12.1, 13, 12], legs: [2.4, 17.2, 13, 12], back: [-2.2, 3.6, 22.2, 19.6] }, BGI = {};
   const bgOf = (av, cb) => { const u = AV.bgImg(av); if (!u) return null; const e = BGI[u] || (BGI[u] = (() => { const o = { im: new Image(), ok: 0 }; o.im.onload = () => { o.ok = 1; U.wake(); }; o.im.src = u; return o; })()); return e.ok ? e.im : (cb && U.wait(cb), null); };
   AV.draw = function (ctx, av, x, y, scale, opt) {
     opt = opt || {}; const [cx, cy, cw, ch] = CROP[opt.crop || 'full'], full = !opt.crop || opt.crop === 'full', R0 = lookC(av, null, true), v = opt.view, y0 = v === 'b' ? PI : v === 's' ? PI / 2 : 0, sm = ctx.imageSmoothingEnabled;
     const bg = opt.scene ? bgOf(av, opt.onBody) : null; if (bg) { const fw = 18 * scale, fh = 29 * scale, r = Math.max(fw / bg.naturalWidth, fh / bg.naturalHeight), sw = fw / r, sh = fh / r, k1 = sw / fw; ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, (bg.naturalWidth - sw) / 2 + cx * scale * k1, (bg.naturalHeight - sh) / 2 + cy * scale * k1, cw * scale * k1, ch * scale * k1, x, y, cw * scale, ch * scale); }
     ctx.save(); if (!full) { ctx.beginPath(); ctx.rect(x, y, cw * scale, ch * scale); ctx.clip(); }
-    ctx.translate(x + (8.875 - cx) * scale, y + (28.4 - cy) * scale); ctx.scale(scale / CELL, scale / CELL);
+    { const z = window.GoAcc && (opt.fit || opt.crop === 'bust') && (full || opt.crop === 'bust') ? GoAcc.fit(R0.L, full) : 1, by = full ? 28.4 : 16; ctx.translate(x + (8.875 - cx) * scale, y + (by - cy + (28.4 - by) * z) * scale); ctx.scale(scale / CELL * z, scale / CELL * z); }
     let F; if (opt.walk != null || opt.breathe) { const [k, mk] = poseKey({ wph: opt.walk || 0, wamp: opt.walk != null ? (opt.amp == null ? 1 : opt.amp) : 0 }, performance.now(), null, null, 0); F = frame(R0, keyL(R0), k, mk, y0, scOf(ctx), opt.hold || null); }
     else F = frame(R0, keyL(R0), v === 'z' ? 'z' : 'r', v === 'z' ? () => Object.assign(G.REST(), { blink: 1 }) : G.REST, y0, scOf(ctx), opt.hold || null);
     blit(ctx, F); ctx.restore(); ctx.imageSmoothingEnabled = sm; if (F.pend && opt.onBody) U.wait(opt.onBody); return !F.pend;
@@ -156,13 +156,13 @@
   AV.paint = function (cv, av, opt) {
     opt = opt || {}; const [, , cw, ch] = CROP[opt.crop || 'full'], s = opt.scale || 4, id = ++pn; PT.set(cv, id); cv.width = cw * s * 2; cv.height = ch * s * 2; if (!opt.keepCss) { cv.style.width = cw * s + 'px'; cv.style.height = ch * s + 'px'; cv.style.marginLeft = cv.style.marginRight = ''; }
     const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); if (opt.bg) { c.fillStyle = opt.bg; c.fillRect(0, 0, cw * s, ch * s); }
-    AV.draw(c, av, 0, 0, s, Object.assign({}, opt, { onBody: () => { if (PT.get(cv) === id) { if (opt.onBody) opt.onBody(); else AV.paint(cv, av, opt); } } }));
+    AV.draw(c, av, 0, 0, s, Object.assign({ fit: 1 }, opt, { onBody: () => { if (PT.get(cv) === id) { if (opt.onBody) opt.onBody(); else AV.paint(cv, av, opt); } } }));
   };
-  AV.paintAll = root => (root || document).querySelectorAll('canvas[data-avatar]').forEach(c => { let av = {}; try { av = JSON.parse(c.dataset.avatar || '{}'); } catch (e) { /* noop */ } AV.paint(c, av, { scale: +c.dataset.scale || 3, crop: c.dataset.crop || 'full', bg: c.dataset.bg || null, keepCss: c.hasAttribute('data-keepcss'), scene: c.hasAttribute('data-scene') }); });
+  AV.paintAll = root => (root || document).querySelectorAll('canvas[data-avatar]').forEach(c => { let av = {}; try { av = JSON.parse(c.dataset.avatar || '{}'); } catch (e) { /* noop */ } AV.paint(c, av, { scale: +c.dataset.scale || 3, crop: c.dataset.crop || 'full', view: c.dataset.view || undefined, bg: c.dataset.bg || null, keepCss: c.hasAttribute('data-keepcss'), scene: c.hasAttribute('data-scene') }); });
   AV.legoPre = g => BASE + 'avatar/pup/pre_' + (g === 'f' ? 'f' : 'm') + '.png?v=' + (window.GO_PUP_V || 1);
   // 예전 몸 그림 칸(72×116)을 쓰던 곳 → 네 배 고운 새 그림 (배경 투명)
   const BC = {}; AV.useBody = () => true;
-  AV.bodyCanvas = function (av, view, cb) { const R0 = lookC(av, null, true), k = keyL(R0) + view; if (BC[k]) return BC[k]; const q = 4, [c, x] = mkc(72 * q, 116 * q); x.scale(4 * q, 4 * q); const ok = AV.draw(x, av, 0, 0, 1, { view, onBody: cb }); if (!ok) return null; return (BC[k] = c); };
+  AV.bodyCanvas = function (av, view, cb) { if (view === 'z') av = Object.assign({}, AV.normalize(av), { hat: null, face: null, back: null });   /* 잘 때는 모자·안경·가방을 벗음 */ const R0 = lookC(av, null, true), k = keyL(R0) + view; if (BC[k]) return BC[k]; const q = 4, [c, x] = mkc(72 * q, 116 * q); x.scale(4 * q, 4 * q); const ok = AV.draw(x, av, 0, 0, 1, { view, onBody: cb }); if (!ok) return null; return (BC[k] = c); };
   AV.preload = function (av) { if (av) ['f', 's', 'b'].forEach(v => AV.bodyCanvas(av, v)); };
   // 의자에 옆으로 앉은 모습 (원점 = 앉는 면 위 엉덩이, 오른쪽을 봄 · k = 1칸 크기)
   AV.sit = function (c, av, k, view) { const R0 = lookC(av, null, true); c.save(); c.scale(k / CELL, k / CELL); c.translate(0, 13 - 5); const F = frame(R0, keyL(R0), 'sit', U.ACT.sit, view === 's' ? PI / 2 : view === 'd' ? PI / 4 : 0, scOf(c), null); blit(c, F); c.restore(); return !F.pend; };
