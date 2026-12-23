@@ -2,14 +2,14 @@
  * gogo?gogo! 서비스 워커 — 앱 설치와 오프라인 플레이를 담당합니다.
  * 파일을 고친 뒤 배포할 때는 VERSION 숫자를 올려 주세요. (설치된 앱이 새 버전을 받습니다)
  */
-const VERSION = 'gogogogo-v414';
+const VERSION = 'gogogogo-v415';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/style.css',
   './js/config.js',
   './games/common/shared.js',
   './avatar/avatar.js',
-  './avatar/figure.js', './avatar/pup.js', './avatar/bridge.js', './avatar/pup/parts.json',
+  './avatar/figure.js', './avatar/acc.js', './avatar/pup.js', './avatar/bridge.js', './avatar/pup/parts.json',
   './js/gamehub.js',
   './games/puzzle/blocks/settings.js',
   './games/puzzle/blocks/game.js',

@@ -78,7 +78,7 @@
   function card(id) {
     const it = id ? AV.byId[id] : null, on = look[slot] === id, wearing = saved()[slot] === id;
     return `<button type="button" class="item ${on ? 'sel' : ''}" data-item="${id || ''}" aria-pressed="${on}">
-      ${canvas(Object.assign({}, look, { [slot]: id }), ({ hair: 4, top: 5, bottom: 5 })[slot] || 2, '', ({ hair: 'data-crop="bust"', top: 'data-crop="torso"', bottom: 'data-crop="legs"' })[slot])}
+      ${canvas(Object.assign({}, look, { [slot]: id }), ({ hair: 4, hat: 4, face: 4, back: 3, top: 5, bottom: 5 })[slot] || 2, '', ({ hair: 'data-crop="bust"', hat: 'data-crop="bust"', face: 'data-crop="bust"', back: 'data-crop="back" data-view="b"', top: 'data-crop="torso"', bottom: 'data-crop="legs"' })[slot])}
       <span class="it-name">${it ? A.esc(it.name) : '없음'}</span>
       ${wearing ? '<span class="it-badge wearing">착용 중</span>' : it && Hub.price(id) === 0 ? '<span class="it-badge free">기본</span>' : it ? '<span class="it-badge owned">보유</span>' : '<span class="it-badge">벗기</span>'}</button>`;
   }

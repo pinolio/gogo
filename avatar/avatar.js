@@ -13,8 +13,8 @@
   const W = 16, H = 27, PAD = 1, GW = W + PAD * 2, GH = H + PAD * 2;
   const OUT = '#1D2340';
   const SLOTS = [
-    ['skin', '피부'], ['hair', '헤어'], ['hat', '모자'], ['face', '얼굴'],
-    ['top', '상의'], ['bottom', '하의'], ['shoes', '신발'], ['back', '등'], ['bg', '배경']
+    ['skin', '피부'], ['hair', '헤어'], ['hat', '모자·머리띠'], ['face', '안경'],
+    ['top', '상의'], ['bottom', '하의'], ['shoes', '신발'], ['back', '등 장식'], ['bg', '배경']
   ];
   const OPTIONAL = { hat: 1, face: 1, back: 1, bg: 1 };          // 비워 둘 수 있는 부위
   const DEFAULT = { skin: 's1', hair: 'h_short', hat: null, face: null, top: 't_basic', bottom: 'b_jeans', shoes: 'sh_basic', back: null, bg: null };
@@ -199,6 +199,23 @@
     ["bottom", "bl_check", "체크 바지", 10, {"lego": 1}],
     ["bottom", "bl_slacks", "베이지 면바지", 10, {"lego": 1, "theme": "school"}],
     ["bottom", "bl_rollup", "롤업 연청바지", 10, {"lego": 1}],
+    // v415 악세사리(모자·머리띠·안경)와 등 장식 — 그림·자리 = avatar/acc.js
+    ["hat", "ht2_cap", "별 야구 모자", 10, {"lego": 1, "theme": "school"}],
+    ["hat", "ht2_beanie", "방울 비니", 10, {"lego": 1, "theme": "season"}],
+    ["hat", "ht2_cat", "고양이 귀 머리띠", 12, {"lego": 1}],
+    ["hat", "ht2_phone", "민트 헤드폰", 12, {"lego": 1}],
+    ["hat", "ht2_wizard", "별 마법사 모자", 20, {"lego": 1, "theme": "fantasy"}],
+    ["hat", "ht2_crown", "보석 왕관", 30, {"lego": 1, "theme": "fantasy"}],
+    ["face", "fc2_round", "동그란 안경", 8, {"lego": 1, "theme": "school"}],
+    ["face", "fc2_horn", "뿔테 안경", 8, {"lego": 1, "theme": "school"}],
+    ["face", "fc2_mask", "하얀 마스크", 5, {"lego": 1}],
+    ["face", "fc2_sun", "선글라스", 12, {"lego": 1}],
+    ["back", "bk2_bag", "갈색 책가방", 12, {"lego": 1, "theme": "school"}],
+    ["back", "bk2_guitar", "통기타", 15, {"lego": 1}],
+    ["back", "bk2_jet", "로켓 제트팩", 25, {"lego": 1, "theme": "fantasy"}],
+    ["back", "bk2_fairy", "요정 날개", 25, {"lego": 1, "theme": "fantasy"}],
+    ["back", "bk2_angel", "천사 날개", 30, {"lego": 1, "theme": "fantasy"}],
+    ["back", "bk2_dragon", "용 날개", 30, {"lego": 1, "theme": "fantasy"}],
   ].map(([slot, id, name, price, o]) => Object.assign({ slot, id, name, price }, o || {}));
   LEGO_I.forEach(it => { const o = byId[it.id]; if (o) { const k = I.indexOf(o); if (k >= 0) I.splice(k, 1); } byId[it.id] = it; I.push(it); });
   const SHOP_I = LEGO_I.concat(I.filter(it => it.slot === 'bg'));
@@ -1353,7 +1370,7 @@
   { let tries = 0, lastK = ''; const iv = setInterval(() => { const u = window.GameHub && window.GameHub.user; if (u && u.avatar) { const k = JSON.stringify(u.avatar); if (k !== lastK) { lastK = k; preload(u.avatar); } } if (++tries > 60) clearInterval(iv); }, 500); }
   window.GoAvatar = {
     preload,
-    HIDE_SLOTS: ['skin', 'hat', 'face', 'shoes', 'back'], legoPre: g => (window.GOGO_BASE || '') + LEGO_DIR + 'pre_' + (g === 'f' ? 'f' : 'm') + '.png?v=' + LEGO_V,   // v392
+    HIDE_SLOTS: ['skin', 'shoes'], legoPre: g => (window.GOGO_BASE || '') + LEGO_DIR + 'pre_' + (g === 'f' ? 'f' : 'm') + '.png?v=' + LEGO_V,   // v392
     SLOTS, DEFAULT, OPTIONAL, ITEMS: SHOP_I, ALL_ITEMS: I, byId, bodyImg, useBody, bodyNorm, bodySrc, bodyCanvas, bodyComp, capHair, fitBody, BODY_SKINS, CLOTH, SHOES,
     THEMES: [['all', '전체'], ['basic', '기본'], ['school', '학교·일상'], ['job', '직업'], ['fantasy', '판타지'], ['season', '동물·계절']], size: { w: GW, h: GH },
     normalize, draw, paint, paintAll, random, legs, OUT, rig, rigSide, armBox: im => armSplit(im, im.height / GH), step, turnK, viewOf,
