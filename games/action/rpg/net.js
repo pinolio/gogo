@@ -169,5 +169,7 @@
     net.cast = msg => { if (net.ch && net.peers.size) net.ch.send(Object.assign({ t: 'c', cid: Hub.clientId }, msg)); };
     return net;
   }
+  // 시즌 2: 선생님이 서버를 닫아 두었는지 (supabase/rpg_season2.sql 의 rpg_open · 못 읽으면 열린 것으로 봄 · 관리자는 늘 열림)
+  window.GoRPGOpen = async () => { if (!(Hub.mode === 'online' && Hub._sb)) return true; try { const { data, error } = await Hub._sb.rpc('rpg_open'); return error ? true : data !== false; } catch (e) { return true; } };
   window.GoRPGNet = { create, OPT };
 })();

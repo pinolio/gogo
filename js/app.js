@@ -324,7 +324,7 @@
   const THUMB_V = { rpg: 256, battle: 205, p512: 205, mines: 205, snake: 205, dodge: 206, omok: 206, janggi: 206, chess: 206, alkkagi: 206, english: 206, history: 206, idiom: 206, wordchain: 206, typing: 206, volley: 208, tennis: 208, fight: 208, mecha: 208 };   // v205 그래픽 업그레이드한 게임은 새 카드 사진
   // v330 선생님 12/14: 대표 카드 RPG = 실제 게임 영상(염라대왕 · 와키자카 · 히데요시 · 요괴왕 14초, 소리 없음) + 'BETA TEST 시즌1' 표시
   const HERO_VID = { rpg: 'img/thumbs/rpg_play' };   // .webm(크롬·엣지) · .mp4(아이폰)
-  const HERO_BETA = { rpg: 'BETA TEST 시즌1' };
+  const HERO_BETA = { rpg: 'BETA TEST 시즌2' };
   const BEST_GAMES = ['rpg', 'battle'];   // v206 선생님 11/24: 메인 카드에 작게 '대표 게임'
   async function renderGrid() {
     const grid = $('#gameGrid'); if (!grid) return;
@@ -478,46 +478,8 @@
   // v206 크리스마스 꾸미기 (선생님 11/24) — false 로 바꾸면 눈·전구·산타 모자·크리스마스 배경이 모두 원래대로
   const XMAS = true;
   if (XMAS) document.documentElement.classList.add('xmas');
-  /* v410 선생님 12/23 23:19: 시즌 2 초기화와 앞으로 나올 것을 미리 알림 (배너 단추 · 로그인하면 한 번 저절로) */
-  function season2Note() {
-    if (document.getElementById('s2Modal')) return;
-    try { localStorage.setItem('gogo.note.s2', '1'); } catch (e) { /* noop */ }
-    const back = document.activeElement, m = document.createElement('div'); m.className = 'modal'; m.id = 's2Modal';
-    const pic = (n, t) => `<figure><img src="img/season2/${n}.webp?v=410" alt="" width="320" height="380"><figcaption>${t}</figcaption></figure>`;
-    m.innerHTML = `<div class="modal-card s2n" role="dialog" aria-modal="true" aria-labelledby="s2Title" tabindex="-1">
-      <button class="modal-x" type="button" data-s2x aria-label="닫기">×</button>
-      <h2 id="s2Title" class="modal-title">skillcom RPG 시즌 2 미리 보기</h2>
-      <p class="s2n-day"><b>시즌 1</b> 12월 31일까지<br><b>시즌 2</b> 1월 1일 시작</p>
-      <h3>처음으로 돌아가요</h3>
-      <p>레벨, 환생, 스탯, 던전 기록, 타이틀, 랭킹이 처음으로 돌아가요. 마법은 마법 화살 하나만 남아요.</p>
-      <h3>그대로 남아요</h3>
-      <p>장비, 골드, 펫, 가방, 창고는 그대로예요. 입던 장비는 가방이나 창고로 옮겨지고, 조건이 되면 다시 입을 수 있어요.</p>
-      <h3>시즌 1 보상</h3>
-      <p>시즌 1에서 깬 던전의 <b>전설 펫 중 한 마리</b>를 골라 받아요. 고를 전설 펫이 없으면 <b>희귀 펫 선택 상자</b>를 받아요. 12월 31일까지 도전해 보세요!</p>
-      <h3>시즌 2에 새로 나와요</h3>
-      <div class="s2n-pics">${pic('knight1', '기사')}${pic('sword2', '검사')}${pic('spear2', '창술사')}${pic('mage1', '법사')}${pic('elem2', '원소술사')}${pic('summ2', '소환술사')}</div>
-      <ul>
-        <li><b>1차 전직</b> 레벨 100에 기사나 법사가 돼요. 한 번 정하면 바꿀 수 없어요.</li>
-        <li><b>2차 전직</b> 환생 10회에 검사, 창술사, 원소술사, 소환술사가 돼요.</li>
-        <li><b>3차 전직</b> 환생 20회에 우리 역사 속 위인의 입문 제자가 돼요. 직업마다 스승이 두 명이에요.</li>
-        <li><b>전직 퀘스트</b> 도술 서원의 전직관에게 말을 걸고 던전을 깨면 전직해요.</li>
-        <li><b>융합 마법 칸</b> 한 칸으로 시작해서 전직할 때마다 한 칸씩 열려요.</li>
-        <li><b>최초 타이틀</b> 시즌 2에서 던전을 가장 먼저 깬 사람이 받아요.</li>
-        <li><b>직업별 기술</b> 직업마다 다른 기술과 능력을 준비하고 있어요.</li>
-      </ul>
-      <div class="s2n-btn"><a class="btn btn-primary" href="#rpg" data-s2x>시즌 1 모험하기</a><button class="btn btn-sun" type="button" data-s2x>확인했어요</button></div>
-    </div>`;
-    document.body.appendChild(m);
-    const key = e => { if (e.key === 'Escape') close(); };
-    const close = () => { m.remove(); document.removeEventListener('keydown', key); window.removeEventListener('hashchange', close); if (back && back.isConnected) back.focus(); };
-    m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-s2x]')) close(); });
-    document.addEventListener('keydown', key); window.addEventListener('hashchange', close);
-    m.querySelector('.modal-card').focus({ preventScroll: true });
-  }
   const HERO_SLIDES = [
-    // v409 선생님 12/23 22:36: 다른 배너는 모두 내리고 시즌 안내만 (시즌 2 를 여는 날 바꿈 · 날짜로 저절로 바뀌지 않음)
-    { id: 'rpgs2', href: '#rpg', art: 'img/hero/fin4.jpg', pos: '50% 40%', theme: ['#140E2A', '#6A3FC8'], v: 330,
-      tag: '📣 skillcom RPG 시즌 안내', title: '시즌 1 종료 12/31<br>시즌 2 시작 1/1', sub: '시즌 2에서는 <b>모두 레벨 1</b>부터 다시 시작해요. 장비, 골드, 펫은 그대로! 새 <b>전직</b>도 나와요.', cta: '시즌 2 미리 보기', note: 'season2' },
+    // v417 선생님 12/24 13:00: 시즌 2 를 열면서 시즌 안내 배너도 내림 (보일 배너가 없으면 배너 칸을 숨김)
     // v330 선생님 12/14: skillcom RPG 총 스토리 완결 배너 · 그림 = 실제 게임 화면 4칸(가로 2 · 세로 2)
     { id: 'rpgfin', until: '2026-12-23' /* v409 선생님 12/23: 배너 모두 내림 */, href: '#rpg', theme: ['#140E2A', '#6A3FC8'], v: 330,
       grid: [['img/hero/fin1.jpg', '저승 · 염라대왕'], ['img/hero/fin2.jpg', '이순신의 바다 · 와키자카'], ['img/hero/fin3.jpg', '부산왜성 · 히데요시'], ['img/hero/fin4.jpg', '시간의 틈 · 요괴왕']],
@@ -567,6 +529,7 @@
     const evg = SET.listAll().find(g => g.id === 'gugu' && evOn(g));   // v211: 구구단 배너는 이벤트 기간(11월)에만
     const slides = HERO_SLIDES.filter(s => (!s.from || Date.now() >= kstDay(s.from)) && (!s.until || Date.now() < kstDay(s.until))).filter(s => !s.adminOnly || (Hub.isAdmin && Hub.isAdmin()))   // v211: until 날짜(한국 0시)부터 내림
      .filter(s => s.id !== 'event' || evg).map(s => Object.assign({}, s, { href: s.href || '#' + evg.id }));
+    $('#heroBox').hidden = !slides.length;
     if (!slides.length) return;
     const one = slides.length < 2;   // v409 배너가 하나면 넘기기 단추·10초 막대 없음
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -577,7 +540,7 @@
           <span class="hs2-tag">${g.tag}</span>
           <h2 class="hs2-title">${g.title}</h2>
           <p class="hs2-sub">${g.sub}</p>${g.ribbon ? `<p class="hs2-ribbon">${g.ribbon}</p>` : ''}
-          ${g.note ? `<button type="button" class="btn btn-sun hs2-go" data-note="${g.note}">${g.cta} ▶</button>` : `<a class="btn btn-sun hs2-go" href="${g.href}">${g.cta} ▶</a>`}
+          <a class="btn btn-sun hs2-go" href="${g.href}">${g.cta} ▶</a>
         </div>${g.podium ? `<div class="hs2-podium" data-podium aria-label="구구단 이벤트 1·2·3등">${[2, 1, 3].map(r => `<div class="pd pd${r}" data-rank="${r}"><span class="pd-medal">${['', '🥇', '🥈', '🥉'][r]}</span><b class="pd-nick">…</b><small class="pd-sc"></small><div class="pd-step"><i>${r}</i><em>+${[0, 200, 150, 100][r]}P</em></div></div>`).join('')}<span class="pd-conf" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 53) % 100}%;--d:${(i % 6) * 0.45}s;--c:${['#FFD23F', '#FF6B9D', '#5FE3A1', '#5EB8FF', '#FFFFFF'][i % 5]}"></i>`).join('')}</span></div>` : ''}
       </div>`).join('') + (one ? '' : `
       <div class="hs2-nav"><button type="button" class="hs2-arrow" data-step="-1" aria-label="이전 소개">◀</button>
@@ -594,8 +557,6 @@
       els.forEach((el, k) => { el.hidden = k !== heroIndex; if (k === heroIndex && !reduce) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } });
       $$('.hs2-dots button', box).forEach((d, k) => d.setAttribute('aria-current', String(k === heroIndex)));
     }
-    $$('button[data-note]', box).forEach(b => b.addEventListener('click', season2Note));
-    if (Hub.user && slides.some(g => g.note)) setTimeout(() => { let seen = 1; try { seen = localStorage.getItem('gogo.note.s2'); } catch (e) { /* noop */ } if (!seen && current === 'home' && !$$('.modal').some(m => !m.hidden)) season2Note(); }, 1200);   // 로그인한 학생에게 이 기기에서 한 번만 저절로
     $$('button[data-step]', box).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(heroIndex + Number(b.dataset.step)); }));
     $$('button[data-go]', box).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(Number(b.dataset.go)); }));
     const hero = $('#heroBox');

@@ -193,10 +193,12 @@
     const pets = S1_LEGEND.filter(x => x[1](s)).map(x => x[0]);
     s.s1 = { lv: Math.max(...L.map(c => +c.lv || 1)), reb: s._reb, pets, box: pets.length ? 1 : 0, at: Date.now(), seen: 0 };
     if (!pets.length) { const b = Array.isArray(s.petBox) ? s.petBox : []; s.petBox = [0, 1, 2, 3, 4].map(i => (+b[i] || 0) + (i === 2 ? 1 : 0)); }   // 고를 전설 펫이 없으면 희귀 선택 상자 1개
-    // 입던 장비는 Lv.1 이 못 입음 → 가방(80칸까지), 넘치면 창고로
+    // 입던 장비는 Lv.1 이 못 입음 → 창고로 (넘치면 가방). 가방에는 새 장비를 주울 빈칸 15개를 남김 (못 입는 장비부터 창고로)
     s.inv = Array.isArray(s.inv) ? s.inv : []; s.store = Array.isArray(s.store) ? s.store : [];
-    const has = {}, room = D.BAG.base + D.BAG.step * Math.min(D.BAG.max, +s.bagUp || 0); s.inv.concat(s.store).forEach(x => { if (x) has[x.id] = 1; });
-    L.forEach(c => Object.values(c.eq && typeof c.eq === 'object' ? c.eq : {}).forEach(id => { if (typeof id !== 'string' || (id.startsWith('g:') && has[id])) return; has[id] = 1; (s.inv.length < room ? s.inv : s.store).push({ id, n: 1 }); }));
+    const has = {}, room = D.BAG.base + D.BAG.step * Math.min(D.BAG.max, +s.bagUp || 0), cap = STORE_MAX + 95; s.inv.concat(s.store).forEach(x => { if (x) has[x.id] = 1; });
+    L.forEach(c => Object.values(c.eq && typeof c.eq === 'object' ? c.eq : {}).forEach(id => { if (typeof id !== 'string' || (id.startsWith('g:') && has[id])) return; has[id] = 1; (s.store.length < cap ? s.store : s.inv).push({ id, n: 1 }); }));
+    const wearLv = x => { const g = x && typeof x.id === 'string' && x.id.startsWith('g:') && s.gear && s.gear[x.id.slice(2)], B = g && D.ITEMS[g.b]; return B ? +B.req || 1 : 0; };
+    for (let i = s.inv.length - 1; i >= 0 && s.inv.length > room - 15 && s.store.length < cap; i--) if (wearLv(s.inv[i]) > 1) s.store.push(s.inv.splice(i, 1)[0]);
     s.chars = L.map(c => Object.assign(chNew(), { cid: c.cid, made: c.made, petOn: c.petOn || '' })); s.ch = ch;
     CH_KEYS.forEach(k => { s[k] = JSON.parse(JSON.stringify(s.chars[ch][k])); });
     S1_WIPE.forEach(k => { delete s[k]; }); delete s._reb; s.season = D.SEASON.no;
@@ -586,7 +588,7 @@
     background: radial-gradient(circle at 7px 7px, var(--gold2) 2px, transparent 3px), radial-gradient(circle at calc(100% - 7px) 7px, var(--gold2) 2px, transparent 3px), radial-gradient(circle at 7px calc(100% - 7px), var(--gold2) 2px, transparent 3px), radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), var(--gold2) 2px, transparent 3px), linear-gradient(180deg, #172A47, #0E1A30);
     box-shadow: 0 0 0 2px #0A0E24, inset 0 0 0 2px #0A0E24; }
   .rg-statui .rg-statfig .rg-fig { height: 190px; border: 2px solid #0A0E24; border-radius: 8px; background: radial-gradient(circle at 50% 56%, transparent 30%, rgba(120,210,230,.28) 31%, transparent 33%, transparent 43%, rgba(120,210,230,.2) 44%, transparent 46%), radial-gradient(circle at 50% 50%, #24566A, #0E2434 78%); }
-  .rg-statui .rg-statfig .rg-fig img { height: 168px; }
+  .rg-statui .rg-statfig .rg-fig img { height: 168px; max-width: 100%; }
   .rg-statui .rg-fig .lv { left: 8px; top: 0; padding: 6px 7px 12px; border-radius: 0; border: 2px solid #6B4A12; border-top: 0; background: linear-gradient(180deg, var(--gold2), #B8862E); color: #1D2340; font-size: 13px; clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%); }
   .rg-statui .rg-statfig .nm { color: var(--gold2); font-size: 21px; margin-top: 6px; text-shadow: 0 2px 0 #0A0E24; }
   .rg-statui .rg-xp { height: 14px; border: 2px solid var(--gold); border-radius: 8px; box-shadow: 0 0 0 1px #0A0E24; } .rg-statui .rg-xp i { background: linear-gradient(180deg, #FFE79A, #E8A92A); }
@@ -1421,7 +1423,7 @@
             if (G.dpend && G.dpend.with === cid) { S.gold += G.dpend.bet; G.dpend = null; say('상대가 떠나서 결투가 취소됐어요', 2.6); }
             if (pane === 'duelIn' && paneArg && paneArg.cid === cid) { pane = null; panel.hidden = true; G.paused = false; }
           },
-          onKick: why => { say(why === 'full' ? '서버 인원이 가득 차서 나왔어요. 다른 서버를 골라 주세요' : '서버 연결이 끊겼어요. 다시 골라 주세요', 4); if (!pane) openPanel('servers'); }
+          onKick: why => { if (why === 'closed') { save(true); say('서버 점검을 시작해요. 곧 화면이 새로 열려요!', 6); setTimeout(() => { if (alive) location.reload(); }, 5000); return; } say(why === 'full' ? '서버 인원이 가득 차서 나왔어요. 다른 서버를 골라 주세요' : '서버 연결이 끊겼어요. 다시 골라 주세요', 4); if (!pane) openPanel('servers'); }
         });
       }
       /* ---------- v44 1:1 거래 ----------
@@ -5827,7 +5829,7 @@
       /* 시즌 1 보상: 시즌 1 에서 이긴 던전의 전설 펫 중 하나 */
       function s1Html() {
         const A = S.s1; let h = head(`${D.SEASON.name} 시작!`, '모두 Lv.1 부터 새로 시작해요');
-        h += `<ul class="rg-list"><li class="rg-row"><span class="grow"><span class="nm">처음으로 돌아간 것</span><span class="ds" style="color:#FFF4D0">레벨 · 환생 · 스탯 · 마법 · 던전 기록 · 타이틀</span></span></li><li class="rg-row"><span class="grow"><span class="nm">그대로 남은 것</span><span class="ds" style="color:#FFF4D0">장비 · 골드 · 펫 · 가방 · 창고 (입던 장비는 가방이나 창고에 있어요)</span></span></li></ul>`;
+        h += `<ul class="rg-list"><li class="rg-row"><span class="grow"><span class="nm">처음으로 돌아간 것</span><span class="ds" style="color:#FFF4D0">레벨 · 환생 · 스탯 · 마법 · 던전 기록 · 타이틀</span></span></li><li class="rg-row"><span class="grow"><span class="nm">그대로 남은 것</span><span class="ds" style="color:#FFF4D0">장비 · 골드 · 펫 · 가방 · 창고 (입던 장비는 이장 댁 창고에 있어요. 가방에 빈칸이 없던 사람은 못 입는 장비도 창고로 옮겨 두었어요)</span></span></li></ul>`;
         if (A.box) h += `<h4 style="margin:10px 0 4px;color:#FFD23F">시즌 1 보상 · 전설 펫 1마리를 골라 주세요</h4><div style="display:flex;flex-wrap:wrap;gap:8px">${A.pets.map(id => { const u = petUrl(id); return `<button type="button" class="rg-mini" data-s1pet="${id}" style="padding:8px 12px;${tab.s1Sel === id ? 'outline:3px solid #5FE08A' : ''}">${u ? `<img src="${u}" alt="" style="height:56px;display:block;margin:0 auto 4px">` : ''}${PETBY[id].name}</button>`; }).join('')}</div>${tab.s1Sel ? `<p style="margin:8px 0"><b>${PETBY[tab.s1Sel].name}</b>을(를) 받을까요? 한 번만 고를 수 있어요. <button type="button" class="rg-mini" data-s1ok>받기</button></p>` : '<p class="sub" style="color:#FFF4D0">나중에 고르려면 창을 닫아요. 이장 댁 펫 창에서 다시 열 수 있어요.</p>'}`;
         else if (!A.pets.length) h += '<p class="rg-fuse">시즌 1 보상으로 <b>희귀 펫 선택 상자 1개</b>를 받았어요! 이장 댁 펫 창에서 열 수 있어요.</p>';
         return h;
@@ -7664,16 +7666,21 @@
         drawDownHud(c, now);   // v372 쓰러져 파티원 기다림
         if (G.touch || (G.room && !G.room.duel && !G.room.train)) return;   // v144 훈련장은 마법 칸 보임   // 건물 안에서는 아래 마법 칸을 숨김 (나가는 문이 보이게) · 결투장은 보임
         // 아래 가운데: 기본 마법 4칸(1~4) + 융합 마법 4칸(Q W E R) + v213 특수 능력(T, 작은 칸) + 포션 2칸(Z X) + v125 귀환(V)
-        const SPW = 38, bw = 12 * 54 + 3 * 12 + SPW * 2 - 4 + 6 + 12, x0 = Math.round(W / 2 - bw / 2), y0 = H - 62, xw = x0 + 8 * 54 + 24, xs = xw + SPW + 12, xp = xs + SPW + 18;   // v215 xw = 마법 세팅 칸
-        panelBox(c, x0 - 8, y0 - 8, bw + 16, 60, 12);
-        for (let i = 0; i < 4; i++) skillSlot(c, x0 + i * 54, y0, 46, i, now);
-        for (let i = 0; i < 4; i++) skillSlot(c, x0 + 4 * 54 + 12 + i * 54, y0, 46, 4 + i, now);
-        setSlot(c, xw, y0 + 4, SPW, now); G.setBox = { x: xw, y: y0 + 4, s: SPW };
-        petSpSlot(c, xs, y0 + 4, SPW, now); G.petSpBox = { x: xs, y: y0 + 4, s: SPW };
-        potionSlot(c, xp, y0, 46, 'hp', 'Z'); potionSlot(c, xp + 54, y0, 46, 'mp', 'X');
-        recallSlot(c, xp + 108, y0, 46); G.recallBox = { x: xp + 108, y: y0, s: 46 };
-        { const J = js.own(), ow = J.map((d, i) => [d, i]).filter(x => x[0]); G.jsBox = []; if (ow.length) { const s = 42, jw = ow.length * 50 - 8, jx = Math.round(W / 2 - jw / 2), jy = y0 - 62; panelBox(c, jx - 7, jy - 6, jw + 14, s + 12, 10); ow.forEach(([d, i], k) => { jobSlot(c, d, jx + k * 50, jy, s, JS.KN[i], now); G.jsBox.push({ i, x: jx + k * 50, y: jy, s }); }); } }   // 시즌 2 전직 기술 칸 (아래 막대 위)
-        toolSlot(c, xp + 162, y0, 46); G.toolBox = { x: xp + 162, y: y0, s: 46 };   // v229 B 도구
+        // 시즌 2 (선생님 12/24 13:00) 스킬창 줄이기: 칸 46 → 36 · 전직 기술 칸 42 → 34 · 글자 크기는 그대로 두어 읽히게
+        const SZ = 36, SP = 42, SPW = 32, bw = 12 * SP + SPW * 2 + 32, x0 = Math.round(W / 2 - bw / 2), y0 = H - 46, xw = x0 + 8 * SP + 14, xs = xw + SPW + 8, xp = xs + SPW + 10;   // v215 xw = 마법 세팅 칸
+        panelBox(c, x0 - 6, y0 - 6, bw + 12, SZ + 12, 10);
+        for (let i = 0; i < 4; i++) skillSlot(c, x0 + i * SP, y0, SZ, i, now);
+        for (let i = 0; i < 4; i++) skillSlot(c, x0 + 4 * SP + 8 + i * SP, y0, SZ, 4 + i, now);
+        setSlot(c, xw, y0 + 2, SPW, now); G.setBox = { x: xw, y: y0 + 2, s: SPW };
+        petSpSlot(c, xs, y0 + 2, SPW, now); G.petSpBox = { x: xs, y: y0 + 2, s: SPW };
+        potionSlot(c, xp, y0, SZ, 'hp', 'Z'); potionSlot(c, xp + SP, y0, SZ, 'mp', 'X');
+        recallSlot(c, xp + SP * 2, y0, SZ); G.recallBox = { x: xp + SP * 2, y: y0, s: SZ };
+        toolSlot(c, xp + SP * 3, y0, SZ); G.toolBox = { x: xp + SP * 3, y: y0, s: SZ };   // v229 B 도구
+        const J = js.own().map((d, i) => [d, i]).filter(x => x[0]); G.jsBox = [];   // 시즌 2 전직 기술 칸 (아래 막대 바로 위)
+        if (J.length) {
+          const s = 34, g = 40, jw = J.length * g - 6, jx = Math.round(W / 2 - jw / 2), jy = y0 - 48; panelBox(c, jx - 6, jy - 5, jw + 12, s + 10, 9);
+          J.forEach(([d, i], k) => { jobSlot(c, d, jx + k * g, jy, s, JS.KN[i], now); G.jsBox.push({ i, x: jx + k * g, y: jy, s }); });
+        }
       }
       function jobSlot(c, d, x, y, s, key, now, round) {   // 시즌 2 전직 기술 칸 (round = 휴대폰 둥근 단추)
         const im = JS.img(d.id), left = js.left(d.id), on = js.on(d.id), r = s / 2, cx = x + r, cy = y + r, shape = z => { if (round) { c.beginPath(); c.arc(cx, cy, r + z, 0, 7); } else rr(c, x - z, y - z, s + z * 2, s + z * 2, 7 + z); };
@@ -7691,8 +7698,8 @@
         c.fillStyle = '#0A0E24'; rr(c, x - 2, y - 2, s + 4, s + 4, 8); c.fill();
         const bg = c.createLinearGradient(0, y, 0, y + s); bg.addColorStop(0, '#6B4AE0'); bg.addColorStop(1, '#3A2590'); c.fillStyle = bg; rr(c, x, y, s, s, 6); c.fill();
         c.lineWidth = 2; c.strokeStyle = '#B79CFF'; rr(c, x, y, s, s, 6); c.stroke();
-        c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFFFFF'; c.font = '18px "Jua", sans-serif'; c.fillText('⇄', x + s / 2, y + s / 2 - 5);
-        c.font = '11px "Jua", sans-serif'; c.fillStyle = '#FFE27A'; c.fillText('세팅' + (S.setNo || 1), x + s / 2, y + s - 8);
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFFFFF'; c.font = '18px "Jua", sans-serif'; c.fillText('⇄', x + s / 2, y + s / 2 - 4);
+        c.font = '10px "Jua", sans-serif'; c.fillStyle = '#FFE27A'; c.fillText('세팅' + (S.setNo || 1), x + s / 2, y + s - 8);
         if (G.setCd > 0) { c.fillStyle = 'rgba(10,14,36,.6)'; rr(c, x, y, s, s, 6); c.fill(); c.font = '14px "Jua", sans-serif'; c.fillStyle = '#FFE45C'; c.fillText(String(Math.ceil(G.setCd)), x + s / 2, y + s / 2); }
         c.font = '10px "Jua", sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; c.strokeText('Y', x + 3, y + 2); c.fillStyle = '#FFFFFF'; c.fillText('Y', x + 3, y + 2);
       }
@@ -7802,7 +7809,7 @@
         c.fillStyle = '#0A0E24'; rr(c, x - 1, y - 1, s + 2, s + 2, 7); c.fill(); c.fillStyle = '#1A2148'; rr(c, x, y, s, s, 6); c.fill();
         const best = POT_T.map(t => kind + t).find(i => count(i) > 0) || kind + '1';
         const im = potionImgs[best] || (potionImgs[best] = Object.assign(new Image(), { src: P.itemImg(best) }));
-        if (im.complete) { c.globalAlpha = n ? 1 : 0.35; c.drawImage(im, x + 5, y + 4, 40, 40); c.globalAlpha = 1; }
+        if (im.complete) { c.globalAlpha = n ? 1 : 0.35; c.drawImage(im, x + s * 0.09, y + s * 0.07, s * 0.86, s * 0.86); c.globalAlpha = 1; }
         c.font = '12px "Jua", sans-serif'; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; c.strokeText(String(n), x + s - 3, y + s - 4); c.fillStyle = '#FFFFFF'; c.fillText(String(n), x + s - 3, y + s - 4);
         c.fillStyle = '#0A0E24'; rr(c, x - 3, y - 3, 15, 15, 4); c.fill(); c.font = '11px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFD23F'; c.fillText(key, x + 4.5, y + 5);
       }
@@ -7811,7 +7818,7 @@
         const id = S.tool || 'firework', n = count(id);
         c.fillStyle = '#0A0E24'; rr(c, x - 1, y - 1, s + 2, s + 2, 7); c.fill(); const bg = c.createLinearGradient(0, y, 0, y + s); bg.addColorStop(0, '#3A1E5E'); bg.addColorStop(1, '#1A2148'); c.fillStyle = bg; rr(c, x, y, s, s, 6); c.fill();
         const im = potionImgs[id] || (potionImgs[id] = Object.assign(new Image(), { src: P.itemImg(id) }));
-        if (im.complete && im.naturalWidth) { c.globalAlpha = n ? 1 : 0.35; c.drawImage(im, x + 5, y + 4, 40, 40); c.globalAlpha = 1; }
+        if (im.complete && im.naturalWidth) { c.globalAlpha = n ? 1 : 0.35; c.drawImage(im, x + s * 0.09, y + s * 0.07, s * 0.86, s * 0.86); c.globalAlpha = 1; }
         if ((G.toolCd || 0) > 0) { c.fillStyle = 'rgba(10,14,36,.55)'; rr(c, x, y, s, s, 6); c.fill(); }
         c.lineWidth = 2; c.strokeStyle = n ? '#FF8AD8' : '#5A4A7A'; rr(c, x, y, s, s, 6); c.stroke();
         c.font = '12px "Jua", sans-serif'; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; c.strokeText(String(n), x + s - 3, y + s - 4); c.fillStyle = '#FFFFFF'; c.fillText(String(n), x + s - 3, y + s - 4);
@@ -8728,7 +8735,7 @@
         say(`${net.name(n)}에 들어가는 중…`, 2); save(true);
         const r = await net.join(n, roomKey(), S.lv);
         if (r.ok) { say(`${net.name(n)}에 들어왔어요!${r.players ? ` (지금 ${r.players}명)` : ''}`, 2.6); closePanel(); ptResume(); }   // v372 새로고침 전 파티로 다시
-        else { say(r.reason === 'full' ? `${net.name(n)}은 가득 찼어요 (${cap}명). 잠시 뒤 다시 해 주세요` : r.reason === 'sql' ? '온라인 서버 준비가 아직 안 됐어요' : r.reason === 'banned' ? '이 계정은 지금 온라인에 들어갈 수 없어요' : '서버에 들어가지 못했어요. 잠시 뒤 다시 해 주세요', 3.5); loadServers(); }
+        else { say(r.reason === 'full' ? `${net.name(n)}은 가득 찼어요 (${cap}명). 잠시 뒤 다시 해 주세요` : r.reason === 'sql' ? '온라인 서버 준비가 아직 안 됐어요' : r.reason === 'closed' ? '서버 점검 중이에요. 잠시 뒤 다시 해 주세요' : r.reason === 'banned' ? '이 계정은 지금 온라인에 들어갈 수 없어요' : '서버에 들어가지 못했어요. 잠시 뒤 다시 해 주세요', 3.5); loadServers(); }
       }
       panel.addEventListener('input', e => { const t = e.target; if (t && t.dataset && t.dataset.xin) xchgCalc(t.dataset.xin); });   // v145 교환 숫자
       panel.addEventListener('input', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.set) return; const k = t.dataset.set; SET[k] = +t.value; const v = panel.querySelector(`[data-setv="${k}"]`); if (v) v.textContent = setTxt(k); setApply(); setSave(); });   // v351 설정 막대
@@ -9105,6 +9112,7 @@
         const li = loadImages.total ? loadImages.done / loadImages.total : 0, el2 = Math.min(1, (performance.now() - TSC.t0) / 6000);   // 6초가 지나면 어차피 시작 (loadImages 6초 제한)
         TSC.pct = TSC.ready ? 100 : Math.min(99, Math.round(Math.max(li * 92, el2 * 90)));
         if (ttBar) ttBar.style.width = TSC.pct + '%';
+        if (TSC.closed) { if (ttPct) ttPct.textContent = '서버 점검 중이에요. 끝나면 저절로 열려요!'; if (ttBtn) { ttBtn.textContent = '점검 중'; ttBtn.classList.add('wait'); } return; }
         if (ttPct) ttPct.textContent = TSC.ready ? '준비 완료! START 를 눌러 주세요' : TSC.wantGo ? `곧 시작해요… ${TSC.pct}%` : `그림 준비 중 ${TSC.pct}%`;
         if (ttBtn) ttBtn.classList.toggle('wait', !TSC.ready);
         setTimeout(ttProgress, 150);
@@ -9256,6 +9264,11 @@
       (async () => {
         loadingText = '그림 불러오는 중…';
         G.loadUid = (Hub.user && Hub.user.id) || null;   // v203 어느 계정으로 불러왔는지 (중간에 바뀌면 저장 안 함 · 다시 불러옴)
+        if (!await window.GoRPGOpen()) {   // 서버를 닫아 둔 동안: 시작 화면에서 기다렸다가, 열리면 새로고침해 새 버전으로
+          TSC.closed = true; loadingText = '서버 점검 중이에요. 잠시만 기다려 주세요!'; ttProgress();
+          do { await new Promise(r => setTimeout(r, 15000)); if (!alive) return; } while (!await window.GoRPGOpen());
+          location.reload(); return;
+        }
         const [s] = await Promise.all([loadCustom().then(() => Store.load()), loadImages(6000)]); if (!alive) return; loadingText = '';   // v134 메이커 공식 맵을 먼저 등록 (저장된 자리가 특별 지역일 수 있음)
         S = s; restat(); if (!S.hp) S.hp = ST.hp; if (!S.mp) S.mp = ST.mp;
         TSC.ready = true; if (ttBtn) ttBtn.textContent = 'START';   // v248 시작 화면: 준비 끝 → START 를 기다림 (이미 눌렀으면 바로)

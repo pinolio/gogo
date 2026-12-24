@@ -2270,3 +2270,7 @@ canvas[data-avatar], .closet-stage canvas, .outfit-pv canvas, .item canvas, .pv-
 .s2n-btn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .s2n-btn .btn { text-align: center; justify-content: center; }
 @media (max-width: 520px) { .s2n-pics { grid-template-columns: repeat(3, 1fr); } }
+
+/* v417 배너가 없을 때: 크리스마스 장식이 「게임 목록」 글자와 단추를 가리지 않게 내림 */
+.xmas .home-main:has(> #heroBox[hidden]) { padding-top: 72px; }
+.xmas .home-main:has(> #heroBox[hidden]) .x-wreath { display: none; }

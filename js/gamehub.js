@@ -1381,7 +1381,7 @@
   // v75 시즌 보상: 첫 시즌 2026-11 · 1위 +50P · 빼는 게임(RPG·Ultimate 는 선생님이 따로, 나머지는 랭킹에 안 쓰는 옛 기록) — supabase/season_v75.sql 과 같게
   Hub.SEASON_FIRST = '2026-11'; Hub.SEASON_POINTS = 200;   // v211 선생님 11/25: 1위 50P → 200P (supabase/season_v211.sql 과 같게)
   // v79: 퍼즐512 시즌 = 랭킹 대전 기록('ultimate') → 'ultimate' 는 포함, 옛 퍼즐512 대결 기록('p512')은 뺌. 신호등 구구단('gugu') 포함
-  Hub.SEASON_SKIP = ['rpg', 'p512', 'battle', 'blocks', '2048', 'p1024'];
+  Hub.SEASON_SKIP = ['rpg', 'rpg_s1', 'p512', 'battle', 'blocks', '2048', 'p1024'];
   // v211: 기록 목록 → 사람마다 최고 점수(같으면 먼저 낸 것) 위에서 n명
   Hub._topPer = function (recs, n) {
     const best = {};
