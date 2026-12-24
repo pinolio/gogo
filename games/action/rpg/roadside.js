@@ -5,6 +5,8 @@
 (function () {
   'use strict';
   const JS = window.GoRPGJobSkill, spr = JS.spr;
+  // v426 보물 상자: 흙바닥까지 한 그림이라 테두리·그림자를 따로 그리지 않음 (테두리가 있으면 땅에서 떠 보임)
+  const chest = (c, open, x, y) => { const im = JS.img(open ? 'ch2' : 'ch1'); if (!im) return; const w = 66, h = w * im.naturalHeight / im.naturalWidth; c.drawImage(im, Math.round(x - w / 2), Math.round(y - h), w, h); };
   const CFG = {
     chest: { wait: 21600, gold: 30, exp: 0, pot: 2, gear: 0.25 },
     gob: { enter: 0.10, stay: 0.08, wait: 240, life: 25, hp: 8, bit: 4, gold: 50 },   // 들어올 때·머무는 동안(40초마다) 나올 확률 · 다시 나올 때까지(초) · 달아나기까지(초) · 체력(보통 몬스터의 몇 배) · 맞을 때마다 떨어뜨리는 골드(8번) · 잡으면
@@ -102,7 +104,7 @@
       },
       list(L, now) {
         if (!okMap()) return; const map = G.map, ch = map.chest;
-        if (ch) { const left = chLeft(M().no), done = left > 0; L.push({ y: ch.y, drp: c => { if (!done) { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, ch.x, ch.y - 20, 50, '#FFD23F', 0.45 + 0.2 * Math.sin(now / 300)); c.restore(); } spr(c, done ? 'ch2' : 'ch1', ch.x, ch.y + 6, done ? 60 : 50, 1, 1); if (near(ch, 130)) tag(c, done ? `${left > 3600 ? Math.floor(left / 3600) + "시간 " : ""}${Math.ceil(left % 3600 / 60)}분 뒤에 다시 열려요` : '보물 상자', ch.x, ch.y - 62, done ? '#BFE8FF' : '#FFE98A'); } });
+        if (ch) { const left = chLeft(M().no), done = left > 0; L.push({ y: ch.y, drp: c => { if (!done) { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, ch.x, ch.y - 18, 44, '#FFD23F', 0.16 + 0.1 * Math.sin(now / 420)); c.restore(); } chest(c, done, ch.x, ch.y + 10); if (near(ch, 130)) tag(c, done ? `${left > 3600 ? Math.floor(left / 3600) + "시간 " : ""}${Math.ceil(left % 3600 / 60)}분 뒤에 다시 열려요` : '보물 상자', ch.x, ch.y - 62, done ? '#BFE8FF' : '#FFE98A'); } });
           if (map.chestSign) { const s = map.chestSign; L.push({ y: s.y, drp: c => spr(c, 'sign', s.x, s.y, 46, s.f, 1) }); } }
         const q = A.q; if (!q) return; const nm = NAME[q.k], a = q.st === 'win' || q.st === 'lose' ? Math.min(1, q.t) : 1, who = (id, x, y, h, f, bob) => L.push({ y, drp: c => { spr(c, id, x, y - (bob || 0), h, f, a); } });
         if (q.k === 'merc') { who('cart', q.x + 62, q.y + 4, 62, 1); who('merc', q.x, q.y, 82, q.f); }

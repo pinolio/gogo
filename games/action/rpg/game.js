@@ -6166,7 +6166,7 @@
       function storePlace(map, n) {
         if (map.paintV && map.paintV.store) { if (n._placed) return; n._placed = 1; const sh = (G.npcs || []).find(q => q.shopNpc), P = map.paintV.shop; if (sh && P) { sh.x = P[0]; sh.y = P[1]; } return; }   // v233 그림 마을: 정해 둔 자리
         if (n._placed || !map.objs || !map.objs.length) return; n._placed = 1;
-        let BW = 36, BH = 70;   // 상자 + '창고' 글씨 + 그림자 (잡화상 가판대는 더 큼)
+        let BW = 58, BH = 108;   // 곳간 + '창고' 글씨 (잡화상 가판대는 더 큼)
         const box = (x, y) => ({ x0: x - BW, x1: x + BW, y0: y - BH, y1: y + 12 });
         const over = (r, o) => o.img && o.x < r.x1 && o.x + o.img.width > r.x0 && o.y < r.y1 && o.y + o.img.height > r.y0;
         let who = n;
@@ -6178,7 +6178,7 @@
           for (let tx = Math.floor(r.x0 / TS); tx <= Math.floor(r.x1 / TS); tx++) for (const yy of [y - 4, y - 30]) { const v = map.at(tx, Math.floor(yy / TS)); if (v !== 0 && v !== 1 && v !== 5) return false; }
           return true;
         };
-        const fo = map.objs.find(o => o.fountain), x0 = fo ? fo.x + fo.img.width + 38 : n.x, y0 = fo ? fo.y + fo.img.height - 10 : n.y;
+        const fo = map.objs.find(o => o.fountain), x0 = fo ? fo.x + fo.img.width + 62 : n.x, y0 = fo ? fo.y + fo.img.height - 10 : n.y;
         const cand = []; for (let dx = 0; dx <= 224; dx += 16) for (const dy of [0, -20, 20, -40, 40, -64, 64, -96, 96]) cand.push([dx, dy]);
         cand.sort((a, b) => Math.hypot(a[0], a[1] * 1.3) - Math.hypot(b[0], b[1] * 1.3));
         const c = cand.find(([dx, dy]) => ok(x0 + dx, y0 + dy));
@@ -6188,7 +6188,7 @@
           const c2 = []; for (let dx = -300; dx <= 300; dx += 12) for (let dy = -140; dy <= 140; dy += 14) if (Math.abs(dx) >= 96 || Math.abs(dy) >= 90) c2.push([dx, dy]);
           c2.sort((a, b) => Math.hypot(a[0] * (a[0] < 0 ? 1.25 : 1), a[1] * 1.4) - Math.hypot(b[0] * (b[0] < 0 ? 1.25 : 1), b[1] * 1.4));
           const offRoad = (x, y) => { for (let tx = Math.floor((x - 60) / TS); tx <= Math.floor((x + 60) / TS); tx++) for (const yy of [y - 6, y - 40]) if (map.at(tx, Math.floor(yy / TS)) === 1) return false; return true; };   // 길 위는 되도록 피함
-          const f = c2.find(([dx, dy]) => ok(n.x + dx, n.y + dy) && offRoad(n.x + dx, n.y + dy)) || c2.find(([dx, dy]) => ok(n.x + dx, n.y + dy)) || [110, 0]; shop.x = n.x + f[0]; shop.y = n.y + f[1]; BW = 36; BH = 70; who = n;
+          const f = c2.find(([dx, dy]) => ok(n.x + dx, n.y + dy) && offRoad(n.x + dx, n.y + dy)) || c2.find(([dx, dy]) => ok(n.x + dx, n.y + dy)) || [110, 0]; shop.x = n.x + f[0]; shop.y = n.y + f[1]; BW = 58; BH = 108; who = n;
         };
         if (c) { n.x = x0 + c[0]; n.y = y0 + c[1]; placeShop(); return; }
         const r = box(n.x, n.y);   // 빈자리가 없으면: 겹치는 무작위 장식만 치움
@@ -6855,20 +6855,14 @@
       }
       // v80 조선 병사 (Meshy 그림 한 장): 걸을 때 통통 + 살짝 기울기 · 다친 병사는 가만히
       // v129 사람 이름 · 느낌표 · 말풍선 (그림 NPC · 실내 그림 속 사람 같이 씀)
-      // v222 창고 보물상자: Gemini 그림(store_chest) · 없으면 코드로 그린 상자 · 위에 '창고' 글씨와 반짝이
-      function drawChest(c, n, now) {
+      // v222 창고 · v426 곳간 그림(store_shed) · 위에 '창고' 글씨
+      function drawChest(c, n, now) {   // v426 선생님 12/24 "창고가 이질적": 금빛 상자 → 초가지붕 곳간(store_shed · 흙바닥까지 한 그림이라 그림자·반짝이 없음)
         if (G.map) storePlace(G.map, n);
-        const im = img79('store_chest'), w = 58, h = 50, x = Math.round(n.x - w / 2), y = Math.round(n.y - h + 4);
-        c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(n.x, n.y, 30, 7, 0, 0, Math.PI * 2); c.fill();
-        if (im) { const k = Math.min(w / im.width, h / im.height) * 1.0, dw = im.width * k, dh = im.height * k; c.drawImage(im, Math.round(n.x - dw / 2), Math.round(n.y - dh + 4), dw, dh); }
-        else {
-          c.fillStyle = '#3A1E14'; rr(c, x, y + 14, w, h - 14, 5); c.fill(); c.fillStyle = '#8A3B24'; rr(c, x + 3, y + 17, w - 6, h - 20, 4); c.fill();
-          c.fillStyle = '#3A1E14'; rr(c, x, y, w, 18, 8); c.fill(); c.fillStyle = '#A4482C'; rr(c, x + 3, y + 3, w - 6, 13, 6); c.fill();
-          c.fillStyle = '#E8B84A'; c.fillRect(x + 8, y, 6, h - 2); c.fillRect(x + w - 14, y, 6, h - 2); rr(c, n.x - 7, y + 11, 14, 15, 3); c.fill(); c.fillStyle = '#3A1E14'; c.fillRect(n.x - 1.5, y + 16, 3, 6);
-        }
-        const tw = Math.sin(now / 330) * 0.5 + 0.5; c.fillStyle = `rgba(255,236,150,${0.35 + 0.5 * tw})`; c.fillRect(n.x + 14, y + 2 - tw * 3, 3, 3); c.fillRect(n.x - 20, y + 10 + tw * 2, 2, 2);
+        const im = img79('store_shed'), dw = 112, dh = im ? Math.round(dw * im.height / im.width) : 96, x = Math.round(n.x - dw / 2), y = Math.round(n.y - dh + 14);
+        if (im) c.drawImage(im, x, y, dw, dh);
+        else { c.fillStyle = '#6B4A30'; c.fillRect(x + 14, y + 34, dw - 28, dh - 44); c.fillStyle = '#D9A93F'; c.beginPath(); c.moveTo(x + 4, y + 42); c.lineTo(n.x, y + 4); c.lineTo(x + dw - 4, y + 42); c.fill(); }
         c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
-        c.strokeText('창고', n.x, y - 6); c.fillStyle = '#FFD23F'; c.fillText('창고', n.x, y - 6);
+        c.strokeText('창고', n.x, y - 4); c.fillStyle = '#FFD23F'; c.fillText('창고', n.x, y - 4);
       }
       function drawStall(c, n, now) {   // v223 잡화상: 그림(shop_stall) · 없으면 도트 가판대
         if (G.map) { const st = (G.npcs || []).find(q => q.chest); if (st) storePlace(G.map, st); }
