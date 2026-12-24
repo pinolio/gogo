@@ -395,7 +395,7 @@
       // 주는 피해 +% (hitMon 의 더하기 칸)
       pct(m, els, opt) {
         const u = U(); if (!u || opt.uq || opt.refl) return m.uqVul > 0 && u && u.vuln ? u.vuln.v : 0;
-        const S = X.S(), ST = X.ST(), hp = S.hp / ST.hp, d = mDist(m, G.px, G.py - 24), bas = !(els && els.length); let p = 0;
+        const S = X.S(), ST = X.ST(), hp = S.hp / ST.hp, d = mDist(m, G.px, G.py - 24), bas = !(els && els.length) && !opt.js; let p = 0;
         if (u.glass) p += u.glass.v;
         if (u.spd2dmg) p += (ST.spd || 0) * u.spd2dmg.v;
         if (u.full && hp >= 0.8) p += u.full.v;
