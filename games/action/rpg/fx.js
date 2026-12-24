@@ -334,6 +334,19 @@
     } });
     if (!busy()) for (let i = 0; i < 4; i++) { const a = ang + rand(-0.6, 0.8); emit({ x: x + Math.cos(a) * 46, y: y + Math.sin(a) * 46, vx: Math.cos(a) * rand(60, 160), vy: Math.sin(a) * rand(60, 160), life: rand(0.15, 0.3), size: rand(2, 3), color: col[i % 2], shape: 'spark', add: true }); }
   }
+  // 시즌 2 창술사 찌르기: 곧게 뻗는 빛줄기 + 끝에서 퍼지는 고리 (len = 닿는 거리)
+  function stab(x, y, dx, dy, len, color) {
+    const ang = Math.atan2(dy, dx), col = color || '#8FD8FF';
+    add({ dur: 0.3, draw(c, k) {
+      const t = Math.max(0, (k - 0.22) / 0.78); if (k < 0.22) return;
+      c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.rotate(ang);
+      const e = 1 - Math.pow(1 - Math.min(1, t / 0.35), 3), x1 = 18 + (len - 18) * e, x0 = 12 + (len - 40) * Math.max(0, t - 0.3) / 0.7, a = 1 - t;
+      [[9, col, 0.5], [5, '#CFF0FF', 0.8], [2, '#FFFFFF', 1]].forEach(([w, cc, al]) => { c.globalAlpha = a * al; c.fillStyle = cc; c.beginPath(); c.moveTo(x0, 0); c.lineTo(x1 - 16, -w); c.lineTo(x1, 0); c.lineTo(x1 - 16, w); c.closePath(); c.fill(); });
+      c.globalAlpha = a * 0.8; c.strokeStyle = '#E8FAFF'; c.lineWidth = 2; c.beginPath(); c.ellipse(x1 - 14, 0, 3 + 4 * t, 7 + 13 * t, 0, 0, 7); c.stroke();
+      drawGlow(c, x1, 0, 16, col, a * 0.9);
+    } });
+    if (!busy()) for (let i = 0; i < 5; i++) { const s = rand(-0.22, 0.22); emit({ x: x + Math.cos(ang) * len * 0.7, y: y + Math.sin(ang) * len * 0.7, vx: Math.cos(ang + s) * rand(120, 240), vy: Math.sin(ang + s) * rand(120, 240), life: rand(0.15, 0.3), size: rand(2, 3), color: i % 2 ? '#FFFFFF' : col, shape: 'spark', add: true }); }
+  }
   function afterimage(img, x, y, w, h, flip, color) {
     add({ dur: 0.28, draw(c, k) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.45; if (flip) { c.translate(x + w, y); c.scale(-1, 1); } else c.translate(x, y); c.drawImage(img, 0, 0, w, h); } });
     if (Math.random() < 0.6) emit({ x: x + w / 2 + rand(-8, 8), y: y + h * rand(0.3, 0.9), vx: rand(-30, 30), vy: rand(-30, 30), life: 0.4, size: rand(3, 5), color, shape: 'glow', add: true });
@@ -950,7 +963,7 @@
 
   function reset() { parts.length = 0; fxs.length = 0; amb.length = 0; }
 
-  const Fx = { PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
+  const Fx = { PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, stab, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
     ambient, drawAmbient, ambDark: r => ((AMB[r] || AMB[0]).dark || 0) >= 0.5 /* v333 진짜 어두운 곳(수정 동굴)만 */, icon, iconURL, reset, use, shotHit, shieldCast, dash, SFX, onBoom: null, count: () => parts.length + fxs.length };
   window.GoRPGFx = Fx;
 })();

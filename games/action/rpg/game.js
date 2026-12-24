@@ -5856,7 +5856,7 @@
           const m = nearest(360), p = m ? { x: m.x, y: m.y - 8 } : { x: ox + G.fx * 120, y: G.py + G.fy * 120 };
           G.pools.push({ x: p.x, y: p.y, r: sk.radius || 90, t: 0, dur: sk.dur || 4, tick: 0, dmg: base * (sk.poolTick || 0.35), els, color: col, color2: col2, vid: sk.fusion ? 'f:' + sk.name : null });   // v286 vid = 융합 장판 그림
         } else if (sk.kind === 'dash') {
-          const [dx, dy] = aimDir(sk.len || 220); G.dash = { dx, dy, left: sk.len || 220, hit: new Set(), dmg: base, els, color: col, pvpK: 1 / (((D.SKBAL || {}).dash || {}).pow || 1) };   // v334 대전(사람)에게는 예전 위력
+          const [dx, dy] = aimDir(sk.len || 220); if (spear()) { G.poseK = 's'; G.poseUntil = performance.now() + 460; G._aim = Math.atan2(dx, dy); G.mot = null; } G.dash = { dx, dy, left: sk.len || 220, hit: new Set(), dmg: base, els, color: col, pvpK: 1 / (((D.SKBAL || {}).dash || {}).pow || 1) };   // v334 대전(사람)에게는 예전 위력
           G.inv = 0.45; Fx.dash(G.px, G.py - 22, dx, dy, sk.len || 220);
         } else if (sk.kind === 'heal') {
           const v = Math.round(ST.hp * sk.pow * mgK); S.hp = Math.min(ST.hp, S.hp + v); float(G.px, G.py - 70, '+' + v, '#3DDC84', true);
@@ -5867,14 +5867,15 @@
         }
         Fx.use(null);
       }
+      const spear = () => S.job2 === '창술사' && S.eq.weapon && ITEMS[S.eq.weapon].look !== 'staff';   // 창술사는 휘두르지 않고 찌름
       function basicAttack() {
         if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
         if (G.atkCd > 0 || G.dead || (G.pst && (G.pst.stun > 0 || G.pst.fear > 0 || G.pst.charm > 0)) || (G.duel && G.duel.st !== 'fight')) return;
-        G.atkCd = ST.atkCd; G.poseK = 'a'; G.poseUntil = performance.now() + 300; { const _a = aimDir(420); G._aim = Math.atan2(_a[0], _a[1]); }   // v79 공격 동작
+        const SP = spear(); G.atkCd = ST.atkCd; G.poseK = SP ? 's' : 'a'; G.poseUntil = performance.now() + (SP ? 340 : 300); { const _a = aimDir(420); G._aim = Math.atan2(_a[0], _a[1]); }   // v79 공격 동작
         const staff = S.eq.weapon && ITEMS[S.eq.weapon].look === 'staff';
         const [dx, dy] = aimDir(staff ? 150 : 70);
         G.face = dx < 0 ? -1 : 1;
-        Fx.slash(G.px, G.py - 24, dx, dy, staff, !staff && window.GoRPGKingRoom && kingSwordOn());   // v151 왕을 죽인 검: 전당 안에서 금빛 불꽃 빛 꼬리
+        if (SP) Fx.stab(G.px, G.py - 24, dx, dy, 58 * uq.reach() + 10, !!window.GoRPGKingRoom && kingSwordOn() ? '#FFD36A' : ''); else Fx.slash(G.px, G.py - 24, dx, dy, staff, !staff && window.GoRPGKingRoom && kingSwordOn());   // v151 왕을 죽인 검: 전당 안에서 금빛 불꽃 빛 꼬리
         if (G.map.M.kind !== 'field' && !G.map.M.train) return;
         uq.basic(dx, dy); const RC = uq.reach();
         if (staff) { G.shots.push({ x: G.px, y: G.py - 24, vx: dx * 380, vy: dy * 380, life: 0.42 * RC, dmg: ST.atk * 0.6 + ST.mag * 0.5, els: [], look: ['light'], pierce: false, hit: new Set(), r: 7, color: '#C8A8FF', color2: '#FFFFFF', mine: true }); return; }
@@ -7356,7 +7357,8 @@
         const D = (o._pu || 0) - (o._ps || 0), t = D > 0 ? (now - o._ps) / D : 1;
         if (!(t >= 0 && t < 1)) return null;
         // R·L·S = 팔 각도(라디안: 앞모습 오른팔·왼팔, 옆모습 팔) · bf·bs = 칼날 방향(도, 위=0 · 시계 방향) — null 이면 들고 있던 기울기 그대로
-        if (o._pk === 'a') return { k: 'a', t, R: keyf(t, [[0, 0], [0.3, -1.0], [0.55, -0.35], [1, 0]]), L: keyf(t, [[0, 0], [0.3, 0.3], [0.55, -0.12], [1, 0]]), S: keyf(t, [[0, 0], [0.3, -2.7], [0.55, -0.35], [1, 0]]),
+        if (o._pk === 's' && window.GoFigB) return { k: 's', t };
+        if (o._pk === 'a' || o._pk === 's') return { k: 'a', t, R: keyf(t, [[0, 0], [0.3, -1.0], [0.55, -0.35], [1, 0]]), L: keyf(t, [[0, 0], [0.3, 0.3], [0.55, -0.12], [1, 0]]), S: keyf(t, [[0, 0], [0.3, -2.7], [0.55, -0.35], [1, 0]]),
           bf: [[0.3, 5], [0.55, 125]], bs: [[0.3, -55], [0.55, 85]] };
         return { k: 'c', t, R: keyf(t, [[0, 0], [0.22, -0.85], [0.78, -0.85], [1, 0]]), L: keyf(t, [[0, 0], [0.22, 0.85], [0.78, 0.85], [1, 0]]),   // v288 1.25 → 0.85 (옆으로 들면 팔이 막대처럼 가늘어 보임)   // 앞모습은 팔을 옆으로 비스듬히 (더 들면 어깨에서 떨어져 보임)
           S: keyf(t, [[0, 0], [0.22, -1.35], [0.78, -1.35], [1, 0]]),
