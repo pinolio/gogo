@@ -20,13 +20,13 @@
     ['spirit', '소환술사', '정령 부르기', 0.8, 30, 6, 0, '#9CFFB0', '불·물·바람·땅·번개 정령 가운데 하나가 25초 동안 함께 싸워요 (1초마다 한 번)'],
     ['together', '소환술사', '함께 공격', 5.0, 8, 4, 0, '#FFC890', '펫·정령·승병·소환수가 모두 한 적에게 달려들어요 (함께 있는 동료가 있어야 해요)'],
     ['star', '김유신', '별빛 보검', 1.0, 45, 8, 0, '#FFF0A0', '10초 동안 기본 공격을 할 때마다 별빛 베기가 한 번 더 나가요'],
-    ['four', '계백', '황산벌 네 번의 싸움', 1.4, 45, 8, 0, '#FF8A6A', '적에게 나아가며 네 번 이어서 베어요'],
+    ['four', '계백', '황산벌 네 번의 싸움', 4.0, 45, 8, 0, '#FF8A6A', '적에게 나아가며 네 번 이어서 베어요'],
     ['horse', '광개토대왕', '개마무사 돌격', 2.5, 40, 10, 0, '#8FE8FF', '말을 타고 5초 동안 빠르게 달려요. 부딪힌 적은 한 번에 큰 피해를 받고, 많으면 두 번까지 부딪혀요'],
-    ['wave', '을지문덕', '살수의 물살', 5.0, 40, 10, 0, '#5AB8FF', '큰 물결이 앞으로 나아가며 적을 밀어내고 3초 동안 느리게 해요'],
+    ['wave', '을지문덕', '살수의 물살', 14.0, 40, 10, 0, '#5AB8FF', '큰 물결이 앞으로 나아가며 적을 밀어내고 3초 동안 느리게 해요'],
     ['powder', '최무선', '화약 융합', 0.6, 40, 8, 1, '#FF9A3D', '다음 융합 마법(기본 마법끼리)이 같은 자리에서 위력 60%로 한 번 더 터져요'],
     ['clock', '장영실', '자격루', 0, 60, 8, 1, '#8FD0FF', '8초 동안 마법 다시 쓰는 시간이 두 배 빨리 흘러요'],
     ['monks', '사명대사', '의승군', 0.48, 45, 10, 0, '#FFB86A', '승병 셋이 20초 동안 내 앞에서 싸워요. 함께 있는 동안 받는 피해 −15%'],
-    ['ambush', '곽재우', '의병 매복', 1.1, 45, 10, 0, '#FF6A6A', '숨어 있던 의병 다섯이 차례로 튀어나와 적을 베어요']
+    ['ambush', '곽재우', '의병 매복', 3.2, 45, 10, 0, '#FF6A6A', '숨어 있던 의병 다섯이 차례로 튀어나와 적을 베어요']
   ];
   const MO = window.GoRPGMore; LIST.push(...MO.LIST);   // 새 스킬 30가지 (moreskill.js · 선생님 12/24 14:22)
   const N = { pulse: 3, triple: 3, pierce: 2, whirl: 4, tri: 3, four: 4, ambush: 5, ...MO.HITS };   // 몇 번 때리는지
@@ -44,7 +44,7 @@
   const num = d => (d.id === 'roll' ? '더해지는 위력 1.6배' : d.id === 'stone' ? '위력 1.3배 (세 적까지)' : d.id === 'taunt' ? '위력 1.2~7.2배' : d.id === 'gather' ? '위력 2.3~6.5배' : d.id === 'crescent' ? '위력 2.4~5.4배' : d.id === 'dice' ? '위력 1.1~6.6배' : d.id === 'rise' ? '위력 2.4배 (두 번까지)' : d.id === 'icepath' ? '위력 0.5초에 0.45배' : d.id === 'mark' ? '위력 1~8배' : d.id === 'vow' ? '기본 공격마다 위력 1.2배' : d.id === 'gauge' ? '위력 4.1~9배' : d.id === 'ddance' ? '위력 모두 7.5배' : d.id === 'clones' ? '위력 0.5배씩 모두 30번' : d.id === 'spirit' ? '위력 1초에 0.8배' : d.id === 'monks' ? '위력 1초에 모두 1.2배' : d.id === 'powder' ? '위력 60%' : !d.pow ? '' : d.id === 'horse' ? '위력 2.5배씩 2번까지' : d.n > 1 ? `위력 ${d.pow}배씩 ${d.n}번` : `위력 ${d.pow}배`);
   const txt = d => [num(d), `${d.cd}초마다`, d.mp ? `마나 ${d.mp}%` : '마나 안 씀'].filter(Boolean).join(' · ');
   const img = (() => { const C = {}; return id => { const o = C[id] || (C[id] = Object.assign(new Image(), { src: url(id) })); return o.complete && o.naturalWidth ? o : null; }; })();
-  const url = id => `games/action/rpg/img/js/${id}.webp?v=423`;
+  const url = id => `games/action/rpg/img/js/${id}.webp?v=424`;
 
   /* 전직 융합 (선생님 12/24 11:28 · 11:45): 전직 기술 둘이 합쳐져 새 기술 하나가 태어남 → 목록과 하는 일은 jobfuse.js
    *  마법 id = 'fu:js.<기술>+js.<기술>' (글자 순서) · 융합 칸 Q W E R · 재료가 된 기술은 따로 못 쓰고 다른 융합에도 못 씀 · 마나 = 두 기술 합의 80% */
@@ -92,9 +92,9 @@
       blink() { if (G.pst && G.pst.root > 0) { X.say('발이 묶여서 쓸 수 없어요', 1.4); return false; }
         const l = Math.hypot(G.fx, G.fy) || 1, x0 = G.px, y0 = G.py; X.move(G.fx / l * 165, G.fy / l * 165); if (Math.hypot(G.px - x0, G.py - y0) < 8) { G.px = x0; G.py = y0; X.say('앞이 막혀 있어요', 1.2); return false; }
         G.inv = Math.max(G.inv, 0.3); [x0, G.px].forEach((x, i) => { Fx.burst(x, (i ? G.py : y0) - 26, 14, Fx.pal('water')); }); J.bl = { x: x0, y: y0, X: G.px, Y: G.py, t: 0 }; },
-      triple() { for (let i = 0; i < 3; i++) { const f = () => { const [dx, dy] = X.aim(120); pose('a', 200); face(dx, dy); Fx.slash(G.px + dx * i * 8, oy() + dy * i * 8, dx, dy, false, true); cone(dx, dy, 84, DEF.triple.pow); }; if (i) later(f, i * 140); else f(); } },
-      parry() { J.parry = 1; pose('a', 900); Fx.burst(G.px, oy(), 8, Fx.pal('light')); },
-      pierce() { const [dx, dy] = X.aim(250); face(dx, dy); for (let i = 0; i < 2; i++) { const f = () => { pose('s', 240); Fx.stab(G.px, oy(), dx, dy, 250, '#6FE0FF'); G.shake = Math.max(G.shake, 3); live().forEach(m => { if (X.mBeam(m, G.px, oy(), dx, dy, 250, 44)) hit(m, DEF.pierce.pow); }); }; if (i) later(f, 220); else f(); } },
+      triple() { for (let i = 0; i < 3; i++) { const f = () => { const [dx, dy] = X.aim(120); pose('a', 200); face(dx, dy); Fx.slashX(G.px + dx * i * 10, oy() + dy * i * 10, dx, dy, [{ col: '#8FD0FF', w: 150 }, { col: '#7FF0E0', w: 165, fl: 1 }, { col: '#FFE27A', w: 215, dur: 0.46 }][i]); if (i === 2) { Fx.nova(G.px + dx * 66, oy() + dy * 66, 54, ['light']); G.shake = Math.max(G.shake, 5); } cone(dx, dy, 84, DEF.triple.pow); }; if (i) later(f, i * 140); else f(); } },
+      parry() { J.parry = 1; pose('a', 900); Fx.burst(G.px, oy(), 14, Fx.pal('light')); },
+      pierce() { const [dx, dy] = X.aim(250); face(dx, dy); for (let i = 0; i < 2; i++) { const f = () => { pose('s', 240); const b = i ? 9 : -9; Fx.lance(G.px - dy * b, oy() + dx * b, dx, dy, 250, i ? { id: '@lightspear', col: '#FFE27A', h: 84 } : { col: '#6FE0FF' }); G.shake = Math.max(G.shake, 4); live().forEach(m => { if (X.mBeam(m, G.px, oy(), dx, dy, 250, 44)) hit(m, DEF.pierce.pow); }); }; if (i) later(f, 220); else f(); } },
       whirl() { J.wh = { t: 0 }; for (let i = 0; i < 4; i++) { const f = () => { live().forEach(m => { const d = mDist(m, G.px, oy()); if (d > 150) return; if (free(m) && d > 34) { const k = Math.min(1, (d - 30) / d) * 0.55; X.moveMon(m, (G.px - m.x) * k, (G.py - m.y) * k); } hit(m, DEF.whirl.pow); }); Fx.slash(G.px, oy(), Math.cos(i * 1.6), Math.sin(i * 1.6), false); }; if (i) later(f, i * 190); else f(); } },
       swapel() { J.swap = 10; Fx.burst(G.px, G.py - 40, 14, Fx.pal('light')); float(G.px, G.py - 92, '다음 마법의 속성이 바뀌어요!', '#FFD0F0'); },
       tri() { const m = near(400), x = m ? m.x : G.px + G.fx * 130, y = m ? m.y - m.spr.h / 2 : oy() + G.fy * 130, L = J.last.slice(-3); ['fire', 'water', 'thunder', 'wind'].forEach(e => { if (L.length < 3 && !L.includes(e)) L.push(e); });
@@ -103,7 +103,7 @@
       together() { const A = allies(), m = near(420); if (!A.length) { X.say('함께 싸울 동료가 없어요. 펫을 데리고 다니거나 정령을 불러 주세요', 2.4); return false; } if (!m) { X.say('가까이에 적이 없어요', 1.4); return false; }
         A.forEach((a, i) => { (J.rush = J.rush || []).push({ x0: a.x, y0: a.y, m, t: -i * 0.09, k: a.k, col: a.col, v: DEF.together.pow * J.K / A.length, fu: J.fu, map: G.map }); }); },
       star() { J.star = 10; Fx.levelUp(G.px, G.py); float(G.px, G.py - 92, '별빛 보검!', '#FFF0A0'); },
-      four() { for (let i = 0; i < 4; i++) { const f = () => { const m = near(330), a = m ? Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px) : Math.atan2(G.fy, G.fx), dx = Math.cos(a), dy = Math.sin(a), gap = m ? Math.max(0, mDist(m, G.px, oy()) - 26) : 60; face(dx, dy); X.move(dx * Math.min(74, gap), dy * Math.min(74, gap)); pose('a', 200); G.inv = Math.max(G.inv, 0.25); Fx.slash(G.px, oy(), dx, dy, false, true); if (i === 3) { Fx.nova(G.px + dx * 40, oy() + dy * 40, 80, ['fire']); G.shake = Math.max(G.shake, 6); } cone(dx, dy, 92, DEF.four.pow); }; if (i) later(f, i * 200); else f(); } },
+      four() { for (let i = 0; i < 4; i++) { const f = () => { const m = near(330), a = m ? Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px) : Math.atan2(G.fy, G.fx), dx = Math.cos(a), dy = Math.sin(a), gap = m ? Math.max(0, mDist(m, G.px, oy()) - 26) : 60; face(dx, dy); X.move(dx * Math.min(74, gap), dy * Math.min(74, gap)); pose('a', 200); G.inv = Math.max(G.inv, 0.25); Fx.slashX(G.px, oy(), dx, dy, [{ col: '#DCE8FF', w: 160 }, { col: '#FFB06A', w: 172, fl: 1 }, { hot: 1, w: 186 }, { hot: 1, w: 250, dur: 0.5 }][i]); if (i === 3) { Fx.nova(G.px + dx * 40, oy() + dy * 40, 105, ['fire']); G.shake = Math.max(G.shake, 9); } if (i === 3) float(G.px, G.py - 100, '황산벌!', '#FF6A4A'); cone(dx, dy, 92, DEF.four.pow); }; if (i) later(f, i * 200); else f(); } },
       horse() { J.horse = 5; J.hs = new Map(); G.inv = Math.max(G.inv, 0.3); Fx.nova(G.px, G.py - 10, 70, ['wind']); float(G.px, G.py - 110, '개마무사!', '#8FE8FF'); },
       wave() { const [dx, dy] = X.aim(340); face(dx, dy); pose('s', 380); J.wv = { x: G.px + dx * 20, y: G.py - 10 + dy * 20, dx, dy, d: 0, hit: new Set(), map: G.map, fx: 0, K: J.K, fu: J.fu }; G.shake = Math.max(G.shake, 6); },
       powder() { J.pow = 20; Fx.burst(G.px, G.py - 40, 18, Fx.pal('fire')); float(G.px, G.py - 92, '화약을 채웠어요! 다음 융합 마법이 한 번 더', '#FFB86A'); },
@@ -199,10 +199,10 @@
         if (J.fb > 0 && !inDuel() && !(src && src.pvp)) { J.fb--; J.fbGot++; G.inv = Math.max(G.inv, 0.3); float(G.px, G.py - 92, '막음!', '#9CF0FF'); Fx.burst(G.px, G.py - 24, 8, Fx.pal('light')); X.sfx('parry'); return true; }   // 융합: 금강 반격 · 맞불 돌진
         if (!(J.parry > 0) || inDuel() || (src && src.pvp)) return false; J.parry = 0; G.inv = Math.max(G.inv, 0.5); let m = src && (src.src || src); if (!m || !m.def || m.dead || !G.mons.includes(m)) m = near(260);
         float(G.px, G.py - 92, '받아치기!', '#FFE27A'); Fx.nova(G.px, oy(), 70, ['light']); G.shake = Math.max(G.shake, 7); X.sfx('parry');
-        if (m) later(() => { if (m.dead) return; const a = Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px); face(Math.cos(a), Math.sin(a)); pose('a', 260); Fx.slash(m.x - Math.cos(a) * 30, m.y - m.spr.h / 2 - Math.sin(a) * 30, Math.cos(a), Math.sin(a), false, true); hit(m, DEF.parry.pow); }, 60);
+        if (m) later(() => { if (m.dead) return; const a = Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px); face(Math.cos(a), Math.sin(a)); pose('a', 260); Fx.lance(G.px, oy(), Math.cos(a), Math.sin(a), Math.max(90, mDist(m, G.px, oy())), { id: '@lightspear', col: '#FFE27A', h: 90 }); Fx.slashX(m.x - Math.cos(a) * 30, m.y - m.spr.h / 2 - Math.sin(a) * 30, Math.cos(a), Math.sin(a), { col: '#FFE27A', w: 210 }); hit(m, DEF.parry.pow); }, 60);
         return true;
       },
-      peer(id, m, p) { if (id.includes('+')) { F.peer(id.slice(3), p); return; } const q = PEER[id.slice(3)], d = DEF[id.slice(3)]; if (!d) return; if (d.more) { Fx.nova(p.x, p.y - 24, 80, [{ 공통: 'wind', 기사: 'light', 법사: 'dark' }[d.job] || 'light']); float(p.x, p.y - 96, d.name, d.col); } else if (q) Fx.nova(p.x, p.y - 24, q[1], [q[0]]); else if (d.id === 'pierce') Fx.stab(p.x, p.y - 24, m.dx || 1, m.dy || 0, 250, '#6FE0FF'); else Fx.slash(p.x, p.y - 24, m.dx || 1, m.dy || 0, false, true); },
+      peer(id, m, p) { if (id.includes('+')) { F.peer(id.slice(3), p); return; } const q = PEER[id.slice(3)], d = DEF[id.slice(3)]; if (!d) return; if (d.more) { Fx.nova(p.x, p.y - 24, 80, [{ 공통: 'wind', 기사: 'light', 법사: 'dark' }[d.job] || 'light']); float(p.x, p.y - 96, d.name, d.col); } else if (q) Fx.nova(p.x, p.y - 24, q[1], [q[0]]); else if (d.id === 'pierce') Fx.lance(p.x, p.y - 24, m.dx || 1, m.dy || 0, 250, { col: '#6FE0FF' }); else Fx.slashX(p.x, p.y - 24, m.dx || 1, m.dy || 0, d.id === 'four' ? { hot: 1, w: 200 } : { col: '#8FD0FF', w: 180 }); },
       tick(dt) {
         allySync(dt); peerTick(dt);
         Object.keys(J.cd).forEach(k => { if (J.cd[k] > 0) J.cd[k] -= dt; });
@@ -223,7 +223,7 @@
           if (J.monks[0].t <= 0) { J.monks.forEach(u => Fx.burst(u.x, u.y - 20, 8, Fx.pal('light'))); J.monks = null; }
         }
         if (J.rush) { J.rush = J.rush.filter(r => { if (r.map !== G.map) return false; r.t += dt; if (r.t >= 0.22 && !r.done) { r.done = true; if (!r.m.dead) { Fx.nova(r.m.x, r.m.y - r.m.spr.h / 2, 46, ['light']); withK(1, r.fu, () => hit(r.m, r.v, [], { uq: true })); } } return r.t < 0.4; }); if (!J.rush.length) J.rush = null; }
-        if (J.amb) { J.amb = J.amb.filter(r => { if (r.map !== G.map) return false; r.t += dt; if (r.t >= 0.16 && !r.done) { r.done = true; Fx.slash(r.x + r.f * 16, r.y - 24, r.f, 0, false); if (r.m && !r.m.dead) withK(r.K, r.fu, () => hitMon(r.m, pow(DEF.ambush.pow), tagF([]), { uq: true, noStun: true })); } return r.t < 0.6; }); if (!J.amb.length) J.amb = null; }
+        if (J.amb) { J.amb = J.amb.filter(r => { if (r.map !== G.map) return false; r.t += dt; if (r.t >= 0.16 && !r.done) { r.done = true; Fx.slashX(r.x + r.f * 16, r.y - 24, r.f, 0, { hot: 1, w: 138, fl: r.f < 0 }); Fx.burst(r.x + r.f * 50, r.y - 24, 6, Fx.pal('fire')); if (r.m && !r.m.dead) withK(r.K, r.fu, () => hitMon(r.m, pow(DEF.ambush.pow), tagF([]), { uq: true, noStun: true })); } return r.t < 0.6; }); if (!J.amb.length) J.amb = null; }
       },
       // 사람·몬스터와 앞뒤가 맞게 그리는 것 (승병·의병)
       list(L, now) {
@@ -237,6 +237,7 @@
       floor(c, now) {
         F.floor(c, now);
         if (J.wv) { const w = J.wv, a = Math.min(1, w.d / 40, (360 - w.d) / 70); if (F.H.waves(c, w.x, w.y - 22, w.dx, w.dy, 132, now, Math.max(0, a))) { /* 그린 물결 */ } else { c.save(); c.translate(w.x, w.y - 14); c.rotate(Math.atan2(w.dy, w.dx)); [[0, '#2A78E8', 30], [10, '#5AB8FF', 22], [18, '#D8F4FF', 9]].forEach(([o, col, wd], i) => { c.globalAlpha = Math.max(0, a) * (0.55 + i * 0.15); c.strokeStyle = col; c.lineWidth = wd; c.lineCap = 'round'; c.beginPath(); for (let k = -10; k <= 10; k++) { const y = k * 8.4, x = o - 34 * (k / 10) ** 2 + 5 * Math.sin(k * 1.1 + now / 70 + i); c[k === -10 ? 'moveTo' : 'lineTo'](x, y); } c.stroke(); }); c.restore(); } }
+        if (J.parry > 0) { const a = Math.min(1, J.parry * 4), q = 1 - J.parry; art(c, 'gold', G.px, G.py - 2, 150 + 14 * Math.sin(now / 60), { sy: 0.5, rot: now / 260, a }); c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#FFF0A0'; c.lineWidth = 5; c.globalAlpha = a; c.beginPath(); c.ellipse(G.px, G.py - 2, 150 - 88 * q, 75 - 44 * q, 0, 0, 7); c.stroke(); c.restore(); }
         if (J.swap > 0) art(c, 'circle', G.px, G.py - 2, 150, { sy: 0.5, rot: now / 1400, a: Math.min(1, J.swap) }); if (J.pow > 0) art(c, 'cry', G.px, G.py - 2, 146, { sy: 0.5, rot: -now / 1800, a: Math.min(1, J.pow) }); if (J.star > 0) art(c, 'gold', G.px, G.py - 2, 112, { sy: 0.5, rot: now / 1600, a: Math.min(1, J.star) * 0.7 });
         if (J.clock > 0) { const cl = art(c, 'clock', G.px, G.py - 2, 128, { sy: 0.5, rot: Math.floor(now / 250) * 0.09, a: Math.min(1, J.clock) }); c.save(); c.translate(G.px, G.py - 2); c.scale(1, 0.5); c.globalAlpha = 0.8; c.strokeStyle = '#8FD0FF'; c.lineWidth = 3; if (!cl) { c.beginPath(); c.arc(0, 0, 44, 0, 7); c.stroke(); } for (let i = 0; i < 12 && !cl; i++) { const q = i * Math.PI / 6; c.beginPath(); c.moveTo(Math.cos(q) * 36, Math.sin(q) * 36); c.lineTo(Math.cos(q) * 42, Math.sin(q) * 42); c.stroke(); } c.strokeStyle = '#FFE27A'; [[now / 160, 34], [now / 900, 22]].forEach(([q, r]) => { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(q) * r, Math.sin(q) * r); c.stroke(); }); c.restore(); }
       },

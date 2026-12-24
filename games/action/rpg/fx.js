@@ -47,9 +47,9 @@
   /* ---------- v421 그린 효과 그림 (img/js/v_*.webp · Gemini 로 그린 24장) ----------
    *  art(c, 이름, x, y, 너비, { h 높이, rot 돌리기, a 진하기, col 다시 칠할 색, fx·fy 뒤집기, sy 납작하게(바닥) }) → 그림을 아직 못 받았으면 false (예전 모양으로 그림) */
   const ART = ['slash', 'fslash', 'spin', 'pierce', 'wave', 'pillar', 'fire', 'water', 'light', 'dark', 'thunder', 'earth', 'dome', 'shield', 'circle', 'rift', 'orb', 'dash', 'ice', 'wind', 'hit', 'cry', 'clock', 'gold'], artI = {}, artT = {};
-  const artLoad = () => ART.forEach(id => { if (!artI[id]) { artI[id] = new Image(); artI[id].src = 'games/action/rpg/img/js/v_' + id + '.webp?v=423'; } });
+  const artLoad = () => ART.forEach(id => { if (!artI[id]) { artI[id] = new Image(); artI[id].src = 'games/action/rpg/img/js/v_' + id + '.webp?v=424'; } });
   function artImg(id, col) {
-    const im = artI[id]; if (!im) { artLoad(); return null; } if (!im.complete || !im.naturalWidth) return null; if (!col) return im;
+    const im = id[0] === '@' ? Fx.vimg && Fx.vimg(id.slice(1)) : artI[id]; if (!im) { if (id[0] !== '@') artLoad(); return null; }   /* v424 '@이름' = 마법 그림(img/vfx) */ if (!im.complete || !im.naturalWidth) return null; if (!col) return im;
     const k = id + col; if (artT[k]) return artT[k];
     const [cv, x] = mk(im.naturalWidth, im.naturalHeight); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'color'; x.fillStyle = col; x.fillRect(0, 0, cv.width, cv.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
     return (artT[k] = cv);
@@ -383,6 +383,36 @@
     if (!busy()) for (let i = 0; i < 4; i++) { const a = ang + rand(-0.6, 0.8); emit({ x: x + Math.cos(a) * 46, y: y + Math.sin(a) * 46, vx: Math.cos(a) * rand(60, 160), vy: Math.sin(a) * rand(60, 160), life: rand(0.15, 0.3), size: rand(2, 3), color: col[i % 2], shape: 'spark', add: true }); }
   }
   // 시즌 2 창술사 찌르기: 곧게 뻗는 빛줄기 + 끝에서 퍼지는 고리 (len = 닿는 거리)
+  // v424 큰 베기: 겹친 잔상 두 겹 + 앞으로 밀려 나가는 초승달 + 칼끝 불티 (fl 뒤집어 올려 베기 · hot 불칼 · w 크기)
+  function slashX(x, y, dx, dy, o) {
+    const ang = Math.atan2(dy, dx), w = o.w || 170, s = o.fl ? -1 : 1, id = o.hot ? 'fslash' : 'slash', col = o.col;
+    add({ dur: o.dur || 0.36, draw(c, k) {
+      const e = 1 - Math.pow(1 - Math.min(1, k * 1.9), 3), a = k < 0.35 ? 1 : 1 - (k - 0.35) / 0.65;
+      c.translate(x + dx * e * 26, y + dy * e * 26); c.rotate(ang); if (dx < 0) c.scale(1, -1); c.scale(1, s);
+      [[0.5, 1.16, 0.35], [0.26, 1.07, 0.55], [0, 1, 1]].forEach(([lag, z, al]) => { const q = Math.max(0, e - lag); art(c, id, 6, 0, w * z * (0.72 + 0.28 * e), { rot: -1.5 + q * 1.75, a: a * al, col, add: al < 1 }); });
+      drawGlow(c, 58 * w / 170, 0, 34 * w / 170, col || '#FFB04A', a * 0.5);
+    } });
+    for (let i = 0; i < 12; i++) { const a = ang + rand(-1, 1), R = rand(30, w * 0.45); emit({ x: x + Math.cos(a) * R, y: y + Math.sin(a) * R, vx: Math.cos(a) * rand(80, 220), vy: Math.sin(a) * rand(80, 220) - 30, g: 160, life: rand(0.3, 0.6), size: rand(2.5, 5), color: ['#FFFFFF', col || '#FFC04A', col || '#FF6A2A'][i % 3], shape: i % 3 ? 'glow' : 'star', add: true }); }
+  }
+  // v424 나는 창: 창 그림이 끝까지 날아가고, 지나간 길에 빛줄기와 고리 세 개, 끝에서 터짐
+  function lance(x, y, dx, dy, len, o) {
+    const ang = Math.atan2(dy, dx), id = o.id || '@thorspear', h = o.h || 92, col = o.col || '#8FD8FF';
+    add({ dur: o.dur || 0.42, draw(c, k) {
+      const e = 1 - Math.pow(1 - Math.min(1, k / 0.45), 2), a = k < 0.45 ? 1 : 1 - (k - 0.45) / 0.55, W = Math.min(len, 210), X = 30 + (len - W * 0.4) * e - W * 0.1;
+      c.translate(x, y); c.rotate(ang);
+      art(c, 'pierce', Math.max(30, X * 0.55), 0, Math.max(40, X * 1.15), { h: h * 0.75 * a, a: a * 0.8, col, add: true });
+      art(c, id, X, 0, W, { h, a, fy: dx < 0, col: o.tint });
+      c.globalCompositeOperation = 'lighter'; c.strokeStyle = col;
+      [0.3, 0.58, 0.86].forEach((p, i) => { const q = (e - p) / 0.4; if (q <= 0) return; const u = Math.min(1, q); c.globalAlpha = a * (1 - u * 0.75); c.lineWidth = 5 - u * 3; c.beginPath(); c.ellipse(len * p, 0, 5 + u * 9, 14 + u * (20 + i * 7), 0, 0, 7); c.stroke(); });
+      if (e > 0.9) art(c, 'hit', len, 0, 110 * (0.7 + 0.5 * k), { a, col, rot: k * 2 });
+    } });
+    for (let i = 0; i < 12; i++) { const p = rand(20, len); emit({ x: x + dx * p, y: y + dy * p, vx: dx * rand(60, 200) - dy * rand(-70, 70), vy: dy * rand(60, 200) + dx * rand(-70, 70), life: rand(0.3, 0.6), size: rand(2.5, 5), color: i % 2 ? '#FFFFFF' : col, shape: i % 3 ? 'glow' : 'star', add: true }); }
+  }
+  // v424 분신: 내 캐릭터 모습 그대로의 한 색 그림자 (GoFigB 가 없으면 false)
+  function ghost(c, G, x, y, col, a, h) {
+    const im = window.GoFigB && window.GoFigB.sil && window.GoFigB.sil(G, col, 0), rim = im && window.GoFigB.sil(G, '#1D2340', 5); if (!im) return false;
+    c.save(); c.globalAlpha = a; if (rim) window.GoFigB.silAt(c, rim, x, y, h || 76); window.GoFigB.silAt(c, im, x, y, h || 76); c.restore(); return true;
+  }
   function stab(x, y, dx, dy, len, color) {
     const ang = Math.atan2(dy, dx), col = color || '#8FD8FF';
     add({ dur: 0.3, draw(c, k) {
@@ -1017,7 +1047,7 @@
 
   function reset() { parts.length = 0; fxs.length = 0; amb.length = 0; }
 
-  const Fx = { art, artLoad, outline, PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, stab, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
+  const Fx = { art, artLoad, slashX, lance, ghost, outline, PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, stab, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
     ambient, drawAmbient, ambDark: r => ((AMB[r] || AMB[0]).dark || 0) >= 0.5 /* v333 진짜 어두운 곳(수정 동굴)만 */, icon, iconURL, reset, use, shotHit, shieldCast, dash, SFX, onBoom: null, count: () => parts.length + fxs.length };
   window.GoRPGFx = Fx;
 })();

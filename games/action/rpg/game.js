@@ -10,6 +10,7 @@
 (function () {
   'use strict';
   const D = window.GoRPGData, AV = window.GoAvatar, Hub = window.GameHub, BGM = window.GoBGM, UQ = window.GoRPGUniq, JS = window.GoRPGJobSkill, RD = window.GoRPGRoad;
+  const CRITC = '#FF4FB0';   // v424 치명타 숫자 색 (선생님 12/24 20:51: 일반은 그대로, 크리티컬만 다른 색 · 어떤 원소 색과도 겹치지 않는 분홍)
   const P = window.__GoRPGParts, CFG = window.GoSettings.get('rpg');
   const { registerCustom, arrivePos, gateAt, dungeonAt, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, clamp, rand, pick, dist, fmtN, W, H, TS, SAVE_V, GAME, MAPBY, getRoom, npcSprite, npcPortrait, villagers } = P;
   const ITEMS = D.ITEMS, SKILLS = D.SKILLS, ELEM = D.ELEM, Fx = window.GoRPGFx;
@@ -1902,7 +1903,7 @@
         }
         if (m.k === 'dhp') {
           D2.oppHp = clamp(+m.hp || 0, 0, 1);
-          const mm = G.mons[0]; if (m.d && mm && mm.pvp) G.texts.push({ x: mm.x + rand(-8, 8), y: mm.y - 62, text: (m.c ? '치명! ' : '') + m.d, color: m.c ? '#FFD23F' : '#FFFFFF', t: 0, big: !!m.c, dmg: true });
+          const mm = G.mons[0]; if (m.d && mm && mm.pvp) G.texts.push({ x: mm.x + rand(-8, 8), y: mm.y - 62, text: (m.c ? '치명! ' : '') + m.d, color: m.c ? CRITC : '#FFFFFF', t: 0, big: !!m.c, dmg: true });
           return;
         }
         if (m.k === 'dend' && (D2.st === 'fight' || D2.st === 'count')) { D2.oppHp = 0; duelWin('ko'); }
@@ -2518,7 +2519,7 @@
         m.flash = 0.12; m.wobV += (m.x < G.px ? -1 : 1) * (crit ? 7 : 4);
         dpsAdd(dmg);
         const elc = els && els.length ? Fx.pal(els[0])[1] : '#FFFFFF';
-        G.texts.push({ x: m.x + rand(-10, 10), y: m.y - m.spr.h - 4, text: (crit ? '치명! ' : '') + fmtN(dmg), color: crit ? '#FFD23F' : elc, t: 0, big: crit, dmg: true });
+        G.texts.push({ x: m.x + rand(-10, 10), y: m.y - m.spr.h - 4, text: (crit ? '치명! ' : '') + fmtN(dmg), color: crit ? CRITC : elc, t: 0, big: crit, dmg: true });
         Fx.hit(m.x, m.y - m.spr.h / 2, els, crit);
         (els || []).forEach(e => { const fx = ELEM[e].fx; if (fx === 'burn') m.burn = { t: 3, dps: dmg * 0.12, tick: 0.5 }; else if (fx === 'slow') m.slow = 2.5; else if (fx === 'curse') m.curse = 4; else if (fx === 'holy') S.hp = Math.min(ST.hp, S.hp + Math.max(1, Math.round(dmg * 0.03))); });
         return dmg;
@@ -5505,7 +5506,7 @@
         if (m.def.jjBoss) { const q = (m.jjQ || JJ.DOOM)[0]; if (q && m.hp - dmg < m.max * q.at - 1) dmg = Math.max(1, Math.round(m.hp - (m.max * q.at - 1))); }   // v224 즉사기 단계를 건너뛰지 않게
         m.hp -= dmg; m.flash = 0.12; m.aggro = true; const fq = m.def.noFx ? (kingSwordOn() ? 0.25 : 0) : (m.def.fxQ || 1); m.knock = fq === 0 || m.def.noFx || m.def.noKnock ? 0 : (m.x < G.px ? -1 : 1) * (crit ? 6 : 3) * (m.def.fxQ || m.def.noFx ? fq : m.boss ? 1 / 3 : 1); /* v146 보스는 맞아도 1/3 만 움찔 (선생님 11/14) · v149 광개토대왕은 안 움찔 */
         const elc = els && els.length ? Fx.pal(els[0])[1] : '#FFFFFF';
-        G.texts.push({ x: m.x + rand(-8, 8), y: m.y - m.spr.h - 4, text: (crit ? '치명! ' : '') + (weakHit ? '약점! ' : '') + dmg, color: crit ? '#FFD23F' : elc, t: 0, big: crit, dmg: true });
+        G.texts.push({ x: m.x + rand(-8, 8), y: m.y - m.spr.h - 4, text: (crit ? '치명! ' : '') + (weakHit ? '약점! ' : '') + dmg, color: crit ? CRITC : elc, t: 0, big: crit, dmg: true });
         Fx.hit(m.x, m.y - m.spr.h / 2, els, crit);
         punch(m, crit, weakHit, fq, elc);   // v274 타격감 3종 (히트 스톱 · 넉백 · 쇼크웨이브)
         uq.hit(m, dmg, crit, els, opt);   // 시즌 2 고유 장비
@@ -5783,7 +5784,7 @@
         return { n, need, ok: need.every(x => x.ok) };
       }
       const skPrice = id => { const s = skill(id); return !s ? 0 : s.fusion ? fusePrice(s.fusion[0], s.fusion[1]) : s.price || 0; };
-      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=423`;
+      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=424`;
       function jobDone(txt, sub, pic) { restat(); markDirty(true); save(true); setTimeout(() => { if (!G.dead) openPanel('jobup', { txt, sub, pic }); }, 0); G.flash = 0.5; Fx.levelUp(G.px, G.py); tab.jobAsk = null; }
       function jobPick(name) {   // 1차 · 2차 고르기 · 2차 바꾸기
         const st = jobStep(), n = tab.jobNpc;

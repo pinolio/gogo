@@ -191,6 +191,7 @@
     for (const f of L) { if (!f.draw || !!f.under !== under || f.t < 0) continue; ctx.save(); try { f.draw(ctx, clamp(f.t / f.dur, 0, 1), now, f); } catch (e) { /* noop */ } ctx.restore(); }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
+  Fx.vimg = img;   // v424 전직 스킬도 마법 그림을 빌려 씀 (fx.js art 의 '@이름')
   Fx.reset = () => { O.reset(); L.length = 0; };
 
   /* ================= v286 마법 연출 강화 (선생님 12/5 "도트라 단조로운 스킬·너무 단순한 마법 — 다 개선") =================
