@@ -1904,6 +1904,7 @@
         if (m.k === 'dhp') {
           D2.oppHp = clamp(+m.hp || 0, 0, 1);
           const mm = G.mons[0]; if (m.d && mm && mm.pvp) G.texts.push({ x: mm.x + rand(-8, 8), y: mm.y - 62, text: (m.c ? '치명! ' : '') + m.d, color: m.c ? CRITC : '#FFFFFF', t: 0, big: !!m.c, dmg: true });
+          if (m.c && m.d && mm && mm.pvp) critBoom(mm, performance.now());
           return;
         }
         if (m.k === 'dend' && (D2.st === 'fight' || D2.st === 'count')) { D2.oppHp = 0; duelWin('ko'); }
@@ -2516,7 +2517,7 @@
         if (P2.dirty && t - P2.lastUp > 5) { P2.dirty = false; save(true); submitRank(0, true); }   // 5초 동안 안 오르면 기록
       }
       function dummyHit(m, dmg, crit, weakHit, els) {
-        m.flash = 0.12; m.wobV += (m.x < G.px ? -1 : 1) * (crit ? 7 : 4);
+        m.flash = 0.12; m.wobV += (m.x < G.px ? -1 : 1) * (crit ? 7 : 4); if (crit) critBoom(m, performance.now());
         dpsAdd(dmg);
         const elc = els && els.length ? Fx.pal(els[0])[1] : '#FFFFFF';
         G.texts.push({ x: m.x + rand(-10, 10), y: m.y - m.spr.h - 4, text: (crit ? '치명! ' : '') + fmtN(dmg), color: crit ? CRITC : elc, t: 0, big: crit, dmg: true });
@@ -5327,7 +5328,7 @@
        *  화면: 밝기·채도·대비 (게임 화면 canvas 에 CSS filter) · 화면 흔들림 켜기/끄기
        *  소리: 음악 크기(설정 파일 0.35 × %) · 효과음 크기(SND.fin × %) · 켜기/끄기는 예전 버튼과 같은 값
        *  전투: 자동 체력 물약(기본 30% 아래면 마심 · 0 = 끔) · 자동 마나 물약(기본 끔) · 1초에 한 번 · 결투·계급전(대전) 중엔 안 마심 */
-      const SET_KEY = 'gogogogo.rpgSet', SETD = { bri: 100, sat: 100, con: 100, shake: true, bgmV: 100, sfxV: 100, hpAuto: 30, mpAuto: 0,
+      const SET_KEY = 'gogogogo.rpgSet', SETD = { bri: 100, sat: 100, con: 100, shake: true, critSh: true, critFx: true, bgmV: 100, sfxV: 100, hpAuto: 30, mpAuto: 0,
         dmgNum: 'all', getTxt: true, fxK: 100, autoFx: 'on', peerFx: 'all', names: 'all', cb: 'off', txt: 100, btn: 100, left: false, vib: true, chat: true, keys: {} };   // v351 두 번째 묶음 (선생님 "할 수 있는 설정 다")
       const SET = Object.assign({}, SETD, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { return {}; } })()); SET.keys = Object.assign({}, SET.keys || {});
       function setSave() { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { /* noop */ } }
@@ -5458,10 +5459,15 @@
        *  ③ 쇼크웨이브: 맞은 자리에서 흰 고리 + 바닥 고리가 퍼짐 (치명·약점·보스일수록 크게)
        *  ④ 마지막 한 방: 보스를 쓰러뜨리면 0.7초 동안 0.3배 느리게 + 큰 쇼크웨이브 (killMon) */
       const HITFX = { stop: 0.04, stopWeak: 0.06, stopCrit: 0.09, gap: 0.25, gapCrit: 0.12, kb: 14, kbBig: 30, kbT: 0.12, slow: 0.7, slowK: 0.3 };
+      // v425 크리티컬 진동·효과 (선생님 12/24 21:39 · 설정에서 따로 끄고 켬) · 연달아 터져도 어지럽지 않게 진동 0.35초, 효과 0.09초에 한 번
+      function critBoom(m, now) {
+        if (SET.critSh && now - (G.crS || 0) > 350) { G.crS = now; G.shake = Math.max(G.shake, 9); vib(28); }
+        if (SET.critFx && now - (G.crF || 0) > 90) { G.crF = now; Fx.crit(m.x, m.y - m.spr.h / 2, Math.min(1.5, 0.85 + m.spr.h / 260)); }
+      }
       function punch(m, crit, weakHit, fq, col) {
         const now = performance.now(), big = crit || weakHit;
         if (now - (G.hsAt || 0) > (crit ? HITFX.gapCrit : HITFX.gap) * 1000) { G.hitstop = Math.max(G.hitstop || 0, crit ? HITFX.stopCrit : weakHit ? HITFX.stopWeak : HITFX.stop); G.hsAt = now; }
-        if (crit) G.shake = Math.max(G.shake, 4);
+        if (crit) critBoom(m, now);
         sfxHit(crit, weakHit, m.boss);   // v275 타격음
         const canKb = !m.boss && m.def.kind !== 'boss' && fq !== 0 && !m.def.noFx && !m.def.noKnock && !m.def.fxQ && !m.hidden && !m.dummy;
         if (canKb) { const a = Math.atan2(m.y - G.py, m.x - G.px), d = big ? HITFX.kbBig : HITFX.kb, v = d / HITFX.kbT; m.kb = { vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: HITFX.kbT }; }
@@ -5784,7 +5790,7 @@
         return { n, need, ok: need.every(x => x.ok) };
       }
       const skPrice = id => { const s = skill(id); return !s ? 0 : s.fusion ? fusePrice(s.fusion[0], s.fusion[1]) : s.price || 0; };
-      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=424`;
+      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=425`;
       function jobDone(txt, sub, pic) { restat(); markDirty(true); save(true); setTimeout(() => { if (!G.dead) openPanel('jobup', { txt, sub, pic }); }, 0); G.flash = 0.5; Fx.levelUp(G.px, G.py); tab.jobAsk = null; }
       function jobPick(name) {   // 1차 · 2차 고르기 · 2차 바꾸기
         const st = jobStep(), n = tab.jobNpc;
@@ -6620,7 +6626,7 @@
         G.texts.forEach(t => {
           if (t.dmg && (SET.dmgNum === 'off' || (SET.dmgNum === 'hurt' && !t.hurt))) return;   // v351 피해 숫자 설정
           if (!SET.getTxt && typeof t.text === 'string' && t.text.startsWith('획득')) return;
-          const k = t.t / 1.1, pop = t.t < 0.12 ? 0.6 + t.t / 0.12 * 0.7 : t.t < 0.22 ? 1.3 - (t.t - 0.12) / 0.1 * 0.3 : 1, size = Math.round((t.big ? 22 : t.dmg ? 17 : 14) * pop / 3) * 3;   // v174 렉: 글자 크기를 3px 단위로 (글꼴을 매번 새로 만들지 않게)
+          const k = t.t / 1.1, pop = t.t < 0.12 ? 0.6 + t.t / 0.12 * 0.7 : t.t < 0.22 ? 1.3 - (t.t - 0.12) / 0.1 * 0.3 : 1, size = Math.round((t.big ? (t.color === CRITC && SET.critFx ? 27 : 22) : t.dmg ? 17 : 14) * pop / 3) * 3;   // v174 렉: 글자 크기를 3px 단위로 (글꼴을 매번 새로 만들지 않게)
           c.globalAlpha = Math.max(0, 1 - Math.max(0, k - 0.5) * 2); const fnt = size + 'px "Jua", "Malgun Gothic", sans-serif'; if (lastF !== fnt) { c.font = lastF = fnt; }
           const y = t.y - t.t * 40; c.lineWidth = 4; c.strokeStyle = '#1D2340'; c.strokeText(t.text, t.x, y); c.fillStyle = t.color; c.fillText(t.text, t.x, y);
         });
@@ -8513,7 +8519,7 @@
           const sel = (key, label, opts) => `<label class="rg-setrow sel"><span>${label}</span><select data-setsel="${key}">${opts.map(([v, t]) => `<option value="${v}"${SET[key] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
           const ck = (key, label, on) => `<label class="rg-check"><input type="checkbox" data-setck="${key}" ${on ? 'checked' : ''}> ${label}</label>`;
           h += '<div class="rg-set">'
-            + `<section><h4>⚔ 전투</h4>${rg('hpAuto', '자동 체력 물약', 0, 100, 5)}${rg('mpAuto', '자동 마나 물약', 0, 100, 5)}<p class="tip">체력(마나)이 정한 % 아래로 떨어지면 가방의 포션을 1초에 한 번 저절로 마셔요 · 0% = 끔 · 대전 중엔 안 마셔요</p>${sel('dmgNum', '피해 숫자', [['all', '모두 보기'], ['hurt', '내가 받은 피해만'], ['off', '끄기']])}${ck('getTxt', '「획득: 물건」 글자 보기', SET.getTxt)}</section>`
+            + `<section><h4>⚔ 전투</h4>${rg('hpAuto', '자동 체력 물약', 0, 100, 5)}${rg('mpAuto', '자동 마나 물약', 0, 100, 5)}<p class="tip">체력(마나)이 정한 % 아래로 떨어지면 가방의 포션을 1초에 한 번 저절로 마셔요 · 0% = 끔 · 대전 중엔 안 마셔요</p>${sel('dmgNum', '피해 숫자', [['all', '모두 보기'], ['hurt', '내가 받은 피해만'], ['off', '끄기']])}${ck('getTxt', '「획득: 물건」 글자 보기', SET.getTxt)}${ck('critSh', '크리티컬 진동 (화면이 흔들려요)', SET.critSh)}${ck('critFx', '크리티컬 효과 (분홍 번쩍임과 큰 글자)', SET.critFx)}</section>`
             + `<section><h4>🖥 화면</h4>${rg('bri', '밝기', 50, 150, 5)}${rg('sat', '채도', 0, 200, 5)}${rg('con', '대비', 50, 150, 5)}${rg('txt', '창 글자 크기', 100, 140, 10)}${ck('shake', '화면 흔들림', SET.shake)}<p class="tip">채도 0% = 흑백 · 어두운 던전이 안 보이면 밝기를 올려 보세요</p></section>`
             + `<section><h4>✨ 효과·이름표</h4>${rg('fxK', '효과 양', 20, 100, 10)}${sel('autoFx', '렉 자동 줄이기', [['on', '켜기'], ['off', '끄기']])}${sel('peerFx', '다른 사람 마법', [['all', '모두 보기'], ['low', '마법진만'], ['off', '끄기']])}${sel('names', '이름표', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('cb', '색약 보정', [['off', '끄기'], ['p', '적록 색약 (1형)'], ['d', '적록 색약 (2형)'], ['t', '청황 색약']])}<p class="tip">컴퓨터가 느리면 「효과 양」을 줄여 보세요 · 색약 보정은 빨강·초록을 더 잘 구별되게 화면 색을 바꿔요</p></section>`
             + `<section><h4>🔊 소리·채팅</h4>${ck('bgm', '음악 켜기', !BGM.isMuted())}${ck('sfx', '효과음 켜기', !SND.muted)}${ck('chat', '채팅 창 보기', SET.chat)}${rg('bgmV', '음악 크기', 0, 100, 5)}${rg('sfxV', '효과음 크기', 0, 100, 5)}</section>`
