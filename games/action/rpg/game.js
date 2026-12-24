@@ -5782,7 +5782,7 @@
         return { n, need, ok: need.every(x => x.ok) };
       }
       const skPrice = id => { const s = skill(id); return !s ? 0 : s.fusion ? fusePrice(s.fusion[0], s.fusion[1]) : s.price || 0; };
-      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=421`;
+      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=422`;
       function jobDone(txt, sub, pic) { restat(); markDirty(true); save(true); setTimeout(() => { if (!G.dead) openPanel('jobup', { txt, sub, pic }); }, 0); G.flash = 0.5; Fx.levelUp(G.px, G.py); tab.jobAsk = null; }
       function jobPick(name) {   // 1차 · 2차 고르기 · 2차 바꾸기
         const st = jobStep(), n = tab.jobNpc;
@@ -5854,7 +5854,7 @@
       }
       /* 시즌 1 보상: 시즌 1 에서 이긴 던전의 전설 펫 중 하나 */
       function s1Html() {
-        const A = S.s1; let h = head(`${D.SEASON.name} 시작!`, '모두 Lv.1 부터 새로 시작해요');
+        const A = S.s1 || { pets: [], box: 0 }; let h = head(`${D.SEASON.name} 시작!`, '모두 Lv.1 부터 새로 시작해요');
         h += `<ul class="rg-list"><li class="rg-row"><span class="grow"><span class="nm">처음으로 돌아간 것</span><span class="ds" style="color:#FFF4D0">레벨 · 환생 · 스탯 · 마법 · 던전 기록 · 타이틀</span></span></li><li class="rg-row"><span class="grow"><span class="nm">그대로 남은 것</span><span class="ds" style="color:#FFF4D0">장비 · 골드 · 펫 · 가방 · 창고 (입던 장비는 이장 댁 창고에 있어요. 가방에 빈칸이 없던 사람은 못 입는 장비도 창고로 옮겨 두었어요)</span></span></li></ul>`;
         if (A.box) h += `<h4 style="margin:10px 0 4px;color:#FFD23F">시즌 1 보상 · 전설 펫 1마리를 골라 주세요</h4><div style="display:flex;flex-wrap:wrap;gap:8px">${A.pets.map(id => { const u = petUrl(id); return `<button type="button" class="rg-mini" data-s1pet="${id}" style="padding:8px 12px;${tab.s1Sel === id ? 'outline:3px solid #5FE08A' : ''}">${u ? `<img src="${u}" alt="" style="height:56px;display:block;margin:0 auto 4px">` : ''}${PETBY[id].name}</button>`; }).join('')}</div>${tab.s1Sel ? `<p style="margin:8px 0"><b>${PETBY[tab.s1Sel].name}</b>을(를) 받을까요? 한 번만 고를 수 있어요. <button type="button" class="rg-mini" data-s1ok>받기</button></p>` : '<p class="sub" style="color:#FFF4D0">나중에 고르려면 창을 닫아요. 이장 댁 펫 창에서 다시 열 수 있어요.</p>'}`;
         else if (!A.pets.length) h += '<p class="rg-fuse">시즌 1 보상으로 <b>희귀 펫 선택 상자 1개</b>를 받았어요! 이장 댁 펫 창에서 열 수 있어요.</p>';
@@ -5882,7 +5882,7 @@
         if (ST.glyph && !G.glyphSh && Math.random() < ST.glyph / 100 * (G.duel && G.duel.st !== 'end' ? 0.5 : 1)) { G.glyphSh = true; float(G.px, G.py - 100, '글자 방패! (다음 피해 1번 막음)', '#FFE45C'); }   // v310 왕인의 천자문 책갑   // v272 이무기의 여의주 지팡이: 10%(대전 5%) 마나가 줄지 않음
         if (!rep) { sk = js.castSk(sk); G.cds[id] = sk.cd * cdK(); } sfxCast(sk); Fx.castCircle(G.px, G.py, sk.els, !!sk.fusion || sk.lv >= 60); G.poseK = 'c'; G.poseUntil = performance.now() + 380; { const _a = aimDir(420); G._aim = Math.atan2(_a[0], _a[1]); }   // v79 마법 동작
         G.mot = Fx.motionFor ? Fx.motionFor(sk) : null; G.motEl = sk.els[0];   // v153 마법마다 몸 동작 (vfx.js)
-        if (G.mot) { G.poseUntil = performance.now() + Math.max(380, G.mot.dur * 800); if (G.mot.k === 'ult') G.flash = Math.max(G.flash || 0, 0.35); if (G.mot.k === 'slam') setTimeout(() => { G.shake = Math.max(G.shake || 0, 9); }, G.mot.dur * 620); }
+        if (G.mot) { G.poseUntil = performance.now() + Math.max(380, G.mot.dur * 800); if (G.mot.k === 'ult') G.flash = Math.max(G.flash || 0, 0.2); if (G.mot.k === 'slam') setTimeout(() => { G.shake = Math.max(G.shake || 0, 9); }, G.mot.dur * 620); }
         if (net && net.joined) { const [adx, ady] = aimDir(sk.len || 420); net.cast({ id, x: Math.round(G.px), y: Math.round(G.py - 22), dx: +adx.toFixed(2), dy: +ady.toFixed(2) }); }
         const els = sk.fusion ? Object.assign(sk.els.slice(), { fu: true }) : sk.els, col = ELEM[els[0]].color, col2 = ELEM[els[els.length - 1]].light, base = ST.mag * sk.pow * sageMul(sk) * mgK * (rep || uq.castMul(sk));   // v361 등급·칸 숫자 · v261 현자 ③   // v224 융합 마법 표시 (진주성 왜장·우키타는 융합 마법 피해 0)
         if (!rep) { js.cast(sk, k => { if (S.fslots[slot - 4] === id) cast(slot, k); }); uq.cast(sk, id, mpUse); }   // 시즌 2 고유 장비
@@ -6645,7 +6645,7 @@
         c.save(); c.translate(-cx, -cy); exitNames(c, map, cx);   // v333 출구 이름(남색 띠+노란 글자)도 안개·눈보라 위에
         c.restore();
         if (G.hurt > 0) { c.fillStyle = 'rgba(255,40,60,' + (G.hurt * 1.2).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
-        if (G.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + (G.flash * 1.5).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
+        if (G.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + Math.min(0.2, G.flash * 0.6).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
         drawHud(c, now);
         if (map.M.ys && S.ysMural && !G.room) drawYsBless(c, now);
         if (map.M.cj && !G.room) drawCjHud(c, now);

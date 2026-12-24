@@ -55,7 +55,7 @@
   }
 
   /* ---------- 탄 (날아가는 마법) ---------- */
-  const SHOT = { magicarrow: 126, fireball: 122, watershot: 110, darkorb: 112, windblade: 100, thunderarrow: 132, chainbolt: 70, stormblade: 72 };   // v286 조금 크게
+  const SHOT = { magicarrow: 156, fireball: 146, watershot: 134, darkorb: 138, windblade: 124, thunderarrow: 160, chainbolt: 70, stormblade: 72 };   // v286 조금 크게
   const SPIN = { chainbolt: 1, stormblade: 1 };
   /* ---------- 큰 마법 ---------- */
   const NOVA = {
@@ -125,6 +125,7 @@
     shotGhost(c, s, im, id, now);   // v286 잔상 2겹 (빠르게 날아가는 느낌)
     const P = Fx.pal((s.els && s.els[0]) || 'light'), ang = Math.atan2(s.vy, s.vx), L2 = SHOT[id] * (1 + 0.06 * Math.sin(now / 40));
     c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, s.x, s.y, 34, P[3], 0.5); c.restore();
+    if (Fx.outline) { const q = Fx.outline(im, true); sprite(c, q.cv, s.x, s.y, L2 * q.kx, H(im, L2) * q.ky, SPIN[id] ? { ang: now / 60, a: 0.55 } : { ang, fy: Math.cos(ang) < 0, ax: 0.78, a: 0.55 }); }   // v422 짙은 테두리
     if (SPIN[id]) sprite(c, im, s.x, s.y, L2, H(im, L2), { ang: now / 60, lit: true });
     else sprite(c, im, s.x, s.y, L2, H(im, L2), { ang, fy: Math.cos(ang) < 0, ax: 0.78, lit: true });
   };
@@ -175,8 +176,8 @@
     const fu = fuOf(sid); if (fu && SHD[fu.m]) { const o = img(fu.o), blink = left < 1 ? (Math.floor(now / 100) % 2 ? 0.35 : 0.85) : 1; sid = fu.m; if (o) sprite(c, o, x, y + 38, 116, H(o, 116), { ay: 1, a: (0.35 + 0.1 * Math.sin(now / 200)) * blink, lit: true }); }   // v286 융합 보호막 (돌 + 빛 두 겹)
     const im = sid && SHD[sid] && img(sid); if (!im) return O2.drawShield(c, x, y, now, el, left, sid);
     const blink = left < 1 ? (Math.floor(now / 100) % 2 ? 0.35 : 0.85) : 1;
-    if (sid === 'barrier') { const w = 96; sprite(c, im, x, y + 34, w, H(im, w), { ay: 1, a: (0.45 + 0.12 * Math.sin(now / 200)) * blink, lit: true }); }
-    else { const w = 92; sprite(c, im, x, y + 30, w, H(im, w), { ay: 0.6, a: 0.92 * blink }); }
+    if (sid === 'barrier') { const w = 96; sprite(c, im, x, y + 34, w, H(im, w), { ay: 1, a: (0.72 + 0.12 * Math.sin(now / 200)) * blink, lit: true }); }
+    else { const w = 122; if (Fx.outline) { const q = Fx.outline(im, false); sprite(c, q.cv, x, y + 30, w * q.kx, H(im, w) * q.ky, { ay: 0.6, a: 0.85 * blink }); } sprite(c, im, x, y + 30, w, H(im, w), { ay: 0.6, a: 0.92 * blink }); }
   };
   Fx.dash = (x, y, dx, dy, len) => {
     if (O2.dash) O2.dash(x, y, dx, dy, len);
