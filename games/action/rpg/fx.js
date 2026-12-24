@@ -39,7 +39,7 @@
   /* ---------- v421 그린 효과 그림 (img/js/v_*.webp · Gemini 로 그린 24장) ----------
    *  art(c, 이름, x, y, 너비, { h 높이, rot 돌리기, a 진하기, col 다시 칠할 색, fx·fy 뒤집기, sy 납작하게(바닥) }) → 그림을 아직 못 받았으면 false (예전 모양으로 그림) */
   const ART = ['slash', 'fslash', 'spin', 'pierce', 'wave', 'pillar', 'fire', 'water', 'light', 'dark', 'thunder', 'earth', 'dome', 'shield', 'circle', 'rift', 'orb', 'dash', 'ice', 'wind', 'hit', 'cry', 'clock', 'gold'], artI = {}, artT = {};
-  const artLoad = () => ART.forEach(id => { if (!artI[id]) { artI[id] = new Image(); artI[id].src = 'games/action/rpg/img/js/v_' + id + '.webp?v=421'; } });
+  const artLoad = () => ART.forEach(id => { if (!artI[id]) { artI[id] = new Image(); artI[id].src = 'games/action/rpg/img/js/v_' + id + '.webp?v=422'; } });
   function artImg(id, col) {
     const im = artI[id]; if (!im) { artLoad(); return null; } if (!im.complete || !im.naturalWidth) return null; if (!col) return im;
     const k = id + col; if (artT[k]) return artT[k];

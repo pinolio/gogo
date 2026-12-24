@@ -325,6 +325,30 @@
   // v330 선생님 12/14: 대표 카드 RPG = 실제 게임 영상(염라대왕 · 와키자카 · 히데요시 · 요괴왕 14초, 소리 없음) + 'BETA TEST 시즌1' 표시
   const HERO_VID = { rpg: 'img/thumbs/rpg_play' };   // .webm(크롬·엣지) · .mp4(아이폰)
   const HERO_BETA = { rpg: 'BETA TEST 시즌2' };
+  /* v422 선생님 12/24 16:41: 방학이라 긴급 점검으로 시즌 2 를 일찍 연 까닭 안내 (로그인하면 이 기기에서 한 번 저절로 · 내릴 때는 이 함수와 아래 부르는 한 줄을 뺌) */
+  function season2Note() {
+    if (document.getElementById('s2Modal')) return;
+    try { localStorage.setItem('gogo.note.s2open', '1'); } catch (e) { /* noop */ }
+    const back = document.activeElement, m = document.createElement('div'); m.className = 'modal'; m.id = 's2Modal';
+    m.innerHTML = `<div class="modal-card s2n" role="dialog" aria-modal="true" aria-labelledby="s2Title" tabindex="-1">
+      <button class="modal-x" type="button" data-s2x aria-label="닫기">×</button>
+      <h2 id="s2Title" class="modal-title">skillcom RPG<br>시즌 2를 일찍 열었어요</h2>
+      <p>방학이라 <b>긴급 점검</b>을 하면서 12월 24일에 시즌 2를 바로 열었어요. 시즌 1을 12월 31일까지 한다고 했는데 미리 알려 주지 못해 미안해요. <b>다음에는 꼭 미리 알려 줄게요.</b></p>
+      <h3>처음으로 돌아갔어요</h3>
+      <p>레벨, 환생, 스탯, 마법, 던전 기록, 타이틀, 랭킹이에요. 고장이 아니라 시즌 2가 시작된 거예요.</p>
+      <h3>그대로 있어요</h3>
+      <p>장비, 골드, 펫, 가방, 창고예요. 입고 있던 장비는 이장 댁 창고에 있어요.</p>
+      <h3>시즌 1 보상</h3>
+      <p>시즌 1에서 깬 던전의 전설 펫 가운데 한 마리를 골라 받아요. 고를 전설 펫이 없으면 희귀 펫 선택 상자를 받아요.</p>
+      <div class="s2n-btn"><a class="btn btn-primary" href="#rpg" data-s2x>시즌 2 모험하기</a><button class="btn btn-sun" type="button" data-s2x>확인했어요</button></div>
+    </div>`;
+    document.body.appendChild(m);
+    const key = e => { if (e.key === 'Escape') close(); };
+    const close = () => { m.remove(); document.removeEventListener('keydown', key); window.removeEventListener('hashchange', close); if (back && back.isConnected) back.focus(); };
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-s2x]')) close(); });
+    document.addEventListener('keydown', key); window.addEventListener('hashchange', close);
+    m.querySelector('.modal-card').focus({ preventScroll: true });
+  }
   const BEST_GAMES = ['rpg', 'battle'];   // v206 선생님 11/24: 메인 카드에 작게 '대표 게임'
   async function renderGrid() {
     const grid = $('#gameGrid'); if (!grid) return;
@@ -530,6 +554,7 @@
     const slides = HERO_SLIDES.filter(s => (!s.from || Date.now() >= kstDay(s.from)) && (!s.until || Date.now() < kstDay(s.until))).filter(s => !s.adminOnly || (Hub.isAdmin && Hub.isAdmin()))   // v211: until 날짜(한국 0시)부터 내림
      .filter(s => s.id !== 'event' || evg).map(s => Object.assign({}, s, { href: s.href || '#' + evg.id }));
     $('#heroBox').hidden = !slides.length;
+    if (Hub.user) setTimeout(() => { let seen = 1; try { seen = localStorage.getItem('gogo.note.s2open'); } catch (e) { /* noop */ } if (!seen && current === 'home' && !$$('.modal').some(m => !m.hidden)) season2Note(); }, 1200);   // v422 시즌 2 안내
     if (!slides.length) return;
     const one = slides.length < 2;   // v409 배너가 하나면 넘기기 단추·10초 막대 없음
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
