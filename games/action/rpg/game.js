@@ -384,7 +384,7 @@
   .rg-ys-pz.done { gap: 0; } .rg-ys-pz.done .rg-ys-t { border-radius: 0; cursor: default; outline: none; }
   /* v172 큰 지도 */
   .rg-wm-c, .rg-wm-key { background: #1D2340; color: #9AE6FF; border: 1px solid #3C5AA8; border-radius: 5px; font-size: 12px; text-align: center; }
-  .rg-sky { display: grid; gap: 6px; } .rg-sky canvas { display: block; width: 100%; box-sizing: border-box; border-radius: 8px; touch-action: none; user-select: none; -webkit-user-select: none; } .rg-skys { cursor: pointer; }
+  .rg-sky { display: grid; gap: 6px; } .rg-sky canvas { display: block; width: 100%; box-sizing: border-box; border-radius: 8px; touch-action: none; user-select: none; -webkit-user-select: none; } .rg-skys { cursor: pointer; } .rg-sky canvas[hidden] { display: none; }
   .rg-skybar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .rg-skybar span { color: #FFF6C2; font-size: 13px; } .rg-skybar .rg-mini { background: #2C3A66; color: #FFFFFF; } .rg-skybar .rg-mini.on { background: #FFD23F; color: #1D2340; }
   .rg-wm-grid { display: grid; gap: 4px; grid-auto-rows: minmax(44px, auto); }
   .rg-wm-c { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px; font-size: 11px; line-height: 1.25; }
@@ -6858,9 +6858,9 @@
       // v80 조선 병사 (Meshy 그림 한 장): 걸을 때 통통 + 살짝 기울기 · 다친 병사는 가만히
       // v129 사람 이름 · 느낌표 · 말풍선 (그림 NPC · 실내 그림 속 사람 같이 씀)
       // v222 창고 · v426 곳간 그림(store_shed) · 위에 '창고' 글씨
-      function drawChest(c, n, now) {   // v426 선생님 12/24 "창고가 이질적": 금빛 상자 → 초가지붕 곳간(store_shed · 흙바닥까지 한 그림이라 그림자·반짝이 없음)
+      function drawChest(c, n, now) {   // v426 선생님 12/24 "창고가 이질적": 금빛 상자 → 초가지붕 곳간(마을마다 다른 그림 vm_shed_0~8 · 아직 안 왔으면 store_shed)
         if (G.map) storePlace(G.map, n);
-        const im = img79('store_shed'), dw = 112, dh = im ? Math.round(dw * im.height / im.width) : 96, x = Math.round(n.x - dw / 2), y = Math.round(n.y - dh + 14);
+        const ri = G.map && G.map.M.region, im = img79('vm_shed_' + ri) || img79('store_shed'), dw = 112, dh = im ? Math.round(dw * im.height / im.width) : 96, x = Math.round(n.x - dw / 2), y = Math.round(n.y - dh + 14);
         if (im) c.drawImage(im, x, y, dw, dh);
         else { c.fillStyle = '#6B4A30'; c.fillRect(x + 14, y + 34, dw - 28, dh - 44); c.fillStyle = '#D9A93F'; c.beginPath(); c.moveTo(x + 4, y + 42); c.lineTo(n.x, y + 4); c.lineTo(x + dw - 4, y + 42); c.fill(); }
         c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
@@ -6868,7 +6868,8 @@
       }
       function drawStall(c, n, now) {   // v223 잡화상: 그림(shop_stall) · 없으면 도트 가판대
         if (G.map) { const st = (G.npcs || []).find(q => q.chest); if (st) storePlace(G.map, st); }
-        const im = img79('shop_stall'), W = 140, H = 146;
+        ['wall', 'floor'].forEach(k => img79(`vm_${k}_${G.map.M.region}`));   // 건물 안 장식을 미리 받아 둠
+        const im = img79('vm_stall_' + G.map.M.region) || img79('shop_stall'), W = 140, H = 146;
         c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(n.x, n.y, 62, 10, 0, 0, Math.PI * 2); c.fill();
         let top;
         if (im) { const k = Math.min(W / im.width, H / im.height), dw = im.width * k, dh = im.height * k; top = Math.round(n.y - dh + 6); c.drawImage(im, Math.round(n.x - dw / 2), top, dw, dh); }
@@ -8671,8 +8672,9 @@
           h += '<div style="text-align:center;margin-top:12px"><button type="button" class="btn btn-primary" data-x>모험 시작!</button></div>';
         }
         panel.classList.toggle('rg-deco', !!k);   // v146 금테 꾸미기 · v164 가방·스탯 창도 같은 금테 (모든 창 통일)
-        panel.classList.toggle('rg-fit', k === 'skill' || k === 'castle' || k === 'wmap' || k === 'side' || k === 'dgtier'); if (k === 'wmap') window.GoRPGSky.mount(panel, { me: S.map, home: S.home, visited: S.visited, height: panel.parentElement.clientHeight * 0.92 - 118 });   // v169 마법 창: 배운 마법이 적으면 창 높이를 내용에 맞춤 (아래 빈 공간 없앰)
+        panel.classList.toggle('rg-fit', k === 'skill' || k === 'castle' || k === 'wmap' || k === 'side' || k === 'dgtier');   // v169 마법 창: 배운 마법이 적으면 창 높이를 내용에 맞춤 (아래 빈 공간 없앰)
         panel.innerHTML = h;
+        if (k === 'wmap') window.GoRPGSky.mount(panel, { me: S.map, home: S.home, visited: S.visited, height: panel.parentElement.clientHeight * 0.92 - 118 });   // 창 내용이 들어간 다음에 붙임
         if (k === 'inv' && tab.trashAsk) panel.scrollTop = 0;   // v68 버리기 경고가 보이게
         moreChk(); requestAnimationFrame(moreChk); setTimeout(moreChk, 350);
       }
