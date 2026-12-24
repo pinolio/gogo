@@ -44,7 +44,7 @@
   const num = d => (d.id === 'roll' ? '더해지는 위력 1.6배' : d.id === 'stone' ? '위력 1.3배 (세 적까지)' : d.id === 'taunt' ? '위력 1.2~7.2배' : d.id === 'gather' ? '위력 2.3~6.5배' : d.id === 'crescent' ? '위력 2.4~5.4배' : d.id === 'dice' ? '위력 1.1~6.6배' : d.id === 'rise' ? '위력 2.4배 (두 번까지)' : d.id === 'icepath' ? '위력 0.5초에 0.45배' : d.id === 'mark' ? '위력 1~8배' : d.id === 'vow' ? '기본 공격마다 위력 1.2배' : d.id === 'gauge' ? '위력 4.1~9배' : d.id === 'ddance' ? '위력 모두 7.5배' : d.id === 'clones' ? '위력 0.5배씩 모두 30번' : d.id === 'spirit' ? '위력 1초에 0.8배' : d.id === 'monks' ? '위력 1초에 모두 1.2배' : d.id === 'powder' ? '위력 60%' : !d.pow ? '' : d.id === 'horse' ? '위력 2.5배씩 2번까지' : d.n > 1 ? `위력 ${d.pow}배씩 ${d.n}번` : `위력 ${d.pow}배`);
   const txt = d => [num(d), `${d.cd}초마다`, d.mp ? `마나 ${d.mp}%` : '마나 안 씀'].filter(Boolean).join(' · ');
   const img = (() => { const C = {}; return id => { const o = C[id] || (C[id] = Object.assign(new Image(), { src: url(id) })); return o.complete && o.naturalWidth ? o : null; }; })();
-  const url = id => `games/action/rpg/img/js/${id}.webp?v=419`;
+  const url = id => `games/action/rpg/img/js/${id}.webp?v=420`;
 
   /* 전직 융합 (선생님 12/24 11:28 · 11:45): 전직 기술 둘이 합쳐져 새 기술 하나가 태어남 → 목록과 하는 일은 jobfuse.js
    *  마법 id = 'fu:js.<기술>+js.<기술>' (글자 순서) · 융합 칸 Q W E R · 재료가 된 기술은 따로 못 쓰고 다른 융합에도 못 씀 · 마나 = 두 기술 합의 80% */
