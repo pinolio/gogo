@@ -37,7 +37,7 @@
   const add = f => { f.t = f.t || 0; L.push(f); return f; };
   function sprite(c, im, x, y, w, h, o) {   // (x, y) = 그림 가운데 · o: ang 회전 · fx 좌우 뒤집기 · a 투명 · lit 빛 더하기 · ax/ay 기준점(0~1)
     o = o || {}; if (!im || w < 1 || h < 1) return;
-    c.save(); c.globalAlpha = clamp(o.a == null ? 1 : o.a, 0, 1); if (o.lit) c.globalCompositeOperation = 'lighter';
+    c.save(); c.globalAlpha = clamp(o.a == null ? 1 : o.a, 0, 1); if (o.lit === 2) c.globalCompositeOperation = 'lighter';   /* v421 그림을 더하지 않고 그대로 얹음 (여러 겹이 하얗게 뭉치던 것) */
     c.translate(x, y); if (o.ang) c.rotate(o.ang); if (o.fx) c.scale(-1, 1); if (o.fy) c.scale(1, -1);
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(im, -w * (o.ax == null ? 0.5 : o.ax), -h * (o.ay == null ? 0.5 : o.ay), w, h); c.restore();
@@ -65,9 +65,9 @@
       sprite(c, im, x + Math.sin(now / 70) * 5, y + 24, w * (0.85 + 0.15 * Math.sin(now / 45)), h, { ay: 1, fx: flip, a: k > 0.75 ? (1 - k) / 0.25 : 1, lit: true }); } }); },
     cursefog(x, y, r, im) { add({ dur: 1.2, draw(c, k, now) { const w = r * 2.4 * (0.45 + 0.65 * easeOut(Math.min(1, k / 0.5))); sprite(c, im, x, y + 4, w * (1 + 0.04 * Math.sin(now / 120)), H(im, w) * 0.75, { a: (k < 0.15 ? k / 0.15 : k > 0.6 ? (1 - k) / 0.4 : 1) * 0.72 }); } }); },
     quake(x, y, r, im) { add({ dur: 1.15, under: true, draw(c, k) { const w = r * 2.3 * (0.6 + 0.4 * easeOut(Math.min(1, k / 0.15))); sprite(c, im, x, y + 18, w, H(im, w) * 0.8, { ay: 0.62, a: k > 0.65 ? (1 - k) / 0.35 : 1 }); } }); },
-    sunburst(x, y, r, im) { add({ dur: 1.0, draw(c, k, now) { const w = r * 2.5 * (0.15 + 1.0 * easeOut(Math.min(1, k / 0.4))); sprite(c, im, x, y - 6, w, H(im, w), { ang: now / 900, a: (k > 0.45 ? (1 - k) / 0.55 : 1) * 0.8, lit: true }); } }); },
-    elemental(x, y, r, im) { add({ dur: 1.3, draw(c, k, now) { const w = r * 2.3 * (0.2 + 0.9 * easeOut(Math.min(1, k / 0.45))); sprite(c, im, x, y - 10, w, H(im, w), { ang: now / 400, a: (k > 0.5 ? (1 - k) / 0.5 : 1) * 0.7, lit: true });
-      sprite(c, im, x, y - 10, w * 0.6, H(im, w * 0.6), { ang: -now / 250, a: (k > 0.5 ? (1 - k) / 0.5 : 1) * 0.35, lit: true }); } }); }
+    sunburst(x, y, r, im) { add({ dur: 1.0, draw(c, k, now) { const w = r * 2.5 * (0.15 + 1.0 * easeOut(Math.min(1, k / 0.4))); sprite(c, im, x, y - 6, w, H(im, w), { ang: now / 900, a: (k > 0.45 ? (1 - k) / 0.55 : 1) * 0.9 }); } }); },
+    elemental(x, y, r, im) { add({ dur: 1.3, draw(c, k, now) { const w = r * 2.3 * (0.2 + 0.9 * easeOut(Math.min(1, k / 0.45))); sprite(c, im, x, y - 10, w, H(im, w), { ang: now / 400, a: (k > 0.5 ? (1 - k) / 0.5 : 1) * 0.85 });
+      sprite(c, im, x, y - 10, w * 0.6, H(im, w * 0.6), { ang: -now / 250, a: (k > 0.5 ? (1 - k) / 0.5 : 1) * 0.4 }); } }); }
   };
   const BEAM = {
     tidal(x, y, dx, dy, len, w, im) {   // 해일: 거대한 파도가 내 앞에서 일어나 밀려감 (두 겹)
@@ -128,7 +128,7 @@
     if (SPIN[id]) sprite(c, im, s.x, s.y, L2, H(im, L2), { ang: now / 60, lit: true });
     else sprite(c, im, s.x, s.y, L2, H(im, L2), { ang, fy: Math.cos(ang) < 0, ax: 0.78, lit: true });
   };
-  Fx.nova = (x, y, r, els) => { O.nova(x, y, r, els); const im = V && NOVA[V] && (FV ? tintImg(V, FV.mt) : img(V)); if (im) NOVA[V](x, y, r, im); if (FV) fuOver('nova', { x, y, r }); };
+  Fx.nova = (x, y, r, els) => { const im = V && NOVA[V] && (FV ? tintImg(V, FV.mt) : img(V)); const s0 = Fx.soft; Fx.soft = s0 || !!im; O.nova(x, y, r, els); Fx.soft = s0;   /* v421 큰 그림이 있는 마법은 밑그림을 옅게 (하얗게 날아가던 것) */ if (im) NOVA[V](x, y, r, im); if (FV) fuOver('nova', { x, y, r }); };
   /* 그림이 예전 모양을 대신하는 마법 (예전 모양은 안 그리고 입자만 따로 뿌림) */
   const OWN = { abyss: 1, tidal: 1, waterfall: 1, thunderfall: 1, earthrage: 1, judgement: 1, firerain: 1, lightspear: 1, shadowspear: 1, thorspear: 1, earthsplit: 1 };
   const SPL = { abyss: 'dark', tidal: 'water', waterfall: 'water', thunderfall: 'thunder', earthrage: 'earth', judgement: 'light', firerain: 'fire', lightspear: 'light', shadowspear: 'dark', thorspear: 'thunder', earthsplit: 'earth' };
@@ -137,7 +137,7 @@
   Fx.beam = (x, y, dx, dy, len, w, els) => {
     const im = V && BEAM[V] && (FV ? tintImg(V, FV.mt) : img(V));
     if (FV) fuOver('beam', { x, y, dx, dy, len, w });
-    if (!(im && OWN[V])) O.beam(x, y, dx, dy, len, w, els);
+    const s0 = Fx.soft; Fx.soft = s0 || !!im; if (!(im && OWN[V])) O.beam(x, y, dx, dy, len, w, els); Fx.soft = s0;
     if (im) { BEAM[V](x, y, dx, dy, len, w, im); const el = SPL[V] || els[0]; for (let i = 1; i <= 4; i++) add({ dur: 0.01, at: 0.12 * i, onAt: () => splash(x + dx * len * i / 4.4, y + dy * len * i / 4.4 + 14, el, 10, V === 'tidal') }); }
   };
   Fx.fall = (x, y, r, els, delay) => {
@@ -162,7 +162,7 @@
     O2.heal(x, y, big);
     if (V === 'heal1' && img('heal1')) { const im = img('heal1'); add({ dur: 1.1, draw(c, k) { const h = 120, w = W(im, h); sprite(c, im, x, y + 34 - 30 * k, w * (0.8 + 0.2 * k), h, { ay: 1, a: k < 0.15 ? k / 0.15 : (1 - k) / 0.85, lit: true }); } }); }
     if (FV) fuOver('heal', { x, y });
-    if (V === 'holylight' && img('holylight')) { const im = FV ? tintImg('holylight', FV.mt) : img('holylight'); add({ dur: 1.2, draw(c, k, now) { const h = 420, w = Math.min(120, W(im, h)) * (0.85 + 0.15 * Math.sin(now / 60)); sprite(c, im, x, y + 36, w, h, { ay: 1, a: (k < 0.12 ? k / 0.12 : k > 0.6 ? (1 - k) / 0.4 : 1) * 0.9, lit: true }); } }); }
+    if (V === 'holylight' && img('holylight')) { const FC = FV ? '#7CFFB0' : null, im = FV ? tintImg('holylight', FV.mt) : img('holylight'); add({ dur: 1.2, draw(c, k, now) { const h = 420, w = Math.min(120, W(im, h)) * (0.85 + 0.15 * Math.sin(now / 60)); const a = k < 0.12 ? k / 0.12 : k > 0.6 ? (1 - k) / 0.4 : 1; if (Fx.art(c, 'pillar', x, y - 116, 184, { h: 330, a, col: FC })) return; sprite(c, im, x, y + 36, w, h, { ay: 1, a: a * 0.9, lit: true }); } }); }
   };
   const SHD = { stonewall: 1, barrier: 1 };
   Fx.shieldCast = (x, y, id) => {

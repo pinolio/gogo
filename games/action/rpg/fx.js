@@ -36,6 +36,34 @@
   }
   const drawGlow = (ctx, x, y, r, color, a) => { const g = glow(color, r * 0.85);   /* v185 빛 번짐 전체 15% 작게 */ ctx.globalAlpha = a == null ? 1 : a; ctx.drawImage(g, x - g.width / 2, y - g.height / 2); ctx.globalAlpha = 1; };
 
+  /* ---------- v421 그린 효과 그림 (img/js/v_*.webp · Gemini 로 그린 24장) ----------
+   *  art(c, 이름, x, y, 너비, { h 높이, rot 돌리기, a 진하기, col 다시 칠할 색, fx·fy 뒤집기, sy 납작하게(바닥) }) → 그림을 아직 못 받았으면 false (예전 모양으로 그림) */
+  const ART = ['slash', 'fslash', 'spin', 'pierce', 'wave', 'pillar', 'fire', 'water', 'light', 'dark', 'thunder', 'earth', 'dome', 'shield', 'circle', 'rift', 'orb', 'dash', 'ice', 'wind', 'hit', 'cry', 'clock', 'gold'], artI = {}, artT = {};
+  const artLoad = () => ART.forEach(id => { if (!artI[id]) { artI[id] = new Image(); artI[id].src = 'games/action/rpg/img/js/v_' + id + '.webp?v=421'; } });
+  function artImg(id, col) {
+    const im = artI[id]; if (!im) { artLoad(); return null; } if (!im.complete || !im.naturalWidth) return null; if (!col) return im;
+    const k = id + col; if (artT[k]) return artT[k];
+    const [cv, x] = mk(im.naturalWidth, im.naturalHeight); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'color'; x.fillStyle = col; x.fillRect(0, 0, cv.width, cv.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
+    return (artT[k] = cv);
+  }
+  function art(c, id, x, y, w, o) {
+    o = o || {}; const a = o.a == null ? 1 : o.a; if (a <= 0.01) return true; const im = artImg(id, o.col); if (!im) return false;
+    const h = o.h || w * (im.naturalHeight || im.height) / (im.naturalWidth || im.width);
+    c.save(); c.globalCompositeOperation = o.add ? 'lighter' : 'source-over'; c.globalAlpha = Math.min(1, a); c.translate(x, y); if (o.sy) c.scale(1, o.sy); if (o.rot) c.rotate(o.rot); if (o.fx || o.fy) c.scale(o.fx ? -1 : 1, o.fy ? -1 : 1);
+    c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); return true;
+  }
+  // 원소마다 다른 폭발 그림 (k 0→1)
+  function boomArt(c, el, x, y, r, k, a) {
+    const e = 1 - Math.pow(1 - k, 3), s = r * 2.15 * (0.4 + 0.65 * e), al = (a == null ? 1 : a) * (k < 0.45 ? 1 : 1 - (k - 0.45) / 0.55);
+    if (el === 'water') return art(c, 'water', x, y - r * 0.12, s * 0.95, { a: al, col: '#4AACFF' });
+    if (el === 'earth') return art(c, 'earth', x, y - r * 0.05, s, { a: al });
+    if (el === 'wind') return art(c, 'wind', x, y, s, { a: al * 0.95, sy: 0.72, rot: k * 3.2 });
+    if (el === 'thunder') return art(c, 'thunder', x, y, s * 1.05, { a: al * (0.75 + Math.random() * 0.25), sy: 0.85, fx: Math.floor(k * 9) % 2, rot: Math.floor(k * 5) * 0.7 });
+    if (el === 'dark') return art(c, 'dark', x, y, s, { a: al, sy: 0.85, rot: -k * 0.9 });
+    if (el === 'fire') return art(c, 'fire', x, y, s, { a: al, sy: 0.88, rot: k * 0.25 });
+    return art(c, 'light', x, y, s * 1.05, { a: al, sy: 0.9, rot: k * 0.35 });
+  }
+
   /* ---------- v386 화면 가장자리 어둡게 (크기·색마다 한 번만 그려 두고 복사 · 렉 줄이기) ---------- */
   const vgnC = {};
   function vign(ctx, W, H, r0, r1, c0, c1, a) {   // r0·r1 = H 의 몇 배 · c0 가운데 색(투명) · c1 가장자리 색 'r,g,b' · a 가장자리 진하기
@@ -175,7 +203,8 @@
     const el = (els && els[0]) || null, P = el ? pal(el) : ['#FFFFFF', '#FFF6C2', '#FFD23F', '#FF9A3D'];
     const nb = parts.length > 500 ? (crit ? 5 : 2) : parts.length > 250 ? (crit ? 9 : 4) : (crit ? 16 : 8);   // v276 렉 줄이기: 조각이 많을 땐 맞을 때 불꽃 조각을 줄임
     if (nb) burst(x, y, nb, P, { min: 80, max: crit ? 320 : 220, lmin: 0.15, lmax: 0.35, shape: 'spark', smin: 2, smax: 4, drag: 4 });
-    add({ dur: 0.18, draw(c, k) { c.globalCompositeOperation = 'lighter'; drawGlow(c, x, y, (crit ? 40 : 26) * (1 - k * 0.5), P[1], 1 - k); c.strokeStyle = P[0]; c.globalAlpha = 1 - k; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 8 + k * (crit ? 30 : 18), 0, TAU); c.stroke(); } });
+    const rr = rand(0, 0.8);
+    add({ dur: 0.18, draw(c, k) { c.globalCompositeOperation = 'lighter'; drawGlow(c, x, y, (crit ? 34 : 20) * (1 - k * 0.5), P[1], 1 - k); if (art(c, 'hit', x, y, (crit ? 104 : 72) * (0.75 + k * 0.5), { a: (1 - k) * 0.95, rot: rr, col: el ? P[2] : null })) return; c.strokeStyle = P[0]; c.globalAlpha = 1 - k; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 8 + k * (crit ? 30 : 18), 0, TAU); c.stroke(); } });
     if (el === 'fire') burst(x, y, 5, P, { min: 20, max: 80, up: -60, g: -60, shape: 'glow', lmin: 0.3, lmax: 0.6 });
     if (el === 'water') burst(x, y, 6, P, { min: 60, max: 160, up: -120, g: 500, shape: 'drop', add: false, lmin: 0.3, lmax: 0.5, smin: 3, smax: 6 });
     if (el === 'earth') burst(x, y, 5, P, { min: 60, max: 160, up: -140, g: 600, shape: 'rock', add: false, lmin: 0.4, lmax: 0.7, smin: 3, smax: 6 });
@@ -183,8 +212,8 @@
   // v274 쇼크웨이브: 맞은 자리에서 퍼지는 고리 (공중 고리 + 바닥 납작 고리) · power 0~1 (치명·약점·보스일수록 큼)
   function shock(x, y, gy, power, color) {
     const p = clamp(power == null ? 0.4 : power, 0, 1), R = 26 + p * 54, col = color || '#FFFFFF', dur = 0.22 + p * 0.16;
-    add({ dur, draw(c, k) { const e = 1 - Math.pow(1 - k, 3); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.9; c.strokeStyle = col; c.lineWidth = (2 + p * 5) * (1 - k) + 1; c.beginPath(); c.arc(x, y, 6 + R * e, 0, TAU); c.stroke(); c.globalAlpha = (1 - k) * (0.25 + p * 0.5); c.strokeStyle = '#FFFFFF'; c.lineWidth = 1 + p * 1.5; c.stroke();   /* v286 흰 고리 → 원소 색 고리 + 가는 흰 줄 (화면이 흰 동그라미로 덮이지 않게) */
-      if (p >= 0.5) { c.globalAlpha = (1 - k) * 0.7; c.strokeStyle = col; c.lineWidth = 2 + p * 3; c.beginPath(); c.arc(x, y, 4 + R * 0.62 * e, 0, TAU); c.stroke(); } } });
+    add({ dur, draw(c, k) { const e = 1 - Math.pow(1 - k, 3); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.9; c.strokeStyle = col; c.lineWidth = (1.5 + p * 2.5) * (1 - k) + 0.8; c.beginPath(); c.arc(x, y, 14 + R * e, 0, TAU); c.stroke(); c.globalAlpha = (1 - k) * (0.12 + p * 0.4); c.strokeStyle = '#FFFFFF'; c.lineWidth = 1 + p * 1.5; c.stroke();   /* v286 흰 고리 → 원소 색 고리 + 가는 흰 줄 (화면이 흰 동그라미로 덮이지 않게) */
+      if (p >= 0.5) { c.globalAlpha = (1 - k) * 0.7; c.strokeStyle = col; c.lineWidth = 1 + p * 1.5; c.beginPath(); c.arc(x, y, 8 + R * 0.62 * e, 0, TAU); c.stroke(); } } });
     if (gy != null) add({ dur: dur + 0.1, under: true, draw(c, k) { const e = 1 - Math.pow(1 - k, 2); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.8; c.strokeStyle = col; c.lineWidth = 2 + p * 3; c.beginPath(); c.ellipse(x, gy, 10 + R * 1.3 * e, (10 + R * 1.3 * e) * 0.38, 0, 0, TAU); c.stroke(); } });
   }
   function death(x, y, colors, big) {
@@ -198,6 +227,7 @@
     const P = PAL.light;
     add({ dur: 1.4, draw(c, k) {
       c.globalCompositeOperation = 'lighter'; const a = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85, w = 46 * (1 - k * 0.5);
+      if (art(c, 'pillar', x, y - 104, 176, { h: 260, a: a })) { drawGlow(c, x, y - 20, 60, '#FFE45C', a * 0.5); return; }
       const g = c.createLinearGradient(0, y - 420, 0, y); g.addColorStop(0, 'rgba(255,240,160,0)'); g.addColorStop(1, 'rgba(255,240,160,' + (0.75 * a) + ')');
       c.fillStyle = g; c.fillRect(x - w, y - 420, w * 2, 420); c.fillStyle = 'rgba(255,255,255,' + (0.8 * a) + ')'; c.fillRect(x - w * 0.25, y - 420, w * 0.5, 420);
       drawGlow(c, x, y - 10, 90, '#FFE45C', a);
@@ -217,19 +247,23 @@
   /* ---------- 큰 마법 ---------- */
   function nova(x, y, r, els) {
     if (CUR && SFX[CUR] && SFX[CUR].nova && SFX[CUR].nova(x, y, r, els)) return;
-    const el = els[0], P = pal(el), P2 = pal(els[els.length - 1]);
+    const el = els[0], P = pal(el), P2 = pal(els[els.length - 1]), soft = Fx.soft;
     add({ dur: 0.7, under: true, draw(c, k) {   // 바닥 그을음·충격파
       c.globalAlpha = (1 - k) * 0.5; c.fillStyle = P[4]; c.beginPath(); c.ellipse(x, y + 20, r * 0.9, r * 0.45, 0, 0, TAU); c.fill();
     } });
     add({ dur: 0.55, draw(c, k) {
       c.globalCompositeOperation = 'lighter'; const e = 1 - Math.pow(1 - k, 3), rr = r * (0.2 + 0.85 * e);
+      if (artImg('fire')) {
+        drawGlow(c, x, y, r * 1.1, P[3], (1 - k) * (soft ? 0.18 : 0.35)); if (!soft) boomArt(c, el, x, y, r, k); if (!soft && els[els.length - 1] !== el) boomArt(c, els[els.length - 1], x, y - r * 0.06, r * 0.66, k, 0.85);
+        [[4, P[2], 0.55], [1.5, P2[1], 0.8]].forEach(([lw, col, q]) => { c.globalAlpha = (1 - k) * q; c.strokeStyle = col; c.lineWidth = lw * (1 - k) + 0.6; c.beginPath(); c.ellipse(x, y, rr * 1.06, rr * 0.66, 0, 0, TAU); c.stroke(); }); return;
+      }
       drawGlow(c, x, y, r * 1.2 * (0.6 + e * 0.6), P[3], (1 - k) * 0.7);
       [[10, P[2]], [5, P2[1]], [2, '#FFFFFF']].forEach(([lw, col]) => { c.globalAlpha = 1 - k; c.strokeStyle = col; c.lineWidth = lw * (1 - k) + 1; c.beginPath(); c.ellipse(x, y, rr, rr * 0.62, 0, 0, TAU); c.stroke(); });
       if (el === 'thunder' || els.includes('thunder')) { c.globalAlpha = 1 - k; for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + k; strokeBolt(c, boltPath(x, y, x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.62, 10), pal('thunder'), 1.6); } }
       if (el === 'wind' || els.includes('wind')) { c.globalAlpha = 1 - k; c.strokeStyle = PAL.wind[1]; c.lineWidth = 3; for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(x, y - i * 14 * e, rr * (0.4 + i * 0.12), rr * 0.2, 0, k * 8 + i, k * 8 + i + 4); c.stroke(); } }
     } });
     const n = Math.round(r / 3);
-    if (el === 'earth' || els.includes('earth')) spikes(x, y, r, pal('earth'));
+    if (els.includes('earth') && !artImg('earth')) spikes(x, y, r, pal('earth'));
     burst(x, y, n, P, { min: r * 1.2, max: r * 3.2, flat: 0.62, lmin: 0.3, lmax: 0.6, shape: el === 'earth' ? 'rock' : el === 'water' ? 'drop' : 'glow', smin: 3, smax: 7, add: el !== 'earth', drag: 3 });
     burst(x, y, Math.round(n / 2), P2, { min: 40, max: 160, up: -120, g: el === 'fire' ? -80 : 200, lmin: 0.4, lmax: 0.9, shape: 'star', smin: 2, smax: 5 });
   }
@@ -245,7 +279,7 @@
   }
   function beam(x, y, dx, dy, len, w, els) {
     if (CUR && SFX[CUR] && SFX[CUR].beam && SFX[CUR].beam(x, y, dx, dy, len, w, els)) return;
-    const el = els[0], P = pal(el), P2 = pal(els[els.length - 1]), ang = Math.atan2(dy, dx);
+    const el = els[0], P = pal(el), P2 = pal(els[els.length - 1]), ang = Math.atan2(dy, dx), soft = Fx.soft;
     if (el === 'earth' && els.length === 1) {   // 대지 가르기: 줄지어 솟는 바위
       const n = Math.round(len / 26);
       for (let i = 0; i < n; i++) { const px = x + dx * (i + 1) * 26, py = y + dy * (i + 1) * 26 + 20, h = rand(22, 40); add({ t: -i * 0.03, dur: 0.55, draw(c, k) { const up = k < 0.25 ? k / 0.25 : 1; c.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; c.fillStyle = '#1D2340'; c.beginPath(); c.moveTo(px - 11, py); c.lineTo(px, py - h * up - 2); c.lineTo(px + 11, py); c.fill(); c.fillStyle = P[2]; c.beginPath(); c.moveTo(px - 9, py); c.lineTo(px, py - h * up); c.lineTo(px + 9, py); c.fill(); c.fillStyle = P[1]; c.beginPath(); c.moveTo(px - 9, py); c.lineTo(px, py - h * up); c.lineTo(px - 3, py); c.fill(); } }); burst(px, py, 3, P, { min: 40, max: 120, up: -100, g: 500, shape: 'rock', add: false }); }
@@ -255,6 +289,7 @@
       c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.rotate(ang);
       const a = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85, ww = w * (0.6 + 0.4 * Math.sin(now / 30)) * (k < 0.15 ? 0.5 + k * 3 : 1);
       if (el === 'thunder') { c.globalAlpha = a; for (let i = 0; i < 3; i++) strokeBolt(c, boltPath(0, 0, len, rand(-w / 3, w / 3), w * 0.4), P, 2.4 - i * 0.6); }
+      else if (art(c, 'pierce', len * 0.52, 0, len * 1.12, { h: ww * 4.4, a: soft ? a * 0.4 : a, col: P[2] })) { if (!soft) art(c, 'pierce', len * 0.5, 0, len * 1.05, { h: ww * 2.2, a, col: P2[1] }); }
       else {
         const g = c.createLinearGradient(0, -ww, 0, ww); g.addColorStop(0, P[3] + '00'); g.addColorStop(0.3, P[3]); g.addColorStop(0.5, P[0]); g.addColorStop(0.7, P2[3]); g.addColorStop(1, P2[3] + '00');
         c.globalAlpha = a; c.fillStyle = g; c.fillRect(0, -ww, len, ww * 2);
@@ -278,11 +313,14 @@
       if (tt < lead) {
         const q = tt / lead, sy = y - 420 * (1 - q), sx = x - 140 * (1 - q) * (el === 'fire' || el === 'earth' ? 1 : 0);
         if (el === 'thunder') { if (q > 0.6) { c.globalAlpha = 1; strokeBolt(c, boltPath(x + rand(-20, 20), y - 420, x, y, 18), P, 3); } }
+        else if (el === 'light' && art(c, 'pillar', x, y - 130, r * 2 * (0.4 + q * 0.6), { h: 320, a: q })) { /* 빛기둥 그림 */ }
+        else if ((el === 'fire' || el === 'earth') && art(c, 'dash', sx - 18, sy - 54, 150, { h: 62, rot: 1.25, col: P[2] })) drawGlow(c, sx, sy, 26, P[1], 0.8);
         else if (el === 'light') { c.globalAlpha = q; const g = c.createLinearGradient(0, y - 420, 0, y); g.addColorStop(0, 'rgba(255,250,200,0)'); g.addColorStop(1, 'rgba(255,250,200,.9)'); c.fillStyle = g; c.fillRect(x - r * 0.35 * q, y - 420, r * 0.7 * q, 420); }
         else if (el === 'water') { c.globalAlpha = 0.85; c.fillStyle = P[2]; c.fillRect(x - 8, sy - 80, 16, 80); c.fillStyle = P[0]; c.fillRect(x - 3, sy - 80, 6, 80); }
         else { const rr = el === 'earth' ? 14 : 12; drawGlow(c, sx, sy, rr * 3.5, P[3], 0.8); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#1D2340'; c.beginPath(); c.arc(sx, sy, rr + 2, 0, TAU); c.fill(); c.fillStyle = P[el === 'earth' ? 2 : 1]; c.beginPath(); c.arc(sx, sy, rr, 0, TAU); c.fill(); c.fillStyle = P[0]; c.beginPath(); c.arc(sx + 3, sy - 3, rr * 0.4, 0, TAU); c.fill(); }
       } else {
         const q = (tt - lead) / 0.45; c.globalAlpha = 1 - q;
+        if (boomArt(c, el, x, y, r, q)) return;
         drawGlow(c, x, y, r * 1.6 * (0.6 + q), P[2], 1 - q);
         c.strokeStyle = P2[1]; c.lineWidth = 6 * (1 - q) + 1; c.beginPath(); c.ellipse(x, y, r * (0.4 + q), r * (0.4 + q) * 0.55, 0, 0, TAU); c.stroke();
       }
@@ -318,6 +356,7 @@
     if (king) {   /* v151 왕을 죽인 검(광개토대왕의 전당 안): 금빛·불꽃 빛 꼬리 — 더 넓고 오래 남는 세 겹 호 + 불티 */
       add({ dur: 0.34, draw(c, k) {
         c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.rotate(ang); upright(c, ang); const a0 = -1.6 + Math.min(1, k * 1.7) * 2.0, span = 2.0;
+        const e = 1 - Math.pow(1 - Math.min(1, k * 1.8), 3); if (art(c, 'slash', 12, 0, 132, { rot: -0.95 + e * 1.15, a: (1 - k * k), col: '#FFD98A' })) { art(c, 'slash', 6, 0, 104, { rot: -1.15 + e * 1.15, a: (1 - k) * 0.8 }); return; }
         [[58, 18, '#4AA8FF', 0.55], [56, 10, '#FFE9A0', 0.85], [55, 4, '#FFFFFF', 1]].forEach(([r, lw, cc, al]) => { c.globalAlpha = (1 - k) * al; c.strokeStyle = cc; c.lineWidth = lw * (1 - k * 0.5); c.beginPath(); c.arc(0, 0, r, a0 - span * (0.35 + 0.65 * (1 - k)), a0); c.stroke(); });
         c.globalAlpha = (1 - k) * 0.6; const tip = a0; drawGlow(c, Math.cos(tip) * 56, Math.sin(tip) * 56, 22, '#BDE8FF', 0.9);
       } });
@@ -341,6 +380,7 @@
       const t = Math.max(0, (k - 0.22) / 0.78); if (k < 0.22) return;
       c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.rotate(ang);
       const e = 1 - Math.pow(1 - Math.min(1, t / 0.35), 3), x1 = 18 + (len - 18) * e, x0 = 12 + (len - 40) * Math.max(0, t - 0.3) / 0.7, a = 1 - t;
+      if (len > 150 && art(c, 'pierce', (x0 + x1) / 2, 0, Math.max(30, x1 - x0) * 1.1, { h: 74 * (1 - t * 0.5), a, col, add: true })) { art(c, 'pierce', (x0 + x1) / 2, 0, Math.max(30, x1 - x0), { h: 40, a }); return; }
       [[9, col, 0.5], [5, '#CFF0FF', 0.8], [2, '#FFFFFF', 1]].forEach(([w, cc, al]) => { c.globalAlpha = a * al; c.fillStyle = cc; c.beginPath(); c.moveTo(x0, 0); c.lineTo(x1 - 16, -w); c.lineTo(x1, 0); c.lineTo(x1 - 16, w); c.closePath(); c.fill(); });
       c.globalAlpha = a * 0.8; c.strokeStyle = '#E8FAFF'; c.lineWidth = 2; c.beginPath(); c.ellipse(x1 - 14, 0, 3 + 4 * t, 7 + 13 * t, 0, 0, 7); c.stroke();
       drawGlow(c, x1, 0, 16, col, a * 0.9);
@@ -751,6 +791,11 @@
       beam(x, y, dx, dy, len, w) {
         const P = PAL.water, ang = Math.atan2(dy, dx), H = w * 1.1;
         add({ dur: 0.9, draw(c, k, now) {
+          if (artImg('wave')) {   // v421 그린 물결 여러 겹이 밀려감 (네모난 물 띠 대신)
+            const a0 = k > 0.7 ? 1 - (k - 0.7) / 0.3 : Math.min(1, k * 8), f0 = len * Math.min(1, k / 0.6), L = [];
+            for (let i = 0; i < 3; i++) for (let j = -1; j <= 1; j++) { const t = f0 - i * 58; if (t < 0) continue; L.push([x + dx * t - dy * j * w * 0.62, y + dy * t + dx * j * w * 0.62 - 6 + Math.sin(now / 80 + i * 2 + j) * 4, 1 - i * 0.26]); }
+            L.sort((p, q) => p[1] - q[1]).forEach(p => art(c, 'wave', p[0], p[1], w * 2.1 * (0.8 + 0.2 * p[2]), { a: a0 * p[2], fx: dx < -0.05, col: '#3E9CF8' })); return;
+          }
           c.translate(x, y + 18); c.rotate(ang); upright(c, ang); const a = k > 0.75 ? 1 - (k - 0.75) / 0.25 : 1, front = len * Math.min(1, k / 0.55);
           c.globalAlpha = a * 0.85; const g = c.createLinearGradient(0, -H, 0, H * 0.3); g.addColorStop(0, P[1]); g.addColorStop(0.4, P[2]); g.addColorStop(1, P[3]);
           c.fillStyle = g; c.beginPath(); c.moveTo(0, H * 0.3);
@@ -963,7 +1008,7 @@
 
   function reset() { parts.length = 0; fxs.length = 0; amb.length = 0; }
 
-  const Fx = { PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, stab, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
+  const Fx = { art, artLoad, PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, stab, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
     ambient, drawAmbient, ambDark: r => ((AMB[r] || AMB[0]).dark || 0) >= 0.5 /* v333 진짜 어두운 곳(수정 동굴)만 */, icon, iconURL, reset, use, shotHit, shieldCast, dash, SFX, onBoom: null, count: () => parts.length + fxs.length };
   window.GoRPGFx = Fx;
 })();

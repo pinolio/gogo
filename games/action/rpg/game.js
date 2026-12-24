@@ -5782,7 +5782,7 @@
         return { n, need, ok: need.every(x => x.ok) };
       }
       const skPrice = id => { const s = skill(id); return !s ? 0 : s.fusion ? fusePrice(s.fusion[0], s.fusion[1]) : s.price || 0; };
-      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=420`;
+      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=421`;
       function jobDone(txt, sub, pic) { restat(); markDirty(true); save(true); setTimeout(() => { if (!G.dead) openPanel('jobup', { txt, sub, pic }); }, 0); G.flash = 0.5; Fx.levelUp(G.px, G.py); tab.jobAsk = null; }
       function jobPick(name) {   // 1차 · 2차 고르기 · 2차 바꾸기
         const st = jobStep(), n = tab.jobNpc;
@@ -5896,13 +5896,13 @@
           const r = sk.radius || 120; Fx.nova(ox, oy, r, els); G.shake = Math.max(G.shake, r > 150 ? 6 : 3);
           G.mons.forEach(m => { if (!m.dead && mDist(m, ox, oy) < r) hitMon(m, base, els); });
           const mp0 = G.map;   // v334 주변 폭발 여러 번 (내 자리 따라감 · 맵을 옮기면 멈춤)
-          for (let w = 1; w < (sk.waves || 1); w++) setTimeout(() => { if (G.map !== mp0 || G.dead) return; const qx = G.px, qy = G.py - 22; Fx.nova(qx, qy, r * (1 - w * 0.08), els); G.mons.forEach(m => { if (!m.dead && !m.pvp && mDist(m, qx, qy) < r) hitMon(m, base, els, { noStun: true }); }); }, w * 300);   // 대전 상대(사람)는 한 번만
+          for (let w = 1; w < (sk.waves || 1); w++) setTimeout(() => { if (G.map !== mp0 || G.dead) return; const qx = G.px, qy = G.py - 22; Fx.soft = true; Fx.nova(qx, qy, r * (1 - w * 0.08), els); Fx.soft = false;   /* v421 이어지는 물결은 옅게 (하얗게 날아가던 것) */ G.mons.forEach(m => { if (!m.dead && !m.pvp && mDist(m, qx, qy) < r) hitMon(m, base, els, { noStun: true }); }); }, w * 300);   // 대전 상대(사람)는 한 번만
         } else if (sk.kind === 'beam') {
           const [dx, dy] = aimDir(sk.len || 300), len = sk.len || 300, w = sk.w || 30;
           Fx.beam(ox, oy, dx, dy, len, w, els); G.shake = Math.max(G.shake, 3);
           G.mons.forEach(m => { if (!m.dead && mBeam(m, ox, oy, dx, dy, len, w)) hitMon(m, base, els); });
           const mp0 = G.map;   // v334 일직선 여러 번 (처음 쏜 방향 그대로)
-          for (let h = 1; h < (sk.hits || 1); h++) setTimeout(() => { if (G.map !== mp0 || G.dead) return; Fx.beam(ox, oy, dx, dy, len, w * 0.8, els); G.mons.forEach(m => { if (!m.dead && !m.pvp && mBeam(m, ox, oy, dx, dy, len, w)) hitMon(m, base, els, { noStun: true }); }); }, h * 250);   // 대전 상대(사람)는 한 번만
+          for (let h = 1; h < (sk.hits || 1); h++) setTimeout(() => { if (G.map !== mp0 || G.dead) return; Fx.soft = true; Fx.beam(ox, oy, dx, dy, len, w * 0.8, els); Fx.soft = false; G.mons.forEach(m => { if (!m.dead && !m.pvp && mBeam(m, ox, oy, dx, dy, len, w)) hitMon(m, base, els, { noStun: true }); }); }, h * 250);   // 대전 상대(사람)는 한 번만
         } else if (sk.kind === 'rain') {
           const n = sk.count || 5, r = sk.radius || 60, targets = G.mons.filter(m => !m.dead && Math.hypot(m.x - ox, m.y - oy) < 420).sort((a, b) => Math.hypot(a.x - ox, a.y - oy) - Math.hypot(b.x - ox, b.y - oy));
           for (let i = 0; i < n; i++) {
