@@ -5783,7 +5783,7 @@
         return { n, need, ok: need.every(x => x.ok) };
       }
       const skPrice = id => { const s = skill(id); return !s ? 0 : s.fusion ? fusePrice(s.fusion[0], s.fusion[1]) : s.price || 0; };
-      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=422`;
+      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=423`;
       function jobDone(txt, sub, pic) { restat(); markDirty(true); save(true); setTimeout(() => { if (!G.dead) openPanel('jobup', { txt, sub, pic }); }, 0); G.flash = 0.5; Fx.levelUp(G.px, G.py); tab.jobAsk = null; }
       function jobPick(name) {   // 1차 · 2차 고르기 · 2차 바꾸기
         const st = jobStep(), n = tab.jobNpc;
@@ -5856,6 +5856,7 @@
       /* 시즌 1 보상: 시즌 1 에서 이긴 던전의 전설 펫 중 하나 */
       function s1Html() {
         const A = S.s1 || { pets: [], box: 0 }; let h = head(`${D.SEASON.name} 시작!`, '모두 Lv.1 부터 새로 시작해요');
+        h += '<p class="rg-fuse">방학이라 <b>긴급 점검</b>을 하면서 시즌 2를 일찍 열었어요. 미리 알려 주지 못해 미안해요. 다음에는 꼭 미리 알려 줄게요!</p>';
         h += `<ul class="rg-list"><li class="rg-row"><span class="grow"><span class="nm">처음으로 돌아간 것</span><span class="ds" style="color:#FFF4D0">레벨 · 환생 · 스탯 · 마법 · 던전 기록 · 타이틀</span></span></li><li class="rg-row"><span class="grow"><span class="nm">그대로 남은 것</span><span class="ds" style="color:#FFF4D0">장비 · 골드 · 펫 · 가방 · 창고 (입던 장비는 이장 댁 창고에 있어요. 가방에 빈칸이 없던 사람은 못 입는 장비도 창고로 옮겨 두었어요)</span></span></li></ul>`;
         if (A.box) h += `<h4 style="margin:10px 0 4px;color:#FFD23F">시즌 1 보상 · 전설 펫 1마리를 골라 주세요</h4><div style="display:flex;flex-wrap:wrap;gap:8px">${A.pets.map(id => { const u = petUrl(id); return `<button type="button" class="rg-mini" data-s1pet="${id}" style="padding:8px 12px;${tab.s1Sel === id ? 'outline:3px solid #5FE08A' : ''}">${u ? `<img src="${u}" alt="" style="height:56px;display:block;margin:0 auto 4px">` : ''}${PETBY[id].name}</button>`; }).join('')}</div>${tab.s1Sel ? `<p style="margin:8px 0"><b>${PETBY[tab.s1Sel].name}</b>을(를) 받을까요? 한 번만 고를 수 있어요. <button type="button" class="rg-mini" data-s1ok>받기</button></p>` : '<p class="sub" style="color:#FFF4D0">나중에 고르려면 창을 닫아요. 이장 댁 펫 창에서 다시 열 수 있어요.</p>'}`;
         else if (!A.pets.length) h += '<p class="rg-fuse">시즌 1 보상으로 <b>희귀 펫 선택 상자 1개</b>를 받았어요! 이장 댁 펫 창에서 열 수 있어요.</p>';
