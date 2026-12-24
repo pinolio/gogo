@@ -2008,7 +2008,7 @@
         const [k, side, to] = key.split('|');
         if (k === 'g') {
           const gt = (map.gates || []).find(g => g.side === side && g.to === to); const T = gt && MAPBY[gt.to]; if (!T) return;
-          const how = T.kind === 'village' && !map.M.ys && !map.M.sx && !map.M.jj ? 'door' : gt.legacy ? (gt.side === 'l' ? 'R' : 'L') : { from: map.id };
+          const how = gt.legacy ? (gt.back ? 'R' : 'L') : T.kind === 'village' && !map.M.ys && !map.M.sx && !map.M.jj ? 'door' : { from: map.id };
           G.ptPass = true; if (dgAsk(gt.to, how)) { G.ptPass = false; return; } G.ptPass = false; enter(gt.to, how); return;
         }
         if (k === 'd') { const dg = (map.dgs || []).find(d => d.to === to), T = dg && MAPBY[dg.to]; if (!T) return; const how = T.kind === 'village' ? 'door' : { from: map.id }; if (dgAsk(dg.to, how)) { G.py += 30; return; } enter(dg.to, how); }
@@ -3086,7 +3086,7 @@
         const map = G.map; if (!map || dgKeyOf(map.M) || G.room) return; const add = (to, how, x, y) => { const k = dgKeyOf(MAPBY[to]); if (!k || k === 'hell') return;
           let best = null; for (let r = 0; r <= 120 && !best; r += 8) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r]]) if (!best && canStand(map, x + dx, y + dy)) best = { x: x + dx, y: y + dy };
           if (!best) return; G.npcs = G.npcs || []; G.npcs.push({ key: 'dgguard', def: DGT.guard, x: best.x, y: best.y, face: 1, ph: 1, to, how, k, smith: true, met: Math.hypot(G.px - best.x, G.py - best.y) < 60 }); };   // v372 오류 점검 12/16: 말 걸기가 안 되던 것 → 가까이 가면 단계 창 (도착하자마자 옆이면 한 번 떨어졌다 와야 열림)
-        (map.gates || []).forEach(g => { const T = MAPBY[g.to]; if (!T) return; const p = P.gatePos(map, g), how = g.legacy ? (g.side === 'l' ? 'R' : 'L') : { from: map.id };
+        (map.gates || []).forEach(g => { const T = MAPBY[g.to]; if (!T) return; const p = P.gatePos(map, g), how = g.legacy ? (g.back ? 'R' : 'L') : { from: map.id };
           const ox = g.side === 'l' ? 50 : g.side === 'r' ? -50 : 60, oy = g.side === 'u' ? 40 : g.side === 'd' ? -40 : 40; add(g.to, how, p.x + ox, p.y + oy); });
         (map.dgs || []).forEach(d => { const T = MAPBY[d.to]; if (!T) return; const p = arrivePos(map, d.to); if (p) add(d.to, T.kind === 'village' ? 'door' : { from: map.id }, p.x + 60, p.y + 10); });
       }
@@ -5098,7 +5098,7 @@
       // v83 보스 자리: 지도 62% 지점 큰길 — 그 칸이 바위·나무면 가장 가까운 빈 칸 (전에는 바위 속에 나와 못 움직이는 일이 있었음)
       function bossPoint(def) {
         if (G.map.bossAt) return { x: G.map.bossAt.x, y: G.map.bossAt.y };   // v132 결전장: 정해진 자리
-        const x0 = G.map.w * TS * 0.62; let y0 = (G.map.mid + 1) * TS;
+        const BP = G.map.bossP, x0 = BP ? BP.x : G.map.w * TS * 0.62; let y0 = BP ? BP.y : (G.map.mid + 1) * TS;
         if (def && def.bh >= 250) for (let ty = G.map.h - 4; ty > G.map.mid + 1; ty--) { const y = ty * TS; if (y - def.bh - 40 > 0 && ![-40, 0, 40].some(dx => solidAt(G.map, x0 + dx, y - 4) || solidAt(G.map, x0 + dx, y - 70))) { y0 = y; break; } }   // v150 큰 보스(사방신)는 아래쪽에 서야 머리까지 지도 안에 들어옴
         let best = { x: x0, y: y0 }, bd = 1e9;   // v150 큰 보스(사방신)는 아래쪽에 서야 머리까지 지도 안에 들어옴
         if (!solidAt(G.map, x0, y0 - 4) && !solidAt(G.map, x0 - 20, y0 - 4) && !solidAt(G.map, x0 + 20, y0 - 4)) return best;
@@ -6141,7 +6141,7 @@
           const gt = gateAt(map, G.px, G.py);
           if (gt) { const bm = sxBlock(gt.to) || ysBlock(gt.to) || jjBlock(gt.to) || cjBlock(gt.to) || drBlock(gt.to) || bsBlock(gt.to) || tgBlock(gt.to); if (bm) { sxPush(); say(bm, 3.5); return; } }   // v150 사신의 땅 문
           if (gt && JJ && gt.to === JJ.entry && map.id === JJ.home && jjLit() === 3) { if (dgAsk(JJ.hub, { from: 'jj_r1' }, false, true)) return; enter(JJ.hub, { from: 'jj_r1' }); say('등불 셋이 켜져 있어요! 바로 촉석루 앞 마당(블랙홀)으로 왔어요', 4); return; }   // v224 선생님 11/28: 보스에게 져도 바로 다시 도전
-          if (gt) { const T = MAPBY[gt.to]; if (T) { const how = T.kind === 'village' && !map.M.ys && !map.M.sx && !map.M.jj ? 'door' : gt.legacy ? (gt.side === 'l' ? 'R' : 'L') : { from: map.id }; if (ptGateHold('g|' + gt.side + '|' + gt.to, gateLabel(gt, map))) return; /* v372 파티: 둘 다 출구에 */ if (dgAsk(gt.to, how)) return; enter(gt.to, how); return; } }   // v358 던전에 들어갈 때 단계 고르기
+          if (gt) { const T = MAPBY[gt.to]; if (T) { const how = gt.legacy ? (gt.back ? 'R' : 'L') : T.kind === 'village' && !map.M.ys && !map.M.sx && !map.M.jj ? 'door' : { from: map.id }; if (ptGateHold('g|' + gt.side + '|' + gt.to, gateLabel(gt, map))) return; /* v372 파티: 둘 다 출구에 */ if (dgAsk(gt.to, how)) return; enter(gt.to, how); return; } }   // v358 던전에 들어갈 때 단계 고르기
           const dg = dungeonAt(map, G.px, G.py);
           if (dg) { const bm = sxBlock(dg.to); if (bm) { G.py += 30; say(bm, 4); return; } }   // v150 숨은 입구: 환생 1번 이상
           if (dg && MAPBY[dg.to] && ptGateHold('d||' + dg.to, '던전 입구')) return;   // v372 파티
@@ -6291,8 +6291,8 @@
         const ex = (id, x, al, yy, pre, post) => { const M = MAPBY[id]; if (!M) return; const t = (pre || (al === 'left' ? '← ' : '')) + mapLabel(M) + (post || (al === 'right' ? ' →' : '')), y = yy == null ? (map.mid + 3.4) * TS : yy; c.textAlign = al; const tw = c.measureText(t).width, bx = al === 'left' ? x - 6 : al === 'right' ? x - tw - 6 : x - tw / 2 - 6; c.fillStyle = 'rgba(16,20,52,.82)'; rr(c, bx, y - 15, tw + 12, 21, 8); c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#FFD23F'; c.stroke(); c.fillStyle = '#FFE45C'; c.fillText(t, x, y); };   // v331 출구 이름 = 남색 띠 + 노란 글자 (눈밭에서도 보이게)
         (map.gates || []).forEach(g => {   // v134 출구 이름 (위·아래·옆)
           const m2 = (g.a0 + g.a1 + 1) / 2;
-          if (g.side === 'l' && cx <= 4) ex(g.to, 8, 'left', g.legacy ? null : (m2 + 2.9) * TS);
-          else if (g.side === 'r' && cx >= map.w * TS - W - 4) ex(g.to, map.w * TS - 8, 'right', g.legacy ? null : (m2 + 2.9) * TS);
+          if (g.side === 'l' && cx <= 4) ex(g.to, 8, 'left', g.legacy && !g.fl ? null : (m2 + 2.9) * TS);
+          else if (g.side === 'r' && cx >= map.w * TS - W - 4) ex(g.to, map.w * TS - 8, 'right', g.legacy && !g.fl ? null : (m2 + 2.9) * TS);
           else if (g.side === 'u') ex(g.to, m2 * TS, 'center', 2.1 * TS, '↑ ', ' ');
           else if (g.side === 'd') ex(g.to, m2 * TS, 'center', (map.h - 1.5) * TS, '↓ ', ' ');
         });
@@ -6366,8 +6366,8 @@
         const arrowsV = (Y, xc, dir) => { for (let i = 0; i < 3; i++) { const xx = xc - 33 + i * 22, off = ((now / 300 + i * 0.3) % 1) * 14 * dir; c.globalAlpha = 0.5 + 0.4 * Math.sin(now / 200 + i); c.fillStyle = '#FFF6C2'; c.beginPath(); c.moveTo(xx, Y + off); c.lineTo(xx + 7, Y + off + dir * 14); c.lineTo(xx + 14, Y + off); c.fill(); } c.globalAlpha = 1; };
         (map.gates || []).forEach(g => {   // v134 출구마다 화살표 (위·아래·옆)
           const m2 = (g.a0 + g.a1 + 1) / 2;
-          if (g.side === 'l' && cx < 80) { if (g.legacy) arrows(14, -1); else { const yy0 = (m2 - 1) * TS; for (let i = 0; i < 3; i++) { const yy = yy0 + i * 22, off = ((now / 300 + i * 0.3) % 1) * -14; c.globalAlpha = 0.5 + 0.4 * Math.sin(now / 200 + i); c.fillStyle = '#FFF6C2'; c.beginPath(); c.moveTo(14 + off, yy); c.lineTo(off, yy + 7); c.lineTo(14 + off, yy + 14); c.fill(); } c.globalAlpha = 1; } }
-          else if (g.side === 'r' && cx > map.w * TS - W - 80) { if (g.legacy) arrows(map.w * TS - 14, 1); else { const yy0 = (m2 - 1) * TS, X = map.w * TS - 14; for (let i = 0; i < 3; i++) { const yy = yy0 + i * 22, off = ((now / 300 + i * 0.3) % 1) * 14; c.globalAlpha = 0.5 + 0.4 * Math.sin(now / 200 + i); c.fillStyle = '#FFF6C2'; c.beginPath(); c.moveTo(X + off, yy); c.lineTo(X + off + 14, yy + 7); c.lineTo(X + off, yy + 14); c.fill(); } c.globalAlpha = 1; } }
+          if (g.side === 'l' && cx < 80) { if (g.legacy && !g.fl) arrows(14, -1); else { const yy0 = (m2 - 1) * TS; for (let i = 0; i < 3; i++) { const yy = yy0 + i * 22, off = ((now / 300 + i * 0.3) % 1) * -14; c.globalAlpha = 0.5 + 0.4 * Math.sin(now / 200 + i); c.fillStyle = '#FFF6C2'; c.beginPath(); c.moveTo(14 + off, yy); c.lineTo(off, yy + 7); c.lineTo(14 + off, yy + 14); c.fill(); } c.globalAlpha = 1; } }
+          else if (g.side === 'r' && cx > map.w * TS - W - 80) { if (g.legacy && !g.fl) arrows(map.w * TS - 14, 1); else { const yy0 = (m2 - 1) * TS, X = map.w * TS - 14; for (let i = 0; i < 3; i++) { const yy = yy0 + i * 22, off = ((now / 300 + i * 0.3) % 1) * 14; c.globalAlpha = 0.5 + 0.4 * Math.sin(now / 200 + i); c.fillStyle = '#FFF6C2'; c.beginPath(); c.moveTo(X + off, yy); c.lineTo(X + off + 14, yy + 7); c.lineTo(X + off, yy + 14); c.fill(); } c.globalAlpha = 1; } }
           else if (g.side === 'u' && cy < 80) arrowsV(24, m2 * TS, -1);
           else if (g.side === 'd' && cy > map.h * TS - H - 80) arrowsV(map.h * TS - 24, m2 * TS, 1);
         });
@@ -6563,6 +6563,20 @@
       }
       function drawObj(c, o, now) {
         if (o.jj || o.jjGate) { drawJjObj(c, o, now); return; }   // v224 진주성 던전 소품
+        if (o.way) {   // 마을 가운데 이정표 (12/24)
+          const cx = o.x + 100, by = o.sy, ps = img79('way_post'); if (!ps) return; const map = G.map, bh = 27; let L = map.way.L;
+          if (!L) { L = map.way.L = []; const nm = M => `${M.no}. ${M.name}`, ar = { u: 1, d: 1 };   // 「광개토대왕 던전 ↑」 꼴 (선생님 12/24 10:51) · 화살표는 아래에서 그림
+            (map.gates || []).concat((map.dgs || []).map(d => ({ side: 'u', to: d.to }))).forEach(g => { const T = MAPBY[g.to], k = T && dgKeyOf(T); if (k && ar[g.side] && DGT.dg[k]) L.push(['n', DGT.dg[k].name + (/던전/.test(DGT.dg[k].name) ? '' : ' 던전'), g.side]); });
+            if (map.exitR && MAPBY[map.exitR]) L.push(['r', nm(MAPBY[map.exitR])]); if (map.exitL && MAPBY[map.exitL]) L.push(['l', nm(MAPBY[map.exitL])]); }
+          c.save(); c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(cx, by - 4, 34, 8, 0, 0, Math.PI * 2); c.fill();
+          c.imageSmoothingQuality = 'high'; const ph = 170, pw = ps.naturalWidth * ph / ps.naturalHeight; c.drawImage(ps, cx - pw / 2, by - ph + 3, pw, ph);
+          c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+          L.forEach(([k, t, dir], i) => { const im = img79('way_' + k); if (!im) return; const tw = c.measureText(t).width, w = Math.max(118, tw + 50 + (dir ? 20 : 0)), y = by - ph + 48 + i * (bh + 3), x = cx - w / 2 + (k === 'r' ? 12 : k === 'l' ? -12 : 0), iw = im.naturalWidth, ih = im.naturalHeight, e = ih * 0.5, ew = e * bh / ih;   // 양끝은 그대로, 가운데만 늘림
+            c.drawImage(im, 0, 0, e, ih, x, y, ew, bh); c.drawImage(im, e, 0, iw - 2 * e, ih, x + ew, y, w - 2 * ew, bh); c.drawImage(im, iw - e, 0, e, ih, x + w - ew, y, ew, bh);
+            c.lineWidth = 3.5; c.strokeStyle = '#1D2340'; c.fillStyle = k === 'n' ? '#FFE45C' : '#FFF6D8'; const tx = x + w / 2 + (k === 'r' ? -3 : k === 'l' ? 3 : dir ? -10 : 0); c.strokeText(t, tx, y + bh / 2 + 1); c.fillText(t, tx, y + bh / 2 + 1);
+            if (dir) { const q = dir === 'u' ? -1 : 1; c.save(); c.translate(tx + tw / 2 + 14, y + bh / 2); c.scale(1, q); c.beginPath(); [[0, 8], [7, 0], [2.6, 0], [2.6, -8], [-2.6, -8], [-2.6, 0], [-7, 0]].forEach((z, j) => c[j ? 'lineTo' : 'moveTo'](z[0], z[1])); c.closePath(); c.stroke(); c.fill(); c.restore(); } });
+          c.restore(); return;
+        }
         if (o.ysSign) {   // v174 통영 아래쪽 '이순신 장군님 던전' 나무 푯말
           const cx = o.x + 76, by = o.sy; c.save();
           c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(cx, by, 26, 6, 0, 0, Math.PI * 2); c.fill();
@@ -6709,7 +6723,7 @@
         const step = (n, ic, title, sub, body) => `<section class="gd-step${done[n] ? ' done' : ''}${cur === n ? ' now' : ''}"><div class="gd-no">${done[n] ? '✔' : n + 1}</div><div class="gd-body"><h4>${ic} ${title}${cur === n ? ' <em>지금 여기!</em>' : ''}</h4><small>${sub}</small>${body}</div></section>`;
         return `<div class="rg-guide">
           <p class="gd-lead">처음이라면 이 순서대로 모험해요! 🗺 지도(M)를 열면 지금 어디인지 보여요.</p>
-          ${step(0, '🌱', '사냥터 1~100', '권장 Lv.1~100', `<p>의주에서 시작해 지도 <b>오른쪽 끝</b>으로 가면 다음 사냥터예요. 마을마다 사냥터 10곳 → 다음 마을.</p><div class="gd-vils">${vil}</div><p class="gd-tip">💡 마을 <b>도술 서원</b>에서 새 마법 배우기 · <b>대장간</b>에서 장비 강화 · <b>역참</b>으로 다른 마을 이동 · 막히면 레벨을 조금 더 올리고 가요.</p>`)}
+          ${step(0, '🌱', '사냥터 1~100', '권장 Lv.1~100', `<p>의주에서 <b>오른쪽 길</b>로 나가면 첫 사냥터예요. 사냥터에서는 흙길을 따라가면 위·아래·오른쪽 끝에서 다음 사냥터로 이어져요. 마을마다 사냥터 10곳 → 다음 마을.</p><div class="gd-vils">${vil}</div><p class="gd-tip">💡 마을 <b>도술 서원</b>에서 새 마법 배우기 · <b>대장간</b>에서 장비 강화 · <b>역참</b>으로 다른 마을 이동 · 막히면 레벨을 조금 더 올리고 가요.</p>`)}
           ${step(1, '🔥', '지옥도 — 저승 열 관문', 'Lv.100 이상', `<p>Lv.100 이 되면 마지막 마을 <b>부산</b>에 <b>저승차사 강림</b>이 나타나요. 지옥 열 관문(관문마다 5단계)의 대왕들을 차례로 이겨요.</p><p class="gd-tip">💡 마지막 <b>10-5 오도전륜대왕</b>을 이기면 <b>환생</b>(스탯 포인트 +20) · 저승에서 쓰러지면 장비를 잃을 수 있으니 조심!</p>`)}
           ${step(2, '🏯', '광개토대왕 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>할아버지의 이야기를 잘 들으세요.</b></p>`)}
           ${step(3, '⚓', '이순신 장군님 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>벽화를 찾아보세요.</b></p>`)}
@@ -8359,7 +8373,7 @@
           h += `<ul class="ult-rules">
             <li><b>이동</b> 방향키 · <b>공격</b> Space·J · <b>기본 마법</b> 1~4 · <b>융합 마법</b> Q W E R · <b>포션</b> Z(체력) X(마나) · <b>귀환</b> V(가까운 마을, 2분마다) · <b>도구</b> B(폭죽 등 · 가방에서 도구를 두 번 빠르게 누르거나 'B 칸에 넣기'로 바꿈 · 휴대폰은 분홍 B 버튼) · <b>펫 특수 능력</b> T(영웅·전설 펫) · <b>마법 세팅 바꾸기</b> Y(1번↔2번, 스킬 창 K 에서 세팅) · <b>가방</b> I · <b>마법 창</b> K · <b>창 닫기</b> Esc</li>
             <li>휴대폰은 화면 왼쪽을 끌면 이동(조이스틱), 오른쪽 버튼으로 공격·마법·포션·귀환(🏠). 가로로 돌리면 더 커요.</li>
-            <li>지도 <b>오른쪽 끝 → 다음 지도</b>, 왼쪽 끝 → 이전 지도. 마을 → 사냥터 10곳 → 다음 마을 … 마을 하나가 10레벨씩(의주 Lv.1~10 … 동래 Lv.71~80), 마지막 부산은 Lv.80~100.</li>
+            <li>마을은 <b>오른쪽 길 → 다음 사냥터</b>, 왼쪽 길 → 앞 사냥터, 위·아래 길 → 던전 (마을 가운데 이정표를 보세요). 사냥터는 <b>흙길을 따라가면</b> 위·아래·오른쪽 끝에서 다음 지도로 이어져요. 마을 → 사냥터 10곳 → 다음 마을 … 마을 하나가 10레벨씩(의주 Lv.1~10 … 동래 Lv.71~80), 마지막 부산은 Lv.80~100.</li>
             <li>문으로 걸어 들어가면 <b>건물 안</b>이에요. 안에 있는 사람에게 가까이 가면 이야기해요: <b>약방</b> 아씨 · <b>도술 서원</b> 도사(마법 배우기·융합) · <b>이장 댁</b> 이장님(무료 이동·저장). 아래 가운데 문으로 나가요.</li>
             <li>처음부터 <b>마법 화살</b>(1번 키)을 쓸 수 있어요.</li>
             <li><b>스탯</b>: 레벨이 오를 때마다 포인트 2개 — 왼쪽 위 얼굴(또는 C)을 눌러 힘(피해 +2%)·민첩(이동 속도 +0.7%)·지혜(마나 회복 +4%)·체력(최대 체력 +2%)·<b>저항</b>(물리 방어 +0.5% · 속성 방어 +0.5%)에 올려요. 스탯 최대치는 없어요 (이동 속도는 최대 +100%까지).</li>

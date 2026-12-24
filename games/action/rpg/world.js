@@ -205,11 +205,14 @@
   }
   // 그 맵의 출구 목록 (원래 왼쪽·오른쪽 + 메이커 연결)
   function addGates(map) {
-    const gs = [], cnt = { u: 0, d: 0, l: 0, r: 0 }, M = map.M;
-    if (map.exitL) gs.push({ side: 'l', to: map.exitL, a0: map.mid - 2, a1: map.mid + 3, legacy: true });
-    if (map.exitR) gs.push({ side: 'r', to: map.exitR, a0: map.mid - 2, a1: map.mid + 3, legacy: true });
+    const gs = [], cnt = { u: 0, d: 0, l: 0, r: 0 }, M = map.M, F = M.flow;
+    if (F) {   // 사냥터: 지역마다 정해 둔 쪽·자리 (data.js FLOW) · back = 앞 맵으로 돌아가는 출구
+      if (map.exitL) gs.push({ side: F.i, to: map.exitL, a0: F.ip - 3, a1: F.ip + 2, legacy: true, fl: true, back: true });
+      if (map.exitR) gs.push({ side: F.o, to: map.exitR, a0: F.op - 3, a1: F.op + 2, legacy: true, fl: true });
+    } else if (map.exitL) gs.push({ side: 'l', to: map.exitL, a0: map.mid - 2, a1: map.mid + 3, legacy: true, back: true });
+    if (!F && map.exitR) gs.push({ side: 'r', to: map.exitR, a0: map.mid - 2, a1: map.mid + 3, legacy: true });
     if (M.custom) Object.entries(M.def.exits || {}).forEach(([s, to]) => { if (!OPP[s]) return; const sp = gateSpan(map, s, cnt[s]++); if (MAPBY[to] && to !== M.id) gs.push({ side: s, to, a0: sp[0], a1: sp[1], link: true }); });
-    (LINKS[map.id] || []).forEach(L => { if (gs.some(g => g.to === L.to && g.side === L.side)) return; const sp = gateSpan(map, L.side, cnt[L.side]++); const g = { side: L.side, to: L.to, a0: sp[0], a1: sp[1], link: true, dg: L.dg }; gs.push(g); carveGate(map, g); });
+    (LINKS[map.id] || []).forEach(L => { if (gs.some(g => g.to === L.to && g.side === L.side)) return; let sp = gateSpan(map, L.side, cnt[L.side]++); for (let z = 0; z < 2 && gs.some(g => g.side === L.side && g.a0 <= sp[1] + 1 && g.a1 >= sp[0] - 1); z++) sp = gateSpan(map, L.side, cnt[L.side]++); const g = { side: L.side, to: L.to, a0: sp[0], a1: sp[1], link: true, dg: L.dg }; gs.push(g); carveGate(map, g); });
     map.gates = gs;
   }
   // 들어온 곳(from)에 맞는 자리 (출구 · 던전 입구 앞) — 없으면 null
@@ -628,7 +631,7 @@
     map.paintV = P; map.houses = []; map.props = []; map.ponds = [];
   }
   function paintedArt(map) {   // 바닥 전체 = 그림 · 나무·소품·건물 그림은 안 그림 (건물 이름표만 · game.js)
-    const P = Object.assign({}, map.paintV, moodOf(map.M) ? { img: map.paintV.img.replace('_ground', 'm_ground') } : null), keep = () => { map.objs = (map.objs || []).filter(o => o.b || o.sign || o.jjGate); map.glows = (P.glows || []).map(g => ({ x: g[0], y: g[1], r: g[2] || 80, col: g[3] || '#FFD27A' })); };
+    const P = Object.assign({}, map.paintV, moodOf(map.M) ? { img: map.paintV.img.replace('_ground', 'm_ground') } : null), keep = () => { map.objs = (map.objs || []).filter(o => o.b || o.sign || o.jjGate); if (map.way) { map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y }); map.objs.sort((a, b) => a.sy - b.sy); } map.glows = (P.glows || []).map(g => ({ x: g[0], y: g[1], r: g[2] || 80, col: g[3] || '#FFD27A' })); };
     const art = () => { const im = img79(P.img); if (!im) return false; const g = map.ground.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, map.w * TS, map.h * TS); return true; };
     keep(); map.reArt = () => { keep(); if (art()) map.mini = map.ground; }; if (!art()) img79(P.img, map.reArt); else map.mini = map.ground;
   }
@@ -738,15 +741,18 @@
     }
     // 출구 (왼쪽 · 오른쪽)
     map.exitL = M.prev ? M.prev : null; map.exitR = M.next ? M.next : null; if (!map.gates) addGates(map);
-    for (let k = -2; k <= 3; k++) {
+    if (M.flow) map.gates.filter(g => g.fl).forEach(g => { for (let k = g.a0; k <= g.a1; k++) for (let d = 0; d < 2; d++) { const x = g.side === 'l' ? d : g.side === 'r' ? w - 1 - d : k, y = g.side === 'u' ? d : g.side === 'd' ? h - 1 - d : k; if (!d) set(x, y, 1); else if ([2, 3].includes(at(x, y))) set(x, y, 0); } });
+    else for (let k = -2; k <= 3; k++) {
       if (map.exitL) { set(0, mid + k, 1); set(1, mid + k, at(1, mid + k) === 2 || at(1, mid + k) === 3 ? 0 : at(1, mid + k)); }
       if (map.exitR) { set(w - 1, mid + k, 1); set(w - 2, mid + k, at(w - 2, mid + k) === 2 || at(w - 2, mid + k) === 3 ? 0 : at(w - 2, mid + k)); }
     }
     map.startL = { x: 2.5 * TS, y: (mid + 1) * TS };
     map.startR = { x: (w - 2.5) * TS, y: (mid + 1) * TS };
+    if (M.flow) { const gb = map.gates.find(g => g.fl && g.back), gn = map.gates.find(g => g.fl && !g.back); map.startL = gatePos(map, gb); map.startR = gn ? gatePos(map, gn) : map.startL; }
     if (M.kind === 'village' && PAINTV[id]) applyPaintV(map, PAINTV[id]);   // v233 통째 새 그림 마을
     if (M.kind === 'village' && PAINTV[id]) ['startL', 'startR'].forEach(k => {   // v240 그림 마을(동래·부산)에서 시작 자리가 건물·울타리 안이면 가장 가까운 빈 칸으로
-      const s = map[k], tx = Math.floor(s.x / TS), ty = Math.floor((s.y - 4) / TS); if (!SOLID[at(tx, ty)]) return;
+      const s = map[k], tx = Math.floor(s.x / TS), ty = Math.floor((s.y - 4) / TS), hard = (x, y) => [-14, 14].some(a => [-14, 2].some(b => SOLID[at(Math.floor((x + a) / TS), Math.floor((y + b) / TS))])); if (!hard(s.x, s.y)) return;   // 발 둘레까지 봄 (12/24: 발만 비어 있고 옆이 막혀 못 나가던 것)
+      for (let d = 4; d <= 80; d += 4) for (const y of [s.y - d, s.y + d]) if (!hard(s.x, y) && !hard(s.x + (k === 'startL' ? -30 : 30), y)) { map[k] = { x: s.x, y }; return; }
       for (let r = 1; r < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = tx + dx, y = ty + dy;
         if (x > 0 && y > 0 && x < w - 1 && y < h - 1 && !SOLID[at(x, y)] && !SOLID[at(x, y - 1)]) { map[k] = { x: (x + 0.5) * TS, y: (y + 0.8) * TS }; return; } }
     });
@@ -783,8 +789,9 @@
       const rx = x0 + 8, ry = y0 + 3; set(rx, ry + 1, 3); set(rx + 1, ry + 1, 3); for (let y = ry - 1; y <= ry + 3; y++) for (let x = rx - 1; x <= rx + 2; x++) if (at(x, y) === 2 || (at(x, y) === 3 && y !== ry + 1)) set(x, y, 0);
       map.sxRock = { tx: rx, ty: ry, x: (rx + 1) * TS, y: (ry + 2) * TS, text: D.SASIN.rock };
     }
+    if (M.kind === 'village') waySpot(map);
     // 갈 수 없는 빈칸은 막기 (몬스터가 갇히지 않게) + 몬스터가 나올 칸 목록
-    const seen = new Uint8Array(w * h), q = [[2, mid]]; seen[mid * w + 2] = 1;
+    const s0x = M.flow ? clamp(Math.floor(map.startL.x / TS), 1, w - 2) : 2, s0y = M.flow ? clamp(Math.floor(map.startL.y / TS), 1, h - 2) : mid, seen = new Uint8Array(w * h), q = [[s0x, s0y]]; seen[s0y * w + s0x] = 1;
     while (q.length) {
       const [x, y] = q.pop();
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[ny * w + nx] || SOLID[at(nx, ny)]) return; seen[ny * w + nx] = 1; q.push([nx, ny]); });
@@ -792,7 +799,7 @@
     for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
       const v = at(xx, yy); if (SOLID[v]) continue;
       if (!seen[yy * w + xx]) { set(xx, yy, 3); continue; }
-      if (M.kind === 'field' && xx > 6 && xx < w - 7 && v !== 7) map.spawns.push({ x: (xx + 0.5) * TS, y: (yy + 0.8) * TS });
+      if (M.kind === 'field' && xx > 6 && xx < w - 7 && v !== 7 && !(M.flow && [map.startL, map.startR].some(z => Math.hypot(z.x / TS - xx - 0.5, z.y / TS - yy - 0.5) < 5))) map.spawns.push({ x: (xx + 0.5) * TS, y: (yy + 0.8) * TS });
     }
     map.ground = paintGround(map);
     if (map.paintV) paintedArt(map); else regionDeco(map);   // v226 선생님 11/28: 사냥터·마을을 Gemini 나무·우물·돌담 등으로 화려하게 (사당 맵처럼)
@@ -953,8 +960,36 @@
   }
   /* v110 사냥터 길: 왼쪽 출구 → 오른쪽 출구, 6칸마다 높이가 조금씩 바뀌는 굽은 길 (폭 2.9칸)
    *  양 끝 5칸은 출구 높이(mid)에 맞춤 · 칸 값: 길 가운데가 곡선에서 폭/2 안이면 1 · 그리기는 마을과 같은 drawRoads */
+  /* 마을 가운데 이정표 (선생님 12/24): 왼쪽·오른쪽 = 앞뒤 사냥터 · 위·아래 = 던전길. 큰길·던전길·문 앞을 막지 않는 가운데 빈 칸에 세움 */
+  const WAYAT = {};   // 마을마다 자리를 직접 정할 때 [칸 x, 칸 y]
+  function waySpot(map) {
+    const { w, h, at, set, mid } = map, cx = w / 2, cy = mid + 1; let best = null, bd = 1e9;
+    for (let y = mid - 3; y <= mid + 6; y++) for (let x = cx - 9; x <= cx + 8; x++) {
+      if (y >= mid - 0 && y <= mid + 1) continue;
+      let ok = true; for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1; i++) if (SOLID[at(x + i, y + j)] || at(x + i, y + j) === 7) ok = false; if (!ok) continue;
+      if ((map.gates || []).some(g => (g.side === 'u' || g.side === 'd') && x >= g.a0 && x <= g.a1 && (g.side === 'u' ? y < mid : y > mid)) || (map.dgs || []).some(d => y < mid && x >= d.x && x <= d.x + 5) || (map.doors || []).some(b => Math.abs(b.door.x - x) < 2 && Math.abs(b.door.y - y) < 4)) continue;
+      const d = Math.hypot((x + 0.5 - cx) * 1, (y + 0.5 - cy) * 1.2); if (d < bd) { bd = d; best = [x, y]; }
+    }
+    const p = WAYAT[map.id] || best; if (!p) return; set(p[0], p[1], 3);
+    map.way = { x: (p[0] + 0.5) * TS, y: (p[1] + 0.95) * TS };
+    ['way_post', 'way_l', 'way_r', 'way_n'].forEach(k => img79(k));
+  }
+  function flowRoad(map, rnd) {   // 들어온 쪽 가장자리에서 나가는 쪽 가장자리까지 굽이치며 이어지는 흙길 (12/24)
+    const { w, h, set } = map, F = map.M.flow, E = (s, p, d) => s === 'l' ? [d, p] : s === 'r' ? [w - d, p] : s === 'u' ? [p, d] : [p, h - d];   // 가장자리에서 안쪽으로 d 칸
+    const A = E(F.i, F.ip, 6), end = F.o ? [F.o, F.op] : null, B = end ? E(end[0], end[1], 6) : [w - 12, h * (0.35 + rnd() * 0.3)], dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1;
+    const pts = [E(F.i, F.ip, -1), E(F.i, F.ip, 2), A], nx = -dy / len, ny = dx / len, n = Math.max(1, Math.round(len / 13)), amp = clamp(10 - len * 0.1, 5, 8); let sg = rnd() < 0.5 ? 1 : -1;
+    for (let i = 1; i <= n; i++) { const t = (i + (rnd() - 0.5) * 0.5) / (n + 1), o = sg * amp * (0.35 + rnd() * 0.75); if (rnd() < 0.75) sg = -sg; pts.push([clamp(A[0] + dx * t + nx * o, 6.5, w - 6.5), clamp(A[1] + dy * t + ny * o, 6, h - 6)]); }
+    pts.push(B); if (end) pts.push(E(end[0], end[1], 2), E(end[0], end[1], -1));
+    const road = { pts, w: 2.9, main: true }; road.d = denseCurve(pts);
+    { const d = road.d, D2 = d.map((q, i) => { const r = Math.min(9, i, d.length - 1 - i); let a = 0, b = 0; for (let k = -r; k <= r; k++) { a += d[i + k][0]; b += d[i + k][1]; } return [a / (2 * r + 1), b / (2 * r + 1)]; }); road.d = D2; road.pts = D2.filter((q, i) => i % 6 === 0 || i === D2.length - 1); }   // 꺾이는 곳을 둥글게
+    map.roads = [road]; map.plazas = [];
+    if (!end) map.plazas.push({ x: B[0], y: B[1], r: 2.4 });
+    for (let ty = 1; ty < h - 1; ty++) for (let tx = 1; tx < w - 1; tx++) { const X = tx + 0.5, Y = ty + 0.5; if (road.d.some(([a, b]) => (a - X) ** 2 + (b - Y) ** 2 <= (road.w / 2) ** 2) || (!end && Math.hypot(X - B[0], Y - B[1]) < 2.2)) set(tx, ty, 1); }
+    let q = road.d[Math.floor(road.d.length * 0.62)]; map.bossP = { x: q[0] * TS, y: q[1] * TS };   // 보스 자리 = 길 62% 지점
+  }
   function fieldRoad(map, rnd) {
     const { w, h, set, mid } = map, cy = mid + 0.5, pts = [[-1, cy], [2, cy], [5, cy]];
+    if (map.M.flow) { flowRoad(map, rnd); return; }
     let y = cy;
     for (let x = 10; x < w - 11; x += 5 + Math.floor(rnd() * 3)) { y = clamp(y + (rnd() - 0.5) * 6, 5.5, h - 6.5); pts.push([x, y]); }
     pts.push([w - 8, (y + cy) / 2], [w - 5, cy], [w - 2, cy], [w + 1, cy]);

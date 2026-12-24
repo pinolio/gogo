@@ -75,6 +75,13 @@
     }
   });
   MAPS.forEach((m, i) => { m.prev = i > 0 ? MAPS[i - 1].id : null; m.next = i < MAPS.length - 1 ? MAPS[i + 1].id : null; });
+  /* 사냥터 길 방향 (선생님 12/24: 늘 왼쪽 가운데 → 오른쪽 가운데라 형식적 → 때로는 위, 때로는 아래로 · 길은 꼭 이어지게)
+   *  지역마다 9글자 = 1→2, 2→3 … 9→10번째 사냥터로 나가는 쪽 (r 오른쪽 · u 위 · d 아래). 위 다음 바로 아래(또는 반대)는 되돌아가는 꼴이라 쓰지 않음
+   *  마을과 이어지는 첫 사냥터는 왼쪽에서 들어오고, 마지막 사냥터는 오른쪽으로 나감 (마을 위·아래는 던전길)
+   *  m.flow = { i: 들어온 쪽, ip: 그 가장자리에서 길 가운데 칸, o: 나가는 쪽, op } — 앞 맵의 op = 다음 맵의 ip 라서 길이 그대로 이어짐 */
+  const FLOW = ['rurrdrdru', 'ddrururrd', 'urdrrdruu', 'rdruurrdr', 'uurdrddrr', 'drururdrd', 'rrurddrur', 'ururdrrdr', 'drruurdru'], FMID = 18;
+  REGIONS.forEach((R, ri) => { let side = 'l', p = FMID; for (let k = 0; k < 10; k++) { const n = ri * 10 + k + 1, m = MAPS.find(q => q.id === 'f' + n), o = k < 9 ? FLOW[ri][k] : 'r', z = (n * 7 + ri * 5) % 11 / 10;
+    const op = k === 9 ? FMID : o === 'r' ? 9 + Math.round(z * 16) : 11 + Math.round(z * 28); m.flow = { i: side, ip: p, o: m.next ? o : null, op }; side = { r: 'l', u: 'd', d: 'u' }[o]; p = op; } });
   /* v80 임진왜란: 왜군 몬스터 = Meshy 그림 (img/v79/wae_*.png). 이름 → 그림 · 성질(shoot = 활·조총은 멀리서)
    *  '왜' 가 들어간 사냥터(왜군 진지·왜선 상륙지·왜성…)에는 다른 왜군이 섞여 나옴 (mon2, 12마리 중 4마리) */
   const WAE_IMG = { '왜군 척후병': 'wae_bow', '왜군 조총병': 'wae_gun', '왜군 창병': 'wae_spear', '왜군 척후대': 'wae_ronin', '왜군 상륙병': 'wae_flag', '왜군 조총수': 'wae_gun',
