@@ -383,6 +383,10 @@
   .rg-ys-pz.done { gap: 0; } .rg-ys-pz.done .rg-ys-t { border-radius: 0; cursor: default; outline: none; }
   /* v172 큰 지도 */
   .rg-wm-list { display: grid; gap: 5px; }
+  @media (min-width: 761px) {   /* v426 선생님 12/24: 지도 창 오른쪽 여백 없앰 — 마을·사냥터 표 폭에 맞춤 (던전 지도와 휴대폰 세로는 그대로) */
+    .rg-panel.rg-wmfit { box-sizing: border-box; width: fit-content; max-width: 88%; margin-inline: auto; }
+    .rg-panel.rg-wmfit .sub { width: 0; min-width: 100%; }   /* 긴 안내 글은 창을 넓히지 않고 줄을 바꿈 */
+  }
   .rg-wm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
   .rg-wm-v, .rg-wm-f, .rg-wm-c, .rg-wm-key { background: #1D2340; color: #9AE6FF; border: 1px solid #3C5AA8; border-radius: 5px; font-size: 12px; text-align: center; }
   .rg-wm-v { min-width: 92px; padding: 3px 6px; font-weight: bold; margin-right: 4px; }
@@ -8134,7 +8138,7 @@
           for (let k2 = 0; k2 < 10; k2++) { const n = ri * 10 + k2 + 1, id = 'f' + n; s += `<span class="rg-wm-f ${cls(id)}" title="${R.fields[k2]}">${id === cur ? '📍' : n}</span>`; }
           return s + '</div>'; }).join('');
         const where = M.hell ? '지금은 저승에 있어요 · ' : M.custom ? '지금은 특별 지역에 있어요 · ' : '';
-        return head('🗺 지도', where + '마을과 사냥터가 한 줄로 이어져 있어요 (마을 → 사냥터 10곳 → 다음 마을)') + `<div class="rg-wm-list">${rowsH}</div>`
+        return head('🗺 지도', where + '마을 → 사냥터 10곳 → 다음 마을 순서로 이어져요') + `<div class="rg-wm-list">${rowsH}</div>`
           + '<p class="sub" style="margin-top:8px"><span class="rg-wm-key cur">📍 지금 있는 곳</span> <span class="rg-wm-key vis">가 본 곳</span> <span class="rg-wm-key">아직 안 가 본 곳</span></p>';
       }
       const setTxt = k => (k === 'hpAuto' || k === 'mpAuto') ? (SET[k] ? SET[k] + '% 아래' : '끔') : SET[k] + '%';   // v351
@@ -8674,6 +8678,7 @@
           h += '<div style="text-align:center;margin-top:12px"><button type="button" class="btn btn-primary" data-x>모험 시작!</button></div>';
         }
         panel.classList.toggle('rg-deco', !!k);   // v146 금테 꾸미기 · v164 가방·스탯 창도 같은 금테 (모든 창 통일)
+        panel.classList.toggle('rg-wmfit', k === 'wmap' && h.includes('rg-wm-list'));   // v426 큰 지도(마을·사냥터 표)만 창 폭을 내용에 맞춤
         panel.classList.toggle('rg-fit', k === 'skill' || k === 'castle' || k === 'wmap' || k === 'dgtier');   // v169 마법 창: 배운 마법이 적으면 창 높이를 내용에 맞춤 (아래 빈 공간 없앰)
         panel.innerHTML = h;
         if (k === 'inv' && tab.trashAsk) panel.scrollTop = 0;   // v68 버리기 경고가 보이게
