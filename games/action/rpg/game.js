@@ -8681,7 +8681,7 @@
         panel.classList.toggle('rg-deco', !!k);   // v146 금테 꾸미기 · v164 가방·스탯 창도 같은 금테 (모든 창 통일)
         panel.classList.toggle('rg-fit', k === 'skill' || k === 'castle' || k === 'wmap' || k === 'side' || k === 'dgtier');   // v169 마법 창: 배운 마법이 적으면 창 높이를 내용에 맞춤 (아래 빈 공간 없앰)
         panel.innerHTML = h;
-        if (k === 'wmap') window.GoRPGSky.mount(panel, { me: S.map, home: S.home, visited: S.visited, height: panel.parentElement.clientHeight * 0.92 - 118 });   // 창 내용이 들어간 다음에 붙임
+        if (k === 'wmap') window.GoRPGSky.mount(panel, { me: S.map, home: S.home, visited: S.visited, height: () => panel.parentElement.clientHeight * 0.92 - 118 });   // 창 내용이 들어간 다음에 붙임
         if (k === 'inv' && tab.trashAsk) panel.scrollTop = 0;   // v68 버리기 경고가 보이게
         moreChk(); requestAnimationFrame(moreChk); setTimeout(moreChk, 350);
       }

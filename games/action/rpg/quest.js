@@ -116,8 +116,8 @@
       tick(dt) {
         if (A.map !== G.map) { A.map = G.map; A.s = null; A.w = 0.9; A.met = 0; }
         if (!G.map || G.dead || G.ptDown) { if (G.dead && A.s && A.s.k != null) { (A.s.mv || []).forEach(m => { m.dead = true; }); A.s = null; A.w = 1; } return; }
-        if (!A.s) { const R = sideOf(), p = R && npcAt(); if (p) { const d = Math.hypot(G.px - p.x, G.py - p.y); if (d > 120) A.met = 0; else if (d < 58 && !A.met && !sideDone(R) && X.free()) { A.met = 1; if (X.sync()) X.say('샛길 부탁은 혼자 있을 때 할 수 있어요.', 4); else X.open(); } return; } if (!here()) return; if (X.sync()) { if (!A.told) { A.told = 1; X.say('마을 이야기는 혼자 있을 때 할 수 있어요.', 4); } return; } if ((A.w -= dt) > 0) return; const i = st().st; A.s = { i, k: 0 }; G.title = { t: 0, text: STORY[i].name, sub: `${STORY[i].year} · 마을 이야기 ${i + 1}/9` }; begin(0); return; }
-        const s = A.s; if (X.sync()) { (s.mv || []).forEach(m => { m.dead = true; }); A.s = null; A.told = 0; return; } const [t, n, a, , how] = step(); s.t += dt;
+        if (!A.s) { const R = sideOf(), p = R && npcAt(); if (p) { const d = Math.hypot(G.px - p.x, G.py - p.y); if (d > 120 || (A.met === 2 && !X.sync())) A.met = 0;   /* 2 = 파티원 때문에 못 함: 혼자가 되면 다시 */ else if (d < 58 && !A.met && !sideDone(R) && X.free()) { A.met = 1; if (X.sync()) { A.met = 2; X.say('샛길 부탁은 혼자 있을 때 할 수 있어요.', 4); } else X.open(); } return; } if (!here()) return; if (X.sync()) { if (!A.told) { A.told = 1; X.say('마을 이야기는 혼자 있을 때 할 수 있어요.', 4); } return; } if ((A.w -= dt) > 0) return; const i = st().st; A.s = { i, k: 0 }; G.title = { t: 0, text: STORY[i].name, sub: `${STORY[i].year} · 마을 이야기 ${i + 1}/9` }; begin(0); return; }
+        const s = A.s; if (X.sync()) { (s.mv || []).forEach(m => { m.dead = true; }); if (s.sd) { A.met = 2; X.say('파티원이 와서 부탁을 멈췄어요. 혼자 있을 때 다시 할 수 있어요.', 4); } A.s = null; A.told = 0; return; } const [t, n, a, , how] = step(); s.t += dt;
         if (s.left > 0) { s.left -= dt; if (s.left <= 0) return fail('시간이 다 됐어요. 처음부터 다시 해 볼까요?'); }
         if (cur().fall && t !== 'back') falling(cur().fall, dt); if (!A.s || step()[0] !== t) return;
         if (t === 'back') { const p = npcAt(); if (near(p, 62)) next(); }

@@ -45,11 +45,11 @@
 
   const V = { x: null, y: 0, all: false, me: '' };   // 보고 있는 자리 (창이 다시 그려져도 그대로)
   const html = () => `<div class="rg-sky"><div class="rg-skybar"><button type="button" class="rg-mini" data-sky="me">내 위치</button><button type="button" class="rg-mini" data-sky="all">전체 보기</button><span></span></div><canvas class="rg-skyv" aria-label="하늘에서 본 지도"></canvas><canvas class="rg-skys" aria-label="전체 지도 띠"></canvas></div>`;
-  /* panel 안에 지도를 붙임. o = { me: 지금 맵 id, visited, height: 쓸 수 있는 높이(px) } */
+  /* panel 안에 지도를 붙임. o = { me: 지금 맵 id, visited, height: () => 쓸 수 있는 높이(px) } */
   function mount(panel, o) {
     const R = panel.querySelector('.rg-sky'); if (!R) return; if (!R.clientWidth) { requestAnimationFrame(() => { if (R.isConnected && R.clientWidth) mount(panel, o); }); return; }   // 창이 막 열리는 중이면 다음 화면에
     const cv = R.querySelector('.rg-skyv'), st = R.querySelector('.rg-skys'), note = R.querySelector('span'), [bMe, bAll] = R.querySelectorAll('button'), vis = new Set(o.visited || []), me = POS[o.me] ? o.me : '', dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = Math.max(200, cv.clientWidth), sh = Math.round(Math.min(46, W * (Y1 - Y0) * SH / (X1 * SW))), H0 = Math.max(130, Math.round(o.height - sh - 8)), size = (q, h) => { q.style.height = h + 'px'; q.width = Math.round(W * dpr); q.height = Math.round(h * dpr); }; let H = H0; size(st, sh); size(cv, H);
+    const W = Math.max(200, cv.clientWidth), sh = Math.round(Math.min(46, W * (Y1 - Y0) * SH / (X1 * SW))), H0 = Math.max(130, Math.round(o.height() - sh - 8)), size = (q, h) => { q.style.height = h + 'px'; q.width = Math.round(W * dpr); q.height = Math.round(h * dpr); }; let H = H0; size(st, sh); size(cv, H);
     const z = Math.max(130, Math.min(200, W / 4.6)), zh = z * CH / CW, nx = W / z, ny = H0 / zh, c = cv.getContext('2d'), s = st.getContext('2d');
     const fix = () => { V.x = Math.max(-0.4, Math.min(X1 + 0.4 - nx, V.x)); V.y = ny >= Y1 - Y0 + 0.6 ? (Y1 - Y0 - ny) / 2 : Math.max(-0.3, Math.min(Y1 - Y0 + 0.3 - ny, V.y)); };
     const go = (x, y) => { V.x = x - nx / 2; V.y = y - ny / 2; fix(); }, home = () => { const p = POS[me || o.home] || POS.v1; go(p[0] + 0.5, p[1] - Y0 + 0.5); };
@@ -66,6 +66,8 @@
     const rows = () => { const cut = [[0, POS.v4[0]], [POS.v4[0], POS.v7[0]], [POS.v7[0], X1]], h = (H - 10) / 3, LS = cells(vis), wide = Math.max(...cut.map(q => q[1] - q[0])) + 0.3; return cut.map(([a, b], i) => { const ys = LS.filter(q => q.x >= a && q.x < b).map(q => q.y), t = Math.min(...ys), n = Math.max(...ys) + 1.12 - t, zz = Math.min(W / wide, h / (n + 0.1) * CW / CH); return { a, b, t: i * (h + 5), h, z: zz, x: a - (W / zz - (b - a)) / 2, y: t - (h / (zz * CH / CW) - n) / 2 }; }); };
     onload = draw; draw(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
     const at = (q, e) => { const r = q.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * parseFloat(q.style.height) / r.height]; };
+    // 창 크기가 바뀌면(휴대폰 돌리기 등) 새 크기로 다시 붙임
+    const h1 = o.height(), re = () => { if (!R.isConnected) { window.removeEventListener('resize', re); return; } if (!cv.clientWidth || (Math.abs(cv.clientWidth - W) < 2 && Math.abs(o.height() - h1) < 2)) return; window.removeEventListener('resize', re); const n = document.createElement('div'); n.innerHTML = html(); R.replaceWith(n.firstChild); mount(panel, o); }; window.addEventListener('resize', re);
     let d = null; cv.addEventListener('pointerdown', e => { e.preventDefault(); const p = at(cv, e); if (V.all) { const q = rows().find(r => p[1] >= r.t && p[1] < r.t + r.h); if (q) { V.all = false; go(q.x + p[0] / q.z, q.y + (p[1] - q.t) / (q.z * CH / CW)); draw(); } return; } d = [p, V.x, V.y]; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* noop */ } });
     cv.addEventListener('pointermove', e => { if (!d) return; const p = at(cv, e); V.x = d[1] - (p[0] - d[0][0]) / z; V.y = d[2] - (p[1] - d[0][1]) / zh; fix(); draw(); }); ['pointerup', 'pointercancel'].forEach(k => cv.addEventListener(k, () => { d = null; }));
     let sd = false; const jump = e => { const p = at(st, e); V.all = false; const x = p[0] / W * X1, L = MAIN.map(id => POS[id]).sort((a, b) => Math.abs(a[0] + 0.5 - x) - Math.abs(b[0] + 0.5 - x))[0]; go(x, L[1] - Y0 + 0.5); draw(); };
