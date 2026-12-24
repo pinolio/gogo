@@ -86,7 +86,7 @@
 
   function engine(C) {
     const { G, X, Fx, float, live, near, free, hit, withK, later, face, pose, oy, J, img, spr } = C; let Z = [];
-    const add = z => { z.t = 0; z.K = J.K; z.map = G.map; Z.push(z); return z; };
+    const add = z => { z.t = 0; z.K = J.K; z.fu = J.fu; z.map = G.map; Z.push(z); return z; };
     const els = (m, o) => (o.el === 'weak' ? [X.weak[m.el] || 'light'] : o.el ? [o.el] : []);
     const cc = (m, x, y, o) => {
       if (o.slow && !m.def.noCC && !m.def.noFx) m.slow = Math.max(m.slow || 0, m.boss ? o.slow / 2 : o.slow);
@@ -226,7 +226,7 @@
       L.sort((a, b) => X.mDist(a, q.x, q.y) - X.mDist(b, q.x, q.y)); if (q.id === 's_fox' && L.length > 1 && L[0] === q.last) return L[1]; return L[0]; };
     const sumTick = dt => { const L = J.sum; if (!L || !L.length) return;
       L.forEach(q => { if (q.map !== G.map) { q.map = G.map; q.m = null; q.x = G.px + (q.i ? -50 : 44); q.y = G.py; }
-        q.t -= dt; q.k -= dt; if (q.at > 0) q.at -= dt; if (q.id === 's_gob') J.fsp = Math.max(J.fsp || 0, 0.2);
+        q.t -= dt; q.k -= dt * (J.cheer > 0 ? 2 : 1); if (q.at > 0) q.at -= dt; if (q.id === 's_gob') J.fsp = Math.max(J.fsp || 0, 0.2);
         if (!q.m || q.m.dead || q.m.hidden || !G.mons.includes(q.m) || X.mDist(q.m, G.px, oy()) > 360) q.m = pick(q);
         const m = q.m, far = FAR[q.id] || 0, f0 = G.face || 1, side = m && q.x < m.x ? -1 : 1, gap = m ? (far || m.r + 34) : 0;
         let tx = m ? m.x + side * gap : G.px - f0 * (q.i ? 92 : 50), ty = m ? m.y + (q.i ? 7 : -3) : G.py + (q.i ? 12 : -8);
@@ -240,9 +240,10 @@
       if (fly) { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(q.x, q.y, h * 0.24, 4, 0, 0, TAU); c.fill(); } lit(c, () => dot(c, q.x, y - h * 0.45 - fly, h * 0.62, q.col, 0.4 * a));
       if (img(q.id)) { if (fly) pic(c, q.id, q.x + q.f * k * 6, y - fly - h / 2, h, 0, a, q.f < 0 ? 1 : 0); else spr(c, q.id, q.x + q.f * k * 14, y, h, q.f, a, k * 0.16); } else dot(c, q.x, y - 26, 26, q.col, a);
       const w = 34, X0 = q.x - w / 2, Y0 = q.y - q.h * (1 + q.n * 0.08) - fly - 10; c.save(); c.globalAlpha = a; c.fillStyle = '#1D2340'; c.fillRect(X0 - 1.5, Y0 - 1.5, w + 3, 7); c.fillStyle = q.t < 4 ? '#FF8A5A' : '#7CF0B0'; c.fillRect(X0, Y0, w * Math.max(0, q.t / q.T), 4); c.restore(); } }));   // 머리 위 막대 = 남은 시간
+    const H = { add, zone, dash, shot, seek, boom, burst, area, one, target, foes, guard, lit, pic, ring, moon, fade, swirl, dot, shake, EL5, ECOL, TAU, Z: () => Z };   // 새 스킬(moreskill.js)도 같은 도움 함수를 씀
     const E = {
-      DO, reOn: id => !!(J.re && J.re.id === id && J.re.t > 0.12 && J.re.map === G.map),
-      re(id) { if (!E.reOn(id)) return false; const R = J.re; J.re = null; const more = withK(R.K, true, R.f); if (more === true && R.t < R.T) { J.re = R; } return true; }, get Z() { return Z; }, reset() { Z = []; J.sum = null; ['fgT', 'fb', 'fsp', 'fhide', 'fride'].forEach(k => { J[k] = 0; }); J.fon = J.re = null; },
+      DO, H, reOn: id => !!(J.re && J.re.id === id && J.re.t > 0.12 && J.re.map === G.map),
+      re(id) { if (!E.reOn(id)) return false; const R = J.re; J.re = null; const more = withK(R.K, R.fu !== false, R.f); if (more === true && R.t < R.T) { J.re = R; } return true; }, get Z() { return Z; }, reset() { Z = []; J.sum = null; ['fgT', 'fb', 'fsp', 'fhide', 'fride'].forEach(k => { J[k] = 0; }); J.fon = J.re = null; },
       use(key, mg) { const F = LIST[key]; withK(mg * (SUM[key] ? SUM_NOW : 1), true, () => DO[key](F[1])); if (SUM[key]) withK(mg, true, () => call(key, F[1])); float(G.px, G.py - 116, F[0] + '!', F[3], true); },
       // 다른 사람이 쓴 융합: 간단한 그림만
       peer(key, p) { const F = LIST[key]; if (!F) return; Fx.nova(p.x, p.y - 24, 95, [/wave|clock/.test(key) ? 'water' : /powder|tri|four/.test(key) ? 'fire' : /pulse|ambush/.test(key) ? 'dark' : 'light']); float(p.x, p.y - 100, F[0], F[3]); },
@@ -250,7 +251,7 @@
         ['fgT', 'fsp', 'fhide', 'fride'].forEach(k => { if (J[k] > 0) J[k] -= dt; });
         if (J.re && ((J.re.t += dt) > J.re.T || J.re.map !== G.map || G.dead)) J.re = null;
         J.hT = (J.hT || 0) - dt; if (J.hT <= 0) { J.hT = 0.2; const H = J.hist = J.hist || []; H.push({ x: G.px, y: G.py, hp: X.S().hp, map: G.map }); while (H.length > 15) H.shift(); }
-        const L = Z.slice(); L.forEach(z => { if (z.map !== G.map) { z.dead = 1; return; } withK(z.K, true, () => { z.t += dt; if (z.tick) z.tick(dt); if (z.t >= z.T) { z.dead = 1; if (z.end && z.t < 90) z.end(); } }); }); if (L.length) Z = Z.filter(z => !z.dead); if (!Z.length) { J.fb = 0; J.fon = null; }
+        const L = Z.slice(); L.forEach(z => { if (z.map !== G.map) { z.dead = 1; return; } withK(z.K, z.fu, () => { z.t += dt; if (z.tick) z.tick(dt); if (z.t >= z.T) { z.dead = 1; if (z.end && z.t < 90) z.end(); } }); }); if (L.length) Z = Z.filter(z => !z.dead); if (!Z.length) { J.fb = 0; J.fon = null; }
         sumTick(dt);
       },
       floor(c, now) { Z.forEach(z => { if (z.floor) z.floor(c, now); }); }, draw(c, now) { Z.forEach(z => { if (z.draw) z.draw(c, now); }); }, list(L, now) { Z.forEach(z => { if (z.list) z.list(L, now); }); sumList(L, now); }

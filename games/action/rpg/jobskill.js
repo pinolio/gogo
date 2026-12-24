@@ -28,14 +28,21 @@
     ['monks', '사명대사', '의승군', 0.48, 45, 10, 0, '#FFB86A', '승병 셋이 20초 동안 내 앞에서 싸워요. 함께 있는 동안 받는 피해 −15%'],
     ['ambush', '곽재우', '의병 매복', 1.1, 45, 10, 0, '#FF6A6A', '숨어 있던 의병 다섯이 차례로 튀어나와 적을 베어요']
   ];
-  const N = { pulse: 3, triple: 3, pierce: 2, whirl: 4, tri: 3, four: 4, ambush: 5 };   // 몇 번 때리는지
-  const DEF = {}; LIST.forEach(r => { DEF[r[0]] = { id: r[0], job: r[1], name: r[2], pow: r[3], cd: r[4], mp: r[5], safe: !!r[6], col: r[7], desc: r[8], n: N[r[0]] || 1 }; });
+  const MO = window.GoRPGMore; LIST.push(...MO.LIST);   // 새 스킬 30가지 (moreskill.js · 선생님 12/24 14:22)
+  const N = { pulse: 3, triple: 3, pierce: 2, whirl: 4, tri: 3, four: 4, ambush: 5, ...MO.HITS };   // 몇 번 때리는지
+  const DEF = {}; LIST.forEach(r => { DEF[r[0]] = { id: r[0], job: r[1], name: r[2], pow: r[3], cd: r[4], mp: r[5], safe: !!r[6], col: r[7], desc: r[8], n: N[r[0]] || 1, lv: r[9] || 0, more: MO.LIST.includes(r) }; });
   const KEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyH', 'KeyN'], KN = ['A', 'S', 'D', 'H', 'N'];
   const of = j => LIST.filter(r => r[1] === j).map(r => DEF[r[0]]);
-  // 내가 가진 기술 (칸 번호가 늘 같음: 0 1 = 1차 · 2 3 = 2차 · 4 = 스승)
-  const mine = S => { const a = S.job ? of(S.job) : [], b = S.job2 ? of(S.job2) : [], c = S.job3 ? of(S.job3) : []; return [a[0], a[1], b[0], b[1], c[0]]; };
-  const num = d => (d.id === 'spirit' ? '위력 1초에 0.8배' : d.id === 'monks' ? '위력 1초에 모두 1.2배' : d.id === 'powder' ? '위력 60%' : !d.pow ? '' : d.id === 'horse' ? '위력 2.5배씩 2번까지' : d.n > 1 ? `위력 ${d.pow}배씩 ${d.n}번` : `위력 ${d.pow}배`);
-  const txt = d => [num(d), `${d.cd}초마다`, `마나 ${d.mp}%`].filter(Boolean).join(' · ');
+  /* 배운 기술 모두(all)와 쓰는 칸 다섯(mine = A S D H N)
+   *  공통 스킬은 레벨이 되면(환생했으면 처음부터) 저절로 · 전직 기술은 전직하면 저절로
+   *  칸은 마법 창에서 고름(S.jset) · 고르지 않은 칸은 전직 기술 → 공통 스킬 순서로 저절로 채움 · 융합 재료로 쓰는 기술은 칸에서 빠짐 */
+  const all = S => { const old = [S.job, S.job2, S.job3].filter(Boolean).flatMap(of); return old.filter(d => !d.more).concat(old.filter(d => d.more), of('공통').filter(d => S.reb > 0 || S.lv >= d.lv)); };
+  const usedBy = S => { const u = {}; (S.skills || []).forEach(id => { if (String(id).startsWith('fu:js.')) { const f = fuse(...id.slice(3).split('+')); if (f) f.fusion.forEach(q => { u[q] = f.name; }); } }); return u; };
+  const mine = S => { const u = usedBy(S), L = all(S).filter(d => !u['js.' + d.id]), set = Array.isArray(S.jset) ? S.jset : [], out = [0, 1, 2, 3, 4].map(i => { const d = DEF[set[i]]; return d && L.includes(d) && set.indexOf(set[i]) === i ? d : null; }), rest = L.filter(d => !out.includes(d)); return out.map(d => d || rest.shift() || null); };
+  // 칸에 넣기: 다른 칸에 있던 기술이면 자리를 서로 바꿈
+  const setSlot = (S, i, id) => { const cur = mine(S).map(d => (d ? d.id : null)), k = cur.indexOf(id); if (k >= 0) cur[k] = cur[i]; cur[i] = id; S.jset = cur; };
+  const num = d => (d.id === 'roll' ? '더해지는 위력 1.6배' : d.id === 'stone' ? '위력 1.3배 (세 적까지)' : d.id === 'taunt' ? '위력 1.2~7.2배' : d.id === 'gather' ? '위력 2.3~6.5배' : d.id === 'crescent' ? '위력 2.4~5.4배' : d.id === 'dice' ? '위력 1.1~6.6배' : d.id === 'rise' ? '위력 2.4배 (두 번까지)' : d.id === 'icepath' ? '위력 0.5초에 0.45배' : d.id === 'mark' ? '위력 1~8배' : d.id === 'vow' ? '기본 공격마다 위력 1.2배' : d.id === 'gauge' ? '위력 4.1~9배' : d.id === 'ddance' ? '위력 모두 7.5배' : d.id === 'clones' ? '위력 0.5배씩 모두 30번' : d.id === 'spirit' ? '위력 1초에 0.8배' : d.id === 'monks' ? '위력 1초에 모두 1.2배' : d.id === 'powder' ? '위력 60%' : !d.pow ? '' : d.id === 'horse' ? '위력 2.5배씩 2번까지' : d.n > 1 ? `위력 ${d.pow}배씩 ${d.n}번` : `위력 ${d.pow}배`);
+  const txt = d => [num(d), `${d.cd}초마다`, d.mp ? `마나 ${d.mp}%` : '마나 안 씀'].filter(Boolean).join(' · ');
   const img = (() => { const C = {}; return id => { const o = C[id] || (C[id] = Object.assign(new Image(), { src: url(id) })); return o.complete && o.naturalWidth ? o : null; }; })();
   const url = id => `games/action/rpg/img/js/${id}.webp?v=419`;
 
@@ -108,7 +115,7 @@
     // 다른 사람이 쓴 기술: 그림만
     const PEER = { charge: ['wind', 60], iron: ['light', 60], pulse: ['dark', 150], blink: ['water', 40], whirl: ['wind', 130], tri: ['fire', 100], spirit: ['wind', 46], star: ['light', 60], horse: ['wind', 70], wave: ['water', 130], powder: ['fire', 50], clock: ['water', 80], monks: ['light', 60], ambush: ['earth', 90], together: ['light', 70], swapel: ['light', 40] };
 
-    const used = () => { const u = {}; (X.S().skills || []).forEach(id => { if (String(id).startsWith('fu:js.')) { const f = fuse(...id.slice(3).split('+')); if (f) f.fusion.forEach(q => { u[q] = f.name; }); } }); return u; };
+    const used = () => usedBy(X.S());
     function can(safe) {   // 지금 전직 기술을 쓸 수 있는지
       if (G.dead || G.ptDown || (G.pst && G.pst.stun > 0)) return false;
       if (G.pst && (G.pst.fear > 0 || G.pst.charm > 0)) { X.say('공포에 질려 기술을 쓸 수 없어요!', 1.2); return false; }
@@ -118,12 +125,13 @@
       return true;
     }
     const F = window.GoRPGJobFuse.engine({ G, X, Fx, float, live, near, free, hit, withK, later, face, pose, oy, J, img, spr });
+    const M = MO.engine({ G, X, Fx, float, live, near, free, later, face, pose, oy, J, img, spr }, F.H); Object.keys(M.DO).forEach(k => { DO[k] = () => M.DO[k](DEF[k].pow); });
     const A = {
       J, F, mine: () => mine(X.S()),
-      own: () => { const u = used(); return mine(X.S()).map(d => (d && u['js.' + d.id] ? null : d)); },   // 융합 재료로 쓰는 기술은 빼고
+      own: () => mine(X.S()), all: () => all(X.S()), used,   // 융합 재료로 쓰는 기술은 빠져 있음
       use(i) {
-        const S = X.S(), d = mine(S)[i], F = d && used()['js.' + d.id]; if (!d) return false;
-        if (F) { X.say(`융합 「${F}」의 재료로 쓰는 중인 기술이에요`, 1.8); return false; }
+        const S = X.S(), d = mine(S)[i]; if (!d) return false;
+        if (!G.dead && F.reOn('js.' + d.id)) return F.re('js.' + d.id);   // 다시 누르는 기술
         if (!can(d.safe) || (J.cd[d.id] || 0) > 0) return false;
         const mp = Math.round(X.ST().mp * d.mp / 100); if (S.mp < mp) { X.say('마나가 부족해요 (X: 마나 포션)', 1.6); return false; }
         if (DO[d.id]() === false) return false;
@@ -135,10 +143,10 @@
         const mp = Math.round(X.ST().mp * sk.mpP / 100); if (S.mp < mp) { X.say('마나가 부족해요 (X: 마나 포션)', 1.6); return false; }
         S.mp -= mp; F.use(sk.key, mg); X.sfx(sk.fusion[1].slice(3)); X.net('js:' + sk.key); return sk.cd;
       },
-      left: id => Math.max(0, J.cd[id] || 0),
+      left: id => (F.reOn('js.' + id) ? 0 : Math.max(0, J.cd[id] || 0)),
       full: id => DEF[id].cd * X.cdK(),
-      on: id => (id === 'star' ? J.star > 0 : id === 'iron' ? J.guard > 0 : id === 'swapel' ? J.swap > 0 : id === 'powder' ? J.pow > 0 : id === 'clock' ? J.clock > 0 : id === 'horse' ? J.horse > 0 : id === 'spirit' ? !!J.spi : id === 'monks' ? !!J.monks : id === 'parry' ? J.parry > 0 : false),
-      guard, reset() { ['guard', 'parry', 'star', 'swap', 'pow', 'clock', 'horse', 'shT'].forEach(k => { J[k] = 0; }); J.spi = J.monks = J.rush = J.amb = J.wv = J.wh = J.bl = null; F.reset(); },
+      on: id => F.reOn('js.' + id) || M.on(id) || (id === 'star' ? J.star > 0 : id === 'iron' ? J.guard > 0 : id === 'swapel' ? J.swap > 0 : id === 'powder' ? J.pow > 0 : id === 'clock' ? J.clock > 0 : id === 'horse' ? J.horse > 0 : id === 'spirit' ? !!J.spi : id === 'monks' ? !!J.monks : id === 'parry' ? J.parry > 0 : false),
+      guard, reset() { ['guard', 'parry', 'star', 'swap', 'pow', 'clock', 'horse', 'shT'].forEach(k => { J[k] = 0; }); J.spi = J.monks = J.rush = J.amb = J.wv = J.wh = J.bl = null; F.reset(); M.reset(); },
       // 마법 쓰기 (game.js cast): 속성 바꾸기 · 쓴 속성 기억 · 화약 융합
       castSk(sk) {
         if (inDuel() || !(J.swap > 0) || sk.kind === 'heal' || sk.kind === 'shield') return sk; J.swap = 0;
@@ -152,9 +160,9 @@
         if (sk.fusion && J.pow > 0) { J.pow = 0; later(() => { float(G.px, G.py - 104, '화약 융합!', '#FF9A3D'); again(DEF.powder.pow); }, 700); }
       },
       cdRate: () => (J.clock > 0 && !inDuel() ? 2 : 1),
-      basic(dx, dy) { if (J.star > 0 && !inDuel()) later(() => { J.stS = { a: Math.atan2(dy, dx), t: 0 }; cone(dx, dy, 100, DEF.star.pow, { uq: true }); for (let i = 0; i < 3; i++) Fx.burst(G.px + dx * (40 + i * 20), oy() + dy * (40 + i * 20), 3, Fx.pal('light')); }, 110); },
+      basic(dx, dy) { if (!inDuel()) M.basic(dx, dy); if (J.star > 0 && !inDuel()) later(() => { J.stS = { a: Math.atan2(dy, dx), t: 0 }; cone(dx, dy, 100, DEF.star.pow, { uq: true }); for (let i = 0; i < 3; i++) Fx.burst(G.px + dx * (40 + i * 20), oy() + dy * (40 + i * 20), 3, Fx.pal('light')); }, 110); },
       speed: () => (inDuel() ? 0 : J.horse > 0 ? 60 : J.fsp > 0 ? 30 : 0),
-      take: src => { if (inDuel() || (src && src.pvp)) return 1; if (J.fon) J.fon(); return (J.fgT > 0 ? J.fgK : 1) * (J.guard > 0 ? 0.8 : 1) * (J.monks ? 0.85 : 1) * ((J.sum || []).some(q => q.id === 's_turtle') ? 0.9 : 1); },
+      take: src => { if (inDuel() || (src && src.pvp)) return 1; M.hurt(); if (J.fon) J.fon(); return (J.fgT > 0 ? J.fgK : 1) * (J.guard > 0 ? 0.8 : 1) * (J.monks ? 0.85 : 1) * ((J.sum || []).some(q => q.id === 's_turtle') ? 0.9 : 1); },
       // 받아치기: true = 막음
       parry(src) {
         if (J.fb > 0 && !inDuel() && !(src && src.pvp)) { J.fb--; J.fbGot++; G.inv = Math.max(G.inv, 0.3); float(G.px, G.py - 92, '막음!', '#9CF0FF'); Fx.burst(G.px, G.py - 24, 8, Fx.pal('light')); X.sfx('parry'); return true; }   // 융합: 금강 반격 · 맞불 돌진
@@ -163,20 +171,20 @@
         if (m) later(() => { if (m.dead) return; const a = Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px); face(Math.cos(a), Math.sin(a)); pose('a', 260); Fx.slash(m.x - Math.cos(a) * 30, m.y - m.spr.h / 2 - Math.sin(a) * 30, Math.cos(a), Math.sin(a), false, true); hit(m, DEF.parry.pow); }, 60);
         return true;
       },
-      peer(id, m, p) { if (id.includes('+')) { F.peer(id.slice(3), p); return; } const q = PEER[id.slice(3)], d = DEF[id.slice(3)]; if (!d) return; if (q) Fx.nova(p.x, p.y - 24, q[1], [q[0]]); else if (d.id === 'pierce') Fx.stab(p.x, p.y - 24, m.dx || 1, m.dy || 0, 250, '#6FE0FF'); else Fx.slash(p.x, p.y - 24, m.dx || 1, m.dy || 0, false, true); },
+      peer(id, m, p) { if (id.includes('+')) { F.peer(id.slice(3), p); return; } const q = PEER[id.slice(3)], d = DEF[id.slice(3)]; if (!d) return; if (d.more) { Fx.nova(p.x, p.y - 24, 80, [{ 공통: 'wind', 기사: 'light', 법사: 'dark' }[d.job] || 'light']); float(p.x, p.y - 96, d.name, d.col); } else if (q) Fx.nova(p.x, p.y - 24, q[1], [q[0]]); else if (d.id === 'pierce') Fx.stab(p.x, p.y - 24, m.dx || 1, m.dy || 0, 250, '#6FE0FF'); else Fx.slash(p.x, p.y - 24, m.dx || 1, m.dy || 0, false, true); },
       tick(dt) {
         Object.keys(J.cd).forEach(k => { if (J.cd[k] > 0) J.cd[k] -= dt; });
         ['guard', 'parry', 'star', 'swap', 'pow', 'clock', 'horse', 'shT'].forEach(k => { if (J[k] > 0) J[k] -= dt; });
         if (G.dead || G.ptDown || inDuel()) { if (J.live) { J.live = 0; A.reset(); } return; } J.live = 1;
-        F.tick(dt);
+        F.tick(dt); M.tick(dt);
         const field = (G.map.M.kind === 'field' || G.map.M.train) && !(G.room && !G.room.train); if (J.map !== G.map) { J.map = G.map; J.rush = J.amb = J.wv = J.wh = J.bl = null; if (J.hs) J.hs = new Map(); if (J.spi) { J.spi.x = G.px - 40; J.spi.y = G.py - 60; } (J.monks || []).forEach((u, i) => { u.x = G.px + (i - 1) * 40; u.y = G.py + 6; }); }
         ['wh', 'bl', 'stS'].forEach(k => { if (J[k] && (J[k].t += dt) > (k === 'wh' ? 0.8 : 0.35)) J[k] = null; });
         if (J.horse > 0 && field) { const nw = performance.now(); live().forEach(m => { if (mDist(m, G.px, G.py - 20) > 46) return; const h = J.hs.get(m) || { n: 0, at: -1e9 }; if (h.n >= 2 || nw - h.at < 1500) return; h.n++; h.at = nw; J.hs.set(m, h); hit(m, DEF.horse.pow); if (free(m)) { const a = Math.atan2(m.y - G.py, m.x - G.px); X.moveMon(m, Math.cos(a) * 60, Math.sin(a) * 60); m.stun = Math.max(m.stun || 0, 0.4); } G.shake = Math.max(G.shake, 4); }); if (G.moving && Math.random() < 0.5) Fx.dust(G.px, G.py, 'rgba(255,240,210,.7)'); }
         if (J.wv) { const w = J.wv, st = 430 * dt; w.x += w.dx * st; w.y += w.dy * st; w.d += st; if ((w.fx -= dt) <= 0) { w.fx = 0.07; Fx.burst(w.x - w.dy * (Math.random() - 0.5) * 130, w.y - 14 + w.dx * (Math.random() - 0.5) * 130, 5, Fx.pal('water')); }
           live().forEach(m => { if (w.hit.has(m)) return; const q = X.mPt(m, w.x, w.y - 14), a = (q.x - w.x) * w.dx + (q.y - w.y + 14) * w.dy, b = Math.abs((q.x - w.x) * w.dy - (q.y - w.y + 14) * w.dx); if (Math.abs(a) < 34 + q.rad && b < 84 + q.rad) { w.hit.add(m); withK(w.K, w.fu, () => hit(m, DEF.wave.pow)); if (free(m)) X.moveMon(m, w.dx * 90, w.dy * 90); if (!m.def.noCC && !m.def.noFx) m.slow = Math.max(m.slow || 0, m.boss ? 1.5 : 3); } }); if (w.d > 360) J.wv = null; }
-        if (J.spi) { const s = J.spi, tx = G.px - (G.face || 1) * 46, ty = G.py - 66, k = Math.min(1, dt * 5); s.x += (tx - s.x) * k; s.y += (ty - s.y) * k; if (field && (s.k -= dt) <= 0) { const m = near(360); if (m) { s.k = 1; orb(s.x, s.y, DEF.spirit.pow, s.el, m); } } if ((s.t -= dt) <= 0) { Fx.burst(s.x, s.y, 10, Fx.pal(s.el)); J.spi = null; } }
+        if (J.spi) { const s = J.spi, tx = G.px - (G.face || 1) * 46, ty = G.py - 66, k = Math.min(1, dt * 5); s.x += (tx - s.x) * k; s.y += (ty - s.y) * k; if (field && (s.k -= dt * (J.cheer > 0 ? 2 : 1)) <= 0) { const m = near(360); if (m) { s.k = 1; orb(s.x, s.y, DEF.spirit.pow, s.el, m); } } if ((s.t -= dt) <= 0) { Fx.burst(s.x, s.y, 10, Fx.pal(s.el)); J.spi = null; } }
         if (J.monks) {
-          J.monks.forEach(u => { u.t -= dt; u.k -= dt; if (u.at > 0) u.at -= dt; const hx = G.px + (G.face || 1) * 44 + (u.i - 1) * 14, hy = G.py + (u.i - 1) * 34;
+          J.monks.forEach(u => { u.t -= dt; u.k -= dt * (J.cheer > 0 ? 2 : 1); if (u.at > 0) u.at -= dt; const hx = G.px + (G.face || 1) * 44 + (u.i - 1) * 14, hy = G.py + (u.i - 1) * 34;
             if (!u.m || u.m.dead || !G.mons.includes(u.m) || mDist(u.m, G.px, oy()) > 330) { const L = live().filter(m => mDist(m, G.px, oy()) < 300).sort((a, b) => mDist(a, u.x, u.y) - mDist(b, u.x, u.y)); u.m = field ? L[u.i % Math.max(1, Math.min(3, L.length))] || null : null; }
             const m = u.m, tx = m ? m.x + (u.x < m.x ? -1 : 1) * (m.r + 20) : hx, ty = m ? m.y + (u.i - 1) * 8 : hy, d = Math.hypot(tx - u.x, ty - u.y), v = (d > 260 ? 420 : 210) * dt; if (d > 4) { u.x += (tx - u.x) / d * Math.min(d, v); u.y += (ty - u.y) / d * Math.min(d, v); if (Math.abs(tx - u.x) > 3) u.f = tx > u.x ? 1 : -1; u.w = (u.w || 0) + dt; } else u.w = 0;
             if (m) { if (d < 26) u.f = m.x > u.x ? 1 : -1; if (d < 30 && u.k <= 0) { u.k = 1.2; u.at = 0.3; hitMon(m, pow(DEF.monks.pow), [], { uq: true, noStun: true }); } } });
@@ -200,7 +208,7 @@
         if (J.clock > 0) { c.save(); c.translate(G.px, G.py - 2); c.scale(1, 0.5); c.globalAlpha = 0.8; c.strokeStyle = '#8FD0FF'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 44, 0, 7); c.stroke(); for (let i = 0; i < 12; i++) { const q = i * Math.PI / 6; c.beginPath(); c.moveTo(Math.cos(q) * 36, Math.sin(q) * 36); c.lineTo(Math.cos(q) * 42, Math.sin(q) * 42); c.stroke(); } c.strokeStyle = '#FFE27A'; [[now / 160, 34], [now / 900, 22]].forEach(([q, r]) => { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(q) * r, Math.sin(q) * r); c.stroke(); }); c.restore(); }
       },
       draw(c, now) {
-        if (G.dead) return; const x = G.px, y = G.py - 28; F.draw(c, now);
+        if (G.dead) return; const x = G.px, y = G.py - 28; F.draw(c, now); M.draw(c, now);
         if (J.guard > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, J.guard) * 0.8; c.strokeStyle = '#FFC23D'; c.lineWidth = 3; for (let i = 0; i < 6; i++) { const q = now / 900 + i * Math.PI / 3; hex(c, x + Math.cos(q) * 40, y + Math.sin(q) * 30, 13); } c.restore(); }
         if (J.shT > 0 || J.parry > 0) { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x + (G.face || 1) * 18, y, 40, '#FFE27A', 0.8); c.strokeStyle = '#FFF6C2'; c.lineWidth = 4; c.globalAlpha = 0.9; c.beginPath(); c.arc(x, y, 34, G.face < 0 ? 2.2 : -0.95, G.face < 0 ? 4.1 : 0.95); c.stroke(); c.restore(); }
         if (J.wh) { const k = J.wh.t / 0.8; c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.scale(1, 0.62); for (let i = 0; i < 3; i++) { const q = now / 70 + i * 2.1; c.globalAlpha = (1 - k) * 0.85; c.strokeStyle = ['#7FF0D8', '#FFFFFF', '#4AB8E8'][i]; c.lineWidth = 9 - i * 2; c.beginPath(); c.arc(0, 0, 118 - i * 26, q, q + 1.7); c.stroke(); } c.restore(); }
@@ -216,5 +224,5 @@
   }
   const spr = (c, id, x, y, h, f, a, rot) => { const im = img(id); if (!im) return; const w = h * im.naturalWidth / im.naturalHeight; c.save(); c.globalAlpha = Math.max(0, a == null ? 1 : a); if (id !== 'u_horse' && !/fire|water|wind|earth|thunder/.test(id)) { c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(x, y, h * 0.26, 5, 0, 0, 7); c.fill(); } c.translate(x, y); if (rot) c.rotate(rot * f); c.scale(f < 0 ? -1 : 1, 1); c.imageSmoothingQuality = 'high'; c.drawImage(im, -w / 2, -h, w, h); c.restore(); };
   const hex = (c, x, y, r) => { c.beginPath(); for (let i = 0; i < 6; i++) { const q = i * Math.PI / 3 + 0.52; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(q) * r, y + Math.sin(q) * r); } c.closePath(); c.stroke(); };
-  window.GoRPGJobSkill = { LIST, DEF, KEYS, KN, of, mine, num, txt, url, img, spr, engine, FU, isJ, fuse, fuPrice, fuTxt, fuIcon, fuImg };
+  window.GoRPGJobSkill = { LIST, DEF, KEYS, KN, of, all, mine, setSlot, usedBy, num, txt, url, img, spr, engine, FU, isJ, fuse, fuPrice, fuTxt, fuIcon, fuImg };
 })();
