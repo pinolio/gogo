@@ -47,7 +47,7 @@
   const samples = () => SAMPLES_ || (SAMPLES_ = (() => {
     const D = window.GoRPGData; if (!D) return [];
     const out = D.REGIONS.map((R, ri) => {
-      const fs = D.MAPS.filter(m => m.kind === 'field' && !m.hell && m.region === ri), m = fs[Math.min(4, fs.length - 1)];
+      const fs = D.MAPS.filter(m => m.kind === 'field' && !m.hell && !m.sid && m.region === ri), m = fs[Math.min(4, fs.length - 1)];
       return m ? { f: m.id, name: m.name, sub: R.name + ' 사냥터 · Lv.' + m.rec } : null;
     }).filter(Boolean);
     out.push({ cross: true, region: 0, name: '십자 길 기본 지도', sub: '네 방향 출구 · 빈 풀밭' });
@@ -88,7 +88,7 @@
     const regions = D.REGIONS.map((r, i) => [i, r.name]);
     // v134 몬스터 고르기: 게임 사냥터의 몬스터를 빌려 씀 (값 = 사냥터 아이디) · 보스 칸은 보스 사냥터를 먼저
     const monOpts = bossFirst => D.REGIONS.map((R, ri) => {
-      const fs = D.MAPS.filter(m => m.kind === 'field' && !m.hell && m.region === ri && m.mon).sort((a, b) => bossFirst ? (b.boss - a.boss) || a.no - b.no : a.no - b.no);
+      const fs = D.MAPS.filter(m => m.kind === 'field' && !m.hell && !m.sid && m.region === ri && m.mon).sort((a, b) => bossFirst ? (b.boss - a.boss) || a.no - b.no : a.no - b.no);
       return `<optgroup label="${ui.esc(R.name)}">${fs.map(m => `<option value="${m.id}">${ui.esc(m.mon.name)}${m.boss ? ' 👑' : ''} · ${m.no}번 사냥터 Lv.${m.rec}</option>`).join('')}</optgroup>`;
     }).join('');
 

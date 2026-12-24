@@ -1,5 +1,6 @@
-/* 시즌 2 「길에서 생기는 일」 (선생님 12/24 11:10): 샛길 보물 상자 · 황금 도깨비 · 길에서 만나는 사람
- *  상자 = 사냥터 1·3·5…89 (world.js sidePath 가 샛길과 빈터를 만듦) · 연 뒤 6시간이 지나면 다시 열 수 있음 (선생님 12/24 11:46 · 상자마다 · 저장 S.road.ch = { 사냥터 번호: 연 때 ms })
+/* 시즌 2 「길에서 생기는 일」 (선생님 12/24 11:10): 보물 상자 · 황금 도깨비 · 길에서 만나는 사람
+ *  상자 = 모두 45개 (처음엔 홀수 사냥터에 하나씩) · 길에서 떨어진 풀숲에 놓임 · 연 상자는 6시간 뒤에, 가 본 다른 사냥터 가운데 한 곳에 생김 (선생님 12/24 23:32)
+ *  저장 S.road.cx = [[사냥터 번호, 자리 씨앗, 열리는 때 ms]…] · 예전 저장 S.road.ch = { 번호: 연 때 } 는 처음 한 번 옮겨 적음 (지우지 않음)
  *  도깨비·사람 = 사냥터 1~90 (보스 사냥터 빼고) 에서 가끔 · 파티원과 같은 맵에 있을 때 도깨비와 상인은 안 나옴 (몬스터를 방장이 정하므로)
  *  숫자는 CFG 만 고치면 됨. gold·exp = 그 사냥터 몬스터 몇 마리 몫인지 */
 (function () {
@@ -23,7 +24,23 @@
   function engine(X) {
     const { G, Fx, float } = X, A = { gob: null, q: null, map: null, stay: 0 };
     const st = () => { const S = X.S(); const r = S.road && typeof S.road === 'object' ? S.road : (S.road = {}); if (!r.ch || typeof r.ch !== 'object' || Array.isArray(r.ch)) r.ch = {}; return r; };
-    const chLeft = no => { const r = st(), t = +r.ch[no] || 0, n = Date.now(); if (t > n) r.ch[no] = n; return t ? Math.max(0, CFG.chest.wait - (n - Math.min(t, n)) / 1000) : 0; };   // 다시 열 때까지 남은 초
+    // 보물 상자 45개: 사냥터 하나에 많아야 하나
+    const CHN = 45, boxes = () => {
+      const r = st(), n = Date.now(), ok = q => Array.isArray(q) && q[0] >= 1 && q[0] <= 90 && q[0] % 10 && Number.isInteger(q[0]);
+      if (!Array.isArray(r.cx) || r.cx.length !== CHN || !r.cx.every(ok) || new Set(r.cx.map(q => q[0])).size !== CHN) r.cx = Array.from({ length: CHN }, (_, i) => { const no = i * 2 + 1, t = +r.ch[no] || 0; return [no, 1, t ? Math.min(t, n) + CFG.chest.wait * 1000 : 0]; });
+      r.cx.forEach(q => { q[2] = Math.min(+q[2] || 0, n + CFG.chest.wait * 1000); }); return r.cx;   // 기기 시계가 앞서 있던 때의 값도 6시간을 넘지 않게
+    };
+    const hash = (a, b) => { let h = Math.imul(a ^ 0x9e3779b9, 16777619) ^ b; h = Math.imul(h ^ (h >>> 15), 0x5bd1e995); return (h ^ (h >>> 13)) >>> 0; };
+    function chestAt(seed) {   // 길에서 3.5칸, 출구·이정표에서 6칸 넘게 떨어진 빈 곳 (같은 씨앗이면 늘 같은 자리)
+      const map = G.map, roads = [].concat(...(map.roads || []).map(r => r.d)), gs = (map.gates || []).map(g => X.gatePos(map, g)).concat(map.way || []), L = X.spots(map);
+      const far = L.filter(p => roads.every(q => Math.hypot(q[0] * TS - p.x, q[1] * TS - p.y) > 3.5 * TS) && gs.every(q => Math.hypot(q.x - p.x, q.y - p.y) > 6 * TS)), Z = far.length ? far : L; if (!Z.length) return null;
+      const p = Z[hash(M().no, seed) % Z.length]; return { x: p.x, y: p.y };
+    }
+    function nextChest(q) {   // 연 상자가 다음에 생길 곳
+      const S = X.S(), used = new Set(boxes().map(b => b[0])), L = (S.visited || []).map(v => /^f(\d+)$/.exec(v)).filter(Boolean).map(m => +m[1]).filter(n => n % 10 && !used.has(n)); if (L.length) q[0] = L[Math.floor(Math.random() * L.length)];   // 빈 사냥터가 없으면 같은 곳의 다른 자리
+      q[1] = 1 + Math.floor(Math.random() * 99999); q[2] = Date.now() + CFG.chest.wait * 1000;
+    }
+    const chMap = () => okMap() && !M().sid;
     const M = () => G.map.M, F_ = () => X.F, near = (o, r) => Math.hypot(G.px - o.x, G.py - o.y) < r;
     const okMap = () => !!(G.map && !G.room && !G.duel && M().flow && !M().boss);
     const pay = (r, x, y) => { const lv = M().rec, S = X.S(), g = Math.round(F_().monGold(lv) * r.gold); S.gold += g; float(x, y, `+${g.toLocaleString()} G`, '#FFD23F', true); if (r.exp) X.exp(Math.round(F_().monExp(lv) * r.exp)); if (r.pot) { const t = Math.min(9, M().region + 1); X.item('hp' + t, r.pot); X.item('mp' + t, r.pot); } X.dirty(); return g; };
@@ -60,19 +77,21 @@
     function lose(q) { q.st = 'lose'; q.t = 4; (q.m || []).forEach(m => { m.dead = true; }); X.say({ merc: '상인: 아이고, 짐을 조금 빼앗겼네요. 그래도 고마워요!', girl: '아이: 여기서 기다려 볼게요. 고마워요!', gran: '할머니: 괜찮다, 다음에 또 부탁하마' }[q.k], 3.5); }
 
     const E = {
-      A, CFG, spawnGob, spawnNpc, chLeft,
-      reset() { A.gob = null; A.q = null; },
+      A, CFG, spawnGob, spawnNpc, boxes, chestAt,
+      reset() { A.gob = null; A.q = null; A.box = null; A.map = null; },
       tick(dt) {
-        if (A.map !== G.map) { A.map = G.map; A.gob = null; A.q = null; A.stay = 0; A.op = 0; A.full = 0; A.roll = 1.6; }
-        if (!okMap() || G.dead || G.ptDown) return; const r = st(), ch = G.map.chest;
+        if (A.map !== G.map) { A.map = G.map; A.gob = null; A.q = null; A.box = null; A.look = null; A.stay = 0; A.full = 0; A.roll = 1.6; }
+        if (!okMap() || G.dead || G.ptDown) return; const r = st();
         // 보물 상자
-        if (ch && near(ch, 40) && !chLeft(M().no)) {
+        if (chMap() && !A.box) { const q = boxes().find(b => b[0] === M().no && b[2] <= Date.now()); if (q && (A.look = (A.look == null ? 0.8 : A.look) - dt) <= 0) { const p = chestAt(q[1]); if (p) { A.box = { q, x: p.x, y: p.y }; X.say('이 사냥터 어딘가에 보물 상자가 있어요!', 3.5); } } }
+        const ch = A.box;
+        if (ch && !ch.open && near(ch, 40)) {
           if (X.full()) { if (!(A.full > 0)) { A.full = 4; X.say('가방이 가득 차서 상자를 열 수 없어요!', 2.5); } }
-          else { r.ch[M().no] = Date.now(); A.op = 1; coins(ch.x, ch.y - 24, 34); Fx.levelUp(ch.x, ch.y); G.flash = Math.max(G.flash, 0.25); X.ding(); const g = pay(CFG.chest, ch.x, ch.y - 74); let ex = ''; if (Math.random() < CFG.chest.gear) { const n = X.gear(M().region); if (n) ex = ` · 장비 「${n}」`; } X.quest('chest'); G.title = { t: 0, text: '샛길 보물 상자!', sub: `${g.toLocaleString()} G · 물약 ${CFG.chest.pot}개씩${ex}` }; X.save(); }
+          else { ch.open = 1; nextChest(ch.q); coins(ch.x, ch.y - 24, 34); Fx.levelUp(ch.x, ch.y); G.flash = Math.max(G.flash, 0.25); X.ding(); const g = pay(CFG.chest, ch.x, ch.y - 74); let ex = ''; if (Math.random() < CFG.chest.gear) { const n = X.gear(M().region); if (n) ex = ` · 장비 「${n}」`; } X.quest('chest'); G.title = { t: 0, text: '보물 상자!', sub: `${g.toLocaleString()} G · 물약 ${CFG.chest.pot}개씩${ex}` }; X.save(); X.say('6시간 뒤에 다른 사냥터에 새 보물 상자가 생겨요.', 4); }
         }
         if (A.full > 0) A.full -= dt;
         // 언제 나올지
-        const roll = (pg, pn) => { if (A.gob || A.q) return; if (X.busy()) return; const t = now0(), wg = X.want('gob'), wn = X.want('help'); if (!X.sync() && t - (r.gob || 0) > (wg ? 40 : CFG.gob.wait) * 1000 && Math.random() < (wg ? 0.6 : pg)) spawnGob(); else if (t - (r.npc || 0) > (wn ? 40 : CFG.npc.wait) * 1000 && Math.random() < (wn ? 0.6 : pn)) spawnNpc(); };   // 오늘의 부탁에 있으면 훨씬 잘 나옴
+        const roll = (pg, pn) => { if (A.gob || A.q || M().sideEnd) return; if (X.busy()) return; const t = now0(), wg = X.want('gob'), wn = X.want('help'); if (!X.sync() && t - (r.gob || 0) > (wg ? 40 : CFG.gob.wait) * 1000 && Math.random() < (wg ? 0.6 : pg)) spawnGob(); else if (t - (r.npc || 0) > (wn ? 40 : CFG.npc.wait) * 1000 && Math.random() < (wn ? 0.6 : pn)) spawnNpc(); };   // 오늘의 부탁에 있으면 훨씬 잘 나옴
         if (A.roll > 0 && (A.roll -= dt) <= 0 && !A.off) roll(CFG.gob.enter, CFG.npc.enter);
         if ((A.stay += dt) > CFG.stayEvery) { A.stay = 0; if (!A.off) roll(CFG.gob.stay, CFG.npc.stay); }
         if (A.gob && (X.sync() || A.gob.dead)) { if (!A.gob.dead) gobGone(A.gob); A.gob = null; }
@@ -103,9 +122,8 @@
         const w = gob ? 60 : 44, k = Math.max(0, m.hp / m.max), y = m.y - h - 14; c.fillStyle = '#1D2340'; c.fillRect(m.x - w / 2 - 2, y - 2, w + 4, 9); c.fillStyle = gob ? '#FFD23F' : '#FF5A5A'; c.fillRect(m.x - w / 2, y, w * k, 5); tag(c, gob ? `황금 도깨비 ${Math.ceil(m.t)}초` : '여우 도적', m.x, y - 6, gob ? '#FFE98A' : '#FFC9A0', 12); return true;
       },
       list(L, now) {
-        if (!okMap()) return; const map = G.map, ch = map.chest;
-        if (ch) { const left = chLeft(M().no), done = left > 0; L.push({ y: ch.y, drp: c => { if (!done) { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, ch.x, ch.y - 18, 44, '#FFD23F', 0.16 + 0.1 * Math.sin(now / 420)); c.restore(); } chest(c, done, ch.x, ch.y + 10); if (near(ch, 130)) tag(c, done ? `${left > 3600 ? Math.floor(left / 3600) + "시간 " : ""}${Math.ceil(left % 3600 / 60)}분 뒤에 다시 열려요` : '보물 상자', ch.x, ch.y - 62, done ? '#BFE8FF' : '#FFE98A'); } });
-          if (map.chestSign) { const s = map.chestSign; L.push({ y: s.y, drp: c => spr(c, 'sign', s.x, s.y, 46, s.f, 1) }); } }
+        if (!okMap()) return; const ch = A.box;
+        if (ch) L.push({ y: ch.y, drp: c => { if (!ch.open) { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, ch.x, ch.y - 18, 44, '#FFD23F', 0.16 + 0.1 * Math.sin(now / 420)); c.restore(); } chest(c, ch.open, ch.x, ch.y + 10); if (near(ch, 130)) tag(c, ch.open ? '열었어요!' : '보물 상자', ch.x, ch.y - 62, ch.open ? '#BFE8FF' : '#FFE98A'); } });
         const q = A.q; if (!q) return; const nm = NAME[q.k], a = q.st === 'win' || q.st === 'lose' ? Math.min(1, q.t) : 1, who = (id, x, y, h, f, bob) => L.push({ y, drp: c => { spr(c, id, x, y - (bob || 0), h, f, a); } });
         if (q.k === 'merc') { who('cart', q.x + 62, q.y + 4, 62, 1); who('merc', q.x, q.y, 82, q.f); }
         else if (q.k === 'girl') { const mv = q.st === 'go' && q.mv > 0; who(q.st === 'wait' ? 'girl1' : 'girl2', q.x, q.y, 62, q.f, mv ? Math.abs(Math.sin(now / 90)) * 4 : 0); if (q.to && q.st !== 'lose') who('gran', q.to.x + 26, q.to.y, 74, -1); }
