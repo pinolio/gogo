@@ -3367,6 +3367,7 @@
       /* 기술 쓸 때 그림: 꼬리 = 꼬리 휩쓸기 그림 · 입 = 공격(뿜기) 그림 · 나머지 = 마법 그림 */
       function imugiPose(m, k) {
         const P = { sweep: 'sweep', harpoon: 'sweep', fangs: 'sweep', cage: 'sweep', breath: 'atk1', venom: 'atk1', bubble: 'atk1', wpillar: 'atk1' };
+        m._sk = { k: { sweep: 'sweep', harpoon: 'sweep', cage: 'sweep', fangs: 'atk', breath: 'spit', venom: 'spit', bubble: 'spit', wpillar: 'spit', burrow: 'dive' }[k] || 'cast', n: ((m._sk && m._sk.n) || 0) + 1 };   // 뼈대 이무기 동작 (serpent.js)
         m._hold = { k: P[k] || 'cast', until: performance.now() + (k === 'breath' || k === 'tsunami' ? 1100 : 700) };
       }
       const cjRocks = () => { const mp = G.map, cx = mp.w >> 1, cy = mp.h >> 1; return CJ.ROCK12.map(([dx, dy]) => ({ x: (cx + dx) * TS, y: (cy + dy) * TS, r: 70 })); };
@@ -7434,6 +7435,23 @@
         } else { m._ak = k; m._aIm = null; }
         return img79(n) || img79(F.idle) || m.spr.img;
       }
+      /* 뼈대 이무기 (선생님 12/24 "몬스터 움직임 개선 · 이무기를 예로"): 그림 넘기기 대신 등뼈 곡선을 따라 매 프레임 그림 (serpent.js) · 그림이 아직 없으면 false → 예전 영상 장면
+       *  기술 시각·맞는 범위는 그대로, 모습만 바뀜 */
+      function serpentDraw(c, m, now, MO, sp) {
+        const SPT = window.GoSerpent; if (!SPT || !SPT.ready(img79)) return false;
+        const s = m._spt || (m._spt = SPT.make(img79)), prev = m._fr; kingFrame(m, now); const fr = m._fr, A = { atk1: 1, atk2: 1, melee: 1 };
+        let k = 'idle', sink = 0, hit = false;
+        if (m.cjDown > 0) k = 'down'; else if (m.cjd) k = m.cjd.k === 'ascend' ? 'rise' : 'hold'; else if (m.cjHalfT > 0) k = 'hold';
+        else if (m._sk && m._sk.n !== m._skn) { m._skn = m._sk.n; if (m._sk.k !== 'dive') { k = m._sk.k; m._skEv = (m._skEv || 0) + 1; } }
+        else if (A[fr] && !A[prev] && !(m._hold && m._sk && now - (m._skT || 0) < 700)) { k = 'atk'; m._skEv = (m._skEv || 0) + 1; }
+        if (k !== 'idle') m._skT = now;
+        if (fr === 'hit' && prev !== 'hit' && !(m.cjDown > 0)) hit = true;
+        if (m.cast && m.cast.k === 'burrow') sink = m.cast.t < 0.5 ? m.cast.t / 0.5 : 1; else if (m._hold && m._hold.k === 'dive' && now < m._hold.until) sink = (m._hold.until - now) / 500;   // 솟아오르기
+        s.step(now, { k, n: k === 'idle' ? s.state.n0 : m._skEv, hit, sink, mv: m.cjd || m.cjDown > 0 ? 0 : MO.mv, half: !!m.cjHalf, look: Math.max(-1, Math.min(1, (G.py - m.y) / 320)) });
+        c.translate(0, (m.cjLift || 0) * 0.6);   // 승천 자세가 이미 높아서 뜨는 높이는 조금만
+        c.scale((MO.face < 0 ? -1 : 1) * (0.55 + 0.45 * Math.abs(MO.face)), 1); s.draw(c, sp.h / 768 * 1.08, m.flash > 0 ? 0.6 : 0);
+        return true;
+      }
       function drawFloater(c, m, now) {
         const MO = motion(m, now, (m.spr.h || 380) * 0.3), MX = MO.x, MY = MO.y;   // v218 부드러운 자리·걸음·돌아서기
         const sp = m.spr, d = m.def, t = now / 1000, col = m.cjCol || d.baseCol || '#9AE6FF';   // v295 반룡 = 붉은 기운
@@ -7446,7 +7464,7 @@
           const pw = sp.w * 1.08, ph = pw * pool.naturalHeight / pool.naturalWidth, sx = 1 + 0.035 * Math.sin(t * 2.2), sy = 1 + 0.06 * Math.sin(t * 2.2 + 1.3);
           c.save(); c.translate(bx, by); c.globalAlpha = 0.95; c.scale(sx * (flip ? -1 : 1), sy); c.drawImage(pool, -pw / 2, -ph * 0.62, pw, ph);
           c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.18 + 0.1 * Math.sin(t * 3.1); c.drawImage(pool, -pw / 2 + 6 * Math.sin(t * 1.7), -ph * 0.62, pw, ph); c.restore();
-        } else { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(bx, by, sp.w * 0.38, sp.w * 0.1, 0, 0, Math.PI * 2); c.fill(); c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, bx, by, sp.w * 0.45, col, 0.25 + 0.1 * Math.sin(t * 2.6)); c.restore(); }
+        } else { if (!m._spt) { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(bx, by, sp.w * 0.38, sp.w * 0.1, 0, 0, Math.PI * 2); c.fill(); } c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, bx, by, sp.w * 0.45, col, 0.25 + 0.1 * Math.sin(t * 2.6)); c.restore(); }
         c.save(); c.strokeStyle = col;
         for (let i = 0; i < 3; i++) { const k = ((t * 0.45 + i / 3) % 1), r = sp.w * (0.22 + 0.42 * k); c.globalAlpha = 0.45 * (1 - k); c.lineWidth = 2.5 * (1 - k) + 0.5; c.beginPath(); c.ellipse(bx, by - 4, r, r * 0.26, 0, 0, Math.PI * 2); c.stroke(); }
         c.restore();
@@ -7457,7 +7475,8 @@
         const tilt = Math.sin(t * 1.1 + m.hx) * 0.035 + (fly ? 0.07 * MO.mv * Math.sign(MO.face) : 0);   // v218 날 때는 가는 쪽으로 몸을 숙임
         m._fs = MO.face < 0 ? -1 : 1;   // v239 맞는 곳(그림 칸)도 같이 뒤집음
         c.save(); c.translate(bx, by - lift); c.rotate(fly ? tilt : tilt * 0.4);
-        if (d.frames) {
+        if (d.serpent && serpentDraw(c, m, now, MO, sp)) { /* 뼈대로 그림 */ }
+        else if (d.frames) {
           const fim = kingFrame(m, now), fd = frameDim(fim, d.frames, sp);
           bossBody(c, m, now, d.frames, fim, fd, d.ax || 0.5, m.flash > 0);
           if (m._fr === 'cast') { const ca = d.castAt || [0, 0.55]; c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1; Fx.drawGlow(c, fd.w * ca[0] * Math.sign(MO.face), -fd.h * ca[1], 60 + 12 * Math.sin(t * 9), d.castCol || col, 0.55); c.globalCompositeOperation = 'source-over'; }

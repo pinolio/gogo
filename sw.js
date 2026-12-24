@@ -83,6 +83,7 @@ const SHELL = [
   './games/action/rpg/fx.js',
   './games/action/rpg/vfx.js',
   './games/action/rpg/bossfx.js',
+  './games/action/rpg/serpent.js',
   './games/action/rpg/game.js',
   './games/action/scfight/settings.js',
   './games/action/scfight/game.js',

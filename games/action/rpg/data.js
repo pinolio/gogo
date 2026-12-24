@@ -1280,7 +1280,7 @@
     const ISKN = { wpillar: '물기둥', cage: '휘감기', sweep: '꼬리 휩쓸기', burrow: '잠수!', poison: '독안개', meteor: '번개 부르기', gaze: '석화의 응시', venom: '맹독 폭발', fangs: '독니 연타', tsunami: '대해일', bubble: '물방울 감옥', fishes: '검은 물고기 떼', orbit: '여의주 궤도', breath: '흑룡의 숨결', harpoon: '꼬리 갈고리', riverquake: '강바닥 지진' };
     const boss = { name: '용소의 이무기', img: 'imugi', h: 150, el: 'water', immune: null, light: '#B08AFF', shape: 'golem', colors: { a: '#2A2A3A', b: '#1D2340', c: '#C8A8FF', d: '#B08AFF' }, kind: 'boss',
       say: '용소의 검은 물이 끓어오른다… 용이 되지 못한 천 년의 이무기가 여의주를 물고 일어선다!', skills: ISK, skName: ISKN,
-      noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#B08AFF', cjBoss: true, cjKey: 'cj_boss', cjRule: { only: ['light'], cut: 0.5, txt: '빛 마법만 통해요' },
+      noKnock: true, hard: true, bh: 300, aura: true, serpent: true, baseCol: '#B08AFF', cjBoss: true, cjKey: 'cj_boss', cjRule: { only: ['light'], cut: 0.5, txt: '빛 마법만 통해요' },
       spdK: 1.4, aspd: 2.25, nb: 6, skCd: [0.9, 1.5], noCC: true, undying: true, undyT: 5,
       frames: { idle: 'imugi', atk1: 'imugi_atk', atk2: 'imugi_atk', cast: 'imugi_cast', cast2: 'imugi_cast', hit: 'imugi_hit', melee: 'imugi_sweep', sweep: 'imugi_sweep', half: 'imugi_half', dive: 'imugi_dive', rise: 'imugi_rise' },
       // v295 v3.1 휘기 (첫 계정 sim3): 그림마다 [머리, 목 뿌리, 꼬리 끝] 자리 (그림 안 비율)
