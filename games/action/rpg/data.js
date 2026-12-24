@@ -371,7 +371,7 @@
     // v72 몬스터 더 세게 (학생 의견 '너무 쉬움' · 선생님 결정): 체력 ×1.7 · 공격 ×1.5
     monHp: m => Math.round((30 + m * 12 + m * m * 0.12) * 1.7), monAtk: m => Math.round((4 + m * 2.6) * 1.5), monDef: m => Math.round(m * 1.0),
     monExp: m => Math.max(3, Math.round(F.need(m) / (22 + m * 0.4))), monGold: m => Math.round(3 + m * 1.4),
-    boss: { hp: 30, atk: 2.2, exp: 15, gold: 10 }   // v72 보스 아주 많이 세게: 체력 12 → 30배 · 공격 1.6 → 2.2배 (일반 몬스터 기준, 일반도 위에서 1.7·1.5배 올라 실제로는 체력 약 4배 · 공격 약 2배)
+    boss: { hp: 39, atk: 2.86, exp: 15, gold: 10 }   // v423 선생님 12/24 16:41: 모든 보스 체력·공격 1.3배 (30 → 39 · 2.2 → 2.86) — 앞 설명:   // v72 보스 아주 많이 세게: 체력 12 → 30배 · 공격 1.6 → 2.2배 (일반 몬스터 기준, 일반도 위에서 1.7·1.5배 올라 실제로는 체력 약 4배 · 공격 약 2배)
   };
   /* v44 스탯 4가지 → v60 5가지 (레벨 업마다 포인트 2개 → 원하는 곳에 · 스탯마다 최대 50)
    *  힘 = 피해(기본 공격·마법 모두) · 민첩 = 이동 속도 · 지혜 = 마나 회복 · 체력 = 최대 체력
@@ -1174,7 +1174,7 @@
     // 보스: 기술 8개 = ① 총대장의 군기(체력 1 → 5초 무적, undying) ②~⑥ 아래 skills ⑦⑧ 즉사(체력 단계 · game.js jjDoom)
     const boss = B('우키타 히데이에', 'jj_boss', 'dark', '#B07AFF', { a: '#5A2A8A', b: '#1D2340', c: '#FFD23F', d: '#3CE8D8' }, '왜군 총대장 우키타 히데이에의 원령이 촉석루를 차지했다! 진주성을 다시 불태우겠다고 한다…',
       ['volley', 'meteor', 'phalanx', 'sweep', 'shadow'], { immune: null, frames: { idle: 'jj_boss', atk1: 'jj_boss_atk1', atk2: 'jj_boss_atk2', cast: 'jj_boss_cast', hit: 'jj_boss_hit', walk: ['jj_boss_walk1', 'jj_boss_walk2'] },
-        bh: 380, skCd: [0.9, 1.3], jjBoss: true, noFusion: true, jjHard: JJH, atkFix: 5500, /* v338 선생님 12/14 23:15: 우키타 공격력 5,500 (예전 7,742 = 기본 5,161 × 1.5) */ cdK: JJCD, spdK: 2, aspd: 2.25, noCC: true, undying: true, undyT: 5, passAll: true,
+        bh: 380, skCd: [0.9, 1.3], jjBoss: true, noFusion: true, jjHard: JJH, atkFix: 7150, /* v423 보스 1.3배: 5,500 → 7,150 */ /* v338 선생님 12/14 23:15: 우키타 공격력 5,500 (예전 7,742 = 기본 5,161 × 1.5) */ cdK: JJCD, spdK: 2, aspd: 2.25, noCC: true, undying: true, undyT: 5, passAll: true,
         skName: { volley: '철포대 일제 사격', meteor: '대포 포격', phalanx: '창병 돌격', sweep: '비젠의 명검', shadow: '원군의 그림자' } });
     // 즉사 ① 진주성 총공격(바위 뒤) 50·30·10% · ② 세 깃발 군령(같은 색 링) 60·40·20% · 시전 4초(보스 무적)
     const DOOM = [{ at: 0.6, k: 'ring' }, { at: 0.5, k: 'wall' }, { at: 0.4, k: 'ring' }, { at: 0.3, k: 'wall' }, { at: 0.2, k: 'ring' }, { at: 0.1, k: 'wall' }];

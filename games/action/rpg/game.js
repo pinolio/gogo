@@ -1425,7 +1425,7 @@
         net = window.GoRPGNet.create({
           me: () => ({ nick: Hub.user ? Hub.user.nickname : '손님', title: myTitle(), lv: S.lv, av: Hub.user ? Hub.user.avatar : AV.normalize({}), eq: baseEq(), rk: S.rkOff ? -1 : G.rk ? G.rk.tier : 0, wen: (S.eq.weapon && ITEMS[S.eq.weapon] && ITEMS[S.eq.weapon].en) || 0, hide: S.hide, pet: myPetId(), x: G.px, y: G.py }),   /* v241 wen = 무기 강화 (아우라용) */
           onPeers: () => {},
-          onFx: (m, p) => { if (p) { p.poseUntil = performance.now() + 380; if (m.dx || m.dy) p._aim = Math.atan2(m.dx || 0, m.dy || 0); } peerFx(m, p); },   // v79 다른 사람이 마법 쓰면 팔 들기
+          onFx: (m, p) => { if (p && m.id === 'js:~al') { js.peerAl(m.al, p); return; } if (p) { p.poseUntil = performance.now() + 380; if (m.dx || m.dy) p._aim = Math.atan2(m.dx || 0, m.dy || 0); } peerFx(m, p); },   // v79 다른 사람이 마법 쓰면 팔 들기
           onTrade: (m, p) => onTrade(m, p),
           onLeave: cid => {
             if (G.trade && G.trade.with === cid) { say('상대가 떠나서 거래가 취소됐어요', 2.6); endTrade(false); }
@@ -5711,6 +5711,7 @@
       const js = JS.engine({ G, S: () => S, ST: () => ST, hitMon, mDist: (m, x, y) => mDist(m, x, y), mPt: (m, x, y) => mPt(m, x, y), mBeam: (m, x, y, dx, dy, l, w) => mBeam(m, x, y, dx, dy, l, w), float, Fx, moveMon: (m, dx, dy) => moveMon(m, dx, dy), move: (dx, dy) => movePlayer(dx, dy), aim: r => aimDir(r), say: (t, s) => say(t, s), cdK: () => cdK(), weak: D.HELL.weak, col: e => ELEM[e].color,
         sfx: id => sfxCast({ els: [{ pulse: 'dark', blink: 'wind', wave: 'water', whirl: 'wind', tri: 'fire', powder: 'fire', clock: 'water', charge: 'earth', horse: 'earth' }[id] || 'light'], kind: ['iron', 'swapel', 'parry'].includes(id) ? 'shield' : 'bolt', lv: ['tri', 'wave', 'horse', 'four', 'star', 'monks', 'ambush'].includes(id) ? 60 : 1 }),
         send: m => { if (net && ptSameMap()) net.pSend(Object.assign({ room: roomKey(), x: Math.round(G.px), y: Math.round(G.py) }, m)); },
+        peers: () => (net && net.joined ? net.peers : null), mate: p => !!(G.party && G.party.mate && G.party.mate.cid === p.cid), ally: al => { if (net && net.joined) net.cast({ id: 'js:~al', al }); },   // v423 소환수를 친구 화면에도
         net: id => { if (net && net.joined) { const [dx, dy] = aimDir(250); net.cast({ id, x: Math.round(G.px), y: Math.round(G.py - 22), dx: +dx.toFixed(2), dy: +dy.toFixed(2) }); } } });
       /* ---------- 마법 쓰기 ---------- */
       /* v238 선생님 11/29: 큰 보스는 그림(키 300 등)에 비해 맞는 곳이 가운데 동그라미뿐이라 발·머리·옆을 맞혀도 안 들어감

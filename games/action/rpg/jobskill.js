@@ -127,7 +127,37 @@
     Fx.artLoad(); const art = Fx.art;   // v421 그린 효과 그림
     const F = window.GoRPGJobFuse.engine({ G, X, Fx, float, live, near, free, hit, withK, later, face, pose, oy, J, img, spr });
     const M = MO.engine({ G, X, Fx, float, live, near, free, later, face, pose, oy, J, img, spr }, F.H); Object.keys(M.DO).forEach(k => { DO[k] = () => M.DO[k](DEF[k].pow); });
+    /* v423 내 소환수·정령·승병을 같은 지도의 친구에게 알림: 바뀔 때와 새 친구가 왔을 때만 한 번 (보내는 양을 아끼려고 움직임은 받는 쪽이 그림) */
+    let alSeq = 0, alSig = '', alT = 0;
+    const no = q => (q.no = q.no || ++alSeq);
+    function allySync(dt) {
+      if ((alT -= dt) > 0) return; alT = 0.3; const P = X.peers(); if (!P || !P.size) { alSig = ''; return; }
+      const own = (J.sum || []).map(q => 's' + no(q)).join() + (J.spi ? 'e' + no(J.spi) : '') + (J.monks ? 'm' + no(J.monks) : ''), sig = own ? own + (J.cheer > 0 ? '!' : '') + '|' + [...P.keys()].sort().join() : '';
+      if (sig === alSig) return; alSig = sig;
+      const r = t => Math.round(t * 10) / 10; X.ally([...(J.sum || []).map(q => ['s', q.id, q.el, r(q.t), q.i]), ...(J.spi ? [['e', '', J.spi.el, r(J.spi.t), 0]] : []), ...(J.monks ? [['m', '', '', r(J.monks[0].t), 0]] : [])]);
+    }
+    const peerAl = (al, p) => {
+      if (!Array.isArray(al)) return; const old = p.al || [], L = [], had = f => old.find(f);
+      al.slice(0, 4).forEach(a => { if (!Array.isArray(a)) return; const t = Math.max(0, Math.min(30, +a[3] || 0)), i = a[4] ? 1 : 0, el = EL5.includes(a[2]) ? a[2] : 'wind'; if (!t) return;
+        if (a[0] === 's') { const q = had(o => o.s && o.s.id === a[1] && o.s.i === i); if (q) { q.s.t = Math.min(q.s.T, t); L.push(q); } else { const s = F.peerSum(String(a[1]), el, t, i, p); if (s) { L.push({ s }); Fx.burst(s.x, s.y - 24, 12, Fx.pal('light')); } } }
+        else if (a[0] === 'e') L.push({ e: { el, t, x: p.x - 40, y: p.y - 60 } });
+        else if (a[0] === 'm') L.push(had(o => o.m) || { m: [0, 1, 2].map(j => ({ i: j, x: p.x + (j - 1) * 40, y: p.y + 6, t, k: 0.3 + j * 0.3, f: 1, at: 0 })) }); });
+      p.al = L;
+    };
+    const peerTick = dt => { const P = X.peers(); if (!P) return; P.forEach(p => { if (!p.al || !p.al.length) return; const mate = X.mate(p);
+      p.al = p.al.filter(o => {
+        if (o.s) return F.peerSumTick(o.s, dt, p, mate);
+        if (o.e) { const s = o.e, k = Math.min(1, dt * 5); s.x += (p.x - (p.face || 1) * 46 - s.x) * k; s.y += (p.y - 66 - s.y) * k; return (s.t -= dt) > 0; }
+        o.m.forEach(u => { u.t -= dt; u.k -= dt; if (u.at > 0) u.at -= dt; if (Math.hypot(u.x - p.x, u.y - p.y) > 520) { u.x = p.x; u.y = p.y; u.m = null; }
+          if (!mate) u.m = null; else if (!u.m || u.m.dead || !G.mons.includes(u.m) || mDist(u.m, p.x, p.y - 20) > 330) { const T = G.mons.filter(m => !m.dead && !m.hidden && mDist(m, p.x, p.y - 20) < 300).sort((a, b) => mDist(a, u.x, u.y) - mDist(b, u.x, u.y)); u.m = T[u.i % Math.max(1, Math.min(3, T.length))] || null; }
+          const m = u.m, tx = m ? m.x + (u.x < m.x ? -1 : 1) * (m.r + 20) : p.x + (p.face || 1) * 44 + (u.i - 1) * 14, ty = m ? m.y + (u.i - 1) * 8 : p.y + (u.i - 1) * 34, d = Math.hypot(tx - u.x, ty - u.y), v = (d > 260 ? 420 : 210) * dt;
+          if (d > 4) { u.x += (tx - u.x) / d * Math.min(d, v); u.y += (ty - u.y) / d * Math.min(d, v); if (Math.abs(tx - u.x) > 3) u.f = tx > u.x ? 1 : -1; u.w = (u.w || 0) + dt; } else u.w = 0;
+          if (m && d < 30 && u.k <= 0) { u.f = m.x > u.x ? 1 : -1; u.k = 1.2; u.at = 0.3; Fx.burst(m.x, m.y - m.spr.h / 2, 5, Fx.pal('light')); } });
+        return o.m[0].t > 0; }); }); };
+    const monkDraw = u => ({ y: u.y, drp: c => spr(c, u.at > 0 ? 'u_monk2' : 'u_monk1', u.x, u.y - (u.w ? Math.abs(Math.sin(u.w * 11)) * 4 : 0), 66, u.f, Math.min(1, u.t * 2, (20 - u.t) * 5)) });
+    const peerList = (L, now) => { const P = X.peers(); if (P) P.forEach(p => (p.al || []).forEach(o => { if (o.s) F.sumDraw(o.s, L, now); else if (o.m) o.m.forEach(u => L.push(monkDraw(u))); else { const s = o.e, b = Math.sin(now / 300) * 4; L.push({ y: p.y + 2, drp: c => spr(c, 'u_' + s.el, s.x, s.y + 28 + b, 62, p.face || 1, Math.min(1, s.t * 2)) }); } })); };
     const A = {
+      peerAl,
       J, F, mine: () => mine(X.S()),
       own: () => mine(X.S()), all: () => all(X.S()), used,   // 융합 재료로 쓰는 기술은 빠져 있음
       use(i) {
@@ -174,6 +204,7 @@
       },
       peer(id, m, p) { if (id.includes('+')) { F.peer(id.slice(3), p); return; } const q = PEER[id.slice(3)], d = DEF[id.slice(3)]; if (!d) return; if (d.more) { Fx.nova(p.x, p.y - 24, 80, [{ 공통: 'wind', 기사: 'light', 법사: 'dark' }[d.job] || 'light']); float(p.x, p.y - 96, d.name, d.col); } else if (q) Fx.nova(p.x, p.y - 24, q[1], [q[0]]); else if (d.id === 'pierce') Fx.stab(p.x, p.y - 24, m.dx || 1, m.dy || 0, 250, '#6FE0FF'); else Fx.slash(p.x, p.y - 24, m.dx || 1, m.dy || 0, false, true); },
       tick(dt) {
+        allySync(dt); peerTick(dt);
         Object.keys(J.cd).forEach(k => { if (J.cd[k] > 0) J.cd[k] -= dt; });
         ['guard', 'parry', 'star', 'swap', 'pow', 'clock', 'horse', 'shT'].forEach(k => { if (J[k] > 0) J[k] -= dt; });
         if (G.dead || G.ptDown || inDuel()) { if (J.live) { J.live = 0; A.reset(); } return; } J.live = 1;
@@ -196,8 +227,8 @@
       },
       // 사람·몬스터와 앞뒤가 맞게 그리는 것 (승병·의병)
       list(L, now) {
-        F.list(L, now);
-        (J.monks || []).forEach(u => L.push({ y: u.y, drp: c => spr(c, u.at > 0 ? 'u_monk2' : 'u_monk1', u.x, u.y - (u.w ? Math.abs(Math.sin(u.w * 11)) * 4 : 0), 66, u.f, Math.min(1, u.t * 2, (20 - u.t) * 5)) }));
+        F.list(L, now); peerList(L, now);
+        (J.monks || []).forEach(u => L.push(monkDraw(u)));
         (J.amb || []).forEach(r => { const k = Math.min(1, r.t / 0.16); L.push({ y: r.y + 1, drp: c => spr(c, 'u_ui', r.x + r.f * 34 * k, r.y - Math.sin(k * Math.PI) * 24, 68, r.f, Math.min(1, (0.6 - r.t) * 5)) }); });
       },
       // 내 모습 앞뒤 (말)

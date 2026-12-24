@@ -241,13 +241,25 @@
         if (m && (jump || d < 14 || far && X.mDist(m, q.x, q.y - 30) < far + 60)) { q.f = m.x > q.x ? 1 : -1; if (q.k <= 0) { q.k = q.iv; q.at = 0.3; q.last = m; withK(q.K, true, () => (ACT[q.id] || ACT.bite)(q, m)); if (q.id === 's_fox') q.m = null; } }
         if (q.t <= 0) bye(q); });
       J.sum = L.filter(q => q.t > 0); };
-    const sumList = (L, now) => (J.sum || []).forEach(q => L.push({ y: q.y, drp: c => { const fly = q.id === 's_owl' ? 40 + 5 * Math.sin(now / 260) : q.id === 's_dragon' ? 12 + 4 * Math.sin(now / 300) : 0, a = Math.min(1, q.t * 2, (q.T - q.t) * 4), k = q.at > 0 ? Math.sin(q.at / 0.3 * Math.PI) : 0, h = q.h * (1 + q.n * 0.08) * (1 + 0.02 * Math.sin(now / 280 + q.i)), y = q.y - (q.w ? Math.abs(Math.sin(q.w * 11)) * 5 : 0) - k * 8;
+    const sumDraw = (q, L, now) => L.push({ y: q.y, drp: c => { const fly = q.id === 's_owl' ? 40 + 5 * Math.sin(now / 260) : q.id === 's_dragon' ? 12 + 4 * Math.sin(now / 300) : 0, a = Math.min(1, q.t * 2, (q.T - q.t) * 4), k = q.at > 0 ? Math.sin(q.at / 0.3 * Math.PI) : 0, h = q.h * (1 + q.n * 0.08) * (1 + 0.02 * Math.sin(now / 280 + q.i)), y = q.y - (q.w ? Math.abs(Math.sin(q.w * 11)) * 5 : 0) - k * 8;
       if (fly) { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(q.x, q.y, h * 0.24, 4, 0, 0, TAU); c.fill(); } lit(c, () => dot(c, q.x, y - h * 0.45 - fly, h * 0.62, q.col, 0.4 * a));
       if (img(q.id)) { if (fly) pic(c, q.id, q.x + q.f * k * 6, y - fly - h / 2, h, 0, a, q.f < 0 ? 1 : 0); else spr(c, q.id, q.x + q.f * k * 14, y, h, q.f, a, k * 0.16); } else dot(c, q.x, y - 26, 26, q.col, a);
-      const w = 34, X0 = q.x - w / 2, Y0 = q.y - q.h * (1 + q.n * 0.08) - fly - 10; c.save(); c.globalAlpha = a; c.fillStyle = '#1D2340'; c.fillRect(X0 - 1.5, Y0 - 1.5, w + 3, 7); c.fillStyle = q.t < 4 ? '#FF8A5A' : '#7CF0B0'; c.fillRect(X0, Y0, w * Math.max(0, q.t / q.T), 4); c.restore(); } }));   // 머리 위 막대 = 남은 시간
+      const w = 34, X0 = q.x - w / 2, Y0 = q.y - q.h * (1 + q.n * 0.08) - fly - 10; c.save(); c.globalAlpha = a; c.fillStyle = '#1D2340'; c.fillRect(X0 - 1.5, Y0 - 1.5, w + 3, 7); c.fillStyle = q.t < 4 ? '#FF8A5A' : '#7CF0B0'; c.fillRect(X0, Y0, w * Math.max(0, q.t / q.T), 4); c.restore(); } });   // 머리 위 막대 = 남은 시간
+    const sumList = (L, now) => (J.sum || []).forEach(q => sumDraw(q, L, now));
+    /* v423 친구 화면의 소환수 (선생님 12/24 16:41 "파티화면보이게해줘"): 때리는 힘 없이 모습만 · 파티원의 것은 함께 보는 적에게 달려듦 */
+    const SUMBY = {}; Object.keys(SUM).forEach(k => { const d = SUM[k]; SUMBY[d[0]] = { nm: d[1], col: d[2], iv: d[3], h: d[4], T: k === 'monks+spirit' ? 15 : SUM_T }; });
+    const peerSum = (id, el, t, i, p) => { const d = SUMBY[id]; return d ? Object.assign({}, d, { id, el, t: Math.min(d.T, t), i, x: p.x + (i ? -58 : 50), y: p.y + (i ? 10 : -6), f: p.face || 1, at: 0, w: 0, n: 0, k: 0.5 }) : null; };
+    const peerSumTick = (q, dt, p, mate) => {
+      q.t -= dt; q.k -= dt; if (q.at > 0) q.at -= dt; if (Math.hypot(q.x - p.x, q.y - p.y) > 520) { q.x = p.x; q.y = p.y; q.m = null; }
+      if (!mate) q.m = null; else if (!q.m || q.m.dead || q.m.hidden || !G.mons.includes(q.m) || X.mDist(q.m, p.x, p.y - 20) > 360) q.m = G.mons.filter(m => !m.dead && !m.hidden && X.mDist(m, p.x, p.y - 20) < 320).sort((a, b) => X.mDist(a, q.x, q.y) - X.mDist(b, q.x, q.y))[0] || null;
+      const m = q.m, far = FAR[q.id] || 0, side = m && q.x < m.x ? -1 : 1, near0 = m && far && X.mDist(m, q.x, q.y - 30) < far + 30;
+      const tx = near0 ? q.x : m ? m.x + side * (far || m.r + 34) : p.x - (p.face || 1) * (q.i ? 92 : 50), ty = near0 ? q.y : m ? m.y + (q.i ? 7 : -3) : p.y + (q.i ? 12 : -8), d = Math.hypot(tx - q.x, ty - q.y);
+      if (d > 5) { const v = Math.min(d, (d > 300 ? 520 : SPD[q.id] || 240) * dt); q.x += (tx - q.x) / d * v; q.y += (ty - q.y) / d * v; if (Math.abs(tx - q.x) > 3) q.f = tx > q.x ? 1 : -1; q.w += dt; } else { q.w = 0; if (!m) q.f = p.face || 1; }
+      if (m && (near0 || d < 14)) { q.f = m.x > q.x ? 1 : -1; if (q.k <= 0) { q.k = q.iv; q.at = 0.3; Fx.burst(m.x, m.y - m.spr.h / 2, 7, Fx.pal(elOf(q))); } }
+      return q.t > 0; };
     const H = { add, zone, dash, shot, seek, boom, burst, area, one, target, foes, guard, lit, pic, ring, moon, fade, swirl, dot, shake, art, floorArt, twister, waves, EL5, ECOL, TAU, Z: () => Z };   // 새 스킬(moreskill.js)도 같은 도움 함수를 씀
     const E = {
-      DO, H, reOn: id => !!(J.re && J.re.id === id && J.re.t > 0.12 && J.re.map === G.map),
+      DO, H, peerSum, peerSumTick, sumDraw, reOn: id => !!(J.re && J.re.id === id && J.re.t > 0.12 && J.re.map === G.map),
       re(id) { if (!E.reOn(id)) return false; const R = J.re; J.re = null; const more = withK(R.K, R.fu !== false, R.f); if (more === true && R.t < R.T) { J.re = R; } return true; }, get Z() { return Z; }, reset() { Z = []; J.sum = null; ['fgT', 'fb', 'fsp', 'fhide', 'fride'].forEach(k => { J[k] = 0; }); J.fon = J.re = null; },
       use(key, mg) { const F = LIST[key]; withK(mg * (SUM[key] ? SUM_NOW : 1), true, () => DO[key](F[1])); if (SUM[key]) withK(mg, true, () => call(key, F[1])); float(G.px, G.py - 116, F[0] + '!', F[3], true); },
       // 다른 사람이 쓴 융합: 간단한 그림만
