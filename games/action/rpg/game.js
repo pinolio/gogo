@@ -6858,21 +6858,28 @@
       // v80 조선 병사 (Meshy 그림 한 장): 걸을 때 통통 + 살짝 기울기 · 다친 병사는 가만히
       // v129 사람 이름 · 느낌표 · 말풍선 (그림 NPC · 실내 그림 속 사람 같이 씀)
       // v222 창고 · v426 곳간 그림(store_shed) · 위에 '창고' 글씨
+      const vmAt = {};   // 마을 그림을 처음 부른 때
+      const vmImg = (k, ri, old) => {   // 마을마다 다른 그림 · 받는 중(3초까지)이면 undefined, 그 뒤에도 없으면 예전 그림
+        const key = `vm_${k}_${ri}`, im = img79(key); if (im) return im; const t = Date.now(); if (t - (vmAt[key] || (vmAt[key] = t)) < 3000) return undefined; return img79(old);
+      };
       function drawChest(c, n, now) {   // v426 선생님 12/24 "창고가 이질적": 금빛 상자 → 초가지붕 곳간(마을마다 다른 그림 vm_shed_0~8 · 아직 안 왔으면 store_shed)
         if (G.map) storePlace(G.map, n);
-        const ri = G.map && G.map.M.region, im = img79('vm_shed_' + ri) || img79('store_shed'), dw = 112, dh = im ? Math.round(dw * im.height / im.width) : 96, x = Math.round(n.x - dw / 2), y = Math.round(n.y - dh + 14);
+        const ri = G.map && G.map.M.region, im = vmImg('shed', ri, 'store_shed'), dw = 112, dh = im ? Math.round(dw * im.height / im.width) : 96, x = Math.round(n.x - dw / 2), y = Math.round(n.y - dh + 14);
         if (im) c.drawImage(im, x, y, dw, dh);
-        else { c.fillStyle = '#6B4A30'; c.fillRect(x + 14, y + 34, dw - 28, dh - 44); c.fillStyle = '#D9A93F'; c.beginPath(); c.moveTo(x + 4, y + 42); c.lineTo(n.x, y + 4); c.lineTo(x + dw - 4, y + 42); c.fill(); }
+        else if (im === null) { c.fillStyle = '#6B4A30'; c.fillRect(x + 14, y + 34, dw - 28, dh - 44); c.fillStyle = '#D9A93F'; c.beginPath(); c.moveTo(x + 4, y + 42); c.lineTo(n.x, y + 4); c.lineTo(x + dw - 4, y + 42); c.fill(); }
         c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
         c.strokeText('창고', n.x, y - 4); c.fillStyle = '#FFD23F'; c.fillText('창고', n.x, y - 4);
       }
       function drawStall(c, n, now) {   // v223 잡화상: 그림(shop_stall) · 없으면 도트 가판대
         if (G.map) { const st = (G.npcs || []).find(q => q.chest); if (st) storePlace(G.map, st); }
         ['wall', 'floor'].forEach(k => img79(`vm_${k}_${G.map.M.region}`));   // 건물 안 장식을 미리 받아 둠
-        const im = img79('vm_stall_' + G.map.M.region) || img79('shop_stall'), W = 140, H = 146;
+        const im = vmImg('stall', G.map.M.region, 'shop_stall'), W = 140, H = 146;
         c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(n.x, n.y, 62, 10, 0, 0, Math.PI * 2); c.fill();
         let top;
-        if (im) { const k = Math.min(W / im.width, H / im.height), dw = im.width * k, dh = im.height * k; top = Math.round(n.y - dh + 6); c.drawImage(im, Math.round(n.x - dw / 2), top, dw, dh); }
+        if (im) { const k = Math.min(W / im.width, H / im.height), dw = im.width * k, dh = im.height * k; top = Math.round(n.y - dh + 6);
+          const who = im !== img79('shop_stall') && img79(G.map.M.region % 2 ? 'gw_grandpa' : 'gw_aunt'); if (who) { const wh = 82, ww = wh * who.width / who.height; c.drawImage(who, Math.round(n.x - ww / 2), Math.round(n.y - 7 - wh + Math.sin(now / 700) * 1.2), ww, wh); }   // 가판대 안에 선 주인 (아래는 판자에 가림)
+          c.drawImage(im, Math.round(n.x - dw / 2), top, dw, dh); }
+        else if (im === undefined) top = n.y - 140;
         else {
           const x = n.x - 54, y = n.y - 100; top = y;
           c.fillStyle = '#5A3418'; c.fillRect(x + 4, y + 24, 6, 74); c.fillRect(x + 98, y + 24, 6, 74);
