@@ -60,6 +60,28 @@
     'ambush+spirit': ['정령 매복진', 38, 27, '#8AF0A0', '적의 둘레에 다섯 정령의 덫을 숨겨요. 하나가 터지면 나머지도 이어서 터져요'],
     'ambush+together': ['의병 대습격', 38, 26, '#FF7A6A', '의병 여덟이 함성을 지르며 뒤에서 달려 나와 앞의 적을 휩쓸어요']
   };
+  /* v420 소환 (선생님 12/24 14:20 「소환술사 융합마법에 소환 넣어줘. 최대 2마리까지」): 소환술사 기술이 들어간 융합 13가지는 쓸 때마다 소환수가 하나 나와 함께 싸움
+   *  한 번에 2마리까지 · 셋째를 부르면 먼저 온 소환수가 돌아감 · 같은 소환수 둘도 됨
+   *  힘 나누기: 융합이 바로 때리는 힘은 0.7배로 줄이고(SUM_NOW), 소환수가 머무는 동안 모두 0.5배(SUM_KEEP)를 나누어 때림. 금강역사는 바로 때리지 않고 소환수가 모두 때림
+   *  [그림, 이름, 색, 때리는 간격(초), 키, 하는 일] */
+  const SUM_NOW = 0.7, SUM_KEEP = 0.5, SUM_T = 20, SUM_MAX = 2;
+  const SUM = {
+    'pulse+spirit': ['s_dragon', '아기 청룡', '#6FB8FF', 2, 62, '한 줄로 선 적을 숨결로 꿰뚫어요 (속성은 부를 때마다 달라요)'],
+    'blink+spirit': ['s_fox', '바람 여우', '#B8ECFF', 1, 56, '아주 빠르게 이 적 저 적을 옮겨 다니며 할퀴어요'],
+    'pulse+together': ['s_rabbit', '달토끼', '#FFF0B0', 2, 58, '떡메로 때릴 때마다 내 체력을 0.5% 채워 줘요'],
+    'blink+together': ['s_cat', '그림자 고양이', '#C08CFF', 1.25, 52, '체력이 가장 적은 적의 뒤로 순간 이동해 할퀴어요'],
+    'spirit+together': ['s_girin', '오행 기린', '#FFE8A0', 2.5, 70, '둘레의 적을 모두 약점 속성으로 때려요'],
+    'monks+pulse': ['s_haetae', '해태', '#A8C8E8', 2.5, 66, '방울을 울리며 땅을 굴러 둘레의 적을 잠깐 기절시켜요'],
+    'blink+monks': ['s_tiger', '산신 호랑이', '#FFB05A', 1.6, 66, '멀리 있는 적에게도 한 번에 뛰어들어 덮쳐요'],
+    'monks+spirit': ['f_guard', '금강역사', '#FFD84A', 1.5, 128, '땅을 굴러 둘레의 적을 모두 때리고 잠깐 기절시켜요'],
+    'monks+together': ['s_turtle', '돌거북', '#E0C890', 2, 60, '함께 있는 동안 내가 받는 피해를 10% 줄여 주고, 때린 적을 느리게 해요'],
+    'ambush+pulse': ['s_gob', '북 치는 도깨비', '#FF8A6A', 2, 58, '북소리로 둘레의 적을 밀어내고, 함께 있는 동안 내 걸음이 빨라져요'],
+    'ambush+blink': ['s_owl', '밤 부엉이', '#8AA8FF', 1, 54, '하늘에서 적을 쫓아가는 깃털을 쏘고, 맞은 적을 느리게 해요'],
+    'ambush+spirit': ['s_bul', '불가사리', '#FF9A4A', 2, 70, '적을 쓰러뜨릴 때마다 몸이 커지고 10%씩 세져요 (최대 다섯 번)'],
+    'ambush+together': ['s_dog', '의병 백구', '#FFFFFF', 0.8, 54, '한 적을 끝까지 물고 늘어져 느리게 해요']
+  };
+  Object.keys(SUM).forEach(k => { const q = SUM[k]; if (k !== 'monks+spirit') LIST[k][4] += `<br><b style="color:${q[2]}">소환 · ${q[1]}</b>: ${SUM_T}초 동안 함께 싸워요. ${q[5]}`; });
+  LIST['monks+spirit'][4] = '정령의 힘을 입은 거대한 금강역사를 15초 동안 소환해요. 땅을 굴러 둘레의 적을 모두 때리고 잠깐 기절시켜요';
   const EL5 = ['fire', 'water', 'wind', 'earth', 'thunder'], ECOL = { fire: '#FF7A3D', water: '#4AA8FF', wind: '#7CE8A0', earth: '#D8A860', thunder: '#FFE45C', light: '#FFF6C2', dark: '#B07AFF' }, TAU = Math.PI * 2;
 
   function engine(C) {
@@ -167,7 +189,7 @@
       'spirit+together': p => { const t = target(360); add({ T: 0.75, tick() { if (t.m && !t.m.dead) { t.x = t.m.x; t.y = t.m.y - t.m.spr.h / 2; } }, draw(c, now) { const k = this.t / 0.75, r = 120 * (1 - Math.max(0, (k - 0.35) / 0.65) ** 2); const P = EL5.map((e, i) => { const q = -Math.PI / 2 + i * TAU / 5 + k * 2.4; return [t.x + Math.cos(q) * r, t.y + Math.sin(q) * r * 0.72, e]; }); lit(c, () => { c.globalAlpha = Math.min(1, k * 4) * 0.8; c.lineWidth = 4; c.strokeStyle = '#FFF6C2'; c.beginPath(); [0, 2, 4, 1, 3, 0].forEach((i, j) => c[j ? 'lineTo' : 'moveTo'](P[i][0], P[i][1])); c.stroke(); P.forEach(q => dot(c, q[0], q[1], 34, ECOL[q[2]])); dot(c, t.x, t.y, k * 60, '#FFFFFF', k); }); P.forEach(q => pic(c, 'u_' + q[2], q[0], q[1], 46, 0, Math.min(1, k * 4))); }, end() { area(t.x, t.y, 135, p, { el: 'weak', stun: 0.6 }); EL5.forEach((e, i) => Fx.nova(t.x, t.y, 135 - i * 22, [e])); shake(12); G.flash = Math.max(G.flash, 0.25); } }); },
       'monks+pulse': p => { const t = target(330), Q = add({ T: 3.2, st: 0, n: 0, R: [], ringIt(v) { this.n++; this.R.push(this.t); this.sw = 0.5; area(t.x, t.y, 200, v, { slow: 1.5 }); shake(8); }, tick(dt) { if (this.sw > 0) this.sw -= dt; if (!this.st && this.t > 0.42) { this.st = 1; boom(t.x, t.y, 130, p * 0.52, 'earth', { stun: 1.5 }, 14); again('monks+pulse', 2.6, () => { if (Q.t > 3.1) return false; Q.ringIt(p * 0.16 * (Q.n === 2 ? 1.5 : 1)); if (Q.n < 3) return true; Q.t = Math.max(Q.t, 2.6); return false; }, '종 치기 (세 번)'); } if (this.t > 2.75 && this.n < 3 && this.st) { const k = 3 - this.n; this.n = 2; this.ringIt(p * 0.13 * k); } }, list(L) { const k = Math.min(1, this.t / 0.42), y = t.y + 22 - 420 * (1 - k * k); L.push({ y: t.y + 60, drp: c => { lit(c, () => dot(c, t.x, y - 46, 96, '#FFD98A', 0.75)); pic(c, 'f_bell', t.x, y - 46, 138, this.sw > 0 ? Math.sin(this.t * 24) * 0.22 * this.sw : 0, Math.min(1, (this.T - this.t) * 4)); } }); }, draw(c) { this.R.forEach(r => { const k = (this.t - r) / 0.5; if (k > 1) return; lit(c, () => [0, 14, 28].forEach((o, i) => ring(c, t.x, t.y, 40 + k * 170 - o, i ? '#FFD98A' : '#FFFFFF', 6 - i, 1 - k))); }); }, floor(c) { if (!this.st) lit(c, () => ring(c, t.x, t.y + 20, 130 * (1.4 - this.t), '#FFC86A', 4, 0.8)); } }); },
       'blink+monks': p => { const t = target(360); [0, 1, 2].forEach(i => { const q = Math.PI / 2 + i * TAU / 3; burst(t.x + Math.cos(q) * 52, t.y + Math.sin(q) * 34, 9, 'light'); }); zone({ T: 3, n: 6, r: 86, v: p / 6, x: t.x, y: t.y, o: { stun: 0.6 }, move(z) { if (t.m && !t.m.dead) { z.x = t.m.x; z.y = t.m.y - t.m.spr.h / 2; } }, beat(z, k) { area(z.x, z.y, 88, p / 6, { stun: 0.6 }); shake(3); const q = Math.PI / 2 + (k % 3) * TAU / 3; Fx.slash(z.x + Math.cos(q) * 24, z.y + Math.sin(q) * 16, -Math.cos(q), -Math.sin(q), true); }, list(L, now) { for (let i = 0; i < 3; i++) { const q = Math.PI / 2 + i * TAU / 3, x = this.x + Math.cos(q) * 54, y = this.y + 30 + Math.sin(q) * 34, on = Math.floor(now / 250 + i) % 2; L.push({ y, drp: c => spr(c, on ? 'u_monk2' : 'u_monk1', x, y, 68, Math.cos(q) > 0.1 ? -1 : 1, fade(this)) }); } } }); },
-      'monks+spirit': p => { Z.forEach(z => { if (z.gd) z.t = 99; }); Fx.levelUp(G.px, G.py); zone({ gd: 1, T: 15, n: 10, r: 100, v: 0, x: G.px + (G.face || 1) * 50, y: G.py, fx: 1, move(z, dt) { const L = foes(300), m = L[0], tx = m ? m.x + (z.x < m.x ? -1 : 1) * 40 : G.px - (G.face || 1) * 54, ty = m ? m.y + 4 : G.py, d = Math.hypot(tx - z.x, ty - z.y); if (d > 6) { const v = Math.min(d, (d > 260 ? 420 : 190) * dt); z.x += (tx - z.x) / d * v; z.y += (ty - z.y) / d * v; } z.fx = m ? (m.x > z.x ? 1 : -1) : G.face || 1; z.st = Math.max(0, (z.st || 0) - dt); }, beat(z) { if (!foes(320).length) return; z.st = 0.3; area(z.x + z.fx * 30, z.y - 20, 112, p / 10, { stun: 0.4 }); Fx.nova(z.x + z.fx * 34, z.y - 8, 100, ['earth']); shake(8); }, list(L, now) { L.push({ y: this.y, drp: c => { const u = this.st > 0 ? Math.sin(this.st / 0.3 * Math.PI) * 16 : 0; lit(c, () => dot(c, this.x, this.y - 62, 78, '#FFD84A', 0.55 * fade(this))); spr(c, 'f_guard', this.x, this.y - u, 138, this.fx, fade(this, 0.3, 0.5)); } }); } }); },
+      'monks+spirit': () => { Fx.levelUp(G.px, G.py); },   // 금강역사 = 소환수 (아래 call)
       'monks+together': p => zone({ T: 4, n: 8, r: 150, v: p / 8, x: G.px, y: oy(), follow: true, o: { push: 8 }, draw(c, now) { const a = fade(this), r = 92 + 48 * Math.sin(this.t * 3.1 - 1.2); lit(c, () => ring(c, this.x, this.y + 6, r, '#FFB04A', 7, a * 0.5)); for (let i = 0; i < 18; i++) { const q = i * TAU / 18 + now / 420, x = this.x + Math.cos(q) * r, y = this.y + 6 + Math.sin(q) * r * 0.6; if (i % 3 === 0) lit(c, () => dot(c, x, y, 26, '#FFC86A', a * 0.7)); pic(c, 'f_bead', x, y, i % 9 === 0 ? 34 : 23, q, a); } } }),
       'ambush+pulse': p => { J.fsp = 5; const x = G.px, y = G.py, B = [0.55, 1.15, 1.75], Q = add({ T: 2.2, n: 0, ps: -1, ok: 0, tick() { while (this.n < 3 && this.t > B[this.n]) { const g = this.ps > B[this.n] - 0.3; if (g) this.ok++; this.n++; this.b = this.t; this.g = g; area(x, y - 24, 190, p * (g ? 0.42 : 0.3), { push: 34, slow: 2, stun: this.ok === 3 ? 1.6 : 0 }); shake(g ? 11 : 7); Fx.nova(x, y - 24, g ? 170 : 120, g ? ['fire', 'light'] : ['fire']); if (g) float(x, y - 130, this.ok === 3 ? '신명 나는 북소리!' : '얼쑤!', '#FFE45C', true); } }, list(L) { const k = this.b ? Math.max(0, 1 - (this.t - this.b) / 0.25) : 0; L.push({ y: y - 1, drp: c => pic(c, 'f_drum', x, y - 46, 92 + (this.g ? 30 : 16) * k, 0, fade(this)) }); }, draw(c) { if (this.b) { const k = (this.t - this.b) / 0.4; if (k < 1) lit(c, () => [0, 18].forEach((o, i) => ring(c, x, y - 24, 40 + k * 150 - o, i ? '#FFB04A' : '#FF5A5A', 9 - i * 4, 1 - k))); } if (this.n < 3) { const d = B[this.n] - this.t; lit(c, () => { ring(c, x, y - 46, 50, '#FFE45C', 5, 0.9); ring(c, x, y - 46, 50 + d * 170, d < 0.3 ? '#7DFFC4' : '#FFFFFF', d < 0.3 ? 9 : 4, 0.95); }); } } });
         again('ambush+pulse', 2, () => { Q.ps = Q.t; return Q.n < 3; }, '북 박자 맞추기'); },
@@ -175,10 +197,53 @@
       'ambush+spirit': p => { const t = target(320), D = { go: 0 }; EL5.forEach((e, i) => { const q = -Math.PI / 2 + i * TAU / 5, x = t.x + Math.cos(q) * 56, y = t.y + 18 + Math.sin(q) * 34; add({ T: 12, g: 0, tick(dt) { if (!D.go && this.t > 0.35 && live().some(m => X.mDist(m, x, y - 14) < 58)) D.go = 1; if (D.go && (this.g += dt) > i * 0.16) this.t = this.T; }, floor(c, now) { lit(c, () => { ring(c, x, y, 21 + 2 * Math.sin(now / 180 + i), ECOL[e], 4, 0.9); c.globalAlpha = 0.8; c.strokeStyle = ECOL[e]; c.lineWidth = 2; c.beginPath(); for (let k = 0; k < 4; k++) { const w = k * TAU * 1 / 3 + now / 700; c[k ? 'lineTo' : 'moveTo'](x + Math.cos(w) * 16, y + Math.sin(w) * 10); } c.stroke(); }); }, end() { if (!D.go) return; Fx.nova(x, y - 16, 98, [e]); area(x, y - 16, 108, p / 5, { el: e, stun: 0.4 }); shake(6); add({ T: 0.6, draw(c) { pic(c, 'u_' + e, x, y - 30 - this.t * 60, 56, 0, 1 - this.t / 0.6); } }); } }); }); },
       'ambush+together': p => { const [dx, dy] = X.aim(400), cnt = new Map(), f = dx < 0 ? -1 : 1; face(dx, dy); float(G.px, G.py - 92, '와아아!', '#FF9A7A', true); for (let i = 0; i < 8; i++) { const o = (i - 3.5) * 27, b = 60 + (i * 37) % 80; shot({ x: G.px - dx * b - dy * o, y: oy() - dy * b + dx * o, dx, dy, sp: 330 + (i * 23) % 60, len: 520, w: 44, v: p / 4, cnt, max: 4, o: { push: 14 }, draw() {}, on: m => Fx.slash(m.x - dx * 14, m.y - m.spr.h / 2, dx, dy, false) }).list = function (L, now) { const z = this; L.push({ y: z.y + 24, drp: c => spr(c, 'u_ui', z.x, z.y + 24 - Math.abs(Math.sin(now / 80 + i)) * 7, 68, f, fade(z, 0.12, 0.2)) }); }; } }
     };
+    /* ---- 소환수 ---- */
+    const elOf = q => (q.id === 's_dragon' ? q.el : { s_fox: 'wind', s_cat: 'dark', s_haetae: 'earth', s_turtle: 'earth', s_bul: 'earth', s_rabbit: 'light', s_owl: 'dark', s_gob: 'fire', f_guard: 'earth', s_girin: 'light' }[q.id] || 'light');
+    const bye = q => { Fx.burst(q.x, q.y - 26, 12, Fx.pal('light')); };
+    const call = (key, p) => { const d = SUM[key], full = key === 'monks+spirit', T = full ? 15 : SUM_T, L = J.sum = J.sum || [];
+      while (L.length >= SUM_MAX) { const q = L.shift(); bye(q); float(q.x, q.y - 70, `${q.nm} 돌아감`, '#FFF0C0'); }
+      const at = L.some(q => q.i === 0) ? 1 : 0, x = G.px + (G.face || 1) * (at ? -58 : 50), y = G.py + (at ? 10 : -6);
+      L.push({ i: at, key, id: d[0], nm: d[1], col: d[2], iv: d[3], h: d[4], v: p * (full ? 1 : SUM_KEEP) / (T / d[3]), K: J.K, el: EL5[Math.floor(Math.random() * 5)], x, y, t: T, T, k: 0.5, f: G.face || 1, at: 0, w: 0, n: 0, map: G.map });
+      Fx.nova(x, y - 24, 62, ['light']); burst(x, y - 24, 14, 'light'); float(x, y - d[4] - 22, `${d[1]} 소환! (${L.length}/${SUM_MAX})`, d[2], true); };
+    const sHit = (q, m, o) => { o = o || {}; hit(m, q.v * (1 + q.n * 0.1), o.el === 'weak' ? [X.weak[m.el] || 'light'] : o.el ? [o.el] : [], { uq: true }); cc(m, q.x, q.y - 20, o); if (m.dead && q.id === 's_bul' && q.n < 5) { q.n++; float(q.x, q.y - q.h * 1.4, '냠! +10%', '#FFB04A', true); } };
+    const sArea = (q, x, y, r, o) => live().forEach(m => { if (X.mDist(m, x, y) < r) sHit(q, m, o); });
+    // 때리는 방법: 가까이 가서 할 일
+    const ACT = {
+      s_dragon(q, m) { const y = q.y - q.h * 0.62, X1 = m.x - q.x, Y1 = m.y - m.spr.h / 2 - y, l = Math.hypot(X1, Y1) || 1, dx = X1 / l, dy = Y1 / l; Fx.beam(q.x + dx * 18, y, dx, dy, 280, 26, [q.el]); live().forEach(o => { if (X.mBeam(o, q.x, y, dx, dy, 290, 44)) sHit(q, o, { el: q.el }); }); },
+      s_owl(q, m) { const y = q.y - 66; seek({ x: q.x, y, a: Math.atan2(m.y - m.spr.h / 2 - y, m.x - q.x), m, v: 0, o: {}, on: o => sHit(q, o, { el: 'dark', slow: 1.2 }), draw: (c, z) => { lit(c, () => dot(c, z.x, z.y, 18, '#8AA8FF', 0.8)); c.save(); c.translate(z.x, z.y); c.rotate(z.a); c.fillStyle = '#DCE6FF'; c.strokeStyle = '#2A3470'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(14, 0); c.quadraticCurveTo(0, -7, -13, 0); c.quadraticCurveTo(0, 7, 14, 0); c.fill(); c.stroke(); c.restore(); } }); },
+      s_rabbit(q, m) { sHit(q, m, { el: 'light' }); Fx.nova(m.x, m.y - 14, 44, ['light']); const S = X.S(), M = X.ST().hp; if (S.hp < M) { S.hp = Math.min(M, S.hp + M * 0.005); burst(G.px, G.py - 30, 4, 'light'); } },
+      s_girin(q) { Fx.nova(q.x, q.y - 24, 118, [EL5[Math.floor(Math.random() * 5)]]); sArea(q, q.x, q.y - 24, 120, { el: 'weak' }); },
+      s_haetae(q) { Fx.nova(q.x, q.y - 16, 104, ['earth']); sArea(q, q.x, q.y - 20, 106, { el: 'earth', stun: 0.6 }); shake(3); },
+      f_guard(q) { Fx.nova(q.x + q.f * 34, q.y - 8, 100, ['earth']); sArea(q, q.x + q.f * 30, q.y - 20, 112, { stun: 0.4 }); shake(7); },
+      s_turtle(q) { Fx.nova(q.x, q.y - 14, 86, ['earth']); sArea(q, q.x, q.y - 18, 88, { el: 'earth', slow: 1.5 }); },
+      s_gob(q) { Fx.nova(q.x, q.y - 20, 100, ['fire']); sArea(q, q.x, q.y - 20, 102, { el: 'fire', push: 26 }); },
+      s_bul(q) { Fx.nova(q.x + q.f * 22, q.y - 14, 82 + q.n * 5, ['earth']); sArea(q, q.x + q.f * 22, q.y - 20, 84 + q.n * 5, { el: 'earth' }); shake(2); },
+      bite(q, m) { sHit(q, m, { el: { s_fox: 'wind', s_cat: 'dark' }[q.id], slow: q.id === 's_dog' ? 1 : 0 }); Fx.slash(m.x - q.f * 12, m.y - m.spr.h / 2, q.f, 0.25, false, q.id === 's_tiger'); }
+    };
+    const FAR = { s_dragon: 170, s_owl: 240 }, SPD = { s_fox: 380, s_dog: 330, s_tiger: 300, s_turtle: 170, f_guard: 220 };
+    const pick = q => { const L = live().filter(m => X.mDist(m, G.px, oy()) < 330); if (!L.length) return null;
+      if (q.id === 's_cat') return L.sort((a, b) => a.hp / a.max - b.hp / b.max || X.mDist(a, q.x, q.y) - X.mDist(b, q.x, q.y))[0];
+      L.sort((a, b) => X.mDist(a, q.x, q.y) - X.mDist(b, q.x, q.y)); if (q.id === 's_fox' && L.length > 1 && L[0] === q.last) return L[1]; return L[0]; };
+    const sumTick = dt => { const L = J.sum; if (!L || !L.length) return;
+      L.forEach(q => { if (q.map !== G.map) { q.map = G.map; q.m = null; q.x = G.px + (q.i ? -50 : 44); q.y = G.py; }
+        q.t -= dt; q.k -= dt; if (q.at > 0) q.at -= dt; if (q.id === 's_gob') J.fsp = Math.max(J.fsp || 0, 0.2);
+        if (!q.m || q.m.dead || q.m.hidden || !G.mons.includes(q.m) || X.mDist(q.m, G.px, oy()) > 360) q.m = pick(q);
+        const m = q.m, far = FAR[q.id] || 0, f0 = G.face || 1, side = m && q.x < m.x ? -1 : 1, gap = m ? (far || m.r + 34) : 0;
+        let tx = m ? m.x + side * gap : G.px - f0 * (q.i ? 92 : 50), ty = m ? m.y + (q.i ? 7 : -3) : G.py + (q.i ? 12 : -8);
+        if (m && far && X.mDist(m, q.x, q.y - 30) < far + 30) { tx = q.x; ty = q.y; }
+        const d = Math.hypot(tx - q.x, ty - q.y), jump = q.k <= 0 && m && (q.id === 's_cat' || q.id === 's_tiger') && d > 12;
+        if (jump) { burst(q.x, q.y - 22, 6, q.id === 's_cat' ? 'dark' : 'light'); q.x = tx; q.y = ty; } else if (d > 5) { const v = Math.min(d, (d > 300 ? 520 : SPD[q.id] || 240) * dt); q.x += (tx - q.x) / d * v; q.y += (ty - q.y) / d * v; if (Math.abs(tx - q.x) > 3) q.f = tx > q.x ? 1 : -1; q.w += dt; } else { q.w = 0; if (!m) q.f = f0; }
+        if (m && (jump || d < 14 || far && X.mDist(m, q.x, q.y - 30) < far + 60)) { q.f = m.x > q.x ? 1 : -1; if (q.k <= 0) { q.k = q.iv; q.at = 0.3; q.last = m; withK(q.K, true, () => (ACT[q.id] || ACT.bite)(q, m)); if (q.id === 's_fox') q.m = null; } }
+        if (q.t <= 0) bye(q); });
+      J.sum = L.filter(q => q.t > 0); };
+    const sumList = (L, now) => (J.sum || []).forEach(q => L.push({ y: q.y, drp: c => { const fly = q.id === 's_owl' ? 40 + 5 * Math.sin(now / 260) : q.id === 's_dragon' ? 12 + 4 * Math.sin(now / 300) : 0, a = Math.min(1, q.t * 2, (q.T - q.t) * 4), k = q.at > 0 ? Math.sin(q.at / 0.3 * Math.PI) : 0, h = q.h * (1 + q.n * 0.08) * (1 + 0.02 * Math.sin(now / 280 + q.i)), y = q.y - (q.w ? Math.abs(Math.sin(q.w * 11)) * 5 : 0) - k * 8;
+      if (fly) { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(q.x, q.y, h * 0.24, 4, 0, 0, TAU); c.fill(); } lit(c, () => dot(c, q.x, y - h * 0.45 - fly, h * 0.62, q.col, 0.4 * a));
+      if (img(q.id)) { if (fly) pic(c, q.id, q.x + q.f * k * 6, y - fly - h / 2, h, 0, a, q.f < 0 ? 1 : 0); else spr(c, q.id, q.x + q.f * k * 14, y, h, q.f, a, k * 0.16); } else dot(c, q.x, y - 26, 26, q.col, a);
+      const w = 34, X0 = q.x - w / 2, Y0 = q.y - q.h * (1 + q.n * 0.08) - fly - 10; c.save(); c.globalAlpha = a; c.fillStyle = '#1D2340'; c.fillRect(X0 - 1.5, Y0 - 1.5, w + 3, 7); c.fillStyle = q.t < 4 ? '#FF8A5A' : '#7CF0B0'; c.fillRect(X0, Y0, w * Math.max(0, q.t / q.T), 4); c.restore(); } }));   // 머리 위 막대 = 남은 시간
     const E = {
       DO, reOn: id => !!(J.re && J.re.id === id && J.re.t > 0.12 && J.re.map === G.map),
-      re(id) { if (!E.reOn(id)) return false; const R = J.re; J.re = null; const more = withK(R.K, true, R.f); if (more === true && R.t < R.T) { J.re = R; } return true; }, get Z() { return Z; }, reset() { Z = []; ['fgT', 'fb', 'fsp', 'fhide', 'fride'].forEach(k => { J[k] = 0; }); J.fon = J.re = null; },
-      use(key, mg) { const F = LIST[key]; withK(mg, true, () => DO[key](F[1])); float(G.px, G.py - 116, F[0] + '!', F[3], true); },
+      re(id) { if (!E.reOn(id)) return false; const R = J.re; J.re = null; const more = withK(R.K, true, R.f); if (more === true && R.t < R.T) { J.re = R; } return true; }, get Z() { return Z; }, reset() { Z = []; J.sum = null; ['fgT', 'fb', 'fsp', 'fhide', 'fride'].forEach(k => { J[k] = 0; }); J.fon = J.re = null; },
+      use(key, mg) { const F = LIST[key]; withK(mg * (SUM[key] ? SUM_NOW : 1), true, () => DO[key](F[1])); if (SUM[key]) withK(mg, true, () => call(key, F[1])); float(G.px, G.py - 116, F[0] + '!', F[3], true); },
       // 다른 사람이 쓴 융합: 간단한 그림만
       peer(key, p) { const F = LIST[key]; if (!F) return; Fx.nova(p.x, p.y - 24, 95, [/wave|clock/.test(key) ? 'water' : /powder|tri|four/.test(key) ? 'fire' : /pulse|ambush/.test(key) ? 'dark' : 'light']); float(p.x, p.y - 100, F[0], F[3]); },
       tick(dt) {
@@ -186,10 +251,11 @@
         if (J.re && ((J.re.t += dt) > J.re.T || J.re.map !== G.map || G.dead)) J.re = null;
         J.hT = (J.hT || 0) - dt; if (J.hT <= 0) { J.hT = 0.2; const H = J.hist = J.hist || []; H.push({ x: G.px, y: G.py, hp: X.S().hp, map: G.map }); while (H.length > 15) H.shift(); }
         const L = Z.slice(); L.forEach(z => { if (z.map !== G.map) { z.dead = 1; return; } withK(z.K, true, () => { z.t += dt; if (z.tick) z.tick(dt); if (z.t >= z.T) { z.dead = 1; if (z.end && z.t < 90) z.end(); } }); }); if (L.length) Z = Z.filter(z => !z.dead); if (!Z.length) { J.fb = 0; J.fon = null; }
+        sumTick(dt);
       },
-      floor(c, now) { Z.forEach(z => { if (z.floor) z.floor(c, now); }); }, draw(c, now) { Z.forEach(z => { if (z.draw) z.draw(c, now); }); }, list(L, now) { Z.forEach(z => { if (z.list) z.list(L, now); }); }
+      floor(c, now) { Z.forEach(z => { if (z.floor) z.floor(c, now); }); }, draw(c, now) { Z.forEach(z => { if (z.draw) z.draw(c, now); }); }, list(L, now) { Z.forEach(z => { if (z.list) z.list(L, now); }); sumList(L, now); }
     };
     return E;
   }
-  window.GoRPGJobFuse = { LIST, engine };
+  window.GoRPGJobFuse = { LIST, SUM, SUM_NOW, SUM_KEEP, SUM_T, SUM_MAX, engine };
 })();

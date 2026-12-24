@@ -18,7 +18,7 @@
     ['swapel', '원소술사', '속성 바꾸기', 0, 10, 3, 1, '#FFD0F0', '다음 마법 하나가 적의 약점 속성으로 바뀌어요. 약점이 없는 적이면 위력 +20%'],
     ['tri', '원소술사', '삼원소 폭발', 3.2, 9, 6, 0, '#FF9A5A', '방금 쓴 서로 다른 세 속성이 차례로 터져요. 모자라면 불·물·번개로 채워요'],
     ['spirit', '소환술사', '정령 부르기', 0.8, 30, 6, 0, '#9CFFB0', '불·물·바람·땅·번개 정령 가운데 하나가 25초 동안 함께 싸워요 (1초마다 한 번)'],
-    ['together', '소환술사', '함께 공격', 5.0, 8, 4, 0, '#FFC890', '펫·정령·승병이 모두 한 적에게 달려들어요 (함께 있는 동료가 있어야 해요)'],
+    ['together', '소환술사', '함께 공격', 5.0, 8, 4, 0, '#FFC890', '펫·정령·승병·소환수가 모두 한 적에게 달려들어요 (함께 있는 동료가 있어야 해요)'],
     ['star', '김유신', '별빛 보검', 1.0, 45, 8, 0, '#FFF0A0', '10초 동안 기본 공격을 할 때마다 별빛 베기가 한 번 더 나가요'],
     ['four', '계백', '황산벌 네 번의 싸움', 1.4, 45, 8, 0, '#FF8A6A', '적에게 나아가며 네 번 이어서 베어요'],
     ['horse', '광개토대왕', '개마무사 돌격', 2.5, 40, 10, 0, '#8FE8FF', '말을 타고 5초 동안 빠르게 달려요. 부딪힌 적은 한 번에 큰 피해를 받고, 많으면 두 번까지 부딪혀요'],
@@ -49,7 +49,8 @@
     return (C[key] = { id: 'fu:js.' + key.replace('+', '+js.'), key, name, desc, col, el: 'light', els: ['light'], lv: 100, kind: 'job', pow, mp: 0, mpP: Math.round((DEF[q[0]].mp + DEF[q[1]].mp) * 0.8), cd, fusion: ['js.' + q[0], 'js.' + q[1]], jf: true, dur: 0 });
   }; })();
   const fuPrice = (a, b) => [0, 20000, 50000, 100000][Math.max(...[a, b].map(x => TIER[DEF[x.slice(3)].job] || 3))];
-  const fuTxt = sk => `${sk.desc}<br><b style="color:#9CE8FF">위력 ${sk.pow}배 · ${sk.cd}초마다 · 마나 ${sk.mpP}%</b>`;
+  const FJ = window.GoRPGJobFuse, fuPow = sk => (!FJ.SUM[sk.key] ? `${sk.pow}배` : sk.key === 'monks+spirit' ? `소환수가 모두 ${sk.pow}배` : `${Math.round(sk.pow * FJ.SUM_NOW * 10) / 10}배 + 소환수가 모두 ${Math.round(sk.pow * FJ.SUM_KEEP * 10) / 10}배`);   // v420 소환
+  const fuTxt = sk => `${sk.desc}<br><b style="color:#9CE8FF">위력 ${fuPow(sk)} · ${sk.cd}초마다 · 마나 ${sk.mpP}%</b>`;
   const fuIcon = (() => { const C = {}; return (sk, z) => { const im = img('f_' + sk.key.replace('+', '_')), k = sk.id + z; if (C[k]) return C[k]; const c = document.createElement('canvas'); c.width = c.height = z; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#2A1A48'; x.fillRect(0, 0, z, z); if (im) { x.drawImage(im, 0, 0, z, z); C[k] = c; } return c; }; })();
   const fuImg = sk => url('f_' + sk.key.replace('+', '_'));
 
@@ -72,7 +73,7 @@
       upd: (s, dt) => { if (!tg || tg.dead) tg = near(380, s.x, s.y); if (!tg) return; const a2 = Math.atan2(tg.y - tg.spr.h / 2 - s.y, tg.x - s.x), c0 = Math.atan2(s.vy, s.vx); let da = a2 - c0; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; const n = c0 + Math.max(-8 * dt, Math.min(8 * dt, da)); s.vx = Math.cos(n) * 360; s.vy = Math.sin(n) * 360; } }); };
     const pet = () => !!X.S().petOn;
     const EL5 = ['fire', 'water', 'wind', 'earth', 'thunder'], ELN = { fire: '불', water: '물', wind: '바람', earth: '땅', thunder: '번개', light: '빛', dark: '어둠' };
-    const allies = () => { const L = []; if (pet()) L.push({ x: G.px - (G.face || 1) * 34, y: G.py - 4, k: 'pet', col: '#FFD890' }); if (J.spi) L.push({ x: J.spi.x, y: J.spi.y, k: 'spi', col: '#9CFFB0' }); (J.monks || []).forEach(u => L.push({ x: u.x, y: u.y - 20, k: 'monk', col: '#FFB86A' })); return L; };
+    const allies = () => { const L = []; if (pet()) L.push({ x: G.px - (G.face || 1) * 34, y: G.py - 4, k: 'pet', col: '#FFD890' }); if (J.spi) L.push({ x: J.spi.x, y: J.spi.y, k: 'spi', col: '#9CFFB0' }); (J.monks || []).forEach(u => L.push({ x: u.x, y: u.y - 20, k: 'monk', col: '#FFB86A' })); (J.sum || []).forEach(u => L.push({ x: u.x, y: u.y - 24, k: 'sum', col: u.col })); return L; };
 
     /* 기술마다 하는 일. false 를 돌려주면 쓰지 않은 것 (마나·시간 그대로) */
     const DO = {
@@ -153,7 +154,7 @@
       cdRate: () => (J.clock > 0 && !inDuel() ? 2 : 1),
       basic(dx, dy) { if (J.star > 0 && !inDuel()) later(() => { J.stS = { a: Math.atan2(dy, dx), t: 0 }; cone(dx, dy, 100, DEF.star.pow, { uq: true }); for (let i = 0; i < 3; i++) Fx.burst(G.px + dx * (40 + i * 20), oy() + dy * (40 + i * 20), 3, Fx.pal('light')); }, 110); },
       speed: () => (inDuel() ? 0 : J.horse > 0 ? 60 : J.fsp > 0 ? 30 : 0),
-      take: src => { if (inDuel() || (src && src.pvp)) return 1; if (J.fon) J.fon(); return (J.fgT > 0 ? J.fgK : 1) * (J.guard > 0 ? 0.8 : 1) * (J.monks ? 0.85 : 1); },
+      take: src => { if (inDuel() || (src && src.pvp)) return 1; if (J.fon) J.fon(); return (J.fgT > 0 ? J.fgK : 1) * (J.guard > 0 ? 0.8 : 1) * (J.monks ? 0.85 : 1) * ((J.sum || []).some(q => q.id === 's_turtle') ? 0.9 : 1); },
       // 받아치기: true = 막음
       parry(src) {
         if (J.fb > 0 && !inDuel() && !(src && src.pvp)) { J.fb--; J.fbGot++; G.inv = Math.max(G.inv, 0.3); float(G.px, G.py - 92, '막음!', '#9CF0FF'); Fx.burst(G.px, G.py - 24, 8, Fx.pal('light')); X.sfx('parry'); return true; }   // 융합: 금강 반격 · 맞불 돌진
