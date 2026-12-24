@@ -461,7 +461,7 @@
   const FU_IMG = new Image(), FU_ORDER = ['fire+water', 'fire+wind', 'earth+fire', 'fire+thunder', 'fire+light', 'water+wind', 'earth+water', 'thunder+water', 'light+water', 'earth+wind', 'thunder+wind', 'light+wind', 'earth+thunder', 'earth+light', 'light+thunder', 'dark+fire', 'dark+water', 'dark+wind', 'dark+earth', 'dark+thunder', 'dark+light'];
   FU_IMG.src = 'games/action/rpg/img/ic_fusion.png?v=101';
   function icon(sk, size) {
-    size = size || 40;
+    size = size || 40; if (sk.jf) return window.GoRPGJobSkill.fuIcon(sk, size);   // 시즌 2 전직 융합
     const fi = sk.fusion && sk.els && sk.els.length === 2 && FU_IMG.complete && FU_IMG.naturalWidth ? FU_ORDER.indexOf(sk.els.slice().sort().join('+')) : -1;
     const si = !sk.fusion && SK_IMG.complete && SK_IMG.naturalWidth ? SK_ORDER.indexOf(sk.id) : -1, key = sk.id + size + (si >= 0 || fi >= 0 ? 'i' : '');
     if (iconC[key]) return iconC[key];

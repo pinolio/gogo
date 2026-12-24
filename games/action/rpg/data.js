@@ -1890,6 +1890,7 @@
     if (!id || typeof id !== 'string') return null;   // v397 저장에 이상한 값이 있어도 열리게
     if (SKILLS[id]) return bal(Object.assign({ els: [SKILLS[id].el] }, SKILLS[id]));
     if (!id.startsWith('fu:')) return null;
+    if (id.startsWith('fu:js.')) { const J = window.GoRPGJobSkill, q = id.slice(3).split('+'); return J && q.length === 2 ? J.fuse(q[0], q[1]) : null; }   // 시즌 2 전직 기술끼리 융합
     const [a, b] = id.slice(3).split('+'), A = SKILLS[a], B = SKILLS[b]; if (!A || !B) return null;
     const rec = fusionOf(A.el, B.el); if (!rec) return null;
     const lv = Math.max(A.lv, B.lv), ap = X => (X.kind === 'heal' || X.kind === 'shield' ? 1.5 + X.lv / 40 : X.pow);
