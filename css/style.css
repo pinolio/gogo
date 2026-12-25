@@ -2338,3 +2338,24 @@ canvas[data-avatar], .closet-stage canvas, .outfit-pv canvas, .item canvas, .pv-
   .study-page .td-ov-h { font-size: 15px; padding: 6px; } .study-page .td-ov-b { gap: 5px; padding: 7px 10px 10px; } .study-page .td-ov-b p { font-size: 13px; line-height: 1.4; } .study-page .td-ov-b .td-small { font-size: 13px; }
   .study-page .td-big { font-size: 28px; } .study-page .td-two { gap: 5px; } .study-page .td-two > div { padding: 3px; font-size: 12px; } .study-page .td-two > div b { font-size: 14px; } .study-page .td-ov-b .td-btn { padding: 8px 4px; font-size: 15px; } .study-page .td-link { padding: 0; font-size: 13px; }
 }
+
+/* v438 첫 화면 큰 이벤트 칸 (6.25. 하늘) — 왼쪽 글 · 오른쪽 게임 그림 · 아래 이벤트 순위 */
+.home .event-box.event-big { position: relative; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0 0 16px; overflow: hidden; background: #171C4F; }
+.event-big .evb-art { position: absolute; inset: 0 0 auto 34%; height: 380px; background: linear-gradient(90deg, #171C4F 0%, rgba(23, 28, 79, .55) 22%, rgba(23, 28, 79, 0) 45%), linear-gradient(0deg, #171C4F 0%, rgba(23, 28, 79, 0) 14%), var(--ev-art) 50% 80% / cover no-repeat; }
+.event-big .event-copy { position: relative; box-sizing: border-box; min-height: 362px; max-width: 50%; padding: 24px 0 6px 26px; gap: 12px; pointer-events: none; }
+.event-big .event-copy a { pointer-events: auto; }
+.event-big .event-copy h2 { font-size: clamp(34px, 4.6vw, 52px); line-height: 1.1; text-shadow: 3px 3px 0 #0A0E24; }
+.event-big .event-copy p { font-size: 16px; line-height: 1.6; color: #FFFFFF; text-shadow: 0 1px 3px rgba(10, 14, 36, .9); }
+.evb-info { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.evb-info div { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 8px; background: #FFFFFF; color: #1D2340; }
+.evb-info dt { padding: 3px 8px; border-radius: 5px; background: #1B4FD6; color: #FFFFFF; font: 700 13px/1.4 var(--f-body); }
+.evb-info dd { margin: 0; font: 700 16px/1.4 var(--f-body); }
+.event-big .event-rank { position: relative; margin: 0 16px; background: #FFFFFF; color: #1D2340; --ink: #1D2340; --ink-2: #2F4A9A; --chip: #FFF3C4; }
+.event-big .event-mine { font-size: 15px; }
+.event-big .event-rank .rank li { font-size: 14px; }
+.event-big .event-rank .rank li.empty { color: #1D2340; }
+@media (max-width: 720px) {
+  .event-big .evb-art { inset: 0 0 auto 0; height: 210px; background: linear-gradient(0deg, #171C4F 0%, rgba(23, 28, 79, 0) 40%), var(--ev-art) 40% 45% / cover no-repeat; }
+  .event-big .event-copy { max-width: none; min-height: 0; padding: 172px 16px 0; gap: 10px; }
+  .event-big .event-rank { margin: 0 12px; }
+}

@@ -660,14 +660,14 @@
         if (got.length >= 3 && !d.stampPaid[k]) { d.stampPaid[k] = 1; paid = 10; u.points += 10; u.earned = (u.earned || 0) + 10; persist(); setUser(pub(u)); }
         return { days: got, done: !!d.stampPaid[k], paid };
       },
-      async topSince(game, since, n) {   // v211 12월 이벤트 랭킹: since 이후 기록만, 사람마다 최고 n명
+      async topSince(game, since, n, until) {   // v211 12월 이벤트 랭킹: since 이후 기록만, 사람마다 최고 n명
         const d = db(), t = Date.parse(since);
-        const rows = Hub._topPer(d.records.filter(r => r.game_id === game && r.score > 0 && Date.parse(r.played_at) >= t && d.users[r.user_id] && !d.users[r.user_id].banned), n || 5);
+        const rows = Hub._topPer(d.records.filter(r => r.game_id === game && r.score > 0 && Date.parse(r.played_at) >= t && (!until || Date.parse(r.played_at) < Date.parse(until)) && d.users[r.user_id] && !d.users[r.user_id].banned), n || 5);
         return rows.map(x => { const u = d.users[x.user_id] || {}; return Object.assign(x, { nickname: u.nickname || '?', avatar: u.avatar }); });
       },
-      async myBestSince(game, since) {
+      async myBestSince(game, since, until) {
         if (!Hub.user) return null; const t = Date.parse(since);
-        const s = db().records.filter(r => r.game_id === game && r.user_id === Hub.user.id && Date.parse(r.played_at) >= t).map(r => r.score);
+        const s = db().records.filter(r => r.game_id === game && r.user_id === Hub.user.id && Date.parse(r.played_at) >= t && (!until || Date.parse(r.played_at) < Date.parse(until))).map(r => r.score);
         return s.length ? Math.max(...s) : null;
       },
       async guguTop() {   // v211: 11월 신호등 구구단 이벤트 1~3등 [{rank, nickname, score}]
@@ -1248,8 +1248,8 @@
         if (r.error) throw r.error;
         return { days: [...new Set((r.data || []).map(x => new Date(Date.parse(x.played_at) + 9 * 3600e3).toISOString().slice(0, 10)))].sort(), done: false, paid: 0 };
       },
-      async topSince(game, since, n) {   // v211 12월 이벤트 랭킹: since 이후 기록 (점수 높은 순 1000줄) → 사람마다 최고 n명
-        const { data, error } = await sb.from('play_records').select('user_id,score,played_at').eq('game_id', game).gte('played_at', since).gt('score', 0)
+      async topSince(game, since, n, until) {   // v211 12월 이벤트 랭킹: since 이후 기록 (점수 높은 순 1000줄) → 사람마다 최고 n명
+        const { data, error } = await sb.from('play_records').select('user_id,score,played_at').eq('game_id', game).gte('played_at', since).lt('played_at', until || '9999-01-01').gt('score', 0)
           .order('score', { ascending: false }).order('played_at', { ascending: true }).limit(1000);
         if (error) throw error;
         let rows = Hub._topPer(data || [], 40);
@@ -1259,9 +1259,9 @@
         rows = rows.filter(r => P[r.user_id]).slice(0, n || 5);   // 정지·탈퇴 등으로 프로필이 안 보이면 뺌
         return rows.map(r => Object.assign(r, { nickname: P[r.user_id].nickname || '?', avatar: P[r.user_id].avatar }));
       },
-      async myBestSince(game, since) {
+      async myBestSince(game, since, until) {
         if (!Hub.user) return null;
-        const { data } = await sb.from('play_records').select('score').eq('game_id', game).eq('user_id', Hub.user.id).gte('played_at', since).order('score', { ascending: false }).limit(1);
+        const { data } = await sb.from('play_records').select('score').eq('game_id', game).eq('user_id', Hub.user.id).gte('played_at', since).lt('played_at', until || '9999-01-01').order('score', { ascending: false }).limit(1);
         return data && data[0] ? data[0].score : null;
       },
       async guguTop() {   // v211: supabase/season_v211.sql 의 gugu_event_top() — 로그인 안 해도 됨

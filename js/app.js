@@ -238,7 +238,7 @@
   let current = 'home';
 
   /* ---------- 홈 ---------- */
-  const TD = window.GoToday;   // v429 js/today.js
+  const TD = window.GoToday || { on: null, route() {} };   // v429 js/today.js — v438 선생님 12/25 "오늘 할일 그냥 없애줘": 첫 화면 칸을 빼고 파일도 불러오지 않음
   let homeCat = '전체', homeRankGame = 'battle';
   async function renderHome() {
     current = 'home'; setNav('home');
@@ -250,7 +250,6 @@
             <div class="hero-timer" aria-hidden="true"><i id="heroBar"></i></div>
           </section>
           ${eventHTML()}
-          ${TD.homeHTML()}
           <section aria-labelledby="gamesTitle">
             <div class="sec-head">
               <h2 id="gamesTitle">게임 목록</h2>
@@ -269,7 +268,6 @@
           ${XMAS ? '<div class="xtree-box" aria-hidden="true"><span class="xt-sign">Merry Christmas!</span><i class="xt-glow"></i><i class="xt-glow g2"></i></div>' : ''}
         </aside>
       </div>`;
-    TD.mount({ toast });   // v429 오늘 할 일
     renderGrid();
     renderAccountBox();
     startHeroRain();
@@ -290,10 +288,31 @@
   // v211: eventFrom ~ eventUntil (한국 시간 그날 0시 기준) 안에서만 보임 → 12월 1일 0시에 저절로 바뀜. eventOrder 순서(왼쪽부터)
   const kstDay = d => Date.parse(d + 'T00:00:00+09:00');
   const evOn = s => s.event && !s.hidden && (!s.eventFrom || Date.now() >= kstDay(s.eventFrom)) && (!s.eventUntil || Date.now() < kstDay(s.eventUntil));
+  // v438 eventEnd = 이벤트 마지막 날. 순위는 그날 밤 12시까지 낸 기록만 셈 (칸을 내리는 것은 선생님이 말씀하실 때 event: false)
+  const evEndMs = s => s.eventEnd ? kstDay(s.eventEnd) + 864e5 : 0;
+  const dayText = d => `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`;
+  function eventBigHTML(s) {   // v438 그림이 크게 나오는 이벤트 칸 (settings.js 의 eventBig)
+    const over = evEndMs(s) && Date.now() >= evEndMs(s);
+    return `
+      <section class="event-box event-big" style="--ev-art:url('${new URL(s.eventBig + '?v=438', location.href).href}')" aria-label="이벤트 ${esc(s.name)}">
+        <a class="evb-art" href="#${s.id}" tabindex="-1" aria-hidden="true"></a>
+        <div class="event-copy">
+          <span class="event-tag">EVENT</span>
+          <h2>${esc(s.eventTitle || s.name)}</h2>
+          <p>${s.eventDesc || esc(s.blurb)}</p>
+          <dl class="evb-info"><div><dt>기간</dt><dd>${over ? '이벤트가 끝났어요' : dayText(s.eventEnd) + '까지'}</dd></div>${s.eventPrize ? `<div><dt>상품</dt><dd>${esc(s.eventPrize)}</dd></div>` : ''}</dl>
+          <div class="event-btns"><a class="btn btn-sun" href="#${s.id}">${over ? '게임하기' : '도전하기'} ▶</a><span class="event-mine" data-event-mine="${s.id}"></span></div>
+        </div>
+        <div class="event-rank">
+          <h3>이벤트 랭킹 TOP 5</h3>
+          <ol class="rank" data-event-rank="${s.id}"><li class="empty">불러오는 중…</li></ol>
+        </div>
+      </section>`;
+  }
   const eventGames = () => SET.listAll().filter(evOn).sort((a, b) => (a.eventOrder || 9) - (b.eventOrder || 9));
   function eventHTML() {
     const evs = eventGames(), duo = evs.length > 1;
-    const html = evs.map(s => `
+    const html = evs.map(s => s.eventBig && !duo ? eventBigHTML(s) : `
       <section class="event-box${duo ? ' event-half' : ''}${s.eventArt ? ' has-art' : ''}"${s.eventArt ? ` style="--ev-art:url('${new URL(s.eventArt + '?v=211', location.href).href}')"` : ''} aria-label="이벤트 ${esc(s.name)}">
         <div class="event-copy">
           <span class="event-tag">EVENT</span>
@@ -314,9 +333,12 @@
       try {
         // v211: eventRankFrom 이면 이벤트 시작(eventFrom 0시) 뒤 기록으로만 순위 · 내 최고도 그 기간
         const since = s.eventRankFrom && s.eventFrom ? new Date(kstDay(s.eventFrom)).toISOString() : null;
-        fillRank(el, since ? await Hub.topSince(s.id, since, 5) : await Hub.leaderboard(s.id, 5), 'best_score', s.id);
-        const best = Hub.user ? (since ? await Hub.myBestSince(s.id, since) : await Hub.myBest(s.id)) : null;
-        if (mine && mine.isConnected) mine.innerHTML = Hub.user ? (best ? `${since ? (+s.eventFrom.slice(5, 7)) + '월 ' : ''}내 최고 <b class="num">${sfmt(s.id, best)}</b>` : (since ? '이번 이벤트 기록이 아직 없어요' : '아직 도전 기록이 없어요')) : '로그인하면 랭킹에 올라가요';
+        const until = evEndMs(s) ? new Date(evEndMs(s)).toISOString() : null, mon = s.eventBig ? '' : `${since ? (+s.eventFrom.slice(5, 7)) + '월 ' : ''}`;
+        const top = since ? await Hub.topSince(s.id, since, 5, until) : null;
+        if (since && !top.length && el && el.isConnected) el.innerHTML = '<li class="empty">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</li>';
+        else fillRank(el, since ? top : await Hub.leaderboard(s.id, 5), 'best_score', s.id);
+        const best = Hub.user ? (since ? await Hub.myBestSince(s.id, since, until) : await Hub.myBest(s.id)) : null;
+        if (mine && mine.isConnected) mine.innerHTML = Hub.user ? (best ? `${mon}내 최고 <b class="num">${sfmt(s.id, best)}</b>` : (since ? '이번 이벤트 기록이 아직 없어요' : '아직 도전 기록이 없어요')) : '로그인하면 랭킹에 올라가요';
       } catch (e) { if (el && el.isConnected) el.innerHTML = '<li class="empty">랭킹을 불러오지 못했어요.</li>'; }
     }
   }
@@ -1645,7 +1667,7 @@
     bindAuth();
     Hub.onChange(() => {
       renderUserChip();
-      if (current === 'home') { renderAccountBox(); renderGrid(); loadHomeRank(); TD.mount({ toast }); }
+      if (current === 'home') { renderAccountBox(); renderGrid(); loadHomeRank(); loadEventRank(); }
       else if (current === 'my') renderMy();
       else if (current === 'play') { refreshBest(); refreshGameRank(); if (session && session.board) renderBoardCard(); else renderPlayerCard(); if (session && session.state === 'ready') renderOverlay(); }
       else if (current === 'shop' && window.GoShop.refresh) window.GoShop.refresh();

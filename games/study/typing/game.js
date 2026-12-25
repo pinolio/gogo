@@ -45,7 +45,7 @@
       const ctx = window.GoPixel.setup(page.canvas, W, H), best = T.bestKeeper('typing');
       let st = { phase: 'ready' }, raf = 0, last = 0, lastSubmit = { v: '', t: 0 };
 
-      const TD = window.GoToday; let day = null, R = Math.random, nth = 0;   // v429 오늘의 도전 (js/today.js): 몇 번째 낱말인지로 정한 무작위 수 → 모두 같은 순서
+      const TD = window.GoToday || { on: null, begin: () => null }; let day = null, R = Math.random, nth = 0;   // v429 오늘의 도전 (js/today.js): 몇 번째 낱말인지로 정한 무작위 수 → 모두 같은 순서
       let WL = null;   // v283 이번 판 낱말 묶음
       function start() {
         if (st.phase === 'play' || st.loading) return;
