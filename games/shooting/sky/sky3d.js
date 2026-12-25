@@ -1,5 +1,5 @@
 /*
- * 6.25. 하늘 — 3D 화면 (v433)
+ * 6.25. 하늘 — 3D 화면 (v434)
  *  - 게임 규칙·판정은 game.js 그대로. 이 파일은 "보이는 것"만 3D 로 그려서 game.js 의 캔버스에 얹음
  *  - 카메라는 비스듬히 내려다보지만(렌즈를 옆으로 민 방식), 비행기가 나는 높이(z=0)에서는 화면 좌표와 1:1 로 맞음 → 총알 판정과 그림이 어긋나지 않음
  *  - 지도 = m3/tN.webp(색) · hN.png(높이) · pN.json(나무·집 자리). 만드는 도구 = gogo-work 작업도구/하늘3D/bake.py
@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  const DIR = 'games/shooting/sky/m3/', VEN = 'games/action/scfight/vendor/', V = 433;
+  const DIR = 'games/shooting/sky/m3/', VEN = 'games/action/scfight/vendor/', V = 434;
   const W = 480, H = 640, D = 820, EY = -430, G = 190, L = 1400, WX = 760, KG = (D + G) / D, HMIN = -40, HMAX = 170;
   const TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
   const S = { state: 'none', lv: 0 };
