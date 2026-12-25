@@ -213,6 +213,7 @@
     if (!F && map.exitR) gs.push({ side: 'r', to: map.exitR, a0: map.mid - 2, a1: map.mid + 3, legacy: true });
     if (M.custom) Object.entries(M.def.exits || {}).forEach(([s, to]) => { if (!OPP[s]) return; const sp = gateSpan(map, s, cnt[s]++); if (MAPBY[to] && to !== M.id) gs.push({ side: s, to, a0: sp[0], a1: sp[1], link: true }); });
     (LINKS[map.id] || []).forEach(L => { if (gs.some(g => g.to === L.to && g.side === L.side)) return; let sp = gateSpan(map, L.side, cnt[L.side]++); for (let z = 0; z < 2 && gs.some(g => g.side === L.side && g.a0 <= sp[1] + 1 && g.a1 >= sp[0] - 1); z++) sp = gateSpan(map, L.side, cnt[L.side]++); const g = { side: L.side, to: L.to, a0: sp[0], a1: sp[1], link: true, dg: L.dg }; gs.push(g); carveGate(map, g); });
+    (M.sides || []).forEach(q => { const g = { side: q.side, to: q.to, a0: q.p - 3, a1: q.p + 2, fl: true, link: true, sub: true }; gs.push(g); carveGate(map, g); });   // 샛길로 가는 출구 (sidepath.js)
     map.gates = gs;
   }
   // 들어온 곳(from)에 맞는 자리 (출구 · 던전 입구 앞) — 없으면 null
@@ -566,7 +567,7 @@
   const PAINTV = {
     v1: { img: 'vilv1_ground',   // 의주 (가을)
       b: { potion: [5, 5, 8, 5, 8], train: [18, 5, 6, 4, 21], school: [31, 2, 13, 9, 38], chief: [5, 18, 10, 7, 10] },
-      forge: [42, 15, 4, 3], station: [43, 22, 6, 4, 42.5, 42], fountain: [24, 19], store: [884, 660], shop: [585, 650], npc: { station: [1412, 850] },
+      forge: [42, 15, 4, 3], station: [43, 22, 6, 4, 42.5, 42], fountain: [24, 19], store: [964, 664], shop: [585, 650], npc: { station: [1412, 850] },
       solid: [[0, 0, 16, 4], [0, 4, 3, 3], [20, 0, 11, 3], [26, 3, 5, 4], [31, 0, 13, 2], [46, 0, 4, 10], [2, 7, 3, 3], [1, 9, 1, 2], [46, 9, 1, 2],
         [2, 15, 2, 2], [7, 14, 3, 3], [10, 14, 5, 1], [30, 15, 2, 2], [34, 17, 2, 2], [40, 19, 2, 1], [45, 15, 2, 3],
         [0, 16, 2, 13], [0, 29, 28, 3], [5, 25, 4, 3], [29, 25, 5, 4], [28, 28, 1, 2], [35, 25, 2, 3], [42, 24, 1, 2], [42, 27, 3, 3], [47, 26, 2, 3], [28, 30, 10, 1], [41, 30, 9, 1]] },
@@ -582,7 +583,7 @@
         [0, 24, 8, 8], [11, 26, 1, 2], [10, 29, 7, 3], [28, 29, 22, 3], [43, 24, 7, 5], [16, 25, 3, 2], [37, 13, 10, 1]] },   // v325 역참 왼쪽 날개 아래 · 도성 지붕 꼭대기
     v4: { img: 'vilv4_ground',   // 충주 (모래 바닷가 · 소금밭)
       b: { potion: [8, 5, 7, 4, 11], train: [18, 6, 5, 4, 20], school: [29, 3, 14, 10, 35], chief: [7, 15, 9, 5, 11] },
-      forge: [18, 15, 5, 4], station: [34, 20, 10, 5, 33, 33], fountain: [22, 22], store: [824, 752], shop: [625, 880],
+      forge: [18, 15, 5, 4], station: [34, 20, 10, 5, 33, 33], fountain: [22, 22], store: [846, 752], shop: [625, 880],
       solid: [[0, 0, 50, 3], [0, 3, 4, 9], [0, 16, 4, 16], [45, 3, 5, 9], [45, 16, 5, 16], [8, 9, 2, 1], [24, 8, 3, 1], [16, 5, 1, 1], [26, 4, 1, 1], [27, 13, 1, 1], [30, 13, 2, 2], [33, 13, 1, 1], [39, 14, 3, 1], [42, 13, 2, 2],
         [6, 20, 4, 2], [12, 21, 4, 1], [16, 22, 1, 1], [24, 22, 1, 2], [29, 17, 3, 3], [28, 19, 5, 1], [36, 18, 1, 1], [40, 17, 2, 2], [42, 18, 1, 1], [27, 18, 1, 1], [34, 25, 10, 2], [27, 21, 3, 3], [26, 25, 1, 1], [12, 28, 18, 4], [37, 27, 13, 5], [4, 27, 3, 5], [6, 15, 1, 5], [15, 20, 1, 1]] },   // v325 그림 속 담·벽 칸 (벽 넘어다니지 않게)
     v5: { img: 'vilv5_ground',   // 남원 (돌산 · 광산 · 남원성)
@@ -602,7 +603,7 @@
         [41, 23, 2, 2], [18, 23, 5, 2], [18, 28, 4, 2], [15, 24, 3, 2], [0, 27, 8, 5], [8, 29, 10, 3], [28, 28, 12, 4], [46, 28, 4, 4], [13, 4, 1, 5], [17, 4, 13, 1], [17, 5, 1, 6], [17, 10, 3, 1], [22, 10, 8, 1], [29, 4, 1, 7], [36, 2, 8, 1], [15, 21, 2, 3], [45, 26, 5, 1]] },   // v325 그림 속 담·벽 칸 (벽 넘어다니지 않게)
     v8: { img: 'vilv8_ground',   // 동래 (구름 · 벚꽃)
       b: { potion: [4, 4, 10, 6, 8], train: [18, 4, 5, 6, 20], school: [32, 4, 15, 10, 39], chief: [2, 18, 14, 9, 9] },
-      forge: [30, 18, 8, 4], station: [43, 18, 7, 4, 41.5, 41], fountain: [21, 21], store: [712, 822], shop: [966, 552], npc: { a1: [1330, 490] },
+      forge: [30, 18, 8, 4], station: [43, 18, 7, 4, 41.5, 41], fountain: [21, 21], store: [930, 880], shop: [966, 552], npc: { a1: [1330, 490] },
       solid: [[0, 0, 50, 3], [1, 3, 5, 3], [27, 3, 3, 3], [1, 7, 3, 4], [14, 7, 1, 3], [1, 12, 5, 1], [11, 12, 6, 1], [26, 10, 1, 1], [25, 12, 5, 1], [18, 11, 1, 2], [22, 11, 1, 2], [46, 11, 2, 4],
         [20, 21, 5, 3], [31, 22, 2, 1], [35, 24, 3, 1], [42, 26, 7, 4], [45, 23, 3, 3], [0, 29, 39, 3], [43, 30, 7, 2], [47, 4, 2, 7], [32, 3, 15, 1], [1, 18, 1, 9], [5, 17, 9, 1], [48, 22, 2, 4]] },   // v325 그림 속 담·벽 칸 (벽 넘어다니지 않게)
     v9: { img: 'vilv9_ground',   // 부산 (전쟁 진영 · 부산진성)
@@ -709,7 +710,6 @@
         }
       } else fieldRoad(map, rnd);   // v110 사냥터 길도 마을처럼 부드럽게 굽은 흙길
       map.exitL = M.prev || null; map.exitR = M.next || null; addGates(map);   // v134 메이커 지도로 가는 길 (연못·나무보다 먼저 뚫음)
-      if (M.flow && !M.boss && M.no % 2 === 1) sidePath(map);   // 시즌 2 샛길 보물 상자 (한 곳 걸러 한 곳)
       // 연못 · v120 선생님 그림 연못(작은·중간·큰 3가지, img/v79/pond_*.png)을 통째로 놓음 (풀밭 지역) · 그 밖(눈·용굴·용암·저승)은 예전 칸 연못
       const ponds = 2 + Math.floor(rnd() * 3);
       if (!M.hell && POND_REG.includes(M.region)) {
@@ -740,7 +740,8 @@
         const r = rnd();
         if (r < 0.085) set(xx, yy, 2); else if (r < 0.12) set(xx, yy, 3); else if (r < 0.18) set(xx, yy, 5);
       }
-      if (map.chest) sideWoods(map);
+      if (M.sides) forkSpot(map);   // 샛길이 있는 사냥터의 이정표
+      if (M.sideEnd) { const q = map.plazas[0]; map.sideNpc = { x: q.x * TS, y: q.y * TS + 6 }; for (let y = -4; y <= 3; y++) for (let x = -4; x <= 4; x++) { const X = Math.floor(q.x) + x, Y = Math.floor(q.y) + y; if ([2, 3].includes(at(X, Y))) set(X, Y, rnd() < 0.3 ? 5 : 0); } }   // 샛길 끝 = 부탁하는 사람이 서 있는 빈터
     }
     // 출구 (왼쪽 · 오른쪽)
     map.exitL = M.prev ? M.prev : null; map.exitR = M.next ? M.next : null; if (!map.gates) addGates(map);
@@ -806,6 +807,7 @@
     }
     map.ground = paintGround(map);
     if (map.paintV) paintedArt(map); else regionDeco(map);   // v226 선생님 11/28: 사냥터·마을을 Gemini 나무·우물·돌담 등으로 화려하게 (사당 맵처럼)
+    if (map.way && M.sides) map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y });
     if (map.gStele) { const R2 = map.gStele, sp = steleSprite(); map.objs.push({ sign: true, stele: true, img: sp, x: R2.x - sp.width / 2, y: R2.y - sp.height + 6, sy: R2.y }); }
     if (map.sxRock) { const R2 = map.sxRock, sp = rockSprite(); map.objs.push({ sign: true, img: sp, x: R2.x - sp.width / 2, y: R2.y - sp.height + 6, sy: R2.y }); }
     mapCache[id] = map;
@@ -977,22 +979,16 @@
     map.way = { x: (p[0] + 0.5) * TS, y: (p[1] + 0.95) * TS };
     ['way_post', 'way_l', 'way_r', 'way_n'].forEach(k => img79(k));
   }
-  /* 시즌 2 샛길 (선생님 12/24 11:10): 큰길에서 갈라지는 좁은 길 → 나무로 둘러싸인 빈터의 보물 상자. 상자·푯말 그림과 여는 일은 roadside.js */
-  function sidePath(map) {
-    const { w, h, set } = map, rr = seeded('side-' + map.id), main = map.roads.find(r => r.main), D0 = main.d, C = [], gs = map.gates.map(g => { const p = gatePos(map, g); return [p.x / TS, p.y / TS]; });
-    for (let y = 6; y < h - 5; y++) for (let x = 6; x < w - 6; x++) { let d = 1e9; map.roads.forEach(r => r.d.forEach(q => { const e = Math.hypot(q[0] - x, q[1] - y); if (e < d) d = e; })); if (d > 6.5 && gs.every(g => Math.hypot(g[0] - x, g[1] - y) > 9)) C.push([d, x + 0.5, y + 0.5]); }
-    if (!C.length) return; C.sort((a, b) => b[0] - a[0]); const T = C[Math.floor(rr() * Math.max(1, C.length * 0.25))].slice(1);
-    let b = null, bd = 1e9; D0.forEach((q, i) => { if (i < D0.length * 0.15 || i > D0.length * 0.85) return; const e = Math.hypot(q[0] - T[0], q[1] - T[1]) * (0.9 + 0.2 * rr()); if (e < bd) { bd = e; b = q; } });
-    const dx = T[0] - b[0], dy = T[1] - b[1], l = Math.hypot(dx, dy) || 1, sg = rr() < 0.5 ? 1 : -1, off = Math.min(3.2, l * 0.22), P = (t, o) => [clamp(b[0] + dx * t - dy / l * o * sg, 3.5, w - 3.5), clamp(b[1] + dy * t + dx / l * o * sg, 3.5, h - 3.5)];
-    const road = { pts: [b, P(0.3, off), P(0.66, -off * 0.8), T], w: 1.5, side: true }; road.d = denseCurve(road.pts); map.roads.push(road);
-    for (let ty = 1; ty < h - 1; ty++) for (let tx = 1; tx < w - 1; tx++) { const X = tx + 0.5, Y = ty + 0.5; if (road.d.some(([q, z]) => (q - X) ** 2 + (z - Y) ** 2 <= 0.72) || Math.hypot(X - T[0], Y - T[1]) < 1.5) set(tx, ty, 1); }
-    map.plazas = (map.plazas || []).concat([{ x: T[0], y: T[1], r: 1.7 }]);
-    map.chest = { x: T[0] * TS, y: T[1] * TS + 4 }; const s = P(0.12, off * 0.5), px = -dy / l * 1.7, py = dx / l * 1.7; map.chestSign = { x: clamp(s[0] + px, 2, w - 2) * TS, y: clamp(s[1] + py, 2, h - 2) * TS, f: dx < 0 ? -1 : 1 };
-  }
-  function sideWoods(map) {   // 빈터 둘레와 샛길 옆을 나무로 (숨은 곳 느낌)
-    const { w, h, at, set } = map, rr = seeded('woods-' + map.id), cx = map.chest.x / TS, cy = map.chest.y / TS, dmin = (X, Y, f) => { let d = 1e9; map.roads.forEach(r => { if (f(r)) r.d.forEach(q => { const e = Math.hypot(q[0] - X, q[1] - Y); if (e < d) d = e; }); }); return d; };
-    for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { const v = at(x, y); if (v !== 0 && v !== 5) continue; const X = x + 0.5, Y = y + 0.5, dc = Math.hypot(X - cx, Y - cy); if (dc > 9) continue; const ds = dmin(X, Y, r => r.side), dm = dmin(X, Y, r => !r.side); if (dm < 3 || ds < 1.5 || dc < 2.3) continue; if (dc < 4.6 ? rr() < 0.62 : ds < 3 && rr() < 0.3) set(x, y, rr() < 0.9 ? 2 : 3); }
-    const s = map.chestSign, sx = Math.floor(s.x / TS), sy = Math.floor((s.y - 6) / TS); if ([2, 3].includes(at(sx, sy))) set(sx, sy, 0);
+  /* 갈림길 이정표 (선생님 12/24 23:19 "샛길이 있는 스테이지는 이정표를 꼭 만들어줘"): 샛길이 갈라지는 곳 옆 빈 칸에 세우고 둘레의 나무를 치움 */
+  function forkSpot(map) {
+    const { w, h, at, set } = map, G = map.gates.filter(g => g.sub), R = map.roads.filter(r => !r.main), J = R.length ? R[0].d[R[0].d.length - 1] : [w / 2, h / 2], all = [].concat(...map.roads.map(r => r.d)); let b = null;
+    for (let y = 6; y < h - 3; y++) for (let x = 5; x < w - 5; x++) {
+      if (![0, 2, 3, 5].includes(at(x, y))) continue; const X = x + 0.5, Y = y + 0.95, d = Math.min(...all.map(q => Math.hypot(q[0] - X, q[1] - Y))); if (d < 2.3 || d > 6) continue;
+      const up = all.some(q => Math.abs(q[0] - X) < 2.6 && q[1] < Y - 0.5 && q[1] > Y - 5) ? 4 : 0, e = Math.hypot(X - J[0], Y - J[1]) + up; if (!b || e < b[0]) b = [e, x, y];   // up = 푯말이 뒤의 길을 가리는 자리는 뒤로 미룸
+    }
+    if (!b || !G.length) return; const [, x, y] = b;
+    for (let j = -5; j <= 3; j++) for (let i = -3; i <= 3; i++) if ([2, 3].includes(at(x + i, y + j))) set(x + i, y + j, 0);
+    set(x, y, 10); map.way = { x: (x + 0.5) * TS, y: (y + 0.95) * TS }; ['way_post', 'way_l', 'way_r', 'way_n'].forEach(k => img79(k));
   }
   function flowRoad(map, rnd) {   // 들어온 쪽 가장자리에서 나가는 쪽 가장자리까지 굽이치며 이어지는 흙길 (12/24)
     const { w, h, set } = map, F = map.M.flow, E = (s, p, d) => s === 'l' ? [d, p] : s === 'r' ? [w - d, p] : s === 'u' ? [p, d] : [p, h - d];   // 가장자리에서 안쪽으로 d 칸
@@ -1354,7 +1350,7 @@
     const { w, h, R, at } = map, [c, x] = mk(w * TS, h * TS), rnd = seeded('paint-' + map.id), nz = noise2('nz-' + map.id);
     const px = (X, Y, ww, hh, col) => { x.fillStyle = col; x.fillRect(X, Y, ww, hh); };
     const isPath = v => v === 1 || v === 7, G0 = R.ground[0], G1 = R.ground[1], dark = shade(G0, -0.18), light = shade(G0, 0.16);
-    map.water = []; map.objs = (map.objs || []).filter(o => o.sign); map.glows = [];   // v151 고침: 재질 그림을 다 받아 다시 그릴 때 비석·입구 바위(sign)가 사라지던 것
+    map.water = []; map.objs = (map.objs || []).filter(o => o.sign || o.way); map.glows = [];   // v151 고침: 재질 그림을 다 받아 다시 그릴 때 비석·입구 바위(sign)가 사라지던 것
     // v80 Meshy 재질 그림 (땅·길·물 192px 이어 붙는 무늬). 아직 안 불러왔으면 옛 색 무늬로 그리고, 다 불러오면 다시 그림
     const TX = texOf(map), NEED = TX.concat((map.ponds || []).map(p => p.k), (map.dgs || []).map(d => d.k), LAVA_ART && map.M.hell ? POOL_ART[poolKind(map, texOf(map)[2])].slice(0, 2) : []), ok = NEED.every(n => img79(n)), pat = ok ? TX.map(n => x.createPattern(img79(n), 'repeat')) : null;
     if (!ok && !map.texWait) {   // v82 고침: 이미 받은 그림은 기다릴 수에서 빼야 함 (전에는 하나라도 먼저 받아져 있으면 영영 다시 안 그렸음)
@@ -2086,9 +2082,9 @@
   function itemImg(id) {
     const it = D.ITEMS[id]; if (!it) return '';
     if (it.base) return itemImg(it.base);   // v60 장비 하나하나(g:…) 는 기본 장비 그림을 같이 씀
-    if (it.kingSword) return IMG_DIR + 'ic4/' + (window.GoRPGKingRoom ? 'king3' : 'king') + '.webp?v=425';
-    if (it.slot === 'cape' || it.slot === 'belt' || it.slot === 'neck') return IMG_DIR + 'uq/' + id + '.webp?v=425';   // 시즌 2 망토·허리띠·목걸이 (기본·세트·고유 모두)
-    if (it.uq) return IMG_DIR + 'uq/' + id + '.webp?v=425';   // 시즌 2 고유 장비 (uniq.js)
+    if (it.kingSword) return IMG_DIR + 'ic4/' + (window.GoRPGKingRoom ? 'king3' : 'king') + '.webp?v=426';
+    if (it.slot === 'cape' || it.slot === 'belt' || it.slot === 'neck') return IMG_DIR + 'uq/' + id + '.webp?v=426';   // 시즌 2 망토·허리띠·목걸이 (기본·세트·고유 모두)
+    if (it.uq) return IMG_DIR + 'uq/' + id + '.webp?v=426';   // 시즌 2 고유 장비 (uniq.js)
     if (IC4.has(id)) return IMG_DIR + 'ic4/' + id + '.webp?v=407';   // v407 새 아바타 느낌의 아이템 그림 (192px · 아이템마다 한 장)
     if (it.icon79 || (D.ITEMS[it.base] || {}).icon79) {   // v151 따로 그린 아이콘 (광개토대왕의 반지 ic_rg_king · Gemini) — 그림이 있을 때만
       const nm = it.icon79 || D.ITEMS[it.base].icon79, im = img79(nm, () => { delete icC[id]; });   // v252 그림이 늦게 오면 임시 그림 기억을 지움

@@ -1,14 +1,15 @@
 /* 시즌 2 「촌장 부탁」 (선생님 12/24 11:47): 오늘의 부탁(날마다 3개 · 다 하면 전설 장비) · 마을 이야기(9개가 이어짐 · 끝내면 타이틀 「팔도의 은인」)
  *  저장 S.q = { d: 날짜(한국), k: [부탁 셋], n: [한 만큼], got: 보상 받음, let: 편지 받을 마을(지역 번호) 또는 -1, st: 끝낸 이야기 수, on: 지금 이야기 하는 중 }
- *  이야기의 한 걸음(step)은 사냥터에 다시 들어가면 그 이야기 처음부터. 역사 내용 = 한국민족문화대백과 · 한국학중앙연구원 위키에서 확인 */
+ *  이야기의 한 걸음(step)은 사냥터에 다시 들어가면 그 이야기 처음부터. 역사 내용 = 한국민족문화대백과 · 한국학중앙연구원 위키에서 확인
+ *  샛길 부탁(sidepath.js 20갈래)도 같은 걸음(step)을 씀: A.s.sd = 그 갈래 · 샛길 끝 사람에게 말을 걸어 시작하고, 다 하면 그 사람에게 돌아가 보상 */
 (function () {
   'use strict';
-  const JS = window.GoRPGJobSkill, spr = JS.spr, { tag, mark, banner, arrow } = window.GoRPGRoad.ui;
+  const JS = window.GoRPGJobSkill, SD = window.GoRPGSide, spr = JS.spr, { tag, mark, banner, arrow } = window.GoRPGRoad.ui;
   /* 오늘의 부탁: 셋 = 사냥 하나 + 길 하나 + 심부름 하나 (날짜로 정해져서 모두에게 같은 부탁) · lv = 이 레벨부터 */
   const DAILY = {
     hunt: { g: 0, n: 30, t: '사냥터 몬스터 30마리 잡기', s: '어느 사냥터든 괜찮아요.' },
     wae: { g: 0, n: 15, lv: 5, t: '왜군 15명 물리치기', s: '이름에 왜군·왜장·왜성이 들어간 적이에요. 의주는 「개울 빨래터」에 있어요.' },
-    chest: { g: 1, n: 2, t: '샛길 보물 상자 2개 열기', s: '사냥터 1·3·5처럼 홀수 번호 사냥터의 샛길 끝에 있어요.' },
+    chest: { g: 1, n: 2, t: '보물 상자 2개 열기', s: '사냥터 풀숲 어딘가에 숨어 있어요. 들어갈 때 「보물 상자가 있어요」라고 나오면 찾아보세요.' },
     help: { g: 1, n: 1, t: '길에서 만난 사람 도와주기', s: '사냥터를 다니면 상인, 길 잃은 아이, 약초 할머니를 만나요.' },
     gob: { g: 1, n: 1, lv: 10, t: '황금 도깨비 잡기', s: '혼자 사냥할 때 나와요. 달아나기 전에 잡아 주세요.' },
     let: { g: 2, n: 1, t: '옆 마을 이장님께 편지 전하기', s: '이장님께 편지를 받아서 옆 마을 이장 댁에 전해 주세요.' },
@@ -51,24 +52,35 @@
     const spots = (lo, hi, f) => { f = f || { x: G.px, y: G.py }; const L = X.spots(G.map), a = L.filter(p => { const d = Math.hypot(p.x - f.x, p.y - f.y); return d > lo && d < hi; }); return a.length ? a : L; };
     const pick = L => L[Math.floor(Math.random() * L.length)];
     const scatter = (n, lo, hi) => { const o = [], W = G.map.w * 32; for (let i = 0; i < n; i++) { let b = null, bd = -1; const L = spots(lo, hi || W); for (let k = 0; k < 14; k++) { const p = pick(L), d = Math.min(...o.map(q => Math.hypot(q.x - p.x, q.y - p.y)), 9999); if (d > bd) { bd = d; b = p; } } o.push({ x: b.x, y: b.y }); } return o; };
-    const step = () => STORY[A.s.i].step[A.s.k];
+    const cur = () => A.s.sd || STORY[A.s.i], BACK = ['back', 1], step = () => cur().step[A.s.k] || BACK;   // 샛길 부탁의 마지막 걸음 = 부탁한 사람에게 돌아가기
+    const npcAt = () => (G.map && G.map.sideNpc) || null, sideOf = () => (G.map && !G.room && !G.duel && M().sideEnd ? SD.BY[M().side] : null), sideDone = R => !!(X.S().sq && X.S().sq[R.key]);
     function mob(boss, p) {
-      const def = Object.assign({}, boss ? X.mon(79) : X.mon(18), { name: boss ? '왜군 선봉장' : '왜군 선봉대', kind: 'aggro' }); const m = X.mk(def, M().rec); const h = boss ? 1.55 : 1;
+      const def = Object.assign({}, boss ? X.mon(79) : X.mon(18), { name: boss ? (A.s.sd ? '적 우두머리' : '왜군 선봉장') : A.s.sd ? '몰려온 적' : '왜군 선봉대', kind: 'aggro' }); const m = X.mk(def, M().rec); const h = boss ? 1.55 : 1;
       Object.assign(m, { qs: 1, x: p.x, y: p.y, hx: p.x, hy: p.y, noRespawn: true, aggro: true, spr: Object.assign({}, m.spr) }); if (boss) { m.max = m.hp = m.max * 22; m.atk = Math.round(m.atk * 1.5); m.spr.w *= h; m.spr.h *= h; } G.mons.push(m); Fx.burst(p.x, p.y - 26, 12, Fx.pal('fire')); return m;
     }
     function begin(k) {
-      const s = A.s; s.k = k; s.n = 0; s.t = 0; s.pts = []; s.to = null; s.has = 0; s.hit = 0; s.mv = null; const [t, n, id, , id2, sec] = step(); s.left = t === 'order' || t === 'get' || t === 'run' ? sec || 0 : 0;
+      const s = A.s; s.k = k; s.n = 0; s.t = 0; s.pts = []; s.to = null; s.has = 0; s.hit = 0; s.mv = null; const [t, n, id, , id2, sec] = step(); s.left = t === 'order' || t === 'get' || t === 'run' ? sec || 0 : 0; s.fall = [];
       if (t === 'get') s.pts = scatter(n, 120);
       else if (t === 'order') { const W = G.map.w * 32, H = G.map.h * 32, L = X.spots(G.map); for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2), tx = W / 2 + a * Math.min(170, W / (n + 2)), ty = H * 0.34 + (3 - Math.abs(a)) * H * 0.11; const p = L.filter(q => !s.pts.some(o => Math.hypot(o.x - q.x, o.y - q.y) < 70)).sort((u, v) => Math.hypot(u.x - tx, u.y - ty) - Math.hypot(v.x - tx, v.y - ty))[0]; s.pts.push({ x: p.x, y: p.y }); } }
       else if (t === 'carry') { const a = pick(spots(90, 260)), b = pick(spots(260, 430, a)); s.from = { x: a.x, y: a.y }; s.to = { x: b.x, y: b.y }; }
-      else if (t === 'find') { s.pts = scatter(n, 200); const b = pick(spots(60, 170)); s.to = { x: b.x, y: b.y }; }
+      else if (t === 'find') { s.pts = scatter(n, 200); const b = id2 === '@' ? npcAt() : pick(spots(60, 170)); s.to = { x: b.x, y: b.y }; }
       else if (t === 'go') { const b = pick(spots(260, 620)); s.to = { x: b.x, y: b.y }; }
       else if (t === 'run') { const L = X.spots(G.map).slice().sort((u, v) => Math.hypot(v.x - G.px, v.y - G.py) - Math.hypot(u.x - G.px, u.y - G.py)), b = L[Math.floor(L.length * 0.04)]; s.to = { x: b.x, y: b.y }; }
       else if (t === 'wave') { s.w = 0; s.mv = []; s.rest = 1.6; }
       X.say(txt(), 4);
     }
-    const txt = () => { const s = A.s, [t, n, a, b] = step(), nm = t === 'kill' || t === 'wave' ? a : b; return t === 'wave' ? (Array.isArray(n) && n.length > 1 ? `${nm} ${Math.min(n.length, s.w + 1)}/${n.length}` : nm) : t === 'go' ? nm : t === 'run' ? `${nm} · 맞은 횟수 ${s.hit}/6` : `${nm} ${s.n}/${n}`; };
-    function next() { const s = A.s, D = STORY[s.i]; if (s.k + 1 < D.step.length) { X.ding(); Fx.levelUp(G.px, G.py); begin(s.k + 1); return; } finish(); }
+    const txt = () => { const s = A.s, [t, n, a, b] = step(), nm = t === 'kill' || t === 'wave' ? a : b; return t === 'back' ? `${s.sd.npc[0]}에게 돌아가기` : t === 'wave' ? (Array.isArray(n) && n.length > 1 ? `${nm} ${Math.min(n.length, s.w + 1)}/${n.length}` : nm) : t === 'go' ? nm : t === 'run' ? `${nm} · 맞은 횟수 ${s.hit}/6` : t === 'kill' && s.sd ? `${a} ${s.n}/${n}` : `${nm} ${s.n}/${n}`; };
+    function next() { const s = A.s, D = cur(); if (s.sd && s.k < D.step.length) { X.ding(); Fx.levelUp(G.px, G.py); if (s.k + 1 >= D.step.length) G.title = { t: 0, text: D.end, sub: `${D.npc[0]}에게 돌아가 이야기하세요` }; begin(s.k + 1); return; } if (s.sd) { sideEnd(); return; } if (s.k + 1 < D.step.length) { X.ding(); Fx.levelUp(G.px, G.py); begin(s.k + 1); return; } finish(); }
+    function sideEnd() {   // 샛길 부탁 끝: 스탯 포인트 또는 속성 저항 (캐릭터마다 한 번 · 환생해도 남음)
+      const R = A.s.sd, S = X.S(), r = R.rw, t = X.rwTxt(r), p = npcAt(); A.s = null; A.met = 1; if (sideDone(R)) return; S.sq = SD.fix(S.sq); S.sq[R.key] = 1; if (r.sp) S.sp += r.sp; X.restat();
+      G.title = { t: 0, text: t, sub: `「${R.name}」 끝 · 환생해도 사라지지 않아요` }; Fx.levelUp(G.px, G.py); Fx.burst(p.x, p.y - 50, 50, ['#FFF6C2', '#FFD23F', '#FFE98A', '#9CF0FF'], { min: 80, max: 260, shape: 'star', lmin: 0.6, lmax: 1.3 }); G.flash = Math.max(G.flash, 0.35); X.ding(); X.save();
+      X.say(`${R.npc[0]}: ${R.thx}`, 6);
+    }
+    // 하늘에서 떨어지는 돌·벼락: 땅에 원이 보이고 1.2초 뒤에 떨어짐 · 나르는 중이면 맞은 횟수, 아니면 최대 체력의 6%
+    function falling(kind, dt) {
+      const s = A.s; if ((s.fw = (s.fw == null ? 2 : s.fw) - dt) <= 0) { s.fw = 0.9 + Math.random() * 0.7; const a = Math.random() * 6.28, r = Math.random() * 120; s.fall.push({ x: G.px + Math.cos(a) * r, y: G.py + Math.sin(a) * r * 0.7, t: 1.2 }); }
+      s.fall.forEach(f => { f.t -= dt; if (f.t > 0 || f.hit) return; f.hit = 1; G.shake = Math.max(G.shake, 3); Fx.burst(f.x, f.y - 10, 16, Fx.pal(kind === 'bolt' ? 'thunder' : 'earth')); if (Math.hypot(G.px - f.x, (G.py - f.y) * 1.3) < 46) { if (step()[0] === 'run') E.hit(); else X.hurt(0.06); } }); s.fall = s.fall.filter(f => f.t > -0.35);
+    }
     function finish() {
       const q = st(), D = STORY[A.s.i], S = X.S(), lv = M().rec, reg = M().region, g = Math.round(X.F.monGold(lv) * RW.gold); q.st = A.s.i + 1; q.on = 0; A.s = null;
       S.gold += g; X.exp(Math.round(X.F.monExp(lv) * RW.exp)); const t = Math.min(9, reg + 1); X.item('hp' + t, RW.pot); X.item('mp' + t, RW.pot); const n = X.gear(reg, true); const last = q.st >= STORY.length;
@@ -76,7 +88,7 @@
       Fx.levelUp(G.px, G.py); Fx.burst(G.px, G.py - 50, 50, ['#FFF6C2', '#FFD23F', '#FFE98A', '#9CF0FF'], { min: 80, max: 260, shape: 'star', lmin: 0.6, lmax: 1.3 }); G.flash = Math.max(G.flash, 0.35); X.ding(); X.save(); X.say(last ? '스탯 창에서 타이틀 「팔도의 은인」을 고를 수 있어요!' : `${X.vill(q.st)} 이장님이 다음 이야기를 들려줄 거예요.`, 6);
     }
     const fail = why => { const s = A.s; (s.mv || []).forEach(m => { m.dead = true; }); X.say(why, 3.5); begin(s.k); };
-    const here = () => { const q = st(); return q.on && G.map && !G.room && !G.duel && M().kind === 'field' && !M().hell && M().no === STORY[q.st].map; };
+    const here = () => { const q = st(); return q.on && G.map && !G.room && !G.duel && M().kind === 'field' && !M().hell && !M().sid && M().no === STORY[q.st].map; };
 
     const E = {
       A, DAILY, STORY, st, bump, day, done, all, vis,
@@ -87,7 +99,14 @@
         bump('hunt'); if (/왜군|왜장|왜성/.test(m.def.name)) bump('wae'); if (m.boss) bump('boss'); const q = st(); if (q.k.includes('far')) { q.far = Array.isArray(q.far) ? q.far : []; if (!q.far.includes(F.no) && q.far.length < 3) { q.far.push(F.no); bump('far'); } }
         if (A.s && step()[0] === 'kill') { A.s.n++; if (A.s.n >= step()[1]) next(); }
       },
-      hit() { if (A.s && step()[0] === 'run') { A.s.hit++; float(G.px, G.py - 100, `부채가 위험해요! ${A.s.hit}/6`, '#FF9A7A', true); } },
+      hit() { if (A.s && step()[0] === 'run') { A.s.hit++; float(G.px, G.py - 100, `${cur().hit || '부채가 위험해요!'} ${A.s.hit}/6`, '#FF9A7A', true); } },
+      /* 샛길 부탁: 지금 샛길 끝 사람 · 부탁 창 (html) · 시작 */
+      side: sideOf, sideDone,
+      sideGo() { const R = sideOf(); if (!R || A.s || sideDone(R)) return; if (X.sync()) { X.say('샛길 부탁은 혼자 있을 때 할 수 있어요.', 3); return; } A.s = { sd: R, k: 0 }; A.met = 1; G.title = { t: 0, text: R.name, sub: `샛길 ${M().sid} · ${R.npc[0]}의 부탁` }; begin(0); },
+      sideHtml() {
+        const R = sideOf(); if (!R) return ''; const n = R.npc[1], src = n.startsWith('v:') ? `games/action/rpg/img/v79/${n.slice(2)}.png` : JS.url(n), say = t => t.replace(/[<>&]/g, '');
+        return `<div class="rg-npc"><img src="${src}" alt=""><div><b style="color:#9CE8FF">${R.npc[0]}</b><p>“${say(R.ask)}”</p></div></div><div class="rg-region"><p style="margin:0 0 6px;color:#FFE98A">할 일: ${R.step.map(s => (s[0] === 'kill' ? `${s[2]} ${s[1]}마리` : s[0] === 'wave' ? s[2] : `${s[3]}${s[1] > 1 ? ` (${s[1]}${s[0] === 'carry' ? '번' : s[0] === 'find' ? (s[2] === 's_rabbit' ? '마리' : '명') : '개'})` : ''}`)).join(' → ')}</p><p style="margin:0">보상: <b style="color:#FFD23F">${X.rwTxt(R.rw)}</b> (이 캐릭터가 한 번만 받아요. 환생해도 사라지지 않아요.)</p><button type="button" class="rg-petgo" data-qdo="side">부탁 들어주기</button></div>`;
+      },
       // 편지: 받기 · 전하기 / 이야기 시작 / 보상
       letTo() { const r = M().region, v = vis().filter(x => x !== r); return v.sort((a, b) => Math.abs(a - r) - Math.abs(b - r))[0]; },
       takeLet() { const q = st(), t = E.letTo(); if (t == null || !E.want('let')) return; q.let = t; X.dirty(); X.say(`편지를 받았어요. ${X.vill(t)} 이장님께 전해 주세요!`, 4); },
@@ -95,25 +114,31 @@
       take() { const q = st(); if (q.st >= STORY.length || q.on || M().region !== q.st) return; q.on = 1; X.save(); },
       reward() { const q = st(); if (!all(q) || q.got) return ''; if (X.full()) { X.say('가방이 가득 찼어요. 한 칸을 비우고 다시 받아 주세요!', 3); return ''; } const n = X.legend(); if (!n) return ''; q.got = 1; X.save(); X.ding(); G.title = { t: 0, text: '오늘의 부탁 보상!', sub: `전설 장비 「${n}」` }; X.say(`전설 장비 「${n}」을(를) 받았어요!`, 5); return n; },
       tick(dt) {
-        if (A.map !== G.map) { A.map = G.map; A.s = null; A.w = 0.9; }
+        if (A.map !== G.map) { A.map = G.map; A.s = null; A.w = 0.9; A.met = 0; }
         if (!G.map || G.dead || G.ptDown) { if (G.dead && A.s && A.s.k != null) { (A.s.mv || []).forEach(m => { m.dead = true; }); A.s = null; A.w = 1; } return; }
-        if (!A.s) { if (!here()) return; if (X.sync()) { if (!A.told) { A.told = 1; X.say('마을 이야기는 혼자 있을 때 할 수 있어요.', 4); } return; } if ((A.w -= dt) > 0) return; const i = st().st; A.s = { i, k: 0 }; G.title = { t: 0, text: STORY[i].name, sub: `${STORY[i].year} · 마을 이야기 ${i + 1}/9` }; begin(0); return; }
-        const s = A.s; if (X.sync()) { (s.mv || []).forEach(m => { m.dead = true; }); A.s = null; A.told = 0; return; } const [t, n, a, , how] = step(); s.t += dt;
+        if (!A.s) { const R = sideOf(), p = R && npcAt(); if (p) { const d = Math.hypot(G.px - p.x, G.py - p.y); if (d > 120 || (A.met === 2 && !X.sync())) A.met = 0;   /* 2 = 파티원 때문에 못 함: 혼자가 되면 다시 */ else if (d < 58 && !A.met && !sideDone(R) && X.free()) { A.met = 1; if (X.sync()) { A.met = 2; X.say('샛길 부탁은 혼자 있을 때 할 수 있어요.', 4); } else X.open(); } return; } if (!here()) return; if (X.sync()) { if (!A.told) { A.told = 1; X.say('마을 이야기는 혼자 있을 때 할 수 있어요.', 4); } return; } if ((A.w -= dt) > 0) return; const i = st().st; A.s = { i, k: 0 }; G.title = { t: 0, text: STORY[i].name, sub: `${STORY[i].year} · 마을 이야기 ${i + 1}/9` }; begin(0); return; }
+        const s = A.s; if (X.sync()) { (s.mv || []).forEach(m => { m.dead = true; }); if (s.sd) { A.met = 2; X.say('파티원이 와서 부탁을 멈췄어요. 혼자 있을 때 다시 할 수 있어요.', 4); } A.s = null; A.told = 0; return; } const [t, n, a, , how] = step(); s.t += dt;
         if (s.left > 0) { s.left -= dt; if (s.left <= 0) return fail('시간이 다 됐어요. 처음부터 다시 해 볼까요?'); }
-        if (t === 'get' || t === 'order') { const L = t === 'order' ? [s.pts[s.n]] : s.pts; L.forEach(p => { if (p && !p.got && near(p, 38)) { p.got = 1; s.n++; X.ding(); float(p.x, p.y - 60, `${s.n}/${n}`, '#FFE98A', true); Fx.burst(p.x, p.y - 24, 16, Fx.pal(how === 'lit' ? 'fire' : 'light')); } }); if (s.n >= n) next(); }
-        else if (t === 'carry') { if (!s.has && near(s.from, 46)) { s.has = 1; X.ding(); float(G.px, G.py - 90, '돌을 들었어요!', '#FFE98A'); } else if (s.has && near(s.to, 54)) { s.has = 0; s.n++; G.shake = Math.max(G.shake, 4); X.ding(); Fx.burst(s.to.x, s.to.y - 20, 14, Fx.pal('earth')); float(s.to.x, s.to.y - 70, `${s.n}/${n}`, '#FFE98A', true); if (s.n >= n) next(); } }
-        else if (t === 'find') { let i = 0; s.pts.forEach(p => { if (p.home) return; if (!p.got) { if (near(p, 48)) { p.got = 1; X.ding(); float(p.x, p.y - 80, '살았다!', '#9CFFB0', true); } return; } i++; const d = Math.hypot(G.px - p.x, G.py - p.y), gap = 26 + i * 26; if (d > gap) { const v = Math.min(d - gap, (d > 220 ? 360 : 190) * dt); p.x += (G.px - p.x) / d * v; p.y += (G.py - p.y) / d * v; p.f = G.px > p.x ? 1 : -1; p.mv = 0.2; } else p.mv = Math.max(0, (p.mv || 0) - dt); }); if (near(s.to, 70)) s.pts.forEach((p, j) => { if (p.got && !p.home) { p.home = 1; p.x = s.to.x + (j - 1) * 46; p.y = s.to.y + 34; s.n++; X.ding(); Fx.levelUp(p.x, p.y); } }); if (s.n >= n) next(); }
+        if (cur().fall && t !== 'back') falling(cur().fall, dt); if (!A.s || step()[0] !== t) return;
+        if (t === 'back') { const p = npcAt(); if (near(p, 62)) next(); }
+        else if (t === 'get' || t === 'order') { const L = t === 'order' ? [s.pts[s.n]] : s.pts; L.forEach(p => { if (p && !p.got && near(p, 38)) { p.got = 1; s.n++; X.ding(); float(p.x, p.y - 60, `${s.n}/${n}`, '#FFE98A', true); Fx.burst(p.x, p.y - 24, 16, Fx.pal(how === 'lit' ? 'fire' : 'light')); } }); if (s.n >= n) next(); }
+        else if (t === 'carry') { if (!s.has && near(s.from, 46)) { s.has = 1; X.ding(); float(G.px, G.py - 90, cur().got || '돌을 들었어요!', '#FFE98A'); } else if (s.has && near(s.to, 54)) { s.has = 0; s.n++; G.shake = Math.max(G.shake, 4); X.ding(); Fx.burst(s.to.x, s.to.y - 20, 14, Fx.pal('earth')); float(s.to.x, s.to.y - 70, `${s.n}/${n}`, '#FFE98A', true); if (s.n >= n) next(); } }
+        else if (t === 'find') { let i = 0; s.pts.forEach(p => { if (p.home) return; if (!p.got) { if (near(p, 48)) { p.got = 1; X.ding(); float(p.x, p.y - 80, cur().found || '살았다!', '#9CFFB0', true); } return; } i++; const d = Math.hypot(G.px - p.x, G.py - p.y), gap = 26 + i * 26; if (d > gap) { const v = Math.min(d - gap, (d > 220 ? 360 : 190) * dt); p.x += (G.px - p.x) / d * v; p.y += (G.py - p.y) / d * v; p.f = G.px > p.x ? 1 : -1; p.mv = 0.2; } else p.mv = Math.max(0, (p.mv || 0) - dt); }); if (near(s.to, 70)) s.pts.forEach((p, j) => { if (p.got && !p.home) { p.home = 1; p.x = s.to.x + (j - (s.pts.length - 1) / 2) * 46; p.y = s.to.y + 34; s.n++; X.ding(); Fx.levelUp(p.x, p.y); } }); if (s.n >= n) next(); }
         else if (t === 'go') { if (near(s.to, 56)) next(); }
-        else if (t === 'run') { if (s.hit >= 6) return fail('부채를 떨어뜨렸어요. 다시 해 볼까요?'); if (near(s.to, 56)) next(); }
-        else if (t === 'wave') { if (s.rest > 0) { s.rest -= dt; if (s.rest <= 0) { const B = !!step()[3]; for (let i = 0; i < n[s.w]; i++) { const L = spots(190, 330); s.mv.push(mob(B, L[Math.floor((i + Math.random()) / n[s.w] * L.length)])); } if (B) { G.shake = Math.max(G.shake, 9); G.title = { t: 0, text: '왜군 선봉장', sub: '부산진의 마지막 싸움' }; } } return; } if (s.mv.every(m => m.dead)) { s.mv = []; s.w++; s.rest = 1.4; if (s.w >= n.length) next(); } }
+        else if (t === 'run') { if (s.hit >= 6) return fail(cur().drop || '부채를 떨어뜨렸어요. 다시 해 볼까요?'); if (near(s.to, 56)) next(); }
+        else if (t === 'wave') { if (s.rest > 0) { s.rest -= dt; if (s.rest <= 0) { const B = !!step()[3]; for (let i = 0; i < n[s.w]; i++) { const L = spots(190, 330); s.mv.push(mob(B, L[Math.floor((i + Math.random()) / n[s.w] * L.length)])); } if (B) { G.shake = Math.max(G.shake, 9); G.title = { t: 0, text: s.sd ? '적 우두머리' : '왜군 선봉장', sub: s.sd ? s.sd.name : '부산진의 마지막 싸움' }; } } return; } if (s.mv.every(m => m.dead)) { s.mv = []; s.w++; s.rest = 1.4; if (s.w >= n.length) next(); } }
       },
       list(L, now) {
-        const s = A.s; if (!s) return; const [t, n, id, , id2] = step(), pic = (i2, x, y, h, f, a) => L.push({ y, drp: c => spr(c, i2, x, y + 4, h, f || 1, a == null ? 1 : a) }), glow = (x, y, r, col) => L.push({ y: y - 1, drp: c => { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, y - 20, r, col, 0.5 + 0.2 * Math.sin(now / 220)); c.restore(); } });
-        if (id2 === 'lit') L.push({ y: 99990, drp: c => {   // 진주성의 밤: 어둡다가 횃불을 켤수록 밝아짐
-          const x = G.px, y = G.py - 30, dk = 0.72 - 0.45 * s.n / n, g = c.createRadialGradient(x, y, 80, x, y, 440); g.addColorStop(0, 'rgba(6,10,40,0)'); g.addColorStop(1, `rgba(6,10,40,${dk})`); c.save(); c.fillStyle = g; c.fillRect(x - 2400, y - 1800, 4800, 3600); c.globalCompositeOperation = 'lighter'; s.pts.forEach(p => { if (p.got) Fx.drawGlow(c, p.x, p.y - 50, 95 + 6 * Math.sin(now / 90 + p.x), '#FF9A3D', 0.45); }); c.restore(); } });
-        if (t === 'get' || t === 'order') s.pts.forEach((p, i) => { const on = t === 'get' || i === s.n; if (!p.got) { if (on) glow(p.x, p.y, 42, '#FFD23F'); if (how2(id2)) pic(id2 === 'lit' ? 'q_torch0' : id, p.x, p.y, id2 === 'lit' ? 62 : 74, 1, on ? 0.45 : 0.25); else pic(id, p.x, p.y, 42); if (t === 'order') L.push({ y: 99998, drp: c => tag(c, String(i + 1), p.x, p.y - 84, on ? '#FFE45C' : '#BFE8FF', 18) }); } else if (how2(id2)) { if (id2 === 'lit') glow(p.x, p.y - 26, 90, '#FF9A3D'); pic(id2 === 'lit' ? 'q_torch1' : id, p.x, p.y, id2 === 'lit' ? 76 : 78); } });
-        if (t === 'carry') { pic(id, s.from.x - 14, s.from.y, 44); pic(id, s.from.x + 16, s.from.y + 6, 40); if (!s.has) glow(s.from.x, s.from.y, 46, '#FFD23F'); else glow(s.to.x, s.to.y, 56, '#7CFF9A'); pic(id2, s.to.x, s.to.y - 6, 78); for (let i = 0; i < s.n; i++) pic(id, s.to.x - 44 + i * 22, s.to.y + 12, 30); if (s.has) L.push({ y: G.py + 1, drp: c => spr(c, id, G.px, G.py - 52, 34, 1, 1) }); }
-        if (t === 'find') { glow(s.to.x, s.to.y, 80, '#FF9A3D'); pic(id2, s.to.x, s.to.y, 62); s.pts.forEach(p => { pic(id, p.x, p.y - (p.mv > 0 ? Math.abs(Math.sin(now / 90)) * 4 : 0), 70, p.f || 1); if (!p.got) L.push({ y: 99998, drp: c => mark(c, p.x, p.y - 92, now) }); }); }
+        sideNpc(L, now); const s = A.s; if (!s) return; const [t, n, id0, , id2] = step(), id = Array.isArray(id0) ? id0[0] : id0, idN = i => (Array.isArray(id0) ? id0[i % id0.length] : id0), pic = (i2, x, y, h, f, a) => L.push({ y, drp: c => art(c, i2, x, y + 4, h, f || 1, a == null ? 1 : a) }), glow = (x, y, r, col) => L.push({ y: y - 1, drp: c => { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, y - 20, r, col, 0.5 + 0.2 * Math.sin(now / 220)); c.restore(); } });
+        const night = id2 === 'lit' || (s.sd && s.sd.night && t !== 'back'), FL = s.sd && s.sd.fall;
+        if (FL) (s.fall || []).forEach(f => { const k = clamp01(1 - f.t / 1.2), col = FL === 'bolt' ? '#FFE45C' : '#FF6A5A'; if (!f.hit) L.push({ y: 1, drp: c => { c.save(); c.globalAlpha = 0.85; c.lineWidth = 3; c.strokeStyle = col; c.beginPath(); c.ellipse(f.x, f.y, 46, 34, 0, 0, 7); c.stroke(); c.globalAlpha = 0.35; c.fillStyle = col; c.beginPath(); c.ellipse(f.x, f.y, 46 * k, 34 * k, 0, 0, 7); c.fill(); c.restore(); } });
+          if (FL === 'rock' && !f.hit && f.t < 0.4) L.push({ y: f.y + 1, drp: c => spr(c, 'q_rock', f.x, f.y - f.t * 900, 46, 1, 1) });
+          if (FL === 'bolt' && f.hit) L.push({ y: 99997, drp: c => { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.max(0, 1 + f.t / 0.35); [[9, '#FFD23F'], [3.5, '#FFFFFF']].forEach(([w, q]) => { c.lineWidth = w; c.strokeStyle = q; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i <= 8; i++) c[i ? 'lineTo' : 'moveTo'](f.x + (i === 8 ? 0 : Math.sin(f.x + i * 9.7) * 26), f.y - (8 - i) * 60); c.stroke(); }); c.restore(); } }); });
+        if (night) L.push({ y: 99990, drp: c => {   // 진주성의 밤: 어둡다가 횃불을 켤수록 밝아짐
+          const x = G.px, y = G.py - 30, dk = 0.72 - 0.45 * s.n / n, g = c.createRadialGradient(x, y, 80, x, y, 440); g.addColorStop(0, 'rgba(6,10,40,0)'); g.addColorStop(1, `rgba(6,10,40,${dk})`); c.save(); c.fillStyle = g; c.fillRect(x - 2400, y - 1800, 4800, 3600); c.globalCompositeOperation = 'lighter'; s.pts.forEach(p => { if (p.got) Fx.drawGlow(c, p.x, p.y - (id2 === 'lit' ? 50 : 34), 95 + 6 * Math.sin(now / 90 + p.x), id === 'q_fox' ? '#6AC8FF' : id === 'v:dc_crystal' ? '#B48CFF' : '#FF9A3D', 0.45); }); c.restore(); } });
+        if (t === 'get' || t === 'order') s.pts.forEach((p, i) => { const on = t === 'get' || i === s.n; if (!p.got) { if (on) glow(p.x, p.y, 42, '#FFD23F'); if (how2(id2)) pic(id2 === 'lit' ? 'q_torch0' : id, p.x, p.y, id2 === 'lit' ? 62 : 74, 1, on ? (s.sd ? 0.75 : 0.45) : (s.sd ? 0.5 : 0.25)); else pic(idN(i), p.x, p.y, s.sd ? 48 : 42); if (t === 'order') L.push({ y: 99998, drp: c => tag(c, String(i + 1), p.x, p.y - 84, on ? '#FFE45C' : '#BFE8FF', 18) }); } else if (how2(id2)) { if (id2 === 'lit') glow(p.x, p.y - 26, 90, '#FF9A3D'); pic(id2 === 'lit' ? 'q_torch1' : id, p.x, p.y, id2 === 'lit' ? 76 : 78); } });
+        if (t === 'carry') { pic(id, s.from.x - 14, s.from.y, 44); pic(id, s.from.x + 16, s.from.y + 6, 40); if (!s.has) glow(s.from.x, s.from.y, 46, '#FFD23F'); else glow(s.to.x, s.to.y, 56, '#7CFF9A'); pic(id2, s.to.x, s.to.y - 6, s.sd ? 104 : 78); for (let i = 0; i < s.n; i++) pic(id, s.to.x - 44 + i * 22, s.to.y + 12, 30); if (s.has) L.push({ y: G.py + 1, drp: c => art(c, id, G.px, G.py - 52, 34, 1, 1) }); }
+        if (t === 'find') { glow(s.to.x, s.to.y, 80, '#FF9A3D'); if (id2 !== '@') pic(id2, s.to.x, s.to.y, 62); s.pts.forEach((p, i) => { pic(idN(i), p.x, p.y - (p.mv > 0 ? Math.abs(Math.sin(now / 90)) * 4 : 0), id === 's_rabbit' ? 50 : 70, p.f || 1); if (!p.got) L.push({ y: 99998, drp: c => mark(c, p.x, p.y - 92, now) }); }); }
         if (t === 'go') { glow(s.to.x, s.to.y, 60, '#9CF0FF'); pic(id, s.to.x, s.to.y, 88); }
         if (t === 'run') { glow(s.to.x, s.to.y, 60, '#FFD23F'); pic(id2, s.to.x, s.to.y, 72, -1); L.push({ y: 99998, drp: c => mark(c, s.to.x, s.to.y - 94, now) }); L.push({ y: G.py + 1, drp: c => spr(c, id, G.px + 14, G.py - 40, 26, 1, 1) }); }
       },
@@ -121,7 +146,7 @@
         const s = A.s; if (!s || G.dead) return; const [t] = step(), T = [];
         const sec = s.left > 0 ? Math.ceil(s.left) : 0; banner(c, txt() + (sec ? ` · ${sec}초` : ''), W, y || 62, sec && sec <= 15);
         if (t === 'get') s.pts.forEach(p => { if (!p.got) T.push([p.x, p.y - 20, '#FFD23F']); }); else if (t === 'order') { const p = s.pts[s.n]; if (p) T.push([p.x, p.y - 20, '#FFD23F']); } else if (t === 'carry') { const p = s.has ? s.to : s.from; T.push([p.x, p.y - 20, s.has ? '#7CFF9A' : '#FFD23F']); }
-        else if (t === 'find') { s.pts.forEach(p => { if (!p.got) T.push([p.x, p.y - 30, '#FFD23F']); }); if (s.pts.some(p => p.got && !p.home)) T.push([s.to.x, s.to.y - 20, '#FF9A3D']); } else if (t === 'go' || t === 'run') T.push([s.to.x, s.to.y - 30, '#FFD23F']); else if (t === 'wave') (s.mv || []).forEach(m => { if (!m.dead) T.push([m.x, m.y - 30, '#FF7A5A']); });
+        else if (t === 'find') { s.pts.forEach(p => { if (!p.got) T.push([p.x, p.y - 30, '#FFD23F']); }); if (s.pts.some(p => p.got && !p.home)) T.push([s.to.x, s.to.y - 20, '#FF9A3D']); } else if (t === 'back') { const p = npcAt(); T.push([p.x, p.y - 40, '#7CFF9A']); } else if (t === 'go' || t === 'run') T.push([s.to.x, s.to.y - 30, '#FFD23F']); else if (t === 'wave') (s.mv || []).forEach(m => { if (!m.dead) T.push([m.x, m.y - 30, '#FF7A5A']); });
         T.forEach(p => arrow(c, G, cam, now, p[0], p[1], p[2]));
       },
       /* 이장 댁 「부탁」 칸 */
@@ -138,6 +163,17 @@
       // 이장 댁 탭의 점: 할 일이 있을 때
       dot() { const q = st(); return (all(q) && !q.got) || (q.st < STORY.length && !q.on && M().region === q.st) || q.let === M().region; }
     };
+    const clamp01 = v => Math.max(0, Math.min(1, v));
+    // 그림: 'v:이름' = img/v79 · 그 밖 = img/js
+    function art(c, id, x, y, h, f, a) {
+      if (id.startsWith('v:')) { const im = X.img(id.slice(2)); if (!im) return; const w = h * im.naturalWidth / im.naturalHeight; c.save(); c.globalAlpha = a == null ? 1 : a; if (!/dc_|prop_/.test(id)) { c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(x, y - 1, h * 0.26, 5, 0, 0, 7); c.fill(); } c.imageSmoothingQuality = 'high'; c.translate(x, y); c.scale(f || 1, 1); c.drawImage(im, -w / 2, -h, w, h); c.restore(); return; }
+      spr(c, id, x, y, h, f || 1, a == null ? 1 : a);
+    }
+    function sideNpc(L, now) {   // 샛길 끝에 서 있는 사람
+      const R = sideOf(), p = R && npcAt(); if (!p) return; const [nm, id, h] = R.npc, dn = sideDone(R), bk = A.s && A.s.sd && step()[0] === 'back', bob = id === 'v:jo_hurt1' ? 0 : Math.sin(now / 520) * 1.2, f = G.px < p.x - 6 ? -1 : 1;
+      L.push({ y: p.y, drp: c => art(c, id, p.x, p.y + bob, h, f, 1) });
+      L.push({ y: 99996, drp: c => { tag(c, nm, p.x, p.y - h - 8, '#9AE6FF'); if (bk || (!dn && !A.s)) mark(c, p.x, p.y - h - 38, now); if (dn && near(p, 110)) tag(c, '덕분에 잘 지내고 있어요. 고마워요!', p.x, p.y + 20, '#FFF6C2', 12); } });
+    }
     const how2 = v => v === 'set' || v === 'lit';
     return E;
   }

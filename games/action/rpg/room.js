@@ -194,6 +194,28 @@
   };
   ['room_chief', 'room_school', 'room_potion', 'room_castle', 'npc_guard'].forEach(n => (P.warm || P.img79)(n));   // 미리 불러 둠 · v388 RPG 를 열 때만
 
+  /* ---------- v426 마을마다 다른 실내 (선생님 12/24 "상점도 각마을 분위기에 맞게") ----------
+   *  같은 방 그림 위에 마을 빛깔(전체 빛 · 깔개 색) + 벽 장식 vm_wall_N + 바닥 장식 vm_floor_N (N = 지역 0~8) */
+  const DRESS = [   // [빛깔, 세기, 깔개 색] 의주 단풍 · 평양 대나무 · 한양 밤 · 충주 흙 · 남원 녹차 · 진주 눈 · 통영 바다 · 동래 벚꽃 · 부산 싸움터
+    ['#FFB05A', 0.30, '#C8641E'], ['#9ED07A', 0.34, '#4E8A2E'], ['#8A9CF0', 0.34, '#2E3E9A'], ['#F0C880', 0.34, '#B88A3A'], ['#A8E0B0', 0.30, '#1E8A6A'],
+    ['#B4DCFF', 0.46, '#4A9AD8'], ['#7AB8E0', 0.40, '#1E6A9A'], ['#FFC4DC', 0.36, '#E07AAA'], ['#F08A70', 0.40, '#8A1E1E']];
+  const SPOT = {   // 벽 장식 [가운데 x, 아래 y, 너비] · 바닥 장식 [가운데 x, 바닥 y, 너비, 막는 칸] · 깔개 [x, y, w, h, 빼는 상자…] (832×480 그림의 점)
+    chief: { wall: [576, 92, 128], floor: [670, 300, 104, [[20, 8, 3, 1]]], rug: [255, 174, 322, 191, [356, 239, 120, 45]] },
+    school: { wall: [572, 92, 128], floor: [716, 222, 92, [[21, 6, 3, 1]]], rug: [323, 250, 188, 102, 'o'] },
+    potion: { wall: [566, 92, 128], floor: [592, 392, 96, [[17, 11, 3, 1]]], rug: [312, 274, 216, 116, [388, 294, 62, 48]] },
+    castle: { wall: [566, 92, 128], floor: [304, 414, 100, [[8, 12, 3, 1]]], rug: [372, 246, 92, 204] },
+    train: { floor: [150, 300, 92, [[3, 8, 3, 1]]] }
+  };
+  function dress(map, type, region) {
+    const A = DRESS[region], q = SPOT[type]; if (!A || !q) return; const x = map.ground.getContext('2d');
+    if (q.rug) { const [a, b, w, h, cut] = q.rug; x.save(); x.beginPath(); if (cut === 'o') x.ellipse(a + w / 2, b + h / 2, w / 2, h / 2, 0, 0, 7); else { x.rect(a, b, w, h); if (cut) x.rect(...cut); } x.clip('evenodd'); x.globalCompositeOperation = 'color'; x.globalAlpha = 0.85; x.fillStyle = A[2]; x.fillRect(a, b, w, h); x.restore(); }
+    x.save(); x.globalCompositeOperation = 'multiply'; x.globalAlpha = A[1]; x.fillStyle = A[0]; x.fillRect(0, 0, map.ground.width, map.ground.height); x.restore();
+    const im = (n, f) => { const go = () => { const o = P.img79(n); if (o) f(o); return o; }; if (!go()) P.img79(n, go); };   // 그림이 늦게 오면 그때 놓음
+    if (q.wall) im('vm_wall_' + region, o => { const [cx, by, w] = q.wall, k = Math.min(w / o.width, 84 / o.height); x.imageSmoothingQuality = 'high'; x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(cx - o.width * k / 2 + 4, by - o.height * k + 6, o.width * k - 4, o.height * k - 4); x.drawImage(o, cx - o.width * k / 2, by - o.height * k, o.width * k, o.height * k); });
+    const [fx, fy, fw, box] = q.floor; box.forEach(r => { for (let j = r[1]; j < r[1] + r[3]; j++) for (let i = r[0]; i < r[0] + r[2]; i++) map.set(i, j, 2); });
+    im('vm_floor_' + region, o => { const k = Math.min(fw / o.width, 96 / o.height), w = Math.round(o.width * k), h = Math.round(o.height * k), [c, g] = mk(w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(o, 0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.24)'; x.beginPath(); x.ellipse(fx, fy - 3, w * 0.48, 8, 0, 0, 7); x.fill(); map.objs.push({ img: c, x: Math.round(fx - w / 2), y: fy - h, sy: fy, kind: 'furn' }); map.objs.sort((a, b) => a.sy - b.sy); });
+  }
+
   /* ---------- 실내 만들기 ---------- */
   const roomCache = {};
   function getRoom(type, region) {
@@ -221,7 +243,7 @@
       (Q.extra || []).forEach(e => map.npcs.push(Object.assign({ def: D.npcDef(NP[e.key], region), ph: rnd() * 6 }, e)));
       Q.glows.forEach(g => map.glows.push({ x: g[0] * TS, y: g[1] * TS, r: g[2], col: g[3] }));
       const [gc, gx] = mk(RW * TS, RH * TS); gx.imageSmoothingEnabled = true; gx.imageSmoothingQuality = 'high'; gx.drawImage(pic, 0, 0, RW * TS, RH * TS);
-      map.ground = gc; map.mini = gc; map.pic = true;
+      map.ground = gc; map.mini = gc; map.pic = true; dress(map, type, region);
       map.startL = { x: 13 * TS, y: 13.5 * TS };
       roomCache[id] = map; const ids0 = Object.keys(roomCache); if (ids0.length > 6) delete roomCache[ids0[0]];
       return map;
@@ -275,7 +297,7 @@
       put(drum(), 0, 13.6 * TS, { cx: 3 * TS }); solid(2, 12, 2, 2);
       put(stones(), 0, 13.5 * TS, { cx: 22.8 * TS }); solid(22, 12, 2, 2);
       put(barrel(), 5, 5 * TS + 4); solid(5, 4, 1, 1); put(barrel(), 20, 5 * TS + 4); solid(20, 4, 1, 1);
-      map.rug = { x: 7 * TS, y: 4.5 * TS, w: 12 * TS, h: 8 * TS, col: '#3E7BD8', col2: '#FFD23F' };
+      map.rug = { x: 7 * TS, y: 4.5 * TS, w: 12 * TS, h: 8 * TS, col: DRESS[region] ? DRESS[region][2] : '#3E7BD8', col2: '#FFD23F' };   // v426 마을 빛깔
       set(12, 8, 4); set(13, 8, 4);   // 허수아비 받침: 4 = 못 걸어 들어가지만 마법은 지나감 (13 × TS, 9 × TS 에 섬)
       map.dummy = { x: 13 * TS, y: 9 * TS - 2 };
     } else {   // castle
@@ -298,7 +320,7 @@
     if (map.rug) { const r = map.rug; p(r.x - 2, r.y - 2, r.w + 4, r.h + 4, K); p(r.x, r.y, r.w, r.h, r.col); p(r.x + 6, r.y + 6, r.w - 12, r.h - 12, r.col2); p(r.x + 9, r.y + 9, r.w - 18, r.h - 18, r.col); if (!r.carpet) { for (let i = r.x + 18; i < r.x + r.w - 18; i += 24) for (let j = r.y + 18; j < r.y + r.h - 18; j += 24) { p(i, j, 8, 8, r.col2); p(i + 2, j + 2, 4, 4, shade(r.col, -0.2)); } } for (let i = r.x; i < r.x + r.w; i += 6) { p(i, r.y - 6, 2, 4, r.col2); p(i, r.y + r.h + 2, 2, 4, r.col2); } }
     map.objs.forEach(o => { if (o.sy > 0) { x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(o.x + o.img.width / 2, o.sy - 2, o.img.width * 0.45, 6, 0, 0, 7); x.fill(); } });
     map.startL = { x: 13 * TS, y: 13.5 * TS };
-    map.mini = map.ground;
+    map.mini = map.ground; dress(map, type, region);
     roomCache[id] = map; const ids = Object.keys(roomCache); if (ids.length > 6) delete roomCache[ids[0]];
     return map;
   }
