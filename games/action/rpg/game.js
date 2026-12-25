@@ -7188,6 +7188,7 @@
        *  걷기 그림이 없는 지역 보스·백호·현무: 아랫몸(다리)을 번갈아 내딛게 그림을 나눠 움직임 · 슬라임은 통통 · 청룡은 몸이 물결 · 주작은 날갯짓 */
       const MOT = { rb0: 'blob', rb1: 'biped', rb2: 'blob', rb3: 'quad', rb4: 'biped', rb5: 'biped', rb6: 'biped', rb7: 'biped', rb8: 'quad', sx_bh: 'quad', sx_hm: 'quad', sx_cr: 'serpent', sx_jj: 'wing' };
       const motKind = (m, F) => m.def.motion || MOT[(F && F.idle || '').replace(/_idle$/, '')] || (F && F.walk ? 'frames' : 'biped');
+      const artL = m => !!(m.def.frames && D.ARTL[m.def.frames.idle]);   // v427 왼쪽을 보고 그려진 보스
       function motion(m, now, stride) {
         const M = m._mo || (m._mo = { t: now, x: m.x, y: m.y, lx: m.x, ly: m.y, mv: 0, spd: 0, ph: 0, face: 0, step: 0 });
         const dt = Math.min(0.1, Math.max(0, (now - M.t) / 1000)); M.t = now;
@@ -7199,7 +7200,7 @@
         const tgt = Math.min(1, M.spd / 30); M.mv += (tgt - M.mv) * (1 - Math.exp(-dt * (tgt > M.mv ? 8 : 5)));
         if (md < 120) M.ph += md / Math.max(18, stride) * Math.PI;   // 한 걸음(π) = stride px
         if (M.mv < 0.05) M.ph += dt * 0.6;   // 멈추면 숨쉬기 쪽으로 천천히
-        const want = m.ifc ? m.ifc : (m.aggro || M.spd < 12 ? G.px < m.x : (m.x - (M.px == null ? m.x : M.px)) < 0) ? -1 : 1; M.px = m.x;   // v295 이무기는 천천히 돌아섬(ifc)
+        const want = m.ifc ? m.ifc * (artL(m) ? -1 : 1) : (m.aggro || M.spd < 12 ? G.px < m.x : (m.x - (M.px == null ? m.x : M.px)) < 0) !== artL(m) ? -1 : 1; M.px = m.x;   // v295 이무기는 천천히 돌아섬(ifc)
         if (!M.face) M.face = want; M.face += (want - M.face) * (1 - Math.exp(-dt * 20)); if (Math.abs(want - M.face) < 0.02) M.face = want;
         const st = Math.floor(M.ph / Math.PI); M.stepped = st !== M.step && M.mv > 0.45; M.step = st;
         return M;
@@ -7300,7 +7301,7 @@
         SP.act += (act0 - SP.act) * (1 - Math.exp(-sdt * 16)); SP.ox *= Math.exp(-sdt * 9); SP.hs *= Math.exp(-sdt * 12);
         const antK = SP.ant > 0 ? Math.sin((0.18 - SP.ant) / 0.18 * Math.PI) : 0, act = SP.act - 0.06 * antK, away = m.x >= G.px ? 1 : -1;
         const PF = poseFade(m, fim, now);
-        c.save(); c.translate(SP.ox * -away, bob); c.rotate((lean + act) * Math.sign(M.face) + sway);
+        c.save(); c.translate(SP.ox * -away, bob); c.rotate((lean + act) * Math.sign(M.face) * (artL(m) ? -1 : 1) + sway);
         c.scale((M.face < 0 ? -1 : 1) * (0.82 + 0.18 * Math.abs(M.face)) * (1 - squash * 0.6) * (1 + 0.04 * antK + 0.03 * SP.hs), 1 + squash + breath - 0.05 * antK - 0.04 * SP.hs);   // 돌아설 때 얇아지지 않게 (살짝만 좁아졌다 펴짐)
         const draw = (im, a) => {
           if (a <= 0.01 || !im) return; c.globalAlpha = a;
@@ -7333,8 +7334,8 @@
       function vmDraw(c, m, now, w, h, sp) {
         const d = m.def, ak = d.img79 || d.img || (d.ri != null && d.k != null ? 'mon_r' + d.ri + '_' + d.k : ''), V = !m.boss && D.VMON && D.VMON[ak]; if (!V) return false;
         const im = img79(V[0]); if (!im || !im.naturalWidth) return false;
-        const [, fw, fh, ni, na, feet, cx, rh] = V, s = sp.h / rh, ta = m._va ? now - m._va : 1e9;
-        const fi = ta < 700 ? ni + Math.min(na - 1, Math.floor(ta / 700 * na)) : Math.floor(now / 83 + (m.hx || 0) * 7) % ni;
+        const [, fw, fh, ni, na, feet, cx, rh, seq] = V, s = sp.h / rh, ta = m._va ? now - m._va : 1e9;
+        const fi = ta < 700 ? (seq ? seq[Math.min(seq.length - 1, Math.floor(ta / 700 * seq.length))] : ni + Math.min(na - 1, Math.floor(ta / 700 * na))) : Math.floor(now / 83 + (m.hx || 0) * 7) % ni;
         const dx = w / 2 - cx * s, dy = h - feet * s;
         c.drawImage(im, fi * fw, 0, fw, fh, dx, dy, fw * s, fh * s);
         if (m.flash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55; c.drawImage(im, fi * fw, 0, fw, fh, dx, dy, fw * s, fh * s); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }

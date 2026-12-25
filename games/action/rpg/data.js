@@ -196,6 +196,18 @@
     /* g10 */ 'hell3_mob2': ['vm_hell3_mob2', 321, 247, 18, 12, 245, 161, 224], 'hell4_mob': ['vm_hell4_mob', 290, 235, 18, 12, 232, 130, 224], 'hell4_mob2': ['vm_hell4_mob2', 544, 334, 18, 12, 318, 226, 224], 'hell5_mob': ['vm_hell5_mob', 634, 658, 18, 12, 648, 319, 224], 'hell5_mob2': ['vm_hell5_mob2', 596, 620, 18, 12, 608, 276, 224], 'hell6_mob': ['vm_hell6_mob', 323, 324, 18, 12, 322, 161, 224], 'hell6_mob2': ['vm_hell6_mob2', 280, 238, 18, 12, 232, 133, 224], 'hell7_mob': ['vm_hell7_mob', 306, 238, 18, 12, 234, 145, 224],
     /* g11 */ 'hell7_mob2': ['vm_hell7_mob2', 281, 237, 18, 12, 228, 123, 224], 'hell8_mob': ['vm_hell8_mob', 320, 239, 18, 12, 230, 160, 224], 'hell8_mob2': ['vm_hell8_mob2', 436, 259, 18, 12, 253, 204, 224], 'hell9_mob': ['vm_hell9_mob', 287, 233, 18, 12, 231, 138, 224], 'hell9_mob2': ['vm_hell9_mob2', 319, 240, 18, 12, 226, 160, 224], 'hell10_mob': ['vm_hell10_mob', 361, 298, 18, 12, 231, 182, 224], 'hell10_mob2': ['vm_hell10_mob2', 208, 242, 18, 12, 240, 106, 224],
   };
+  /* v427 몬스터 모션 점검: 시트에 섞인 옆 칸 조각(뒤에서 날아오는 불덩이 등)·반투명 별 표시를 지운 새 시트(_c)와, 공격 때 보여 줄 장면 번호 (섞인 장면은 건너뜀) */
+  const VMON_FIX = {   /* 열쇠: [새 시트가 있으면 1, 공격 장면 번호(시트 전체에서 0부터) 또는 0 = 그대로] */
+    mon_r6_4: [1, [18, 19, 19, 24, 24, 25, 26, 27, 28, 29]], mon_r1_3: [1, [18, 19, 21, 22, 22, 27, 28, 29]], mon_r5_1: [1, [18, 19, 20, 20, 25, 26, 27, 28, 29]],
+    mon_r8_1: [1, [18, 19, 20, 20, 22, 22, 28, 29]], mon_r8_4: [1, [18, 19, 20, 21, 22, 23, 29, 29, 29, 18]], mon_r7_0: [1, [16, 17, 28, 28, 28, 29, 29]],
+    dot_jang43: [1, [17, 19, 20, 22, 23, 24, 26, 27, 28, 29]], hell8_mob: [1, [16, 17, 20, 20, 21, 22, 23, 24, 25, 26]], hell10_mob: [1, 0],
+    wae_ninja: [1, [18, 19, 20, 21, 22, 23, 25, 26, 27, 28, 29]], wae_bow: [1, [18, 19, 20, 21, 22, 23, 24, 28, 29]],
+    dot_fox75: [0, [17, 16, 25, 25, 26, 26, 27, 28, 29]], mon_r2_3: [0, [18, 19, 20, 21, 22, 22, 24, 25, 26, 27, 28, 29]], hell2_mob2: [0, [18, 19, 19, 20, 20, 21, 21, 22, 22]],
+    wae_spear: [0, [18, 19, 20, 24, 25, 26, 27, 28, 29]], hell10_mob2: [0, [18, 19, 20, 21, 22, 22, 25, 26, 27, 28, 29]]
+  };
+  Object.keys(VMON_FIX).forEach(k => { const V = VMON[k], F = VMON_FIX[k]; if (!V) return; if (F[0]) V[0] += '_c'; if (F[1]) V[8] = F[1]; });
+  /* v427 왼쪽을 보고 그려진 보스 (다른 그림은 모두 오른쪽) — 그대로 두면 플레이어를 등지고 반대쪽을 때림 */
+  const ARTL = { hell3_stand: 1, tg_b3_idle: 1, tg_b5_idle: 1, jj_g0: 1, ys_g8: 1, ys_g2: 1, bs_boss_idle1: 1 };
   const DOT_IMG = { '장승 요괴': ['dot_jang8', 60], '바닷가 장승': ['dot_jang33', 60], '산성 장승': ['dot_jang43', 60],
     '구미호': ['dot_fox15', 58], '잿빛 여우 요괴': ['dot_fox26', 58], '설산 구미호': ['dot_fox54', 58], '보라 구미호': ['dot_fox64', 58], '하늘 구미호': ['dot_fox75', 58] };
   MAPS.forEach(m => { const d = m.kind === 'field' && !m.hell && m.mon && DOT_IMG[m.mon.name]; if (d) { m.mon.img79 = d[0]; m.mon.h = d[1]; } });
@@ -1899,5 +1911,5 @@
     const pow = kind === 'heal' ? Math.min(0.85, 0.35 + lv / 250) : kind === 'shield' ? Math.min(0.7, 0.4 + lv / 400) : Math.round((ap(A) + ap(B)) * 0.85 * 10) / 10;
     return bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
   }
-  window.GoRPGData = { EQ_KEYS, slotOf, JOBS, SEASON, skillOf, DGT, DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { ARTL, EQ_KEYS, slotOf, JOBS, SEASON, skillOf, DGT, DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
