@@ -3754,7 +3754,7 @@
           c.fillStyle = '#FF5A2A'; c.beginPath(); c.moveTo(x - 10, ty - 68); c.quadraticCurveTo(x - 12, ty - 88, x + Math.sin(t * 9 + i) * 4, ty - 104 - f * 6); c.quadraticCurveTo(x + 12, ty - 86, x + 10, ty - 68); c.fill();
           c.fillStyle = '#FFD23F'; c.beginPath(); c.moveTo(x - 5, ty - 68); c.quadraticCurveTo(x - 6, ty - 82, x + Math.sin(t * 11 + i) * 3, ty - 92 - f * 4); c.quadraticCurveTo(x + 6, ty - 80, x + 5, ty - 68); c.fill();
           c.restore(); } }));
-        const sx = L - 2.6 * TS, sy = ty + 6;
+        const sx = L - 4.2 * TS, sy = ty + 6;
         list.push({ y: sy, drp: c => {   // 나무 표지판
           c.save(); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(sx, sy, 26, 6, 0, 0, Math.PI * 2); c.fill();
           c.fillStyle = '#5A3A1E'; c.fillRect(sx - 4, sy - 56, 8, 56); c.fillStyle = '#3A2410'; rr(c, sx - 64, sy - 96, 128, 44, 5); c.fill(); c.fillStyle = '#C8955A'; rr(c, sx - 61, sy - 93, 122, 38, 4); c.fill();
