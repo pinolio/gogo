@@ -2,10 +2,12 @@
  * gogo?gogo! — 체스 (백 먼저)
  *  - 캐슬링, 앙파상, 폰 승진(v381: 사람은 퀸·룩·비숍·나이트 중 고름 · 컴퓨터는 퀸), 체크·체크메이트·스테일메이트
  *  - 무승부: 스테일메이트, 기물 부족, 50수 규칙
+ *  - 3D 마법사 체스(wiz.js)로 보기가 기본 · [2D로 보기] 를 누르거나 3D 를 못 여는 기기면 예전 나무판 그대로
  */
 (function () {
   'use strict';
   const B = window.GoBoard;
+  const SRC = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';   // 3D 파일(wiz.js)·생각 일꾼을 부를 때 같은 자리·같은 번호
   const S = 60, BW = S * 8, H = S * 8;
   // v52: 판 양옆에 아바타 자리 (백 왼쪽 아래 · 흑 오른쪽 위). 아바타가 걸어가 말을 집어 옮김
   const SIDE = 100, W = BW + SIDE * 2;                                  // 화면 680 × 480
@@ -345,6 +347,28 @@
     }
   }
 
+  /* ---------- 3D 마법사 체스 부르기 ---------- */
+  const PREF = 'gogogogo.chess3d', PNM = { p: '폰', r: '룩', n: '나이트', b: '비숍', q: '퀸', k: '킹' }, SQN = i => 'ABCDEFGH'[X(i)] + (8 - Y(i));
+  const pref = (k, v) => { try { const o = JSON.parse(localStorage.getItem(PREF) || '{}'); if (v === undefined) return o[k]; o[k] = v; localStorage.setItem(PREF, JSON.stringify(o)); } catch (e) { /* noop */ } return v; };
+  let glOk = null, wizP = null;
+  const canGL = () => { if (glOk == null) { try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); glOk = !!g; const x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { glOk = false; } } return glOk; };
+  const loadWiz = () => wizP || (wizP = new Promise((res, rej) => {
+    if (window.GoWizChess) return res(window.GoWizChess); const sc = document.createElement('script'); sc.src = SRC.replace(/game\.js/, 'wiz.js') || 'games/board/chess/wiz.js';
+    sc.onload = () => (window.GoWizChess ? res(window.GoWizChess) : rej(new Error('wiz'))); sc.onerror = () => rej(new Error('wiz')); document.head.appendChild(sc);
+  }).then(Z => Z.load().then(T => [Z, T])).catch(e => { wizP = null; throw e; }));
+  // 컴퓨터 생각을 뒤에서 (3D 화면이 생각하는 동안 멈추지 않게). 못 만들면 예전처럼 바로 계산
+  function brain() {
+    let w = null, id = 0, cb = null, args = null;
+    const local = () => { const c = cb, a = args; cb = null; if (c) c(aiMove(a[0], a[1])); };
+    try {
+      const code = 'self.window=self;self.GoGames={};self.GO_AI_TIME=' + (+window.GO_AI_TIME || 1) + ';self.GoBoard={rand:' + B.rand.toString() + ',step:' + B.step.toString().replace(/^step/, 'function') + ',shuffle:' + B.shuffle.toString().replace(/^shuffle/, 'function') + ',deadline:' + B.deadline.toString().replace(/^deadline/, 'function') + '};importScripts(' + JSON.stringify(SRC) + ');onmessage=function(e){postMessage({id:e.data.id,m:GoGames.chess.aiMove(e.data.st,e.data.lv)})};';
+      const u = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); w = new Worker(u); URL.revokeObjectURL(u);
+      w.onmessage = e => { if (e.data.id !== id || !cb) return; const c = cb; cb = null; c(e.data.m); };
+      w.onerror = () => { try { w.terminate(); } catch (e) { /* noop */ } w = null; if (cb) local(); };
+    } catch (e) { w = null; }
+    return { ask(st, lv, f) { id++; cb = f; args = [st, lv]; if (w) w.postMessage({ id, st, lv }); else setTimeout(local, 30); }, drop() { id++; cb = null; }, close() { cb = null; if (w) w.terminate(); w = null; } };
+  }
+
   window.GoGames.chess = {
     id: 'chess', size: [W, H], initial, legal, make, status, aiMove, inCheck,
     thumb(ctx, w, h) {
@@ -366,26 +390,67 @@
       const mv = B.porter({ redraw: () => draw(), scale: MO.scale || 2.6, speed: MO.speed, backSpeed: MO.backSpeed, pickMs: MO.pickMs, placeMs: MO.placeMs, homes });
       homes.w = [SIDE / 2 - 4, H - 24 - mv.size.h * 0.42]; homes.b = [W - SIDE / 2 + 4, mv.size.h * 0.58 + 34];
       const cellXY = i => [SIDE + X(i) * S + S / 2, Y(i) * S + S / 2];
+      /* ----- 3D 마법사 체스 ----- */
+      let wiz = null, wizReady = null, gone = false, tk = 0, pend = null, ai = null, say = null, avs = {}, started = false, overT = null;
+      const VIEWS = [['far', '멀리'], ['top', '위에서'], ['low', '낮게'], ['side', '비스듬히']]; let viewI = Math.max(0, VIEWS.findIndex(v => v[0] === pref('view')));
+      const buttons = () => { if (gone) return; hooks.onButtons(!canGL() ? [] : wiz ? [{ id: 'v2d', label: '2D로 보기' }, { id: 'view', label: '시점 · ' + VIEWS[viewI][1] }, { id: 'cut', label: '전투 장면 · ' + (wiz.short ? '짧게' : '길게') }, { id: 'sfx', label: '효과음 ' + (wiz.sfx.muted() ? '켜기' : '끄기') }] : [{ id: 'v3d', label: wizReady ? '3D 준비 중…' : '3D로 보기', disabled: !!wizReady }]); };
+      function open3d() {
+        if (wiz || wizReady || !canGL()) return; let live = true; wizReady = { stop() { live = false; } }; buttons();
+        loadWiz().then(([Z, THREE]) => { if (!live || gone) return; const mk = () => { if (!live || gone) return; if (busy) { setTimeout(mk, 200); return; }   // 2D 로 옮기는 중이면 끝난 뒤에 바꿈
+          let w; try { w = Z.create({ THREE, w: W, h: H, px: canvas.width, onFrame: paint3d, onSlow: () => { close3d(); if (hooks.onToast) hooks.onToast('이 기기에서는 3D가 느려서 2D로 바꿨어요'); }, onLost: () => close3d() }); } catch (e) { glOk = false; wizReady = null; buttons(); draw(); return; }
+          mv.clear(); wiz = w; wizReady = null; wiz.short = !!pref('short'); wiz.reset(st.b); wiz.view(VIEWS[viewI][0]); fit3d(); wiz.side(mode === 'online' ? side : 0); wiz.idle(!started); ui.anim = null; ui.hide = -1; canvas.style.imageRendering = 'auto'; buttons(); draw(); }; mk(); })
+          .catch(() => { if (!live || gone) return; wizReady = null; buttons(); if (hooks.onToast) hooks.onToast('3D를 불러오지 못해 2D로 보여 드려요'); });
+      }
+      function close3d() {   // 2D 로 · 움직이던 수가 있으면 그 자리에서 마무리
+        if (wizReady) { wizReady.stop(); wizReady = null; } if (!wiz) { buttons(); return; }
+        const w = wiz, p = pend; wiz = null; pend = null; tk++; say = null; w.destroy(); canvas.style.imageRendering = ''; buttons();
+        if (p) { if (!p.placed) play(p.m, true); ui.anim = null; busy = false; draw(); if (!over) p.done(); } else draw(); if (overT) overT();
+      }
+      const fit3d = () => { const pw = canvas.parentElement ? canvas.parentElement.clientWidth : 0, cw = canvas.clientWidth; wiz.fit(pw && cw && pw < cw * 0.96 ? pw / cw : 1); };
+      let fitT = 0;
+      function command(m) { const p = st.b[m.from], v = st.b[m.to] || (m.flag === 'ep' ? 'p' : null), n = PNM[p.toLowerCase()]; say = { t0: performance.now(), who: col(p), text: m.flag === 'castle' ? '킹과 룩, 자리를 바꿔라!' : v ? n + '! ' + SQN(m.to) + '의 ' + PNM[v.toLowerCase()] + (/n/i.test(v) ? '를' : '을') + ' 쳐라!' : n + ', ' + SQN(m.to) + '로!' }; }
+      function wizard(c, x, y, sc, flip) {   // 말을 부리는 마법사 = 내 아바타 (지팡이를 들고 명령)
+        const AV = window.GoAvatar, av = avs[c]; if (!AV || !av) return; const w = 18 * sc, h = 29 * sc, k = say && say.who === c ? Math.max(0, 1 - (performance.now() - say.t0) / 1100) : 0, hop = Math.sin(Math.min(1, (1 - k) * 3) * Math.PI) * (k ? 5 : 0);
+        ctx.save(); if (flip) { ctx.translate(x * 2 + w, 0); ctx.scale(-1, 1); } ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h - 1, w * 0.42, 4, 0, 0, Math.PI * 2); ctx.fill(); AV.draw(ctx, av, x, y - hop, sc, { breathe: true, hold: homes });
+        const hx = x + w * 0.88, hy = y + h * 0.6 - hop, a = -1.1 + (k ? Math.sin((1 - k) * 9) * 0.5 : 0), tx = hx + Math.cos(a) * 20, ty = hy + Math.sin(a) * 20; ctx.lineCap = 'round'; ctx.strokeStyle = '#2A1608'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(hx - 3, hy + 5); ctx.lineTo(tx, ty); ctx.stroke(); ctx.strokeStyle = '#C98A45'; ctx.lineWidth = 2; ctx.stroke();
+        const gl = ctx.createRadialGradient(tx, ty, 0, tx, ty, 6 + k * 16); gl.addColorStop(0, '#FFFFFF'); gl.addColorStop(0.3, c === 'w' ? 'rgba(140,230,255,.9)' : 'rgba(255,140,90,.9)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(tx, ty, 6 + k * 16, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      function paint3d() {   // 3D 그림 위에 이름·명령·승진 창
+        if (!wiz || gone) return; const now = performance.now(); if (now - fitT > 700) { fitT = now; fit3d(); }
+        ctx.imageSmoothingEnabled = true; ctx.drawImage(wiz.canvas, 0, 0, W, H); const ci = wiz.cine(), hit = wiz.hit(); if (!started) return; if (hit > 0.03) { ctx.fillStyle = 'rgba(255,240,205,' + (hit * 0.42).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+        const wide = !(canvas.parentElement && canvas.parentElement.clientWidth < canvas.clientWidth * 0.96), me = mode === 'online' ? mine() : 'w', op = me === 'w' ? 'b' : 'w';
+        if (ci < 0.98 && wide) { ctx.save(); ctx.globalAlpha = 1 - ci; const sc = 2.1, h = 29 * sc; [[me, 14, 30, false], [op, W - 14 - 18 * sc, 30, true]].forEach(([c, x, y, f]) => { wizard(c, x, y, sc, f); B.tag(ctx, name(c) + (names[c] ? ' · ' + names[c] : ''), f ? W - 58 : 58, 20, 12, st.turn === c && !over ? '#FFD23F' : '#FFFFFF'); void h; }); ctx.restore(); }
+        if (ci > 0.01) { const b = 30 * ci; ctx.fillStyle = '#04050C'; ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b); }
+        if (say) { const t = (now - say.t0) / 1000, L = ci > 0.3 ? 3 : 1.7; if (t > L) say = null; else { const al = Math.min(1, t * 7, (L - t) * 3); ctx.save(); ctx.globalAlpha = al; ctx.font = '700 19px "Jua", "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const y = H - 17, tw = ctx.measureText(say.text).width; if (ci < 0.6) { ctx.fillStyle = 'rgba(10,12,34,.8)'; ctx.fillRect(W / 2 - tw / 2 - 16, y - 15, tw + 32, 29); } ctx.fillStyle = say.who === 'w' ? '#FFE9A8' : '#FFB59E'; ctx.fillText(say.text, W / 2, y + 1); ctx.restore(); } }
+        if (ui.promo) promoBox();
+      }
       const draw = () => {
         ui.check = inCheck(st, st.turn) ? kingSq(st.b, st.turn) : -1;
+        if (wiz) { wiz.marks(ui); return; }   // 3D 는 스스로 계속 그림
         B.table(ctx, W, H, 'chess', SIDE, BW);
         B.tag(ctx, '백', homes.w[0], homes.w[1] - mv.size.h * 0.58 - 22, 14); if (names.w) B.tag(ctx, names.w, homes.w[0], homes.w[1] - mv.size.h * 0.58 - 6, 11);
         B.tag(ctx, '흑', homes.b[0], 22, 14); if (names.b) B.tag(ctx, names.b, homes.b[0], homes.b[1] + mv.size.h * 0.42 + 16, 11);
         ctx.save(); ctx.translate(SIDE, 0); drawBoard(ctx, st, ui); ctx.restore();
         mv.draw(ctx);
-        if (ui.promo) {   // v381 학생 피드백 12/8: 폰 승진 때 퀸·룩·비숍·나이트 고르기 (언더프로모션)
-          const c = st.turn, bx = SIDE + BW / 2 - 2 * (S + 12), by = H / 2 - S / 2 - 22;
-          ctx.fillStyle = 'rgba(11,14,34,.82)'; ctx.fillRect(SIDE, 0, BW, H);
-          ctx.fillStyle = '#1D2340'; ctx.fillRect(bx - 14, by - 34, 4 * (S + 12) + 16, S + 70); ctx.strokeStyle = '#FFD23F'; ctx.lineWidth = 3; ctx.strokeRect(bx - 14, by - 34, 4 * (S + 12) + 16, S + 70);
-          ctx.font = '700 16px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#FFD23F'; ctx.fillText('무엇으로 승진할까요?', SIDE + BW / 2, by - 12);
-          PROMO.forEach((t, k) => { const x = bx + k * (S + 12); ctx.fillStyle = '#FFE48A'; ctx.fillRect(x, by, S, S); drawPiece(ctx, c === 'w' ? t.toUpperCase() : t, x + 4, by + 2, S - 8); B.tag(ctx, PROMO_NM[t], x + S / 2, by + S + 14, 12); });
-        }
+        if (ui.promo) promoBox();
       };
+      function promoBox() {   // v381 학생 피드백 12/8: 폰 승진 때 퀸·룩·비숍·나이트 고르기 (언더프로모션)
+        const c = st.turn, bx = SIDE + BW / 2 - 2 * (S + 12), by = H / 2 - S / 2 - 22;
+        ctx.fillStyle = 'rgba(11,14,34,.82)'; ctx.fillRect(SIDE, 0, BW, H);
+        ctx.fillStyle = '#1D2340'; ctx.fillRect(bx - 14, by - 34, 4 * (S + 12) + 16, S + 70); ctx.strokeStyle = '#FFD23F'; ctx.lineWidth = 3; ctx.strokeRect(bx - 14, by - 34, 4 * (S + 12) + 16, S + 70);
+        ctx.font = '700 16px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#FFD23F'; ctx.fillText('무엇으로 승진할까요?', SIDE + BW / 2, by - 12);
+        PROMO.forEach((t, k) => { const x = bx + k * (S + 12); ctx.fillStyle = '#FFE48A'; ctx.fillRect(x, by, S, S); drawPiece(ctx, c === 'w' ? t.toUpperCase() : t, x + 4, by + 2, S - 8); B.tag(ctx, PROMO_NM[t], x + S / 2, by + S + 14, 12); });
+      }
       const PROMO = ['q', 'r', 'b', 'n'], PROMO_NM = { q: '퀸', r: '룩', b: '비숍', n: '나이트' };
       function promoAt(x, y) { const bx = SIDE + BW / 2 - 2 * (S + 12), by = H / 2 - S / 2 - 22; if (y < by || y > by + S) return null; const k = Math.floor((x - bx) / (S + 12)); return k >= 0 && k < 4 && x - bx - k * (S + 12) <= S ? PROMO[k] : null; }
       // 말 하나를 아바타가 옮김: 집는 순간 원래 칸에서 사라지고, 내려놓는 순간 수가 둬짐
       function carry(m, done) {
         busy = true;
+        if (wiz) {   // 3D: 석상이 스스로 움직이고 싸움 · 칸에 닿는 순간 수가 둬짐
+          const my = ++tk, d = pend = { m, done, placed: false }; command(m); ui.sel = -1; ui.targets = []; draw();
+          wiz.move(m, st.b, make(st, m).b, () => { if (my !== tk) return; d.placed = true; play(m, true); draw(); }).then(() => { if (my !== tk) return; pend = null; busy = false; if (!over) done(); });
+          return;
+        }
         const p = st.b[m.from], who = col(p);
         mv.add({ who, from: cellXY(m.from), to: cellXY(m.to), piece: (cx, x2, y2) => drawPiece(cx, p, x2 - (S - 12) / 2, y2 - (S - 12) / 2 - 6, S - 12),
           onPick: () => { ui.hide = m.from; ui.sel = -1; ui.targets = []; draw(); },
@@ -408,7 +473,7 @@
         before.forEach((p, i) => { if (p && i !== m.from && !st.b[i] && col(p) === col(before[m.from])) { const j = st.b.findIndex((q, k) => q === p && !before[k]); if (j >= 0) mv.push({ from: i, to: j, p }); } });
         const capAt = before[m.to] ? m.to : before.findIndex((p, i) => p && !st.b[i] && i !== m.from && col(p) !== col(before[m.from]));
         const slide = carried ? mv.slice(1) : mv;   // 아바타가 옮긴 말은 미끄러지지 않음 (캐슬링 룩 · 잡힌 말만)
-        ui.anim = ANIM_MS > 0 && (slide.length || capAt >= 0) ? { t0: performance.now(), moves: slide, cap: capAt >= 0 ? before[capAt] : null, capAt } : null;
+        ui.anim = !wiz && ANIM_MS > 0 && (slide.length || capAt >= 0) ? { t0: performance.now(), moves: slide, cap: capAt >= 0 ? before[capAt] : null, capAt } : null;
         if (ui.anim) animate();
         if (m.promo && hooks.onToast) hooks.onToast('폰이 ' + ({ q: '퀸', r: '룩', b: '비숍', n: '나이트' }[m.promo] || '퀸') + '(으)로 승진했어요!');
         else if (m.flag === 'castle' && hooks.onToast) hooks.onToast('캐슬링!');
@@ -421,23 +486,38 @@
         turnText();
         if (mode === 'ai' && st.turn === 'b') {
           busy = true;
+          if (wiz) { ai = ai || brain(); const my = tk; ai.ask(st, level, m => { if (gone || over || my !== tk) return; if (!m) { busy = false; return after(); } carry(m, after); }); return; }
           timer = B.think(() => { const m = aiMove(st, level); if (!m) { busy = false; return after(); } carry(m, after); }, 250);
         }
       }
       function end(w, msg) {
         over = true; mv.clear(); busy = false; ui.hide = -1; clock.stop(); draw();
         hooks.onTurn({ text: msg, side: -1 });
-        hooks.onOver({ winner: w, message: msg, moves: st.moves, duration_sec: clock.sec(), extra: { moves: st.moves }, record: { side, moves: log.slice() } });
+        const tell = () => hooks.onOver({ winner: w, message: msg, moves: st.moves, duration_sec: clock.sec(), extra: { moves: st.moves }, record: { side, moves: log.slice() } });
+        if (!wiz || w < 0 || !/체크메이트/.test(msg)) return tell();   // 3D 체크메이트: 진 왕이 무너지는 장면을 보여 준 뒤 결과 창 (화면을 나가면 바로 알림)
+        overT = () => { const f = overT; overT = null; clearTimeout(timer); if (f) tell(); }; const mine0 = overT; timer = setTimeout(() => { if (overT === mine0) mine0(); }, 7000);
+        wiz.finale(w === 0 ? 'b' : 'w').then(() => { if (overT === mine0) mine0(); });
       }
-      const off = B.pointer(canvas, W, H, (t, x, y) => {
+      let grab = null, dragged = false;
+      const off = B.pointer(canvas, W, H, (t, x, y, e) => {
+        if (wiz) {   // 끌면 돌려 보기 · 싸움 장면에서 누르면 빨리 넘기기
+          if (t === 'down') { grab = [x, y, x, y]; dragged = false; return; }
+          if (t === 'move') { if (!grab || !e || !e.buttons) return; if (!dragged && Math.hypot(x - grab[0], y - grab[1]) < 9) return; dragged = true; if (!ui.promo) wiz.orbit(x - grab[2], y - grab[3]); grab[2] = x; grab[3] = y; return; }
+          if (t !== 'up') return; const d = dragged; grab = null; dragged = false; if (d) return; if (wiz.busy()) { wiz.skip(); return; }
+        }
         if (t !== 'up' || over || busy || !human()) return;
         if (ui.promo) {   // v381 승진 고르기 창: 고르면 그 말로 두고, 바깥을 누르면 취소
           const t = promoAt(x, y), m0 = ui.promo; ui.promo = null;
           if (t) { const m = Object.assign({}, m0, { promo: t }); send({ from: m.from, to: m.to, promo: t }); ui.sel = -1; ui.targets = []; carry(m, after); return turnText(); }
           draw(); return;
         }
-        if (x < SIDE || x >= SIDE + BW) return;
-        const i = sq(Math.min(7, Math.floor((x - SIDE) / S)), Math.min(7, Math.floor(y / S)));
+        let i = -1;
+        if (wiz) {
+          const k = wiz.pick(x, y), own = j => j >= 0 && st.b[j] && col(st.b[j]) === st.turn, tg = j => ui.targets.some(mm => mm.to === j);
+          i = tg(k.man) ? k.man : own(k.man) && k.man !== ui.sel ? k.man : tg(k.floor) ? k.floor : k.man >= 0 ? k.man : k.floor;
+          if (i < 0) { ui.sel = -1; ui.targets = []; draw(); return; } if (own(i) && i !== ui.sel) wiz.sfx.play('select');
+        } else if (x < SIDE || x >= SIDE + BW) return;
+        else i = sq(Math.min(7, Math.floor((x - SIDE) / S)), Math.min(7, Math.floor(y / S)));
         const m = ui.targets.find(mm => mm.to === i);
         if (m && m.promo) { ui.promo = m; draw(); return; }
         if (m) { send({ from: m.from, to: m.to, promo: m.promo || null }); ui.sel = -1; ui.targets = []; carry(m, after); return turnText(); }
@@ -446,26 +526,33 @@
         draw();
       });
       if (window.__GOGO_QA) window.__GOGO_QA.chess = { st: v => (v ? (st = v) : st), ui: () => ui, draw: () => draw(), log: () => log };   // v381 자동 검사용 (검사 도구가 켰을 때만)
-      draw();
+      draw(); buttons(); if (pref('off') !== true) open3d();
       const onImg = () => draw(); window.addEventListener('gogo:img', onImg);
       return {
         get state() { return over ? 'over' : 'playing'; },
         start(o) {
-          clearTimeout(timer); o = o || {}; mode = o.mode || 'ai'; level = o.level || 'normal'; side = o.side || 0;
-          mv.clear(); { const pl = B.players(mode, o, side, 'chess', level); mv.setAvatars({ w: pl.av[0], b: pl.av[1] }); names = { w: pl.name[0], b: pl.name[1] }; }
+          clearTimeout(timer); overT = null; tk++; pend = null; say = null; started = true; if (ai) ai.drop(); o = o || {}; mode = o.mode || 'ai'; level = o.level || 'normal'; side = o.side || 0;
+          mv.clear(); { const pl = B.players(mode, o, side, 'chess', level); avs = { w: pl.av[0], b: pl.av[1] }; mv.setAvatars(avs); names = { w: pl.name[0], b: pl.name[1] }; }
           st = initial(); log = []; ui = { sel: -1, targets: [], last: null, check: -1, hide: -1, promo: null }; over = false; busy = false;
-          clock.reset(); clock.start(); hooks.onState('playing'); hooks.onButtons([]); after();
+          clock.reset(); clock.start(); if (wiz) { wiz.reset(st.b); wiz.idle(false); wiz.side(mode === 'online' ? side : 0); } hooks.onState('playing'); buttons(); after();
         },
         remote(m) {
           if (over || !m) return;
-          if (m.resign) { const loser = mine() === 'w' ? 'b' : 'w'; return end(side, (m.left ? '상대가 나갔어요 · ' : name(loser) + ' 기권 · ') + name(mine()) + ' 승'); }
+          if (m.resign) { tk++; pend = null; const loser = mine() === 'w' ? 'b' : 'w'; return end(side, (m.left ? '상대가 나갔어요 · ' : name(loser) + ' 기권 · ') + name(mine()) + ' 승'); }
           let mv = legal(st).find(x => x.from === m.from && x.to === m.to);
           if (mv && mv.promo) mv = Object.assign({}, mv, { promo: 'qrbn'.includes(m.promo) && m.promo ? m.promo : 'q' });   // v381 언더프로모션도 받음
           if (mv) carry(mv, after);
         },
-        press(id) { if (id === 'resign' && !over) { clearTimeout(timer); mv.clear(); busy = false; const loser = mode === 'ai' ? 'w' : mode === 'online' ? mine() : st.turn; send({ resign: 1 }); end(loser === 'w' ? 1 : 0, name(loser) + ' 기권 · ' + name(loser === 'w' ? 'b' : 'w') + ' 승'); } },
+        press(id) {
+          if (id === 'v2d') { pref('off', true); return close3d(); }
+          if (id === 'v3d') { pref('off', false); return open3d(); }
+          if (id === 'view' && wiz) { viewI = (viewI + 1) % VIEWS.length; pref('view', VIEWS[viewI][0]); wiz.view(VIEWS[viewI][0]); return buttons(); }
+          if (id === 'cut' && wiz) { wiz.short = !wiz.short; pref('short', wiz.short); return buttons(); }
+          if (id === 'sfx' && wiz) { wiz.sfx.toggle(); return buttons(); }
+          if (id === 'resign' && !over) { clearTimeout(timer); mv.clear(); busy = false; tk++; pend = null; if (ai) ai.drop(); const loser = mode === 'ai' ? 'w' : mode === 'online' ? mine() : st.turn; send({ resign: 1 }); end(loser === 'w' ? 1 : 0, name(loser) + ' 기권 · ' + name(loser === 'w' ? 'b' : 'w') + ' 승'); }
+        },
         togglePause() {}, action() {},
-        destroy() { window.removeEventListener('gogo:img', onImg); clearTimeout(timer); cancelAnimationFrame(raf); mv.clear(); off(); }
+        destroy() { if (overT) try { overT(); } catch (e) { /* noop */ } gone = true; tk++; if (wizReady) wizReady.stop(); if (ai) ai.close(); if (wiz) { const w = wiz; wiz = null; w.destroy(); } window.removeEventListener('gogo:img', onImg); clearTimeout(timer); cancelAnimationFrame(raf); mv.clear(); off(); }
       };
     }
   };
