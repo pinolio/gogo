@@ -1190,7 +1190,7 @@
     map.plazas.forEach(q => { mx.beginPath(); for (let a = 0; a <= 40; a++) { const t = a / 40 * Math.PI * 2, rr = q.r * TS * (0.92 + 0.14 * nz(q.x * 9 + Math.cos(t) * 4, q.y * 9 + Math.sin(t) * 4, 2)); mx[a ? 'lineTo' : 'moveTo'](q.x * TS + Math.cos(t) * rr, q.y * TS + Math.sin(t) * rr); } mx.closePath(); mx.fill(); });
     // 그림자 (길 둘레가 살짝 꺼진 느낌)
     const [sc, sx] = mk(W, H); sx.drawImage(mc, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = 'rgba(52,34,16,.42)'; sx.fillRect(0, 0, W, H);
-    x.save(); x.filter = 'blur(3px)'; x.drawImage(sc, 0, 2); x.restore();
+    { const [hc, hx] = mk(W >> 1, H >> 1); hx.imageSmoothingEnabled = true; hx.filter = 'blur(1.5px)'; hx.drawImage(sc, 0, 0, W >> 1, H >> 1); x.save(); x.imageSmoothingEnabled = true; x.drawImage(hc, 0, 2, W, H); x.restore(); }   // v429 흐리기는 절반 크기로 (모습은 같고 네 배 가벼움)
     // 흙 재질
     const [lc, lx] = mk(W, H);
     if (pat) { lx.fillStyle = pat[1]; lx.fillRect(0, 0, W, H); }
@@ -1199,7 +1199,7 @@
     lx.globalCompositeOperation = 'destination-in'; lx.drawImage(mc, 0, 0);
     x.drawImage(lc, 0, 0);
     // 가장자리 안쪽 어두운 테 (흙이 눌린 자국)
-    const [ec, ex] = mk(W, H); ex.fillStyle = 'rgba(60,38,18,.28)'; ex.fillRect(0, 0, W, H); ex.globalCompositeOperation = 'destination-out'; ex.filter = 'blur(2px)'; ex.drawImage(mc, 0, 0); ex.filter = 'none'; ex.globalCompositeOperation = 'destination-in'; ex.drawImage(mc, 0, 0);
+    const [ec, ex] = mk(W, H); ex.fillStyle = 'rgba(60,38,18,.28)'; ex.fillRect(0, 0, W, H); ex.globalCompositeOperation = 'destination-out'; { const [hc, hx] = mk(W >> 1, H >> 1); hx.imageSmoothingEnabled = true; hx.filter = 'blur(1px)'; hx.drawImage(mc, 0, 0, W >> 1, H >> 1); ex.imageSmoothingEnabled = true; ex.drawImage(hc, 0, 0, W, H); ex.imageSmoothingEnabled = false; } ex.globalCompositeOperation = 'destination-in'; ex.drawImage(mc, 0, 0);
     x.drawImage(ec, 0, 0);
     // 큰길 수레바퀴 자국 두 줄
     map.roads.filter(r => r.main).forEach(r => walk(r.d, (X, Y, dx, dy) => {
@@ -1346,6 +1346,19 @@
     }
   }
 
+  /* v429 맵을 옮길 때 멈칫하던 것: 땅 그림을 아직 못 받았으면 색으로 한 번, 받은 뒤 또 한 번 (두 번) 그렸음
+   *  → 지금 맵에 들어온 조금 뒤, 이어진 맵들의 땅 그림을 미리 받아 두어 한 번만 그리게 함 */
+  const vilArt = M => (M.kind === 'village' && PAINTV[M.id] ? PAINTV[M.id].img.replace('_ground', moodOf(M) ? 'm_ground' : '_ground') : null);
+  let nearT = 0;
+  function warmNear(map) {
+    clearTimeout(nearT); if (!map || !map.gates) return;
+    nearT = setTimeout(() => {
+      [...new Set(map.gates.map(g => g.to))].slice(0, 6).forEach(id => {
+        const M = MAPBY[id]; if (!M || mapCache[id]) return; const m = { M }, tx = texOf(m);
+        tx.concat(M.hell && LAVA_ART ? POOL_ART[poolKind(m, tx[2])].slice(0, 2) : [], vilArt(M) || [], M.kind === 'village' ? DUNGEON_KEYS : POND_REG.includes(M.region) && !M.hell ? POND_KEYS : []).forEach(n => warm(n));
+      });
+    }, 1200);
+  }
   function paintGround(map) {
     const { w, h, R, at } = map, [c, x] = mk(w * TS, h * TS), rnd = seeded('paint-' + map.id), nz = noise2('nz-' + map.id);
     const px = (X, Y, ww, hh, col) => { x.fillStyle = col; x.fillRect(X, Y, ww, hh); };
@@ -1398,7 +1411,8 @@
       if (!nb[1]) { for (let i = 0; i < 32; i += 4) { const d = Math.floor(rnd() * 3) * 2; px(X + 32 - d, Y + i, d, 4, G1); } px(X + 26, Y, 2, 32, shade(P0, -0.22)); }
       for (let k = 0; k < 3; k++) if (rnd() < 0.5) { const a = 6 + Math.floor(rnd() * 20), b2 = 6 + Math.floor(rnd() * 20); px(X + a, Y + b2, 4, 3, shade(P0, -0.3)); px(X + a, Y + b2, 2, 1, Pl); }
     }
-    if (map.roads) drawRoads(x, map, ok ? pat : null, rnd, nz);
+    const va = map.paintV && vilArt(map.M);   // v429 마을 그림을 이미 받았으면 그 밑에 가려질 길은 안 그림
+    if (map.roads && !(va && img79(va))) drawRoads(x, map, ok ? pat : null, rnd, nz);
     // 3) 물: 깊이에 따라 진하게 · 물가 모래 테두리 · 위쪽 물보라
     const W0 = R.water, soft = map.M.kind !== 'village';   /* v234 선생님 11/29: 모든 사냥터 웅덩이(물·얼음·용암·보라 늪)를 부드러운 모양으로 */   // v152 사신의 땅 길 연못도 부드럽게   // v135 저승 용암·얼음·독늪 = 부드러운 웅덩이 (네모 칸 대신)
     const PK = poolKind(map, TX[2]); if (LAVA_ART && soft && map.M.hell && img79(POOL_ART[PK][0]) && img79(POOL_ART[PK][1])) lavaArt(x, map, PK); else if (soft) softPool(x, map, ok ? pat[2] : null, nz, TX[2]);   // v164 저승 용암 = Gemini 용암 웅덩이 그림
@@ -2098,9 +2112,9 @@
   function itemImg(id) {
     const it = D.ITEMS[id]; if (!it) return '';
     if (it.base) return itemImg(it.base);   // v60 장비 하나하나(g:…) 는 기본 장비 그림을 같이 씀
-    if (it.kingSword) return IMG_DIR + 'ic4/' + (window.GoRPGKingRoom ? 'king3' : 'king') + '.webp?v=428';
-    if (it.slot === 'cape' || it.slot === 'belt' || it.slot === 'neck') return IMG_DIR + 'uq/' + id + '.webp?v=428';   // 시즌 2 망토·허리띠·목걸이 (기본·세트·고유 모두)
-    if (it.uq) return IMG_DIR + 'uq/' + id + '.webp?v=428';   // 시즌 2 고유 장비 (uniq.js)
+    if (it.kingSword) return IMG_DIR + 'ic4/' + (window.GoRPGKingRoom ? 'king3' : 'king') + '.webp?v=429';
+    if (it.slot === 'cape' || it.slot === 'belt' || it.slot === 'neck') return IMG_DIR + 'uq/' + id + '.webp?v=429';   // 시즌 2 망토·허리띠·목걸이 (기본·세트·고유 모두)
+    if (it.uq) return IMG_DIR + 'uq/' + id + '.webp?v=429';   // 시즌 2 고유 장비 (uniq.js)
     if (IC4.has(id)) return IMG_DIR + 'ic4/' + id + '.webp?v=407';   // v407 새 아바타 느낌의 아이템 그림 (192px · 아이템마다 한 장)
     if (it.icon79 || (D.ITEMS[it.base] || {}).icon79) {   // v151 따로 그린 아이콘 (광개토대왕의 반지 ic_rg_king · Gemini) — 그림이 있을 때만
       const nm = it.icon79 || D.ITEMS[it.base].icon79, im = img79(nm, () => { delete icC[id]; });   // v252 그림이 늦게 오면 임시 그림 기억을 지움
@@ -2158,5 +2172,5 @@
   }
 
   registerCustom([]);   // v150 사신의 땅 20장은 서버 지도 목록이 없어도(체험 모드) 늘 있게
-  window.__GoRPGParts = { fig: { wornBoots, hwImg, nOfIt, HW_FIT, wpPick, swBox }, warm, VX, VY, VXf, VYf, RB_ART, registerCustom, arrivePos, gateAt, gatePos, dungeonAt, CUSTOM, previewMap, drawMapObj, texOf, moodOf, POND, DUNGEON, DUNGEON_KEYS, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, itemImg, seeded, clamp, rand, pick, dist, fmtN, shade, mk, MAPBY, SOLID, W, H, TS, SAVE_V, GAME };
+  window.__GoRPGParts = { fig: { wornBoots, hwImg, nOfIt, HW_FIT, wpPick, swBox }, warm, VX, VY, VXf, VYf, RB_ART, warmNear, registerCustom, arrivePos, gateAt, gatePos, dungeonAt, CUSTOM, previewMap, drawMapObj, texOf, moodOf, POND, DUNGEON, DUNGEON_KEYS, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, itemImg, seeded, clamp, rand, pick, dist, fmtN, shade, mk, MAPBY, SOLID, W, H, TS, SAVE_V, GAME };
 })();

@@ -651,6 +651,15 @@
         persist(); if (n) setUser(pub(d.users[Hub.user.id]));
         return n;
       },
+      async dailyRows(game, day) {   // v429 오늘의 도전 (js/today.js): 그날 도전 기록을 낸 순서대로
+        return db().records.filter(r => r.game_id === game && r.extra && r.extra.daily === day).map(r => ({ user_id: r.user_id, dv: r.extra.dv }));
+      },
+      async stampWeek(days) {   // v429 이번 주 도장: { days: 도장 찍힌 날, done, paid: 방금 받은 포인트 }
+        const d = db(), u = me(), got = [...new Set(d.records.filter(r => r.user_id === u.id).map(r => new Date(Date.parse(r.played_at) + 9 * 3600e3).toISOString().slice(0, 10)))].filter(x => days.includes(x)).sort();
+        const k = u.id + '|' + days[0]; d.stampPaid = d.stampPaid || {}; let paid = 0;
+        if (got.length >= 3 && !d.stampPaid[k]) { d.stampPaid[k] = 1; paid = 10; u.points += 10; u.earned = (u.earned || 0) + 10; persist(); setUser(pub(u)); }
+        return { days: got, done: !!d.stampPaid[k], paid };
+      },
       async topSince(game, since, n) {   // v211 12월 이벤트 랭킹: since 이후 기록만, 사람마다 최고 n명
         const d = db(), t = Date.parse(since);
         const rows = Hub._topPer(d.records.filter(r => r.game_id === game && r.score > 0 && Date.parse(r.played_at) >= t && d.users[r.user_id] && !d.users[r.user_id].banned), n || 5);
@@ -1225,6 +1234,19 @@
         if (error) { if (/season_|function|schema cache|does not exist/i.test(error.message || '')) seasonOff = true; console.warn('[gogo] 시즌 정산 안 됨', error.message); return 0; }
         if (data > 0 && Hub.user) await loadProfile(Hub.user.id);   // 포인트가 바뀌었을 수 있음
         return data || 0;
+      },
+      async dailyRows(game, day) {   // v429 오늘의 도전 (js/today.js): 그날 도전 기록을 낸 순서대로
+        const { data, error } = await sb.from('play_records').select('user_id,dv:extra->dv').eq('game_id', game).gte('played_at', new Date(day + 'T00:00:00+09:00').toISOString()).eq('extra->>daily', day)
+          .order('played_at', { ascending: true }).limit(1000);
+        if (error) throw error;
+        return data || [];
+      },
+      async stampWeek(days) {   // v429 이번 주 도장 (supabase/weekly_stamp_v429.sql)
+        const { data, error } = await sb.rpc('stamp_week');
+        if (!error && data) { if (data.paid > 0 && Hub.user) await loadProfile(Hub.user.id); return { days: (data.days || []).map(String), done: !!data.done, paid: +data.paid || 0 }; }
+        const r = await sb.from('play_records').select('played_at').eq('user_id', Hub.user.id).gte('played_at', new Date(days[0] + 'T00:00:00+09:00').toISOString()).limit(1000);   // 함수를 못 부르면 도장만 보여 줌
+        if (r.error) throw r.error;
+        return { days: [...new Set((r.data || []).map(x => new Date(Date.parse(x.played_at) + 9 * 3600e3).toISOString().slice(0, 10)))].sort(), done: false, paid: 0 };
       },
       async topSince(game, since, n) {   // v211 12월 이벤트 랭킹: since 이후 기록 (점수 높은 순 1000줄) → 사람마다 최고 n명
         const { data, error } = await sb.from('play_records').select('user_id,score,played_at').eq('game_id', game).gte('played_at', since).gt('score', 0)
