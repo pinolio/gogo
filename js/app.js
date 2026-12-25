@@ -238,6 +238,7 @@
   let current = 'home';
 
   /* ---------- 홈 ---------- */
+  const TD = window.GoToday;   // v429 js/today.js
   let homeCat = '전체', homeRankGame = 'battle';
   async function renderHome() {
     current = 'home'; setNav('home');
@@ -249,6 +250,7 @@
             <div class="hero-timer" aria-hidden="true"><i id="heroBar"></i></div>
           </section>
           ${eventHTML()}
+          ${TD.homeHTML()}
           <section aria-labelledby="gamesTitle">
             <div class="sec-head">
               <h2 id="gamesTitle">게임 목록</h2>
@@ -267,6 +269,7 @@
           ${XMAS ? '<div class="xtree-box" aria-hidden="true"><span class="xt-sign">Merry Christmas!</span><i class="xt-glow"></i><i class="xt-glow g2"></i></div>' : ''}
         </aside>
       </div>`;
+    TD.mount({ toast });   // v429 오늘 할 일
     renderGrid();
     renderAccountBox();
     startHeroRain();
@@ -1121,7 +1124,10 @@
     const codeIn = ov.querySelector('[data-net-form] input'), keep = codeIn ? { v: codeIn.value, f: document.activeElement === codeIn } : null;
     ov.hidden = st === 'playing';
     const np = session.players || 2;
-    if (st === 'ready' && cfg.soloStart) {   // v254 이벤트 게임(닷지): 혼자 하기만 · Gemini 시작 버튼 + 설명 판
+    if (TD.on === session.id && (st === 'ready' || st === 'over')) {   // v429 오늘의 도전
+      session.mode = 'ai'; session.level = (cfg.aiLevels || ['normal'])[0];
+      ov.innerHTML = st === 'ready' ? TD.readyHTML(session.id, 'data-ov="start"') : TD.overHTML(session.id, session.save, 'data-ov="again"', 'data-ov="save"');
+    } else if (st === 'ready' && cfg.soloStart) {   // v254 이벤트 게임(닷지): 혼자 하기만 · Gemini 시작 버튼 + 설명 판
       const E = cfg.soloStart; session.mode = 'ai'; session.level = (cfg.aiLevels || ['normal'])[0];
       ov.innerHTML = `<div class="ov-box ov-ev ov-ev-${esc(session.id)}">
         <div class="ev-head">${E.badge ? `<span class="ev-badge">${esc(E.badge)}</span>` : ''}<div class="ev-title">${esc(E.title || g.name)}</div>${E.sub ? `<p class="ev-sub">${E.sub}</p>` : ''}</div>
@@ -1307,6 +1313,7 @@
 
   function startGame() {
     if (!session) return;
+    if (TD.on === session.id && TD.left(session.id) <= 0) { toast('오늘 도전 3번을 다 했어요. 내일 또 도전해요!'); renderOverlay(); return; }   // v429
     session.result = null; session.save = null;
     if (session.board) {
       if (session.mode === 'ai') fixLockedLevel(SET.get(session.id));   // v63 잠긴 단계로는 시작하지 않음
@@ -1386,9 +1393,11 @@
   }
   async function saveResult() {
     const s = session; if (!s || !s.result) return;
+    const daily = !!(s.result.extra && s.result.extra.daily);
+    if (daily && (+s.result.duration_sec || 0) < 3) s.result.score = 0;   // v429 오늘의 도전은 짧은 판도 한 번으로 셈 (순위는 extra.dv 로)
     if ((+s.result.score || 0) > 0 && (+s.result.duration_sec || 0) < 3) { s.save = { status: 'short' }; if (session === s) renderOverlay(); return; }   // v395 서버 규칙(점수가 있으면 3초 이상)에 걸리는 짧은 판은 보내지 않고 안내만 (닷지·스네이크 '플레이 시간이 너무 짧습니다' 빨간 오류)
     s.save = { status: 'saving' }; renderOverlay();
-    try { const { message, moves, title, void: _void, ...rec } = s.result; const r = await Hub.submitScore(rec); s.save = { status: 'saved', ...r }; }
+    try { const { message, moves, title, void: _void, ...rec } = s.result; const r = await Hub.submitScore(rec); s.save = { status: 'saved', ...r }; if (daily) await TD.saved(s.id); }
     catch (e) { s.save = { status: 'error', msg: e.message }; }
     if (session === s) { renderOverlay(); refreshBest(); refreshGameRank(); if (s.board) renderBoardCard(); }
   }
@@ -1545,7 +1554,7 @@
     m.querySelector('[data-lv="stay"]').focus();
   }
   function route() {
-    cleanup(); window.GoLeaveAsk = null; hereHash = location.hash || '#home';
+    cleanup(); window.GoLeaveAsk = null; hereHash = location.hash || '#home'; TD.route(hereHash.slice(1));
     { const m = document.getElementById('leaveModal'); if (m) m.remove(); }
     const h = (location.hash || '').replace(/^#/, '') || 'home';
     if (h === 'battle') {
@@ -1636,7 +1645,7 @@
     bindAuth();
     Hub.onChange(() => {
       renderUserChip();
-      if (current === 'home') { renderAccountBox(); renderGrid(); loadHomeRank(); }
+      if (current === 'home') { renderAccountBox(); renderGrid(); loadHomeRank(); TD.mount({ toast }); }
       else if (current === 'my') renderMy();
       else if (current === 'play') { refreshBest(); refreshGameRank(); if (session && session.board) renderBoardCard(); else renderPlayerCard(); if (session && session.state === 'ready') renderOverlay(); }
       else if (current === 'shop' && window.GoShop.refresh) window.GoShop.refresh();

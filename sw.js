@@ -99,7 +99,7 @@ const SHELL = [
   './js/closet.js',
   './js/furniture.js',
   './js/room.js',
-  './js/updates.js',
+  './js/updates.js', './js/today.js',
   './js/fullscreen.js',
   './js/app.js',
   './js/pwa.js',

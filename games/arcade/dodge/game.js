@@ -104,7 +104,7 @@
       S = window.GoSport;
       const ctx = PX.setup(canvas, W, H), clock = PX.clock();
       let mode = 'ai', sub = 'coop', phase = 'idle', raf = 0, last = 0, acc = 0, pausedFrom = 'play';
-      let P = [], B = [], FX = [], t = 0, readyT = 0, bgT = 0, nextSpawn = 0, net = null, result = null, seedR = Math.random;
+      let P = [], B = [], FX = [], t = 0, readyT = 0, bgT = 0, nextSpawn = 0, net = null, result = null, seedR = Math.random, day = null, shot = 0;   // v429 day = 오늘의 도전 (js/today.js)
       const C = () => cfg();
       const online = () => mode === 'online', isHost = () => !online() || (net && net.host);
       const two = () => P.length > 1;
@@ -166,6 +166,7 @@
       /* ---------- 총알 (방장 · 혼자 · 한 기기가 계산) ---------- */
       const target = () => { const al = P.filter(p => p.alive); return al.length ? al[Math.floor(seedR() * al.length)] : { x: W / 2, y: H / 2 }; };
       function spawn() {
+        if (day) seedR = day.rng(shot++);   // v429 몇 번째 총알인지로 정함 → 모두 같은 순서
         let x = 0, y = 0;
         for (let n = 0; n < 8; n++) {   // v397 시작하고 1초 동안은 바로 옆(120점 안)에서 나오지 않게 — 벽에 붙어 시작하면 0초에 맞던 것
           const side = Math.floor(seedR() * 4), u = seedR();
@@ -176,7 +177,7 @@
         const tg = target(), aim = C().bulletAim == null ? 0.22 : C().bulletAim;
         const a = Math.atan2(tg.y - y, tg.x - x) + (seedR() * 2 - 1) * aim;
         const [s0, s1] = C().bulletSpeed || [100, 165], up = Math.min(C().speedUpMax || 2.2, 1 + t * (C().speedUpPerSec == null ? 0.015 : C().speedUpPerSec)), sp = (s0 + seedR() * (s1 - s0)) * up;   // 시간이 갈수록 빨라짐
-        B.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, k: seedR() < (C().redRatio == null ? 0.5 : C().redRatio) ? 1 : 0 });   // v64 빨간 총알 비율
+        B.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, k: !day && seedR() < (C().redRatio == null ? 0.5 : C().redRatio) ? 1 : 0 });   // v64 빨간 총알 비율 · v429 오늘의 도전은 노란 총알만
       }
       const wantBullets = () => Math.min(C().bulletMax || 150, Math.floor((C().bulletStart || 12) + t * (C().bulletPerSec == null ? 1 : C().bulletPerSec)));
       function stepBullets(dt) {
@@ -237,7 +238,7 @@
         }
         result = { title, sec, red: voided };
         hooks.onTurn({ text: title, side: -1 });
-        hooks.onOver({ winner, win: mode === 'local' ? undefined : !!win, score, points, title, message, duration_sec: Math.round(sec), extra: { sub: two() ? sub : 'solo', time: sec, players: P.length, red: voided ? 1 : 0 } });
+        hooks.onOver({ winner, win: mode === 'local' ? undefined : !!win, score, points, title, message, duration_sec: Math.round(sec), extra: { sub: two() ? sub : 'solo', time: sec, players: P.length, red: voided ? 1 : 0, ...(day ? day.extra(t * 100) : {}) } });
         render();
       }
 
@@ -297,7 +298,7 @@
         ctx.font = '700 12px Pretendard, sans-serif'; ctx.fillStyle = '#9AA3D8'; ctx.textAlign = 'right'; ctx.fillText('총알 ' + B.length, W - 10, 20);
         if (two()) { ctx.textAlign = 'left'; ctx.fillStyle = '#C8D0FF'; ctx.fillText(sub === 'coop' ? '협동' : '대결', 10, 20); }
         // v64 총알 색 안내 (왼쪽 아래): 노랑 = 기록 · 빨강 = 기록 없음
-        { ctx.textAlign = 'left'; ctx.font = '700 11px Pretendard, sans-serif'; const y0 = H - 10; ctx.drawImage(bulletImg(0), 6, y0 - 10); ctx.fillStyle = '#FFE45C'; ctx.fillText('기록', 20, y0 - 1); ctx.drawImage(bulletImg(1), 52, y0 - 10); ctx.fillStyle = '#FF8A8E'; ctx.fillText('기록 없음', 66, y0 - 1); }
+        { ctx.textAlign = 'left'; ctx.font = '700 11px Pretendard, sans-serif'; const y0 = H - 10; ctx.drawImage(bulletImg(0), 6, y0 - 10); ctx.fillStyle = '#FFE45C'; ctx.fillText('기록', 20, y0 - 1); if (!day) { ctx.drawImage(bulletImg(1), 52, y0 - 10); ctx.fillStyle = '#FF8A8E'; ctx.fillText('기록 없음', 66, y0 - 1); } }
         if (phase === 'ready') { ctx.textAlign = 'center'; ctx.font = '700 40px Galmuri11, Pretendard, sans-serif'; ctx.lineWidth = 6; const n = String(Math.max(1, Math.ceil(readyT))); ctx.strokeText(n, W / 2, H / 2 - 50); ctx.fillStyle = '#FFFFFF'; ctx.fillText(n, W / 2, H / 2 - 50); }
         if (phase === 'paused') { ctx.fillStyle = 'rgba(5,7,15,.6)'; ctx.fillRect(0, 0, W, H); ctx.textAlign = 'center'; ctx.font = '700 28px Galmuri11, Pretendard, sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText('일시정지', W / 2, H / 2); ctx.font = '700 13px Pretendard, sans-serif'; ctx.fillText(touch ? '화면을 누르면 계속' : 'P 를 누르면 계속', W / 2, H / 2 + 26); }
         if (phase === 'over' && result) { ctx.fillStyle = 'rgba(5,7,15,.45)'; ctx.fillRect(0, H / 2 - 40, W, 70); ctx.textAlign = 'center'; ctx.font = '700 28px Galmuri11, Pretendard, sans-serif'; ctx.lineWidth = 5; ctx.strokeText(result.title, W / 2, H / 2 + 6); ctx.fillStyle = result.red ? '#FF8A8E' : '#FFE45C'; ctx.fillText(result.title, W / 2, H / 2 + 6); }
@@ -347,6 +348,7 @@
             const a = mkPlayer(0, '1P', myAv, [0], true), b = mkPlayer(1, '2P', S.cpuAvatar('dodge-2p'), [1], false); a.local = b.local = true; P.push(a, b);
           } else { nPlayers = 1; const a = mkPlayer(0, meName, myAv, [0, 1], true); a.local = true; P.push(a); }
           P.forEach(p => { p.x = two0(p.slot); p.y = H / 2 + 40; });
+          day = (mode === 'ai' && window.GoToday && window.GoToday.begin('dodge')) || null; shot = 0; seedR = Math.random;
           phase = 'ready'; readyT = C().readySec || 2; status();
           clock.reset(); hooks.onState('playing');
           hooks.onButtons(online() ? [] : [{ id: 'pause', label: '일시정지 / 계속' }]);

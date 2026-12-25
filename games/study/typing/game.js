@@ -45,11 +45,13 @@
       const ctx = window.GoPixel.setup(page.canvas, W, H), best = T.bestKeeper('typing');
       let st = { phase: 'ready' }, raf = 0, last = 0, lastSubmit = { v: '', t: 0 };
 
+      const TD = window.GoToday; let day = null, R = Math.random, nth = 0;   // v429 오늘의 도전 (js/today.js): 몇 번째 낱말인지로 정한 무작위 수 → 모두 같은 순서
       let WL = null;   // v283 이번 판 낱말 묶음
       function start() {
         if (st.phase === 'play' || st.loading) return;
+        if (TD.on === 'typing' && TD.left('typing') <= 0) { overlay(); return; }   // v429 오늘 도전을 다 함
         st.loading = 1;
-        loadWords().then(wl => { WL = wl; st.loading = 0;
+        loadWords().then(wl => { if (st.phase === 'gone') return; WL = wl; st.loading = 0; day = TD.begin('typing') || null; R = Math.random; nth = 0;
           st = { phase: 'play', usedW: new Set(), drops: [], fx: [], score: 0, level: 1, cleared: 0, lives: CFG.lives, combo: 0, spawn: 0.4, t0: performance.now(), hits: 0, tries: 0, keys: 0, saved: null };
           page.ov.hidden = true; inp.value = ''; inp.focus({ preventScroll: true }); T.fitView(page.canvas.closest('.ult-stage'), inp); BGM.restart();   // v34: 입력칸으로 스크롤하면서 게임판 위(점수·방어막)가 맨 위 메뉴에 가려지던 문제
         });
@@ -57,25 +59,30 @@
       function pool() { const w = pool0(); return typeof w === 'string' && w ? w : SPARE[Math.floor(Math.random() * SPARE.length)]; }   // v283 낱말이 비면 'undefined' 대신 비상 낱말
       function pool0() {
         const L = st.level;
-        const PF = CFG.proverbFrom || 6, r = Math.random;
+        const PF = CFG.proverbFrom || 6, r = R;
         if (L >= PF && r() < Math.min(0.4, 0.08 * (L - PF + 1))) { const pv = PROVERBS.filter(x => !st.usedW.has(x)); const p2 = pv.length ? pv[Math.floor(r() * pv.length)] : PROVERBS[Math.floor(r() * PROVERBS.length)]; st.usedW.add(p2); return p2; }
         // v34: 1단계부터 3글자, 4단계부터 4글자가 섞임 (예전: 1~2단계 2글자만)
         const len = L <= 1 ? (r() < 0.6 ? 2 : 3) : L <= 3 ? (r() < 0.5 ? 3 : 2) : L <= 5 ? (r() < 0.45 ? 3 : r() < 0.55 ? 4 : 2) : (r() < 0.45 ? 3 : r() < 0.6 ? 4 : 2);
         // v70 3단계부터 사자성어도 가끔 (4글자) · 한 판 안에서 같은 낱말은 다시 안 나옴 · 이 기기에서 최근 낱말은 뒤로
+        if (day) {   // 이 기기에서 최근에 본 낱말을 가리지 않고 그대로 고름
+          const id = L >= 3 && window.GoIdioms && r() < 0.12, a = (id ? window.GoIdioms.map(x => x[0]) : WL[len] && WL[len].length ? WL[len] : WL[2]).filter(w => !st.usedW.has(w)), w = a[Math.floor(r() * a.length)];
+          st.usedW.add(w); return w;
+        }
         if (L >= 3 && window.GoIdioms && r() < 0.12) { const id = T.recentPick(window.GoIdioms.filter(x => !st.usedW.has(x[0])), x => x[0], SEEN, 3); if (id) { st.usedW.add(id[0]); SEEN.add(id[0]); return id[0]; } }
         const src = (WL[len] && WL[len].length ? WL[len] : WL[2]) || [], list = src.filter(w => !st.usedW.has(w));
         const w = T.recentPick(list.length ? list : src, x => x, SEEN, 20); st.usedW.add(w); SEEN.add(w);
         return w;
       }
       function spawn() {
+        if (day) { R = day.rng(nth); const lv = 1 + Math.floor(nth++ / CFG.levelEvery); if (lv !== st.level) levelUp(lv); }   // 단계도 나온 낱말 수로 올림
         let w = pool(), tries = 0;
         while (st.drops.some(d => d.w === w) && tries++ < 5) w = pool();
         ctx.font = '700 22px Galmuri11, Pretendard, sans-serif';
         const tw = ctx.measureText(w).width + 24;
-        const x = 12 + Math.random() * Math.max(10, W - tw - 24);
+        const x = 12 + R() * Math.max(10, W - tw - 24);
         const SP = CFG.speed || { base: 22, perLevel: 8, random: 8 }, FW = CFG.fastWord;
-        const fast = !!(FW && st.level >= FW.from && Math.random() < FW.chance);
-        st.drops.push({ w, x, y: 70, wpx: tw, fast, v: (SP.base + st.level * SP.perLevel + Math.random() * SP.random) * (fast ? FW.mul : 1), col: fast ? '#FF5A5F' : COLORS[(st.level - 1) % COLORS.length] });
+        const fast = !!(FW && st.level >= FW.from && R() < FW.chance);
+        st.drops.push({ w, x, y: 70, wpx: tw, fast, v: (SP.base + st.level * SP.perLevel + R() * SP.random) * (fast ? FW.mul : 1), col: fast ? '#FF5A5F' : COLORS[(st.level - 1) % COLORS.length] });
       }
       function submit(raw) {
         const v = norm(raw); if (!v) return;
@@ -89,20 +96,22 @@
         st.score += gain;
         st.fx.push({ x: hit.x + hit.wpx / 2, y: hit.y, t: 0, txt: '+' + gain, col: hit.col });
         T.burst(st.burst || (st.burst = []), hit.x + hit.wpx / 2, hit.y, 22, ['#FFFFFF', '#FFD23F', '#E8333A', '#2FB866', '#BFE3FF']);   // v206 선물이 터지며 눈꽃·별
-        if (st.cleared % CFG.levelEvery === 0) { st.level++; st.fx.push({ x: W / 2, y: H / 2 - 40, t: 0, txt: st.level + '단계!', col: '#FFD23F', big: 1 }); }
+        if (!day && st.cleared % CFG.levelEvery === 0) levelUp(st.level + 1);
       }
+      function levelUp(n) { st.level = n; st.fx.push({ x: W / 2, y: H / 2 - 40, t: 0, txt: n + '단계!', col: '#FFD23F', big: 1 }); }
       function over() {
         st.phase = 'over'; st.sec = Math.max(3, Math.round((performance.now() - st.t0) / 1000));
         st.cpm = Math.round(st.keys / (st.sec / 60)); st.acc = st.tries ? Math.round(st.hits / st.tries * 100) : 0;
         st.newBest = best.add(st.score);
-        st.saved = { status: Hub.user ? 'saving' : 'guest' }; overlay();
-        const s = st;
-        if (Hub.user) page.save({ score: s.score, duration_sec: s.sec, extra: { level: s.level, cleared: s.cleared, cpm: s.cpm, acc: s.acc } }).then(r => { s.saved = r; if (st === s) overlay(); });
+        st.saved = { status: Hub.user ? 'saving' : 'guest' };
+        const s = st, dy = day; s.ex = Object.assign({ level: s.level, cleared: s.cleared, cpm: s.cpm, acc: s.acc }, dy ? dy.extra(s.score) : {}); overlay();
+        if (Hub.user) page.save({ score: s.score, duration_sec: s.sec, extra: s.ex }).then(async r => { if (dy) await TD.saved('typing'); s.saved = r; if (st === s) overlay(); });
       }
       function overlay() {
         const ov = page.ov; if (!ov.isConnected) return;
         ov.hidden = false;
-        if (st.phase === 'ready') {   // v254 12월 이벤트 처음 화면 (Gemini 시작 버튼 · 설명 판) — CSS 는 닷지와 같이 씀(.ov-ev)
+        if (TD.on === 'typing') ov.innerHTML = st.phase === 'ready' ? TD.readyHTML('typing', 'data-go') : TD.overHTML('typing', st.saved, 'data-go', 'data-st-save');   // v429 오늘의 도전
+        else if (st.phase === 'ready') {   // v254 12월 이벤트 처음 화면 (Gemini 시작 버튼 · 설명 판) — CSS 는 닷지와 같이 씀(.ov-ev)
           const u = n => new URL('games/study/typing/img/' + n, location.href).href;
           ov.innerHTML = `<div class="ov-box ov-ev ov-ev-typing"><div class="ev-head"><span class="ev-badge">12월 이벤트</span><div class="ev-title">크리스마스 타자연습</div><p class="ev-sub">눈 내리는 마을에 떨어지는 선물 상자를 타자로 열어 주세요!</p></div>
             <button class="ev-start" type="button" data-go style="--evbtn:url('${u('btn_typing.png')}')"><span>바로 시작 ▶</span></button>
@@ -123,10 +132,11 @@
           ${page.noteHTML(st.saved)}
           <div class="ov-btns"><button class="btn btn-sun" type="button" data-go>다시 도전 ▶</button><a class="btn" href="#home">다른 게임</a></div></div>`;
         const go = ov.querySelector('[data-go]'); if (go) go.addEventListener('click', start);
-        const sv = ov.querySelector('[data-st-save]'); if (sv) sv.addEventListener('click', () => A.openAuth('login', () => { if (st.saved && st.saved.status === 'guest') { st.saved = { status: 'saving' }; overlay(); page.save({ score: st.score, duration_sec: st.sec, extra: { level: st.level, cleared: st.cleared, cpm: st.cpm, acc: st.acc } }).then(r => { best.add(st.score); st.saved = r; overlay(); }); } }));
+        const sv = ov.querySelector('[data-st-save]'); if (sv) sv.addEventListener('click', () => A.openAuth('login', () => { if (st.saved && st.saved.status === 'guest') { st.saved = { status: 'saving' }; overlay(); page.save({ score: st.score, duration_sec: st.sec, extra: st.ex }).then(async r => { best.add(st.score); if (st.ex.daily) await TD.saved('typing'); st.saved = r; overlay(); }); } }));
       }
       form.addEventListener('submit', e => {
         e.preventDefault();
+        if (st.phase === 'over' && TD.on === 'typing') { inp.value = ''; return; }   // v429 치던 Enter 로 다음 도전이 저절로 시작되지 않게 (버튼으로만)
         if (st.phase !== 'play') { start(); return; }
         const v = inp.value;
         if (norm(v) === lastSubmit.v && performance.now() - lastSubmit.t < 250) { inp.value = ''; return; }   // 한글 입력기 Enter 두 번
@@ -211,7 +221,7 @@
         if (st.phase === 'play') {
           st.spawn -= dt / 1000;
           const GP = CFG.gap || { start: 2.4, perLevel: 0.17, min: 0.75 };
-          if (st.spawn <= 0) { spawn(); st.spawn = Math.max(GP.min, GP.start - st.level * GP.perLevel) * (0.8 + Math.random() * 0.4); }
+          if (st.spawn <= 0) { spawn(); st.spawn = Math.max(GP.min, GP.start - st.level * GP.perLevel) * (0.8 + R() * 0.4); }
           st.drops.forEach(d => { d.y += d.v * dt / 1000; });
           const fell = st.drops.filter(d => d.y >= GROUND - 16);
           if (fell.length) { st.drops = st.drops.filter(d => !fell.includes(d)); st.lives -= fell.length; st.combo = 0; st.hurt = 1; fell.forEach(d => st.fx.push({ x: d.x + d.wpx / 2, y: GROUND - 30, t: 0, txt: '쿵!', col: '#FF5A5F' })); }
