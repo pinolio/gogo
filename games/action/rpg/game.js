@@ -5816,7 +5816,7 @@
         return { n, need, ok: need.every(x => x.ok) };
       }
       const skPrice = id => { const s = skill(id); return !s ? 0 : s.fusion ? fusePrice(s.fusion[0], s.fusion[1]) : s.price || 0; };
-      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=428`;
+      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=429`;
       function jobDone(txt, sub, pic) { restat(); markDirty(true); save(true); setTimeout(() => { if (!G.dead) openPanel('jobup', { txt, sub, pic }); }, 0); G.flash = 0.5; Fx.levelUp(G.px, G.py); tab.jobAsk = null; }
       function jobPick(name) {   // 1차 · 2차 고르기 · 2차 바꾸기
         const st = jobStep(), n = tab.jobNpc;
