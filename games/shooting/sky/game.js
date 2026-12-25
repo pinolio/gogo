@@ -1096,7 +1096,7 @@
         render();
         // v434 느리면 3D 를 저절로 가볍게 (2.5초씩 재어서)
         if (on3() && !(window.__GOGO_QA && window.__GOGO_QA.sky3dSoft) && (phase === 'play' || phase === 'boss')) {
-          const gap = ts - last3; if (gap < 500) { fpsA.push(gap); fpsT += gap; }   // 가운데 값으로 재서 잠깐 멈칫한 것에는 속지 않음
+          const gap = ts - last3; if (gap < 500 && document.hasFocus()) { fpsA.push(gap); fpsT += gap; }   // 가운데 값으로 재서 잠깐 멈칫한 것에는 속지 않음
           if (fpsT > 2500) { const fps = 1000 / fpsA.sort((a, b) => a - b)[fpsA.length >> 1], g = G3(); if (fps < [44, 38, 27][g.lv]) g.slower(); fpsT = 0; fpsA = []; }
         }
         last3 = ts;
