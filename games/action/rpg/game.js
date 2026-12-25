@@ -5738,7 +5738,7 @@
         quest: k => quest.bump(k), want: k => quest.want(k), busy: () => quest.busy(), ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 시즌 2 촌장 부탁: 오늘의 부탁 · 마을 이야기 (quest.js)
       const questGear = (t, rare, nt) => { const u = newUid(); S.gear[u] = { b: UQ.pickBase(t, rare, false, S), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, t === 9)) }; if (nt) S.gear[u].nt = 1; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; };
-      const quest = window.GoRPGQuest.engine({ G, S: () => S, F: D.F, Fx, float, say: (t, s) => say(t, s), mk: (d, l) => makeMon(d, l), mon: no => MAPBY['f' + no].mon, spots: m => openSpawns(m), sync: () => !!(G.party && ptMate() && ptSameMap()), exp: n => gainExp(Math.round(n * (1 + (ST.expP || 0) / 100) * earlyExpK())), item: (id, n) => addItem(id, n), full: () => S.inv.length >= bagMax(), dirty: () => markDirty(), save: () => markDirty(true),
+      const quest = window.GoRPGQuest.engine({ G, move: (m, dx, dy) => moveMon(m, dx, dy), solid: (x, y) => solidAt(G.map, x, y), S: () => S, F: D.F, Fx, float, say: (t, s) => say(t, s), mk: (d, l) => makeMon(d, l), mon: no => MAPBY['f' + no].mon, spots: m => openSpawns(m), sync: () => !!(G.party && ptMate() && ptSameMap()), exp: n => gainExp(Math.round(n * (1 + (ST.expP || 0) / 100) * earlyExpK())), item: (id, n) => addItem(id, n), full: () => S.inv.length >= bagMax(), dirty: () => markDirty(), save: () => markDirty(true),
         vill: i => D.REGIONS[i].name, gear: (t, rare) => questGear(t, rare), legend: () => questGear(9, true, true), img: id => img79(id), restat: () => restat(), rwTxt: r => SD.rwTxt(r, ELEM), open: () => openPanel('side'), free: () => !pane && !G.trade, hurt: k => { S.hp = Math.max(1, S.hp - ST.hp * k); float(G.px, G.py - 90, '-' + Math.round(ST.hp * k), '#FF7A5A', true); }, ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 시즌 2 전직 기술 20개 (jobskill.js)
       const js = JS.engine({ G, S: () => S, ST: () => ST, hitMon, mDist: (m, x, y) => mDist(m, x, y), mPt: (m, x, y) => mPt(m, x, y), mBeam: (m, x, y, dx, dy, l, w) => mBeam(m, x, y, dx, dy, l, w), float, Fx, moveMon: (m, dx, dy) => moveMon(m, dx, dy), move: (dx, dy) => movePlayer(dx, dy), aim: r => aimDir(r), say: (t, s) => say(t, s), cdK: () => cdK(), weak: D.HELL.weak, col: e => ELEM[e].color,
@@ -5816,7 +5816,7 @@
         return { n, need, ok: need.every(x => x.ok) };
       }
       const skPrice = id => { const s = skill(id); return !s ? 0 : s.fusion ? fusePrice(s.fusion[0], s.fusion[1]) : s.price || 0; };
-      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=428`;
+      const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=430`;
       function jobDone(txt, sub, pic) { restat(); markDirty(true); save(true); setTimeout(() => { if (!G.dead) openPanel('jobup', { txt, sub, pic }); }, 0); G.flash = 0.5; Fx.levelUp(G.px, G.py); tab.jobAsk = null; }
       function jobPick(name) {   // 1차 · 2차 고르기 · 2차 바꾸기
         const st = jobStep(), n = tab.jobNpc;
@@ -5831,8 +5831,8 @@
           S.job2 = name; jobStrip(); jobDone(`${name}로 바꿨어요!`, '', name);
         } else {
           const sub = C2.find(x => JB.sub[x].masters.includes(name)); if (!sub || JB.sub[sub].cls !== S.job || S.job !== n || !S.job2 || S.job3 === name) return;
-          if (!S.job3) { if (sub !== S.job2 || !st || !st.ok) return; S.job3 = name; restat(); jobDone(`${name}의 ${JB.grade[0]}가 됐어요!`, `융합 마법 칸이 모두 열렸어요`, name); return; }
-          if (!jobPay()) return; S.job2 = sub; S.job3 = name; jobStrip(); jobDone(`${name}의 ${JB.grade[0]}가 됐어요!`, '', name);
+          if (!S.job3) { if (sub !== S.job2 || !st || !st.ok) return; S.job3 = name; restat(); jobDone(`${name}의 ${JB.grade[0]}이 됐어요!`, `융합 마법 칸이 모두 열렸어요`, name); return; }
+          if (!jobPay()) return; S.job2 = sub; S.job3 = name; jobStrip(); jobDone(`${name}의 ${JB.grade[0]}이 됐어요!`, '', name);
         }
       }
       const C2 = Object.keys(JB.sub), swapCost = () => (S.jbN ? JB.swap : 0);
@@ -5873,7 +5873,7 @@
         h += passHtml([S.job, S.job2, S.job3].filter(Boolean), '지금 내 직업의 힘') + jsHtml(js.all().filter(d => d.job !== '공통'), '내 전직 기술');
         
         const H4 = t => `<h4 style="margin:10px 0 4px;color:#FFD23F">${t}</h4>`, ask = tab.jobAsk, btns = L => `<div class="rg-jbt">${L.map(([x, t]) => `<button type="button" class="rg-mini" data-jobask="${x}">${t}</button>`).join('')}</div>`;
-        const confirm = extra => `<div class="rg-fuse" style="display:block"><div style="margin-bottom:6px">${JB.who[ask] ? `<b>${ask}</b> · ${JB.who[ask]}<br>${ask}의 ${JB.grade[0]}가 될까요?` : `<b>${ask}</b>로 정할까요?`}${extra}</div>${passHtml([ask], '늘 켜져 있는 힘')}${jsHtml(JS.of(ask), '바로 쓸 수 있는 전직 기술')}<button type="button" class="rg-mini" data-jobgo="${ask}">정하기</button> <button type="button" class="rg-mini ghost" data-jobask="">취소</button></div>`;
+        const confirm = extra => `<div class="rg-fuse" style="display:block"><div style="margin-bottom:6px">${JB.who[ask] ? `<b>${ask}</b> · ${JB.who[ask]}<br>${ask}의 ${JB.grade[0]}이 될까요?` : `<b>${ask}</b>로 정할까요?`}${extra}</div>${passHtml([ask], '늘 켜져 있는 힘')}${jsHtml(JS.of(ask), '바로 쓸 수 있는 전직 기술')}<button type="button" class="rg-mini" data-jobgo="${ask}">정하기</button> <button type="button" class="rg-mini ghost" data-jobask="">취소</button></div>`;
         if (st) {
           h += H4(`${st.n}차 전직 퀘스트`) + `<div class="rg-jq">${st.need.map(x => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:999px;border:2px solid ${x.ok ? '#5FE08A' : '#FFB03A'};color:${x.ok ? '#5FE08A' : '#FFE9C0'};background:#0E1530">${x.ok ? '✔' : '○'} ${x.t}</span>`).join('')}</div><p class="sub" style="color:#FFF4D0">던전 기록은 캐릭터마다 따로예요 · 파티로 깨도 인정돼요</p>`;
           const L = st.n === 1 ? [c] : st.n === 2 ? C.next : JB.sub[S.job2].masters;
@@ -6963,7 +6963,7 @@
           + H('속성') + ul(['몬스터 이름 앞 동그라미가 속성이에요. <b>약점 속성</b>으로 때리면 피해 ×1.3, 같은 속성이면 ×0.7이에요.', '약점: 불은 물, 물은 번개, 번개는 땅, 땅은 바람, 바람은 불, 빛은 번개, 어둠은 빛에 약해요.', '효과: 불은 화상, 물은 느려짐, 바람은 밀어내기, 땅은 큰 피해, 번개는 기절, 빛은 체력 흡수, 어둠은 저주(받는 피해 +20%)예요.', '몬스터의 속성 공격도 같은 효과를 줘요. 속성 방어가 높으면 줄어들어요.']);
         if (t === 'job') {
           const all = [], push = (j, n) => all.push([j, n]); Object.keys(JB.cls).forEach(c => { push(c, 1); JB.cls[c].next.forEach(x => { push(x, 2); JB.sub[x].masters.forEach(m => push(m, 3)); }); });
-          return H('전직 조건') + tbl(['단계', '되는 직업', '조건'], [['1차', '기사, 법사', `Lv.${JB.lv}, 저승 10-5 Lv1 깨기`], ['2차', Object.keys(JB.sub).join(', '), `환생 ${JB.reb2}번, 일곱 던전 Lv1 모두 깨기`], ['3차', '위인의 입문 제자', `환생 ${JB.reb3}번, 일곱 던전 Lv2 모두 깨기`]])
+          return H('전직 조건') + tbl(['단계', '되는 직업', '조건'], [['1차', '기사, 법사', `Lv.${JB.lv}, 저승 10-5 Lv1 깨기`], ['2차', Object.keys(JB.sub).join(', '), `환생 ${JB.reb2}번, 일곱 던전 Lv1 모두 깨기`], ['3차', '위인의 입문생', `환생 ${JB.reb3}번, 일곱 던전 Lv2 모두 깨기`]])
             + ul(['일곱 던전은 ' + JB.dgs.map(k => DG[k].name).join(', ') + '이에요.', '도술 서원의 <b>기사 전직관</b>이나 <b>법사 전직관</b>에게 말을 걸어요.', '던전은 파티로 깨도 인정돼요. 기록은 캐릭터마다 따로예요.', `1차 직업은 바꿀 수 없어요. 2차와 3차는 같은 직업 안에서 첫 번째는 무료, 다음부터 ${fmtN(JB.swap)} G로 바꿔요.`, '기사는 법사 마법을, 법사는 기사 마법을 쓸 수 없어요. 전직할 때 다른 직업 마법은 사라지고 배운 값을 돌려받아요.'])
             + H('스킬 칸 다섯 개') + ul(['배운 스킬 가운데 <b>다섯 개</b>를 마법 창에서 골라 넣어요.', '공통 스킬은 레벨이 되면, 전직 스킬은 전직하면 저절로 배워요. 환생한 뒤에는 공통 스킬을 처음부터 쓸 수 있어요.', '「다시 누르기」 스킬은 같은 단추를 한 번 더 누르면 다음 동작이 나와요.', '새로 생긴 스킬은 아직 융합 재료로 쓸 수 없어요.']) + jsHtml(JS.of('공통'), '공통 스킬 (배우는 레벨: ' + JS.of('공통').map(d => d.name + ' ' + d.lv).join(', ') + ')')
             + H('전직하면 좋은 점') + ul(['직업마다 <b>늘 켜져 있는 힘</b>이 생겨요.', `<b>전직 기술</b>을 저절로 배워요. ${kn('j0')} ${kn('j1')} ${kn('j2')} ${kn('j3')} ${kn('j4')} 키로 써요.`, '융합 마법 칸이 1칸 늘어나고, 직업 전용 장비를 입을 수 있어요.'])
