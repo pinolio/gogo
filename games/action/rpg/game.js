@@ -5073,7 +5073,7 @@
       }
       function ysPaneHtml(fr) {
         const n = ysHave(), img = 'games/action/rpg/img/v79/' + YS.mural + '.jpg?v=172', P = tab.ysPz;
-        let h = fr ? head(YS.frame.name, '왜장의 길목 · 왜군이 벽화를 떼어 간 자리') : head(YS.npc.name, (G.party && ptMate() && !ptMate().goneAt ? '이순신 장군님 던전 어귀 · 🤝 파티와 함께 (파티원 말고 다른 사람은 보이지 않아요)' : '이순신 장군님 던전 어귀 · 혼자 들어온 곳 (다른 사람은 보이지 않아요)'));
+        let h = fr ? head(YS.frame.name, '왜장의 길목 · 왜군이 빈 벽화 틀을 버린 자리') : head(YS.npc.name, (G.party && ptMate() && !ptMate().goneAt ? '이순신 장군님 던전 어귀 · 🤝 파티와 함께 (파티원 말고 다른 사람은 보이지 않아요)' : '이순신 장군님 던전 어귀 · 혼자 들어온 곳 (다른 사람은 보이지 않아요)'));
         if (P) {
           h += `<p class="sub">조각을 눌러 빈칸으로 밀어요. 그림이 제자리에 오면 벽화가 완성돼요. (움직인 수 ${P.moves})</p><div class="rg-ys-pz${P.done ? ' done' : ''}">`
             + P.b.map((v, i) => v === 8 && !P.done ? `<button type="button" class="rg-ys-t blank" disabled></button>` : `<button type="button" class="rg-ys-t" data-yss="${i}" style="background-image:url(${img});background-position:${(v % 3) * 50}% ${Math.floor(v / 3) * 50}%"></button>`).join('') + '</div>';
@@ -8549,7 +8549,7 @@
         } else if (k === 'castle') {
           const C = (D.REGIONS[G.map.M.region] || {}).castle || {};   // v169 성마다 성지기 · 역사 이야기 (퀘스트는 부산진성 도원수)
           h = C.quest || !C.name ? (bsOpen() ? head('부산진성 · 도원수', '1592년 4월, 임진왜란이 시작된 곳 · 부산왜성 잠입') + npcBox() + bsCastleHtml() : head('부산진성 · 도원수', '마을 이야기는 이장 댁 「부탁」 칸에서 들을 수 있어요.') + npcBox()) + (C.info ? `<p class="sub" style="margin-top:8px">📜 ${C.info}</p>` : '')
-            : head(`${C.name} · ${C.lord}`, `📜 ${C.info}`) + npcBox() + `<p class="sub" style="margin-top:8px">퀘스트는 마지막 마을 <b style="color:#FFD23F">부산진성</b>의 도원수에게서 받을 수 있어요.</p>`;
+            : head(`${C.name} · ${C.lord}`, `📜 ${C.info}`) + npcBox() + `<p class="sub" style="margin-top:8px">마을 이야기는 이장 댁 <b style="color:#FFD23F">「부탁」</b> 칸에서 들을 수 있어요.</p>`;
         } else if (k === 'set') {   // v351 설정
           h = head('⚙ 설정', '바꾸면 바로 적용돼요 · 이 기기(브라우저)에 저장돼요');
           const rg = (key, label, min, max, step) => `<label class="rg-setrow"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${SET[key]}" data-set="${key}"><b data-setv="${key}">${setTxt(key)}</b></label>`;
