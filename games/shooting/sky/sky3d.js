@@ -162,12 +162,12 @@
   const geos = {};
   function propGeo(k) {
     if (geos[k]) return geos[k];
-    const UP = Math.PI / 2, bx = (w, d, h, c, x, y, z, rz) => [new T.BoxGeometry(w, d, h), c, M4(x, y, z + h / 2, 0, 0, rz)], cn = (r, h, c, z, n, x, y) => [new T.ConeGeometry(r, h, n || 7), c, M4(x, y, z + h / 2, UP)], cy = (a, b, h, c, z, n, x, y) => [new T.CylinderGeometry(a, b, h, n || 7), c, M4(x, y, z + h / 2, UP)], bl = (r, c, x, y, z, s) => [new T.IcosahedronGeometry(r, 1), c, M4(x, y, z, 0.3, 0.7, 0.2, 1, 1, s || 0.85)];
+    const UP = Math.PI / 2, bx = (w, d, h, c, x, y, z, rz) => [new T.BoxGeometry(w, d, h), c, M4(x, y, z + h / 2, 0, 0, rz)], cn = (r, h, c, z, n, x, y) => [new T.ConeGeometry(r, h, n || 7), c, M4(x, y, z + h / 2, UP)], cy = (a, b, h, c, z, n, x, y) => [new T.CylinderGeometry(a, b, h, n || 7), c, M4(x, y, z + h / 2, UP)], bl = (r, c, x, y, z, s, dt) => [new T.IcosahedronGeometry(r, dt == null ? 1 : dt), c, M4(x, y, z, 0.3, 0.7, 0.2, 1, 1, s || 0.85)];
     const roof = (w, d, h, z, c, x, y) => { const s = new T.Shape(); s.moveTo(-w / 2, 0); s.lineTo(0, h); s.lineTo(w / 2, 0); const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); return [g, c, new T.Matrix4().makeTranslation(x || 0, (y || 0) + d / 2, z).multiply(new T.Matrix4().makeRotationX(UP))]; };
     const win = (w, d, h, z0, c) => { const o = []; for (let z = z0; z < h - 3; z += 6) o.push(bx(w + 0.5, d + 0.5, 2.4, c, 0, 0, z)); return o; };
     const L_ = {
-      tree: () => [cy(0.9, 1.3, 6, 0x6B4A2E, 0, 5), bl(5.4, 0x3F8A35, 0, 0, 9), bl(4, 0x57A542, -2.2, 1.6, 12), bl(3.4, 0x2F7030, 2.8, -1.6, 8)],
-      tree2: () => [cy(0.8, 1.2, 6, 0x6B4A2E, 0, 5), bl(4.8, 0x5C9A34, 0, 0, 9.5, 1.2), bl(3.2, 0x7DB846, -1, 1, 13.5)],
+      tree: () => [cy(0.9, 1.3, 6, 0x6B4A2E, 0, 5), bl(5.4, 0x3F8A35, 0, 0, 9), bl(4.3, 0x57A542, -2.2, 1.6, 12, 0.85, 0), bl(3.6, 0x2F7030, 2.8, -1.6, 8, 0.85, 0)],
+      tree2: () => [cy(0.8, 1.2, 6, 0x6B4A2E, 0, 5), bl(4.8, 0x5C9A34, 0, 0, 9.5, 1.2), bl(3.5, 0x7DB846, -1, 1, 13.5, 0.85, 0)],
       palm: () => { const o = [cy(0.6, 1, 15, 0x9A7448, 0, 5)]; for (let i = 0; i < 7; i++) { const g = new T.ConeGeometry(1.7, 11, 4); g.scale(1, 1, 0.3); g.translate(0, 5.5, 0); g.rotateX(-0.45); g.rotateZ(i / 7 * TAU); o.push([g, i % 2 ? 0x3E9A40 : 0x5DB84C, M4(0, 0, 15.5)]); } return o; },
       pine: () => [cy(0.8, 1.1, 5, 0x5A4030, 0, 5), cn(5.6, 9, 0x2C5E4A, 3), cn(4.4, 8, 0x37705A, 8), cn(3, 7, 0xE8F2FF, 13)],
       bush: () => [bl(3.2, 0x5A9440, 0, 0, 2), bl(2.4, 0x78AE4C, 2.5, 1, 1.6)], rock: () => [[new T.DodecahedronGeometry(5, 0), 0x8E877C, M4(0, 0, 2, 0.4, 0.3, 0, 1.1, 0.8, 0.9)], [new T.DodecahedronGeometry(3, 0), 0xA39A8C, M4(4.4, 2, 1)]],
@@ -231,7 +231,7 @@
         Object.values(bands).forEach(list => {
           const im2 = new T.InstancedMesh(propGeo(k), pm, list.length); let y0 = 1e9, y1 = -1e9;
           list.forEach(([p, i, y], n2) => { const s = p[5] * (/^(tree|tree2|palm|pine)$/.test(k) ? 1.12 : 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y); mm.compose(new T.Vector3(p[1], y, p[3] - 0.6), Q.setFromAxisAngle(Z, p[4]), new T.Vector3(s, s, k === 'bld' || k === 'tower' ? s * (0.8 + (i % 5) * 0.16) : s)); im2.setMatrixAt(n2, mm); if (k === 'cont') col.copy(lin(CC[i % 5])); else { const v = 0.84 + ((i * 7919) % 100) / 300; col.setRGB(v * (1 + ((i * 31) % 10) / 60), v, v * 0.96); } im2.setColorAt(n2, col); });
-          im2.castShadow = true; im2.frustumCulled = false; g.add(im2); inst.push({ m: im2, y0, y1 });
+          im2.castShadow = props.length < 1500 || k === 'tree'; im2.frustumCulled = false; g.add(im2); inst.push({ m: im2, y0, y1 });
         });
         if (k === 'light') a.forEach(p => [0, L].forEach(y => { const s = glow(0xffe9a0, th.night ? 95 : 34, g, p[1], p[2] + y, p[3] + 39 * p[5]); s.u = 'lamp'; if (th.night) { const bm = new T.Mesh(new T.ConeGeometry(17, 170, 14, 1, true), new T.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.13, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); bm.geometry.translate(0, -85, 0); bm.position.copy(s.position); bm.u = 'beam'; g.add(bm); } }));
         if (th.night && (k === 'house' || k === 'boat' || k === 'cargo')) a.forEach(p => [0, L].forEach(y => glow(0xffc46a, 30, g, p[1], p[2] + y, p[3] + 12))); });
