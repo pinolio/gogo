@@ -31,7 +31,7 @@
       if (!ac) {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return 0;
         try {
-          ac = new AC(); const cp = ac.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; out = ac.createGain(); out.gain.value = 0.42; out.connect(cp); cp.connect(ac.destination);
+          ac = new AC(); const cp = ac.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; out = ac.createGain(); out.gain.value = 0.34; out.connect(cp); cp.connect(ac.destination);
           const n = ac.sampleRate; noise = ac.createBuffer(1, n, n); brown = ac.createBuffer(1, n * 2, n); const a = noise.getChannelData(0), b = brown.getChannelData(0); let r = 0;
           for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1; for (let i = 0; i < n * 2; i++) { r = r * 0.965 + (Math.random() * 2 - 1) * 0.28; b[i] = r; }
         } catch (e) { ac = null; return 0; }
