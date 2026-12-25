@@ -225,7 +225,14 @@
       if (th.sea) { const sg = new T.PlaneGeometry(WX, L * 2, 1, 1); sg.translate(0, L, 0); const N2 = sg.attributes.normal; for (let i = 0; i < 4; i++) N2.setXYZ(i, sd.x, sd.y, sd.z); const m = new T.Mesh(sg, landMat(noise, 'sea', th, hm, noise)); m.receiveShadow = true; m.renderOrder = -1; m.frustumCulled = false; g.add(m); }
       const by = {}; props.forEach(p => { if (p[0] !== 'bolt') (by[p[0]] = by[p[0]] || []).push(p); }); const inst = [], mm = new T.Matrix4(), Q = new T.Quaternion(), Z = new T.Vector3(0, 0, 1), col = new T.Color(), pm = new T.MeshLambertMaterial({ vertexColors: true });
       if (th.night) pm.color.set(0x8f9fdc);
-      Object.keys(by).forEach(k => { const a = by[k], im2 = new T.InstancedMesh(propGeo(k), pm, a.length * 2); a.forEach((p, i) => { const s = p[5] * (/^(tree|tree2|palm|pine)$/.test(k) ? 1.12 : 1); [0, 1].forEach(j => { mm.compose(new T.Vector3(p[1], p[2] + j * L, p[3] - 0.6), Q.setFromAxisAngle(Z, p[4]), new T.Vector3(s, s, k === 'bld' || k === 'tower' ? s * (0.8 + (i % 5) * 0.16) : s)); im2.setMatrixAt(i + j * a.length, mm); if (k === 'cont') col.copy(lin(CC[i % 5])); else { const v = 0.84 + ((i * 7919) % 100) / 300; col.setRGB(v * (1 + ((i * 31) % 10) / 60), v, v * 0.96); } im2.setColorAt(i + j * a.length, col); }); }); im2.castShadow = true; im2.frustumCulled = false; g.add(im2); inst.push(im2);
+      Object.keys(by).forEach(k => {   // 나무가 많은 곳은 세로로 잘라 두고, 화면에 보이는 띠만 그림 (정글이 특히 무거웠음)
+        const a = by[k], all = [], BAND = a.length > 60 ? 175 : 1e9; a.forEach((p, i) => [0, 1].forEach(j => all.push([p, i, p[2] + j * L])));
+        const bands = {}; all.forEach(q => { const b = Math.floor((q[2] + 2 * L) / BAND); (bands[b] = bands[b] || []).push(q); });
+        Object.values(bands).forEach(list => {
+          const im2 = new T.InstancedMesh(propGeo(k), pm, list.length); let y0 = 1e9, y1 = -1e9;
+          list.forEach(([p, i, y], n2) => { const s = p[5] * (/^(tree|tree2|palm|pine)$/.test(k) ? 1.12 : 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y); mm.compose(new T.Vector3(p[1], y, p[3] - 0.6), Q.setFromAxisAngle(Z, p[4]), new T.Vector3(s, s, k === 'bld' || k === 'tower' ? s * (0.8 + (i % 5) * 0.16) : s)); im2.setMatrixAt(n2, mm); if (k === 'cont') col.copy(lin(CC[i % 5])); else { const v = 0.84 + ((i * 7919) % 100) / 300; col.setRGB(v * (1 + ((i * 31) % 10) / 60), v, v * 0.96); } im2.setColorAt(n2, col); });
+          im2.castShadow = true; im2.frustumCulled = false; g.add(im2); inst.push({ m: im2, y0, y1 });
+        });
         if (k === 'light') a.forEach(p => [0, L].forEach(y => { const s = glow(0xffe9a0, th.night ? 95 : 34, g, p[1], p[2] + y, p[3] + 39 * p[5]); s.u = 'lamp'; if (th.night) { const bm = new T.Mesh(new T.ConeGeometry(17, 170, 14, 1, true), new T.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.13, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); bm.geometry.translate(0, -85, 0); bm.position.copy(s.position); bm.u = 'beam'; g.add(bm); } }));
         if (th.night && (k === 'house' || k === 'boat' || k === 'cargo')) a.forEach(p => [0, L].forEach(y => glow(0xffc46a, 30, g, p[1], p[2] + y, p[3] + 12))); });
       const spin = g.children.filter(o => o.u);
@@ -268,7 +275,7 @@
   };
   function apply() {   // 가볍게 하는 단계 0~2
     const L0 = [[2, 1536], [1.35, 1024], [1, 0]][Math.min(2, S.lv)]; S.pr = L0[0]; const on = L0[1] > 0; if (R.shadowMap.enabled !== on || sun.shadow.mapSize.x !== L0[1]) { R.shadowMap.enabled = on; sun.castShadow = on; if (on) { sun.shadow.mapSize.set(L0[1], L0[1]); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
-    Object.values(stages).forEach(p => p.v && p.v.inst.forEach(i => { i.count = S.lv >= 2 && i.count > 300 ? i.count : i.count; })); S.sz = 0;
+    S.sz = 0;
   }
   S.slower = function () { S.lv++; saveLv(); if (S.lv > 2) { S.state = 'slow'; return; } apply(); };
   S.toggle = function () {   // V 키. 느려서 꺼진 뒤에 누르면 처음 화질로 다시 켬
@@ -292,7 +299,7 @@
     const px = Math.min(S.pr, o.scale || 1), key = Math.round(px * 100); if (S.sz !== key) { S.sz = key; R.setPixelRatio(px); R.setSize(W, H, false); }
     if (st && land !== st) { if (land) scene.remove(land.g); land = st; scene.add(st.g); const h = st.th; sun.color.set(h.sun); amb.color.set(h.amb); rim.color.set(h.hot ? 0xff7a40 : 0x9fc4ff); scene.environmentIntensity = 1; clouds.forEach((c, i) => { c.material.color.set(h.cloud[0]).multiplyScalar(h.night || h.hot || h.bolt ? 1 : 1.35); c.material.opacity = h.cloud[1]; c.on = i < h.cloud[2]; }); if (wxOn) wxOn.visible = false; wxOn = wx[h.fx] || (wx[h.fx] = buildWeather(h.fx)); wxOn.visible = true; if (wxOn.material.uniforms.uP) wxOn.material.uniforms.uP.value = px; }
     if (!land) return false; uT.value = t % 3600; for (const k in pools) pools[k].n = 0;
-    const off = (o.scroll * KG) % L, gy = -340 - off; land.g.position.set(0, gy, -G);
+    const off = (o.scroll * KG) % L, gy = -340 - off; land.g.position.set(0, gy, -G); land.inst.forEach(q => { q.m.visible = q.y1 + gy > -420 && q.y0 + gy < 640; });
     land.spin.forEach((s, i) => { if (s.u === 'beam') s.rotation.z = t * 0.7 + i; });
     if (land.th.bolt) { flT -= o.dt || 0.016; if (flT < -2.2 - ((t * 7) % 3)) flT = 0.42; uFl.value = flT > 0 ? Math.max(0, Math.sin(flT * 30) * 0.4 + 0.6) * (flT / 0.42) : 0; sun.intensity = 1.6 + uFl.value * 1.5; } else { uFl.value = 0; sun.intensity = 1.6; }
     clouds.forEach((c, i) => { c.visible = !!c.on && !(S.lv >= 2 && i > 4); if (!c.visible) return; const s = c.u.s * 320, z = c.u.z; c.scale.set(s, s, 1); c.position.set(c.u.x + Math.sin(t * 0.1 + i) * 14, 640 - ((c.u.y + o.scroll * (1.5 + (z + 120) / 130)) % 1300), z); });
