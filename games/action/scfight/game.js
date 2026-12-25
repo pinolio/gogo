@@ -171,6 +171,19 @@
     return R;
   }
 
+  /* 3D 몸이 있는 RPG 보스 (Meshy 로 RPG 그림을 입체로 만듦 · assets/boss_<이름>.glb). 이름 = 보스의 기본 그림 이름(bossFrames().idle)
+   *  rig: 뼈대가 있어 idle·walk·atk·cast·hit·die 움직임이 들어 있음 / 없으면(슬라임·전갈·용) 몸 전체를 늘이고 기울여 움직임
+   *  sword: 손에 든 빛나는 칼 색 (자세를 바꾸며 칼이 빠져서 코드로 만들어 쥐여 줌)
+   *  fly: 걷지 않고 구름을 타고 떠 있음
+   *  glow: 스스로 내는 밝기(없으면 GLOW3 · 어두운 몸은 크게) · file: 파일 이름이 다를 때
+   *  yaw: 앞이 +z 가 아닐 때 돌리는 각도 · h: 키 배수 · 파일을 못 받으면 예전처럼 그림 판으로 나옴 */
+  const BOSS3D = {
+    rb0_idle: { h: 0.85 }, rb1_idle: { rig: 1, glow: 0.45 }, rb2_idle: { glow: 0.4 }, rb3_idle: {}, rb4_idle: { rig: 1 }, rb5_idle: { rig: 1 }, rb6_idle: { rig: 1 }, rb7_idle: { rig: 1, sword: 0x4ab4ff }, rb8_idle: { h: 1.15, glow: 0.5 },   // 사냥터 보스 9
+    sx_king_idle: { rig: 1, sword: 0xff5a1e }, hell5_stand: { file: 'hell5_king', fly: 1 }, ys_boss: { rig: 1, sword: 0xff2a4a }, cj_g1: { rig: 1 }   // 조종당하는 광개토대왕 · 염라대왕 · 와키자카 · 도깨비 장군
+  }, GLOW3 = 0.25;
+  const boss3dFile = k => 'boss_' + (BOSS3D[k].file || k);
+  function boss3dKey(name) { const bd = bossDefs()[name], k = bd && bossFrames(bd.def).idle; return k && BOSS3D[k] ? k : null; }
+
   // RPG 마법 그림 (rpg/img/ic_skill.png 34px × 30칸 · ic_fusion.png 48px × 21칸 · 물약 ic_pot.png 80px × 19칸)
   const RPG_IMG = 'games/action/rpg/img/';
   // v214 선생님 11/26: RPG 에서 데리고 다니는 영웅·전설 펫의 특수 능력을 Fight 에서도 (T · 휴대폰 펫 버튼) — 쿨타임은 RPG 와 같고 판마다 새로
@@ -326,6 +339,8 @@
   .sf-nums { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
   .sf-num { position: relative; width: 64px; height: 64px; border-radius: 14px; border: 3px solid #0A0E24; background: radial-gradient(circle at 35% 30%, var(--c2), var(--c) 70%); color: #1D2340; font-family: var(--f-display); font-size: 28px; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.4); touch-action: manipulation; }
   .sf-num small { position: absolute; left: 0; right: 0; bottom: -18px; font-size: 11px; color: #FFFFFF; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+  .sf-cup { width: 120px; height: 120px; margin: -6px auto 2px; background: url('${DIR}img/trophy_spin.webp') 0 0 / 2880px 120px no-repeat; animation: sfCup 2.4s steps(24) infinite; } @keyframes sfCup { to { background-position: -2880px 0; } }   /* 3D 트로피를 24장으로 찍은 그림 (이기면 돌아감) */
+  @media (prefers-reduced-motion: reduce) { .sf-cup { animation: none; } }
   .sf-num .cd { position: absolute; inset: 0; border-radius: 11px; background: rgba(10,14,36,.65); color: #FFF; display: grid; place-items: center; font-size: 16px; }
   .sf-num.wait { outline: 4px solid #FFFFFF; outline-offset: 2px; transform: translateY(-4px); }
   .sf-view { position: absolute; right: 2%; bottom: 4%; pointer-events: auto; }
@@ -647,7 +662,8 @@
         if (!ARENAS[opt.arena]) opt.arena = 'wall';
         body.innerHTML = `<div class="sf-card" style="text-align:center;padding:40px 14px"><h3 style="justify-content:center">${ARENAS[opt.arena]} 전장으로 가는 중…</h3><p class="sub">장수와 전장을 불러오고 있어요</p></div>`;
         const heroes = [...new Set(opt.roster.filter(r => r.cpu && HEROES[r.hero]).map(r => r.hero))];
-        const names = heroes.map(h => 'hero_' + h).concat(PROPS[opt.arena], Object.values(FX));
+        const b3 = [...new Set(opt.roster.map(r => r.boss && boss3dKey(r.boss)).filter(Boolean))].map(boss3dFile);   // 3D 몸이 있는 RPG 보스
+        const names = heroes.map(h => 'hero_' + h).concat(b3, PROPS[opt.arena], Object.values(FX));
         const got = await withTimeout(Promise.all([Promise.all(names.map(asset)), skyTex(THREE, opt.arena)]), 12000);
         if (!alive) return;
         const pre = { gl: {}, sky: got ? got[1] : null }; if (got) names.forEach((n, i) => { pre.gl[n] = got[0][i]; });
@@ -743,7 +759,8 @@
         /* --- v192 RPG 보스 몸: RPG 그림을 세운 판(늘 카메라를 봄) · 자세 그림이 있으면 공격·마법·맞음 때 바꿈 · 크기는 등급마다 --- */
         function bossBody(U, name) {
           const bd = bossDefs()[name]; if (!bd) return null;
-          const def = bd.def, fr = bossFrames(def), H = bd.tier === 'sasin' ? 4.6 : bd.tier === 'tgBoss' ? 4.2 : bd.tier === 'king' || bd.tier === 'hell' || bd.tier === 'ysBoss' || BOSS_TIER[bd.tier].big ? 3.6 : 3.1;
+          const def = bd.def, fr = bossFrames(def), k3 = boss3dKey(name), H = bd.tier === 'sasin' ? 4.6 : bd.tier === 'tgBoss' ? 4.2 : bd.tier === 'king' || bd.tier === 'hell' || bd.tier === 'ysBoss' || BOSS_TIER[bd.tier].big ? 3.6 : 3.1;
+          if (k3 && pre.gl[boss3dFile(k3)]) return boss3dBody(U, pre.gl[boss3dFile(k3)], BOSS3D[k3], H);
           const grp = new THREE.Group(), tex = {}, mat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
           const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); grp.add(plane); plane.visible = false;
           // v399 크기: 기본(idle) 그림 높이 = H 가 되는 비율을 모든 장면에 같이 씀 (예전엔 장면마다 높이를 H 로 맞춰 칼을 들면 몸이 작아졌음) · 동작 장면은 vk 배로 줄여 저장됨
@@ -775,6 +792,53 @@
           };
           U.rad = H * 0.22; U.hh = H * 0.45; U.big = true;
           return grp;
+        }
+        function sword3(model, color, H) {   // 오른손 뼈에 빛나는 큰 칼을 붙임 (H = 몸 키, 길이는 키의 0.62배)
+          let hand = null, fore = null; model.traverse(q => { if (q.isBone && q.name === 'RightHand') hand = q; if (q.isBone && q.name === 'RightForeArm') fore = q; }); if (!hand || !fore) return;
+          model.updateMatrixWorld(true); const a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), ws = new THREE.Vector3(); hand.getWorldPosition(a); fore.getWorldPosition(b); hand.getWorldQuaternion(q); hand.getWorldScale(ws);
+          const L = H * 0.62, W = H * 0.05, sw = new THREE.Group(), add = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.castShadow = true; m.frustumCulled = false; sw.add(m); };
+          const sp = new THREE.Shape(); sp.moveTo(-W / 2, 0); sp.lineTo(W / 2, 0); sp.lineTo(W * 0.62, L * 0.8); sp.lineTo(0, L); sp.lineTo(-W * 0.5, L * 0.8); sp.closePath();
+          const steel = new THREE.MeshStandardMaterial({ color: 0xe8ecff, roughness: 0.4, emissive: color, emissiveIntensity: 0.75 }), gold = new THREE.MeshStandardMaterial({ color: 0xd9a63a, roughness: 0.6, emissive: 0x5a3a08 }), geo = new THREE.ExtrudeGeometry(sp, { depth: W * 0.18, bevelEnabled: false }); geo.translate(0, 0, -W * 0.09);
+          add(geo, steel, W); const gl = geo.clone(); gl.scale(1.7, 1.04, 2.6); const gm = new THREE.Mesh(gl, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false })); gm.position.y = W; gm.frustumCulled = false; sw.add(gm);
+          add(new THREE.BoxGeometry(W * 3, W * 0.5, W * 0.9), gold, W * 0.8); add(new THREE.CylinderGeometry(W * 0.26, W * 0.26, W * 3.2, 8), gold, -W);
+          // 칼은 손에서 앞(+z)·약간 위로 뻗음 (팔을 내린 서 있는 자세 기준)
+          const arm = a.clone().sub(b).normalize(), dir = new THREE.Vector3(0, 0, 1).addScaledVector(arm, 0.35).normalize(), want = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+          sw.quaternion.copy(q.clone().invert().multiply(want)); sw.scale.set(1 / ws.x, 1 / ws.y, 1 / ws.z); sw.position.copy(arm.clone().multiplyScalar(H * 0.045).applyQuaternion(q.clone().invert())).divide(ws); hand.add(sw);
+        }
+        /* --- RPG 보스 3D 몸 (Meshy). 크기·맞는 자리는 그림 판과 같음 --- */
+        function boss3dBody(U, g, o, H) {
+          const model = THREE.cloneSkinned ? THREE.cloneSkinned(g.scene) : g.scene.clone(true), grp = new THREE.Group(), pose = new THREE.Group(), mats = [], glow = o.glow || GLOW3;
+          const idle = g.animations.find(c => c.name === 'idle'), box = skinnedBox(THREE, model, idle), k = H * (o.h || 1) / (box.max.y - box.min.y || 1);
+          model.scale.multiplyScalar(k); model.position.set(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k);
+          model.traverse(q => { if (!q.isMesh) return; q.castShadow = true; q.frustumCulled = false; const m = q.material = q.material.clone(); m.metalness = 0; m.metalnessMap = null; m.roughness = 0.85; if (m.map && m.map.encoding !== THREE.LinearEncoding) { m.map.encoding = THREE.LinearEncoding; m.map.needsUpdate = true; } m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = glow; mats.push(m); });   // 화면이 sRGB 로 다시 바꾸지 않아 그림이 까맣게 나오던 것 → RPG 그림 색 그대로 · 조금 스스로 내어 어두운 전장에서도 또렷하게
+          pose.add(model); pose.rotation.order = 'YXZ'; const turn = new THREE.Group(); turn.rotation.y = o.yaw || 0; turn.add(pose); grp.add(turn);
+          const sh = new THREE.Mesh(new THREE.CircleGeometry(H * 0.28, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.01; grp.add(sh);
+          let t = 0, flash = 0, act = null, at = 0, dur = 1, busy = 0, cur = null, w = 0; const acts = {}, mixer = idle ? new THREE.AnimationMixer(model) : null;
+          const LEN = { atk: 0.85, cast: 0.95, hit: 0.3, die: 0.9, win: 1.2 };
+          if (mixer) g.animations.forEach(c => { const a = acts[c.name] = mixer.clipAction(c); if (c.name !== 'idle' && c.name !== 'walk') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } });
+          const play = (n, fade) => { const a = acts[n]; if (!a || (cur === a && n !== 'atk' && n !== 'cast')) return; if (cur === a) { a.reset().play(); return; } a.reset().setEffectiveWeight(1).fadeIn(fade).play(); if (cur) cur.fadeOut(fade); cur = a; };
+          U.act = (n, sp) => {
+            if (U.dead && n !== 'die') return; if (n === 'hit') { flash = 1; if (busy > 0) return; }
+            const near = sp && (sp.basic || sp.kind === 'bolt' || sp.kind === 'dash' || sp.kind === 'beam'), m = n === 'cast' || n === 'fuse' ? (near ? 'atk' : 'cast') : n; if (!LEN[m]) return;
+            if (mixer) { const a = acts[m] || acts.cast; if (!a || (m === 'win' && !acts.win)) return; play(acts[m] ? m : 'cast', 0.12); busy = m === 'die' ? 1e9 : m === 'hit' ? 0.35 : a.getClip().duration; }
+            else { act = m; at = 0; dur = LEN[m]; busy = m === 'die' ? 1e9 : dur; }
+          };
+          U.anim = (dt, moving) => {
+            t += dt; if (flash > 0) flash = Math.max(0, flash - dt * 4); mats.forEach(m => { m.emissiveIntensity = glow + flash * 0.7; }); if (busy > 0) busy -= dt;
+            if (mixer) { mixer.update(dt); if (busy <= 0 && !U.dead) play(moving ? 'walk' : 'idle', 0.2); return; }
+            // 뼈대 없는 몸: 숨쉬기 · 걸을 때 통통 · 공격은 뒤로 젖혔다 앞으로 · 마법은 솟구침 · 쓰러지면 옆으로 넘어짐
+            w += ((moving ? 1 : 0) - w) * Math.min(1, dt * 8); const br = Math.sin(t * 2.4) * 0.018, st = Math.sin(t * 9); let sy = 1 + br + w * st * 0.045, rx = 0, rz = w * Math.sin(t * 4.5) * 0.05, y = w * Math.abs(st) * 0.12, z = 0;
+            if (o.fly) { sy = 1 + br * 0.5; rz = 0; rx = w * 0.12; y = 0.16 + Math.sin(t * 1.7) * 0.09; }
+            if (act) { at += dt; const p = Math.min(1, at / dur), q = Math.sin(p * Math.PI);
+              if (act === 'atk') { const b = p < 0.35 ? -p / 0.35 : -1 + Math.min(1, (p - 0.35) / 0.2) * 2 - Math.max(0, (p - 0.55) / 0.45); rx = b * 0.26; z = Math.max(0, b) * 0.7; sy += b * 0.05; }
+              else if (act === 'cast') { sy += q * 0.13; y += q * 0.3; rx -= q * 0.14; } else if (act === 'hit') { rx -= q * 0.16; rz += Math.sin(p * 18) * 0.05; }
+              else if (act === 'die') { const e = p * p; rz = e * 1.45; sy = 1 - e * 0.25; y = e * H * 0.12; } else if (act === 'win') y += Math.abs(Math.sin(p * Math.PI * 2)) * 0.5;
+              if (p >= 1 && act !== 'die') act = null; }
+            pose.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy)); pose.rotation.set(rx, 0, rz); pose.position.set(0, y, z);
+          };
+          if (mixer) play('idle', 0); U.anim(0, false);
+          if (o.sword) sword3(model, o.sword, H * (o.h || 1));
+          U.rad = H * 0.22; U.hh = H * 0.45; U.big = true; return grp;
         }
         /* --- Skillcom 장수 3D 몸 (Meshy) + 움직임. U.act('cast') 처럼 한 번 하는 동작을 틀고, 끝나면 대기·걷기로 --- */
         function heroBody(U, hero) {
@@ -1387,7 +1451,7 @@
           const h3 = t => `<h3 style="justify-content:center;font-size:34px">${t}</h3>`, btn = (k, t, g) => `<button type="button" class="sf-btn${g ? ' ghost' : ''}" ${k}>${t}</button>`;
           ov.innerHTML = `<div class="sf-card">` + (early && early.draw ? h3('무승부') + `<p class="sub">동시에 쓰러졌어요! 승패 없이 끝나고 전적에 남지 않아요 · ${S.wins}승 ${S.losses}패</p><div class="sf-btns">${btn('data-again', '이 방에서 한 번 더')}${btn('data-lobby', '대기방', 1)}</div>`
             : early ? h3('무효 판') + `<p class="sub">${A.esc(early.nick || '상대')} 님이 시작 ${Hub.QUIT_SEC || 5}초 안에 나가서 승패·포인트 없이 끝났어요. 전적에 남지 않아요. · ${S.wins}승 ${S.losses}패</p><div class="sf-btns">${btn('data-lobby', '대기방으로')}</div>`
-            : h3(opt.size === 4 ? TEAM[win ? me.team : 1 - me.team] + ' 승리!' + (win ? '' : ' (우리 편 패배…)') : (win ? '승리!' : '패배…')) + `<p class="sub">${modeName(opt.size)} 대결 · ${sec}초 · ${anyLeft.v ? '나간 사람은 쓰러진 것으로 쳤어요. ' : ''}${S.wins}승 ${S.losses}패${win && pts && Hub.user ? ` · +${pts}P` : ''}</p>${low ? `<p class="sub">조금 어려웠나요? ${DN[low]}으로 먼저 연습해 봐요</p>` : ''}<div class="sf-btns">${btn('data-again', opt.cpu ? '다시 대결' : '이 방에서 한 번 더')}${low ? btn(`data-low="${low}"`, DN[low] + '으로 대결') : ''}${btn('data-lobby', '대기방', 1)}</div>`) + '</div>';
+            : (win ? '<div class="sf-cup" aria-hidden="true"></div>' : '') + h3(opt.size === 4 ? TEAM[win ? me.team : 1 - me.team] + ' 승리!' + (win ? '' : ' (우리 편 패배…)') : (win ? '승리!' : '패배…')) + `<p class="sub">${modeName(opt.size)} 대결 · ${sec}초 · ${anyLeft.v ? '나간 사람은 쓰러진 것으로 쳤어요. ' : ''}${S.wins}승 ${S.losses}패${win && pts && Hub.user ? ` · +${pts}P` : ''}</p>${low ? `<p class="sub">조금 어려웠나요? ${DN[low]}으로 먼저 연습해 봐요</p>` : ''}<div class="sf-btns">${btn('data-again', opt.cpu ? '다시 대결' : '이 방에서 한 번 더')}${low ? btn(`data-low="${low}"`, DN[low] + '으로 대결') : ''}${btn('data-lobby', '대기방', 1)}</div>`) + '</div>';
           stage.querySelector('.sf-hud').appendChild(ov);
           ov.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || performance.now() - shown < 500) return;   // 공격하려고 누르던 손가락이 단추를 누르지 않게
             const d = b.dataset, again = 'again' in d; stop(again && B.net); if (again && opt.cpu) { if (opt.boss != null) startBoss(opt.boss); else startCpu(opt.diff); } else if (d.low) { S.diff = d.low; saveRow(S); startCpu(d.low); } });
