@@ -807,6 +807,8 @@
   /* v41 가게 사람 (초상화 + 말풍선) */
   .rg-npc { display: flex; gap: 12px; align-items: center; background: linear-gradient(90deg, rgba(255,255,255,.09), rgba(255,255,255,.02)); border: 2px solid #0A0E24; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
   .rg-npc img { width: 64px; height: 64px; flex: none; image-rendering: pixelated; border-radius: 10px; background: radial-gradient(circle at 50% 30%, #5C86FF, #2F3FA0); border: 2px solid #0A0E24; }
+  .rg-npc .rg-face { position: relative; flex: none; width: 76px; height: 76px; overflow: hidden; border-radius: 10px; border: 2px solid var(--gold); box-shadow: 0 0 0 2px #0A0E24; background: radial-gradient(circle at 50% 50%, #24566A, #0E2434 78%); }
+  .rg-npc .rg-face img, .rg-deco .rg-npc .rg-face img { position: absolute; width: auto; max-width: none; border: 0; border-radius: 0; box-shadow: none; background: none; image-rendering: auto; }
   .rg-npc b { font-family: var(--f-display); font-size: 17px; }
   .rg-npc p { position: relative; margin: 4px 0 0 6px; background: #FFFDF4; color: #1D2340; border: 2px solid #0A0E24; border-radius: 10px; padding: 6px 10px; font-size: 14px; line-height: 1.45; }
   .rg-npc p::before { content: ''; position: absolute; left: -9px; top: 10px; border: 7px solid transparent; border-right-color: #0A0E24; border-left: 0; }
@@ -3319,7 +3321,7 @@
           [{ kind: 'nar2', bg: 'jj_shrine1.png?v=224', col: A.col, small: '진주성 서쪽 · 창렬사2', big: '황진 장군 사당', text: '사당 안에 푸른 불빛이 일렁이더니, 활을 든 장수의 넋이 나타났다…', wait: 3000 },
             { kind: 'pic', img: 'toon_jj_h1.jpg', cap: '1592년, 황진은 이치 고개에서 왜군을 막아 곡창 <b>호남</b>을 지켜 냈다.', wait: 3200 },
             soul('나는 황진이오. 전쟁 전 통신사를 따라 일본에 다녀와, 그들이 쳐들어올 것을 알았지. 그날부터 좋아하던 술도 끊고 활을 갈고닦았소.'),
-            { kind: 'pic', img: 'toon_jj_h2.jpg', fx: 'shake', sfx: '탕! 탕!', cap: '1593년 6월, 왜군 9만 명이 다시 진주성을 덮쳤다. 황진은 <b>9일 동안</b> 성벽 위에서 싸웠다.', wait: 3400 },
+            { kind: 'pic', img: 'toon_jj_h2.jpg', fx: 'shake', sfx: '탕! 탕!', cap: '1593년 6월, 왜군 9만 명이 다시 진주성을 덮쳤다. 황진은 성이 무너지기 <b>하루 전까지</b> 성벽 위에서 싸웠다.', wait: 3400 },
             soul('…끝내 적의 총탄에 쓰러졌으나 후회는 없소. 이 <b>파란 불</b>로 촉석루의 원령을 몰아내 주시오.', 3800)],
           [{ kind: 'nar2', bg: 'jj_shrine2.png?v=224', col: A.col, small: '촉석루 곁 · 의기사', big: '의암 주논개 사당', text: '남강 물소리 사이로, 붉은 가락지를 낀 넋이 고요히 다가왔다…', wait: 3000 },
             { kind: 'pic', img: 'toon_jj_n1.jpg', cap: '1593년 6월, 진주성이 무너졌다. 왜군은 촉석루에서 이긴 것을 자축하는 잔치를 벌였다.', wait: 3200 },
@@ -4122,7 +4124,10 @@
         G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py); save(true);
         const bsOut = () => { if (G.map && G.map.M.bs === 'boss') { enter(BS.entry, { from: BS.home }); say('끝나지 않던 그날이 잠시 멈췄어요. 네 층을 다시 오르면 또 도전할 수 있어요', 5); } };
         setTimeout(() => { if (!(G.map && G.map.M.bs === 'boss')) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null;   // v314 승리 영상(처음 한 번) → 바닷가로
-          playMovie('bs_win', { first: true, once: true }).then(() => { G.paused = false; setTimeout(bsOut, 1500); }); }, 6000);
+          playMovie('bs_win', { first: true, once: true }).then(() => { G.paused = false; if (!(G.map && G.map.M.bs === 'boss') || !toonEl) { setTimeout(bsOut, 1500); return; }
+            showToon([   // v432 실제 역사 한 장 (우키타와 같은 방식)
+              { kind: 'nar2', bg: '../../vid/bs_win_thumb.jpg?v=248', col: '#FFD23F', small: '역사 이야기', big: '실제 도요토미 히데요시', text: '실제 도요토미 히데요시는 조선에 온 적이 없다. 일본 <b>나고야</b>에서 전쟁을 지휘했고, 1598년 <b>후시미성</b>에서 병으로 죽었다. 그 뒤 왜군이 물러가며 전쟁이 끝났다.', wait: 4200 }
+            ], { title: '🥷 전쟁의 첫날이 끝났다!', go: '확인', auto: 6000, done: bsOut }); }); }, 6000);
       }
       let bsSoulT = {};
       const bsSoulLine = (id, s) => id === 'bs_dd' && G.bsDrum ? '다대포의 북소리가 그대와 함께하리다!' : id === 'bs_wi' && G.bsBrush ? '그 붓이면 이시다의 명령서도 글로 덮을 수 있을 걸세.' : id === BS.hub && bsStr() >= 4 ? '네 장수를 모두 꺾었구려! 천수각의 원혼을 물리쳐 주시오!' : s.say;
@@ -4194,7 +4199,7 @@
         const why = bsBlock(BS.entry);
         return `<div style="text-align:center;margin-top:10px;border:2px solid #FFD23F;border-radius:12px;padding:12px;background:rgba(10,14,36,.6)">
           <b style="font-size:18px;color:#FFD23F">🥷 부산왜성 잠입</b>
-          <p style="color:#FFF4D0;margin:6px 0">"그대라면 해낼 수 있소. 왜군이 쌓은 부산왜성에 몰래 숨어들어, 보급과 명령을 불태우고 천수각의 원혼을 물리치시오."</p>
+          <p style="color:#FFF4D0;margin:6px 0">"히데요시는 조선에 온 적도 없건만, 요괴왕이 그 욕심을 원혼으로 불러내 전쟁의 첫날을 지키게 했소. 그대라면 해낼 수 있소. 왜군이 쌓은 부산왜성에 몰래 숨어들어, 보급과 명령을 불태우고 천수각의 원혼을 물리치시오."</p>
           <p style="color:#9AE6FF;margin:4px 0">들어가는 조건: 환생 1번 (Lv2 = 환생 10번 · Lv3 = 환생 20번) · 지금 환생 ${S.reb || 0}번 · 이긴 층 ${bsStr()}/4</p>
           <p style="color:#FFE45C;margin:4px 0">⚠ 마지막 보스 히데요시는 <b>무기 +${BS.minEn}강 이상</b>이어야 피해가 들어가요 (지금 무기 +${bsWpnEn()})</p>
           ${why ? `<p style="color:#FF8A8E;margin:6px 0">${why}</p>` : '<button type="button" class="btn btn-primary" data-bsgo="1">🥷 부산왜성으로 숨어들기</button>'}
@@ -5070,7 +5075,7 @@
       }
       function ysPaneHtml(fr) {
         const n = ysHave(), img = 'games/action/rpg/img/v79/' + YS.mural + '.jpg?v=172', P = tab.ysPz;
-        let h = fr ? head(YS.frame.name, '왜장의 길목 · 왜군이 벽화를 떼어 간 자리') : head(YS.npc.name, (G.party && ptMate() && !ptMate().goneAt ? '이순신 장군님 던전 어귀 · 🤝 파티와 함께 (파티원 말고 다른 사람은 보이지 않아요)' : '이순신 장군님 던전 어귀 · 혼자 들어온 곳 (다른 사람은 보이지 않아요)'));
+        let h = fr ? head(YS.frame.name, '왜장의 길목 · 왜군이 빈 벽화 틀을 버린 자리') : head(YS.npc.name, (G.party && ptMate() && !ptMate().goneAt ? '이순신 장군님 던전 어귀 · 🤝 파티와 함께 (파티원 말고 다른 사람은 보이지 않아요)' : '이순신 장군님 던전 어귀 · 혼자 들어온 곳 (다른 사람은 보이지 않아요)'));
         if (P) {
           h += `<p class="sub">조각을 눌러 빈칸으로 밀어요. 그림이 제자리에 오면 벽화가 완성돼요. (움직인 수 ${P.moves})</p><div class="rg-ys-pz${P.done ? ' done' : ''}">`
             + P.b.map((v, i) => v === 8 && !P.done ? `<button type="button" class="rg-ys-t blank" disabled></button>` : `<button type="button" class="rg-ys-t" data-yss="${i}" style="background-image:url(${img});background-position:${(v % 3) * 50}% ${Math.floor(v / 3) * 50}%"></button>`).join('') + '</div>';
@@ -5738,7 +5743,7 @@
         quest: k => quest.bump(k), want: k => quest.want(k), busy: () => quest.busy(), ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 시즌 2 촌장 부탁: 오늘의 부탁 · 마을 이야기 (quest.js)
       const questGear = (t, rare, nt) => { const u = newUid(); S.gear[u] = { b: UQ.pickBase(t, rare, false, S), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, t === 9)) }; if (nt) S.gear[u].nt = 1; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; };
-      const quest = window.GoRPGQuest.engine({ G, move: (m, dx, dy) => moveMon(m, dx, dy), solid: (x, y) => solidAt(G.map, x, y), S: () => S, F: D.F, Fx, float, say: (t, s) => say(t, s), mk: (d, l) => makeMon(d, l), mon: no => MAPBY['f' + no].mon, spots: m => openSpawns(m), sync: () => !!(G.party && ptMate() && ptSameMap()), exp: n => gainExp(Math.round(n * (1 + (ST.expP || 0) / 100) * earlyExpK())), item: (id, n) => addItem(id, n), full: () => S.inv.length >= bagMax(), dirty: () => markDirty(), save: () => markDirty(true),
+      const quest = window.GoRPGQuest.engine({ G, face: (n, src) => faceHtml(n, src), move: (m, dx, dy) => moveMon(m, dx, dy), solid: (x, y) => solidAt(G.map, x, y), S: () => S, F: D.F, Fx, float, say: (t, s) => say(t, s), mk: (d, l) => makeMon(d, l), mon: no => MAPBY['f' + no].mon, spots: m => openSpawns(m), sync: () => !!(G.party && ptMate() && ptSameMap()), exp: n => gainExp(Math.round(n * (1 + (ST.expP || 0) / 100) * earlyExpK())), item: (id, n) => addItem(id, n), full: () => S.inv.length >= bagMax(), dirty: () => markDirty(), save: () => markDirty(true),
         vill: i => D.REGIONS[i].name, gear: (t, rare) => questGear(t, rare), legend: () => questGear(9, true, true), img: id => img79(id), restat: () => restat(), rwTxt: r => SD.rwTxt(r, ELEM), open: () => openPanel('side'), free: () => !pane && !G.trade, hurt: k => { S.hp = Math.max(1, S.hp - ST.hp * k); float(G.px, G.py - 90, '-' + Math.round(ST.hp * k), '#FF7A5A', true); }, ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 시즌 2 전직 기술 20개 (jobskill.js)
       const js = JS.engine({ G, S: () => S, ST: () => ST, hitMon, mDist: (m, x, y) => mDist(m, x, y), mPt: (m, x, y) => mPt(m, x, y), mBeam: (m, x, y, dx, dy, l, w) => mBeam(m, x, y, dx, dy, l, w), float, Fx, moveMon: (m, dx, dy) => moveMon(m, dx, dy), move: (dx, dy) => movePlayer(dx, dy), aim: r => aimDir(r), say: (t, s) => say(t, s), cdK: () => cdK(), weak: D.HELL.weak, col: e => ELEM[e].color,
@@ -5877,7 +5882,7 @@
         if (st) {
           h += H4(`${st.n}차 전직 퀘스트`) + `<div class="rg-jq">${st.need.map(x => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:999px;border:2px solid ${x.ok ? '#5FE08A' : '#FFB03A'};color:${x.ok ? '#5FE08A' : '#FFE9C0'};background:#0E1530">${x.ok ? '✔' : '○'} ${x.t}</span>`).join('')}</div><p class="sub" style="color:#FFF4D0">던전 기록은 캐릭터마다 따로예요 · 파티로 깨도 인정돼요</p>`;
           const L = st.n === 1 ? [c] : st.n === 2 ? C.next : JB.sub[S.job2].masters;
-          if (st.ok) h += ask && L.includes(ask) ? confirm(st.n === 1 ? ' <b style="color:#FF9A3D">한 번 정하면 바꿀 수 없어요.</b> 다른 직업 마법은 사라지고 배운 값을 돌려받아요.' : '') : (st.n === 3 ? '<p class="sub" style="color:#FFF4D0">두 스승 가운데 한 분을 골라요</p>' : '') + btns(L.map(x => [x, st.n === 3 ? `${x}의 제자 되기` : `${x} 되기`]));
+          if (st.ok) h += ask && L.includes(ask) ? confirm(st.n === 1 ? ' <b style="color:#FF9A3D">한 번 정하면 바꿀 수 없어요.</b> 다른 직업 마법은 사라지고 배운 값을 돌려받아요.' : '') : (st.n === 3 ? '<p class="sub" style="color:#FFF4D0">시간이 조각나 서로 다른 시대의 위인들이 한자리에 모였어요. 두 스승 가운데 한 분을 골라요</p>' : '') + btns(L.map(x => [x, st.n === 3 ? `${x}의 제자 되기` : `${x} 되기`]));
         } else h += '<p class="sub" style="color:#FFF4D0">모든 전직을 마쳤어요!</p>';
         if (S.job2) {   // 같은 클래스 안에서만 바꾸기
           const cost = swapCost(), L = S.job3 ? C.next.flatMap(s => JB.sub[s].masters.filter(m => m !== S.job3).map(m => [m, `${s} · ${m}의 제자`])) : C.next.filter(x => x !== S.job2).map(x => [x, x]);
@@ -8113,17 +8118,21 @@
         if (!S.help) { S.help = true; markDirty(); }
         try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ }
       }
-      // v110 대화 창 얼굴: NPC 그림이 있으면 그림 위쪽(머리·어깨)을 64칸에 맞춤
-      const faceC = {};
-      function npcFace(d) {
-        const im = d.img && img79(d.img); if (!im) return d.av ? npcPortrait(d.av) : '';
-        if (faceC[d.img]) return faceC[d.img];
-        const [cv, cx] = P.mk(64, 64), sw = im.naturalWidth, sh = Math.min(im.naturalHeight, Math.round(sw * 1.0)), side = Math.max(sw, sh) * 0.62;
-        const sx = (sw - side) / 2, k = 64 / side; cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
-        cx.drawImage(im, sx, 0, side, side, 0, 2, 64, 64);
-        return (faceC[d.img] = cv.toDataURL());
+      /* v436 대화 창 얼굴 (선생님 12/25 「아바타가 짤려서 나온다」): 전신 그림에서 머리만 보이게 사람마다 자리를 정함
+       *  FACE[그림] = [머리 가운데 x, 위쪽 y, 보여 줄 네모 한 변, 그림 높이(없으면 230)] · 그림 픽셀 기준 · 표에 없는 그림은 위쪽 가운데 */
+      const FACE = {
+        npc_castle: [60, 0, 118], npc_chief: [65, 0, 132], npc_guard: [71, 6, 112], npc_hell: [67, 0, 138], npc_potion: [72, 0, 106], npc_school: [74, 0, 120],
+        npc_smith: [65, 0, 108], npc_station: [58, 0, 120], npc_vil1: [58, 0, 116], npc_vil2: [89, 0, 112], npc_vil3: [67, 0, 136], npc_vil4: [58, 0, 108],
+        gw_aunt: [66, 0, 118], gw_grandpa: [67, 0, 136], gw_kid1: [68, 20, 104], gw_kid2: [73, 0, 116], gw_kid3: [48, 0, 106], gw_scholar: [70, 0, 140],
+        jo_bow: [73, 0, 124], jo_doctor: [69, 0, 140], jo_general: [60, 0, 120], jo_hurt1: [145, 0, 84, 150], jo_hurt2: [55, 0, 90, 150], jo_militia: [73, 0, 108], jo_monk: [69, 0, 96], jo_porter: [63, 0, 102], jo_spear: [66, 10, 118],
+        gran: [92, 0, 100, 216], girl2: [70, 0, 96, 210], merc: [80, 0, 136, 218]
+      };
+      function faceHtml(name, src) {
+        const f = FACE[name], side = f ? f[2] : 124, pc = v => (v / side * 100).toFixed(1) + '%';
+        return `<span class="rg-face"><img src="${src}" alt="" style="height:${pc(f && f[3] || 230)};top:${pc(f ? -f[1] : 0)};left:${f ? (50 - f[0] / side * 100).toFixed(1) + '%' : '50%;transform:translateX(-50%)'}"></span>`;
       }
-      const npcBox = () => { const a = paneArg; if (!a || !a.npc) return ''; const d = a.npc.def; return `<div class="rg-npc"><img src="${npcFace(d)}" alt=""><div><b style="color:${d.color}">${d.name}</b><p>“${a.hello}”</p></div></div>`; };
+      const npcFace = d => { const im = d.img && img79(d.img); const src = im ? im.src : /^(npc|gw|jo)_/.test(d.img || '') ? `games/action/rpg/img/v79/${d.img}.png?v=403` : ''; return src ? faceHtml(d.img, src) : `<img src="${d.av ? npcPortrait(d.av) : ''}" alt="">`; };
+      const npcBox = () => { const a = paneArg; if (!a || !a.npc) return ''; const d = a.npc.def; return `<div class="rg-npc">${npcFace(d)}<div><b style="color:${d.color}">${d.name}</b><p>“${a.hello}”</p></div></div>`; };
       /* v176 타이틀: 얻었는지 · 스탯 창 고르기 칸 · 이름 위 표시 */
       const TT = D.TITLES || [], ttBy = id => TT.find(t => t.id === id);
       /* 시즌 2 최초 타이틀: 던전마다 이번 시즌에 처음 깬 사람 (랭킹 기록의 처음 깬 시각 · 파티로 함께 깬 사람도 = FIRST_GAP 안) · 관리자 기록은 안 올라감 */
@@ -8436,7 +8445,7 @@
           }
         } else if (k === 'hell') {   // v69 저승차사: 이야기 + 관문·단계 고르기
           const best = S.hell || 0, t = tab.hell || 'gate';
-          h = head('저승문 · 임진왜란 뒤 저승에서 생긴 일', `깬 단계 <b style="color:#FFD23F">${best ? hellTxt(best) : '없음'}</b> · 몬스터는 Lv.101부터 (내 레벨은 100 그대로라 점점 어려워요)`) + npcBox() + tabs('hell', [['gate', '관문 들어가기'], ['story', '이야기']]);
+          h = head('저승문 · 칠 년 치 혼이 하루에 몰려온 저승', `깬 단계 <b style="color:#FFD23F">${best ? hellTxt(best) : '없음'}</b> · 몬스터는 Lv.101부터 (내 레벨은 100 그대로라 점점 어려워요)`) + npcBox() + tabs('hell', [['gate', '관문 들어가기'], ['story', '이야기']]);
           if (t === 'story') h += `<div class="rg-story">${D.HELL.story.map(x => `<p>${x}</p>`).join('')}</div><p class="sub" style="margin:10px 0 6px">📖 관문 웹툰 다시 보기 (들어가 본 관문까지)</p><div class="rg-stages">${D.HELL.gates.map(g => `<button type="button" class="rg-stage" data-toongate="${g.no}" ${(S.hell || 0) >= (g.no - 1) * 5 || (S.toonSeen || []).includes(g.no) ? '' : 'disabled'}><b>${g.no}관문</b><span>${g.hell}</span></button>`).join('')}</div>`;
           else h += D.HELL.gates.map(g => { const base = (g.no - 1) * 5, HT = null;
             return `<div class="rg-gate"><b class="gt">제${g.no}관문 · ${g.hell} <small>${g.king} · ${g.day}</small></b> <span class="rg-el">속성 ${ELEM[g.el].name} · 약점 <b>${ELEM[D.HELL.weak[g.el]].name}</b> 마법 (×${D.HELL.weakMul})</span><p class="sub" style="margin:4px 0 8px">${g.about}</p><div class="rg-stages">${[1, 2, 3, 4, 5].map(st => { const n = base + st, open = n <= best + 1, done = n <= best, lv = 100 + base + st;
@@ -8545,8 +8554,8 @@
           h = petPaneHtml();
         } else if (k === 'castle') {
           const C = (D.REGIONS[G.map.M.region] || {}).castle || {};   // v169 성마다 성지기 · 역사 이야기 (퀘스트는 부산진성 도원수)
-          h = C.quest || !C.name ? (bsOpen() ? head('부산진성 · 도원수', '1592년 4월 14일, 임진왜란이 시작된 곳 · 부산왜성 잠입') + npcBox() + bsCastleHtml() : head('부산진성 · 도원수', '마을 이야기는 이장 댁 「부탁」 칸에서 들을 수 있어요.') + npcBox()) + (C.info ? `<p class="sub" style="margin-top:8px">📜 ${C.info}</p>` : '')
-            : head(`${C.name} · ${C.lord}`, `📜 ${C.info}`) + npcBox() + `<p class="sub" style="margin-top:8px">퀘스트는 마지막 마을 <b style="color:#FFD23F">부산진성</b>의 도원수에게서 받을 수 있어요.</p>`;
+          h = C.quest || !C.name ? (bsOpen() ? head('부산진성 · 도원수', '1592년 4월, 임진왜란이 시작된 곳 · 부산왜성 잠입') + npcBox() + bsCastleHtml() : head('부산진성 · 도원수', '마을 이야기는 이장 댁 「부탁」 칸에서 들을 수 있어요.') + npcBox()) + (C.info ? `<p class="sub" style="margin-top:8px">📜 ${C.info}</p>` : '')
+            : head(`${C.name} · ${C.lord}`, `📜 ${C.info}`) + npcBox() + `<p class="sub" style="margin-top:8px">마을 이야기는 이장 댁 <b style="color:#FFD23F">「부탁」</b> 칸에서 들을 수 있어요.</p>`;
         } else if (k === 'set') {   // v351 설정
           h = head('⚙ 설정', '바꾸면 바로 적용돼요 · 이 기기(브라우저)에 저장돼요');
           const rg = (key, label, min, max, step) => `<label class="rg-setrow"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${SET[key]}" data-set="${key}"><b data-setv="${key}">${setTxt(key)}</b></label>`;
@@ -8610,7 +8619,7 @@
           const n = S.reb || 0, max = D.REBIRTH.max, ok = S.rebReady && n < max, B = D.REBIRTH.bonus;
           h = head('♻ 환생', paneArg && paneArg.first ? '오도전륜대왕을 이기고 명부를 되찾았어요! 이제 환생할 수 있어요.' : `환생 ${n} / ${max}번 · 저승 마지막 관문(10-5)을 깰 때마다 한 번씩 환생할 수 있어요`);
           h += `<div class="rg-rebwin"><div class="rg-rebinfo"><b class="tt">환생하면</b><ul>
-            <li>레벨이 <b>Lv.1</b>로 돌아가요 (경험치 0) · 의주에서 다시 시작해요</li>
+            <li>되찾은 명부에서 내 시간이 처음으로 돌아가, 레벨이 <b>Lv.1</b>이 돼요 (경험치 0) · 의주에서 다시 시작해요</li>
             <li>스탯을 모두 돌려받고 <b class="g">추가 스탯 포인트 +${B}</b>개를 더 받아요 (환생 ${n + 1}번째 → 시작 포인트 <b class="g">${(n + 1) * B}</b>개)</li>
             <li><b class="g">마법 쿨타임</b>이 환생 1번마다 <b class="g">0.5%</b>씩 줄어요 (${n >= max ? `지금 <b class="g">−${fmP(rebCd(n))}%</b>` : `지금 −${fmP(rebCd(n))}% → 환생하면 <b class="g">−${fmP(rebCd(n + 1))}%</b>`} · 환생으로는 최대 −${D.REBIRTH.cdCap}%)</li>
             <li>입고 있는 장비 · 가방 물건 · 골드 · 저승 기록은 <b class="g">그대로</b> 가져가요</li>
@@ -9248,7 +9257,7 @@
           const bgmWas = BGM.wanted; BGM.pause();
           mvEl.hidden = false; mvCap.textContent = opt.cap === false ? '' : M.name;
           mvSkip.textContent = M.loop ? '닫기 ✕' : opt.first ? '건너뛰기 ▶▶' : '닫기 ✕';
-          mvVid.loop = !!M.loop; mvVid.muted = false; mvVid.src = 'games/action/rpg/vid/' + M.src + '?v=248';
+          mvVid.loop = !!M.loop; mvVid.muted = false; mvVid.src = 'games/action/rpg/vid/' + M.src + '?v=' + (M.v || 248);
           mvVid.play().catch(() => { mvVid.muted = true; mvVid.play().catch(() => {}); });
           let subI = -2; const subs = M.subs || [];   // v267 자막: 지금 시간에 맞는 한 줄만
           const subTick = () => { if (!mvSub) return; const t = mvVid.currentTime, i = subs.findIndex(x => t >= x.a && t < x.b); if (i === subI) return; subI = i; const x = subs[i];
