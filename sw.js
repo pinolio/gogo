@@ -88,6 +88,7 @@ const SHELL = [
   './games/action/rpg/game.js',
   './games/action/scfight/settings.js',
   './games/action/scfight/sfx.js',
+  './games/action/scfight/arena.js',
   './games/action/scfight/game.js',
   './js/filter.js',
   './js/social.js',

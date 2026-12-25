@@ -295,7 +295,7 @@
   // 전장 3곳 (Skillcom 원본 그대로: 성벽 위 · 판옥선 갑판 · 관아 앞마당) — 판마다 뽑기
   const ARENAS = { wall: '성벽 위', ship: '판옥선 갑판', gwana: '관아 앞마당' };
   const ARENA_IDS = Object.keys(ARENAS);
-  const PROPS = { wall: ['wall_gate', 'wall_beacon', 'wall_parapet'], ship: ['ship_tower', 'ship_panok', 'ship_turtle'], gwana: ['gwana_hall', 'gwana_cannon', 'gwana_arms', 'gwana_fence'] };
+  const PROPS = { wall: ['wall_gate', 'wall_beacon', 'wall_parapet', 'gwana_cannon', 'gwana_arms'], ship: ['ship_tower', 'ship_panok', 'ship_turtle', 'gwana_cannon', 'gwana_arms'], gwana: ['gwana_hall', 'gwana_cannon', 'gwana_arms', 'gwana_fence'] };
   const FX = { cold: 'fx_ice', water: 'fx_ice', earth: 'fx_earth', dark: 'fx_dark' };
 
   /* ================= 화면 모양 ================= */
@@ -707,7 +707,7 @@
         size(); const onRs = () => size(); window.addEventListener('resize', onRs);
         try { const r = stage.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) window.scrollBy(0, r.height > innerHeight - 16 ? r.top - 6 : r.bottom - innerHeight + 10); } catch (e) { /* noop */ }   // v400 낮은 노트북 화면에서 마법 칸이 잘리던 것
         const pre = opt.pre || { gl: {} };
-        buildArena(THREE, scene, opt.arena, pre);
+        const decorTick = buildArena(THREE, scene, opt.arena, pre);
 
         /* --- 몸 (아바타 도트 → 3D 블록) --- */
         /* v120 선생님 11/12 "도트 아바타는 안 나오게": 사람 몸 = 새 몸 그림(앞·뒤)을 붙인 판 두 장 (예전: 도트 칸 → 3D 블록)
@@ -1315,7 +1315,7 @@
         }
 
         /* --- 한 틱 --- */
-        let last = performance.now(), raf = 0; B.seenAt = last;
+        let last = performance.now(), raf = 0, slowT = 0, slowN = 0, slowLv = 0; B.seenAt = last;
         B.started = false; let countdown = 3; flash('3');
         if (matchMedia('(pointer: coarse)').matches && !document.fullscreenElement) setTimeout(() => flash('오른쪽 아래 [ ] 를 누르면 크게 보여요', 2.4), 3300);
         const sendEvery = units.length > 2 ? 0.12 : 0.08; B.t0 = performance.now();
@@ -1324,7 +1324,7 @@
           raf = requestAnimationFrame(tick);
           if (B.net && !B.over && !me.dead && B.started && performance.now() - B.seenAt > AWAY) { me.hp = 0; A.toast('화면을 오래 비워서 진 것으로 끝났어요'); }   // v400 창을 숨기면 안 다치던 것
           B.seenAt = performance.now(); if (B.paused) { last = now; return; }
-          const dt = clamp((now - last) / 1000, 0, 0.05); last = now; B.t += dt;
+          const raw = (now - last) / 1000, dt = clamp(raw, 0, 0.05); last = now; B.t += dt;
           const wait = B.net && !B.started && performance.now() - B.t0 < 20000 && units.some(u => !u.cpu && !u.own && !u.lastMsg && (!here || here.has(u.id)));   // v400 불러오기가 느린 상대를 기다렸다가 함께 시작
           if (B.net && !B.started && (B.sendT += dt) >= 0.3) { B.sendT = 0; sendPos(); }
           if (wait) { countdown = 3; if (!(B.waitTx > B.t)) { B.waitTx = B.t + 1; flash('상대를 기다리는 중…', 1.3); } } else
@@ -1399,6 +1399,10 @@
           if (!third) { cam.position.set(me.x, me.y + 1.6, me.z); }
           else { const back = fwd(me.yaw, 0).multiplyScalar(-3.6); cam.position.set(camU.x + back.x + Math.cos(me.yaw) * 0.6, camU.y + 2.3, camU.z + back.z - Math.sin(me.yaw) * 0.6); }
           const look = fwd(me.yaw, me.pitch); cam.lookAt(cam.position.x + look.x, cam.position.y + look.y - (third ? 0.15 : 0), cam.position.z + look.z);
+          if (decorTick) decorTick(now / 1000);   // 깃발·불·바다 움직임
+          // 느린 컴퓨터 배려: 3초마다 평균을 재서 초당 28장보다 느리면 한 단계씩 가볍게 (1 = 선명도 1배 · 2 = 0.75배 · 3 = 연기·깃발·불·먼 배 끔)
+          if (raw < 0.25) { slowT += raw; slowN++; } else slowT = slowN = 0;
+          if (slowT > 3) { if (slowN / slowT < 28 && slowLv < 3) { slowLv++; if (slowLv < 3) { renderer.setPixelRatio(Math.min(slowLv === 1 ? 1 : 0.75, window.devicePixelRatio || 1)); size(); } else if (decorTick) decorTick.light(); } slowT = slowN = 0; }
           renderer.render(scene, cam);
           // HUD
           $h('sfHp').style.width = (me.hp / me.F.hp * 100) + '%'; $h('sfHpT').textContent = me.dead ? '쓰러짐' : `체력 ${Math.ceil(me.hp)} / ${me.F.hp}`;
@@ -1523,9 +1527,9 @@
   function glowTex(THREE, col) { return glowC[col] || (glowC[col] = canvasTex(THREE, 64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, col); g.addColorStop(0.3, col + 'AA'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); })); }
   // 원본 theme_palette() 그대로
   const PAL = {
-    wall: { top: '#37344A', hor: '#C8653A', fog: 0x7A6656, sun: 0xFFC994, sunE: 1.55, floor: ['#7C776D', '#5C5850', '#2A2622'] },
-    ship: { top: '#2E3A4E', hor: '#B8693F', fog: 0x5E6670, sun: 0xFFD0A0, sunE: 1.6, floor: ['#6A4D34', '#4A3524', '#1A120B'] },
-    gwana: { top: '#3A3436', hor: '#A85A32', fog: 0x6E6358, sun: 0xFFD2A0, sunE: 1.55, floor: ['#8C8475', '#6A6256', '#37312A'] }
+    wall: { top: '#37344A', hor: '#C8653A', fog: 0x7A6656, far: 0x4A2418, sun: 0xFFC994, sunE: 1.55, floor: ['#7C776D', '#5C5850', '#2A2622'] },
+    ship: { top: '#2E3A4E', hor: '#B8693F', fog: 0x5E6670, far: 0x47282A, sun: 0xFFD0A0, sunE: 1.6, floor: ['#6A4D34', '#4A3524', '#1A120B'] },
+    gwana: { top: '#3A3436', hor: '#A85A32', fog: 0x6E6358, far: 0x40261A, sun: 0xFFD2A0, sunE: 1.55, floor: ['#8C8475', '#6A6256', '#37312A'] }
   };
   // 바닥 무늬: 박석 돌판(kind 0) · 널빤지(kind 1)
   function floorTex(THREE, kind, c) {
@@ -1549,12 +1553,22 @@
       const k = size / Math.max(0.001, [sz.x, sz.y, sz.z][axis || 0]), c = bx.getCenter(new THREE.Vector3());
       const w = new THREE.Group(); n.position.set(-c.x * k, -bx.min.y * k, -c.z * k); n.scale.setScalar(k); w.add(n);
       w.position.set(x, y, z); w.rotation.y = (yawDeg || 0) * Math.PI / 180;
-      n.traverse(o => { if (o.isMesh) { o.receiveShadow = true; } }); scene.add(w); return w;   // 소품은 그림자를 안 드리움 (느린 컴퓨터·휴대폰 배려)
+      n.traverse(o => { if (o.isMesh) { o.receiveShadow = true; propMat(o); } }); scene.add(w); return w;   // 소품은 그림자를 안 드리움 (느린 컴퓨터·휴대폰 배려)
     }
+    // 소품 그림도 보스처럼 원본 색 그대로 (sRGB 로 풀면 이 화면에서는 새까맣게 나옴)
+    function propMat(o) { const m = o.material; if (!m || m.userData.sfLit) return; m.userData.sfLit = 1; m.metalness = 0; m.metalnessMap = null; m.roughness = 0.9; if (m.map) { m.map.encoding = THREE.LinearEncoding; m.map.needsUpdate = true; } m.needsUpdate = true; }
+    // 같은 소품 여러 개를 한 번에 그림: list = [[x, y, z, 각도, 크기, 높이배수]]
+    function props(name, list, axis) {
+      const g = gl[name]; if (!g || !list.length) return false; g.scene.updateMatrixWorld(true);
+      const bx = new THREE.Box3().setFromObject(g.scene), sz = bx.getSize(new THREE.Vector3()), c = bx.getCenter(new THREE.Vector3()), up = new THREE.Vector3(0, 1, 0), to = new THREE.Matrix4().makeTranslation(-c.x, -bx.min.y, -c.z), M = new THREE.Matrix4(), q = new THREE.Quaternion();
+      g.scene.traverse(o => { if (!o.isMesh) return; propMat(o); const im = new THREE.InstancedMesh(o.geometry, o.material, list.length); list.forEach((p, i) => { const k = p[4] / Math.max(0.001, [sz.x, sz.y, sz.z][axis || 0]); M.compose(new THREE.Vector3(p[0], p[1], p[2]), q.setFromAxisAngle(up, (p[3] || 0) * Math.PI / 180), new THREE.Vector3(k, k * (p[5] || 1), k)).multiply(to).multiply(o.matrixWorld); im.setMatrixAt(i, M); }); im.receiveShadow = true; im.frustumCulled = false; if (name === 'ship_panok' || name === 'ship_turtle') im.name = 'decor_far'; scene.add(im); });
+      return true;
+    }
+    const DECO = window.GoSFArena; let sea = null;   // 전장 꾸미기 (arena.js). 없으면 예전 모습 그대로
     // 하늘: 원본 그림 하늘 (없으면 노을 그라데이션)
     if (pre && pre.sky) { const sk = pre.sky; sk.mapping = THREE.EquirectangularReflectionMapping; sk.encoding = THREE.sRGBEncoding; scene.background = sk; }
     else { scene.background = canvasTex(THREE, 4, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, P.top); g.addColorStop(0.55, P.hor); g.addColorStop(1, '#2A2018'); x.fillStyle = g; x.fillRect(0, 0, w, h); }); scene.background.magFilter = THREE.LinearFilter; }
-    scene.fog = new THREE.Fog(P.fog, 45, 140);
+    scene.fog = DECO ? new THREE.Fog(P.far, 42, 185) : new THREE.Fog(P.fog, 45, 140);
     scene.add(new THREE.HemisphereLight(0xFFE6CC, 0x3A3040, 0.8));
     const fill = new THREE.DirectionalLight(0xFFE0C0, 0.35); fill.position.set(6, 8, 18); scene.add(fill);   // 앞에서 비추는 약한 빛 (장수 얼굴이 어둡지 않게)
     const sun = new THREE.DirectionalLight(P.sun, P.sunE * 0.62); sun.position.set(-14, 18, 10); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24 }); scene.add(sun);
@@ -1567,17 +1581,19 @@
     const R = ARENA + 1.2, stone = lam(0x6E6A63), red = lam(0x8E2F24), tile = lam(0x2E333A), wood = lam(0x4A3524);
     if (theme === 'wall') {
       // 🧱 성벽 위 — 성벽 몸통 · 성가퀴(줄지어) · 문루(상대 뒤) · 봉수대 · 아래 성 밖 땅
-      const gnd = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), lam(0x3A2F25)); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -7; scene.add(gnd);
+      const gnd = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), lam(0x3A2F25)); gnd.rotation.x = -Math.PI / 2; gnd.position.y = DECO ? -9 : -7; scene.add(gnd);
       cyl(R + 2.3, R + 2.8, 7.1, stone, 0, -3.65, 0, 48);
       const pr = R + 2.0, n = Math.round(Math.PI * 2 * pr / 3.6);
+      const pl = [], pk = Math.PI * 2 * pr / n * 1.04;
       for (let i = 0; i < n; i++) { const a = Math.PI * 2 * (i + 0.5) / n; if (Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < 0.42) continue;
-        const pp = prop('wall_parapet', Math.cos(a) * pr, 0, Math.sin(a) * pr, -a * 180 / Math.PI + 90, Math.PI * 2 * pr / n * 1.04, 0); if (pp) pp.scale.y = 2; else box(1.2, 1.1, 0.45, lam(0x74716B), Math.cos(a) * pr, 0.55, Math.sin(a) * pr, -a + Math.PI / 2); }
+        if (gl.wall_parapet) pl.push([Math.cos(a) * pr, 0, Math.sin(a) * pr, -a * 180 / Math.PI + 90, pk, 2]); else box(1.2, 1.1, 0.45, lam(0x74716B), Math.cos(a) * pr, 0.55, Math.sin(a) * pr, -a + Math.PI / 2); }
+      props('wall_parapet', pl, 0);
       if (!prop('wall_gate', 0, 0, -(R + 2.6), 0, 12, 0)) { box(7.6, 0.6, 4, stone, 0, 0.3, -(R + 2.6)); box(8.6, 0.5, 5, tile, 0, 4.2, -(R + 2.6)); }
       const ba = -Math.PI / 2 + 0.95, bp = [Math.cos(ba) * (R + 5), Math.sin(ba) * (R + 5)];
       if (prop('wall_beacon', bp[0], 0, bp[1], -ba * 180 / Math.PI + 90, 6, 2)) cyl(3.4, 3.8, 7.1, stone, bp[0], -3.55, bp[1], 16);
     } else if (theme === 'ship') {
       // 🚢 판옥선 갑판 — 바다 · 갑판 · 주칠 난간 · 지휘 누각(상대 뒤) · 곁에 뜬 판옥선 · 거북선
-      const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshPhongMaterial({ color: 0x2C4A5E, shininess: 60, specular: 0x8A6A50 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -1.7; scene.add(sea);
+      sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshPhongMaterial({ color: 0x2C4A5E, shininess: 60, specular: 0x8A6A50 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -1.7; scene.add(sea);
       const hw = R + 1.6, hl = R + 5, deck = floorTex(THREE, 1, ['#5E4430', '#41301F', '#17100A']); deck.repeat.set(hw / 4, hl / 4);
       const hull = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 2.2, hl * 2), [lam(0x41301F), lam(0x41301F), new THREE.MeshLambertMaterial({ map: deck }), lam(0x2A1E14), lam(0x41301F), lam(0x41301F)]); hull.position.y = -1.25; hull.receiveShadow = true; scene.add(hull);
       const lac = lam(0x8E2F24);
@@ -1590,7 +1606,7 @@
       prop('ship_turtle', hw + 12, -2.7, -(R + 10), 115, 16, 0);
     } else {
       // 🏛 관아 앞마당 — 박석 · 홍살문(상대 뒤, 도형) · 관아 두 채 · 천자총통 · 무기더미 · 방책
-      const gnd = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), lam(0x4A3D30)); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -0.31; scene.add(gnd);
+      const gnd = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), lam(0x4A3D30)); gnd.rotation.x = -Math.PI / 2; gnd.position.y = -0.31; if (!DECO) scene.add(gnd);
       const hz = -(R + 6), lac = lam(0x9A2A20);
       [-3.3, 3.3].forEach(x => { cyl(0.2, 0.24, 7.2, lac, x, 3.6, hz); box(0.75, 0.5, 0.75, stone, x, 0.25, hz); });
       [5.6, 6.75].forEach(y => box(7.4, 0.3, 0.26, lam(0x2A6B5A), 0, y, hz));
@@ -1603,11 +1619,12 @@
         prop('gwana_cannon', side * (R - 1.5), 0, -4, side > 0 ? -70 : 70, 2.6, 0);
         prop('gwana_arms', side * (R - 1.2), 0, 5, side * 30, 2.2, 0);
       });
-      for (let i = -5; i <= 5; i++) prop('gwana_fence', i * 3.2, 0, R + 2.5, 180, 3.3, 0);
+      props('gwana_fence', Array.from({ length: 11 }, (_, i) => [(i - 5) * 3.2, 0, R + 2.5, 180, 3.3]), 0);
     }
     // 🏮 기둥 4개 (숨을 곳) — 주칠 기둥 · 화강암 주춧돌 · 기와 지붕 · 청사초롱 (원본 기둥 모양)
     const lanG = new THREE.MeshBasicMaterial({ color: 0xFF7A3A });
-    [[-6, -3.5], [6, 3.5], [-6, 4], [6, -4]].forEach(([x, z]) => {
+    const PILLARS = [[-6, -3.5], [6, 3.5], [-6, 4], [6, -4]];
+    PILLARS.forEach(([x, z]) => {
       box(1.5, 0.5, 1.5, stone, x, 0.25, z);
       cyl(0.48, 0.55, 3.2, red, x, 2.1, z, 12);
       box(1.2, 0.25, 1.2, lam(0x2A6B5A), x, 3.75, z);
@@ -1615,6 +1632,8 @@
       const lan = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.4, 8), lanG); lan.position.set(x + 0.62, 3.2, z); scene.add(lan);
       blocks.push({ x, z, w: 1.2, d: 1.2 });
     });
+    if (!DECO) return null;
+    try { return DECO.decorate({ THREE, scene, theme, R, props, sea, pillars: PILLARS }); } catch (e) { console.warn('전장 꾸미기 실패', e); return null; }   // 꾸미기가 실패해도 대결은 그대로
   }
   // 컴퓨터 상대 모습 (임시 — Skillcom 원본 상대로 바꿀 자리): 아바타 옷으로 만든 장수
   function makeEnemyAvatar(k) {
