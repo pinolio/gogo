@@ -807,6 +807,8 @@
   /* v41 가게 사람 (초상화 + 말풍선) */
   .rg-npc { display: flex; gap: 12px; align-items: center; background: linear-gradient(90deg, rgba(255,255,255,.09), rgba(255,255,255,.02)); border: 2px solid #0A0E24; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
   .rg-npc img { width: 64px; height: 64px; flex: none; image-rendering: pixelated; border-radius: 10px; background: radial-gradient(circle at 50% 30%, #5C86FF, #2F3FA0); border: 2px solid #0A0E24; }
+  .rg-npc .rg-face { position: relative; flex: none; width: 76px; height: 76px; overflow: hidden; border-radius: 10px; border: 2px solid var(--gold); box-shadow: 0 0 0 2px #0A0E24; background: radial-gradient(circle at 50% 50%, #24566A, #0E2434 78%); }
+  .rg-npc .rg-face img, .rg-deco .rg-npc .rg-face img { position: absolute; width: auto; max-width: none; border: 0; border-radius: 0; box-shadow: none; background: none; image-rendering: auto; }
   .rg-npc b { font-family: var(--f-display); font-size: 17px; }
   .rg-npc p { position: relative; margin: 4px 0 0 6px; background: #FFFDF4; color: #1D2340; border: 2px solid #0A0E24; border-radius: 10px; padding: 6px 10px; font-size: 14px; line-height: 1.45; }
   .rg-npc p::before { content: ''; position: absolute; left: -9px; top: 10px; border: 7px solid transparent; border-right-color: #0A0E24; border-left: 0; }
@@ -5741,7 +5743,7 @@
         quest: k => quest.bump(k), want: k => quest.want(k), busy: () => quest.busy(), ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 시즌 2 촌장 부탁: 오늘의 부탁 · 마을 이야기 (quest.js)
       const questGear = (t, rare, nt) => { const u = newUid(); S.gear[u] = { b: UQ.pickBase(t, rare, false, S), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, t === 9)) }; if (nt) S.gear[u].nt = 1; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; };
-      const quest = window.GoRPGQuest.engine({ G, move: (m, dx, dy) => moveMon(m, dx, dy), solid: (x, y) => solidAt(G.map, x, y), S: () => S, F: D.F, Fx, float, say: (t, s) => say(t, s), mk: (d, l) => makeMon(d, l), mon: no => MAPBY['f' + no].mon, spots: m => openSpawns(m), sync: () => !!(G.party && ptMate() && ptSameMap()), exp: n => gainExp(Math.round(n * (1 + (ST.expP || 0) / 100) * earlyExpK())), item: (id, n) => addItem(id, n), full: () => S.inv.length >= bagMax(), dirty: () => markDirty(), save: () => markDirty(true),
+      const quest = window.GoRPGQuest.engine({ G, face: (n, src) => faceHtml(n, src), move: (m, dx, dy) => moveMon(m, dx, dy), solid: (x, y) => solidAt(G.map, x, y), S: () => S, F: D.F, Fx, float, say: (t, s) => say(t, s), mk: (d, l) => makeMon(d, l), mon: no => MAPBY['f' + no].mon, spots: m => openSpawns(m), sync: () => !!(G.party && ptMate() && ptSameMap()), exp: n => gainExp(Math.round(n * (1 + (ST.expP || 0) / 100) * earlyExpK())), item: (id, n) => addItem(id, n), full: () => S.inv.length >= bagMax(), dirty: () => markDirty(), save: () => markDirty(true),
         vill: i => D.REGIONS[i].name, gear: (t, rare) => questGear(t, rare), legend: () => questGear(9, true, true), img: id => img79(id), restat: () => restat(), rwTxt: r => SD.rwTxt(r, ELEM), open: () => openPanel('side'), free: () => !pane && !G.trade, hurt: k => { S.hp = Math.max(1, S.hp - ST.hp * k); float(G.px, G.py - 90, '-' + Math.round(ST.hp * k), '#FF7A5A', true); }, ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 시즌 2 전직 기술 20개 (jobskill.js)
       const js = JS.engine({ G, S: () => S, ST: () => ST, hitMon, mDist: (m, x, y) => mDist(m, x, y), mPt: (m, x, y) => mPt(m, x, y), mBeam: (m, x, y, dx, dy, l, w) => mBeam(m, x, y, dx, dy, l, w), float, Fx, moveMon: (m, dx, dy) => moveMon(m, dx, dy), move: (dx, dy) => movePlayer(dx, dy), aim: r => aimDir(r), say: (t, s) => say(t, s), cdK: () => cdK(), weak: D.HELL.weak, col: e => ELEM[e].color,
@@ -8116,17 +8118,21 @@
         if (!S.help) { S.help = true; markDirty(); }
         try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ }
       }
-      // v110 대화 창 얼굴: NPC 그림이 있으면 그림 위쪽(머리·어깨)을 64칸에 맞춤
-      const faceC = {};
-      function npcFace(d) {
-        const im = d.img && img79(d.img); if (!im) return d.av ? npcPortrait(d.av) : '';
-        if (faceC[d.img]) return faceC[d.img];
-        const [cv, cx] = P.mk(64, 64), sw = im.naturalWidth, sh = Math.min(im.naturalHeight, Math.round(sw * 1.0)), side = Math.max(sw, sh) * 0.62;
-        const sx = (sw - side) / 2, k = 64 / side; cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
-        cx.drawImage(im, sx, 0, side, side, 0, 2, 64, 64);
-        return (faceC[d.img] = cv.toDataURL());
+      /* v436 대화 창 얼굴 (선생님 12/25 「아바타가 짤려서 나온다」): 전신 그림에서 머리만 보이게 사람마다 자리를 정함
+       *  FACE[그림] = [머리 가운데 x, 위쪽 y, 보여 줄 네모 한 변, 그림 높이(없으면 230)] · 그림 픽셀 기준 · 표에 없는 그림은 위쪽 가운데 */
+      const FACE = {
+        npc_castle: [60, 0, 118], npc_chief: [65, 0, 132], npc_guard: [71, 6, 112], npc_hell: [67, 0, 138], npc_potion: [72, 0, 106], npc_school: [74, 0, 120],
+        npc_smith: [65, 0, 108], npc_station: [58, 0, 120], npc_vil1: [58, 0, 116], npc_vil2: [89, 0, 112], npc_vil3: [67, 0, 136], npc_vil4: [58, 0, 108],
+        gw_aunt: [66, 0, 118], gw_grandpa: [67, 0, 136], gw_kid1: [68, 20, 104], gw_kid2: [73, 0, 116], gw_kid3: [48, 0, 106], gw_scholar: [70, 0, 140],
+        jo_bow: [73, 0, 124], jo_doctor: [69, 0, 140], jo_general: [60, 0, 120], jo_hurt1: [145, 0, 84, 150], jo_hurt2: [55, 0, 90, 150], jo_militia: [73, 0, 108], jo_monk: [69, 0, 96], jo_porter: [63, 0, 102], jo_spear: [66, 10, 118],
+        gran: [92, 0, 100, 216], girl2: [70, 0, 96, 210], merc: [80, 0, 136, 218]
+      };
+      function faceHtml(name, src) {
+        const f = FACE[name], side = f ? f[2] : 124, pc = v => (v / side * 100).toFixed(1) + '%';
+        return `<span class="rg-face"><img src="${src}" alt="" style="height:${pc(f && f[3] || 230)};top:${pc(f ? -f[1] : 0)};left:${f ? (50 - f[0] / side * 100).toFixed(1) + '%' : '50%;transform:translateX(-50%)'}"></span>`;
       }
-      const npcBox = () => { const a = paneArg; if (!a || !a.npc) return ''; const d = a.npc.def; return `<div class="rg-npc"><img src="${npcFace(d)}" alt=""><div><b style="color:${d.color}">${d.name}</b><p>“${a.hello}”</p></div></div>`; };
+      const npcFace = d => { const im = d.img && img79(d.img); const src = im ? im.src : /^(npc|gw|jo)_/.test(d.img || '') ? `games/action/rpg/img/v79/${d.img}.png?v=403` : ''; return src ? faceHtml(d.img, src) : `<img src="${d.av ? npcPortrait(d.av) : ''}" alt="">`; };
+      const npcBox = () => { const a = paneArg; if (!a || !a.npc) return ''; const d = a.npc.def; return `<div class="rg-npc">${npcFace(d)}<div><b style="color:${d.color}">${d.name}</b><p>“${a.hello}”</p></div></div>`; };
       /* v176 타이틀: 얻었는지 · 스탯 창 고르기 칸 · 이름 위 표시 */
       const TT = D.TITLES || [], ttBy = id => TT.find(t => t.id === id);
       /* 시즌 2 최초 타이틀: 던전마다 이번 시즌에 처음 깬 사람 (랭킹 기록의 처음 깬 시각 · 파티로 함께 깬 사람도 = FIRST_GAP 안) · 관리자 기록은 안 올라감 */
