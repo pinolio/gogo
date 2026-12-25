@@ -1386,6 +1386,19 @@
       }
       /* v428 전직 맛보기 (선생님 12/25 "추천한 대로 다 해 줘"): 새 내용이 Lv.100 뒤에 몰려 있어 레벨 3에 한 번, 전직 기술 하나를 3분 동안 써 봄
        *  계정에 한 번(S.jobTry) · 기술은 저장하지 않음(js.trial) · 시간은 사냥터에서만 흐름 · 환생했거나 전직한 학생에게는 안 나옴 */
+      /* v441 레벨 목표 보상 (선생님 12/25 "추천한데로 해줘"): Lv.30·50·70 에 한 번씩 · 계정에 한 번(S.mile = 마지막으로 받은 레벨) · 가방이 차 있으면 빌 때까지 기다렸다가 줌 */
+      const mileNext = () => D.MILE.find(m => m.lv > (S.mile || 0));
+      let mileT = 0, mileFull = 0;
+      function mileTick(dt) {
+        if ((mileT += dt) < 1) return; mileT = 0;
+        const m = S && G.map && mileNext(); if (!m || S.lv < m.lv || pane || G.dead || G.ptDown || G.duel || G.room || G.menuOpen || (G.title && G.title.t < 3)) return;
+        if (bagFull()) { if (S.mile !== mileFull || !G.mileSaid) { mileFull = S.mile; G.mileSaid = 1; say(`🎁 레벨 ${m.lv} 보상이 기다려요! 가방 한 칸을 비우면 받을 수 있어요`, 5); } return; }
+        const n = fitGear(m.lv); if (!n) return;
+        S.mile = m.lv; S.gold += m.gold; S.petBox[m.box]++; G.mileSaid = 0;
+        const nx = mileNext(), pb = D.PET_GRADE[m.box].name;
+        G.title = { t: 0, text: `🎁 레벨 ${m.lv} 달성 보상!`, sub: `장비 「${n}」 · ${pb} 펫 선택 상자 · ${fmtN(m.gold)} G` };
+        Fx.levelUp(G.px, G.py); G.flash = Math.max(G.flash, 0.3); say(`펫 창에서 ${pb} 펫을 골라 보세요! ` + (nx ? `다음 보상은 레벨 ${nx.lv}이에요` : '이제 레벨 100과 저승 관문에 도전해 보세요'), 7); save(true);
+      }
       const TRY = { sec: 180, lv: 3, max: 30, list: [['triple', '검사'], ['pierce', '창술사'], ['tri', '원소술사'], ['spirit', '소환술사']] }; let tryWait = 0;
       const tryOk = () => S && G.map && !S.jobTry && !(S.reb > 0) && !S.job && S.lv >= TRY.lv && S.lv < TRY.max && !(S.chars || []).some(c => c && (c.reb > 0 || c.job)) && G.map.M.kind === 'field' && !G.map.M.boss && !G.room && !pane && !G.duel && !G.party && !G.dead && !G.menuOpen;
       function tryStart(id) { S.jobTry = 1; markDirty(true); js.trial = { id, t: TRY.sec }; js.J.cd[id] = 0; closePanel(); Fx.levelUp(G.px, G.py); const d = JS.DEF[id]; say(`${d.name}! ${G.touch ? '빛나는 새 단추를' : `${JS.KN[js.own().findIndex(q => q && q.id === id)]} 키를`} 눌러 보세요`, 4); }
@@ -5671,7 +5684,7 @@
         if (bkDodge(src)) return 0;   // v310 천자문 책갑 글자 방패 · 흑의장군 회피
         if (G.awHide > 0 && !(src && src.pvp)) return 0;   // v328 구슬 각성 그림자 숨기
         if (js.parry(src)) return 0;   // 시즌 2 검사 「받아치기」
-        const diff = lvl - S.lv, lvF = src && src.pvp ? 1 : diff > 0 ? 1 + 0.08 * diff : Math.max(0.5, 1 + 0.05 * diff);   // v187 선생님 11/23: 결투(PvP)는 레벨 차이 보정 없음 (몬스터는 그대로 +8% · −5%)
+        const gap = !(src && src.pvp) && dgTier() ? DGT.t[dgTier()].gap : 0, diff = gap ? Math.min(gap, lvl - S.lv) : lvl - S.lv, lvF = src && src.pvp ? 1 : diff > 0 ? 1 + 0.08 * diff : Math.max(0.5, 1 + 0.05 * diff);   // v187 선생님 11/23: 결투(PvP)는 레벨 차이 보정 없음 (몬스터는 그대로 +8% · −5%)
         let dmg = (dmg0 * rand(0.9, 1.1) - ST.def * 0.5) * lvF;
         dmg *= 1 - (el ? (ST.edefs[el] || 0) : ST.pdef) / 100;
         if (G.shield) dmg *= 1 - G.shield.pow;
@@ -5745,9 +5758,15 @@
         gear: t => { const u = newUid(), rare = Math.random() < 0.3; S.gear[u] = { b: UQ.pickBase(t, rare, false, S), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, false)) }; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; },
         quest: k => quest.bump(k), want: k => quest.want(k), busy: () => quest.busy(), ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 시즌 2 촌장 부탁: 오늘의 부탁 · 마을 이야기 (quest.js)
-      const questGear = (t, rare, nt) => { const u = newUid(); S.gear[u] = { b: UQ.pickBase(t, rare, false, S), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, t === 9)) }; if (nt) S.gear[u].nt = 1; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; };
+      /* v441 그 레벨에 바로 입을 수 있는 장비 (정예 먼저 · 한 단계 안에서도 입는 레벨이 달라서 맞는 것이 나올 때까지 고르고, 없으면 아래 단계 · 그래도 없으면 보통 장비) */
+      function fitGear(lv, nt) {
+        for (let t = Math.min(8, Math.floor((lv - 1) / 10)), lo = Math.max(0, t - 1); t >= lo; t--) for (let i = 0; i < 40; i++) { const b = UQ.pickBase(t, true, false, S); if (b && ITEMS[b].req <= lv) return questGear(t, true, nt, b); }
+        for (let i = 0; i < 40; i++) { const b = UQ.pickBase(0, false, false, S); if (b && ITEMS[b].req <= lv) return questGear(0, false, nt, b); }
+        return '';
+      }
+      const questGear = (t, rare, nt, base) => { const u = newUid(); S.gear[u] = { b: base || UQ.pickBase(t, rare, false, S), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, t === 9)) }; if (nt) S.gear[u].nt = 1; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; };
       const quest = window.GoRPGQuest.engine({ G, face: (n, src) => faceHtml(n, src), move: (m, dx, dy) => moveMon(m, dx, dy), solid: (x, y) => solidAt(G.map, x, y), S: () => S, F: D.F, Fx, float, say: (t, s) => say(t, s), mk: (d, l) => makeMon(d, l), mon: no => MAPBY['f' + no].mon, spots: m => openSpawns(m), sync: () => !!(G.party && ptMate() && ptSameMap()), exp: n => gainExp(Math.round(n * (1 + (ST.expP || 0) / 100) * earlyExpK())), item: (id, n) => addItem(id, n), full: () => S.inv.length >= bagMax(), dirty: () => markDirty(), save: () => markDirty(true),
-        vill: i => D.REGIONS[i].name, gear: (t, rare) => questGear(t, rare), legend: () => questGear(9, true, true), img: id => img79(id), restat: () => restat(), rwTxt: r => SD.rwTxt(r, ELEM), open: () => openPanel('side'), free: () => !pane && !G.trade, hurt: k => { S.hp = Math.max(1, S.hp - ST.hp * k); float(G.px, G.py - 90, '-' + Math.round(ST.hp * k), '#FF7A5A', true); }, ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
+        vill: i => D.REGIONS[i].name, gear: (t, rare) => questGear(t, rare), legend: () => questGear(9, true, true), fit: () => fitGear(S.lv, true), room: n => bagMax() - S.inv.length >= n, img: id => img79(id), restat: () => restat(), rwTxt: r => SD.rwTxt(r, ELEM), open: () => openPanel('side'), free: () => !pane && !G.trade, hurt: k => { S.hp = Math.max(1, S.hp - ST.hp * k); float(G.px, G.py - 90, '-' + Math.round(ST.hp * k), '#FF7A5A', true); }, ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 시즌 2 전직 기술 20개 (jobskill.js)
       const js = JS.engine({ G, S: () => S, ST: () => ST, hitMon, mDist: (m, x, y) => mDist(m, x, y), mPt: (m, x, y) => mPt(m, x, y), mBeam: (m, x, y, dx, dy, l, w) => mBeam(m, x, y, dx, dy, l, w), float, Fx, moveMon: (m, dx, dy) => moveMon(m, dx, dy), move: (dx, dy) => movePlayer(dx, dy), aim: r => aimDir(r), say: (t, s) => say(t, s), cdK: () => cdK(), weak: D.HELL.weak, col: e => ELEM[e].color,
         sfx: id => sfxCast({ els: [{ pulse: 'dark', blink: 'wind', wave: 'water', whirl: 'wind', tri: 'fire', powder: 'fire', clock: 'water', charge: 'earth', horse: 'earth' }[id] || 'light'], kind: ['iron', 'swapel', 'parry'].includes(id) ? 'shield' : 'bolt', lv: ['tri', 'wave', 'horse', 'four', 'star', 'monks', 'ambush'].includes(id) ? 60 : 1 }),
@@ -6987,7 +7006,7 @@
           + H('던전 단계') + tbl(['단계', '던전 여섯 곳', '저승', '보스 레벨'], [1, 2, 3].map(n => [`Lv${n}`, `환생 ${T[n].reb}번부터`, DGT.hellReb[n - 1] ? `환생 ${DGT.hellReb[n - 1]}번부터` : 'Lv.100부터', `${T[n].boss[0]}~${T[n].boss[1]}`])) + ul(['던전 입구의 <b>던전 지킴이</b>에게 말을 걸어 단계를 골라요. 앞 단계를 깨야 다음 단계가 열려요.', '단계가 높을수록 보스가 강하고 좋은 장비가 나와요.', '보스가 <b>죽음의 표식</b>을 쓰면 4초 안에 빛 동그라미 안으로 들어가세요.', '숨은 길이 있는 던전은 마을 사람들의 이야기를 잘 들어 보세요.'])
           + H('저승') + ul(['Lv.100이 되면 부산에 <b>저승차사 강림</b>이 나타나요.', '관문 10개에 다섯 단계씩 있어요. 1-1부터 10-5까지 차례로 깨요.'])
           + H('일곱 구슬과 시간의 틈') + ul(['던전마다 <b>Lv3을 혼자</b> 깨면 구슬을 하나 받아요. 파티로 깨면 구슬은 없어요.', '일곱 구슬을 모두 모으면 마지막 던전 <b>시간의 틈</b>에 갈 수 있어요. 여기는 혼자 들어가요.', '각 던전을 이번 시즌에 가장 먼저 깬 사람은 <b>최초</b> 타이틀을 받아요.']); }
-        if (t === 'quest') return H('오늘의 부탁') + ul(['이장 댁 「부탁」 칸에서 날마다 <b>3개</b>를 받아요.', '세 개를 다 하면 <b>전설 장비</b>를 받아요. 계정마다 하루 한 개이고, 거래할 수 없어요.', '한국 시간 밤 12시에 새 부탁으로 바뀌어요.'])
+        if (t === 'quest') return H('오늘의 부탁') + ul(['이장 댁 「부탁」 칸에서 날마다 <b>3개</b>를 받아요.', '세 개를 다 하면 <b>전설 장비</b>를 받아요. Lv.100 전에는 바로 입을 수 있는 장비도 함께 받아요. 계정마다 하루 한 개이고, 거래할 수 없어요.', '한국 시간 밤 12시에 새 부탁으로 바뀌어요.'])
           + H('마을 이야기') + ul(['마을마다 하나씩, <b>9개가 차례로</b> 이어져요. 의주 이장님부터 시작해요.', '모두 끝내면 타이틀 <b>「팔도의 은인」</b>을 얻어요.'])
           + H('사냥터에서 생기는 일') + ul(['<b>보물 상자</b>: 풀숲 어딘가에 숨어 있어요. 상자를 열면 6시간 뒤에 가 본 다른 사냥터에 새 상자가 생겨요.', '<b>샛길</b>: 이정표가 있는 사냥터에는 샛길이 있어요. 끝에서 만난 사람의 부탁을 들어주면 보너스 스탯이나 속성 저항을 받아요. 환생해도 사라지지 않아요.', '<b>황금 도깨비</b>: 가끔 나타나요. 달아나기 전에 잡으면 골드를 많이 줘요.', '<b>도움이 필요한 사람</b>: 상인, 길 잃은 아이, 약초 할머니를 도와주면 보답을 받아요.', '화살표가 보이면 따라가 보세요.'])
           + H('타이틀') + tbl(['타이틀', '얻는 방법'], D.TITLES.map(x => [`<b style="color:${x.color}">${x.name}</b>`, x.how]));
@@ -7006,7 +7025,7 @@
         const step = (n, ic, title, sub, body) => `<section class="gd-step${done[n] ? ' done' : ''}${cur === n ? ' now' : ''}"><div class="gd-no">${done[n] ? '✔' : n + 1}</div><div class="gd-body"><h4>${ic} ${title}${cur === n ? ' <em>지금 여기!</em>' : ''}</h4><small>${sub}</small>${body}</div></section>`;
         return `<div class="rg-guide">
           <p class="gd-lead">처음이라면 이 순서대로 모험해요! 🗺 지도(M)를 열면 지금 어디인지 보여요.</p>
-          ${step(0, '🌱', `사냥터 1~${D.MAPS.filter(m => m.kind === 'field' && !m.hell && !m.sid && m.no > 0).reduce((a, m) => Math.max(a, m.no), 0)}`, '권장 Lv.1~100', `<p>의주에서 <b>오른쪽 길</b>로 나가면 첫 사냥터예요. 사냥터에서는 흙길을 따라가면 위·아래·오른쪽 끝에서 다음 사냥터로 이어져요. 사냥터를 지나면 다음 마을이 나와요.</p><div class="gd-vils">${vil}</div><p class="gd-tip">💡 마을 <b>도술 서원</b>에서 새 마법 배우기 · <b>대장간</b>에서 장비 강화 · <b>역참</b>으로 다른 마을 이동 · 막히면 레벨을 조금 더 올리고 가요.</p>`)}
+          ${step(0, '🌱', `사냥터 1~${D.MAPS.filter(m => m.kind === 'field' && !m.hell && !m.sid && m.no > 0).reduce((a, m) => Math.max(a, m.no), 0)}`, '권장 Lv.1~100', `<p>의주에서 <b>오른쪽 길</b>로 나가면 첫 사냥터예요. 사냥터에서는 흙길을 따라가면 위·아래·오른쪽 끝에서 다음 사냥터로 이어져요. 사냥터를 지나면 다음 마을이 나와요.</p><div class="gd-vils">${vil}</div><p class="gd-tip">💡 마을 <b>도술 서원</b>에서 새 마법 배우기 · <b>대장간</b>에서 장비 강화 · <b>역참</b>으로 다른 마을 이동 · 막히면 레벨을 조금 더 올리고 가요.</p><p class="gd-tip">🎁 레벨 ${D.MILE.map(m => m.lv).join(', ')}이 되면 장비와 펫 선택 상자를 선물로 받아요.${mileNext() ? ` 다음 선물은 <b>레벨 ${mileNext().lv}</b>이에요.` : ''}</p>`)}
           ${step(1, '🔥', '지옥도 — 저승 열 관문', 'Lv.100 이상', `<p>Lv.100 이 되면 마지막 마을 <b>부산</b>에 <b>저승차사 강림</b>이 나타나요. 지옥 열 관문(관문마다 5단계)의 대왕들을 차례로 이겨요.</p><p class="gd-tip">💡 마지막 <b>10-5 오도전륜대왕</b>을 이기면 <b>환생</b>(스탯 포인트 +20) · 저승에서 쓰러지면 장비를 잃을 수 있으니 조심!</p>`)}
           ${step(2, '🏯', '광개토대왕 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>할아버지의 이야기를 잘 들으세요.</b></p>`)}
           ${step(3, '⚓', '이순신 장군님 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>벽화를 찾아보세요.</b></p>`)}
@@ -8021,7 +8040,7 @@
         raf = requestAnimationFrame(loop);
         const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
         if (!S || !G.map) { if (loadingText) { ctx.fillStyle = '#0F1430'; ctx.fillRect(0, 0, W, H); const k = imgOk('key'); if (k) { ctx.globalAlpha = 0.6; ctx.drawImage(k, 0, 0, W, H); ctx.globalAlpha = 1; } ctx.font = '22px "Jua", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(loadingText, W / 2, H - 40); } return; }
-        tryTick(dt); firstTick(dt);   // v398 첫걸음 안내 · v428 전직 맛보기
+        tryTick(dt); mileTick(dt); firstTick(dt);   // v398 첫걸음 안내 · v428 전직 맛보기
         rankTick(dt);   // v245 계급 대전 찾기·소개
         hellWaitTick();   // v250
         if (G.dead && G.party && !document.hidden) ptTick(dt);   // v372 쓰러져 있어도 파티 소식은 주고받음
@@ -8233,6 +8252,7 @@
           });
           return h;
         }
+        if (S.petBox.some(x => x > 0)) h += '<div class="rg-fuse">🎁 원하는 펫을 고르는 선택 상자가 있어요 <button type="button" class="rg-mini on" data-tab="pet:soul">펫 고르러 가기</button></div>';   // v441 레벨 선물
         if (!S.pets.length) return h + '<div class="rg-fuse"><p style="margin:0">아직 펫이 없어요. 마을 <b>이장 댁</b>에서 이장님께 펫을 뽑아 보세요! (한 번 1만 G)</p></div>';
         const sel = S.pets.find(p => p.u === tab.petSel);
         if (sel) {
