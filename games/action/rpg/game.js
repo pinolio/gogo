@@ -5880,7 +5880,7 @@
         if (st) {
           h += H4(`${st.n}차 전직 퀘스트`) + `<div class="rg-jq">${st.need.map(x => `<span style="display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:999px;border:2px solid ${x.ok ? '#5FE08A' : '#FFB03A'};color:${x.ok ? '#5FE08A' : '#FFE9C0'};background:#0E1530">${x.ok ? '✔' : '○'} ${x.t}</span>`).join('')}</div><p class="sub" style="color:#FFF4D0">던전 기록은 캐릭터마다 따로예요 · 파티로 깨도 인정돼요</p>`;
           const L = st.n === 1 ? [c] : st.n === 2 ? C.next : JB.sub[S.job2].masters;
-          if (st.ok) h += ask && L.includes(ask) ? confirm(st.n === 1 ? ' <b style="color:#FF9A3D">한 번 정하면 바꿀 수 없어요.</b> 다른 직업 마법은 사라지고 배운 값을 돌려받아요.' : '') : (st.n === 3 ? '<p class="sub" style="color:#FFF4D0">두 스승 가운데 한 분을 골라요</p>' : '') + btns(L.map(x => [x, st.n === 3 ? `${x}의 제자 되기` : `${x} 되기`]));
+          if (st.ok) h += ask && L.includes(ask) ? confirm(st.n === 1 ? ' <b style="color:#FF9A3D">한 번 정하면 바꿀 수 없어요.</b> 다른 직업 마법은 사라지고 배운 값을 돌려받아요.' : '') : (st.n === 3 ? '<p class="sub" style="color:#FFF4D0">시간이 조각나 서로 다른 시대의 위인들이 한자리에 모였어요. 두 스승 가운데 한 분을 골라요</p>' : '') + btns(L.map(x => [x, st.n === 3 ? `${x}의 제자 되기` : `${x} 되기`]));
         } else h += '<p class="sub" style="color:#FFF4D0">모든 전직을 마쳤어요!</p>';
         if (S.job2) {   // 같은 클래스 안에서만 바꾸기
           const cost = swapCost(), L = S.job3 ? C.next.flatMap(s => JB.sub[s].masters.filter(m => m !== S.job3).map(m => [m, `${s} · ${m}의 제자`])) : C.next.filter(x => x !== S.job2).map(x => [x, x]);
