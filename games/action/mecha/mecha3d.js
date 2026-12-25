@@ -268,7 +268,7 @@
 
   /* ---------- 로봇 재질 ---------- */
   function botMat() {
-    const u = { uHit: { value: 0 }, uBurn: { value: 0 }, uBase: { value: 0 }, uDust: { value: new T.Color(0.6, 0.5, 0.35) }, uD: { value: tD } }, m = new T.MeshLambertMaterial({vertexColors: true  }); m.u = u;
+    const u = { uHit: { value: 0 }, uBurn: { value: 0 }, uBase: { value: 0 }, uDust: { value: new T.Color(0.6, 0.5, 0.35) }, uD: { value: tD } }, m = new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 0.95 }); m.u = u;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u); s.vertexShader = 'attribute vec3 mt; varying vec3 vMt, vO, vOn; varying float vY;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt = mt; vO = position; vOn = abs(normal); vY = (modelMatrix * vec4(position, 1.)).y;');
       s.fragmentShader = 'varying vec3 vMt, vO, vOn; varying float vY; uniform float uHit, uBurn, uBase; uniform vec3 uDust; uniform sampler2D uD; float wr;\n' + s.fragmentShader
@@ -363,7 +363,7 @@
   let cs = null, seen = new WeakSet(), st = {}, zs = new Map(); const bolts = []; const PITCH = 0.9, TF = Math.tan(15 * Math.PI / 180);
   function playCam(o) {
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, full = false; const mt = o.myTeam; o.P.forEach(f => { if (!f.rb || f.dead) return; if (f.cloak > 0 && f.team !== mt) { full = true; return; } const x = wx(f.x), z = wz(f.y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
-    if (full || x0 > x1) { x0 = -540; x1 = 540; z0 = -290; z1 = 290; } const mg = 112; x0 = Math.max(-590, x0 - mg); x1 = Math.min(590, x1 + mg); z0 = Math.max(-330, z0 - mg * 0.9); z1 = Math.min(330, z1 + mg * 0.6);
+    if (full || x0 > x1) { x0 = -540; x1 = 540; z0 = -290; z1 = 290; } const mg = 112; x0 = Math.max(-590, x0 - mg); x1 = Math.min(590, x1 + mg); z0 = Math.max(-330, z0 - mg * 0.9); z1 = Math.min(330, z1 + mg * 0.85);
     const hx = (x1 - x0) / 2, hz = (z1 - z0) / 2, d = clamp(Math.max(hx / (TF * W / H) + hz * Math.cos(PITCH), (hz * Math.sin(PITCH) + 45) / TF * 0.93), 600, 1420), k = (d - 600) / 820;
     const cx = clamp((x0 + x1) / 2, -400 * (1 - k), 400 * (1 - k)), cz = clamp((z0 + z1) / 2, -190 * (1 - k) - 10, 150 * (1 - k) + 6); return { t: [cx, 18, cz], p: [cx, 18 + d * Math.sin(PITCH), cz + d * Math.cos(PITCH)] };
   }
@@ -373,7 +373,7 @@
     let c; const me = o.P.find(f => f.mine) || o.P[0];
     if (o.pick) { const y = gh(SPOT[0], SPOT[1]), a = Math.sin(uT.value * 0.25) * 0.05; c = { t: [SPOT[0] - 58, y + 40, SPOT[1] - 6], p: [SPOT[0] - 62 + a * 200, y + 43, SPOT[1] + 212] }; cs = null; }
     else {
-      const pc = playCam(o); if (!cs) cs = pc; else cs = mixC(cs, pc, 1 - Math.exp(-dt * 2.1)); c = cs;
+      const pc = playCam(o); if (!cs) cs = pc; else cs = mixC(cs, pc, 1 - Math.exp(-dt * (pc.p[1] > cs.p[1] ? 4.5 : 2.2))); c = cs;
       if (o.phase === 'intro' && me && me.rb) { const k = ss((1 - o.intro / 100 - 0.12) / 0.86), x = wx(me.x), z = wz(me.y), q = me.team ? 1 : -1, y = gh(x, z); cs = pc; c = mixC({ t: [x - q * 210, y + 52, z - 34], p: [x + q * 150, y + 66, z + 92] }, pc, k); }
       if (o.phase === 'ko' || o.phase === 'over') { const w = o.win; if (w) { S.wk = Math.min(1, (S.wk || 0) + dt * 0.85); const x = wx(w.x), z = wz(w.y), y = gh(x, z), a = 0.35 + uT.value * 0.0 + S.wk * 0.3; c = mixC(cs, { t: [x, y + 36, z], p: [x + Math.sin(a) * 235, y + 74, z + Math.cos(a) * 235] }, ss(S.wk)); } } else S.wk = 0;
     }
@@ -430,7 +430,7 @@
       const ch = Math.max(f.chg[0], f.chg[1], f.chg[2]), c01 = ch < 0 ? -1 : clamp(ch / 60, 0, 1), hitNow = f.hitFlash > 5 && q.hf <= 5; q.hf = f.hitFlash;
       const yaw = HP - f.ang; Bots.pose(J, { yaw, vx: o.phase === 'intro' ? 0 : q.vx, vz: o.phase === 'intro' ? 0 : q.vz, air, stun: f.stun > 0, chg: c01, shield: f.shield > 0, hit: hitNow ? 1 : 0, win: o.win === f ? S.wk : 0 }, dt, sc);
       J.root.scale.setScalar(sc); J.root.position.set(x, y + hy, z); J.root.visible = !hidden || q.hid < 1; q.hid = hidden ? (q.hid || 0) + dt * 2.4 : 0; if (hidden && q.hid >= 1) { if (v > 2 && Math.random() < dt * 5) dust(x, y, z, 1, 10, 8, 0.2); return; }
-      const u = J.mat.u; u.uHit.value = clamp((f.hitFlash - 2) / 6, 0, 1); u.uBase.value = y; u.uDust.value.copy(cd); u.uBurn.value = 0;
+      const u = J.mat.u; u.uHit.value = clamp((f.hitFlash - 2) / 6, 0, 1) * (o.phase === 'ko' || o.phase === 'over' ? Math.max(0, 1 - (S.wk || 0) * 6) : 1); u.uBase.value = y; u.uDust.value.copy(cd); u.uBurn.value = 0;
       if (f.cloak > 0) { setMat(J, J.cl); J.cl.uniforms.uA.value = hidden ? 1 - q.hid : 0.75; if (hidden) return; } else setMat(J, J.mat);
       J.root.updateMatrixWorld(true);
       // 등 추진기
