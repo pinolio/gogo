@@ -802,7 +802,7 @@
           const me = P.find(f => f.mine), idle = phase === 'idle' && !P.length, l0 = P.some(f => f.team === 0 && !f.dead), l1 = P.some(f => f.team === 1 && !f.dead), res = P._result;
           const wt = phase === 'ko' || phase === 'over' ? (l0 !== l1 ? (l0 ? 0 : 1) : res && res.winner >= 0 ? res.winner : -1) : -1;
           const win = wt < 0 ? null : P.find(f => f.team === wt && !f.dead && f.mine) || P.find(f => f.team === wt && !f.dead) || null;
-          const im = g.frame({ dt: phase === 'paused' ? 0 : dt3, phase, pick: phase === 'pick' ? cur + 1 : idle ? 1 + Math.floor(performance.now() / 5000) % ROBOTS.length : 0, P, B, MINES, ZONES, TUR, fx, intro, shake, myTeam: P.length ? myTeam() : 0, win, target: me && me.rb && !me.dead && (phase === 'fight' || phase === 'paused') ? nearest(me) : null, scale: canvas.width / W });
+          const im = g.frame({ dt: phase === 'paused' ? 0 : dt3, phase, pick: phase === 'pick' ? cur + 1 : idle ? 1 + Math.floor(performance.now() / 5000) % ROBOTS.length : 0, P, B, MINES, ZONES, TUR, fx, intro, shake, myTeam: P.length ? myTeam() : 0, win, target: me && me.rb && !me.dead && (phase === 'fight' || phase === 'paused') ? nearest(me) : null, scale: Math.min(canvas.width, canvas.clientWidth ? canvas.clientWidth * (window.devicePixelRatio || 1) : canvas.width) / W });
           if (!im) return false; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, 0, 0, W, H); return true;
         } catch (e) { g.state = 'fail'; g.err = String(e && e.stack || e); console.warn('[3D]', g.err); return false; }
       }
