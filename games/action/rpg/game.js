@@ -358,7 +358,7 @@
   @keyframes rgJobUp { from { transform: scale(.7); filter: brightness(3); opacity: 0; } to { transform: none; filter: none; opacity: 1; } } @media (prefers-reduced-motion: reduce) { .rg-jobup img { animation: none; } }
   .rg-panel.rg-fit { bottom: auto; max-height: 92%; }   /* v169 마법 창 아래 빈 공간 없앰 (많으면 92% 까지 커지고 스크롤) */
   .rg-panel h3 { font-family: var(--f-display); font-size: 22px; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
-  .rg-panel h3 .x { margin-left: auto; background: #2A325E; color: #fff; border: 2px solid #0A0E24; border-radius: 6px; font-size: 14px; padding: 2px 10px; cursor: pointer; }
+  .rg-panel h3 .x { margin-left: auto; flex: none; white-space: nowrap; background: #2A325E; color: #fff; border: 2px solid #0A0E24; border-radius: 6px; font-size: 14px; padding: 2px 10px; cursor: pointer; }
   .rg-panel .sub { color: #AEB7E0; font-size: 13px; margin: 0 0 8px; }
   /* v418 전직 화면: 세로로 이은 길 (선생님 12/24 13:48 시안 → 13:57 "시안은 좋아") */
   .jt{position:relative;display:grid;justify-items:center;padding:4px 0 10px;}.jt-n{margin:0;width:min(150px,100%);border:3px solid #5C6FD0;border-radius:14px;background:#10183C;overflow:hidden;text-align:center;position:relative;z-index:1}.jt-n .im{aspect-ratio:1;overflow:hidden}.jt-n img{width:100%;height:100%;object-fit:cover;object-position:50% 72%;display:block}.jt-n figcaption{padding:5px 4px 7px;display:grid;gap:1px;line-height:1.25}.jt-n small{color:#FFD23F;font-size:12px;font-weight:700}.jt-n b{color:#FFF;font-size:15px}.jt-n i{font-style:normal;color:#9AE6FF;font-size:11.5px}.jt-n.on{border-color:#FFD23F;box-shadow:0 0 16px rgba(255,210,63,.65)}.jt-n.open{border-color:#5FE08A;box-shadow:0 0 14px rgba(95,224,138,.6)}.jt-n.open small{color:#5FE08A}.jt-n.off .im{filter:brightness(.55)}.jt-n.off{border-style:dashed}
@@ -1118,10 +1118,15 @@
   /* v331 선생님 12/14 UI 점검 (추천대로) */
   .rg-eqs small { font-size: 12px; color: #DCE3FF; }   /* 10 장비 칸 이름 크게 */
   .rg-rotate { display: none; }
+  .rg-panel p.rg-fuse { display: block; }   /* v427 굵은 글자마다 줄이 끊기던 것 */
+  .rg-panel .rg-region .go:disabled { background: linear-gradient(180deg, #2C3A66, #1A2446); color: #9AE6FF; border: 2px solid #4A5A8A; border-radius: 8px; padding: 8px 14px; }
+  .rg-statui .rg-st .btns .rg-mini[disabled] { background: linear-gradient(180deg, #2C3A66, #1A2446); color: #9AE6FF; border-color: #4A5A8A; opacity: 1; }
   @media (pointer: coarse) {
+    .rg-panel h3 .x .esc { display: none; }
     .rg-panel h3 .x { min-height: 36px; padding: 4px 14px; font-size: 15px; }   /* 6 닫기 버튼 누르기 쉽게 */
   }
   @media (pointer: coarse) and (max-height: 520px) {
+    .rg-chars { position: fixed; z-index: 60; }   /* v427 캐릭터 고르기를 화면 가득 */
     .rg-panel { inset: 4px 2% 4px 2%; }   /* 6 휴대폰 가로: 창을 넓게 */
     .rg-page::before { content: ""; position: fixed; inset: 0; background: radial-gradient(circle at 50% 50%, #1A2148, #0A0E24 70%); z-index: 0; pointer-events: none; }   /* 8 게임 옆 남는 자리 = 어두운 바탕 (16:9 게임판이라 옆은 비어요) */
     .rg-page > * { position: relative; z-index: 1; }
@@ -1130,7 +1135,10 @@
     .rg-rotate { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(90deg, #FFD23F, #FFB02A); color: #1D2340; font-weight: 800; font-size: 14px; line-height: 1.35; border: 2px solid #1D2340; box-shadow: 0 3px 0 #1D2340; }
     .rg-rotate i { font-style: normal; font-size: 26px; display: inline-block; animation: rgRot 2.4s ease-in-out infinite; }
     .rg-rotate button { margin-left: auto; flex: none; border: 2px solid #1D2340; border-radius: 8px; background: #1D2340; color: #FFE45C; font-weight: 800; padding: 6px 10px; font-size: 13px; }
-    .rg-panel { max-height: 80svh; min-height: 50svh; }
+    .rg-panel, .rg-panel.rg-fit { bottom: 0; max-height: 80svh; min-height: 50svh; }   /* v427 마법·지도·던전 단계 창(rg-fit)이 화면 아래로 빠져나가던 것 */
+    .rg-chars { position: fixed; inset: auto 0 0 0; height: 80svh; z-index: 60; border-radius: 14px 14px 0 0; }   /* v427 작은 게임판 안에 갇혀 시작 버튼이 안 보이던 것 */
+    .rg-chars .rg-ch-list { grid-template-columns: 1fr; }
+    .rg-xgrid { grid-template-columns: 1fr; }
   }
   @keyframes rgRot { 0%, 30% { transform: rotate(0); } 55%, 85% { transform: rotate(90deg); } 100% { transform: rotate(0); } }`;
 
@@ -1356,7 +1364,7 @@
       function firstTick(dt) {
         if ((firstT += dt) < 0.3) return; firstT = 0;
         let t = '', ar = false;
-        if (S && G.map && !S.firstOff && !(S.reb > 0) && S.lv < 3 && !pane && !G.duel && !G.party && !G.dead) {
+        if (S && G.map && !S.firstOff && !(S.reb > 0) && S.lv < 3 && !pane && !G.duel && !G.party && !G.dead && !(G.title && G.title.t < 3) && !G.menuOpen) {   // v427 지도 이름·메뉴와 겹치지 않게
           const M = G.map.M, tch = G.touch;
           if (M.kind === 'village' && S.kills < 3) { ar = true; t = `① <b>오른쪽 길 끝</b>으로 가면 첫 사냥터예요 · 이동: ${tch ? '화면 왼쪽 끌기' : '방향키'}`; }
           else if (M.kind === 'field' && S.kills < 3) t = `② 몬스터 가까이에서 <b>${tch ? '공격 버튼' : 'Space'}</b> · 마법은 <b>1</b> (${S.kills}/3마리)`;
@@ -2184,7 +2192,7 @@
       }
       function ptPanelHtml() {
         const P = G.party, m = ptMate(), me = Hub.user ? Hub.user.nickname : '손님';
-        let h = head('🤝 파티', '2명까지 같이 사냥해요 · 같은 서버끼리만 · 1~100 사냥터 · 던전·저승 (시간의 틈은 혼자만)');
+        let h = head('🤝 파티', '2명까지 같이 사냥해요 · 같은 서버끼리만 · 사냥터 · 던전·저승 (시간의 틈은 혼자만)');
         if (!net || !net.joined) return h + '<div class="rg-fuse">서버에 들어가야 파티를 할 수 있어요. (메뉴 → 서버)</div>';
         if (P) {
           const row = (nick, lv, lead, mine, x) => `<li class="rg-ptrow${mine ? ' me' : ''}"><b>${lead ? '👑' : '🤝'} ${nick}</b><span>Lv.${lv}</span>${x || ''}</li>`;
@@ -4178,12 +4186,12 @@
       /* 구슬 창 (7칸) — 이미 깬 던전은 열자마자 구슬을 받음 (S.orbAt[n] = 받은 때) */
       const ORBS = [
         { n: 1, name: '보라 구슬', where: '저승 10-5 Lv3', who: '오도전륜대왕을 이김', col: '#B36BFF', has: () => !!(S.dg3 || {}).hell },
-        { n: 2, name: '황금 구슬', where: '광개토대왕 던전', who: '광개토대왕', col: '#FFD23F', has: () => !!(S.dg3 || {}).sx },
-        { n: 3, name: '바다 구슬', where: '이순신 장군님 던전', who: '이순신', col: '#5AB8F5', has: () => !!(S.dg3 || {}).ys },
-        { n: 4, name: '불꽃 구슬', where: '진주성 던전', who: '김시민', col: '#FF5A2A', has: () => !!(S.dg3 || {}).jj },
-        { n: 5, name: '청록 구슬', where: '탄금대 용소', who: '우륵', col: '#3DDCC0', has: () => !!(S.dg3 || {}).cj },
-        { n: 6, name: '주홍 구슬', where: '동래성', who: '송상현', col: '#FF6A3D', has: () => !!(S.dg3 || {}).dr },
-        { n: 7, name: '은빛 구슬', where: '부산 · 부산왜성 잠입', who: '정발', col: '#DDE6F5', has: () => !!(S.dg3 || {}).bs }]   // v358 선생님 12/15: 구슬 = 각 던전 Lv3 (저승은 10-5 Lv3) 을 깨야 받음;
+        { n: 2, name: '황금 구슬', where: '광개토대왕 던전 Lv3', who: '광개토대왕', col: '#FFD23F', has: () => !!(S.dg3 || {}).sx },
+        { n: 3, name: '바다 구슬', where: '이순신 장군님 던전 Lv3', who: '이순신', col: '#5AB8F5', has: () => !!(S.dg3 || {}).ys },
+        { n: 4, name: '불꽃 구슬', where: '진주성 던전 Lv3', who: '김시민', col: '#FF5A2A', has: () => !!(S.dg3 || {}).jj },
+        { n: 5, name: '청록 구슬', where: '탄금대 용소 Lv3', who: '우륵', col: '#3DDCC0', has: () => !!(S.dg3 || {}).cj },
+        { n: 6, name: '주홍 구슬', where: '동래성 Lv3', who: '송상현', col: '#FF6A3D', has: () => !!(S.dg3 || {}).dr },
+        { n: 7, name: '은빛 구슬', where: '부산왜성 잠입 Lv3', who: '정발', col: '#DDE6F5', has: () => !!(S.dg3 || {}).bs }]   // v358 선생님 12/15: 구슬 = 각 던전 Lv3 (저승은 10-5 Lv3) 을 깨야 받음;
       /* v311 선생님 12/11: 역참(마을 이동) 창에서 마을 이름 아래에 그 마을의 던전 표시 (아이콘 + 이름) · 부산왜성 잠입은 열린 사람(지금은 관리자)만 */
       const DGMAP = [
         { v: 2, ic: '👑', name: '광개토대왕 던전', col: '#FFD23F' },
@@ -5691,10 +5699,10 @@
         G.ptDown = null;
         G.dead = true; ptTrack(true); const loss = Math.round(D.F.need(S.lv) * (CFG.deathExpLoss || 0.05));
         const bsDie = !!(G.map && G.map.M.bs); if (bsDie) { S.bsg = [0, 0, 0, 0]; S.bsQuiet = [0, 0, 0, 0]; G.bsPend = null; G.bsAlarm = null; G.bsSpot = {}; G.bsBurn = {}; save(true); }   // v309 선생님 12/11: 부산왜성에서 쓰러지면 처음부터 (이긴 층 기록 지움)
-        S.exp = Math.max(0, S.exp - loss);
+        const lost = Math.min(S.exp, loss); S.exp -= lost;   // v427 창에는 실제로 잃은 만큼만
         const risk = deathRisk(), gone = risk ? vaporize() : [];
         if (gone.length) { restat(); S.hp = 0; save(true); }   // 바로 저장 (새로 고침으로 피하지 못하게)
-        openPanel('dead', { loss, risk, gone, bs: bsDie });
+        openPanel('dead', { loss: lost, risk, gone, bs: bsDie });
       }
       /* v145 죽음의 위험: 권장 Lv.101 이상 사냥터(저승 관문 · 지도 만들기 Lv.101~)에서 쓰러지면
        *  착용 장비 · 가방 속 장비가 하나하나 CFG.deathVanish(2%) 확률로 증발. 사냥터 1~100 은 아무것도 안 사라짐 */
@@ -5865,7 +5873,7 @@
       function s1Html() {
         const A = S.s1 || { pets: [], box: 0 }; let h = head(`${D.SEASON.name} 시작!`, '모두 Lv.1 부터 새로 시작해요');
         h += '<p class="rg-fuse">방학이라 <b>긴급 점검</b>을 하면서 시즌 2를 일찍 열었어요. 미리 알려 주지 못해 미안해요. 다음에는 꼭 미리 알려 줄게요!</p>';
-        h += `<ul class="rg-list"><li class="rg-row"><span class="grow"><span class="nm">처음으로 돌아간 것</span><span class="ds" style="color:#FFF4D0">레벨 · 환생 · 스탯 · 마법 · 던전 기록 · 타이틀</span></span></li><li class="rg-row"><span class="grow"><span class="nm">그대로 남은 것</span><span class="ds" style="color:#FFF4D0">장비 · 골드 · 펫 · 가방 · 창고 (입던 장비는 이장 댁 창고에 있어요. 가방에 빈칸이 없던 사람은 못 입는 장비도 창고로 옮겨 두었어요)</span></span></li></ul>`;
+        h += `<ul class="rg-list"><li class="rg-row"><span class="grow"><span class="nm">처음으로 돌아간 것</span><span class="ds" style="color:#FFF4D0">레벨 · 환생 · 스탯 · 마법 · 던전 기록 · 타이틀</span></span></li><li class="rg-row"><span class="grow"><span class="nm">그대로 남은 것</span><span class="ds" style="color:#FFF4D0">장비 · 골드 · 펫 · 가방 · 창고 (입던 장비는 마을 창고에 있어요. 가방에 빈칸이 없던 사람은 못 입는 장비도 창고로 옮겨 두었어요)</span></span></li></ul>`;
         if (A.box) h += `<h4 style="margin:10px 0 4px;color:#FFD23F">시즌 1 보상 · 전설 펫 1마리를 골라 주세요</h4><div style="display:flex;flex-wrap:wrap;gap:8px">${A.pets.map(id => { const u = petUrl(id); return `<button type="button" class="rg-mini" data-s1pet="${id}" style="padding:8px 12px;${tab.s1Sel === id ? 'outline:3px solid #5FE08A' : ''}">${u ? `<img src="${u}" alt="" style="height:56px;display:block;margin:0 auto 4px">` : ''}${PETBY[id].name}</button>`; }).join('')}</div>${tab.s1Sel ? `<p style="margin:8px 0"><b>${PETBY[tab.s1Sel].name}</b>을(를) 받을까요? 한 번만 고를 수 있어요. <button type="button" class="rg-mini" data-s1ok>받기</button></p>` : '<p class="sub" style="color:#FFF4D0">나중에 고르려면 창을 닫아요. 이장 댁 펫 창에서 다시 열 수 있어요.</p>'}`;
         else if (!A.pets.length) h += '<p class="rg-fuse">시즌 1 보상으로 <b>희귀 펫 선택 상자 1개</b>를 받았어요! 이장 댁 펫 창에서 열 수 있어요.</p>';
         return h;
@@ -6921,12 +6929,12 @@
       function helpHtml(t) {
         const ul = L => `<ul class="ult-rules">${L.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`, H = x => `<h4>${x}</h4>`, tbl = (hd, rows) => `<table><tr>${hd.map(x => `<th>${x}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
         const kn = id => keyName(SET.keys[id] || (KEYACT.find(a => a[0] === id) || [])[1]), DG = DGT.dg, EN = id => ELEM[id].name;
-        if (t === 'key') return H('컴퓨터') + tbl(['하는 일', '키'], [['걷기', '방향키 (두 개를 함께 누르면 대각선)'], ['기본 공격', `${kn('atk')} 또는 J`], ['기본 마법 네 칸', ['s1', 's2', 's3', 's4'].map(kn).join(' ')], ['융합 마법 네 칸', ['fq', 'fw', 'fe', 'fr'].map(kn).join(' ')], ['전직 기술 다섯 개', ['j0', 'j1', 'j2', 'j3', 'j4'].map(kn).join(' ')], ['체력 물약, 마나 물약', `${kn('hp')}, ${kn('mp')}`], ['가까운 마을로 귀환 (2분마다)', kn('rc')], ['도구 쓰기 (폭죽 등)', kn('tl')], ['펫 특수 능력', kn('sp')], ['마법 세팅 1번과 2번 바꾸기', kn('ss')], ['말 걸기, 문 열기', kn('talk')], ['큰 지도, 가방, 마법 창', `${kn('map')}, ${kn('inv')}, ${kn('sk')}`], ['스탯, 펫 창, 구슬', `${kn('st')}, ${kn('pet')}, ${kn('orb')}`], ['창 닫기', 'Esc']])
-          + H('휴대폰') + ul(['화면 <b>왼쪽을 끌면</b> 걸어요. 오른쪽 단추로 공격하고 마법과 물약을 써요.', '전직 기술은 마법 단추 둘레의 <b>둥근 단추</b>예요.', '가로로 돌리면 화면이 더 커져요.'])
+        if (t === 'key') return H('컴퓨터') + tbl(['하는 일', '키'], [['걷기', '방향키 (두 개를 함께 누르면 대각선)'], ['기본 공격', `${kn('atk')} 또는 J`], ['기본 마법 네 칸', ['s1', 's2', 's3', 's4'].map(kn).join(' ')], ['융합 마법 네 칸', ['fq', 'fw', 'fe', 'fr'].map(kn).join(' ')], ['스킬 다섯 칸 (공통, 전직)', ['j0', 'j1', 'j2', 'j3', 'j4'].map(kn).join(' ')], ['체력 물약, 마나 물약', `${kn('hp')}, ${kn('mp')}`], ['가까운 마을로 귀환 (2분마다)', kn('rc')], ['도구 쓰기 (폭죽 등)', kn('tl')], ['펫 특수 능력', kn('sp')], ['마법 세팅 1번과 2번 바꾸기', kn('ss')], ['말 걸기, 문 열기', kn('talk')], ['큰 지도, 가방, 마법 창', `${kn('map')}, ${kn('inv')}, ${kn('sk')}`], ['스탯, 펫 창, 구슬', `${kn('st')}, ${kn('pet')}, ${kn('orb')}`], ['창 닫기', 'Esc']])
+          + H('휴대폰') + ul(['화면 <b>왼쪽을 끌면</b> 걸어요. 오른쪽 단추로 공격하고 마법과 물약을 써요.', '공통 스킬과 전직 기술은 마법 단추 둘레의 <b>둥근 단추</b>예요.', '가로로 돌리면 화면이 더 커져요.'])
           + H('설정에서 바꿀 수 있는 것') + ul(['메뉴의 <b>설정</b>에서 키 바꾸기, 글자와 단추 크기, 효과 세기, 진동, <b>자동 물약</b>을 정할 수 있어요.', '게임이 끊기면 설정에서 효과를 줄여 보세요.']);
         if (t === 'town') return H('길 찾기') + ul(['마을 가운데 <b>이정표</b>를 보세요. <b>오른쪽 길</b>은 다음 사냥터, <b>왼쪽 길</b>은 앞 사냥터, <b>위와 아래 길</b>은 던전으로 가요.', '사냥터에서는 <b>흙길을 따라가면</b> 위, 아래, 오른쪽 끝에서 다음 지도로 이어져요.', `지도(${kn('map')})를 열면 지금 있는 곳이 보여요. 샛길은 가 본 뒤에 지도에 나타나요.`])
           + H('마을마다 어울리는 레벨') + tbl(['마을', '사냥터 레벨'], D.REGIONS.map((R, i) => [R.name, `Lv.${D.LV_RANGE[i][0]}~${D.LV_RANGE[i][1]}`]))
-          + H('마을에 있는 곳') + ul(['<b>약방</b>: 물약을 사고팔고, 가방을 늘리고, 골드를 사이트 포인트와 바꿔요.', '<b>도술 서원</b>: 마법 배우기, 마법 융합, 스킬 창 강화를 해요. <b>전직관</b> 두 분도 여기 있어요.', '<b>이장 댁</b>: 부탁을 받고, 펫을 뽑아요.', '<b>대장간</b>: 장비를 강화해요.', `<b>역참</b>: 다른 마을로 한 번에 가요. 그 마을의 시작 레벨이 되어야 하고, 이용료는 거리 × 마을 번호 × ${D.STATION.feeUnit} G 예요.`, `<b>창고</b>: 모든 마을이 같은 창고예요. ${STORE_MAX}칸까지 넣어요.`, '<b>잡화상</b>: 여러 가지 도구를 팔아요.', '<b>훈련장</b>: 허수아비로 피해를 시험해요.'])
+          + H('마을에 있는 곳') + ul(['<b>약방</b>: 물약을 사고팔고, 가방을 늘리고, 골드를 사이트 포인트와 바꿔요.', '<b>도술 서원</b>: 마법 배우기, 마법 융합, 스킬 창 강화를 해요. <b>전직관</b> 두 분도 여기 있어요.', '<b>이장 댁</b>: 부탁을 받고, 펫을 뽑아요. <b>가 본 마을과 사냥터로 무료로 이동</b>할 수 있어요.', '<b>대장간</b>: 장비를 강화해요.', `<b>역참</b>: 다른 마을로 한 번에 가요. 그 마을의 시작 레벨이 되어야 하고, 이용료는 거리 × 마을 번호 × ${D.STATION.feeUnit} G 예요.`, `<b>창고</b>: 모든 마을이 같은 창고예요. ${STORE_MAX}칸까지 넣어요.`, '<b>잡화상</b>: 여러 가지 도구를 팔아요.', '<b>훈련장</b>: 허수아비로 피해를 시험해요.'])
           + H('골드와 가방') + ul([`가방은 ${D.BAG.base}칸에서 시작해요. 약방에서 ${D.BAG.step}칸씩 ${D.BAG.max}번 늘릴 수 있어요.`, '골드 <b>100 G는 사이트 포인트 1 P</b>예요. 하루에 방향마다 100 P까지 바꿔요.']);
         if (t === 'grow') return H('레벨과 스탯') + ul([`최고 레벨은 <b>${D.MAX_LV}</b>이에요.`, `레벨이 오를 때마다 스탯 포인트 <b>2개</b>를 받아요. 왼쪽 위 얼굴이나 ${kn('st')} 키를 눌러 올려요.`, '스탯 최대치는 없어요. 이동 속도만 +100%까지예요.']) + tbl(['스탯', '1 올리면'], [['힘', '피해 +2%'], ['민첩', '이동 속도 +0.7%'], ['지혜', '마나 회복 +4%'], ['체력', '최대 체력 +2%'], ['저항', '물리 방어 +0.5%, 속성 방어 +0.5%']])
           + H('환생') + ul(['<b>저승 10-5 오도전륜대왕</b>을 이길 때마다 한 번 할 수 있어요.', `환생하면 Lv.1로 돌아가고 <b>스탯 포인트 ${D.REBIRTH.bonus}개</b>를 받아요. 최대 ${D.REBIRTH.max}번이에요.`, `환생 1번마다 마법을 다시 쓰는 시간이 ${D.REBIRTH.cdCut}% 줄어요.`, '장비, 가방, 골드, 전직은 그대로예요. 마법은 기본 마법만 남아요.', '환생 횟수가 많으면 더 높은 단계의 던전과 전직이 열려요.'])
@@ -6973,7 +6981,7 @@
         const step = (n, ic, title, sub, body) => `<section class="gd-step${done[n] ? ' done' : ''}${cur === n ? ' now' : ''}"><div class="gd-no">${done[n] ? '✔' : n + 1}</div><div class="gd-body"><h4>${ic} ${title}${cur === n ? ' <em>지금 여기!</em>' : ''}</h4><small>${sub}</small>${body}</div></section>`;
         return `<div class="rg-guide">
           <p class="gd-lead">처음이라면 이 순서대로 모험해요! 🗺 지도(M)를 열면 지금 어디인지 보여요.</p>
-          ${step(0, '🌱', '사냥터 1~100', '권장 Lv.1~100', `<p>의주에서 <b>오른쪽 길</b>로 나가면 첫 사냥터예요. 사냥터에서는 흙길을 따라가면 위·아래·오른쪽 끝에서 다음 사냥터로 이어져요. 사냥터를 지나면 다음 마을이 나와요.</p><div class="gd-vils">${vil}</div><p class="gd-tip">💡 마을 <b>도술 서원</b>에서 새 마법 배우기 · <b>대장간</b>에서 장비 강화 · <b>역참</b>으로 다른 마을 이동 · 막히면 레벨을 조금 더 올리고 가요.</p>`)}
+          ${step(0, '🌱', `사냥터 1~${D.MAPS.filter(m => m.kind === 'field' && !m.hell && !m.sid && m.no > 0).reduce((a, m) => Math.max(a, m.no), 0)}`, '권장 Lv.1~100', `<p>의주에서 <b>오른쪽 길</b>로 나가면 첫 사냥터예요. 사냥터에서는 흙길을 따라가면 위·아래·오른쪽 끝에서 다음 사냥터로 이어져요. 사냥터를 지나면 다음 마을이 나와요.</p><div class="gd-vils">${vil}</div><p class="gd-tip">💡 마을 <b>도술 서원</b>에서 새 마법 배우기 · <b>대장간</b>에서 장비 강화 · <b>역참</b>으로 다른 마을 이동 · 막히면 레벨을 조금 더 올리고 가요.</p>`)}
           ${step(1, '🔥', '지옥도 — 저승 열 관문', 'Lv.100 이상', `<p>Lv.100 이 되면 마지막 마을 <b>부산</b>에 <b>저승차사 강림</b>이 나타나요. 지옥 열 관문(관문마다 5단계)의 대왕들을 차례로 이겨요.</p><p class="gd-tip">💡 마지막 <b>10-5 오도전륜대왕</b>을 이기면 <b>환생</b>(스탯 포인트 +20) · 저승에서 쓰러지면 장비를 잃을 수 있으니 조심!</p>`)}
           ${step(2, '🏯', '광개토대왕 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>할아버지의 이야기를 잘 들으세요.</b></p>`)}
           ${step(3, '⚓', '이순신 장군님 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>벽화를 찾아보세요.</b></p>`)}
@@ -7922,6 +7930,7 @@
         const JM = js.own();
         Object.entries(TB).forEach(([k, b]) => {
           if (k[0] === 'j') { const d = JM[+k[1]]; if (d) { jobSlot(c, d, b.x - b.r, b.y - b.r, b.r * 2, '', performance.now(), true); } return; }   // 시즌 2 전직 기술
+          if (k === 'sp' && !petSp()) return;   // v427 특수 능력 펫이 없으면 빈 검은 단추를 그리지 않음
           c.globalAlpha = G.btnDown[k] ? 0.95 : 0.8; c.fillStyle = '#0A0E24';   /* v331 0.62 → 0.8 */ c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
           if (k === 'atk') { const g = c.createRadialGradient(b.x, b.y - 10, 4, b.x, b.y, b.r); g.addColorStop(0, '#FFE45C'); g.addColorStop(1, '#C88A10'); c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, b.r - 5, 0, Math.PI * 2); c.fill(); c.font = '18px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1D2340'; c.fillText('공격', b.x, b.y + 1); return; }
           if (k === 'tl') {   // v241 선생님 11/30 휴대폰 B 도구 버튼 (가방에서 고른 도구 · 컴퓨터 B 칸과 같음)
@@ -8141,7 +8150,7 @@
         return head('지도', where) + window.GoRPGSky.html();   // v426 하늘에서 본 지도 (skymap.js · 선생님 12/24 23:19)
       }
       const setTxt = k => (k === 'hpAuto' || k === 'mpAuto') ? (SET[k] ? SET[k] + '% 아래' : '끔') : SET[k] + '%';   // v351
-      const head = (t, sub) => `<h3>${t}<button type="button" class="x" data-x>닫기 (Esc)</button></h3>${sub ? `<p class="sub">${sub}</p>` : ''}`;
+      const head = (t, sub) => `<h3>${t}<button type="button" class="x" data-x>닫기<span class="esc"> (Esc)</span></button></h3>${sub ? `<p class="sub">${sub}</p>` : ''}`;
       /* v149 펫 창 HTML */
       const petCard = (id, extra, cls) => { const P = PETBY[id], g = PG[P.g], url = petUrl(id); return `<div class="rg-pcard ${cls || ''}" style="--c:${g.color}">${url ? `<img src="${url}" alt="${P.name}">` : '<span class="q">?</span>'}<b>${P.name}</b><small style="color:${g.color}">${g.name}</small>${extra || ''}</div>`; };
       function petShopHtml() {
@@ -8421,7 +8430,7 @@
           h += [1, 2, 3].map(t => { const need = dgNeed(dk, t), ok = dgOpen(dk, t), done = clr >= t, T = DGT.t[t];
             const rebOk = (S.reb || 0) >= need, clrOk = t === 1 || clr >= t - 1;   // 선생님 12/15 23:34: 조건 = 되면 초록 · 안 되면 빨강
             const drop = t === 1 ? (dk === 'hell' ? '전설 (기본·특별·세트) · Lv.100 부터 착용' : '환생 1회 전설 (기본·특별·세트) · 성능 100%·특별 120%') : `환생 ${T.wear}회 전설 (기본·특별·세트) · 성능 ${t === 2 ? '140%·특별 160%' : '180%·특별 200%'}`;
-            return `<button type="button" data-dgt="${t}" ${ok ? '' : 'disabled'} style="${A.sel === t ? 'box-shadow:0 0 0 4px #FFFFFF,0 0 0 7px #FFD23F;' : ''}display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;text-align:left;overflow:hidden;background:${ok ? cols[t - 1] : '#FFFFFF'};color:#1D2340;border:2px ${ok ? 'solid' : 'dashed'} #0A0E24;border-radius:10px;padding:8px 12px;cursor:${ok ? 'pointer' : 'default'};font:inherit;opacity:1"><b style="font-size:22px;grid-row:span 2">Lv${t}${done ? ' ✔' : ''}</b><span style="white-space:nowrap;font-size:clamp(10px,1.45vw,14px)"><b style="color:${rebOk ? '#0B7A34' : '#D0102C'};background:#FFFFFF;border-radius:6px;padding:0 4px">(${need ? `환생 ${need}회` : '환생 없이'})</b>${t > 1 ? `, <b style="color:${clrOk ? '#0B7A34' : '#D0102C'};background:#FFFFFF;border-radius:6px;padding:0 4px">(Lv${t - 1} 공략)</b>` : ''} · 경험치·골드 ×${T.rw}</span><small style="white-space:nowrap;font-size:clamp(9px,1.25vw,12px)">드랍 아이템: ${drop}</small></button>`; }).join('');
+            return `<button type="button" data-dgt="${t}" ${ok ? '' : 'disabled'} style="${A.sel === t ? 'box-shadow:0 0 0 4px #FFFFFF,0 0 0 7px #FFD23F;' : ''}display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;text-align:left;overflow:hidden;background:${ok ? cols[t - 1] : '#FFFFFF'};color:#1D2340;border:2px ${ok ? 'solid' : 'dashed'} #0A0E24;border-radius:10px;padding:8px 12px;cursor:${ok ? 'pointer' : 'default'};font:inherit;opacity:1"><b style="font-size:22px;grid-row:span 2">Lv${t}${done ? ' ✔' : ''}</b><span style="font-size:clamp(12px,1.45vw,14px)"><b style="color:${rebOk ? '#0B7A34' : '#D0102C'};background:#FFFFFF;border-radius:6px;padding:0 4px">(${need ? `환생 ${need}회` : '환생 없이'})</b>${t > 1 ? ` <b style="color:${clrOk ? '#0B7A34' : '#D0102C'};background:#FFFFFF;border-radius:6px;padding:0 4px">(Lv${t - 1} 공략)</b>` : ''} · 경험치·골드 ×${T.rw}</span><small style="font-size:clamp(11px,1.25vw,12px)">드랍 아이템: ${drop}</small></button>`; }).join('');
           h += '</div></div>';
           if (PT_DG[dk]) h = dgPartyHtml(h, A, dk);   // v377 던전 지킴이 파티 모집
         } else if (k === 'side') {   // 샛길 끝 사람의 부탁 (sidepath.js · quest.js)
@@ -8430,7 +8439,7 @@
           h = wmapHtml();
         } else if (k === 'station') {   // v85 역참: 다른 마을로 한 번에 (레벨 제한 · 이용료)
           const here = villageNo(S.map);
-          h = head('역참 · 마을 이동', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가는 마을의 <b style="color:#FFD23F">시작 레벨</b> 이상이면 갈 수 있어요 · 이용료 = 거리 × 마을 번호 × ${D.STATION.feeUnit} G`) + npcBox();
+          h = head('역참 · 마을 이동', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가는 마을의 <b style="color:#FFD23F">시작 레벨</b> 이상이면 갈 수 있어요 · 이용료 = 거리 × 마을 번호 × ${D.STATION.feeUnit} G<br><b style="color:#7CFFB2">가 본 마을은 이장 댁에서 무료로 갈 수 있어요.</b>`) + npcBox();
           h += `<ul class="rg-list">${D.REGIONS.map((r, i) => { const id = 'v' + (i + 1), need = D.LV_RANGE[i][0], fee = D.stationFee(here, i), lvOk = S.lv >= need, gOk = S.gold >= fee, cur = i === here;
             const why = cur ? '지금 있는 마을' : !lvOk ? `Lv.${need} 부터` : !gOk ? '골드 부족' : '';
             return `<li class="rg-row${cur ? ' sel' : ''}"><span class="grow"><span class="nm">${i + 1}. ${r.name}${r.castle ? ` <small style="color:#FFD23F">🏯 ${r.castle.name}</small>` : ''} <small style="color:#AEB7E0">Lv.${D.LV_RANGE[i][0]}~${D.LV_RANGE[i][1]}</small>${dgTags(i + 1)}</span><span class="ds">${cur ? '여기예요' : `이용료 <b style="color:#FFE45C">${fmtN(fee)} G</b> · 시작 레벨 <b style="color:${lvOk ? '#9AF0B0' : '#FF8A8E'}">Lv.${need}</b>`}</span></span><button type="button" class="rg-mini" data-stgo="${id}" ${why ? 'disabled' : ''}>${why || '출발'}</button></li>`; }).join('')}${godsDone() >= 4 ? (() => { const fee = D.STATION.sxFee || 3000, ok = S.gold >= fee;   // v157 사방신 넷을 이기면 보이는 칸
@@ -8476,10 +8485,11 @@
           h = head('이장 댁', '이 마을이 귀환 장소가 돼요. 가 본 마을·사냥터로 무료 이동 · 📜 부탁 · 🐾 펫 뽑기') + npcBox() + tabs('chief', [['go', '🗺 이동'], ['quest', (quest.dot() ? '❗ ' : '📜 ') + '부탁'], ['pet', '🐾 펫 뽑기']]);
           if ((tab.chief || 'go') === 'pet') h += petShopHtml(); else if (tab.chief === 'quest') h += quest.html({ visited: id => vis.includes(id), name: id => MAPBY[id].name }); else {
           h += `<div class="rg-tabs"><button type="button" class="rg-mini" data-savenow>지금 저장</button><span class="rg-mini ghost" style="cursor:default">처치 ${fmtN(S.kills)} · 플레이 ${Math.floor(S.play / 60)}분</span></div>`;
-          D.REGIONS.forEach((R, ri) => {
-            const vid = 'v' + (ri + 1), fs = D.MAPS.filter(m => m.kind === 'field' && !m.hell && !m.sid && m.region === ri);
+          const hereR = G.map.M.region || 0;   // v427 지금 있는 지역을 맨 위에
+          [hereR, ...D.REGIONS.keys()].filter((x, i) => !i || x !== hereR).forEach(ri => {
+            const R = D.REGIONS[ri], vid = 'v' + (ri + 1), fs = D.MAPS.filter(m => m.kind === 'field' && !m.hell && !m.sid && m.region === ri);
             if (!vis.includes(vid) && !fs.some(m => vis.includes(m.id))) return;
-            h += `<div class="rg-region"><b>${ri + 1}. ${R.name} 지역</b><div class="rg-tabs">${vis.includes(vid) ? `<button type="button" class="rg-mini" data-go="${vid}">${R.name}</button>` : ''}${fs.map(m => vis.includes(m.id) ? `<button type="button" class="rg-mini ghost" data-go="${m.id}">${m.no}. ${m.name} (Lv.${m.rec})</button>` : '').join('')}</div></div>`;
+            h += `<div class="rg-region"><b>${ri + 1}. ${R.name} 지역${ri === hereR ? ' (지금 여기)' : ''}</b><div class="rg-tabs">${vis.includes(vid) ? `<button type="button" class="rg-mini" data-go="${vid}">${R.name}</button>` : ''}${fs.map(m => vis.includes(m.id) ? `<button type="button" class="rg-mini ghost" data-go="${m.id}">${m.no}. ${m.name} (Lv.${m.rec})</button>` : '').join('')}</div></div>`;
           });
           }
         } else if (k === 'warp') {   // v223 마을 이동 주문서
@@ -8645,16 +8655,16 @@
             h += `<p class="sub">${rows.length === 1 ? `서버 하나에 모두 모여요 · 같은 지도에서는 ${net.opt.chCap || 5}명씩 채널로 나뉘어 서로 보여요.` : `한 서버에 ${cap}명까지 · 서버 ${rows.length}개.`} 몬스터와 떨어진 물건은 각자 따로예요. ${L.demo ? '(체험 모드: 같은 브라우저의 다른 탭끼리만 연결돼요)' : ''}</p>`;
           }
         } else if (k === 'dead') {
-          h = `<h3>쓰러졌어요…</h3><p class="sub">경험치를 ${fmtN(paneArg.loss)} 잃었어요. (레벨은 그대로)<br>${paneArg.bs ? '🥷 부산왜성 잠입 실패! 바닷가(입구)에서 처음부터 다시 숨어들어요. 이긴 층 기록은 0/4 로 돌아가요.' : (() => { /* v318 던전에서 쓰러지면 실제로 가는 곳 이름으로 */ const M0 = G.map && G.map.M, to = M0 && M0.tg ? TG.entry : M0 && M0.sx ? SX.home : M0 && M0.ys ? YS.home : M0 && M0.jj ? JJ.home : S.home, T = MAPBY[to]; return to === S.home ? `마지막으로 들른 마을(${T.name})의 이장 댁 앞에서 다시 시작해요.` : `${T ? T.name : '마을'}에서 다시 시작해요.`; })()}</p><button type="button" class="btn btn-primary" data-revive>${paneArg.bs ? '부산포 바닷가에서 다시 시작' : '마을에서 다시 시작'}</button>`;
+          h = `<h3>쓰러졌어요…</h3><p class="sub">${paneArg.loss > 0 ? `경험치를 ${fmtN(paneArg.loss)} 잃었어요. (레벨은 그대로)` : '잃은 경험치는 없어요.'}<br>${paneArg.bs ? '🥷 부산왜성 잠입 실패! 바닷가(입구)에서 처음부터 다시 숨어들어요. 이긴 층 기록은 0/4 로 돌아가요.' : (() => { /* v318 던전에서 쓰러지면 실제로 가는 곳 이름으로 */ const M0 = G.map && G.map.M, to = M0 && M0.tg ? TG.entry : M0 && M0.sx ? SX.home : M0 && M0.ys ? YS.home : M0 && M0.jj ? JJ.home : S.home, T = MAPBY[to]; return to === S.home ? `마지막으로 들른 마을(${T.name})의 이장 댁 앞에서 다시 시작해요.` : `${T ? T.name : '마을'}에서 다시 시작해요.`; })()}</p><button type="button" class="btn btn-primary" data-revive>${paneArg.bs ? '부산포 바닷가에서 다시 시작' : '마을에서 다시 시작'}</button>`;
           // v145 증발한 장비 (부활 버튼 바로 아래 · 그림과 함께)
           const gone = paneArg.gone || [];
-          if (!paneArg.risk) h += `<p class="rg-vanish-note">💚 사냥터 1~100 에서는 쓰러져도 장비가 사라지지 않아요.</p>`;
+          if (!paneArg.risk) h += `<p class="rg-vanish-note">💚 권장 Lv.100까지의 사냥터에서는 쓰러져도 장비가 사라지지 않아요.</p>`;
           else if (!gone.length) h += `<div class="rg-vanish"><b class="t">🔥 장비 증발 위험 지역 (권장 Lv.101 이상)</b><p class="ok">다행히 사라진 장비가 없어요! (장비마다 ${Math.round((CFG.deathVanish != null ? CFG.deathVanish : 0.02) * 100)}% 확률)</p></div>`;
           else h += `<div class="rg-vanish"><b class="t">🔥 쓰러지며 장비 ${gone.length}개가 증발했어요</b><ul class="rg-list">${gone.map(g => { const it = ITEMS[g.id] || { name: '장비' }, gd = it.grade != null ? GRADE[it.grade] : null; return `<li class="rg-row">${itemIcon(g.id)}<span class="grow"><span class="nm"${gd ? ` style="color:${gd.color}"` : ''}>${it.name}${gd ? `<span class="rg-grade">${gd.name}</span>` : ''}</span><small class="wh">${g.where}</small></span></li>`; }).join('')}</ul><p class="sub2">권장 Lv.101 이상 사냥터에서는 쓰러질 때마다 착용 장비 · 가방 속 장비가 하나하나 ${Math.round((CFG.deathVanish != null ? CFG.deathVanish : 0.02) * 100)}% 확률로 사라져요.</p></div>`;
         } else if (k === 'drChoice') {   // v302 목판 고르기
           h = head('남문 밖 목판', '고니시가 세운 목판에 이렇게 적혀 있다…') + drChoiceHtml();
         } else if (k === 'orb') {   // v301 구슬 창 (7칸)
-          orbSync(false); h = head('🔮 일곱 구슬', '던전마다 하나씩 · 이미 깬 던전의 구슬은 바로 받아요') + orbHtml();
+          orbSync(false); h = head('🔮 일곱 구슬', '던전마다 <b>Lv3을 혼자</b> 깨면 하나씩 받아요 · 파티로 깨면 받지 못해요') + orbHtml();
           {   // v304 동래성 랭킹: 먼저 깬 10명 · 고니시를 가장 빨리 이긴 10명 (관리자 시험은 기록 안 됨)
             const esc2 = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]), K = G.drTop, fmt = v => { const d = new Date(9e12 - v); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
             if (!K && !G.drTopReq && Hub.extraTopN) { G.drTopReq = 1; Hub.extraTopN(GAME, 'dr', 10).then(r => { G.drTop = r || []; G.drTopReq = 0; if (pane === 'orb') renderPanel(); }).catch(() => { G.drTop = []; G.drTopReq = 0; if (pane === 'orb') renderPanel(); }); }
@@ -9079,7 +9089,7 @@
       // 터치 (캔버스 좌표로 바꿔서)
       const pts = {};
       const toC = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
-      const btnAt = p => Object.keys(TB).find(k => (k[0] !== 'j' || js.own()[+k[1]]) && Math.hypot(p.x - TB[k].x, p.y - TB[k].y) < TB[k].r + 10);
+      const btnAt = p => Object.keys(TB).find(k => (k[0] !== 'j' || js.own()[+k[1]]) && (k !== 'sp' || petSp()) && Math.hypot(p.x - TB[k].x, p.y - TB[k].y) < TB[k].r + 10);
       canvas.addEventListener('pointerdown', e => {
         if (!S || pane) return;
         if (e.pointerType === 'touch' || e.pointerType === 'pen') G.touch = true;
@@ -9326,7 +9336,7 @@
             }
           };
           window.addEventListener('keydown', onK, true);
-          chEl.hidden = false; draw();
+          chEl.hidden = false; draw(); fitScreen();   // v427 휴대폰 가로에서 위쪽 메뉴에 가리지 않게
         });
       }
 
