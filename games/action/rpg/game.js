@@ -1427,7 +1427,7 @@
         dgGuards();   // v358
         if ((M.sx === 'king' && S.sasinAll) || (M.ys === 'boss' && (!S.ysMural || S.ysAll))) bagWarn();   // v183 보스 방에 들어갈 때 가방이 가득 차 있으면 경고
         tgOnEnter(M);   // v321 시간의 틈 (화이트홀 · 장영실)
-        G.onDoor = null; markDirty(!quiet); netRoom();
+        G.onDoor = null; markDirty(!quiet); netRoom(); P.warmNear(map);   // v429 이어진 맵의 땅 그림 미리 받기
       }
       // v41 건물 안: 문으로 걸어 들어가면 실내 지도 · 아래 가운데 문으로 나가면 그 건물 문 앞
       function enterRoom(b) {
