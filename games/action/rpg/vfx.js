@@ -322,6 +322,12 @@
     const f = fuOf(p.vid); if (!f) return O3.drawPool(c, p, now);
     const fade = Math.min(1, (p.dur - p.t) / 0.5, p.t / 0.2), m = tintImg(f.m, f.mt), o = tintImg(f.o, f.ot);
     if (!m) return O3.drawPool(c, p, now);
+    if (f.k === 'mud') { // v427 흙길 위에서도 보이게: 짙은 진흙 바닥 + 물빛 테두리 + 거품
+      c.save(); c.globalAlpha = 0.72 * fade; c.fillStyle = '#2E1C10'; c.beginPath(); c.ellipse(p.x, p.y, p.r, p.r * 0.55, 0, 0, TAU); c.fill();
+      c.globalAlpha = 0.85 * fade; c.strokeStyle = '#8FD0E8'; c.lineWidth = 3; c.stroke();
+      for (let i = 0; i < 7; i++) { const q = i * 2.4, k = (now / 1100 + i * 0.37) % 1, d = p.r * (0.2 + 0.1 * i); c.globalAlpha = (1 - k) * fade; c.lineWidth = 2; c.beginPath(); c.ellipse(p.x + Math.cos(q) * d, p.y + Math.sin(q) * d * 0.5, 3 + 9 * k, 2 + 5 * k, 0, 0, TAU); c.stroke(); }
+      c.restore();
+    }
     c.save(); const w = p.r * 2.3; sprite(c, m, p.x, p.y + 6, w, H(m, w) * 0.7, { ay: 0.55, a: 0.85 * fade }); c.restore();
     if (o) { c.save(); const w2 = p.r * 1.9 * (1 + 0.04 * Math.sin(now / 120)); sprite(c, o, p.x, p.y + 4, w2, H(o, w2) * (f.o === 'cursefog' ? 0.55 : 0.75), { ay: 0.6, a: (0.45 + 0.1 * Math.sin(now / 160)) * fade, lit: true }); c.restore(); }
     if (Math.random() < 0.45) fuParts(f.k, p.x, p.y, p.r * 0.8, 1);
