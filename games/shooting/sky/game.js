@@ -107,13 +107,13 @@
     return (BUL[k] = c);
   }
   const BUL_R = [4, 6.5, 3.5];
-  /* ---------- v434 3D 화면(sky3d.js) · 빛나는 총알 · 불덩이 폭발 ---------- */
+  /* ---------- v435 3D 화면(sky3d.js) · 빛나는 총알 · 불덩이 폭발 ---------- */
   let g3P = null;
   function load3d() {   // 처음 게임 화면을 열 때만 받음. 안 되면 예전 2D 그림 그대로
-    return g3P || (g3P = new Promise(ok => { if (window.GoSky3D) return ok(); const sc = document.createElement('script'); sc.src = 'games/shooting/sky/sky3d.js?v=434'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoSky3D && window.GoSky3D.load()).catch(() => {}));
+    return g3P || (g3P = new Promise(ok => { if (window.GoSky3D) return ok(); const sc = document.createElement('script'); sc.src = 'games/shooting/sky/sky3d.js?v=435'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoSky3D && window.GoSky3D.load()).catch(() => {}));
   }
   const G3 = () => window.GoSky3D, on3 = () => !!(window.GoSky3D && window.GoSky3D.ready());
-  const BOOM = new Image(); BOOM.src = 'games/shooting/sky/m3/boom.webp?v=434';
+  const BOOM = new Image(); BOOM.src = 'games/shooting/sky/m3/boom.webp?v=435';
   const GL = {};
   function hires(key, w, h, fn) { let c = GL[key]; if (c) return c; c = GL[key] = document.createElement('canvas'); const k = 4; c.width = w * k; c.height = h * k; c.w = w; c.h = h; const g = c.getContext('2d'); g.scale(k, k); g.translate(w / 2, h / 2); fn(g); return c; }
   const rad = (g, r, st) => { const q = g.createRadialGradient(0, 0, 0, 0, 0, r); st.forEach(([a, c]) => q.addColorStop(a, c)); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); };
@@ -475,7 +475,7 @@
       const ctl = (p, k) => p.ks.some(q => input.down['k' + q + '.' + k]);
       function onKey(a) {
         if (a === 'pause') { if (!online()) togglePause(); return; }
-        if (a === 'v3d') { const g = G3(); if (g && (g.state === 'ok' || g.state === 'slow')) { const v = g.toggle(); if (phase !== 'idle' && phase !== 'over') say(v ? '3D 화면 켬' : '예전 2D 화면', 1.4, '#FFE48A'); } return; }   // v434
+        if (a === 'v3d') { const g = G3(); if (g && (g.state === 'ok' || g.state === 'slow')) { const v = g.toggle(); if (phase !== 'idle' && phase !== 'over') say(v ? '3D 화면 켬' : '예전 2D 화면', 1.4, '#FFE48A'); } return; }   // v435
         if (phase === 'idle' || phase === 'over' || phase === 'paused') return;
         const m = /^k(\d)\.(bomb|tf)$/.exec(a); if (!m) return;
         const p = P.find(q => q.local && q.ks.includes(+m[1])); if (!p) return;
@@ -545,7 +545,7 @@
       function respawn(p) { p.tx = p.ty = null; p.alive = true; p.x = spawnX(p.slot); p.y = H - 70; p.inv = 2.5; p.bombs = Math.max(p.bombs, bombs0()); }
 
       /* ---------- 효과 ---------- */
-      function boom(x, y, size, remoteOk, ground) {   // v434 불덩이 + 불티 + 파편 + 충격파
+      function boom(x, y, size, remoteOk, ground) {   // v435 불덩이 + 불티 + 파편 + 충격파
         const n = 5 + Math.round(size * 5), r = 25 * Math.pow(size, 0.82);
         FX.push({ fire: true, x, y, vx: 0, vy: ground ? SCROLL : 12, r, rot: Math.random() * 6.28, life: 0.5 + size * 0.1, max: 0.5 + size * 0.1 });
         if (size >= 2) for (let i = 0; i < size + 1; i++) { const a = Math.random() * Math.PI * 2, d = r * (0.3 + Math.random() * 0.6), m = 0.45 + Math.random() * 0.5; FX.push({ fire: true, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: Math.cos(a) * 24, vy: Math.sin(a) * 24, r: r * (0.35 + Math.random() * 0.35), rot: Math.random() * 6.28, life: m, max: m }); }
@@ -741,7 +741,7 @@
           movePlayer(p, dt);
           if (phase === 'play' || phase === 'warning' || phase === 'boss') fire(p, dt, SHOT, true);
         });
-        if ((phase === 'intro' || (phase === 'clear' && phaseT < 0.3)) && !online() && !touchSkip3()) { const g = G3(), nx = phase === 'intro' ? stage : Math.min(stage + 1, maxStage()), wait = !g || g.state === 'load' || (on3() && !g.stageReady(nx)); if (wait && hold3 < 9) { hold3 += dt; if (phase === 'intro' && msg) msg.until = gameT + 0.5 + phaseT; if (phase === 'intro' ? phaseT < 1.2 : true) phaseT += dt; } }   // v434 3D 그림을 다 받을 때까지 조금 기다림(최대 9초)
+        if ((phase === 'intro' || (phase === 'clear' && phaseT < 0.3)) && !online() && !touchSkip3()) { const g = G3(), nx = phase === 'intro' ? stage : Math.min(stage + 1, maxStage()), wait = !g || g.state === 'load' || (on3() && !g.stageReady(nx)); if (wait && hold3 < 9) { hold3 += dt; if (phase === 'intro' && msg) msg.until = gameT + 0.5 + phaseT; if (phase === 'intro' ? phaseT < 1.2 : true) phaseT += dt; } }   // v435 3D 그림을 다 받을 때까지 조금 기다림(최대 9초)
         if (phase === 'intro') { phaseT -= dt; if (phaseT <= 0) { phase = 'play'; st = 0; waveT = 1; status(); } }
         else if (phase === 'play') {
           st += dt; sinceP += dt; waveT -= dt;
@@ -812,7 +812,7 @@
         s.st = (s.st || 0) - dt; if (s.st <= 0) { s.st = 0.035; FX.push({ smoke: true, x: s.x - s.vx * 0.02, y: s.y - s.vy * 0.02, vx: (Math.random() - 0.5) * 20, vy: 10, life: 0.45, max: 0.45, s: 3 }); }
       }
       function stepFx(dt) {
-        FX.forEach(f => { f.life -= dt; if (f.wreck) { f.rot += f.vr * dt; const g3 = on3(), a = 1 - f.life / f.max, q = g3 ? G3().project(f.x, f.y, -(G3().G - 30) * a * a) : [f.x, f.y]; if (a > 0.25 && Math.random() < 0.6) FX.push({ smoke: true, dark: true, x: q[0], y: q[1], vx: 0, vy: 0, life: 0.5, max: 0.5, s: 4 }); if (Math.random() < 0.35) FX.push({ fire: true, x: q[0], y: q[1], vx: 0, vy: 0, r: 9, rot: Math.random() * 6, life: 0.3, max: 0.3 }); if (g3 && f.life <= 0) boom(q[0], q[1], 0.7, true, true); } /* v434 땅에 떨어지면 작은 폭발 */ if (f.chip) f.rot += f.vr * dt; if (f.ring) f.r += f.vr * dt; else { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.96; f.vy *= 0.96; } });
+        FX.forEach(f => { f.life -= dt; if (f.wreck) { f.rot += f.vr * dt; const g3 = on3(), a = 1 - f.life / f.max, q = g3 ? G3().project(f.x, f.y, -(G3().G - 30) * a * a) : [f.x, f.y]; if (a > 0.25 && Math.random() < 0.6) FX.push({ smoke: true, dark: true, x: q[0], y: q[1], vx: 0, vy: 0, life: 0.5, max: 0.5, s: 4 }); if (Math.random() < 0.35) FX.push({ fire: true, x: q[0], y: q[1], vx: 0, vy: 0, r: 9, rot: Math.random() * 6, life: 0.3, max: 0.3 }); if (g3 && f.life <= 0) boom(q[0], q[1], 0.7, true, true); } /* v435 땅에 떨어지면 작은 폭발 */ if (f.chip) f.rot += f.vr * dt; if (f.ring) f.r += f.vr * dt; else { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.96; f.vy *= 0.96; } });
         FX = FX.filter(f => f.life > 0); if (FX.length > 900) FX.splice(0, FX.length - 900); if (shake > 0) shake = Math.max(0, shake - dt * 2.2); if (whiteT > 0) whiteT -= dt;
         BOMBFX.forEach(b => { b.t += dt; }); BOMBFX = BOMBFX.filter(b => b.t < 1.3);
       }
@@ -959,7 +959,7 @@
         SHOT.forEach(s => {
           ctx.save(); ctx.globalCompositeOperation = 'lighter';
           if (s.m) { const a = Math.atan2(s.vy, s.vx) + Math.PI / 2, f = 0.8 + 0.3 * Math.sin(gameT * 60 + s.x); put(ctx, glowDot(s.o ? '110,190,255' : '255,150,50'), s.x - Math.sin(a) * 12, s.y + Math.cos(a) * 12, 0.55 * f); ctx.restore(); put(ctx, missile3(s.o ? 1 : 0), s.x, s.y, 1, a); return; }
-          put(ctx, bolt3(s.o ? 1 : 0), s.x, s.y, 1, s.vx ? Math.atan2(s.vy, s.vx) + Math.PI / 2 : 0); ctx.restore();   // v434 빛 총알
+          put(ctx, bolt3(s.o ? 1 : 0), s.x, s.y, 1, s.vx ? Math.atan2(s.vy, s.vx) + Math.PI / 2 : 0); ctx.restore();   // v435 빛 총알
         });
         // 비행기
         P.forEach(p => {
@@ -974,9 +974,9 @@
         });
         // 적 총알 (맨 위에 보이게)
         drawFx(d3);
-        B.forEach(b => put(ctx, orb(b.k), b.x, b.y, 1));   // v434 폭발 위에 그려서 총알이 가려지지 않게
+        B.forEach(b => put(ctx, orb(b.k), b.x, b.y, 1));   // v435 폭발 위에 그려서 총알이 가려지지 않게
         // 폭탄
-        BOMBFX.forEach(b => {   // v434 폭탄: 번쩍 → 불의 고리가 퍼짐
+        BOMBFX.forEach(b => {   // v435 폭탄: 번쩍 → 불의 고리가 퍼짐
           const k = b.t / 1.3, r = 30 + 560 * (1 - Math.pow(1 - k, 2.2)), a = 1 - k; ctx.save(); ctx.globalCompositeOperation = 'lighter';
           ctx.fillStyle = 'rgba(255,240,200,' + Math.max(0, 0.6 - k * 2) + ')'; ctx.fillRect(0, 0, W, H);
           const g = ctx.createRadialGradient(b.x, b.y, r * 0.62, b.x, b.y, r); g.addColorStop(0, 'rgba(255,120,30,0)'); g.addColorStop(0.7, 'rgba(255,150,40,' + 0.45 * a + ')'); g.addColorStop(0.92, 'rgba(255,240,190,' + 0.8 * a + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
@@ -987,7 +987,7 @@
         uiFrame(ctx);   // v148 보라 테두리
         ctx.restore();
       }
-      function draw3(t, dt) {   // v434 3D 화면 (sky3d.js 가 그린 그림을 얹음). 아직 못 받은 스테이지면 false → 2D
+      function draw3(t, dt) {   // v435 3D 화면 (sky3d.js 가 그린 그림을 얹음). 아직 못 받은 스테이지면 false → 2D
         const g = G3(), def = stageOf(stage).boss, tg = boss ? target(boss.x, boss.y) : null;
         try {
           const im = g.frame({ stage, t, dt, scroll, E, P, boss, def, IT, wrecks: FX.filter(f => f.wreck), die: phase === 'bossdie' ? clamp(1 - phaseT / 2.2, 0, 1) : 0, aim: boss ? Math.atan2(tg.y - boss.y, tg.x - boss.x) : 0, scale: canvas.width / W });
@@ -1094,7 +1094,7 @@
           if (net && net.host && phase !== 'over' && ts - net.lastSnap >= SNAP_MS) { net.lastSnap = ts; hostSnap(); }
         } else if (phase === 'idle') { scroll += SCROLL * dt * 0.5; gameT += dt; }
         render();
-        // v434 느리면 3D 를 저절로 가볍게 (2.5초씩 재어서)
+        // v435 느리면 3D 를 저절로 가볍게 (2.5초씩 재어서)
         if (on3() && !(window.__GOGO_QA && window.__GOGO_QA.sky3dSoft) && (phase === 'play' || phase === 'boss')) {
           const gap = ts - last3; if (gap < 500 && document.hasFocus()) { fpsA.push(gap); fpsT += gap; }   // 가운데 값으로 재서 잠깐 멈칫한 것에는 속지 않음
           if (fpsT > 2500) { const fps = 1000 / fpsA.sort((a, b) => a - b)[fpsA.length >> 1], g = G3(); if (fps < [44, 38, 27][g.lv]) g.slower(); fpsT = 0; fpsA = []; }
@@ -1119,7 +1119,7 @@
         power(n) { P.forEach(p => { p.power = n; }); },
         tf(i) { const p = P[i || 0]; if (p) { p.tcd = 0; tryTf(p); } },   // v147 시험용
         form: () => P.map(p => ({ fm: p.fm, ft: Math.round(p.ft * 10) / 10, tcd: Math.round(p.tcd), firing: p.firing })),
-        s3: () => ({ st: G3() && G3().state, err: G3() && G3().err, lv: G3() && G3().lv, on: on3() }), seek(v) { scroll = v; }, hit(d) { E.slice().forEach(e => hurtEnemy(e, d, 0)); }, bomb() { P[0].bombs = 2; doBomb(P[0]); }, look(o) { const p = P[0]; Object.assign(p, o); }, spawn(type, x, y, o) { return mk(type, x, y, o || {}).id; }, clean() { E = []; B = []; IT = []; FX = []; msg = null; }, adv(n) { for (let i = 0; i < n; i++) step(STEP); }, draw: render,   // v434 시험용
+        s3: () => ({ st: G3() && G3().state, err: G3() && G3().err, lv: G3() && G3().lv, on: on3() }), seek(v) { scroll = v; }, hit(d) { E.slice().forEach(e => hurtEnemy(e, d, 0)); }, bomb() { P[0].bombs = 2; doBomb(P[0]); }, look(o) { const p = P[0]; Object.assign(p, o); }, spawn(type, x, y, o) { return mk(type, x, y, o || {}).id; }, clean() { E = []; B = []; IT = []; FX = []; msg = null; }, adv(n) { for (let i = 0; i < n; i++) step(STEP); }, draw: render,   // v435 시험용
         drop(k, x, y) { dropItem(x == null ? W / 2 : x, y == null ? 300 : y, k); },   // v147 시험용
         bg(n, scroll) { const c = document.createElement('canvas'); c.width = W; c.height = H; drawBg(c.getContext('2d'), n, scroll || 0); return c.toDataURL(); }   // v147 지도 보기용
       };
