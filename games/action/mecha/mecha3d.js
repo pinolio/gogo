@@ -48,7 +48,7 @@
     }
   }
   function landMat(map, k) {
-    const m = new T.MeshStandardMaterial({ map, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 });
+    const m = new T.MeshLambertMaterial({map  });
     m.onBeforeCompile = s => {
       s.uniforms.uD = { value: tD }; s.uniforms.uN = { value: tDn }; s.vertexShader = 'varying vec2 vQ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = position.xz;');
       s.fragmentShader = 'varying vec2 vQ; uniform sampler2D uD, uN;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
@@ -69,7 +69,7 @@
     const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); o.setIndex(idx); o.computeVertexNormals(); return o;
   }
   function rockMat(th) {   // 세 방향에서 무늬를 입히고 윗면에 이끼·모래·눈
-    const m = new T.MeshStandardMaterial({ roughness: 0.92, metalness: 0, envMapIntensity: 0.35 });
+    const m = new T.MeshLambertMaterial({ });
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, { uD: { value: tD }, uA: { value: lin(th.rock[0]) }, uB: { value: lin(th.rock[1]) }, uC: { value: lin(th.top) }, uK: { value: th.topK } });
       s.vertexShader = 'varying vec3 vP, vNw;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -111,7 +111,7 @@
     return cards(L);
   }
   function buildProps(w, th, P) {
-    const g = w.g, kit = () => new Bots.Kit(), stdM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), r = seeded(77), col = new T.Color();
+    const g = w.g, kit = () => new Bots.Kit(), stdM = new T.MeshLambertMaterial({vertexColors: true  }), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), r = seeded(77), col = new T.Color();
     const rm = rockMat(th), put = (geo, mat, list, tint, shadow) => {   // 구역(칸)마다 따로 묶어 화면·그림자 밖 구역은 아예 안 그림 (노트북에서 가장 크게 빨라진 부분)
       if (!list.length) return null; const cell = new Map(), out = [], gb = geo.boundingSphere || (geo.computeBoundingSphere(), geo.boundingSphere); list.forEach(q => { const k = Math.floor(q.x / 260) + ',' + Math.floor(q.z / 260); (cell.get(k) || cell.set(k, []).get(k)).push(q); });
       cell.forEach(L => {
@@ -127,7 +127,7 @@
     const b1 = boulder(5, 7, 0.8), b2 = boulder(12, 7, 1.25), b3 = boulder(9, 3, 0.7);
     put(b1, rm, at(1, q => ({ s: q[3] * 21, ky: 0.95 })).map(q => (q.y += q.s * 0.3, q))); put(b2, rm, at(2, q => ({ s: q[3] * 18 })).map(q => (q.y += q.s * 0.45, q)));
     put(b3, rm, peb.concat(at(4, q => ({ s: q[3] * 8 }))), null, 0);
-    const lt = leafTex('leaf'), fol = (tx, key, amt) => sway(new T.MeshStandardMaterial({ map: tx, vertexColors: true, alphaTest: 0.42, side: T.DoubleSide, roughness: 0.85, envMapIntensity: 0.25 }), amt, key), dep = tx => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: tx, alphaTest: 0.42 });
+    const lt = leafTex('leaf'), fol = (tx, key, amt) => sway(new T.MeshLambertMaterial({map: tx, vertexColors: true, alphaTest: 0.42, side: T.DoubleSide  }), amt, key), dep = tx => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: tx, alphaTest: 0.42 });
     const LA = lin(th.leaf[0]), LB = lin(th.leaf[1]), tint = (q, i, c) => c.copy(LA).lerp(LB, r()); const f1 = fol(lt, 'l', 0.0016); w.trees = [];
     const tree = (geoT, geoL, mat, tx, list, ti) => { const a = put(geoT, stdM, list), b = put(geoL, mat, list, ti); if (b) { const dm = dep(tx); b.forEach(m => { m.customDepthMaterial = dm; }); w.trees.push(...a, ...b); } };
     const bush = crown(41, 26, [[0, 5, 0, 8], [6, 4, 3, 6], [-6, 4, -2, 6]], 9);
@@ -149,7 +149,7 @@
     const gp = [], gn = [], gc2 = []; const rr = seeded(8); for (let i = 0; i < 8; i++) { const a = rr() * TAU, d = rr() * 3.4, x = Math.cos(a) * d, z = Math.sin(a) * d, b = rr() * TAU, l = th.gh * (0.55 + rr() * 0.6), wd = 0.75, lx = (rr() - 0.5) * 6, lz = (rr() - 0.5) * 6, cx = Math.cos(b) * wd, cz = Math.sin(b) * wd; [[x - cx, 0, z - cz, 0.62], [x + cx, 0, z + cz, 0.62], [x + lx, l, z + lz, 1.28]].forEach(q => { gp.push(q[0], q[1], q[2]); gn.push(0, 1, 0); gc2.push(q[3], q[3], q[3]); }); }
     const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(gp, 3)); gg.setAttribute('normal', new T.Float32BufferAttribute(gn, 3)); gg.setAttribute('color', new T.Float32BufferAttribute(gc2, 3));
     const gl = []; for (let i = 0; i < 40000 && gl.length < th.grass; i++) { const X = rnd2(r, -900, 900), Z = rnd2(r, -640, 470), q = pixAt(px, X, Z), y = hAt(w, X, Z); if (y < WL + 5 || ROCKS.some(k => Math.hypot(X - wx(k[0]), Z - wz(k[1])) < k[2] * 1.02)) continue; const ins = Math.abs(X) < 590 && Math.abs(Z) < 326; if (w.n === 1 && q[1] < q[0] * 1.12) continue; if (ins && r() < 0.35) continue; gl.push({ x: X, z: Z, y: y - 0.5, s: (0.6 + r() * 0.75) * (ins ? 0.72 : 1.1), a: r() * 6, q }); }
-    const gm = sway(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 1, envMapIntensity: 0.2 }), 0.02, 'g'); const dry = lin(w.n === 2 ? '#C9A860' : '#A89878');
+    const gm = sway(new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide  }), 0.02, 'g'); const dry = lin(w.n === 2 ? '#C9A860' : '#A89878');
     w.grass = put(gg, gm, gl, (q, i, o) => { if (w.n === 1) { o.setRGB(q.q[0] / 255, q.q[1] / 255, q.q[2] / 255).convertSRGBToLinear(); return o.multiplyScalar(1.25); } return o.copy(dry).multiplyScalar(0.7 + r() * 0.5); }, 0);
   }
   const rnd2 = (r, a, b) => a + r() * (b - a);
@@ -177,7 +177,7 @@
   }
   function useTheme(n) {
     if (S.cur === n || !worlds[n] || !worlds[n].ok) return; S.cur = S.theme = n; const th = TH[n]; Object.keys(worlds).forEach(k => { worlds[k].g.visible = +k === n; });
-    sun.color.set(th.sun).convertSRGBToLinear(); sun.intensity = th.si; hemi.color.set(th.up).convertSRGBToLinear(); hemi.groundColor.set(th.dn).convertSRGBToLinear(); hemi.intensity = th.hi; scene.fog.color.copy(lin(th.fog)); const u = sky.material.uniforms; u.uA.value.copy(lin(th.sky[0])); u.uB.value.copy(lin(th.sky[1])); u.uF.value.copy(lin(th.fog)); u.uS.value.set(...th.dir).normalize();
+    sun.color.set(th.sun).convertSRGBToLinear(); sun.intensity = th.si; hemi.color.set(th.up).convertSRGBToLinear(); hemi.groundColor.set(th.dn).convertSRGBToLinear(); hemi.intensity = th.hi * 1.3; scene.fog.color.copy(lin(th.fog)); const u = sky.material.uniforms; u.uA.value.copy(lin(th.sky[0])); u.uB.value.copy(lin(th.sky[1])); u.uF.value.copy(lin(th.fog)); u.uS.value.set(...th.dir).normalize();
     if (!th.env) { const es = new T.Scene(), sk = new T.Mesh(sky.geometry, sky.material), pg = new T.PMREMGenerator(R); es.add(sk); const gr = new T.Mesh(new T.CircleGeometry(900, 24), new T.MeshBasicMaterial({ color: lin(th.dn).multiplyScalar(0.7) })); gr.rotation.x = -HP; gr.position.y = -30; es.add(gr); th.env = pg.fromScene(es, 0.02, 1, 4000).texture; pg.dispose(); } scene.environment = th.env; S.dust = th.dust;
   }
 
@@ -268,7 +268,7 @@
 
   /* ---------- 로봇 재질 ---------- */
   function botMat() {
-    const u = { uHit: { value: 0 }, uBurn: { value: 0 }, uBase: { value: 0 }, uDust: { value: new T.Color(0.6, 0.5, 0.35) }, uD: { value: tD } }, m = new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 0.95 }); m.u = u;
+    const u = { uHit: { value: 0 }, uBurn: { value: 0 }, uBase: { value: 0 }, uDust: { value: new T.Color(0.6, 0.5, 0.35) }, uD: { value: tD } }, m = new T.MeshLambertMaterial({vertexColors: true  }); m.u = u;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u); s.vertexShader = 'attribute vec3 mt; varying vec3 vMt, vO, vOn; varying float vY;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt = mt; vO = position; vOn = abs(normal); vY = (modelMatrix * vec4(position, 1.)).y;');
       s.fragmentShader = 'varying vec3 vMt, vO, vOn; varying float vY; uniform float uHit, uBurn, uBase; uniform vec3 uDust; uniform sampler2D uD; float wr;\n' + s.fragmentShader
@@ -500,7 +500,7 @@
     for (const k in pools) { const p = pools[k]; for (let i = p.n; i < p.a.length; i++) p.a[i].visible = false; }
     // 해 그림자 상자를 보이는 곳에 맞춤
     if (S.lv < 2) { const th = TH[S.theme], c = o.pick ? [SPOT[0], 0, SPOT[1] - 60] : S.ct, e = o.pick ? 260 : clamp(S.cd * 0.52, 220, 700), q = sun.shadow.camera; tmp.set(...th.dir).normalize(); const sn = 2 * e / sun.shadow.mapSize.x, cx = Math.round(c[0] / sn) * sn, cz = Math.round(c[2] / sn) * sn; sun.target.position.set(cx, 0, cz); sun.position.set(cx + tmp.x * 1200, tmp.y * 1200, cz + tmp.z * 1200); if (Math.abs((q.right || 0) - e) > 6) { q.left = q.bottom = -e; q.right = q.top = e; q.near = 300; q.far = 2300; q.updateProjectionMatrix(); } } else { tmp.set(...TH[S.theme].dir); sun.position.copy(tmp).multiplyScalar(1000); sun.target.position.set(0, 0, 0); }
-    sky.position.copy(cam.position); [bA, bN, bD, bB].forEach(b => b.end()); R.render(scene, cam); return cv;
+    sky.position.copy(cam.position); [bA, bN, bD, bB].forEach(b => b.end()); R.shadowMap.autoUpdate = false; if (S.lv < 2 && ((S.fn = (S.fn || 0) + 1) & 1 || o.pick || o.phase === 'intro')) R.shadowMap.needsUpdate = true; R.render(scene, cam); return cv;   // 그림자는 두 장에 한 번만 다시 그림
   };
   if ((window.__GOGO_QA || {}).mecha3dSoft) S.dbg = () => ({ scene, cam, sun, R, T, Bots, bots });
   S.info = () => R && { calls: R.info.render.calls, tris: R.info.render.triangles, parts: PT.length, lv: S.lv, gpu: S.gpu };
