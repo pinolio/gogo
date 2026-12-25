@@ -41,6 +41,12 @@
     for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) { const k = j * w + i, x = x0 + i * st, z = z0 + j * st; p[k * 3] = x; p[k * 3 + 1] = h[k] - (sink && Math.abs(x) < 930 && z > -790 && z < 590 ? 16 : 0); p[k * 3 + 2] = z; uv[k * 2] = i / (w - 1); uv[k * 2 + 1] = 1 - j / (d - 1); if (i < w - 1 && j < d - 1) ix.push(k, k + w, k + 1, k + 1, k + w, k + w + 1); }
     g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g;
   }
+  function tiles(geo, w, d, n, mat, g, sh) {   // 땅을 네모 조각으로 나눠 보이는 조각만 그림 (꼭짓점은 같이 씀)
+    const p = geo.attributes.position, tmpV = new T.Vector3(); for (let z0 = 0; z0 < d - 1; z0 += n) for (let x0 = 0; x0 < w - 1; x0 += n) {
+      const x1 = Math.min(w - 1, x0 + n), z1 = Math.min(d - 1, z0 + n), ix = []; for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) { const a = z * w + x, b = a + 1, c = a + w, e = c + 1; ix.push(a, c, b, b, c, e); }
+      const o = new T.BufferGeometry(); Object.keys(geo.attributes).forEach(k => o.setAttribute(k, geo.attributes[k])); o.setIndex(ix); const bx = new T.Box3(); for (let z = z0; z <= z1; z += 2) for (let x = x0; x <= x1; x += 2) bx.expandByPoint(tmpV.fromBufferAttribute(p, z * w + x)); o.boundingSphere = bx.getBoundingSphere(new T.Sphere()); o.boundingSphere.radius += 12; const m = new T.Mesh(o, mat); m.receiveShadow = !!sh; g.add(m);
+    }
+  }
   function landMat(map, k) {
     const m = new T.MeshStandardMaterial({ map, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 });
     m.onBeforeCompile = s => {
@@ -106,7 +112,13 @@
   }
   function buildProps(w, th, P) {
     const g = w.g, kit = () => new Bots.Kit(), stdM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), r = seeded(77), col = new T.Color();
-    const rm = rockMat(th), put = (geo, mat, list, tint, shadow) => { if (!list.length) return null; const im = new T.InstancedMesh(geo, mat, list.length); list.forEach((q, i) => { im.setMatrixAt(i, M.compose(new T.Vector3(q.x, q.y, q.z), Q.setFromEuler(E.set(q.rx || 0, q.a, q.rz || 0)), new T.Vector3(q.s * (q.kx || 1), q.s * (q.ky || 1), q.s))); if (tint) im.setColorAt(i, tint(q, i, col)); }); im.castShadow = shadow !== 0; im.receiveShadow = true; im.frustumCulled = false; g.add(im); return im; };
+    const rm = rockMat(th), put = (geo, mat, list, tint, shadow) => {   // 구역(칸)마다 따로 묶어 화면·그림자 밖 구역은 아예 안 그림 (노트북에서 가장 크게 빨라진 부분)
+      if (!list.length) return null; const cell = new Map(), out = [], gb = geo.boundingSphere || (geo.computeBoundingSphere(), geo.boundingSphere); list.forEach(q => { const k = Math.floor(q.x / 260) + ',' + Math.floor(q.z / 260); (cell.get(k) || cell.set(k, []).get(k)).push(q); });
+      cell.forEach(L => {
+        const g1 = new T.BufferGeometry(); Object.keys(geo.attributes).forEach(k => g1.setAttribute(k, geo.attributes[k])); if (geo.index) g1.setIndex(geo.index); const bx = new T.Box3(), im = new T.InstancedMesh(g1, mat, L.length); let rs = 0;
+        L.forEach((q, i) => { im.setMatrixAt(i, M.compose(new T.Vector3(q.x, q.y, q.z), Q.setFromEuler(E.set(q.rx || 0, q.a, q.rz || 0)), new T.Vector3(q.s * (q.kx || 1), q.s * (q.ky || 1), q.s))); if (tint) im.setColorAt(i, tint(q, i, col)); bx.expandByPoint(new T.Vector3(q.x, q.y, q.z)); rs = Math.max(rs, q.s * Math.max(1, q.kx || 1, q.ky || 1)); });
+        const sp = g1.boundingSphere = bx.getBoundingSphere(new T.Sphere()); sp.radius += (gb.center.length() + gb.radius) * rs * 1.1 + 4; im.castShadow = shadow !== 0; im.receiveShadow = true; im.frustumCulled = true; im.n0 = L.length; g.add(im); out.push(im);
+      }); return out; };
     const at = (k, o) => P.filter(q => q[0] === k).map(q => Object.assign({ x: q[1], z: q[2], s: q[3], a: q[4], y: hAt(w, q[1], q[2]) }, o && o(q)));
     // 부딪히는 바위 5개: 땅에 닿는 크기 = 판정 반지름
     w.rocks = ROCKS.map(([x, y, rr], i) => { const m = new T.Mesh(boulder(31 + i * 7, 16, 1.02), rm); m.scale.set(rr * 1.03, rr * (1.18 + (i % 3) * 0.16), rr * 1.03); m.rotation.y = i * 1.7; m.position.set(wx(x), hAt(w, wx(x), wz(y)) + rr * 0.32, wz(y)); m.castShadow = m.receiveShadow = true; g.add(m); return m; });
@@ -117,7 +129,7 @@
     put(b3, rm, peb.concat(at(4, q => ({ s: q[3] * 8 }))), null, 0);
     const lt = leafTex('leaf'), fol = (tx, key, amt) => sway(new T.MeshStandardMaterial({ map: tx, vertexColors: true, alphaTest: 0.42, side: T.DoubleSide, roughness: 0.85, envMapIntensity: 0.25 }), amt, key), dep = tx => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: tx, alphaTest: 0.42 });
     const LA = lin(th.leaf[0]), LB = lin(th.leaf[1]), tint = (q, i, c) => c.copy(LA).lerp(LB, r()); const f1 = fol(lt, 'l', 0.0016); w.trees = [];
-    const tree = (geoT, geoL, mat, tx, list, ti) => { const a = put(geoT, stdM, list), b = put(geoL, mat, list, ti); if (b) { b.customDepthMaterial = dep(tx); w.trees.push(a, b); } };
+    const tree = (geoT, geoL, mat, tx, list, ti) => { const a = put(geoT, stdM, list), b = put(geoL, mat, list, ti); if (b) { const dm = dep(tx); b.forEach(m => { m.customDepthMaterial = dm; }); w.trees.push(...a, ...b); } };
     const bush = crown(41, 26, [[0, 5, 0, 8], [6, 4, 3, 6], [-6, 4, -2, 6]], 9);
     if (S.th(w.n) === 1) {
       const t1 = kit(); t1.h([[0, -3, 0], [1.5, 14, 1], [-1, 30, 0], [0, 46, 1]], 5, 2, '#6B4E34', 's'); t1.h([[0, 26, 0], [8, 36, 3], [15, 46, 5]], 2, 0.8, '#6B4E34', 's'); t1.h([[0, 24, 0], [-8, 35, -4], [-13, 43, -6]], 2, 0.8, '#5C422C', 's');
@@ -159,7 +171,7 @@
   function loadTheme(n) {
     if (worlds[n]) return worlds[n].p; const w = worlds[n] = { n, g: new T.Group() }; w.g.visible = false;
     w.p = Promise.all([tex('n' + n + '.webp', true), tex('f' + n + '.webp', true), new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = DIR + 'h' + n + '.png?v=' + V; }), fetch(DIR + 'p' + n + '.json?v=' + V).then(r => r.json())]).then(([a, b, h, P]) => {
-      const th = TH[n]; w.h = readH(h); w.im = a.image; const m1 = new T.Mesh(landGeo(w.h.n, 385, 289, -960, -820, 5), landMat(a, 0.62)), m2 = new T.Mesh(landGeo(w.h.f, 131, 131, -2600, -2600, 40, 1), landMat(b, 0.3)); m1.receiveShadow = true; w.g.add(m1, m2);
+      const th = TH[n]; w.h = readH(h); w.im = a.image; tiles(landGeo(w.h.n, 385, 289, -960, -820, 5), 385, 289, 48, landMat(a, 0.62), w.g, true); tiles(landGeo(w.h.f, 131, 131, -2600, -2600, 40, 1), 131, 131, 26, landMat(b, 0.3), w.g, false);
       buildProps(w, th, P); if (th.water) w.g.add(waterMesh(w, th)); scene.add(w.g); w.ok = true; if (S.lv) apply(); return w;
     }).catch(e => { delete worlds[n]; throw e; }); return w.p;
   }
@@ -328,7 +340,7 @@
   };
   function apply() {
     S.pr = [1.8, 1.25, 1][S.lv] || 1; const sh = S.lv < 2; R.shadowMap.enabled = sh; sun.castShadow = sh; const sz = S.lv ? 1024 : 2048; if (sun.shadow.mapSize.x !== sz) { sun.shadow.mapSize.set(sz, sz); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-    Object.values(worlds).forEach(w => { if (!w.ok) return; (w.trees || []).forEach(t => { if (t) t.castShadow = S.lv < 1; }); if (w.grass) w.grass.count = Math.round(w.grass.instanceMatrix.count * [1, 0.5, 0.25][S.lv]); });
+    Object.values(worlds).forEach(w => { if (!w.ok) return; (w.trees || []).forEach(t => { if (t) t.castShadow = S.lv < 1; }); (w.grass || []).forEach(m => { m.count = Math.round(m.n0 * [1, 0.5, 0.25][S.lv]); }); });
   }
   S.slower = function () { S.lv++; saveLv(); if (S.lv > 2) { S.state = 'slow'; return; } apply(); };
   S.toggle = function () {   // V 키
@@ -490,6 +502,7 @@
     if (S.lv < 2) { const th = TH[S.theme], c = o.pick ? [SPOT[0], 0, SPOT[1] - 60] : S.ct, e = o.pick ? 260 : clamp(S.cd * 0.52, 220, 700), q = sun.shadow.camera; tmp.set(...th.dir).normalize(); const sn = 2 * e / sun.shadow.mapSize.x, cx = Math.round(c[0] / sn) * sn, cz = Math.round(c[2] / sn) * sn; sun.target.position.set(cx, 0, cz); sun.position.set(cx + tmp.x * 1200, tmp.y * 1200, cz + tmp.z * 1200); if (Math.abs((q.right || 0) - e) > 6) { q.left = q.bottom = -e; q.right = q.top = e; q.near = 300; q.far = 2300; q.updateProjectionMatrix(); } } else { tmp.set(...TH[S.theme].dir); sun.position.copy(tmp).multiplyScalar(1000); sun.target.position.set(0, 0, 0); }
     sky.position.copy(cam.position); [bA, bN, bD, bB].forEach(b => b.end()); R.render(scene, cam); return cv;
   };
+  if ((window.__GOGO_QA || {}).mecha3dSoft) S.dbg = () => ({ scene, cam, sun, R, T, Bots, bots });
   S.info = () => R && { calls: R.info.render.calls, tris: R.info.render.triangles, parts: PT.length, lv: S.lv, gpu: S.gpu };
   window.GoMecha3D = S;
 })();
