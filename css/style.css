@@ -2274,3 +2274,5 @@ canvas[data-avatar], .closet-stage canvas, .outfit-pv canvas, .item canvas, .pv-
 /* v417 배너가 없을 때: 크리스마스 장식이 「게임 목록」 글자와 단추를 가리지 않게 내림 */
 .xmas .home-main:has(> #heroBox[hidden]) { padding-top: 72px; }
 .xmas .home-main:has(> #heroBox[hidden]) .x-wreath { display: none; }
+/* v428 휴대폰 가로(높이 500px 이하): 윗메뉴가 화면을 가리지 않게 따라 내려오지 않음 (app.js landFit 과 함께) */
+@media (orientation: landscape) and (max-height: 500px) { .top { position: static; } }

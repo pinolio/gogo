@@ -485,6 +485,10 @@
   .rg-msg { position: absolute; left: 50%; top: 66%; transform: translateX(-50%); background: rgba(10,14,36,.85); color: #FFE45C; border: 2px solid #0A0E24; border-radius: 8px; padding: 6px 14px; font-size: 15px; pointer-events: none; z-index: 2; width: max-content; max-width: 92%; white-space: normal; word-break: keep-all; text-align: center; line-height: 1.35; box-sizing: border-box; font-family: var(--f-display); }   /* v318 긴 안내가 휴대폰에서 양옆이 잘려 → 두 줄로 */
   .rg-msg[hidden] { display: none; }
   .rg-first { position: absolute; left: 50%; top: 27%; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 10px; width: max-content; max-width: 78%; background: #FFD23F; color: #1D2340; border: 2px solid #1D2340; border-radius: 12px; padding: 7px 8px 7px 14px; box-shadow: 0 3px 0 #1D2340; font: 700 15px/1.35 inherit; font-family: inherit; word-break: keep-all; pointer-events: none; }
+  .rg-try { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .rg-try button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: 12px; border: 3px solid var(--c); background: #1D2A5A; color: #FFFFFF; font: inherit; cursor: pointer; word-break: keep-all; }
+  .rg-try button:hover, .rg-try button:focus-visible { background: #2C4AA0; } .rg-try img { width: 58px; height: 58px; border-radius: 10px; } .rg-try b { color: #FFD23F; font-size: 17px; } .rg-try small { font-size: 12.5px; line-height: 1.4; color: #DCE8FF; }
+  @media (max-width: 560px) { .rg-try { grid-template-columns: 1fr 1fr; } }
   .rg-first[hidden] { display: none; } .rg-first b { color: #C2182B; }
   .rg-first button { flex: none; pointer-events: auto; width: 30px; height: 30px; border-radius: 8px; border: 2px solid #1D2340; background: #FFFFFF; color: #1D2340; font-weight: 700; cursor: pointer; }
   .rg-first-ar { position: absolute; right: 10px; top: 46%; z-index: 2; font-size: 44px; line-height: 1; color: #FFD23F; text-shadow: 0 0 0 #1D2340, 2px 2px 0 #1D2340, -2px -2px 0 #1D2340, 2px -2px 0 #1D2340, -2px 2px 0 #1D2340; pointer-events: none; animation: rgFirstAr .8s ease-in-out infinite alternate; }
@@ -1360,7 +1364,7 @@
       let msgT = 0;
       /* v398 첫걸음 안내: 새로 시작한 학생이 마을에서 어디로 가고 어떻게 싸우는지 한 줄씩 (레벨 3이 되거나 ✕ 를 누르면 끝 · S.firstOff) */
       const firstEl = $('#rgFirst'), firstAr = $('#rgFirstAr'); let firstT = 0, firstKey = '';
-      firstEl.querySelector('button').addEventListener('click', () => { S.firstOff = 1; markDirty(); firstTick(1); try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ } });
+      firstEl.querySelector('button').addEventListener('click', () => { if (js.trial) tryEnd(); else S.firstOff = 1; markDirty(); firstTick(1); try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ } });
       function firstTick(dt) {
         if ((firstT += dt) < 0.3) return; firstT = 0;
         let t = '', ar = false;
@@ -1371,9 +1375,22 @@
           else if (S.lv >= 2 && S.sp > 0) t = `④ 레벨 업! <b>${tch ? '왼쪽 위 얼굴</b>을' : 'C</b>를'} 눌러 스탯 포인트 ${S.sp}개를 올려 보세요`;
           else if (M.kind === 'field' && S.lv < 2) t = `③ 잘했어요! 레벨 2까지 계속 잡아요 · 체력이 줄면 <b>${tch ? '빨간 포션' : 'Z'}</b>`;
         }
+        const jt = tryTip(); if (jt) t = jt;   // v428 전직 맛보기 남은 시간
         if (t !== firstKey) { firstKey = t; firstEl.hidden = !t; if (t) firstEl.querySelector('span').innerHTML = t; }
         firstAr.hidden = !ar;
       }
+      /* v428 전직 맛보기 (선생님 12/25 "추천한 대로 다 해 줘"): 새 내용이 Lv.100 뒤에 몰려 있어 레벨 3에 한 번, 전직 기술 하나를 3분 동안 써 봄
+       *  계정에 한 번(S.jobTry) · 기술은 저장하지 않음(js.trial) · 시간은 사냥터에서만 흐름 · 환생했거나 전직한 학생에게는 안 나옴 */
+      const TRY = { sec: 180, lv: 3, max: 30, list: [['triple', '검사'], ['pierce', '창술사'], ['tri', '원소술사'], ['spirit', '소환술사']] }; let tryWait = 0;
+      const tryOk = () => S && G.map && !S.jobTry && !(S.reb > 0) && !S.job && S.lv >= TRY.lv && S.lv < TRY.max && !(S.chars || []).some(c => c && (c.reb > 0 || c.job)) && G.map.M.kind === 'field' && !G.map.M.boss && !G.room && !pane && !G.duel && !G.party && !G.dead && !G.menuOpen;
+      function tryStart(id) { S.jobTry = 1; markDirty(true); js.trial = { id, t: TRY.sec }; js.J.cd[id] = 0; closePanel(); Fx.levelUp(G.px, G.py); const d = JS.DEF[id]; say(`${d.name}! ${G.touch ? '빛나는 새 단추를' : `${JS.KN[js.own().findIndex(q => q && q.id === id)]} 키를`} 눌러 보세요`, 4); }
+      function tryEnd() { js.trial = null; if (js.J.spi) js.J.spi.t = Math.min(js.J.spi.t, 0.1); G.title = { t: 0, text: '맛보기 끝!', sub: '레벨 100에 저승 10-5를 깨면 진짜로 전직할 수 있어요' }; }
+      function tryTick(dt) {
+        if (js.trial) { if (S.job || G.duel || G.party) { js.trial = null; return; } if (G.map && G.map.M.kind === 'field' && !G.room && !G.dead && !pane && (js.trial.t -= dt) <= 0) tryEnd(); return; }
+        if (!tryOk()) { tryWait = 0; return; }
+        if ((tryWait += dt) > 1.5 && !G.mons.some(m => !m.dead && m.aggro && Math.hypot(m.x - G.px, m.y - G.py) < 160)) { tryWait = 0; openPanel('jobtry'); }   // 싸우는 중에는 기다림
+      }
+      function tryTip() { const T = js.trial; if (!T || pane || G.dead || G.duel || G.menuOpen || (G.title && G.title.t < 3)) return ''; const d = JS.DEF[T.id], s = Math.max(0, Math.ceil(T.t)); return `<b>${d.job} 맛보기</b> ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · ${G.touch ? '새로 생긴 둥근 단추' : JS.KN[js.own().findIndex(q => q && q.id === T.id)] + ' 키'} = ${d.name}`; }
       let msgAt = 0; function say(t, sec) { msgEl.textContent = t; msgEl.hidden = false; msgT = sec || 2.4; msgAt = performance.now(); }
       window.GoRPGGuard = () => say('⚠ 서버에 더 진행된 내 캐릭터가 있어서 저장을 멈췄어요. 새로고침(F5) 해 주세요!', 8);   // v168 덮어쓰기 막음 알림
       const float = (x, y, text, color, big) => { if (G.texts.length >= 40) { const i = G.texts.findIndex(t => !t.big); G.texts.splice(i < 0 ? 0 : i, 1); } G.texts.push({ x, y, text, color: color || '#FFFFFF', t: 0, big }); };   // v174 렉: 떠오르는 글자 최대 40개
@@ -7995,7 +8012,7 @@
         raf = requestAnimationFrame(loop);
         const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
         if (!S || !G.map) { if (loadingText) { ctx.fillStyle = '#0F1430'; ctx.fillRect(0, 0, W, H); const k = imgOk('key'); if (k) { ctx.globalAlpha = 0.6; ctx.drawImage(k, 0, 0, W, H); ctx.globalAlpha = 1; } ctx.font = '22px "Jua", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(loadingText, W / 2, H - 40); } return; }
-        firstTick(dt);   // v398 첫걸음 안내
+        tryTick(dt); firstTick(dt);   // v398 첫걸음 안내 · v428 전직 맛보기
         rankTick(dt);   // v245 계급 대전 찾기·소개
         hellWaitTick();   // v250
         if (G.dead && G.party && !document.hidden) ptTick(dt);   // v372 쓰러져 있어도 파티 소식은 주고받음
@@ -8089,6 +8106,7 @@
         if (pane === 'partyIn' && paneArg) net.trade({ k: 'pno', to: paneArg.cid });   // v372 파티 거절
         if (pane === 'partyApply' && paneArg && net) net.fSend({ t: 'deny', to: paneArg.cid, why: 'no' });
         const was = pane; pane = null; panel.hidden = true; G.paused = false;
+        if (was === 'jobtry' && !S.jobTry) { S.jobTry = 1; markDirty(true); }   // v428 안 고르고 닫으면 다시 묻지 않음
         if (was === 'party' || was === 'dgtier') { ptFindSync(); if (was === 'dgtier' && G.dgApply && net) { net.fSend({ t: 'deny', to: G.dgApply.cid, why: 'no' }); G.dgApply = null; } }
         if ((was === 'help' || was === 'season') && Hub.user && net && !net.joined && !G.srvAsked) { G.srvAsked = true; openPanel('servers'); return; }
         if (wasDoor && G.onDoor) { const b = G.onDoor; G.px = (b.door.x + 0.5) * TS; G.py = (b.door.y + 1.9) * TS; G.onDoor = null; }
@@ -8639,6 +8657,9 @@
               return `<button type="button" class="rg-srv${cur ? ' cur' : ''}" data-ch="${r.ch}" ${full || cur ? 'disabled' : ''}><b>${r.ch}채널</b>${cur ? '<em class="me">지금</em>' : n === 0 ? '<em>빈 채널</em>' : ''}<span class="bar"><i style="width:${pct}%;background:${col}"></i></span><small>${n} / ${cap}명${full ? ' · 가득' : ''}</small></button>`; }).join('')}</div>`;
             h += `<p class="sub">지금 ${L.rows.filter(r => r.players > 0).length}개 채널에 사람이 있어요. 자리가 있는 채널을 누르면 바로 옮겨요. ${L.demo ? '(체험 모드)' : ''}</p>`;
           }
+        } else if (k === 'jobtry') {   // v428 전직 맛보기
+          h = head('전직 기술 맛보기') + `<p style="margin:0 0 10px">레벨 ${TRY.lv} 축하해요! 전직하면 쓰는 기술 하나를 <b>${TRY.sec / 60}분 동안</b> 빌려 드려요. 하나만 골라 보세요.</p><div class="rg-try">`
+            + TRY.list.map(([id, j]) => { const d = JS.DEF[id]; return `<button type="button" data-jobtry="${id}" style="--c:${d.col}"><img src="${JS.url(id)}" alt=""><b>${j}</b><span>${d.name}</span><small>${d.desc}</small></button>`; }).join('') + '</div><p style="margin:10px 0 0"><button type="button" class="rg-mini ghost" data-jobtryno>다음에 할래요</button></p>';
         } else if (k === 'guest') {   // v203 로그인 경고
           h = `<h3 style="color:#FFD23F">⚠ 로그인하지 않았어요!</h3><div class="rg-guestwarn"><p><b>로그인하지 않고 하면 캐릭터가 계정에 저장되지 않아요.</b></p><ul><li>레벨·아이템·환생이 <b>이 컴퓨터에만</b> 잠깐 남고, 다른 컴퓨터나 다음 시간에는 이어지지 않아요.</li><li>랭킹·Skillcom Fight 카드에도 올라가지 않아요.</li><li>로그인하면 <b>내 계정 캐릭터</b>가 그대로 불러와져요.</li></ul></div><div class="rg-srvact"><button type="button" class="rg-mini" data-login>🔑 로그인하기</button><button type="button" class="rg-mini ghost" data-x>잠깐 손님으로 해 보기</button></div>`;
         } else if (k === 'servers') {   // v42 서버 고르기
@@ -8838,6 +8859,8 @@
         { const f = e.target.closest('[data-skf]'); if (f && pane === 'skill') { tab.skf = tab.skf === f.dataset.skf ? '' : f.dataset.skf; renderPanel(); return; } }   // v217 기본/융합 판을 누르면 아래 목록 거르기 (다시 누르면 전체)
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         const d = b.dataset;
+        if (d.jobtry) { if (!S.jobTry && TRY.list.some(q => q[0] === d.jobtry)) tryStart(d.jobtry); return; }   // v428
+        if ('jobtryno' in d) { closePanel(); return; }
         if ('x' in d) { closePanel(); return; }
         if (d.keypick) { G.keyPick = G.keyPick === d.keypick ? null : d.keypick; b.blur(); renderPanel(); return; }   // v351 키 바꾸기
         if ('setreset' in d) { Object.assign(SET, SETD, { keys: {} }); G.keyPick = null; setSave(); setApply(); renderPanel(); say('설정을 처음대로 되돌렸어요', 2); return; }   // v351
@@ -9355,10 +9378,13 @@
         TSC.ready = true; if (ttBtn) ttBtn.textContent = 'START';   // v248 시작 화면: 준비 끝 → START 를 기다림 (이미 눌렀으면 바로)
         if (TSC.wantGo) ttStart();
         await TSC.gate; if (!alive) return;
+        // v428 처음 온 학생: START → 바로 사냥 (이야기 영상은 '영상' 메뉴 · 캐릭터 칸은 다음 접속부터 · 도움말 대신 첫걸음 안내 · 서버는 저절로)
+        const fresh = S.lv === 1 && !(S.reb > 0) && !S.kills && !S.exp && !S.help && !S.s1 && !(S.vid && S.vid.prologue) && (S.chars || []).length < 2;
+        if (fresh) { S.vid = S.vid || {}; S.vid.prologue = 1; S.help = true; markDirty(true); }
         if (!S.vid || !S.vid.prologue) await playMovie('prologue', { first: true });   // v248 처음 한 번 프롤로그 (이미 하던 학생도 업데이트 뒤 한 번 · 건너뛰기 가능)
         if (!alive) return;
-        await chPick(); if (!alive) return;   // v394 서버 고르기 전에 캐릭터 고르기
-        if (window.GoUpdates) setTimeout(() => { if (alive) GoUpdates.show('rpg'); }, 600);   // v248
+        if (!fresh) await chPick(); if (!alive) return;   // v394 서버 고르기 전에 캐릭터 고르기
+        if (window.GoUpdates && !fresh) setTimeout(() => { if (alive) GoUpdates.show('rpg'); }, 600);   // v248
         G.touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
         if (S.tgBack && MAPBY[TG.home]) { S.tgBack = 0; const p = castleFront(TG.home); S.map = TG.home; S.x = p ? p.x : 0; S.y = p ? p.y : 0; markDirty(true); }   // v325 요괴왕을 이긴 뒤 다시 접속 = 부산진성 앞
         enter(S.map, S.x ? 'pos' : 'L');
@@ -9372,6 +9398,7 @@
         if (!Hub.user) openPanel('guest');   // v203 선생님 11/24: 손님이면 꼭 경고 (로그인하고 플레이) — 도움말보다 먼저
         else if (S.s1 && !S.s1.seen) { S.s1.seen = 1; markDirty(true); openPanel('season'); }   // 시즌 2 안내 (처음 한 번) → 닫으면 서버 고르기
         else if (!S.help) openPanel('help');
+        else if (fresh) { G.srvAsked = true; joinServer('auto'); }   // v428 빈자리 있는 서버로 저절로
         else { G.srvAsked = true; openPanel('servers'); }
         loadRank();
         loadFirsts();

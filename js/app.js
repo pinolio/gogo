@@ -1491,6 +1491,24 @@
   }
 
   /* ---------- 라우팅 ---------- */
+  // v428 휴대폰 가로(높이 500px 이하)에서 게임 화면에 들어가면 게임판이 화면 맨 위에 오게 내려 줌 → '시작' 버튼이 첫 화면에 보이게
+  //   윗메뉴는 가로에서는 따라 내려오지 않음(css .top · 위로 올리면 보임)
+  const LAND = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 500px)') : null;
+  function landFit(h) {
+    if (!LAND || !LAND.matches || h === 'rpg' || !(h === 'battle' || SET.get(h))) return;
+    setTimeout(() => {
+      if ((location.hash || '').replace(/^#/, '') !== h) return;
+      const v = view(), cab = v.querySelector('.cabinet') || v.querySelector('canvas');
+      const st = v.querySelector('[data-ov="start"]') || [...v.querySelectorAll('button')].find(b => /시작|도전/.test(b.textContent) && b.offsetParent);
+      const tgt = cab || st; if (!tgt) return;
+      window.scrollTo(0, Math.max(0, tgt.getBoundingClientRect().top + scrollY - 4));
+      if (st) {
+        const ov = st.closest('.overlay');   // 글이 많은 시작 창(닷지 이벤트 등)은 창 안에서 버튼까지 내려 줌
+        if (ov && ov.scrollHeight > ov.clientHeight + 4) { const o = ov.getBoundingClientRect(), r0 = st.getBoundingClientRect(); if (r0.bottom > o.bottom - 6) ov.scrollTop += r0.bottom - o.bottom + 10; }
+        const r = st.getBoundingClientRect(); if (r.bottom > innerHeight - 6) window.scrollBy(0, r.bottom - innerHeight + 10);
+      }
+    }, 350);
+  }
   function route() {
     cleanup();
     const h = (location.hash || '').replace(/^#/, '') || 'home';
@@ -1545,6 +1563,7 @@
     else if (h === 'my') renderMy();
     else renderHome();
     window.scrollTo(0, 0);
+    landFit(h);
     if (window.GoUpdates) window.GoUpdates.show(h === 'home' ? null : h.split('/')[0]);   // v147 게임별 업데이트 띠 (js/updates.js)
   }
 

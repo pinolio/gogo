@@ -62,6 +62,8 @@
   const fuImg = sk => url('f_' + sk.key.replace('+', '_'));
 
   function engine(X) {
+    // v428 전직 맛보기: 저장하지 않고 빈 칸 하나에 기술을 잠깐 넣음 (T = { id, t: 남은 초 } · 시간은 game.js tryTick)
+    let T = null; const mineT = () => { const L = mine(X.S()); if (T && !L.some(d => d && d.id === T.id)) L[Math.max(0, L.indexOf(null))] = DEF[T.id]; return L; };
     const { G, hitMon, mDist, Fx, float, later: _l } = X, J = { cd: {}, last: [], K: 1, fu: false };
     const inDuel = () => !!(G.duel && G.duel.st !== 'end');
     const mag = () => X.S().job === '법사', pow = v => (mag() ? X.ST().mag : X.ST().atk) * v * J.K, withK = (k, fu, f) => { const a = J.K, b = J.fu; J.K = k; J.fu = fu; try { return f(); } finally { J.K = a; J.fu = b; } }, tagF = els => (J.fu ? Object.assign((els || []).slice(), { fu: true }) : els || []);   // J.K = 전직 융합의 위력 곱 · J.fu = 융합 표시 (융합이 안 통하는 장수)
@@ -158,10 +160,10 @@
     const peerList = (L, now) => { const P = X.peers(); if (P) P.forEach(p => (p.al || []).forEach(o => { if (o.s) F.sumDraw(o.s, L, now); else if (o.m) o.m.forEach(u => L.push(monkDraw(u))); else { const s = o.e, b = Math.sin(now / 300) * 4; L.push({ y: p.y + 2, drp: c => spr(c, 'u_' + s.el, s.x, s.y + 28 + b, 62, p.face || 1, Math.min(1, s.t * 2)) }); } })); };
     const A = {
       peerAl,
-      J, F, mine: () => mine(X.S()),
-      own: () => mine(X.S()), all: () => all(X.S()), used,   // 융합 재료로 쓰는 기술은 빠져 있음
+      J, F, mine: mineT, get trial() { return T; }, set trial(v) { T = v; },
+      own: mineT, all: () => all(X.S()), used,   // 융합 재료로 쓰는 기술은 빠져 있음
       use(i) {
-        const S = X.S(), d = mine(S)[i]; if (!d) return false;
+        const S = X.S(), d = mineT()[i]; if (!d) return false;
         if (!G.dead && F.reOn('js.' + d.id)) return F.re('js.' + d.id);   // 다시 누르는 기술
         if (!can(d.safe) || (J.cd[d.id] || 0) > 0) return false;
         const mp = Math.round(X.ST().mp * d.mp / 100); if (S.mp < mp) { X.say('마나가 부족해요 (X: 마나 포션)', 1.6); return false; }
