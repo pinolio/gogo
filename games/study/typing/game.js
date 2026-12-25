@@ -224,6 +224,7 @@
       }
       overlay(); page.loadRank(); loadWords().catch(() => {});
       raf = requestAnimationFrame(loop);
+      window.GoLeaveAsk = () => st.phase === 'play';   // v428 판 도중에 나가면 물어봄
       return function cleanup() { cancelAnimationFrame(raf); BGM.stop(); st = { phase: 'gone' }; };
     },
     _strokes: strokes

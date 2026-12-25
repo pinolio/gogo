@@ -1695,35 +1695,51 @@
    *  bld_potion·bld_school·bld_chief·bld_castle / boss_r0~8 / mon_r0~8 (9칸 × 64px) / obj_r0~8_1·2 / key.jpg */
   const RIMG = {}, IMG_DIR = 'games/action/rpg/img/';
   const IMG_LIST = ['bld_potion', 'bld_school', 'bld_chief', 'bld_castle', 'bld_forge', 'bld_station', 'bld_fountain', 'bld_train', 'fx_enh_ok', 'fx_enh_break', 'ic_leg_sw', 'ic_leg_ar', 'ic_sw', 'ic_st', 'ic_hm', 'ic_ar', 'ic_rg', 'ic_bt', 'ic_pot', 'ic2_sw', 'ic2_st', 'ic2_hm', 'ic2_ar', 'ic2_rg', 'ic2_bt', 'ic2_pot', 'ic3_sw', 'ic3_st', 'ic3_bt', 'ic3_btb', 'ic3_btf', 'ic_hm_b', 'ic_hm_s', 'ic_ar_b', 'ic_ar_s', 'ic_bt_b', 'ic_bt_s'].concat([0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap(i => ['boss_r' + i, 'mon_r' + i, 'obj_r' + i + '_1', 'obj_r' + i + '_2']));
+  /* v428 큰 그림은 같은 이름의 .webp 를 먼저 받음 (139장 50MB → 약 13MB · 원래 PNG 는 그대로 두어 못 받으면 PNG 로) */
+  const WEBP = new Set(('arena_h2 arena_h4 arena_h10 arena_h3 duel_arena arena_h8 arena_h5 arena_h9 arena_h6 arena_h1 arena_h7 arena_sx_bh arena_sx_hm arena_sx_jj arena_cj_g2 arena_sx_cr arena_cj_g0 room_potion room_castle room_school arena_cj_boss arena_sx_all room_chief arena_sx_king cj_g2_cast cj_g2_hit arena_cj_g1 arena_cj_g3 cj_g3_cast cj_g2_walk2 bld_busan vm_mon_r1_6 cj_g2_atk cj_g2_walk1 bld_jinju cj_g2 imugi_sweep bld_tongyeong bld_namwon cj_g1_cast imugi_cast cj_g0_walk2 bld_pyongyang bld_hanyang imugi_rise cj_g0_walk3 cj_g3_walk1 cj_g3_atk cj_g0_walk1 cj_g0_cast cj_g0_atk cj_g0 sx_yo_atk sx_yo_cast imugi_atk cj_g3_walk4 cj_g3_walk2 cj_g0_hit imugi_dive sx_yo_hit cj_g1_walk3 sx_yo_idle sx_bh_walk2 cj_g1_walk4 cj_g1_atk cj_g1 sx_bh_walk1 cj_g1_walk1 imugi_hit cj_g3 cj_g3_hit cj_g1_walk2 imugi cj_g3_walk3 cj_g1_hit sx_hm_cast sx_hm_walk1 cj_g0_walk4 sx_hm_atk sx_hm_hit sx_hm_walk2 imugi_half tg_b3_atk sx_yo_vcast12 tg_b2_die sx_yo_vcast11 sx_yo_vcast8 tg_b3_rage tg_b3_die sx_yo_vcast9 sx_yo_vcast10 sx_yo_vatk7 sx_yo_vatk6 store_shed sx_yo_vatk8 sx_yo_vcast6 sx_yo_vcast5 sx_king_down vh_fire').split(' '));
+  const WEBP0 = /^(ic_(sw|st|hm|ar|rg|bt|pot)(_[bs])?|bld_forge)$/;
+  const orPng = im => { if (/\.webp\?/.test(im.src) && !im._png) { im._png = 1; im.src = im.src.replace('.webp?', '.png?'); return true; } return false; };
   let imgPromise = null;
   function loadImages(timeoutMs) {
     preWarm();   // v388
     if (!imgPromise) { loadImages.total = IMG_LIST.length + 1; loadImages.done = 0; }   // v248 시작 화면 준비 막대
     if (!imgPromise) imgPromise = Promise.all(IMG_LIST.concat(['key']).map(n => new Promise(res => {
       const im = new Image(); im.decoding = 'async';
-      im.onload = () => { RIMG[n] = im; loadImages.done++; res(); }; im.onerror = () => { loadImages.done++; res(); };
-      im.src = IMG_DIR + n + (n === 'key' ? '.jpg' : /^ic[23]_/.test(n) ? '.webp' : '.png') + (/^ic2_/.test(n) ? '?v=242' : /^ic3_/.test(n) ? '?v=244' : n === 'ic_sw' ? '?v=99' : /^ic_(st|hm|ar|rg)$/.test(n) ? '?v=100' : n === 'ic_bt' ? '?v=101' : n === 'ic_pot' ? '?v=102' : /^ic_(hm|ar|bt)_[bs]$/.test(n) ? '?v=107' : n === 'bld_train' ? '?v=150' : /^bld_(potion|school|chief|castle|station)$/.test(n) ? '?v=144' : n === 'bld_fountain' ? '?v=86' : '?v=40');   // v84 마을 건물 그림 새로
+      im.onload = () => { RIMG[n] = im; loadImages.done++; res(); }; im.onerror = () => { if (WEBP0.test(n) && orPng(im)) return; loadImages.done++; res(); };
+      im.src = IMG_DIR + n + (n === 'key' ? '.jpg' : /^ic[23]_/.test(n) || WEBP0.test(n) ? '.webp' : '.png') + (/^ic2_/.test(n) ? '?v=242' : /^ic3_/.test(n) ? '?v=244' : n === 'ic_sw' ? '?v=99' : /^ic_(st|hm|ar|rg)$/.test(n) ? '?v=100' : n === 'ic_bt' ? '?v=101' : n === 'ic_pot' ? '?v=102' : /^ic_(hm|ar|bt)_[bs]$/.test(n) ? '?v=107' : n === 'bld_train' ? '?v=150' : /^bld_(potion|school|chief|castle|station)$/.test(n) ? '?v=144' : n === 'bld_fountain' ? '?v=86' : '?v=40');   // v84 마을 건물 그림 새로
     })));
     [0, 1, 2, 3, 4, 5, 6, 7, 8].forEach(i => ['_ground', '_path', '_water'].forEach(k => img79('r' + i + k)));   // v80 재질은 미리 (기다리지는 않음)
+    const go = () => { if (!warmGo) { warmGo = true; pump(); } }; imgPromise.then(go); setTimeout(go, 9000);
     return Promise.race([imgPromise, new Promise(r => setTimeout(r, timeoutMs || 6000))]);
   }
   const imgOk = n => { const im = RIMG[n]; return im && im.complete && im.naturalWidth ? im : null; };
   /* v80 Meshy 그림 2차 (img/v79/ · 126장): 필요할 때 불러옴. 아직이면 null → 다 불러오면 cb() */
   const V79 = {};
   // v388 성·랜드마크·아이템 그림 미리 받기는 RPG 를 열 때(loadImages)만 — 전에는 사이트 첫 화면에서도 RPG 그림 108장(6.5MB)을 받았음
-  let preWarmed = false; const WARM = [];
-  const warm = n => { if (preWarmed) img79(n); else WARM.push(n); };   // 다른 파일(room.js)도 미리 받을 그림을 여기 맡김
-  function preWarm() { if (preWarmed) return; preWarmed = true; WARM.splice(0).forEach(n => img79(n));
-    setTimeout(() => { D.REGIONS.forEach(R => { if (R.castle && R.castle.img) img79(R.castle.img); }); LANDMARKS.forEach(a => a.forEach(L => img79(L.n))); }, 0);
-    setTimeout(() => { Object.values(D.ITEMS).forEach(it => { if (it.icon79) img79(it.icon79); if (it.worn) (it.slot === 'weapon' ? [it.look === 'staff' ? '3_st' : '3_sw'] : it.slot === 'boots' ? ['3_bt', '3_btb', '3_btf'] : []).forEach(q => img79(it.worn + q)); }); /* v272 부위에 맞는 그림만 (투구·갑옷·반지는 입은 그림이 없어 404 나던 것) */ }, 0);   // v252 세트·특별 장비 그림 미리   // v169 성·명소 그림 미리 불러 둠
+  /* v428 시작 화면에서 이 그림 약 200장을 한꺼번에 받느라 정작 시작에 필요한 그림이 늦던 것 → 필요한 그림이 먼저 끝난 뒤 4장씩 차례로 (그 전에 쓰일 그림은 img79 가 바로 받음) */
+  let preWarmed = false; const WARM = [], warmQ = []; let warmGo = false, warmN = 0;
+  const pump = () => {
+    if (!warmGo) return;
+    while (warmN < 4 && warmQ.length) {
+      const n = warmQ.shift(); if (n == null || V79[n]) continue;
+      img79(n); const e = V79[n]; if (!e) continue; warmN++;
+      const done = () => { if (e._w) return; e._w = 1; warmN--; pump(); };
+      e.im.addEventListener('load', done); e.im.addEventListener('error', () => setTimeout(() => { if (e.bad) done(); }, 0));
+    }
+  };
+  const warm = n => { if (preWarmed) { warmQ.push(n); pump(); } else WARM.push(n); };   // 다른 파일(room.js)도 미리 받을 그림을 여기 맡김
+  function preWarm() { if (preWarmed) return; preWarmed = true;
+    Object.values(D.ITEMS).forEach(it => { if (it.icon79) warmQ.push(it.icon79); if (it.worn) (it.slot === 'weapon' ? [it.look === 'staff' ? '3_st' : '3_sw'] : it.slot === 'boots' ? ['3_bt', '3_btb', '3_btf'] : []).forEach(q => warmQ.push(it.worn + q)); }); /* v272 부위에 맞는 그림만 (투구·갑옷·반지는 입은 그림이 없어 404 나던 것) */   // v252 세트·특별 장비 그림 미리
+    D.REGIONS.forEach(R => { if (R.castle && R.castle.img) warmQ.push(R.castle.img); }); LANDMARKS.forEach(a => a.forEach(L => warmQ.push(L.n)));   // v169 성·명소 그림
+    warmQ.push(...WARM.splice(0));
   }
   function img79(n, cb) { if (n == null) return null;   // v351 이름 없는 그림은 부르지 않음
     let e = V79[n];
     if (!e) {
       const im = new Image(); im.decoding = 'async'; e = V79[n] = { im, ok: false, bad: false, cbs: [] };
       im.onload = () => { e.ok = true; e.cbs.splice(0).forEach(f => { try { f(); } catch (er) { console.warn('[rpg] 그림', er); } }); };
-      im.onerror = () => { e.bad = true; e.cbs.length = 0; };
-      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : '.png') + (/^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
+      im.onerror = () => { if (WEBP.has(n) && orPng(im)) return; e.bad = true; e.cbs.length = 0; };
+      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) ? '.webp' : '.png') + (/^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
     }
     if (e.ok) return e.im;
     if (cb && !e.bad) e.cbs.push(cb);
@@ -1862,7 +1878,7 @@
   const HW = {};
   function hwImg(n) {   // 새 투구 그림 (앞·옆·뒤 가로 3칸, 칸마다 투명 바탕) — 받는 중·없으면 null
     let e = HW[n];
-    if (!e) { e = HW[n] = { ok: false, bad: false, im: new Image() }; e.im.onload = () => { e.ok = true; }; e.im.onerror = () => { e.bad = true; }; e.im.src = IMG_DIR + 'hw/hm' + n + '.png?v=153'; }
+    if (!e) { e = HW[n] = { ok: false, bad: false, im: new Image() }; e.im.onload = () => { e.ok = true; }; e.im.onerror = () => { if (!orPng(e.im)) e.bad = true; }; e.im.src = IMG_DIR + 'hw/hm' + n + (n === 'bk' || n === 'dr' ? '.png' : '.webp') + '?v=153'; }
     return e.ok ? e.im : null;
   }
   /* v272 선생님 12/2 '투구마다 위치를 따로': 투구 그림마다 크기(s)·높이(dy, 칸 · 음수 = 위로) 고침 — 모두 같은 자리에 그리던 것 */
@@ -2082,9 +2098,9 @@
   function itemImg(id) {
     const it = D.ITEMS[id]; if (!it) return '';
     if (it.base) return itemImg(it.base);   // v60 장비 하나하나(g:…) 는 기본 장비 그림을 같이 씀
-    if (it.kingSword) return IMG_DIR + 'ic4/' + (window.GoRPGKingRoom ? 'king3' : 'king') + '.webp?v=427';
-    if (it.slot === 'cape' || it.slot === 'belt' || it.slot === 'neck') return IMG_DIR + 'uq/' + id + '.webp?v=427';   // 시즌 2 망토·허리띠·목걸이 (기본·세트·고유 모두)
-    if (it.uq) return IMG_DIR + 'uq/' + id + '.webp?v=427';   // 시즌 2 고유 장비 (uniq.js)
+    if (it.kingSword) return IMG_DIR + 'ic4/' + (window.GoRPGKingRoom ? 'king3' : 'king') + '.webp?v=428';
+    if (it.slot === 'cape' || it.slot === 'belt' || it.slot === 'neck') return IMG_DIR + 'uq/' + id + '.webp?v=428';   // 시즌 2 망토·허리띠·목걸이 (기본·세트·고유 모두)
+    if (it.uq) return IMG_DIR + 'uq/' + id + '.webp?v=428';   // 시즌 2 고유 장비 (uniq.js)
     if (IC4.has(id)) return IMG_DIR + 'ic4/' + id + '.webp?v=407';   // v407 새 아바타 느낌의 아이템 그림 (192px · 아이템마다 한 장)
     if (it.icon79 || (D.ITEMS[it.base] || {}).icon79) {   // v151 따로 그린 아이콘 (광개토대왕의 반지 ic_rg_king · Gemini) — 그림이 있을 때만
       const nm = it.icon79 || D.ITEMS[it.base].icon79, im = img79(nm, () => { delete icC[id]; });   // v252 그림이 늦게 오면 임시 그림 기억을 지움

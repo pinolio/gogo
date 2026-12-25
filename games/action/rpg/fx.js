@@ -47,7 +47,7 @@
   /* ---------- v421 그린 효과 그림 (img/js/v_*.webp · Gemini 로 그린 24장) ----------
    *  art(c, 이름, x, y, 너비, { h 높이, rot 돌리기, a 진하기, col 다시 칠할 색, fx·fy 뒤집기, sy 납작하게(바닥) }) → 그림을 아직 못 받았으면 false (예전 모양으로 그림) */
   const ART = ['slash', 'fslash', 'spin', 'pierce', 'wave', 'pillar', 'fire', 'water', 'light', 'dark', 'thunder', 'earth', 'dome', 'shield', 'circle', 'rift', 'orb', 'dash', 'ice', 'wind', 'hit', 'cry', 'clock', 'gold'], artI = {}, artT = {};
-  const artLoad = () => ART.forEach(id => { if (!artI[id]) { artI[id] = new Image(); artI[id].src = 'games/action/rpg/img/js/v_' + id + '.webp?v=427'; } });
+  const artLoad = () => ART.forEach(id => { if (!artI[id]) { artI[id] = new Image(); artI[id].src = 'games/action/rpg/img/js/v_' + id + '.webp?v=428'; } });
   function artImg(id, col) {
     const im = id[0] === '@' ? Fx.vimg && Fx.vimg(id.slice(1)) : artI[id]; if (!im) { if (id[0] !== '@') artLoad(); return null; }   /* v424 '@이름' = 마법 그림(img/vfx) */ if (!im.complete || !im.naturalWidth) return null; if (!col) return im;
     const k = id + col; if (artT[k]) return artT[k];
@@ -549,7 +549,7 @@
   SK_IMG.src = 'games/action/rpg/img/ic_skill.png?v=101';
   // v101 융합 마법 21가지(원소 짝) = 선생님이 주신 그림 (img/ic_fusion.png · 48px 칸 21개, 원소 영문 이름을 알파벳 순으로 붙인 짝)
   const FU_IMG = new Image(), FU_ORDER = ['fire+water', 'fire+wind', 'earth+fire', 'fire+thunder', 'fire+light', 'water+wind', 'earth+water', 'thunder+water', 'light+water', 'earth+wind', 'thunder+wind', 'light+wind', 'earth+thunder', 'earth+light', 'light+thunder', 'dark+fire', 'dark+water', 'dark+wind', 'dark+earth', 'dark+thunder', 'dark+light'];
-  FU_IMG.src = 'games/action/rpg/img/ic_fusion.png?v=101';
+  FU_IMG.src = 'games/action/rpg/img/ic_fusion.webp?v=101';
   function icon(sk, size) {
     size = size || 40; if (sk.jf) return window.GoRPGJobSkill.fuIcon(sk, size);   // 시즌 2 전직 융합
     const fi = sk.fusion && sk.els && sk.els.length === 2 && FU_IMG.complete && FU_IMG.naturalWidth ? FU_ORDER.indexOf(sk.els.slice().sort().join('+')) : -1;

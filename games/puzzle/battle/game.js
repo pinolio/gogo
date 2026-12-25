@@ -1043,6 +1043,7 @@
       BGM.load('battle');
       document.addEventListener('keydown', onKey); document.addEventListener('keyup', onKey); window.addEventListener('blur', onBlur);
       if (room) renderRoom(); else if (lobby) renderLobby(); else renderHome();
+      window.GoLeaveAsk = () => !!(match && !match.ended);   // v428 판 도중에 나가면 물어봄
       return function cleanup() {
         document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKey); window.removeEventListener('blur', onBlur); stopAllHolds();
         leaveRoom(true); closeLobby(); root = null; BGM.stop();

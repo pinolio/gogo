@@ -205,6 +205,7 @@
         const sv = ov.querySelector('[data-st-save]');
         if (sv) sv.addEventListener('click', () => A.openAuth('login', () => { if (st.phase === 'won' && st.saved && st.saved.status === 'guest') { const s = st; s.saved = { status: 'saving' }; overlay(); save(s).then(r => { best.add(CFG.toScore(s.sec)); s.saved = r; if (st === s) overlay(); }); } }));
       }
+      window.GoLeaveAsk = () => !!st && st.phase === 'play';   // v428 판 도중에 나가면 물어봄
       function newGame() { fresh(); page.ov.hidden = true; st.phase = 'ready-go'; fit(); }
       // v34: 낮은 화면에서 게임판과 아래 '깃발 모드·새 판' 버튼이 한 화면에 보이게
       const fit = () => T.fitView(page.canvas.closest('.ult-stage'), page.under);

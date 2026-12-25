@@ -214,7 +214,7 @@
       const older = (list || []).find(p => p && p.uid === me.uid && p.cid && p.cid !== me.cid && (+p.at < me.at || (+p.at === me.at && p.cid < me.cid)));
       if (!older) return;
       done = true; try { ch.leave(); } catch (e) { /* noop */ }
-      if ((location.hash || '').replace(/^#/, '') === gid) location.hash = '#home';
+      if ((location.hash || '').replace(/^#/, '') === gid) { leaveOk = true; location.hash = '#home'; }
       setTimeout(() => lockAlert(Hub.user ? Hub.user.nickname : '', nameOf(gid)), 50);
     };
     try { ch = Hub.channel('lock-' + gid, { onPeers: check }); ch.track(me); } catch (e) { return () => {}; }
@@ -1495,11 +1495,11 @@
   //   윗메뉴는 가로에서는 따라 내려오지 않음(css .top · 위로 올리면 보임)
   const LAND = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 500px)') : null;
   function landFit(h) {
-    if (!LAND || !LAND.matches || h === 'rpg' || !(h === 'battle' || SET.get(h))) return;
+    if (!LAND || !LAND.matches || !(h === 'battle' || SET.get(h))) return;
     setTimeout(() => {
       if ((location.hash || '').replace(/^#/, '') !== h) return;
-      const v = view(), cab = v.querySelector('.cabinet') || v.querySelector('canvas');
-      const st = v.querySelector('[data-ov="start"]') || [...v.querySelectorAll('button')].find(b => /시작|도전/.test(b.textContent) && b.offsetParent);
+      const v = view(), modes = v.querySelector('.play-mode'), cab = modes || v.querySelector('.cabinet') || v.querySelector('canvas');   // 대결 방식 고르기 화면은 큰 카드부터
+      const st = modes ? null : v.querySelector('[data-ov="start"], #rgStart') || [...v.querySelectorAll('button')].find(b => /시작|도전/.test(b.textContent) && b.offsetParent);
       const tgt = cab || st; if (!tgt) return;
       window.scrollTo(0, Math.max(0, tgt.getBoundingClientRect().top + scrollY - 4));
       if (st) {
@@ -1509,8 +1509,44 @@
       }
     }, 350);
   }
+  /* v428 한 판을 하는 도중에 뒤로 가기·메뉴를 잘못 누르면 판이 그대로 끝나던 것 → 한 번 물어봄 (RPG 는 저절로 저장되니 안 물음)
+   *  보통 게임은 session.state, 따로 만든 화면은 window.GoLeaveAsk = () => 판이 진행 중인가 */
+  let leaveOk = false, hereHash = '';
+  const midGame = () => {
+    if (current === 'play' && session) return session.state === 'playing' || session.state === 'paused';
+    try { return !!(window.GoLeaveAsk && window.GoLeaveAsk()); } catch (e) { return false; }
+  };
+  function onHash() {
+    if (!leaveOk && hereHash && location.hash !== hereHash && midGame()) {
+      const to = location.hash || '#home';
+      history.pushState(null, '', hereHash);   // 주소만 되돌림 (화면은 그대로)
+      leaveAsk(to); return;
+    }
+    leaveOk = false; route();
+  }
+  function leaveAsk(to) {
+    if (document.getElementById('leaveModal')) return;
+    if (current === 'play' && session && !session.board && session.state === 'playing') session.inst.togglePause();
+    if (document.pointerLockElement) document.exitPointerLock();
+    const m = document.createElement('div'); m.className = 'modal'; m.id = 'leaveModal';
+    m.innerHTML = `<div class="modal-card s2n" style="max-width:440px" role="alertdialog" aria-modal="true" aria-labelledby="lvTitle">
+      <h2 id="lvTitle" class="modal-title">게임을 그만할까요?</h2>
+      <p>아직 판이 끝나지 않았어요. 지금 나가면 이번 판은 사라져요.</p>
+      <div class="s2n-btn"><button class="btn btn-primary" type="button" data-lv="stay">계속하기</button><button class="btn btn-sun" type="button" data-lv="go">나가기</button></div>
+    </div>`;
+    document.body.appendChild(m);
+    const key = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } };   // 창이 떠 있는 동안 게임에 글쇠가 안 가게
+    const close = () => { m.remove(); window.removeEventListener('keydown', key, true); };
+    window.addEventListener('keydown', key, true);
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-lv]'); if (!b && e.target !== m) return;
+      close(); if (b && b.dataset.lv === 'go') { leaveOk = true; if (location.hash === to) onHash(); else location.hash = to; }
+    });
+    m.querySelector('[data-lv="stay"]').focus();
+  }
   function route() {
-    cleanup();
+    cleanup(); window.GoLeaveAsk = null; hereHash = location.hash || '#home';
+    { const m = document.getElementById('leaveModal'); if (m) m.remove(); }
     const h = (location.hash || '').replace(/^#/, '') || 'home';
     if (h === 'battle') {
       current = 'battle'; setNav('home');
@@ -1612,7 +1648,7 @@
     let slow = 0; const late = new Promise(r => { slow = setTimeout(() => { toast('서버 답이 늦어요. 로그인은 연결되면 저절로 돼요.'); r(); }, 7000); });
     await Promise.race([Hub.init().catch(e => console.error(e)), late]); clearTimeout(slow);
     renderUserChip();
-    window.addEventListener('hashchange', route);
+    window.addEventListener('hashchange', onHash);
     route();
   }
   boot();

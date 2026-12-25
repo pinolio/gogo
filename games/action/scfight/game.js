@@ -404,6 +404,7 @@
   @media (pointer: coarse) { .sf-nums { flex-wrap: wrap-reverse; justify-content: flex-end; gap: 24px 8px; max-width: 48%; left: auto; right: 150px; bottom: calc(3% + 12px); transform: none; } .sf-nums .sf-num small { font-size: 10px; max-width: 54px; overflow: hidden; text-overflow: ellipsis; } .sf-nums .sf-num.sm { width: 46px; height: 46px; font-size: 18px; } }
   /* v400 잠깐 멈춤 · 안내 한 줄 · 휴대폰 배치 */
   .sf-msg.long { top: 21%; }
+  .sf-snd { position: absolute; right: 2%; bottom: calc(4% + 124px); pointer-events: auto; padding: 5px 8px; font-size: 13px; }
   .sf-pause { position: absolute; right: 2%; bottom: calc(4% + 84px); pointer-events: auto; padding: 6px 8px; display: grid; place-items: center; }
   .sf-hint { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); background: #FFD23F; color: #1D2340; border: 2px solid #0A0E24; border-radius: 10px; padding: 5px 14px; font-size: 16px; white-space: nowrap; } .sf-hint[hidden] { display: none; }
   .sf-over .sf-card .sub { color: #DDE3FF; } .sf-over .sf-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
@@ -411,7 +412,7 @@
   @media (pointer: coarse) {
     .sf-touch { display: revert; } .sf-mouse, .sf-num .kk, .sf-hudpot .kk { display: none !important; }
     .sf-view { left: 50%; right: auto; transform: translateX(-50%); top: 2%; bottom: auto; padding: 5px 9px; font-size: 13px; }
-    .sf-full { right: calc(50% - 86px); top: 2%; bottom: auto; } .sf-pause { right: calc(50% + 46px); top: 2%; bottom: auto; }
+    .sf-full { right: calc(50% - 86px); top: 2%; bottom: auto; } .sf-pause { right: calc(50% + 46px); top: 2%; bottom: auto; } .sf-snd { right: 2%; top: 14%; bottom: auto; }
     .sf-nums { right: 2%; bottom: calc(3% + 24px); gap: 26px 8px; max-width: 50%; } .sf-nums .sf-num.sm { width: 50px; height: 50px; }
     .sf-nums .sf-num small { top: calc(100% + 3px); bottom: auto; left: -4px; right: -4px; max-width: none; white-space: normal; line-height: 11px; max-height: 22px; }
     .sf-combo { bottom: auto; top: 30%; font-size: 20px; }
@@ -668,6 +669,7 @@
           <div class="sf-hurt" id="sfHurt"></div><div class="sf-cross" id="sfCross"></div><div class="sf-combo" id="sfCombo"></div><div class="sf-msg" id="sfMsg"></div>
           <button type="button" class="sf-btn ghost sf-view" id="sfView">${viewTx(S.view || 1)}</button>
           <button type="button" class="sf-btn ghost sf-pause" id="sfPause" aria-label="잠깐 멈춤 · 그만하기"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button><div class="sf-hint sf-mouse" id="sfHint">화면을 누르면 마우스로 둘러봐요</div>
+          <button type="button" class="sf-btn ghost sf-snd" id="sfSnd"></button>
           <button type="button" class="sf-btn ghost sf-full" id="sfFull" aria-label="화면 크게 보기"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
           <div class="sf-joy" id="sfJoy"><i></i></div>
           <div class="sf-hudpot"><button type="button" class="hp ico" id="sfPotH" style="background:${potBg('hp')}"><b class="kk">F</b><span class="n">3</span></button><button type="button" class="mp ico" id="sfPotM" style="background:${potBg('mp')}"><b class="kk">G</b><span class="n">3</span></button><button type="button" class="dash" id="sfDash">대시</button>${PSP ? `<button type="button" class="pet ico" id="sfPet" title="${PSP.name} (T)" style="background-image:url('${RPG_IMG}v79/${PSP.icon}.png')"><b class="kk">T</b></button>` : ''}</div>
@@ -872,6 +874,9 @@
           const v = new THREE.Vector3(pt.x - U.x, 0, pt.z - U.z), l = v.length(); if (l > max) v.multiplyScalar(max / l);
           const p = new THREE.Vector3(U.x + v.x, 0, U.z + v.z), L = Math.hypot(p.x, p.z), R = ARENA - 0.8; if (L > R) p.multiplyScalar(R / L); return p;
         }
+        /* v428 효과음: 가까울수록 크게 (내 것 = 1, 끝에서 끝 = 약 0.3) */
+        const SFX = window.GoSfSfx || { cast() {}, hit() {}, hurt() {}, play() {}, toggle() {}, muted: () => true };
+        const sndV = U => (U === me ? 1 : clamp(0.9 - Math.hypot(U.x - me.x, U.z - me.z) / 40, 0.25, 0.8));
         function cast(U, sp, aim, remote, key, net) {
           if (U.dead || !sp) return false;
           if (!remote) {
@@ -883,6 +888,7 @@
           const dmg = remote ? { raw: clamp(+net.raw || 0, 0, 1e7), crit: !!net.crit } : rawDmg(U, sp), gust = remote ? clamp(+net.gu || 0, 0, 1e7) : U.F.fx.setGust && sp.kind !== 'heal' && sp.kind !== 'shield' && !sp.pet && Math.random() < U.F.fx.setGust / 200 ? Math.round(Math.max(U.F.atk, U.F.mag) * 0.5 * (1 + (U.F.dmg || 0) / 100) * DM * (1 - U.F.pen)) : 0, cid = remote ? String(net.cid || '') : U.id + ':' + (++B.seq);
           if (!remote && B.net && U.own) send({ t: 'c', id: U.id, s: pack(sp), raw: dmg.raw, crit: dmg.crit ? 1 : 0, gu: gust || undefined, cid, p: [+aim.pt.x.toFixed(2), +aim.pt.z.toFixed(2), +(aim.h || 1).toFixed(2)], y: +U.yaw.toFixed(3) });
           const C = { U, sp, gust, raw: dmg.raw, crit: dmg.crit, cid, team: U.team, els: sp.els, col: EL[sp.els[0]].c, col2: EL[sp.els[sp.els.length - 1]].c2 };
+          SFX.cast(sp, sndV(U));
           const k = sp.kind, o = new THREE.Vector3(U.x, U.y + 1.3, U.z), fd = flatTo(U, aim.pt);
           if (k === 'heal' || k === 'shield') {   // 회복·방패 = RPG 의 절반 (선생님 결정)
             if (U.own) {
@@ -931,7 +937,7 @@
         function hitU(T, C, k) {
           if (T.dead || B.over) return;
           if (C.U === me && me.F.fx.setNote && C.sp && !C.sp.basic && !(me.noteGap > 0)) { me.notes = Math.min(12, (me.notes || 0) + 1); me.noteT = 5; me.noteGap = 0.4; }   // v399 가야금 음표
-          if (!T.own) return;
+          if (!T.own) { if (C.U === me && !(T.sfxT > B.t)) { T.sfxT = B.t + 0.12; SFX.hit(C.crit, sndV(T)); } return; }   // v428 온라인 상대: 피해는 상대 기기가 셈, 때리는 소리만
           if (C.sp && !T.bossName) {   // v399 RPG 대전과 같게: 여러 번 터지는 마법도 사람(장수)에게는 한 번만 · 돌진은 예전 위력
             if (C.sp.kind === 'dash') k *= DASHK();
             if (C.sp.waves > 1 || C.sp.hits > 1) { T.once = T.once || {}; if (T.once[C.cid]) return; T.once[C.cid] = 1; }
@@ -955,6 +961,7 @@
           dmg = Math.max(1, Math.round(dmg));
           T.hp = Math.max(0, T.hp - dmg); if (petOn(T, 'drain') && T.hp > 0) T.hp = Math.min(F.hp, T.hp + Math.round(dmg * PSP.ratio));
           fxSave(T);
+          if (T === me) SFX.hurt(C.crit); else SFX.hit(C.crit, C.U === me ? 1 : sndV(T) * 0.6);
           floatText(T, (C.crit ? '치명! ' : '') + '-' + dmg, C.crit ? '#FFD23F' : '#FFFFFF');
           if (!basic && !(T.invT > 0)) C.els.forEach(e => status(T, e, dmg, C.U));
         }
@@ -1060,7 +1067,7 @@
           if (B.potCd > 0) return;
           if (k === 'hp') { if (me.hp >= me.F.hp) { flash('체력이 가득해요', 0.7); return; } const h = Math.min(me.F.hp - me.hp, Math.round(me.F.hp * 0.4)); me.hp += h; floatText(me, '+' + Math.round(h), '#9AF0B0'); }
           else { if (me.mp >= me.F.mp) { flash('마나가 가득해요', 0.7); return; } const g = Math.min(me.F.mp - me.mp, me.F.mp * 0.5); me.mp += g; floatText(me, '마나 +' + Math.round(g), '#7FB8FF'); }   // v198 마나 물약도 숫자 보임
-          B.potCd = 1;   // 두 번 눌러 둘 다 써 버리지 않게 1초 쉬기 (v198 가득해서 못 쓴 때는 안 쉼)
+          SFX.play('potion'); B.potCd = 1;   // 두 번 눌러 둘 다 써 버리지 않게 1초 쉬기 (v198 가득해서 못 쓴 때는 안 쉼)
           B.pot[k]--; const b = $h(k === 'hp' ? 'sfPotH' : 'sfPotM'); b.querySelector('.n').textContent = B.pot[k]; b.disabled = B.pot[k] <= 0;
           burst(new THREE.Vector3(me.x, me.y + 1, me.z), k === 'hp' ? 'fire' : 'water', 10);
         }
@@ -1071,7 +1078,7 @@
           if (B.joy) { mx = B.joy.vx; mz = B.joy.vy; }
           if (Math.hypot(mx, mz) < 0.1) mz = -1;   // 아무 쪽도 안 누르면 앞으로
           const l = Math.hypot(mx, mz), s2 = Math.sin(me.yaw), c2 = Math.cos(me.yaw);
-          me.dash = { t: 0.18, vx: (mx * c2 + mz * s2) / l * 26, vz: (-mx * s2 + mz * c2) / l * 26 }; me.dashCd = 3;
+          me.dash = { t: 0.18, vx: (mx * c2 + mz * s2) / l * 26, vz: (-mx * s2 + mz * c2) / l * 26 }; me.dashCd = 3; SFX.play('dash');
           burst(new THREE.Vector3(me.x, me.y + 0.4, me.z), 'wind', 8);
         }
         function usePetF() {   // v214 펫 특수 능력
@@ -1111,6 +1118,7 @@
           else if (c === 'KeyG') { e.preventDefault(); usePot('mp'); }
           else if (c === 'KeyB') { e.preventDefault(); toggleView(); }
           else if (c === 'KeyT') { e.preventDefault(); usePetF(); }   // v214
+          else if (c === 'KeyM') { e.preventDefault(); togSnd(); }   // v428
           else if (c === 'KeyY') { e.preventDefault(); swapSet(); }   // v215
         };
         document.addEventListener('keydown', onKey); document.addEventListener('keyup', onKey);
@@ -1129,6 +1137,10 @@
         const onHide = () => { if (document.hidden && !B.net) openMenu(); }; document.addEventListener('visibilitychange', onHide);
         function toggleView() { B.view = B.view === 1 ? 3 : 1; S.view = B.view; $h('sfView').innerHTML = viewTx(B.view); saveRow(S); }
         $h('sfView').addEventListener('click', e => { e.stopPropagation(); toggleView(); });
+        // v428 효과음 켜기·끄기 (RPG 와 같은 값 · 단추 또는 M)
+        const paintSnd = () => { const off = SFX.muted(), b = $h('sfSnd'); b.textContent = off ? '소리 끔' : '소리 켬'; b.title = '효과음 켜기·끄기 (M)'; b.setAttribute('aria-pressed', String(!off)); };
+        const togSnd = () => { SFX.toggle(); paintSnd(); }; paintSnd();
+        $h('sfSnd').addEventListener('click', e => { e.stopPropagation(); togSnd(); });
         // 크게 보기: 브라우저 전체 화면(+가로 고정), 안 되면 페이지 위에 가득
         const fsNow = () => document.fullscreenElement || document.webkitFullscreenElement;
         $h('sfFull').addEventListener('click', e => {
@@ -1252,7 +1264,7 @@
           const wait = B.net && !B.started && performance.now() - B.t0 < 20000 && units.some(u => !u.cpu && !u.own && !u.lastMsg && (!here || here.has(u.id)));   // v400 불러오기가 느린 상대를 기다렸다가 함께 시작
           if (B.net && !B.started && (B.sendT += dt) >= 0.3) { B.sendT = 0; sendPos(); }
           if (wait) { countdown = 3; if (!(B.waitTx > B.t)) { B.waitTx = B.t + 1; flash('상대를 기다리는 중…', 1.3); } } else
-          if (!B.started) { const c0 = Math.ceil(countdown); countdown -= dt; const c1 = Math.ceil(countdown); if (c1 !== c0) flash(c1 > 0 ? String(c1) : '시작!'); if (countdown <= 0) { B.started = true; B.tStart = performance.now(); } }
+          if (!B.started) { const c0 = Math.ceil(countdown); countdown -= dt; const c1 = Math.ceil(countdown); if (c1 !== c0) { flash(c1 > 0 ? String(c1) : '시작!'); SFX.play(c1 > 0 ? 'count' : 'go'); } if (countdown <= 0) { B.started = true; B.tStart = performance.now(); } }
           if (me.dashCd > 0) me.dashCd -= dt; if (B.potCd > 0) B.potCd -= dt;
           if (B.setCd > 0) B.setCd -= dt; if (B.petCd > 0) B.petCd -= dt; if (B.pg && B.pg.cast && !B.over && !me.dead && (B.pg.br -= dt) <= 0) { B.pg.br = 1; B.pg.cast(); } if (B.pg && (B.pg.t -= dt) <= 0) { B.pg = null; me.petSh = null; }   // v214
           if (B.started && !me.dead && (B.histT = (B.histT || 0) - dt) <= 0) { B.histT = 0.2; const H = me.hist || (me.hist = []); H.push(me.hp); if (H.length > 16) H.shift(); }   // v399 되감기 펫: 3초 전 체력
@@ -1301,7 +1313,7 @@
           // 쓰러짐 · 승패 (한 편이 모두 쓰러지면 끝)
           units.forEach(U => {
             if (U.dead || U.hp > 0 || !B.started) return;
-            U.dead = true; U.hp = 0; burst(new THREE.Vector3(U.x, U.y + 1, U.z), 'dark', 22); if (U.act) U.act('die');
+            U.dead = true; U.hp = 0; SFX.play('down', sndV(U)); burst(new THREE.Vector3(U.x, U.y + 1, U.z), 'dark', 22); if (U.act) U.act('die');
             if (U.me) { B.ch = null; markCharge(); if (units.some(o => ally(o) && !o.dead)) flash('쓰러졌어요! 같은 편을 응원해요', 2.4); }
             else if (!B.over) flash((ally(U) ? '같은 편 ' : '') + U.nick + ' 쓰러짐!', 1.2);
           });
@@ -1367,6 +1379,7 @@
           if (B.menu) closeMenu(); $h('sfHint').hidden = true;
           const early = B.net && (B.early || (B.draw && { draw: true }));   // v68 무효 판: 승패·포인트·전적 없음
           if (!early) { if (win) S.wins++; else S.losses++; if (win && opt.boss != null && BOSSES[opt.boss]) { S.bw = S.bw || {}; S.bw[BOSSES[opt.boss].name] = (S.bw[BOSSES[opt.boss].name] || 0) + 1; } saveRow(S); }   // v192 보스를 이기면 대기방에 ★
+          if (!early) SFX.play(win ? 'win' : 'lose');
           if (win && !early) bgmTo('win');   // v404
           const pts = win && !early ? ((CFG.points && CFG.points.win) || 0) : 0;
           const ov = document.createElement('div'), shown = performance.now(); ov.className = 'sf-over';
@@ -1425,6 +1438,7 @@
         if (oldS) A.toast('새 시즌이라 Lv.1 이에요. skillcom RPG 에 들어가 키우면 여기도 강해져요');
       })();
 
+      window.GoLeaveAsk = () => !!(battle && !battle.over);   // v428 결투 도중에 나가면 물어봄
       return () => {
         alive = false;
         if (battle) { try { battle.stop(); } catch (e) { /* noop */ } }

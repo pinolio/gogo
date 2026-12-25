@@ -637,6 +637,7 @@
       BGM.load('p512');
       document.addEventListener('keydown', onKey);
       if (room) renderRoom(); else if (lobby) renderLobby(); else renderHome();
+      window.GoLeaveAsk = () => !!ultStop && !!window.GoUltimate.busy() || !!(match && !match.ended);   // v428 판 도중에 나가면 물어봄
       return function cleanup() { if (ultStop) { ultStop(); ultStop = null; } document.removeEventListener('keydown', onKey); leaveRoom(true); closeLobby(); root = null; BGM.stop(); };
     },
     _debug: () => ({ room, match, slide, bestMove, Engine }),

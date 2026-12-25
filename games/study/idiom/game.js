@@ -172,6 +172,7 @@
       document.addEventListener('keydown', onKey);
       overlay(); page.loadRank();
       raf = requestAnimationFrame(loop);
+      window.GoLeaveAsk = () => st.phase === 'play';   // v428 판 도중에 나가면 물어봄
       return function cleanup() { cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); BGM.stop(); st = { phase: 'gone' }; };
     }
   };

@@ -272,7 +272,7 @@
       const cfg = (window.GoSettings && GoSettings.get('omok')) || {}, MO = cfg.motion || {};
       let names = {};
       const homes = {};
-      const mv = B.porter({ redraw: () => draw(), scale: MO.scale, speed: MO.speed, backSpeed: MO.backSpeed, pickMs: MO.pickMs, placeMs: MO.placeMs, homes });
+      const mv = B.porter({ redraw: () => draw(), scale: MO.scale, speed: MO.speed, backSpeed: MO.backSpeed, pickMs: MO.pickMs, placeMs: MO.placeMs, minWalkMs: MO.minWalkMs, homes });
       [1, 2].forEach(c => { homes[c] = [POT[c][0] + (c === 1 ? -4 : 4), H - 24 - mv.size.h * 0.42]; });   // 통 아래에서 기다림 (손 위치)
       const cell = (x, y) => [SIDE + px(x), px(y)];
       // 돌 하나를 아바타가 옮겨서 둠: 내려놓는 순간 판에 놓이고(place), 집에 돌아오면 done

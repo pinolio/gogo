@@ -15,7 +15,7 @@
   const order = ri => { const L = ['v' + (ri + 1)], F = Array.from({ length: 10 }, (_, k) => BY['f' + (ri * 10 + k + 1)]); F.forEach(m => L.push(m.id)); F.forEach(m => subs(m).forEach(b => L.push(m.id + '+' + b))); D.MAPS.forEach(m => { if (m.sid && m.region === ri) L.push(m.id); }); return L; };
   const ORD = D.REGIONS.map((_, i) => order(i)), EXTRA = [].concat(...ORD).filter(k => !MAIN.includes(k)), AT = {}; ORD.forEach((L, r) => L.forEach((k, i) => { AT[k] = [r, i % COL, Math.floor(i / COL)]; }));
   const IM = {}; let onload = () => {};
-  const img = n => { const o = IM[n] || (IM[n] = Object.assign(new Image(), { onload: () => onload(), src: `games/action/rpg/img/sky/${n}.webp?v=427` })); return o.complete && o.naturalWidth ? o : null; };
+  const img = n => { const o = IM[n] || (IM[n] = Object.assign(new Image(), { onload: () => onload(), src: `games/action/rpg/img/sky/${n}.webp?v=428` })); return o.complete && o.naturalWidth ? o : null; };
   const isV = id => id[0] === 'v';
   // 지금 보여 줄 칸: 큰길은 모두, 샛길은 가 본 칸만
   const cells = vis => MAIN.concat(Object.keys(SD.CELL).filter(id => vis.has(id))).map(id => { const m = BY[id], b = (m.sides || []).filter(q => vis.has(q.to)).map(q => q.b).sort().join(''); return { id, m, x: POS[id][0], y: POS[id][1] - Y0, key: b ? id + '+' + b : id }; });

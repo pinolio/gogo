@@ -29,6 +29,7 @@
     A = app; root = el; EMB = (opt && opt.embed) || null;
     const K = window.GoP512.kit, W = K.W, H = K.H;
     BGM.load(EMB ? 'p512' : GAME);
+    if (!EMB) window.GoLeaveAsk = () => window.GoUltimate.busy();   // v428 판 도중에 나가면 물어봄
     el.innerHTML = `
       <div class="ult">
         <div class="play-head">${EMB ? '<a class="back" href="#p512" data-ult-back>← 퍼즐512 처음으로</a><span class="cat ult-tag">랭킹 대전</span><h1>퍼즐512 랭킹 대전</h1>' : '<a class="back" href="#home">← 게임 목록</a><span class="cat ult-tag">랭킹 대전</span><h1>퍼즐512 랭킹 대전</h1>'}<span class="small" style="margin:0">퍼즐512 · ${LIMIT / 60000}분 · 판 위 숫자 합 = 점수</span></div>
@@ -184,5 +185,5 @@
     act(a);
   }
 
-  window.GoUltimate = { render, _debug: () => st };
+  window.GoUltimate = { render, busy: () => !!st && (st.phase === 'play' || st.phase === 'count'), _debug: () => st };
 })();
