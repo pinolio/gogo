@@ -421,7 +421,7 @@
         const wide = !(canvas.parentElement && canvas.parentElement.clientWidth < canvas.clientWidth * 0.96), me = mode === 'online' ? mine() : 'w', op = me === 'w' ? 'b' : 'w';
         if (ci < 0.98 && wide) { ctx.save(); ctx.globalAlpha = 1 - ci; const sc = 2.1, h = 29 * sc; [[me, 14, 30, false], [op, W - 14 - 18 * sc, 30, true]].forEach(([c, x, y, f]) => { wizard(c, x, y, sc, f); B.tag(ctx, name(c) + (names[c] ? ' · ' + names[c] : ''), f ? W - 58 : 58, 20, 12, st.turn === c && !over ? '#FFD23F' : '#FFFFFF'); void h; }); ctx.restore(); }
         if (ci > 0.01) { const b = 30 * ci; ctx.fillStyle = '#04050C'; ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b); }
-        if (say) { const t = (now - say.t0) / 1000, L = ci > 0.3 ? 3 : 1.7; if (t > L) say = null; else { const al = Math.min(1, t * 7, (L - t) * 3); ctx.save(); ctx.globalAlpha = al; ctx.font = '700 19px "Jua", "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const y = H - 17, tw = ctx.measureText(say.text).width; if (ci < 0.6) { ctx.fillStyle = 'rgba(10,12,34,.8)'; ctx.fillRect(W / 2 - tw / 2 - 16, y - 15, tw + 32, 29); } ctx.fillStyle = say.who === 'w' ? '#FFE9A8' : '#FFB59E'; ctx.fillText(say.text, W / 2, y + 1); ctx.restore(); } }
+        if (say) { const t = (now - say.t0) / 1000, L = ci > 0.3 ? 3 : 1.7; if (t > L) say = null; else if (t > 0) { const al = Math.min(1, t * 7, (L - t) * 3); ctx.save(); ctx.globalAlpha = al; ctx.font = '700 19px "Jua", "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const y = H - 17, tw = ctx.measureText(say.text).width; if (ci < 0.6) { ctx.fillStyle = 'rgba(10,12,34,.8)'; ctx.fillRect(W / 2 - tw / 2 - 16, y - 15, tw + 32, 29); } ctx.fillStyle = say.who === 'w' ? '#FFE9A8' : '#FFB59E'; ctx.fillText(say.text, W / 2, y + 1); ctx.restore(); } }
         if (ui.promo) promoBox();
       }
       const draw = () => {
@@ -496,6 +496,7 @@
         const tell = () => hooks.onOver({ winner: w, message: msg, moves: st.moves, duration_sec: clock.sec(), extra: { moves: st.moves }, record: { side, moves: log.slice() } });
         if (!wiz || w < 0 || !/체크메이트/.test(msg)) return tell();   // 3D 체크메이트: 진 왕이 무너지는 장면을 보여 준 뒤 결과 창 (화면을 나가면 바로 알림)
         overT = () => { const f = overT; overT = null; clearTimeout(timer); if (f) tell(); }; const mine0 = overT; timer = setTimeout(() => { if (overT === mine0) mine0(); }, 7000);
+        say = { t0: performance.now() + 500, who: w === 0 ? 'w' : 'b', text: '체크메이트!' };
         wiz.finale(w === 0 ? 'b' : 'w').then(() => { if (overT === mine0) mine0(); });
       }
       let grab = null, dragged = false;

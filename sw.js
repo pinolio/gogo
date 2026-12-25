@@ -33,7 +33,7 @@ const SHELL = [
   './games/board/janggi/settings.js',
   './games/board/janggi/game.js',
   './games/board/chess/settings.js',
-  './games/board/chess/game.js',
+  './games/board/chess/game.js', './games/board/chess/wiz.js',
   './games/board/alkkagi/settings.js',
   './games/board/alkkagi/game.js',
   './games/board/code/settings.js',
