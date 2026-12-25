@@ -30,10 +30,10 @@
     { name: '한양', short: '한양', castle: { img: 'bld_hanyang', name: '한양 도성', A: [330, 542], B: [487, 588], u: [-126, 67], iw: 940, ih: 695, lord: '도성 수문장', hello: ['여기는 조선의 도읍 한양이오. 숭례문을 지나면 도성 안이오.', '왜군이 쳐들어온 지 스무 날 만에 도성을 빼앗겼었소… 다시는 그런 일이 없게 하리다.'], info: '조선의 수도예요. 숭례문(남대문)은 도성의 남쪽 큰 문이에요. 임진왜란 때 왜군이 부산에 올라온 지 약 20일 만에 한양을 빼앗겼어요.' }, ground: ['#5E7A4A', '#55703F'], path: '#8A7A55', block: 'deadtree', block2: 'mossrock', deco: ['#C8E08A', '#9AD8C0', '#E8D8FF'], water: '#4A7A6A', sky: '#B8C8B0',
       fields: ['젖은 갈대밭', '개구리 연못', '썩은 나무다리', '도깨비불 늪', '안개 낀 수렁', '무당집 터', '거머리 웅덩이', '뿌리 동굴', '버려진 나루터', '늪의 여왕 둥지'] },
     { name: '충주', short: '충주', ground: ['#E8C878', '#DDB866'], path: '#C9A05A', block: 'cactus', block2: 'sandrock', deco: ['#B5842F', '#F5E2A8', '#7FB24A'], water: '#3BB0C9', sky: '#FBE6B8',
-      fields: ['뜨거운 모래톱', '갯바위 길', '소금밭', '해골 협곡', '왜선 상륙지', '무너진 봉수대', '전갈 굴', '바람 깎인 바위', '왜군 해안 진지', '모래 왕의 무덤'] },
+      fields: ['남한강 모래톱', '강바위 길', '하얀 모래밭', '해골 협곡', '왜군 나루터', '무너진 봉수대', '전갈 굴', '바람 깎인 바위', '왜군 강변 진지', '모래 왕의 무덤'] },
     { name: '남원', short: '남원', castle: { img: 'bld_namwon', name: '남원성', D: [248, 633], iw: 940, ih: 698, lord: '남원성 부사', hello: ['남원성에 온 것을 환영하오. 광한루에는 들러 보았소?', '정유년에 이 성에서 군사와 백성이 끝까지 싸웠소.'], info: '정유재란(1597) 때 조선·명나라 군사와 백성들이 끝까지 싸운 성이에요. 그 넋이 만인의총에 잠들어 있어요. 마을의 광한루와 오작교는 춘향전의 무대예요.' }, ground: ['#A8957A', '#9C8A70'], path: '#C8B48E', block: 'pine', block2: 'rock', deco: ['#E8E0C8', '#8AB86A', '#FFD23F'], water: '#5A9AD0', sky: '#D8D0C0',
       fields: ['자갈 고갯길', '광부의 길', '낙석 지대', '독수리 절벽', '버려진 광산', '산성 남문', '동굴 거미 굴', '바위 정령 터', '용암 틈새', '바위산의 왕'] },
-    { name: '진주', short: '진주', castle: { img: 'bld_jinju', name: '진주성', D: [248, 633], iw: 940, ih: 700, lord: '진주성 장수', hello: ['진주성은 결코 무너지지 않소!', '남강 절벽 위 누각이 촉석루요. 경치가 참 좋지요.'], info: '1592년 김시민 장군이 약 3,800명의 군사로 2만이 넘는 왜군을 막아 낸 진주대첩의 성이에요(임진왜란 3대첩). 남강 절벽 위의 큰 누각이 촉석루예요.' }, ground: ['#E8F2FB', '#D6E6F5'], path: '#B9CCE0', block: 'snowpine', block2: 'ice', deco: ['#FFFFFF', '#9FD8F5', '#C8B8FF'], water: '#6FC3F0', sky: '#D8ECFF',
+    { name: '진주', short: '진주', castle: { img: 'bld_jinju', name: '진주성', D: [248, 633], iw: 940, ih: 700, lord: '진주성 장수', hello: ['첫 싸움은 이겼으나 이듬해 성이 무너졌소. 그래도 우리 마음은 무너지지 않았소.', '요괴왕이 성이 무너진 날만 되풀이되게 묶어 두었다 하오.', '남강 절벽 위 누각이 촉석루요. 경치가 참 좋지요.'], info: '1592년 김시민 장군이 약 3,800명의 군사로 2만이 넘는 왜군을 막아 낸 진주대첩의 성이에요(임진왜란 3대첩). 이듬해 6월 두 번째 싸움에서는 군사와 백성이 끝까지 싸우다 성이 무너졌어요. 요괴왕이 시간을 조각내는 바람에 이 땅은 한겨울에 멈춰 있답니다. 남강 절벽 위의 큰 누각이 촉석루예요.' }, ground: ['#E8F2FB', '#D6E6F5'], path: '#B9CCE0', block: 'snowpine', block2: 'ice', deco: ['#FFFFFF', '#9FD8F5', '#C8B8FF'], water: '#6FC3F0', sky: '#D8ECFF',
       fields: ['눈 덮인 길', '얼어붙은 강', '고드름 동굴', '설인 발자국', '눈보라 고개', '얼음 성벽 터', '왜군 겨울 진지', '빙하 틈', '오로라 언덕', '얼음 여왕의 홀'] },
     { name: '통영', short: '통영', castle: { img: 'bld_tongyeong', name: '통제영', D: [349, 610], iw: 940, ih: 702, lord: '통제영 군관', hello: ['삼도수군통제영에 온 것을 환영하오. 거북선은 보았소?', '바다는 우리 수군이 지키겠소!'], info: '전쟁이 끝난 뒤 1604년 이곳에 삼도수군통제영이 세워졌어요. 가운데 큰 건물이 세병관이에요. 가까운 한산도 앞바다에서 이순신 장군이 한산도대첩(1592)을 거뒀어요.' }, ground: ['#4A3E6A', '#423760'], path: '#6E6090', block: 'crystal', block2: 'rock', deco: ['#C8A8FF', '#7FE0F0', '#FF9AE0'], water: '#5A4AB0', sky: '#2A2440',
       fields: ['반짝이는 굴 입구', '보라 수정길', '메아리 동굴', '지하 호수', '여우 굴', '수정 광맥', '왜군 첩자 은신처', '그림자 통로', '수정 심장부', '수정 골렘의 방'] },
@@ -54,7 +54,7 @@
     [['초록 슬라임', 'slime', '#6BD86B', '#3E9E45', '#C8F7B8', '#FFFFFF', 'calm'], ['아기 토끼버섯', 'mushroom', '#FF8A8A', '#C94F4F', '#FFF1E0', '#FFFFFF', 'calm'], ['노랑 꽃잎몬', 'plant', '#FFD23F', '#C99A1A', '#FFF3A8', '#FF7EB6', 'calm'], ['왜군 척후병', 'ashigaru', '#8A3A2A', '#4A2A20', '#F0C8A0', '#5A5A62', 'aggro'], ['보라 독버섯', 'mushroom', '#A66BFF', '#6F3FC0', '#F0E6FF', '#FFE45C', 'aggro'], ['들쥐 무리', 'beast', '#B08A6A', '#7A5A42', '#E8D2BC', '#FFB3C7', 'aggro'], ['동굴 박쥐', 'bat', '#6A6A8A', '#44445E', '#B8B8D8', '#FF5A5F', 'aggro'], ['장승 요괴', 'jangseung', '#B08A5A', '#6A4A2A', '#D8B080', '#2A2A2A', 'calm'], ['다리 밑 도깨비', 'imp', '#6BA86B', '#3E6B3E', '#B8E0B8', '#FFD23F', 'aggro'], ['거대 슬라임 왕', 'slime', '#3ED87A', '#1E8A48', '#B8F7D0', '#FFD23F', 'boss']],
     [['숲 늑대', 'beast', '#8A8A9A', '#5A5A6A', '#D0D0DC', '#FFFFFF', 'aggro'], ['덩굴 식물', 'plant', '#5AC85A', '#2E8A3A', '#B8F0A8', '#FF5A5F', 'shoot'], ['반딧불 정령', 'ghost', '#E8FF8A', '#A8C040', '#FFFFE0', '#5AE88A', 'shoot'], ['부엉이 박쥐', 'bat', '#8A6A4A', '#5A4230', '#D8C0A0', '#FFD23F', 'aggro'], ['구미호', 'gumiho', '#F0E8E0', '#B8A8A0', '#FFFFFF', '#FF8A3D', 'aggro'], ['왜군 조총병', 'gunner', '#8A3A2A', '#4A2A20', '#F0C8A0', '#5A5A62', 'shoot'], ['고목 골렘', 'golem', '#8A6A42', '#5A4228', '#C8A878', '#5AC85A', 'aggro'], ['왜군 창병', 'ashigaru', '#8A3A2A', '#4A2A20', '#F0C8A0', '#5A5A62', 'aggro'], ['바람 정령', 'imp', '#9AE6FF', '#5AA8D0', '#E0F8FF', '#FFFFFF', 'shoot'], ['숲의 수호 골렘', 'golem', '#4E9E58', '#2E6A36', '#9AD8A0', '#FFD23F', 'boss']],
     [['늪 슬라임', 'slime', '#7A9A5A', '#4E6A36', '#C8E0A8', '#FFFFFF', 'aggro'], ['왜군 척후대', 'ashigaru', '#3A4260', '#22283E', '#F0C8A0', '#4A4A52', 'aggro'], ['늪 덩굴', 'plant', '#6A8A3A', '#3E5A1E', '#B8D08A', '#FF7EB6', 'shoot'], ['도깨비불', 'ghost', '#9AFFD8', '#4AC8A0', '#E8FFF8', '#3E6BFF', 'shoot'], ['진흙 들개', 'beast', '#7A6A4A', '#4E4230', '#C8B898', '#9AD8C0', 'aggro'], ['잿빛 여우 요괴', 'gumiho', '#9A9AA8', '#5E5E6E', '#E0E0E8', '#9AFFD8', 'aggro'], ['거머리 벌레', 'scorpion', '#4A5A3A', '#2A361E', '#8AA070', '#FF5A5F', 'aggro'], ['뿌리 골렘', 'golem', '#6A5A3A', '#423820', '#A89870', '#5AC85A', 'aggro'], ['왜군 조총병', 'gunner', '#3A4260', '#22283E', '#F0C8A0', '#4A4A52', 'shoot'], ['늪의 여왕 슬라임', 'slime', '#4ED8A0', '#1E8A60', '#C8FFE8', '#C8A8FF', 'boss']],
-    [['모래 슬라임', 'slime', '#E8B860', '#B08030', '#FFF0C8', '#FFFFFF', 'aggro'], ['왜군 상륙병', 'ashigaru', '#8A3A2A', '#4A2A20', '#F0C8A0', '#5A5A62', 'aggro'], ['바닷가 장승', 'jangseung', '#A07850', '#5A3E22', '#D0A878', '#2A2A2A', 'shoot'], ['협곡 해골', 'skeleton', '#F0E8D0', '#B0A080', '#FFFFFF', '#D2343A', 'aggro'], ['모래 늑대', 'beast', '#D8A860', '#A07838', '#F5DCA8', '#5A3A20', 'aggro'], ['왜군 조총수', 'gunner', '#8A3A2A', '#4A2A20', '#F0C8A0', '#5A5A62', 'shoot'], ['사막 전갈', 'scorpion', '#C86A3A', '#8A4220', '#F0A878', '#FFD23F', 'aggro'], ['모래 도깨비', 'imp', '#D89A5A', '#A06A32', '#F5D0A0', '#3BC8F5', 'shoot'], ['미라 해골', 'skeleton', '#E0D8B8', '#A89870', '#FFFFF0', '#7E4DE0', 'aggro'], ['모래 왕 전갈', 'scorpion', '#FFD23F', '#B08A1A', '#FFF3A8', '#D2343A', 'boss']],
+    [['모래 슬라임', 'slime', '#E8B860', '#B08030', '#FFF0C8', '#FFFFFF', 'aggro'], ['왜군 도강병', 'ashigaru', '#8A3A2A', '#4A2A20', '#F0C8A0', '#5A5A62', 'aggro'], ['강가 장승', 'jangseung', '#A07850', '#5A3E22', '#D0A878', '#2A2A2A', 'shoot'], ['협곡 해골', 'skeleton', '#F0E8D0', '#B0A080', '#FFFFFF', '#D2343A', 'aggro'], ['모래 늑대', 'beast', '#D8A860', '#A07838', '#F5DCA8', '#5A3A20', 'aggro'], ['왜군 조총수', 'gunner', '#8A3A2A', '#4A2A20', '#F0C8A0', '#5A5A62', 'shoot'], ['사막 전갈', 'scorpion', '#C86A3A', '#8A4220', '#F0A878', '#FFD23F', 'aggro'], ['모래 도깨비', 'imp', '#D89A5A', '#A06A32', '#F5D0A0', '#3BC8F5', 'shoot'], ['미라 해골', 'skeleton', '#E0D8B8', '#A89870', '#FFFFF0', '#7E4DE0', 'aggro'], ['모래 왕 전갈', 'scorpion', '#FFD23F', '#B08A1A', '#FFF3A8', '#D2343A', 'boss']],
     [['자갈 슬라임', 'slime', '#A8A098', '#706860', '#E0D8D0', '#FFFFFF', 'aggro'], ['광부 도깨비', 'imp', '#C89A6A', '#8A6A42', '#F0D0A8', '#FFD23F', 'shoot'], ['산성 장승', 'jangseung', '#8A7A6A', '#5A4E42', '#C8B8A8', '#2A2A2A', 'calm'], ['절벽 독수리', 'bat', '#8A6A4A', '#5A4230', '#E8D8C0', '#FFD23F', 'aggro'], ['산양', 'beast', '#E8E0D0', '#A8A090', '#FFFFFF', '#8A6A4A', 'aggro'], ['왜군 조총대', 'gunner', '#3A4260', '#22283E', '#F0C8A0', '#4A4A52', 'shoot'], ['동굴 거미', 'scorpion', '#5A4A3A', '#36281E', '#9A8A78', '#FF5A5F', 'aggro'], ['왜군 돌격대', 'ashigaru', '#3A4260', '#22283E', '#F0C8A0', '#4A4A52', 'aggro'], ['용암 도마뱀', 'dragon', '#C8602A', '#8A3A18', '#F0A070', '#FFD23F', 'aggro'], ['바위산 거인', 'golem', '#7A7068', '#4A4440', '#B8B0A8', '#FF6A3D', 'boss']],
     [['눈 슬라임', 'slime', '#E8F4FF', '#A8C8E8', '#FFFFFF', '#5AB8F5', 'aggro'], ['얼음 박쥐', 'bat', '#8AC8F0', '#4A88C0', '#D8F0FF', '#FFFFFF', 'aggro'], ['고드름 정령', 'ghost', '#B8E8FF', '#6AA8D8', '#FFFFFF', '#3E6BFF', 'shoot'], ['설산 구미호', 'gumiho', '#F4F8FF', '#A8C0E0', '#FFFFFF', '#5AB8F5', 'aggro'], ['눈보라 도깨비', 'imp', '#C8D8F0', '#8898C0', '#F0F4FF', '#3BC8F5', 'shoot'], ['얼음 골렘', 'golem', '#8AD0F0', '#4A90C0', '#D8F4FF', '#FFFFFF', 'aggro'], ['왜군 조총병', 'gunner', '#5A6A8A', '#344058', '#F0C8A0', '#4A4A52', 'shoot'], ['빙하 전갈', 'scorpion', '#6AB0E0', '#3A70A8', '#C8E8FF', '#FFFFFF', 'aggro'], ['왜장 무사', 'samurai', '#6A6A80', '#3A3A4E', '#F0C8A0', '#D2343A', 'aggro'], ['얼음 여왕 골렘', 'golem', '#C8F0FF', '#6AA8D8', '#FFFFFF', '#7E4DE0', 'boss']],
     [['수정 슬라임', 'slime', '#C8A8FF', '#8A6AD0', '#F0E8FF', '#FFFFFF', 'aggro'], ['빛 버섯', 'mushroom', '#7FE0F0', '#3EA0B8', '#E0FAFF', '#FF9AE0', 'calm'], ['메아리 박쥐', 'bat', '#6A5AA0', '#40367A', '#B0A8E0', '#7FE0F0', 'aggro'], ['보라 구미호', 'gumiho', '#C8A8FF', '#7A5AC0', '#F0E8FF', '#FF9AE0', 'aggro'], ['수정 늑대', 'beast', '#A8B8F0', '#6878C0', '#E8F0FF', '#C8A8FF', 'aggro'], ['왜군 첩자', 'ashigaru', '#2A2A36', '#16161E', '#F0C8A0', '#5A5A62', 'aggro'], ['그림자 도깨비', 'imp', '#3A3060', '#201A3E', '#7A70A8', '#FF9AE0', 'shoot'], ['왜장 무사', 'samurai', '#4A3A6A', '#2A2040', '#F0C8A0', '#FFD23F', 'aggro'], ['자수정 용', 'dragon', '#9A6AE0', '#5E3AA0', '#D8C0FF', '#7FE0F0', 'aggro'], ['수정 골렘 왕', 'golem', '#B8A0FF', '#7058C8', '#F0E8FF', '#7FE0F0', 'boss']],
@@ -83,8 +83,8 @@
   REGIONS.forEach((R, ri) => { let side = 'l', p = FMID; for (let k = 0; k < 10; k++) { const n = ri * 10 + k + 1, m = MAPS.find(q => q.id === 'f' + n), o = k < 9 ? FLOW[ri][k] : 'r', z = (n * 7 + ri * 5) % 11 / 10;
     const op = k === 9 ? FMID : o === 'r' ? 9 + Math.round(z * 16) : 11 + Math.round(z * 28); m.flow = { i: side, ip: p, o: m.next ? o : null, op }; side = { r: 'l', u: 'd', d: 'u' }[o]; p = op; } });
   /* v80 임진왜란: 왜군 몬스터 = Meshy 그림 (img/v79/wae_*.png). 이름 → 그림 · 성질(shoot = 활·조총은 멀리서)
-   *  '왜' 가 들어간 사냥터(왜군 진지·왜선 상륙지·왜성…)에는 다른 왜군이 섞여 나옴 (mon2, 12마리 중 4마리) */
-  const WAE_IMG = { '왜군 척후병': 'wae_bow', '왜군 조총병': 'wae_gun', '왜군 창병': 'wae_spear', '왜군 척후대': 'wae_ronin', '왜군 상륙병': 'wae_flag', '왜군 조총수': 'wae_gun',
+   *  '왜' 가 들어간 사냥터(왜군 진지·왜군 나루터·왜성…)에는 다른 왜군이 섞여 나옴 (mon2, 12마리 중 4마리) */
+  const WAE_IMG = { '왜군 척후병': 'wae_bow', '왜군 조총병': 'wae_gun', '왜군 창병': 'wae_spear', '왜군 척후대': 'wae_ronin', '왜군 도강병': 'wae_flag', '왜군 조총수': 'wae_gun',
     '왜군 조총대': 'wae_drum', '왜군 돌격대': 'wae_monk', '왜장 무사': 'wae_samurai', '왜군 첩자': 'wae_ninja', '왜군 조총대장': 'wae_captain', '왜장 대장': 'wae_cavalry',
     '왜군 정예병': 'wae_samurai', '왜군 조총 정예': 'wae_gun', '왜성 수문장': 'wae_general' };
   const WAE_MIX = [['왜군 궁수', 'wae_bow', 'shoot'], ['왜군 창병', 'wae_spear', 'aggro'], ['왜군 조총병', 'wae_gun', 'shoot'], ['낭인 무사', 'wae_ronin', 'aggro'], ['왜군 첩자', 'wae_ninja', 'aggro'],
@@ -208,7 +208,7 @@
   Object.keys(VMON_FIX).forEach(k => { const V = VMON[k], F = VMON_FIX[k]; if (!V) return; if (F[0]) V[0] += '_c'; if (F[1]) V[8] = F[1]; });
   /* v427 왼쪽을 보고 그려진 보스 (다른 그림은 모두 오른쪽) — 그대로 두면 플레이어를 등지고 반대쪽을 때림 */
   const ARTL = { hell3_stand: 1, tg_b3_idle: 1, tg_b5_idle: 1, jj_g0: 1, ys_g8: 1, ys_g2: 1, bs_boss_idle1: 1 };
-  const DOT_IMG = { '장승 요괴': ['dot_jang8', 60], '바닷가 장승': ['dot_jang33', 60], '산성 장승': ['dot_jang43', 60],
+  const DOT_IMG = { '장승 요괴': ['dot_jang8', 60], '강가 장승': ['dot_jang33', 60], '산성 장승': ['dot_jang43', 60],
     '구미호': ['dot_fox15', 58], '잿빛 여우 요괴': ['dot_fox26', 58], '설산 구미호': ['dot_fox54', 58], '보라 구미호': ['dot_fox64', 58], '하늘 구미호': ['dot_fox75', 58] };
   MAPS.forEach(m => { const d = m.kind === 'field' && !m.hell && m.mon && DOT_IMG[m.mon.name]; if (d) { m.mon.img79 = d[0]; m.mon.h = d[1]; } });
   MAPS.forEach(m => {
@@ -242,11 +242,11 @@
     /* 보스 기술 (game.js bossSkill): slam 내려찍기 · charge 돌진 · blades 칼비(땅에서 칼날이 솟음) · ring 사방 탄 · fan 부채꼴 탄 · summon 망령 부르기
      *  체력이 절반 아래면 '분노': 기술을 더 자주, 더 많이 씀 */   // midPlus = 옥졸·판관 레벨 = 단계 레벨 + 3 (1-3 옥졸 106 · 1-4 판관 107)
     npc: { name: '저승차사 강림', img: 'npc_hell', h: 70, color: '#B8A8FF', av: { skin: 's3', hair: 'h_spiky', top: 't_suit', bottom: 'b_armor', shoes: 'sh_black', back: 'bk_cape' },
-      hello: ['전쟁이 끝났어도 저승은 아직 전쟁 중일세.', '산 몸으로 저승에 들어갈 수 있는 이는 자네뿐이야.', '열 관문의 대왕들이 자네를 시험할 걸세. 각오는 됐는가?'],
+      hello: ['칠 년 치 혼이 하루에 몰려왔네. 저승도 전쟁터일세.', '산 몸으로 저승에 들어갈 수 있는 이는 자네뿐이야.', '열 관문의 대왕들이 자네를 시험할 걸세. 각오는 됐는가?'],
       lines: ['…저승문이 흔들리고 있어.', '명부를 되찾아야 하네.', '레벨 100이 되면 다시 오게.'] },
     story: [
-      '임진년부터 칠 년 동안 이어진 전쟁이 끝났습니다. 그런데 이 땅에서 죽은 수많은 혼이 한꺼번에 저승으로 몰려가는 바람에, 저승 열 관문이 모두 어지러워졌습니다.',
-      '그 틈에 바다를 건너왔다 죽은 왜장들의 원혼이 저승 관청에 숨어들어 죽은 이의 선악을 적은 <b>명부</b>를 훔쳐 갔습니다. 명부가 없으니 판결은 뒤죽박죽이고, 억울한 백성의 혼은 저승길을 떠돌고 있습니다.',
+      '시간이 뒤섞이자 임진년부터 칠 년 동안 죽은 혼이 하루에 저승으로 몰려왔습니다. 그 바람에 저승 열 관문이 모두 어지러워졌습니다.',
+      '그 틈에 <b>시간을 삼킨 요괴왕</b>의 꾐에 넘어간 왜장의 원혼이 저승 관청에 숨어들어, 사람마다 선악과 삶의 시간을 적은 <b>명부</b>를 훔쳐 갔습니다. 명부가 없으니 판결은 뒤죽박죽이고, 억울한 백성의 혼은 저승길을 떠돌고 있습니다.',
       '흑룡 이무기를 물리친 당신에게 저승차사 강림이 찾아와 부탁합니다. "산 몸으로 열 관문을 지나 대왕들의 시험을 이기고, 명부를 되찾아 저승의 질서를 바로잡아 주게."',
       '관문마다 다섯 단계가 있습니다. 앞의 단계에서는 떠도는 망령을, 셋째 단계에서는 관문의 옥졸을, 넷째 단계에서는 판관을, 마지막 다섯째 단계에서는 관문의 대왕을 만나게 됩니다.'
     ],
@@ -851,7 +851,7 @@
     { id: 'l2', g: 4, name: '이순신', mon: '왜성 수문장', img: 'pet_yi', art: 'ys_yi', ph: 80, plock: 'ysY', lockTxt: '이순신 장군님 던전을 공략하면(와키자카를 이기면)' });
   /* v328 선생님 12/14: 요괴 펫 30종 (skillcom RPG 전체 요괴 · 시안 gogo-work 요괴펫_시안_v1.md) — 일반 8 · 고급 7 · 희귀 6(저승 망령) · 영웅 6 · 전설 3 + 보상 「옥빛 시계 요정」
    *  일반~희귀 = 처음부터 뽑기 · 영웅·전설 = 그 보스를 이기면(plock · game.js plockOk) · 특수 능력 = game.js PET_SP kind */
-  [['장승 요괴', '다리 밑 도깨비', '바닷가 장승', '산성 장승', '모래 도깨비', '광부 도깨비', '눈보라 도깨비', '고드름 정령'],
+  [['장승 요괴', '다리 밑 도깨비', '강가 장승', '산성 장승', '모래 도깨비', '광부 도깨비', '눈보라 도깨비', '고드름 정령'],
    ['잿빛 여우 요괴', '그림자 도깨비', '천둥 도깨비', '어둠 도깨비', '별빛 유령', '벚꽃 정령', '바람 정령'],
    ['서리 망령', '독사 망령', '톱날 망령', '쇠사슬 망령', '회오리 망령', '그림자 망령']]
     .forEach((list, g) => list.forEach((mon, i) => PETS.push({ id: PET_GRADE[g].k + (i + 11), g, name: mon, mon, yk: 1 })));
@@ -963,7 +963,7 @@
         castAt: [0.39, 0.66], castCol: '#FF4A8A',
         frames: { idle: 'sx_king_idle', walk: ['sx_king_walk1', 'sx_king_walk2'], atk1: 'sx_king_atk1', atk2: 'sx_king_atk2', cast: 'sx_king_cast', hit: 'sx_king_hit', melee: 'sx_king_melee', cast2: 'sx_king_cast2' } }),
       /* v411 검은 요괴 — 대왕을 조종하던 구름 속 요괴. 던전의 진짜 마지막 보스(보상·단계 깸·기록은 여기서) · 체력 = 대왕의 hpK 배 · 성스러운 검만 통함 · 그림 sx_yo_* */
-      yo: Object.assign(B('검은 요괴', 'sx_yo_idle', 'dark', 'all', '#FF3D5A', { a: '#1A1026', b: '#0A0614', c: '#FF3D5A', d: '#B03CFF' }, '왕의 몸이 없어도 너쯤은 내가 직접 삼켜 주마!', ['fan', 'slam', 'ring', 'blades', 'mines']), { noFx: true, bh: 340, float: true, baseCol: '#8A2CC8', hpK: 0.5, doomAt: [0.4],
+      yo: Object.assign(B('검은 요괴', 'sx_yo_idle', 'dark', 'all', '#FF3D5A', { a: '#1A1026', b: '#0A0614', c: '#FF3D5A', d: '#B03CFF' }, '고구려의 시간을 요괴왕께 바칠 참이었는데! 왕의 몸이 없어도 너쯤은 내가 직접 삼켜 주마!', ['fan', 'slam', 'ring', 'blades', 'mines']), { noFx: true, bh: 340, float: true, baseCol: '#8A2CC8', hpK: 0.5, doomAt: [0.4],
         skCd: [0.9, 1.3], slamR: 180, slamCd: 0.7, bladeR: 66, bladeSpread: 1.4,
         frames: { idle: 'sx_yo_idle', atk1: 'sx_yo_atk', atk2: 'sx_yo_atk', cast: 'sx_yo_cast', hit: 'sx_yo_hit' } })
     };   // v149 선생님 11/15: 넉백(움찔·밀어내기)은 안 걸림 · 상태 이상(불·느려짐·기절·저주)은 왕을 죽인 검을 끼면 걸림
@@ -992,9 +992,9 @@
     //   새 이름 3명은 남는 그림을 씀: 간 미치나가 ← g6(옛 구로다) · 소 요시토시 ← g8(옛 고니시) · 다치바나 무네시게 ← g7(옛 가토 기요마사). 기술·원소 무시는 그림(열쇠)을 따라감 (ORD)
     // 왜장 9명: [열쇠, 이름, 열, 행(안 씀 · 자리는 RING), 속성, 색, 한마디]
     const GEN = [
-      ['g3', '구키 요시타카', 0, 0, 'fire', '#FF4A3A', '한산 바다를 지키는 철갑선의 구키 요시타카가 대포를 겨눈다!'],
+      ['g3', '구키 요시타카', 0, 0, 'fire', '#FF4A3A', '안골포에서 물러난 구키 요시타카가 대포를 겨눈다!'],
       ['g4', '가토 요시아키', 0, 0, 'earth', '#B07A45', '안골포에서 물러설 수 없다! 가토 요시아키가 창을 고쳐 잡았다!'],
-      ['g2', '구루시마 미치유키', 0, 0, 'wind', '#9AF0B0', '당항포의 원한을 갚겠다! 바다의 사나이 구루시마 미치유키가 나타났다!'],
+      ['g2', '구루시마 미치유키', 0, 0, 'wind', '#9AF0B0', '지난 패배의 원한을 갚겠다! 바다의 사나이 구루시마 미치유키가 나타났다!'],
       ['g5', '구루시마 미치후사', 0, 0, 'wind', '#9AE6FF', '울돌목은 내가 건넌다! 구루시마 미치후사가 달려든다!'],
       ['g1', '도도 다카토라', 0, 0, 'water', '#3C78F0', '수군 대장 도도 다카토라가 명량의 물길을 막는다!'],
       ['g6', '간 미치나가', 0, 0, 'dark', '#8A5AD8', '명량의 물살 속에서 간 미치나가가 검은 배를 몰고 온다!'],
@@ -1090,7 +1090,7 @@
     const npc = { name: '통제영 군관 송희립', img: 'ys_npc', h: 70, color: '#9AE6FF', nearSay: '벽화를… 장군님 벽화를 도둑맞았소!',
       av: { skin: 's2', hair: 'h_topknot', hat: 'hat_gat', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black', back: 'bk_cape' },
       lines: ['큰일 났소! 한산도 통제영에 모셔 두었던 <b>이순신 장군님 벽화</b>를 지난밤 왜군이 훔쳐 갔소.',
-        '벽화 속 장군님의 기운이 두려웠던 와키자카 야스하루가 벽화를 <b>아홉 조각</b>으로 쪼개 왜장 아홉에게 하나씩 나누어 숨기게 했다 하오.',
+        '벽화 속 장군님의 기운이 두려웠던 와키자카 야스하루가 벽화를 <b>아홉 조각</b>으로 쪼개 왜장 아홉에게 하나씩 나누어 숨기게 했다 하오. 장군님을 기억하는 마음까지 지우려는 <b>요괴왕</b>의 꾐이었다지.',
         '왜장들은 이 바닷길 곳곳에 진을 치고 있소. 하나를 이길 때마다 조각을 하나씩 되찾을 수 있을 것이오. 되찾은 조각은 그대가 계속 지니게 되오.',
         '조각 아홉을 모두 모으면 남쪽 끝 <b>왜장의 길목</b>으로 가시오. 왜군이 벽화를 떼어 가고 남은 <b>빈 벽화 틀</b>이 그곳에 있소. 거기서 조각을 맞춰 주시오.',
         '왜장들은 저마다 통하지 않는 원소가 둘씩 있다 하오. 그 원소가 섞인 융합 마법도 통하지 않으니, 마법을 잘 골라 가시오.',
@@ -1291,7 +1291,7 @@
     const ISK = ['wpillar', 'cage', 'sweep', 'burrow', 'poison', 'meteor', 'gaze', 'venom', 'fangs', 'tsunami', 'bubble', 'fishes', 'orbit', 'breath', 'harpoon', 'riverquake'];
     const ISKN = { wpillar: '물기둥', cage: '휘감기', sweep: '꼬리 휩쓸기', burrow: '잠수!', poison: '독안개', meteor: '번개 부르기', gaze: '석화의 응시', venom: '맹독 폭발', fangs: '독니 연타', tsunami: '대해일', bubble: '물방울 감옥', fishes: '검은 물고기 떼', orbit: '여의주 궤도', breath: '흑룡의 숨결', harpoon: '꼬리 갈고리', riverquake: '강바닥 지진' };
     const boss = { name: '용소의 이무기', img: 'imugi', h: 150, el: 'water', immune: null, light: '#B08AFF', shape: 'golem', colors: { a: '#2A2A3A', b: '#1D2340', c: '#C8A8FF', d: '#B08AFF' }, kind: 'boss',
-      say: '용소의 검은 물이 끓어오른다… 용이 되지 못한 천 년의 이무기가 여의주를 물고 일어선다!', skills: ISK, skName: ISKN,
+      say: '시간을 잇던 가야금 줄이 끊기자 용소의 검은 물이 끓어오른다… 용이 되지 못한 천 년의 이무기가 여의주를 물고 일어선다!', skills: ISK, skName: ISKN,
       noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#B08AFF', cjBoss: true, cjKey: 'cj_boss', cjRule: { only: ['light'], cut: 0.5, txt: '빛 마법만 통해요' },
       spdK: 1.4, aspd: 2.25, nb: 6, skCd: [0.9, 1.5], noCC: true, undying: true, undyT: 5,
       frames: { idle: 'imugi', atk1: 'imugi_atk', atk2: 'imugi_atk', cast: 'imugi_cast', cast2: 'imugi_cast', hit: 'imugi_hit', melee: 'imugi_sweep', sweep: 'imugi_sweep', half: 'imugi_half', dive: 'imugi_dive', rise: 'imugi_rise' },
@@ -1422,7 +1422,7 @@
         hold: { atk1: 560, atk2: 520, cast: 760, cast2: 760 } } };   // v335~336 선생님 12/14 모션 부드럽게: 칼 들기 7장·베기 10장·명령 10장·주머니 10장 = Gemini 영상에서 뽑은 장면 (hold = 그 자세를 보여 주는 시간 ms)
     // 넋 (돕는 분 · 싸우지 않음): 송상현 = 동헌 · 조영규 = 남쪽 장터 · 노개방 = 수구문
     const SOULS = {
-      dr_hub: { name: '송상현의 넋', role: '동래부사', col: '#FF5A5F', anim: MV('soul0', ['float1', 'float2', 'float3', 'float4', 'write1', 'write2', 'write3', 'write4']), say: '이 성은 이미 한 번 무너졌네. 허나 그 하루가 끝나지 않아 백성들이 쉬지 못하고 있지. 네 마음으로 문을 지켜 주게.' },
+      dr_hub: { name: '송상현의 넋', role: '동래부사', col: '#FF5A5F', anim: MV('soul0', ['float1', 'float2', 'float3', 'float4', 'write1', 'write2', 'write3', 'write4']), say: '이 성은 이미 한 번 무너졌네. 허나 요괴왕이 4월 15일을 묶어 두어 백성들이 쉬지 못하고 있지. 네 마음으로 문을 지켜 주게.' },
       dr_mk: { name: '조영규의 넋', role: '양산군수', col: '#FFD23F', anim: MV('soul1', ['idle1', 'bow1', 'bow2', 'bow1', 'idle1', 'sword1']), say: '지붕 위 백성들이 기왓장을 모아 두었소. 지붕을 밟아 기왓장을 챙겨 성문으로 가시오!' },
       dr_wg: { name: '노개방의 넋', role: '동래 교수', col: '#9AE6FF', anim: MV('soul2', ['idle1', 'up1', 'glow1', 'up1', 'idle1', 'bow1']), say: '이 물길로 성 안에 들어갈 수 있다네. 네 문을 모두 지켜야 남문 밖 목판이 열리오.' }
     };
@@ -1549,7 +1549,7 @@
     const SOULS = {
       bs_hub: { name: '정발의 넋', role: '부산진 첨사', col: '#9AE6FF', anim: MV('soul0', ['float1', 'float2', 'float3', 'float4', 'bow1', 'bow2', 'bow3', 'bow4']), say: '정면으로는 저 왜성을 넘을 수 없소. 보초의 눈(노란 부채꼴)을 피해 몰래 올라가, 층마다 보급 창고와 명령 게시판을 불태우시오!' },
       bs_dd: { name: '윤흥신의 넋', role: '다대포 첨사', col: '#5AB8F5', anim: MV('soul1', ['float1', 'float2', 'float3', 'float4', 'wave1', 'wave2', 'wave3', 'wave4']), say: `다대포는 첫날 왜군을 물리쳤다오. 이 바닷가의 왜군 ${DD.need}명을 물리쳐 주면 그 기세를 나눠 주겠소.` },
-      bs_wi: { name: '왕인 박사의 넋', role: '백제 학자', col: '#FFE45C', anim: MV('soul2', ['float1', 'float2', 'float3', 'float4', 'book1', 'book2', 'book3', 'book4']), say: '글을 전해 준 이웃에게 칼을 들다니… 바닷가에 흩어진 천자문 글자 여덟 자를 모아 오면 붓을 빌려주겠네.' }
+      bs_wi: { name: '왕인 박사의 넋', role: '백제 학자', col: '#FFE45C', anim: MV('soul2', ['float1', 'float2', 'float3', 'float4', 'book1', 'book2', 'book3', 'book4']), say: '일본 옛 책에도 내가 글을 전했다 적혀 있거늘, 그 이웃이 칼을 들다니… 바닷가에 흩어진 천자문 글자 여덟 자를 모아 오면 붓을 빌려주겠네.' }
     };
     return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, SNEAK, LETTERS, only: ['파워복복'], openAt: 0 /* v319 선생님 12/12 10:58 "부산성 바로 공개" */, minReb: 20, needOrbs: 6, minEn: 12 /* 12/11 선생님: 히데요시는 무기 +12강 이상만 피해 */, hitCap: 0.6 /* v325 선생님 12/13: 천수각에서 한 번에 받는 피해 ≤ 최대 체력 60% (두 방에 쓰러짐) */, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '부산왜성 잠입', lv: { path: 700, gen: 800, boss: 1100 } };
   })();
@@ -1615,8 +1615,8 @@
       story: [
         '자네가 {nick}인가. 일곱 구슬이 함께 우는 소리를 듣고 기다리고 있었네. 나는 세종 임금 아래에서 하늘과 시간을 재던 장영실일세.',
         '여기는 <b>시간의 틈</b>. 시간이 흐르지 않는 곳이지. 저 떠다니는 조각들이 보이나? 모두 요괴왕이 삼킨 시대들일세. 나도 오래전 자격루와 함께 이곳에 삼켜졌다네.',
-        '자네가 박물관에서 겪은 지진, 그건 <b>시간을 삼킨 요괴왕</b>이 자네 시대를 통째로 삼키려 한 것이었네. 그때 옥빛 구슬이 자네를 하얀 빛으로 감싸 이 나라의 과거로 피신시킨 게야.',
-        '자네가 의주에서 부산까지 싸우며 모은 일곱 구슬은 이 땅의 시간을 묶는 <b>일곱 매듭</b>일세. 매듭이 모두 모였으니 이제 요괴왕에게 닿을 수 있어.',
+        '자네가 박물관에서 겪은 지진, 그건 <b>시간을 삼킨 요괴왕</b>이 자네 시대를 통째로 삼키려 한 것이었네. 그때 일곱 매듭에서 떨어져 나온 마지막 조각, 옥빛 구슬이 자네를 하얀 빛으로 감싸 이 나라의 과거로 피신시킨 게야.',
+        '요괴왕은 이 땅의 시간을 묶던 <b>일곱 매듭</b>을 끊었네. 그래서 마을마다 서로 다른 날에 멈춰 있었던 걸세. 자네가 의주에서 부산까지 싸우며 모은 일곱 구슬이 바로 그 매듭이야. 매듭이 모두 모였으니 이제 요괴왕에게 닿을 수 있어.',
         '위로 이어진 일곱 조각마다 요괴왕의 부하가 지키고 있네. <b>조각마다 맞는 구슬</b>이 있으니, 그 구슬의 힘으로 이기게. 마지막 방에서는 일곱 구슬을 모두 써야 하네.',
         '요괴왕을 쓰러뜨리면 멈춘 시간이 풀리고, 자네는 무너지던 그 순간의 박물관으로 돌아갈 걸세. 이번엔 아무도 다치지 않게. …자, 가게!'],
       lines: ['위로 올라가면 첫 번째 조각, 거꾸로 도는 윤회의 강일세.', '쓰러지면 내가 여기로 다시 데려오겠네. 겁내지 말게.', '구슬마다 힘이 다르네. 조각의 이름을 잘 보게.'] };
@@ -1670,7 +1670,7 @@
    *  할아버지 말(18살·39살) = 숨은 던전 단서 (18번 사냥터 입구 · 39번 사냥터 왕을 죽인 검) */
   const GURI = {   // v169 평양(마을 2)이 성 마을이 되어 비석·사람 자리를 왼쪽으로 옮김 (성은 오른쪽 아래)
     region: 1,
-    stele: { tx: 11, ty: 12, img: 'gw_stele', name: '광개토대왕비', text: '국강상광개토경평안호태왕… 18세에 왕위에 올라 영락이라 부르니, 그 은혜가 하늘에 닿고 위엄이 사해에 떨쳤다.' },
+    stele: { tx: 11, ty: 12, img: 'gw_stele', name: '광개토대왕비', text: '국강상광개토경평안호태왕… 18세에 왕위에 올라 영락이라 부르니, 그 은혜가 하늘에 닿고 위엄이 사해에 떨쳤다. (진짜 비석은 압록강 건너 집안에 있어요. 시간이 조각나며 이곳에 비쳐 보인답니다.)' },
     folk: [
       { name: '꼬마 돌쇠', img: 'gw_kid1', h: 50, at: [3.5, 12.6], range: 40, color: '#9AE6FF', av: { skin: 's2', hair: 'h_short', top: 't_pe', bottom: 'b_shorts', shoes: 'sh_red' },
         lines: ['할아버지가 그러는데, 옛날옛날에 땅을 엄청 넓힌 임금님이 있었대!'] },
@@ -1681,7 +1681,7 @@
       { name: '이야기꾼 할아버지', img: 'gw_grandpa', h: 62, at: [13.6, 12.7], range: 0, color: '#FFE45C', av: { skin: 's3', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
         lines: ['광개토대왕께서는 18살에 임금이 되셨단다.'] },   // v188 선생님 11/23: 39살 이야기 뺌
       { name: '빨래터 아주머니', img: 'gw_aunt', h: 62, at: [15.6, 12.9], range: 30, color: '#FF9AA0', av: { skin: 's2', hair: 'h_bun', top: 't_hanbok', bottom: 'b_hanbok', shoes: 'sh_black' },
-        lines: ['강 건너에서 이끼 낀 큰 돌비석이 나왔다는 소문이 있더라고요.'] },
+        lines: ['압록강 건너에 있던 큰 돌비석이 어느 날 여기 비쳐 보이지 뭐예요. 참 신기하지요?'] },
       { name: '글 읽는 선비', img: 'gw_scholar', h: 64, at: [20.2, 12.6], range: 30, color: '#D8B8FF', av: { skin: 's1', hair: 'h_topknot', hat: 'hat_gat', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
         lines: ['대왕께서 돌아가신 뒤 아드님 장수왕께서 그 업적을 비석에 새기셨다네.'] }
     ]
@@ -1691,9 +1691,9 @@
     village: 'v7',
     folk: [
       { name: '늙은 수군 김 노인', h: 62, at: [16.5, 27.0], range: 0, color: '#9AE6FF', av: { skin: 's3', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
-        lines: ['나는 젊을 적 장군님 판옥선에서 노를 저었지. 한산도 앞바다에서 학익진을 펼쳐 왜선을 모조리 무찔렀다네!', '장군님은 "신에게는 아직 열두 척의 배가 남아 있사옵니다" 하시고, 명량 울돌목에서 그 배로 수많은 왜선을 막아 내셨지.', '장군님은 싸움이 없는 날에도 일기를 쓰셨다네. 그게 바로 난중일기야.'] },
+        lines: ['나는 젊을 적 장군님 판옥선에서 노를 저었지. 한산도 앞바다에서 학익진을 펼쳐 왜선을 모조리 무찔렀다네!', '장군님은 "신에게는 아직 열두 척의 배가 남아 있사옵니다" 하시고, 명량 울돌목에서 한 척을 더해 열세 척으로 수많은 왜선을 막아 내셨지.', '장군님은 싸움이 없는 날에도 일기를 쓰셨다네. 그게 바로 난중일기야.'] },
       { name: '꼬마 순돌', h: 50, at: [31.5, 27.8], range: 40, color: '#9AF0B0', av: { skin: 's2', hair: 'h_spiky', top: 't_vest', bottom: 'b_shorts', shoes: 'sh_red' },
-        lines: ['거북선 등에는 뾰족한 쇠못이 잔뜩 박혀 있어서 왜군이 올라타지 못했대!', '거북선 머리에서는 연기가 뿜어져 나와서 적이 앞을 못 봤대. 나도 거북선 타 보고 싶다!', '이순신 장군님은 스물세 번 싸워서 한 번도 안 졌대. 진짜야!'] },
+        lines: ['거북선 등에는 뾰족한 쇠못이 잔뜩 박혀 있어서 왜군이 올라타지 못했대!', '거북선 머리에서는 연기가 뿜어져 나와서 적이 앞을 못 봤대. 나도 거북선 타 보고 싶다!', '이순신 장군님은 한 번도 지지 않으셨대. 진짜야!'] },
       { name: '주막 아주머니', h: 62, at: [35.5, 29.2], range: 30, color: '#FF9AA0', av: { skin: 's2', hair: 'h_bun', top: 't_hanbok', bottom: 'b_hanbok', shoes: 'sh_black' },
         lines: ['노량 바다에서 장군님은 "싸움이 급하니 나의 죽음을 알리지 마라" 하셨대요…', '장군님 덕분에 이 통영 바다가 지켜졌지요. 국밥 한 그릇 드시고 가요.'] },
       { name: '떠돌이 화공', h: 64, at: [19.5, 28.6], range: 20, color: '#FFE45C', av: { skin: 's1', hair: 'h_topknot', hat: 'hat_gat', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
@@ -1705,7 +1705,7 @@
     village: 'v8',
     folk: [
       { name: '동래 할머니', h: 58, at: [21.5, 5.6], range: 20, color: '#FF9AA0', av: { skin: 's3', hair: 'h_bun', top: 't_hanbok', bottom: 'b_hanbok', shoes: 'sh_black' },
-        lines: ['밤마다 성 쪽에서 북소리가 들려… 그날이 끝나지 않은 게야.', '우리 부사 나리는 붉은 조복을 입고 끝까지 성을 지키셨다지…', '성 위쪽 길은 함부로 가지 마시게. 왜군 깃발이 아직도 펄럭인다네.'] }
+        lines: ['밤마다 성 쪽에서 북소리가 들려… 4월 열닷새, 그날이 끝나지 않은 게야.', '우리 부사 나리는 붉은 조복을 입고 끝까지 성을 지키셨다지…', '성 위쪽 길은 함부로 가지 마시게. 왜군 깃발이 아직도 펄럭인다네.'] }
     ]
   };
   /* v317 부산 마을(v9) — 부산왜성 잠입 힌트 (어부 · 훈장) · 부산왜성이 열린 사람에게만 보임 (room.js) */
@@ -1715,7 +1715,7 @@
       { name: '부산포 어부', h: 60, at: [34.5, 28.0], range: 14, color: '#5AD1FF', av: { skin: 's3', hair: 'h_topknot', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
         lines: ['밤바다에 나가면 왜성 망루에서 등불이 빙글빙글 돌아… 그 노란 불빛에 비치면 금세 들킨다네.', '보초들은 늘 같은 길만 오가더군. 지나가는 걸 지켜보다가 등 뒤로 살금살금 가면 돼.', '들키면 그 층 왜군을 다 쓰러뜨려야 위로 올라갈 수 있다더군. 쓰러지면 바닷가부터 다시 시작이고!'] },
       { name: '서당 훈장', h: 62, at: [20.5, 25.5], range: 10, color: '#FFE45C', av: { skin: 's2', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
-        lines: ['옛 뱃길에 왕인 박사의 천자문 글자 여덟 자가 흩어졌다는구나. 다 모으면 붓이 되어 명령서를 꺾는다지.', '층마다 보급 창고와 명령 게시판을 불태우면 왜장의 힘이 줄어든다. 싸우기 전에 꼭 태우거라.', '꼭대기의 원혼은 +12강 이상 무기가 아니면 털끝 하나 다치지 않는다. 대장간부터 들르거라.'] }
+        lines: ['왕인 박사가 천자문을 전했다는 이야기가 일본 옛 책에 전해 온단다. 옛 뱃길에 그 글자 여덟 자가 흩어졌다는구나. 다 모으면 붓이 되어 명령서를 꺾는다지.', '층마다 보급 창고와 명령 게시판을 불태우면 왜장의 힘이 줄어든다. 싸우기 전에 꼭 태우거라.', '꼭대기의 원혼은 +12강 이상 무기가 아니면 털끝 하나 다치지 않는다. 대장간부터 들르거라.'] }
     ]
   };
   /* v176 타이틀 (선생님 11/22) — 스탯 창 환생 칸 아래에서 고르면 게임 중 이름 위에 보임 (다른 사람 화면에도)
@@ -1756,12 +1756,12 @@
    *  영상: games/action/rpg/vid/ · Gemini 동영상(애니메이션) · 스토리 계획 = PC 스토리_계획_v1.md */
   const MOVIES = [
     { id: 'title', name: '일곱 구슬의 밤하늘', sub: '게임 시작 화면', src: 'title_loop.mp4', thumb: 'title_thumb.jpg', always: true, loop: true },
-    { id: 'prologue', name: '프롤로그 · 국립중앙박물관', sub: '박물관에서 지진 → 1592년 4월, 의주', src: 'prologue.mp4', thumb: 'prologue_thumb.jpg' },
+    { id: 'prologue', name: '프롤로그 · 국립중앙박물관', sub: '박물관에서 지진 → 1592년 6월, 의주', src: 'prologue.mp4', v: 432, thumb: 'prologue_thumb.jpg' },
     /* v267 선생님 12/1: 웹툰 → 애니메이션 ① 진주성 우키타 등장 (15초 · Gemini 동영상 2편 이음 · 대사·공략은 자막) · 던전·지옥도 영상은 들어갈 때마다 재생 */
     { id: 'jj_ukita', name: '진주성 · 우키타 히데이에 등장', sub: '촉석루 본진 · 세 넋이 나타나다', src: 'jj_ukita.mp4', thumb: 'jj_ukita_thumb.jpg',
       subs: [
         { a: 0.4, b: 3.9, text: '세 등불이 모두 켜지자, 촉석루 앞 마당의 땅이 갈라지며 <b>보랏빛 소용돌이</b>가 열렸다…' },
-        { a: 4.2, b: 8.9, who: '우키타 히데이에', role: '왜군 총대장의 원령', col: '#B07AFF', text: '나는 조선을 침략한 총대장 우키타 히데이에다! 진주성은 다시 내 것이다. 세 넋의 불 따위로 나를 막을 수 있을 것 같으냐!' },
+        { a: 4.2, b: 8.9, who: '우키타 히데이에', role: '왜군 총대장의 원령', col: '#B07AFF', text: '나는 조선을 침략한 총대장 우키타 히데이에다! 이 성이 무너진 날은 영원히 되풀이된다. 세 넋의 불 따위로 나를 막을 수 있을 것 같으냐!' },
         { a: 9.2, b: 12.1, who: '황진 장군의 넋', role: '파란 불', col: '#5AB8FF', text: '체력이 <b>60·40·20%</b>가 되면 놈의 머리 위에 색 링이 뜰 것이오. <b>같은 색 링</b> 안으로 피하시오!' },
         { a: 12.1, b: 14.9, who: '김시민 장군의 넋', role: '초록 불', col: '#5AD88A', text: '<b>50·30·10%</b>에는 성 전체를 휩쓰는 총공격이 오오. 놈과 나 사이에 <b>바위</b>가 오도록 숨으시오!' }
       ] },
@@ -1787,7 +1787,7 @@
       subs: [
         { a: 0.3, b: 2.8, text: '사당 안에 <b>푸른 불빛</b>이 일렁이더니, 활을 든 장수의 넋이 나타났다…' },
         { a: 2.9, b: 6.4, who: '황진 장군의 넋', role: '충청병사 · 파란 불', col: '#5AB8FF', text: '나는 황진이오. 1592년 <b>이치 고개</b>에서 왜군을 막아 곡창 호남을 지켜 냈지.' },
-        { a: 6.6, b: 10.0, text: '1593년 6월, 왜군 9만 명이 다시 진주성을 덮쳤다. 황진은 <b>9일 동안</b> 성벽 위에서 싸웠다.' },
+        { a: 6.6, b: 10.0, text: '1593년 6월, 왜군 9만 명이 다시 진주성을 덮쳤다. 황진은 성이 무너지기 <b>하루 전까지</b> 성벽 위에서 싸웠다.' },
         { a: 10.2, b: 14.8, who: '황진 장군의 넋', role: '충청병사 · 파란 불', col: '#5AB8FF', text: '…끝내 적의 총탄에 쓰러졌으나 후회는 없소. 이 <b>파란 불</b>로 촉석루의 원령을 몰아내 주시오.' }
       ] },
     /* v333 진주성 사당 ③ 논개 (의기사) 웹툰 → 애니메이션 (15초 · Gemini 동영상 2편 이음 · 처음 한 번만) */
@@ -1803,7 +1803,7 @@
       subs: [
         { a: 0.4, b: 5.8, text: '열두 줄 가야금 소리가 그치자, 탄금대 아래 <b>용소</b>의 검은 물이 소용돌이치기 시작했다…' },
         { a: 6.2, b: 10.4, who: '용소의 이무기', role: '용이 되지 못한 뱀', col: '#B08AFF', text: '여의주는 내 것이다! 하늘로 오르는 나를 막는 자는 모두 <b>검은 물</b>에 가라앉으리라!' },
-        { a: 10.6, b: 14.9, who: '우륵의 넋', role: '가야금의 장인', col: '#FFE45C', text: '이무기에게는 <b>빛 마법</b>만 통하오. <b>꼬리 쪽</b>을 노리고, 물이 차오르면 <b>바위</b> 위로, 하늘로 오르면 <b>빛나는 줄</b>을 밟으시오!' }
+        { a: 10.6, b: 14.9, who: '우륵의 넋', role: '탄금대에서 가야금을 타던 장인', col: '#FFE45C', text: '이무기에게는 <b>빛 마법</b>만 통하오. <b>꼬리 쪽</b>을 노리고, 물이 차오르면 <b>바위</b> 위로, 하늘로 오르면 <b>빛나는 줄</b>을 밟으시오!' }
       ] },
     /* v305 동래성 고니시 등장 (15초 · Gemini 동영상 2편 이음) · 남문 밖 목판 방에 처음 들어갈 때 · 다시 보기는 '영상' 메뉴 */
     { id: 'dr_konishi', name: '동래성 · 고니시 유키나가와 목판', sub: '싸우고 싶으면 싸우고, 아니면 길을 빌려라', src: 'dr_konishi.mp4', thumb: 'dr_konishi_thumb.jpg',
@@ -1853,8 +1853,8 @@
         { a: 4.5, b: 6.9, who: '시간을 삼킨 요괴왕', role: '최종 보스', col: '#B36BFF', text: '이럴 수가… 삼킨 시간들이… 빠져나간다…!' },
         { a: 7.0, b: 9.3, who: '장영실', role: '시간을 재던 사람', col: '#9AE6FF', text: '들리는가, {nick}! 멈춘 자격루가 다시 시간을 알리고 있네!' },
         { a: 9.5, b: 12.8, who: '장영실', role: '시간을 재던 사람', col: '#9AE6FF', text: '고맙네. 이제 자네가 있던 시대로 돌아가게. 이 땅의 시간은 우리가 지키겠네…' },
-        { a: 13.0, b: 16.2, text: '눈을 뜨니 <b>국립중앙박물관</b>. 무너지던 천장도, 깨진 유리장도 없었다.' },
-        { a: 16.3, b: 19.3, text: '유리장 속 <b>옥빛 구슬</b>이 한 번 반짝였다. 모든 것이 제자리로 돌아왔다.' }
+        { a: 13.0, b: 16.2, text: '눈을 뜨니 <b>국립중앙박물관</b>. 유리장 속 <b>옥빛 구슬</b>이 한 번 반짝였다.' },
+        { a: 16.3, b: 19.3, text: '역사는 바뀌지 않았다. 하지만 나는 그날을 지킨 <b>이름들</b>을 기억한다.' }
       ] },
     { id: 'ys_mural', name: '이순신 던전 · 벽화의 장군님', sub: '벽화를 다 맞춘 뒤 · 이순신의 축복', src: 'ys_mural.mp4', thumb: 'ys_mural_thumb.jpg',   // v270 선생님 12/1: 벽화 웹툰 → 애니메이션
       subs: [

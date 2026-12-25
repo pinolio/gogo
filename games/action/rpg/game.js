@@ -3319,7 +3319,7 @@
           [{ kind: 'nar2', bg: 'jj_shrine1.png?v=224', col: A.col, small: '진주성 서쪽 · 창렬사2', big: '황진 장군 사당', text: '사당 안에 푸른 불빛이 일렁이더니, 활을 든 장수의 넋이 나타났다…', wait: 3000 },
             { kind: 'pic', img: 'toon_jj_h1.jpg', cap: '1592년, 황진은 이치 고개에서 왜군을 막아 곡창 <b>호남</b>을 지켜 냈다.', wait: 3200 },
             soul('나는 황진이오. 전쟁 전 통신사를 따라 일본에 다녀와, 그들이 쳐들어올 것을 알았지. 그날부터 좋아하던 술도 끊고 활을 갈고닦았소.'),
-            { kind: 'pic', img: 'toon_jj_h2.jpg', fx: 'shake', sfx: '탕! 탕!', cap: '1593년 6월, 왜군 9만 명이 다시 진주성을 덮쳤다. 황진은 <b>9일 동안</b> 성벽 위에서 싸웠다.', wait: 3400 },
+            { kind: 'pic', img: 'toon_jj_h2.jpg', fx: 'shake', sfx: '탕! 탕!', cap: '1593년 6월, 왜군 9만 명이 다시 진주성을 덮쳤다. 황진은 성이 무너지기 <b>하루 전까지</b> 성벽 위에서 싸웠다.', wait: 3400 },
             soul('…끝내 적의 총탄에 쓰러졌으나 후회는 없소. 이 <b>파란 불</b>로 촉석루의 원령을 몰아내 주시오.', 3800)],
           [{ kind: 'nar2', bg: 'jj_shrine2.png?v=224', col: A.col, small: '촉석루 곁 · 의기사', big: '의암 주논개 사당', text: '남강 물소리 사이로, 붉은 가락지를 낀 넋이 고요히 다가왔다…', wait: 3000 },
             { kind: 'pic', img: 'toon_jj_n1.jpg', cap: '1593년 6월, 진주성이 무너졌다. 왜군은 촉석루에서 이긴 것을 자축하는 잔치를 벌였다.', wait: 3200 },
@@ -4122,7 +4122,10 @@
         G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py); save(true);
         const bsOut = () => { if (G.map && G.map.M.bs === 'boss') { enter(BS.entry, { from: BS.home }); say('끝나지 않던 그날이 잠시 멈췄어요. 네 층을 다시 오르면 또 도전할 수 있어요', 5); } };
         setTimeout(() => { if (!(G.map && G.map.M.bs === 'boss')) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null;   // v314 승리 영상(처음 한 번) → 바닷가로
-          playMovie('bs_win', { first: true, once: true }).then(() => { G.paused = false; setTimeout(bsOut, 1500); }); }, 6000);
+          playMovie('bs_win', { first: true, once: true }).then(() => { G.paused = false; if (!(G.map && G.map.M.bs === 'boss') || !toonEl) { setTimeout(bsOut, 1500); return; }
+            showToon([   // v432 실제 역사 한 장 (우키타와 같은 방식)
+              { kind: 'nar2', bg: '../../vid/bs_win_thumb.jpg?v=248', col: '#FFD23F', small: '역사 이야기', big: '실제 도요토미 히데요시', text: '실제 도요토미 히데요시는 조선에 온 적이 없다. 일본 <b>나고야</b>에서 전쟁을 지휘했고, 1598년 <b>후시미성</b>에서 병으로 죽었다. 그 뒤 왜군이 물러가며 전쟁이 끝났다.', wait: 4200 }
+            ], { title: '🥷 전쟁의 첫날이 끝났다!', go: '확인', auto: 6000, done: bsOut }); }); }, 6000);
       }
       let bsSoulT = {};
       const bsSoulLine = (id, s) => id === 'bs_dd' && G.bsDrum ? '다대포의 북소리가 그대와 함께하리다!' : id === 'bs_wi' && G.bsBrush ? '그 붓이면 이시다의 명령서도 글로 덮을 수 있을 걸세.' : id === BS.hub && bsStr() >= 4 ? '네 장수를 모두 꺾었구려! 천수각의 원혼을 물리쳐 주시오!' : s.say;
@@ -4194,7 +4197,7 @@
         const why = bsBlock(BS.entry);
         return `<div style="text-align:center;margin-top:10px;border:2px solid #FFD23F;border-radius:12px;padding:12px;background:rgba(10,14,36,.6)">
           <b style="font-size:18px;color:#FFD23F">🥷 부산왜성 잠입</b>
-          <p style="color:#FFF4D0;margin:6px 0">"그대라면 해낼 수 있소. 왜군이 쌓은 부산왜성에 몰래 숨어들어, 보급과 명령을 불태우고 천수각의 원혼을 물리치시오."</p>
+          <p style="color:#FFF4D0;margin:6px 0">"히데요시는 조선에 온 적도 없건만, 요괴왕이 그 욕심을 원혼으로 불러내 전쟁의 첫날을 지키게 했소. 그대라면 해낼 수 있소. 왜군이 쌓은 부산왜성에 몰래 숨어들어, 보급과 명령을 불태우고 천수각의 원혼을 물리치시오."</p>
           <p style="color:#9AE6FF;margin:4px 0">들어가는 조건: 환생 1번 (Lv2 = 환생 10번 · Lv3 = 환생 20번) · 지금 환생 ${S.reb || 0}번 · 이긴 층 ${bsStr()}/4</p>
           <p style="color:#FFE45C;margin:4px 0">⚠ 마지막 보스 히데요시는 <b>무기 +${BS.minEn}강 이상</b>이어야 피해가 들어가요 (지금 무기 +${bsWpnEn()})</p>
           ${why ? `<p style="color:#FF8A8E;margin:6px 0">${why}</p>` : '<button type="button" class="btn btn-primary" data-bsgo="1">🥷 부산왜성으로 숨어들기</button>'}
@@ -8436,7 +8439,7 @@
           }
         } else if (k === 'hell') {   // v69 저승차사: 이야기 + 관문·단계 고르기
           const best = S.hell || 0, t = tab.hell || 'gate';
-          h = head('저승문 · 임진왜란 뒤 저승에서 생긴 일', `깬 단계 <b style="color:#FFD23F">${best ? hellTxt(best) : '없음'}</b> · 몬스터는 Lv.101부터 (내 레벨은 100 그대로라 점점 어려워요)`) + npcBox() + tabs('hell', [['gate', '관문 들어가기'], ['story', '이야기']]);
+          h = head('저승문 · 칠 년 치 혼이 하루에 몰려온 저승', `깬 단계 <b style="color:#FFD23F">${best ? hellTxt(best) : '없음'}</b> · 몬스터는 Lv.101부터 (내 레벨은 100 그대로라 점점 어려워요)`) + npcBox() + tabs('hell', [['gate', '관문 들어가기'], ['story', '이야기']]);
           if (t === 'story') h += `<div class="rg-story">${D.HELL.story.map(x => `<p>${x}</p>`).join('')}</div><p class="sub" style="margin:10px 0 6px">📖 관문 웹툰 다시 보기 (들어가 본 관문까지)</p><div class="rg-stages">${D.HELL.gates.map(g => `<button type="button" class="rg-stage" data-toongate="${g.no}" ${(S.hell || 0) >= (g.no - 1) * 5 || (S.toonSeen || []).includes(g.no) ? '' : 'disabled'}><b>${g.no}관문</b><span>${g.hell}</span></button>`).join('')}</div>`;
           else h += D.HELL.gates.map(g => { const base = (g.no - 1) * 5, HT = null;
             return `<div class="rg-gate"><b class="gt">제${g.no}관문 · ${g.hell} <small>${g.king} · ${g.day}</small></b> <span class="rg-el">속성 ${ELEM[g.el].name} · 약점 <b>${ELEM[D.HELL.weak[g.el]].name}</b> 마법 (×${D.HELL.weakMul})</span><p class="sub" style="margin:4px 0 8px">${g.about}</p><div class="rg-stages">${[1, 2, 3, 4, 5].map(st => { const n = base + st, open = n <= best + 1, done = n <= best, lv = 100 + base + st;
@@ -8545,7 +8548,7 @@
           h = petPaneHtml();
         } else if (k === 'castle') {
           const C = (D.REGIONS[G.map.M.region] || {}).castle || {};   // v169 성마다 성지기 · 역사 이야기 (퀘스트는 부산진성 도원수)
-          h = C.quest || !C.name ? (bsOpen() ? head('부산진성 · 도원수', '1592년 4월 14일, 임진왜란이 시작된 곳 · 부산왜성 잠입') + npcBox() + bsCastleHtml() : head('부산진성 · 도원수', '마을 이야기는 이장 댁 「부탁」 칸에서 들을 수 있어요.') + npcBox()) + (C.info ? `<p class="sub" style="margin-top:8px">📜 ${C.info}</p>` : '')
+          h = C.quest || !C.name ? (bsOpen() ? head('부산진성 · 도원수', '1592년 4월, 임진왜란이 시작된 곳 · 부산왜성 잠입') + npcBox() + bsCastleHtml() : head('부산진성 · 도원수', '마을 이야기는 이장 댁 「부탁」 칸에서 들을 수 있어요.') + npcBox()) + (C.info ? `<p class="sub" style="margin-top:8px">📜 ${C.info}</p>` : '')
             : head(`${C.name} · ${C.lord}`, `📜 ${C.info}`) + npcBox() + `<p class="sub" style="margin-top:8px">퀘스트는 마지막 마을 <b style="color:#FFD23F">부산진성</b>의 도원수에게서 받을 수 있어요.</p>`;
         } else if (k === 'set') {   // v351 설정
           h = head('⚙ 설정', '바꾸면 바로 적용돼요 · 이 기기(브라우저)에 저장돼요');
@@ -8610,7 +8613,7 @@
           const n = S.reb || 0, max = D.REBIRTH.max, ok = S.rebReady && n < max, B = D.REBIRTH.bonus;
           h = head('♻ 환생', paneArg && paneArg.first ? '오도전륜대왕을 이기고 명부를 되찾았어요! 이제 환생할 수 있어요.' : `환생 ${n} / ${max}번 · 저승 마지막 관문(10-5)을 깰 때마다 한 번씩 환생할 수 있어요`);
           h += `<div class="rg-rebwin"><div class="rg-rebinfo"><b class="tt">환생하면</b><ul>
-            <li>레벨이 <b>Lv.1</b>로 돌아가요 (경험치 0) · 의주에서 다시 시작해요</li>
+            <li>되찾은 명부에서 내 시간이 처음으로 돌아가, 레벨이 <b>Lv.1</b>이 돼요 (경험치 0) · 의주에서 다시 시작해요</li>
             <li>스탯을 모두 돌려받고 <b class="g">추가 스탯 포인트 +${B}</b>개를 더 받아요 (환생 ${n + 1}번째 → 시작 포인트 <b class="g">${(n + 1) * B}</b>개)</li>
             <li><b class="g">마법 쿨타임</b>이 환생 1번마다 <b class="g">0.5%</b>씩 줄어요 (${n >= max ? `지금 <b class="g">−${fmP(rebCd(n))}%</b>` : `지금 −${fmP(rebCd(n))}% → 환생하면 <b class="g">−${fmP(rebCd(n + 1))}%</b>`} · 환생으로는 최대 −${D.REBIRTH.cdCap}%)</li>
             <li>입고 있는 장비 · 가방 물건 · 골드 · 저승 기록은 <b class="g">그대로</b> 가져가요</li>
@@ -9248,7 +9251,7 @@
           const bgmWas = BGM.wanted; BGM.pause();
           mvEl.hidden = false; mvCap.textContent = opt.cap === false ? '' : M.name;
           mvSkip.textContent = M.loop ? '닫기 ✕' : opt.first ? '건너뛰기 ▶▶' : '닫기 ✕';
-          mvVid.loop = !!M.loop; mvVid.muted = false; mvVid.src = 'games/action/rpg/vid/' + M.src + '?v=248';
+          mvVid.loop = !!M.loop; mvVid.muted = false; mvVid.src = 'games/action/rpg/vid/' + M.src + '?v=' + (M.v || 248);
           mvVid.play().catch(() => { mvVid.muted = true; mvVid.play().catch(() => {}); });
           let subI = -2; const subs = M.subs || [];   // v267 자막: 지금 시간에 맞는 한 줄만
           const subTick = () => { if (!mvSub) return; const t = mvVid.currentTime, i = subs.findIndex(x => t >= x.a && t < x.b); if (i === subI) return; subI = i; const x = subs[i];
