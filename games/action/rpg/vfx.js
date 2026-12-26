@@ -98,9 +98,7 @@
   BEAM.thorspear = (x, y, dx, dy, len, w, im) => BEAM.spear(x, y, dx, dy, len, w, im, true);
   const LEAD = 0.32;   // fx.js 의 떨어지는 시간과 같게 (맞는 때가 같음)
   const FALL = {
-    firerain(x, y, r, d, im) { const T = window.GoRPG3, m3 = T && !FV && T.meteor();   // 3D 로 미리 찍은 운석 (아직 못 받았거나 융합 마법이면 예전 그림)
-      if (m3) { const s = Math.max(0.75, r / 60); add({ t: -d, dur: LEAD, draw(c, k) { T.fall(c, m3, k, x - 160 * (1 - k), y - 420 * (1 - k), s * 0.72); } }); add({ t: -d - LEAD, dur: T.BOOM_SEC, draw(c, k) { c.globalAlpha = k < 0.45 ? 0.96 : 0.96 * Math.pow(1 - (k - 0.45) / 0.55, 0.8); T.boom(c, m3, k, x, y + 8, s * 0.82); } }); return; }
-      add({ t: -d, dur: LEAD + 0.08, draw(c, k) { const q = Math.min(1, k * (LEAD + 0.08) / LEAD), w = 150, sx = x - 160 * (1 - q), sy = y - 420 * (1 - q); sprite(c, im, sx, sy, w, H(im, w), { ax: 0.85, ay: 0.8, lit: true }); } }); },
+    firerain(x, y, r, d, im) { add({ t: -d, dur: LEAD + 0.08, draw(c, k) { const q = Math.min(1, k * (LEAD + 0.08) / LEAD), w = 150, sx = x - 160 * (1 - q), sy = y - 420 * (1 - q); sprite(c, im, sx, sy, w, H(im, w), { ax: 0.85, ay: 0.8, lit: true }); } }); },
     thunderfall(x, y, r, d, im) { add({ t: -d - 0.05, dur: LEAD + 0.3, draw(c, k, now) { const tt = k * (LEAD + 0.3); if (tt < LEAD * 0.55) return; const h = 440, w2 = W(im, h) * 0.9;
       sprite(c, im, x, y + 6, w2, h, { ay: 1, fx: Math.floor(now / 50) % 2 === 1, a: (tt > LEAD + 0.12 ? 1 - (tt - LEAD - 0.12) / 0.18 : 1) * (Math.floor(now / 35) % 3 ? 1 : 0.55), lit: true }); } }); },
     waterfall(x, y, r, d, im) { add({ t: -d, dur: LEAD + 0.6, draw(c, k, now) { const tt = k * (LEAD + 0.6), q = Math.min(1, tt / LEAD), full = 430, w2 = Math.max(r * 1.7, 90), hh = full * q;
@@ -149,7 +147,7 @@
     if (!(im && OWN[V])) O.fall(x, y, r, els, delay);
     if (im) { FALL[V](x, y, r, delay || 0, im); const el = SPL[V] || els[0];
       add({ t: -(delay || 0), dur: LEAD + 0.5, under: true, draw(c, k) { const tt = k * (LEAD + 0.5); if (tt > LEAD) return; const P = Fx.pal(el); c.globalAlpha = 0.25 + tt / LEAD * 0.45; c.strokeStyle = P[2]; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y + 8, r * (1 - tt / LEAD * 0.3), r * 0.45 * (1 - tt / LEAD * 0.3), 0, 0, TAU); c.stroke(); } });
-      add({ t: -(delay || 0), dur: LEAD + 0.05, at: LEAD, onAt: () => { splash(x, y + 8, el, V === 'firerain' && window.GoRPG3 && !FV ? 7 : 18, true); if (Fx.onBoom) try { Fx.onBoom(r > 70 ? 6 : 4); } catch (e) { /* noop */ } } });
+      add({ t: -(delay || 0), dur: LEAD + 0.05, at: LEAD, onAt: () => { splash(x, y + 8, el, 18, true); if (Fx.onBoom) try { Fx.onBoom(r > 70 ? 6 : 4); } catch (e) { /* noop */ } } });
       add({ t: -(delay || 0) - LEAD, dur: 0.5, under: true, draw(c, k) { const P = Fx.pal(el); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; c.strokeStyle = P[1]; c.lineWidth = 5 * (1 - k) + 1; c.beginPath(); c.ellipse(x, y + 8, r * (0.4 + k), r * (0.4 + k) * 0.5, 0, 0, TAU); c.stroke(); Fx.drawGlow(c, x, y, r * 1.4, P[2], (1 - k) * 0.6); } });
     }
   };
