@@ -262,7 +262,7 @@
   /* ---------- 움직임 ----------
    * s: { yaw 조준, vx·vz 움직임(1/60초마다 점), air 떠 있는 높이 0~1, stun, chg 힘 모으기 0~1(-1 없음), shield, dead } */
   const wrap = a => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
-  function fire(J, k) { J.st.act = J.def.act[k]; J.st.u = 0; }
+  function fire(J, k, act) { J.st.act = act || J.def.act[k]; J.st.u = 0; }   // act = 스킬 동작 이름 (skills.js 표)
   function pose(J, s, dt, scale) {
     const o = J.st, d = J.def, sp = J.sp, L = J.L, v = Math.hypot(s.vx, s.vz), k8 = 1 - Math.exp(-dt * 8), k14 = 1 - Math.exp(-dt * 14); o.t += dt; const t = o.t;
     // 다리는 가는 쪽, 윗몸은 상대 쪽. 뒤로 갈 때는 다리를 돌리지 않고 뒷걸음
@@ -295,7 +295,7 @@
     // 무기 동작
     o.tail *= Math.exp(-dt * 7); o.cast *= Math.exp(-dt * 5); let spin = 0, ypos = 0;
     if (o.act) {
-      const DUR = { slam: 0.5, spin: 0.55, lift: 0.7, shield: 0.6, plant: 0.55, jump: 0.5, launch: 0.6 }[o.act.replace(/[LRB]$/, '')] || 0.36; o.u += dt / DUR; const u = o.u;
+      const DUR = { slam: 0.5, spin: 0.55, lift: 0.7, shield: 0.6, plant: 0.55, jump: 0.5, launch: 0.6, raise: 1.15, channel: 1.9, whirl: 1.7 }[o.act.replace(/[LRB]$/, '')] || 0.36; o.u += dt / DUR; const u = o.u;
       if (u >= 1) o.act = null; else {
         const side = o.act.slice(-1), an = o.act.replace(/[LRB]$/, ''), S = side === 'L' ? ['L'] : side === 'R' ? ['R'] : ['L', 'R'], hitK = ss(u / 0.28), out = 1 - ss((u - 0.55) / 0.45), w = Math.min(1, u * 9) * out, rec = Math.exp(-u * 7) * out, sg = side === 'R' ? 1 : -1, set = (n, a, k) => { for (let i = 0; i < 3; i++) arm[n][i] = lerp(arm[n][i], a[i], k); };
         if (an === 'slash') { S.forEach(n => set(n, [lerp(-2.3, -0.7, hitK), lerp(1.1, -0.55, hitK), lerp(-0.9, -0.15, hitK)], w)); ty += (S.length > 1 ? Math.sin(hitK * 3) * 0.3 : lerp(-0.75, 0.65, hitK) * sg) * w; tx += 0.16 * w; }
@@ -304,6 +304,9 @@
         else if (an === 'shoot' || an === 'launch') { S.forEach(n => { arm[n][0] = arm[n][0] - rec * 0.42; arm[n][2] = arm[n][2] - rec * 0.1; }); tx -= rec * 0.2; ty += (S.length > 1 ? 0 : rec * 0.22 * -sg); o.gun += dt * 26 * out; if (an === 'launch') tx += 0.35 * w; }
         else if (an === 'cast' || an === 'throw') { S.forEach(n => set(n, an === 'throw' ? [lerp(-2.6, -1.1, hitK), 0.25, lerp(-1.2, -0.1, hitK)] : [-1.5, 0.08, -0.08], w)); ty += 0.34 * -sg * -1 * w; o.cast = Math.max(o.cast, w); }
         else if (an === 'spin') { spin = ss(u * 1.25) * TAU; o.spin = w; set('L', [-0.3, 1.4, -0.2], w); set('R', [-0.3, 1.4, -0.2], w); }
+        else if (an === 'whirl') { spin = u * TAU * 5; o.spin = w; set('L', [-1.5, 1.2, -0.05], w); set('R', [-1.5, 1.2, -0.05], w); tx += 0.1 * w; ypos -= 4 * w; }
+        else if (an === 'raise') { const q = ss(u / 0.22), dn = ss((u - 0.42) / 0.14); set('L', [lerp(-0.4, -2.9, q), 0.5, -0.25], w * (1 - dn * 0.4)); set('R', [lerp(lerp(-0.4, -2.95, q), -1.35, dn), 0.3, -0.12], w); tx += lerp(-0.24 * q, 0.22, dn) * w; o.cast = Math.max(o.cast, w); }
+        else if (an === 'channel') { set('L', [-1.45, -0.28, -0.12], w); set('R', [-1.45, -0.28, -0.12], w); tx += (0.16 + Math.sin(t * 46) * 0.012) * w; ypos -= 3 * w; o.cast = Math.max(o.cast, w); }
         else if (an === 'lift') { set('L', [-2.3, 0.55, -0.4], w); set('R', [-2.3, 0.55, -0.4], w); tx -= 0.16 * w; o.cast = Math.max(o.cast, w); }
         else if (an === 'shield') { set('L', [-1.35, -0.42, -0.35], w); }
         else if (an === 'plant') { tx += 0.45 * w; ypos -= 9 * w; }
