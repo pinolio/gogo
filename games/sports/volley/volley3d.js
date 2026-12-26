@@ -84,6 +84,9 @@
     o.star = X.mesh(st.geo(), X.toon({ vertexColors: true })); o.star.visible = false; o.fx.add(o.star); o.aura = ring(30, 40, '#3DDC84', 0.8); o.aura.visible = false; G.sc.add(o.aura); o.me = ring(24, 28.5, '#FFE45C', 0.9); o.me.visible = false; G.sc.add(o.me); o.sh = disc(24, '#101A50', 0.3); G.sc.add(o.sh); return o;
   }
   function drop(o) { X.dispose(o.A); G.act.remove(o.fx); G.sc.remove(o.aura, o.me, o.sh); }
+  // 아바타 그림을 아직 받는 중인가 · 못 받았으면 예전 2D 로 (보이지 않는 선수로 경기하지 않게)
+  V3.loading = () => AV.some(o => !o.A.ok);
+  const bad = () => { const o = AV.find(q => q.A.err); if (o) throw new Error('아바타: ' + o.A.err); };
   V3.reset = function () { AV.forEach(drop); AV = []; if (pickA) { drop(pickA); pickA = null; } key = ''; prev = ''; if (G) { G.PT.length = 0; G.cheerTo = 0.25; G.shake = 0; G.win = [0, 0, 960, 540]; } if (B) { B.rb.clear(); B.s = 0; B.last = null; } };
 
   /* ---------- 효과 ---------- */
@@ -146,7 +149,7 @@
   V3.top = i => { const o = AV[i]; return o ? S().map(G, wx(o.x), o.top || 100, 0) : { x: 0, y: 0, s: 1 }; };
   V3.frame = function (st, dt, scale) {
     if (!q4) { q4 = new T.Quaternion(); zA = new T.Vector3(0, 0, 1); Q = poses(); } const k = st.players.map(p => p.i + JSON.stringify(p.av)).join('|'); if (k !== key) { V3.reset(); key = k; AV = st.players.map(seat); }
-    if (st.phase === 'paused') dt = 0; const t = S().begin(G, dt, scale), lv = S().lv; ballStep(st, dt, t);
+    bad(); if (st.phase === 'paused') dt = 0; const t = S().begin(G, dt, scale), lv = S().lv; ballStep(st, dt, t);
     st.players.forEach((p, i) => player(AV[i], p, st, dt, t));
     // 스킬을 고르는 사람은 가운데 앞에
     const pk = st.phase === 'pick' && st.picker; if (pickA && (!pk || pickA.av !== pk.av)) { drop(pickA); pickA = null; } if (pk) { if (!pickA) { pickA = seat(pk); pickA.sh.visible = false; } const o = pickA, q = X.blend(Q.idle, Q.idle, 0); q.up = Math.sin(t * 2.6) * 2; q.arms = [{ a: 24, o: 20, e: 104 }, { a: 10, o: 14, e: 24 }]; q.tilt = Math.sin(t * 1.3) * 4; o.A.ex = 'j'; o.A.g.position.set(0, 0, 118); o.A.g.rotation.y = Math.sin(t * 0.8) * 0.4; o.A.g.scale.setScalar(SC); if (o.A.ok) { o.A.g.updateMatrixWorld(); X.pose(o.A, q, dt); } }

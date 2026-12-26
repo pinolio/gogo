@@ -47,9 +47,9 @@
   const NP = 900;
   function points(add) {
     const g = new T.BufferGeometry(), P = new Float32Array(NP * 3), C = new Float32Array(NP * 4), D = new Float32Array(NP * 3); [['position', P, 3], ['c', C, 4], ['d', D, 3]].forEach(([n, a, k]) => g.setAttribute(n, new T.BufferAttribute(a, k).setUsage(T.DynamicDrawUsage)));
-    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending, uniforms: { uP: { value: 1 } }, vertexShader: 'attribute vec4 c; attribute vec3 d; uniform float uP; varying vec4 vC; varying vec2 vD; void main(){ vC = c; vD = d.yz; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = min(700., d.x * uP / -p.z); }',
-      fragmentShader: `varying vec4 vC; varying vec2 vD; void main(){ vec2 q = gl_PointCoord * 2. - 1.; float cs = cos(vD.y), sn = sin(vD.y); q = vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y); float r = length(q), a; vec3 col = vC.rgb;
-        if (vD.x < .5) { a = pow(max(0., 1. - r), 1.7); col = mix(col, vec3(1.), pow(max(0., 1. - r * 1.7), 2.) * .8); }
+    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending, uniforms: { uP: { value: 1 }, uA: { value: add ? 1 : 1.9 } }, vertexShader: 'attribute vec4 c; attribute vec3 d; uniform float uP; varying vec4 vC; varying vec2 vD; void main(){ vC = c; vD = d.yz; vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = min(700., d.x * uP / -p.z); }',
+      fragmentShader: `uniform float uA; varying vec4 vC; varying vec2 vD; void main(){ vec2 q = gl_PointCoord * 2. - 1.; float cs = cos(vD.y), sn = sin(vD.y); q = vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y); float r = length(q), a; vec3 col = vC.rgb;
+        if (vD.x < .5) { a = pow(max(0., 1. - r), 1.7) * uA; a = min(1., a); col = mix(col, vec3(1., .97, .8), pow(max(0., 1. - r * 1.7), 2.) * .8); }
         else if (vD.x < 1.5) { float s = max(0., 1. - abs(q.x) * abs(q.y) * 34. - r * .9); a = s; col = mix(col, vec3(1.), max(0., 1. - r * 2.5)); }
         else if (vD.x < 2.5) { a = smoothstep(.62, .84, r) * smoothstep(1., .9, r); }
         else if (vD.x < 3.5) { a = smoothstep(1., .1, r) * .55; }
@@ -97,9 +97,9 @@
   // 전광판: 다시 그릴 수 있는 그림판
   S.board = function (w, h, cw, ch, k) { const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d'), t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, color: new T.Color(k || 1, k || 1, k || 1) })); let last = ''; return { m, t, paint(key, fn) { if (key === last) return; last = key; fn(x, cw, ch); t.needsUpdate = true; } }; };
   // 공 뒤의 빛 꼬리 (카메라를 보는 띠)
-  S.ribbon = function (G, n) {
+  S.ribbon = function (G, n, plain) {
     const g = new T.BufferGeometry(), P = new Float32Array(n * 6), A = new Float32Array(n * 2), I = []; for (let i = 0; i < n - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setAttribute('position', new T.BufferAttribute(P, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('a', new T.BufferAttribute(A, 1).setUsage(T.DynamicDrawUsage)); g.setIndex(I);
-    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { c: { value: lin('#FFB040') }, k: { value: 1 } }, vertexShader: 'attribute float a; varying float vA; void main(){ vA = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform vec3 c; uniform float k; varying float vA; void main(){ gl_FragColor = vec4(mix(c, vec3(1.), vA * vA * .5), vA * vA * .75 * k); }' }), o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; G.sc.add(o); const L = [];
+    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: plain ? T.NormalBlending : T.AdditiveBlending, uniforms: { c: { value: lin('#FFB040') }, k: { value: 1 } }, vertexShader: 'attribute float a; varying float vA; void main(){ vA = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform vec3 c; uniform float k; varying float vA; void main(){ gl_FragColor = vec4(mix(c, vec3(1.), vA * vA * .5), vA * vA * .75 * k); }' }), o = new T.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; G.sc.add(o); const L = [];
     return { o, u: m.uniforms, clear() { L.length = 0; }, push(x, y, z, r, k, c) { if (c) m.uniforms.c.value.copy(S.col(c)); m.uniforms.k.value = k; L.unshift([x, y, z]); if (L.length > n) L.pop(); for (let i = 0; i < n; i++) { const p = L[Math.min(i, L.length - 1)], q = L[Math.min(i + 1, L.length - 1)], b = L[Math.max(0, Math.min(i, L.length - 1) - 1)], dx = b[0] - q[0], dy = b[1] - q[1], l = Math.hypot(dx, dy) || 1, w = r * (1 - i / n), nx = -dy / l * w, ny = dx / l * w; P.set([p[0] + nx, p[1] + ny, p[2], p[0] - nx, p[1] - ny, p[2]], i * 6); A[i * 2] = A[i * 2 + 1] = i < L.length ? 1 - i / n : 0; } g.attributes.position.needsUpdate = g.attributes.a.needsUpdate = true; } };
   };
   S.sun = function (G, c, k, pos, box, near, far) { const s = new T.DirectionalLight(c, k); s.position.set(...pos); s.castShadow = true; Object.assign(s.shadow.camera, { left: box[0], right: box[1], bottom: box[2], top: box[3], near, far }); s.shadow.bias = -0.0008; s.shadow.normalBias = G.unit * 1.2; s.shadow.radius = 3; G.sc.add(s, s.target); G.sun = s; return s; };
@@ -110,9 +110,9 @@
   };
   S.end = function (G, dt) {
     tickPoints(G, dt); const z = W / (G.win[2] - G.win[0]); G.pA.u.uP.value = G.pN.u.uP.value = G.k.F * z * G.pr; G.pA.end(); G.pN.end(); root.GoAvatar3D.uPx.value = 0.8 / (G.k.F * z * G.pr); R.info.reset(); R.clear();
-    if (G.floor && S.lv === 0) {   // 반들반들한 바닥에 비친 모습: 사람·공만 뒤집어 먼저 그림
+    if (G.floor && S.lv === 0 && !G.noMir) {   // 반들반들한 바닥에 비친 모습: 사람·공만 뒤집어 먼저 그림
       const sh = R.shadowMap.enabled, hid = G.sc.children.filter(o => o.visible && o !== G.act && !o.isLight); hid.forEach(o => { o.visible = false; }); const noR = []; G.act.traverse(o => { if (o.noMir && o.visible) { o.visible = false; noR.push(o); } }); R.shadowMap.enabled = false; R.shadowMap.autoUpdate = false; G.act.scale.y = -1; G.act.updateMatrixWorld(true); R.render(G.sc, G.cam); G.act.scale.y = 1; G.act.updateMatrix(); G.act.matrixWorld.copy(G.act.matrix); R.shadowMap.autoUpdate = true; R.shadowMap.enabled = sh; hid.forEach(o => { o.visible = true; }); noR.forEach(o => { o.visible = true; }); R.clearDepth(); }
-    if (G.floor) G.floor.material.opacity = S.lv === 0 ? G.floorA : 1;
+    if (G.floor) G.floor.material.opacity = S.lv === 0 && !G.noMir ? G.floorA : 1;
     R.render(G.sc, G.cam); return cv;
   };
   S.uT = uT; root.GoSport3D = S;

@@ -205,7 +205,7 @@
     const v = { use: false };
     inject('games/sports/sport3d.js').then(() => inject(o.src)).then(() => M() && M().load()).catch(() => {}).then(() => { done = true; if (!gone && M() && M().ready()) M().reset(); });
     const off = () => { try { return localStorage.getItem('gogogogo.sport3d') === 'off'; } catch (e) { return false; } };
-    v.hold = dt => { if (done || off() || wait <= 0) return false; wait -= dt; return true; };   // 첫 판은 3D 를 받을 때까지 잠깐(6초까지) 기다림
+    v.hold = dt => { if (off() || wait <= 0 || (done && !(v.use && M().loading()))) return false; wait -= dt; return true; };   // 첫 판은 3D 를 받을 때까지 잠깐(6초까지) 기다림
     v.mod = M;
     // 한 장: st = 게임 상태, hud(M) = 위에 그릴 글자. 못 그리면 false
     v.draw = (st, dt, hud) => {
