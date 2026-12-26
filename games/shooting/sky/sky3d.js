@@ -139,7 +139,7 @@
     const face = canvasTex(128, 128, q => { const r = q.createRadialGradient(46, 40, 6, 64, 64, 66); r.addColorStop(0, '#ffffff'); r.addColorStop(0.3, c[0]); r.addColorStop(1, c[1]); q.fillStyle = r; q.fillRect(0, 0, 128, 128); q.strokeStyle = 'rgba(255,255,255,.7)'; q.lineWidth = 5; q.beginPath(); q.arc(64, 64, 52, 0, TAU); q.stroke(); q.font = '900 82px Arial, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineWidth = 12; q.strokeStyle = '#141833'; q.strokeText(c[2], 64, 69); q.fillStyle = '#fff'; q.fillText(c[2], 64, 69); });
     const f = new T.MeshStandardMaterial({ map: face, metalness: 0.25, roughness: 0.3, emissive: 0xffffff, emissiveMap: face, emissiveIntensity: 0.35 }), m = mesh(new T.CylinderGeometry(15, 15, 5, 28), [shared.gold, f, f]); m.rotation.set(Math.PI / 2, Math.PI / 2, 0); g.add(m); const t = mesh(new T.TorusGeometry(15.5, 2.2, 8, 30), shared.gold); g.add(t); glow(c[0], 62, o, 0, 0, -6); o.u = { g }; return o;
   }
-  function buildGold() {   // v446 금덩어리: 울퉁불퉁한 금 조각 (적을 잡으면 떨어짐)
+  function buildGold() {   // v447 금덩어리: 울퉁불퉁한 금 조각 (적을 잡으면 떨어짐)
     if (!shared.nugG) { const g = new T.IcosahedronGeometry(8.4, 1), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), k = 1 + 0.17 * Math.sin(x * 0.9 + 1) * Math.cos(y * 0.8) + 0.12 * Math.sin(z * 1.1 + y * 0.5); a.setXYZ(i, x * k * 1.2, y * k * 0.92, z * k * 0.9); } g.computeVertexNormals(); shared.nugG = g; shared.nugM = new T.MeshStandardMaterial({ color: lin(0xFFD428), metalness: 0.72, roughness: 0.24, emissive: lin(0xB88400), emissiveIntensity: 0.5, flatShading: true }); }
     const o = new T.Group(), g = new T.Group(); o.add(g); g.add(mesh(shared.nugG, shared.nugM)); glow(0xffb020, 30, o, 0, 0, -5); o.u = { g }; return o;
   }
@@ -260,7 +260,7 @@
   const LVK = 'gogogogo.sky3dlv';   // 이 컴퓨터에 맞는 단계를 3일 동안 기억 (매번 느린 화면으로 시작하지 않게)
   const savedLv = () => { try { const [l, at] = (localStorage.getItem(LVK) || '').split(':').map(Number); return l > 0 && Date.now() - at < 3 * 864e5 ? Math.min(3, l) : 0; } catch (e) { return 0; } };
   const saveLv = () => { try { if ((window.__GOGO_QA || {}).sky3dSoft) return; localStorage.setItem(LVK, S.lv + ':' + Date.now()); } catch (e) { /* noop */ } };
-  S.load = function (first) {   // first = 처음 나올 맵 번호 (v446 맵 순서가 판마다 달라서)
+  S.load = function (first) {   // first = 처음 나올 맵 번호 (v447 맵 순서가 판마다 달라서)
     if (loadP) return loadP; S.lv = savedLv(); if (S.lv > 2) { S.state = 'slow'; return Promise.resolve(); } S.state = 'load';
     try { if (localStorage.getItem('gogogogo.sky3d') === 'off') S.off = true; } catch (e) { /* noop */ }
     const n1 = first >= 1 && first <= 10 ? first : 1;

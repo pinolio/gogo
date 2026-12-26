@@ -110,7 +110,7 @@
   /* ---------- v435 3D 화면(sky3d.js) · 빛나는 총알 · 불덩이 폭발 ---------- */
   let g3P = null;
   function load3d(first) {   // 처음 게임 화면을 열 때만 받음. 안 되면 예전 2D 그림 그대로
-    return g3P || (g3P = new Promise(ok => { if (window.GoSky3D) return ok(); const sc = document.createElement('script'); sc.src = 'games/shooting/sky/sky3d.js?v=446'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoSky3D && window.GoSky3D.load(first)).catch(() => {}));
+    return g3P || (g3P = new Promise(ok => { if (window.GoSky3D) return ok(); const sc = document.createElement('script'); sc.src = 'games/shooting/sky/sky3d.js?v=447'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoSky3D && window.GoSky3D.load(first)).catch(() => {}));
   }
   const G3 = () => window.GoSky3D, on3 = () => !!(window.GoSky3D && window.GoSky3D.ready());
   const BOOM = new Image(); BOOM.src = 'games/shooting/sky/m3/boom.webp?v=435';
@@ -333,7 +333,7 @@
     });
     ctx.restore();
   }
-  const nugget = () => hires('gold', 26, 24, g => {   // v446 금덩어리 (3D 를 못 쓰는 기기용 그림)
+  const nugget = () => hires('gold', 26, 24, g => {   // v447 금덩어리 (3D 를 못 쓰는 기기용 그림)
     const poly = (c, a) => { g.fillStyle = c; g.beginPath(); a.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fill(); };
     poly('#3A2408', [[-10, 1], [-7, -7], [0, -10], [7, -8], [11, -1], [8, 7], [0, 9], [-8, 7]]);
     poly('#F2A91E', [[-8.5, 1], [-6, -5.8], [0, -8.4], [6, -6.6], [9.3, -0.8], [6.8, 5.8], [0, 7.4], [-6.8, 5.8]]);
@@ -450,7 +450,7 @@
     },
     create(canvas, hooks) {
       const ctx = PX.setup(canvas, W, H), clock = PX.clock();
-      /* v446 선생님 12/26: 1~4스테이지는 판마다 맵(지도·보스)이 무작위 순서, 5스테이지부터는 그대로. 총알 빠르기·체력·점수는 맵이 아니라 스테이지 번호를 따라감 */
+      /* v447 선생님 12/26: 1~4스테이지는 판마다 맵(지도·보스)이 무작위 순서, 5스테이지부터는 그대로. 총알 빠르기·체력·점수는 맵이 아니라 스테이지 번호를 따라감 */
       const mixN = () => clamp((cfg().shuffleStages == null ? 4 : cfg().shuffleStages) | 0, 0, STAGES.length);
       const mix = () => { const a = Array.from({ length: mixN() }, (_, i) => i + 1); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const orderOk = a => Array.isArray(a) && a.length <= STAGES.length && a.every(n => Number.isInteger(n) && n >= 1 && n <= a.length) && new Set(a).size === a.length;
@@ -655,7 +655,7 @@
         if (e.type === 'ground' && Math.random() < 0.25) dropItem(e.x, e.y, 'star');
         if (e.squad && !E.some(q => q !== e && q.squad === e.squad && !q.dead)) dropItem(e.x, e.y, 'P');
       }
-      // v446 선생님 12/26: 적을 잡으면 금덩어리 → 먹으면 보너스 점수 (개수·점수·끌려오는 거리 = settings.js 의 gold)
+      // v447 선생님 12/26: 적을 잡으면 금덩어리 → 먹으면 보너스 점수 (개수·점수·끌려오는 거리 = settings.js 의 gold)
       const gold = () => C().gold || {};
       function dropGold(x, y, n) { for (let i = 0; i < (n || 0); i++) { const a = Math.random() * Math.PI * 2, v = n > 1 ? 50 + Math.random() * 90 : 20 + Math.random() * 25; IT.push({ id: nextId++, k: 'gold', x: clamp(x, 12, W - 12), y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, t: 0 }); } }
       function stepGold(it, dt) {
@@ -903,7 +903,7 @@
       // 손님: 방장이 보낸 상태를 받아서 그림
       function applySnap(m) {
         const n = net;
-        if (orderOk(m.mo) && m.mo.join() !== order.join()) { order = m.mo.slice(); if (G3()) { G3().preload(mapNo(m.s)); G3().preload(mapNo(m.s + 1)); } if (m.s === stage) status(); }   // v446 맵 순서는 방장 것을 따름
+        if (orderOk(m.mo) && m.mo.join() !== order.join()) { order = m.mo.slice(); if (G3()) { G3().preload(mapNo(m.s)); G3().preload(mapNo(m.s + 1)); } if (m.s === stage) status(); }   // v447 맵 순서는 방장 것을 따름
         if (m.s !== stage) { stage = m.s; scroll = 0; if (G3()) { G3().preload(mapNo(stage)); G3().preload(mapNo(stage + 1)); } }
         if (m.ph !== phase) { phase = m.ph; status(); }
         st = m.tt; cleared = m.cl;
@@ -1018,7 +1018,7 @@
       }
       function draw3(t, dt) {   // v435 3D 화면 (sky3d.js 가 그린 그림을 얹음). 아직 못 받은 스테이지면 false → 2D
         const g = G3(), def = stageOf(stage).boss, tg = boss ? target(boss.x, boss.y) : null;
-        if (!g.stageReady(mapNo(stage)) && gameT > wantT) { wantT = gameT + 2; g.preload(mapNo(stage)); }   // v446 게임을 시작한 뒤에 3D 준비가 끝난 때에도 이 맵을 받게
+        if (!g.stageReady(mapNo(stage)) && gameT > wantT) { wantT = gameT + 2; g.preload(mapNo(stage)); }   // v447 게임을 시작한 뒤에 3D 준비가 끝난 때에도 이 맵을 받게
         try {
           const im = g.frame({ stage: mapNo(stage), t, dt, scroll, E, P, boss, def, IT, wrecks: FX.filter(f => f.wreck), die: phase === 'bossdie' ? clamp(1 - phaseT / 2.2, 0, 1) : 0, aim: boss ? Math.atan2(tg.y - boss.y, tg.x - boss.x) : 0, scale: canvas.width / W });
           if (!im) return false; ctx.imageSmoothingEnabled = true; if (shake > 0) { ctx.translate(Math.sin(t * 71) * shake * 5, Math.cos(t * 83) * shake * 5); ctx.drawImage(im, -6, -8, W + 12, H + 16); } else ctx.drawImage(im, 0, 0, W, H); return true;
@@ -1150,7 +1150,7 @@
         tf(i) { const p = P[i || 0]; if (p) { p.tcd = 0; tryTf(p); } },   // v147 시험용
         form: () => P.map(p => ({ fm: p.fm, ft: Math.round(p.ft * 10) / 10, tcd: Math.round(p.tcd), firing: p.firing })),
         s3: () => ({ st: G3() && G3().state, err: G3() && G3().err, lv: G3() && G3().lv, on: on3() }), seek(v) { scroll = v; }, hit(d) { E.slice().forEach(e => hurtEnemy(e, d, 0)); }, bomb() { P[0].bombs = 2; doBomb(P[0]); }, look(o) { const p = P[0]; Object.assign(p, o); }, spawn(type, x, y, o) { return mk(type, x, y, o || {}).id; }, clean() { E = []; B = []; IT = []; FX = []; msg = null; }, adv(n) { for (let i = 0; i < n; i++) step(STEP); }, draw: render,   // v435 시험용
-        order: v => { if (v) order = v.slice(); return order.slice(); }, bspeed: () => bspeed(), bul: () => B.map(b => Math.hypot(b.vx, b.vy)), items: () => IT.map(i => ({ k: i.k, x: i.x, y: i.y, vy: i.vy })), golds: () => P.map(p => p.gold || 0), name: () => stageOf(stage).name + '/' + stageOf(stage).boss.name,   // v446 시험용
+        order: v => { if (v) order = v.slice(); return order.slice(); }, bspeed: () => bspeed(), bul: () => B.map(b => Math.hypot(b.vx, b.vy)), items: () => IT.map(i => ({ k: i.k, x: i.x, y: i.y, vy: i.vy })), golds: () => P.map(p => p.gold || 0), name: () => stageOf(stage).name + '/' + stageOf(stage).boss.name,   // v447 시험용
         drop(k, x, y) { dropItem(x == null ? W / 2 : x, y == null ? 300 : y, k); },   // v147 시험용
         bg(n, scroll) { const c = document.createElement('canvas'); c.width = W; c.height = H; drawBg(c.getContext('2d'), n, scroll || 0); return c.toDataURL(); }   // v147 지도 보기용
       };
