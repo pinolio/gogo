@@ -79,6 +79,7 @@ const SHELL = [
   './games/action/rpg/data.js',
   './games/action/rpg/korea.js',
   './games/action/rpg/sidepath.js',
+  './games/action/rpg/mapquest.js',
   './games/action/rpg/uniq.js',
   './games/action/rpg/jobfuse.js',
   './games/action/rpg/moreskill.js',

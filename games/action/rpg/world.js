@@ -882,7 +882,12 @@
         if (r < 0.085) set(xx, yy, 2); else if (r < 0.12) set(xx, yy, 3); else if (r < 0.18) set(xx, yy, 5);
       }
       if (M.sides) forkSpot(map);   // 샛길이 있는 사냥터의 이정표
-      if (M.sideEnd) { let q = map.plazas[0]; if (!q) { const L = map.roads[0].d, k = L[Math.floor(L.length * 0.6)]; q = { x: clamp(k[0], 6, w - 6), y: clamp(k[1] - 2.4, 6, h - 6), r: 1.8 }; map.plazas.push(q); for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.hypot(x, y) <= 2.2) set(Math.floor(q.x) + x, Math.floor(q.y) + y, 1); } map.sideNpc = { x: q.x * TS, y: q.y * TS + 6 }; for (let y = -4; y <= 3; y++) for (let x = -4; x <= 4; x++) { const X = Math.floor(q.x) + x, Y = Math.floor(q.y) + y; if ([2, 3].includes(at(X, Y))) set(X, Y, rnd() < 0.3 ? 5 : 0); } }   // 샛길 끝 = 부탁하는 사람이 서 있는 빈터
+      if (M.sideEnd || M.qk) { let q = map.plazas[0]; if (!q) { const L = map.roads[0].d, k = L[Math.floor(L.length * 0.6)]; q = { x: clamp(k[0], 6, w - 6), y: clamp(k[1] - 2.4, 6, h - 6), r: 1.8 }; map.plazas.push(q); for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.hypot(x, y) <= 2.2) set(Math.floor(q.x) + x, Math.floor(q.y) + y, 1); } if (M.qk) {   // 길가의 사람은 길 한가운데를 막지 않게 길에서 두 칸 넘게 떨어진 곳에 (지나갈 때마다 창이 열리지 않게)
+          const far = (x, y) => Math.min(...map.roads.map(r => Math.min(...r.d.map(k => Math.hypot(k[0] - x, k[1] - y))))); let b = null, bs = -1e9;
+          for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const x = q.x + i, y = q.y + j; if (x < 5 || y < 5 || x > w - 5 || y > h - 5 || at(Math.floor(x), Math.floor(y)) === 4 || at(Math.floor(x), Math.floor(y)) === 12) continue; const sc = Math.min(2.6, far(x, y)) * 10 - Math.hypot(i, j); if (sc > bs) { bs = sc; b = { x, y }; } }
+          if (b) q = b;
+        }
+        map.sideNpc = { x: q.x * TS, y: q.y * TS + 6 }; for (let y = -4; y <= 3; y++) for (let x = -4; x <= 4; x++) { const X = Math.floor(q.x) + x, Y = Math.floor(q.y) + y; if ([2, 3].includes(at(X, Y))) set(X, Y, rnd() < 0.3 ? 5 : 0); } }   // 샛길 끝·길가(mapquest.js) = 부탁하는 사람이 서 있는 빈터
     }
     // 출구 (왼쪽 · 오른쪽)
     map.exitL = M.prev ? M.prev : null; map.exitR = M.next ? M.next : null; if (!map.gates) addGates(map);
