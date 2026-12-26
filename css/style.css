@@ -1874,8 +1874,8 @@ a.card .card-foot .r-king2 b { color: #B4560B; }
 .cabinet.cab-neon { background: radial-gradient(120% 80% at 50% 0%, #3A2A8A 0%, #120E3A 70%); border-color: #0A0E24; box-shadow: 0 0 0 2px #3BC8F5, 0 0 18px rgba(166,107,255,.6), var(--lift); }
 .cabinet.cab-neon .screen { border-color: #0A0E24; box-shadow: 0 0 12px rgba(59,200,245,.55); }
 /* v205 스네이크 = 꽃 정원 (돌담·덩굴) */
-.cabinet[data-g="snake"] { background: url(../img/game/garden.jpg?v=205) center / cover no-repeat, linear-gradient(180deg, #8ED35E, #3E8A2E); border-color: #2F5A1E; padding: 26px; }
-.cabinet[data-g="snake"] .screen { border: 5px solid #8A8A7A; border-radius: 12px; box-shadow: 0 0 0 3px #4A5A3A, 0 6px 0 rgba(30,50,20,.45); }
+.cabinet[data-g="snake"] { background: linear-gradient(155deg, #7FD0FF 0%, #6C7BFF 42%, #B36BFF 70%, #FF8FC0 100%); border-color: #1D2340; padding: 12px; box-shadow: 0 0 0 2px #FFE27A, 0 0 24px rgba(140,130,255,.5), var(--lift); }   /* v445 3D 하늘 정원에 맞춘 틀 */
+.cabinet[data-g="snake"] .screen { border: 3px solid #1D2340; border-radius: 12px; box-shadow: 0 0 0 2px rgba(255,255,255,.65); }
 /* v205 지뢰찾기 = 보물섬 · 닷지 = 성운 우주 */
 .cabinet.cab-island { background: url(../games/puzzle/mines/img/island.jpg?v=205) center / cover no-repeat, linear-gradient(180deg, #7FD3FF, #F6E6BC); border-color: #6B4A2A; padding: 24px; }
 .cabinet.cab-island .screen { border: 5px solid #8A5A2A; border-radius: 12px; box-shadow: 0 0 0 3px #D9B878, 0 6px 0 rgba(90,60,20,.45); }
