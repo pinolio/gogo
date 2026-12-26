@@ -2704,7 +2704,7 @@
         const T = window.GoRPG3; if (!T) return;
         [M.prev, M.next].forEach(q => { if (q && MAPBY[q] && MAPBY[q].boss) T.warm(MAPBY[q]); });
         if (!M.boss || G.party || G.duel || G.rq || pane || G.paused || SET.bossCut === 'off') return;
-        T.play(screenEl, { M, lv: M.rec + 2, start: () => { G.paused = true; G.cut3 = true; G.keys = {}; G.btnDown = {}; G.joy = null; },
+        T.play(screenEl, { M, lv: (G.mons.find(m => m.boss) || { lvl: M.rec }).lvl, start: () => { G.paused = true; G.cut3 = true; G.keys = {}; G.btnDown = {}; G.joy = null; },
           boom: () => sfxBoom(), end: full => { G.paused = false; G.cut3 = false; G.keys = {}; if (full) G.shake = Math.max(G.shake || 0, 8); try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ } } });
       }
       function spawnNone() { G.mons = []; }
