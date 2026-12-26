@@ -149,7 +149,7 @@
             <button class="btn btn-sm" type="button" data-do="reset_records">전적 모두 지우기</button>
             ${m.role === 'admin' ? `<button class="btn btn-sm" type="button" data-do="remove_admin" ${me ? 'disabled' : ''}>관리자 해제</button>` : '<button class="btn btn-sm" type="button" data-do="make_admin">관리자로 지정</button>'}
             ${m.role === 'maker' ? '<button class="btn btn-sm" type="button" data-do="remove_maker">메이커 해제</button>' : m.role === 'admin' ? '' : '<button class="btn btn-sm btn-sky" type="button" data-do="make_maker">🛠 메이커로 지정</button>'}</div>
-          <p class="small">등급: 관리자 · 메이커 · 회원. 메이커는 메뉴의 '메이커'(아바타 작업실)를 쓸 수 있어요. 이용 정지: 게임 기록 저장·댓글·채팅이 막혀요(게임은 할 수 있음). 비밀번호 초기화·계정 삭제는 Supabase 대시보드 Authentication에서 할 수 있어요.</p>
+          <p class="small">등급: 관리자 · 메이커 · 회원. 메이커는 아바타 작업실(주소 끝에 #avstudio)을 쓸 수 있어요. 이용 정지: 게임 기록 저장·댓글·채팅이 막혀요(게임은 할 수 있음). 비밀번호 초기화·계정 삭제는 Supabase 대시보드 Authentication에서 할 수 있어요.</p>
         </div></td></tr>`);
         const box = tr.nextElementSibling;
         const run = async (act, val, label) => {

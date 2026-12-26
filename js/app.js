@@ -81,7 +81,6 @@
     const u = Hub.user, el = $('#userChip');
     const na = $('#navAdmin'); if (na) na.hidden = !Hub.isAdmin();
     const nt = $('#navTest'); if (nt) nt.hidden = !Hub.isAdmin();   // v70 테스트 게임 (관리자만)
-    const nm = $('#navMaker'); if (nm) nm.hidden = !Hub.isMaker();   // v304 메이커 메뉴 (메이커·관리자만)
     lockShopNav();
     if (u) {
       el.innerHTML = `<a class="who" href="#my">${avCanvas(u.avatar, 2.5, 'bust', 'chip-av')}<span class="who-n">${esc(u.nickname)}</span><span class="lv">Lv.${Hub.levelInfo(u.earned).level}</span><span class="pt num">${fmt(u.points)}P</span></a><button class="btn btn-sm chip-out" type="button" data-logout>로그아웃</button>`;
@@ -1692,7 +1691,7 @@
       cleanups.push(window.GoAdmin.render(view(), { toast, esc, fmt, dur, ago, nameOf, avCanvas, games: SET.listAll().map(g => ({ id: g.id, name: g.name })) }));
     }
     else if ((h === 'maker' || h === 'avstudio') && window.GoAvStudio) {   // v304 메이커(메이커·관리자만) · 아바타 작업실
-      current = h; setNav('maker');
+      current = h; setNav('');   // v459 위쪽 메뉴에서 메이커 뺌 (주소 #maker · #avstudio 는 그대로)
       cleanups.push(h === 'maker' ? window.GoAvStudio.renderMaker(view()) : window.GoAvStudio.render(view(), { toast, esc, fmt }));
     }
     else if ((h === 'mapedit' || h === 'mapadmin') && window.GoMapEdit) {   // v125 지도 그리기 · 맵 관리 → v304 둘 다 관리자만 (메이커 메뉴에서 지도 그리기 뺌)
