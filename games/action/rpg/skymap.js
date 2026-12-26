@@ -1,5 +1,5 @@
-/* 한반도 지도 (선생님 12/26): M 키·작은 지도를 누르면 지나온 곳만 구름이 걷혀 보이고, 모두 지나면 한반도 전체가 나타남
- *  바탕 그림 = img/sky/korea.webp (실제 지형 높이 자료로 만든 우리나라 땅 · 폭 2100) · 마을·스테이지의 자리 = korea.js 의 geo [경도, 위도]
+/* 세상 지도: 한반도 · 일본 · 중국 · 세 나라 모두 (선생님 12/26). M 키·작은 지도를 누르면 지나온 곳만 구름이 걷혀 보이고, 모두 지나면 그 나라 전체가 나타남
+ *  바탕 그림 = img/sky/korea.webp (실제 지형 높이 자료로 만든 우리나라 땅 · 폭 2100) · 마을·스테이지의 자리 = korea.js · asia.js 의 geo [경도, 위도]
  *  샛길은 가 본 뒤에 그 스테이지 옆의 작은 점으로 보임 */
 (function () {
   'use strict';
@@ -67,7 +67,7 @@
     const been = ['kr', 'jp', 'cn'].filter(n => n === 'kr' || KR.VIL.concat(D.MAPS.filter(m => m.nat)).some(m => m.nat === n && vis.has(m.id))), TABS = been.length > 1 ? [...been, 'all'] : [];
     if (V.x == null || V.me !== o.me) V.sh = natOf(BY[here || o.home] || {});
     const C = sheet(V.sh), { POS, ALL, EDGE, VN, SN, SIGHT, IW, IH, BASE } = C, nb = R.querySelector('.rg-skysh'); nb.innerHTML = TABS.map(n => `<button type="button" class="rg-mini${n === V.sh ? ' on' : ''}" data-sh="${n}">${SHEET[n].name}</button>`).join('');
-    const me = POS[here] ? here : '', dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, cv.clientWidth), H = Math.max(150, Math.round(o.height() - 2 - Math.max(0, R.querySelector('.rg-skybar').offsetHeight - 40))), c = cv.getContext('2d');
+    const me = POS[here] ? here : '', dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, cv.clientWidth), H = (h => { note.textContent = '한반도 · 마을 00/00 · 스테이지 000/000 · 들어준 부탁 00/00'; cv.style.height = h + 'px'; return Math.max(150, h - Math.max(0, panel.scrollHeight - panel.clientHeight)); })(Math.round(o.height() - 2)), c = cv.getContext('2d');
     cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const Z0 = Math.min(W / IW, H / IH), Z1 = 2.6, clampZ = z => Math.max(Z0, Math.min(Z1, z)), P = id => { const p = POS[id]; return [(p[0] - V.x) * V.z + W / 2, (p[1] - V.y) * V.z + H / 2]; };
     const fix = () => { V.z = clampZ(V.z); const w = W / V.z / 2, h = H / V.z / 2; V.x = w * 2 >= IW ? IW / 2 : Math.max(w, Math.min(IW - w, V.x)); V.y = h * 2 >= IH ? IH / 2 : Math.max(h, Math.min(IH - h, V.y)); };
