@@ -1468,7 +1468,7 @@
         netRoom();
       }
       /* ---------- v42 온라인 (net.js) ---------- */
-      const roomKey = () => (G.room ? (G.room.duel ? 'duel-' + G.room.id : 'r-' + G.room.type + '-' + G.map.M.region) : G.map && G.map.M.solo ? (G.party && ptDgOpen(G.map.M) ? 'solo-p' + G.party.id + '-' + S.map : 'solo-' + Hub.clientId) : S.map);   /* v376 파티 던전 = 파티 둘만의 방 */   // v150 사신의 땅 = 나 혼자 채널   // v143 결투장 = 두 사람만의 채널
+      const roomKey = () => (G.room ? (G.room.duel ? 'duel-' + G.room.id : 'r-' + G.room.type + '-' + (/^w/.test(G.room.village) ? G.room.village : G.map.M.region)) : G.map && G.map.M.solo ? (G.party && ptDgOpen(G.map.M) ? 'solo-p' + G.party.id + '-' + S.map : 'solo-' + Hub.clientId) : S.map);   /* v376 파티 던전 = 파티 둘만의 방 */   // v150 사신의 땅 = 나 혼자 채널   // v143 결투장 = 두 사람만의 채널
       const netRoom = () => { if (net && net.joined) net.setRoom(roomKey()); };
       let net = null;
       const baseEq = () => { const o = {}; Object.keys(S.eq).forEach(k => { const it = ITEMS[S.eq[k]]; if (it) o[k] = it.base || it.id; }); return o; };   // v60 다른 사람에게는 기본 장비 id 만 (그림용)
@@ -7062,7 +7062,7 @@
         const reb = S.reb || 0, hell = S.hell || 0;
         const done = [S.lv >= D.MAX_LV || reb > 0 || hell > 0, reb > 0 || hell >= 50, !!S.kingAt, !!S.ysAt, !!(S.jjAt && S.cjWin && S.drAt && S.bsAt)];
         const cur = done.indexOf(false);
-        const vil = D.REGIONS.map((R, i) => `<span class="gd-v${MAPBY[S.map] && MAPBY[S.map].region === i && !MAPBY[S.map].hell ? ' here' : ''}"><b>${R.name}</b><small>Lv.${D.LV_RANGE[i][0]}~${D.LV_RANGE[i][1]}</small></span>`).join('<i>→</i>');
+        const vil = D.REGIONS.map((R, i) => `<span class="gd-v${MAPBY[S.map] && !MAPBY[S.map].kor && MAPBY[S.map].region === i && !MAPBY[S.map].hell ? ' here' : ''}"><b>${R.name}</b><small>Lv.${D.LV_RANGE[i][0]}~${D.LV_RANGE[i][1]}</small></span>`).join('<i>→</i>');
         const step = (n, ic, title, sub, body) => `<section class="gd-step${done[n] ? ' done' : ''}${cur === n ? ' now' : ''}"><div class="gd-no">${done[n] ? '✔' : n + 1}</div><div class="gd-body"><h4>${ic} ${title}${cur === n ? ' <em>지금 여기!</em>' : ''}</h4><small>${sub}</small>${body}</div></section>`;
         return `<div class="rg-guide">
           <p class="gd-lead">처음이라면 이 순서대로 모험해요! 🗺 지도(M)를 열면 지금 어디인지 보여요.</p>
@@ -8570,7 +8570,7 @@
           h = wmapHtml();
         } else if (k === 'station') {   // v85 역참: 다른 마을로 한 번에 (레벨 제한 · 이용료)
           const hereM = MAPBY[S.map];
-          h = head('역참 · 마을 이동', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가는 마을의 <b style="color:#FFD23F">시작 레벨</b> 이상이면 갈 수 있어요 · 이용료 = 거리 × 마을 번호 × ${D.STATION.feeUnit} G<br><b style="color:#7CFFB2">가 본 마을은 이장 댁에서 무료로 갈 수 있어요.</b>`) + npcBox();
+          h = head('역참 · 마을 이동', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가는 마을의 <b style="color:#FFD23F">시작 레벨</b> 이상이면 갈 수 있어요 · 이용료 = 거리 × 마을 단계 × ${D.STATION.feeUnit} G<br><b style="color:#7CFFB2">가 본 마을은 이장 댁에서 무료로 갈 수 있어요.</b>`) + npcBox();
           h += `<ul class="rg-list">${KR.VIL.slice().sort((x, y) => (x === hereM ? -1 : y === hereM ? 1 : 0) || KR.lv0(x) - KR.lv0(y)).map(r => { const id = r.id, need = KR.lv0(r), fee = KR.fee(hereM, r), lvOk = S.lv >= need, gOk = S.gold >= fee, cur = r === hereM, cs = !r.kor && D.REGIONS[r.region].castle;
             const why = cur ? '지금 있는 마을' : !lvOk ? `Lv.${need} 부터` : !gOk ? '골드 부족' : '';
             return `<li class="rg-row${cur ? ' sel' : ''}"><span class="grow"><span class="nm">${r.name}${cs ? ` <small style="color:#FFD23F">🏯 ${cs.name}</small>` : ''}${dgTags(id)}</span><span class="ds">${cur ? '여기예요' : `이용료 <b style="color:#FFE45C">${fmtN(fee)} G</b> · 시작 레벨 <b style="color:${lvOk ? '#9AF0B0' : '#FF8A8E'}">Lv.${need}</b>`} · ${r.tale}</span></span><button type="button" class="rg-mini" data-stgo="${id}" ${why ? 'disabled' : ''}>${why || '출발'}</button></li>`; }).join('')}${godsDone() >= 4 ? (() => { const fee = D.STATION.sxFee || 3000, ok = S.gold >= fee;   // v157 사방신 넷을 이기면 보이는 칸

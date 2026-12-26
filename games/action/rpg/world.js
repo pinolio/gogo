@@ -219,7 +219,7 @@
   }
   // 들어온 곳(from)에 맞는 자리 (출구 · 던전 입구 앞) — 없으면 null
   function arrivePos(map, from) {
-    const g = (map.gates || []).find(q => q.to === from); if (g) return gatePos(map, g);
+    const g = (map.gates || []).find(q => q.to === from); if (g) return map.paintV && g.legacy ? (g.side === 'l' ? map.startL : map.startR) : gatePos(map, g);   // 그림 마을은 건물·울타리를 피해 정해 둔 자리
     const d = (map.dgs || []).find(q => q.to === from), DG = d && DUNGEON[d.k];
     if (DG) { const di = DG.t.findIndex(r => r.includes('D')); const cx = d.x + (DG.t[di] || DG.t[0]).indexOf('D') + 0.5; return { x: cx * TS + 8, y: (d.y + DG.t.length + 0.85) * TS }; }
     return null;
@@ -873,7 +873,7 @@
     }
     map.ground = paintGround(map);
     if (map.paintV) paintedArt(map); else regionDeco(map);   // v226 선생님 11/28: 사냥터·마을을 Gemini 나무·우물·돌담 등으로 화려하게 (사당 맵처럼)
-    if (map.way && M.sides) map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y });
+    if (map.way && (M.sides || M.kor)) map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y });
     if (map.gStele) { const R2 = map.gStele, sp = steleSprite(); map.objs.push({ sign: true, stele: true, img: sp, x: R2.x - sp.width / 2, y: R2.y - sp.height + 6, sy: R2.y }); }
     if (map.sxRock) { const R2 = map.sxRock, sp = rockSprite(); map.objs.push({ sign: true, img: sp, x: R2.x - sp.width / 2, y: R2.y - sp.height + 6, sy: R2.y }); }
     mapCache[id] = map;
@@ -937,7 +937,7 @@
   const HOUSES = { vh_choga: { fw: 4, fh: 2, pw: 150, up: 2 }, vh_small: { fw: 3, fh: 2, pw: 136, up: 2 }, vh_giwa: { fw: 4, fh: 2, pw: 148, up: 3 }, vh_fire: { fw: 4, fh: 2, pw: 162, up: 5, fire: 1 }, vh_ruin: { fw: 4, fh: 2, pw: 150, up: 2 }, vh_rubble: { fw: 3, fh: 2, pw: 112, up: 1 } };
   const WAR_VIL = { 7: 'some', 8: 'burn' };   // 7 동래(동래성 싸움) · 8 부산(임진왜란이 시작된 곳)
   function villageHouses(map, rnd) {
-    const { at, set, w, h } = map, ri = map.M.region, war = WAR_VIL[ri];
+    const { at, set, w, h } = map, ri = map.M.region, war = map.M.kor ? null : WAR_VIL[ri];
     const pool = war === 'burn' ? ['vh_fire', 'vh_ruin', 'vh_rubble', 'vh_choga', 'vh_fire', 'vh_small', 'vh_ruin']
       : war === 'some' ? ['vh_fire', 'vh_choga', 'vh_small', 'vh_ruin', 'vh_giwa', 'vh_small', 'vh_choga']
       : ['vh_choga', 'vh_giwa', 'vh_small', 'vh_choga', 'vh_giwa', 'vh_small', 'vh_choga'];
@@ -1041,7 +1041,7 @@
       if ((map.gates || []).some(g => (g.side === 'u' || g.side === 'd') && x >= g.a0 && x <= g.a1 && (g.side === 'u' ? y < mid : y > mid)) || (map.dgs || []).some(d => y < mid && x >= d.x && x <= d.x + 5) || (map.doors || []).some(b => Math.abs(b.door.x - x) < 2 && Math.abs(b.door.y - y) < 4)) continue;
       const d = Math.hypot((x + 0.5 - cx) * 1, (y + 0.5 - cy) * 1.2); if (d < bd) { bd = d; best = [x, y]; }
     }
-    const p = WAYAT[map.id] || best; if (!p) return; set(p[0], p[1], 3);
+    const p = WAYAT[map.id] || best; if (!p) return; set(p[0], p[1], map.M.kor ? 10 : 3);
     map.way = { x: (p[0] + 0.5) * TS, y: (p[1] + 0.95) * TS };
     ['way_post', 'way_l', 'way_r', 'way_n'].forEach(k => img79(k));
   }
