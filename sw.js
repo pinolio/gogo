@@ -78,6 +78,7 @@ const SHELL = [
   './games/puzzle/mines/game.js',
   './games/action/rpg/data.js',
   './games/action/rpg/asia.js',
+  './games/action/rpg/natcity.js',
   './games/action/rpg/korea.js',
   './games/action/rpg/sidepath.js',
   './games/action/rpg/mapquest.js',

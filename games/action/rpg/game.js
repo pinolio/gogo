@@ -6373,7 +6373,8 @@
       const SHOP_DEF = { name: '잡화상 아저씨', color: '#9AF0B0', av: { skin: 's2', hair: 'h_short', top: 't_hanbok', bottom: 'b_hanbok', shoes: 'sh_black' },
         hello: ['어서 오시오! 하늘에서 떨어진 귀한 원석이 있소.', '귀환 주문서도 있으니 넉넉히 챙겨 가시오.', '원석을 대장간에서 쓰면 강화가 잘 된다오.'], lines: ['잡화상이오! 가까이 오시오.'] };
       //  성이 있는 마을(분수 없음)은 가운데 대장간·대장장이 오른쪽 옆 (대장장이와 겹치지 않게 2.6칸 띄움)
-      const storeNpc = map => { const p = map.paintV && map.paintV.store ? { x: map.paintV.store[0], y: map.paintV.store[1] } : map.fountain ? { x: (map.fx + 4.3) * TS, y: (map.fy + 1.55) * TS } : map.forge ? { x: (map.forge.x + map.forge.w + 3.6) * TS, y: (map.forge.y + map.forge.h + 0.2) * TS } : null;
+      const storeNpc = map => { if (map.storeAt) return [{ key: 'store', def: STORE_DEF, chest: true, x: map.storeAt[0], y: map.storeAt[1], face: 1, ph: 0, smith: true, _placed: 1 }, { key: 'shop', def: SHOP_DEF, shopNpc: true, stall: true, x: map.shopAt[0], y: map.shopAt[1], face: -1, ph: 4, smith: true }];   // 일본·중국 도시: 정해 둔 자리 (natcity.js)
+        const p = map.paintV && map.paintV.store ? { x: map.paintV.store[0], y: map.paintV.store[1] } : map.fountain ? { x: (map.fx + 4.3) * TS, y: (map.fy + 1.55) * TS } : map.forge ? { x: (map.forge.x + map.forge.w + 3.6) * TS, y: (map.forge.y + map.forge.h + 0.2) * TS } : null;
         return p ? [{ key: 'store', def: STORE_DEF, chest: true, x: p.x, y: p.y, face: 1, ph: 0, smith: true }, { key: 'shop', def: SHOP_DEF, shopNpc: true, stall: true, x: p.x + 110, y: p.y, face: -1, ph: 4, smith: true }] : []; };
       /* 상자 자리 정하기 (그릴 때 한 번 · 지도의 그림들이 다 만들어진 뒤)
        *  선생님 11/27 "분수에 조금 가려짐 · 다른 것에 안 가리게, 다른 것도 안 가리게"
@@ -7005,7 +7006,7 @@
           c.restore(); return;
         }
         if (o.sign) { const ri = D.SASIN.rockImg && img79(D.SASIN.rockImg); if (ri) { const ww = 104, hh = ri.naturalHeight * ww / ri.naturalWidth, cx = o.x + o.img.width / 2; c.drawImage(ri, Math.round(cx - ww / 2), Math.round(o.sy - hh + 8), ww, Math.round(hh)); } else c.drawImage(o.img, Math.round(o.x), Math.round(o.y)); return; }   // v151 입구 바위: Gemini 그림(SASIN.rockImg)이 들어오면 그림   // v150 글씨 새긴 바위
-        if (o.p79) { const im = img79(o.p79); if (im) { const hh = im.naturalHeight * o.pw / im.naturalWidth; c.drawImage(im, Math.round(o.cx - o.pw / 2), Math.round(o.by - hh), o.pw, Math.round(hh));
+        if (o.p79) { const im = img79(o.p79); if (im) { const hh = im.naturalHeight * o.pw / im.naturalWidth; if (o.flip) { c.save(); c.translate(Math.round(o.cx), 0); c.scale(-1, 1); c.drawImage(im, -o.pw / 2, Math.round(o.by - hh), o.pw, Math.round(hh)); c.restore(); } else c.drawImage(im, Math.round(o.cx - o.pw / 2), Math.round(o.by - hh), o.pw, Math.round(hh));
           if (o.dr) { if (o.fire || o.smoke) drFireFx(c, o.cx, o.by - hh * (o.smoke ? 0.5 : 0.62), o.pw * 0.8, now, !o.fire); }   // v306 동래성 던전 불·연기
           else if (o.fire) { const fl = 0.7 + 0.3 * Math.sin(performance.now() / 95 + o.cx) * Math.sin(performance.now() / 157); c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, o.cx, o.by - hh * 0.6, o.pw * 0.6, '#FF8A2A', 0.32 * fl); c.restore(); }   // v186 불타는 집: 불빛이 일렁임
           if (o.label) { c.font = '13px "Jua", "Malgun Gothic", sans-serif'; const lw = c.measureText(o.label).width + 20, ly = Math.max(o.by - hh - 2, 16), lx = o.cx; c.fillStyle = 'rgba(10,14,36,.82)'; c.fillRect(lx - lw / 2, ly - 11, lw, 22); c.fillStyle = '#5AD1FF'; c.fillRect(lx - lw / 2, ly + 10, lw, 2); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#9AE6FF'; c.fillText(o.label, lx, ly + 1); } } return; }   // v80 진영 소품   // v169 명소 이름표
