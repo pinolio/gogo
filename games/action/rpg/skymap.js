@@ -55,7 +55,7 @@
     return cv;
   }
 
-  const html = () => '<div class="rg-sky"><div class="rg-skybar"><button type="button" class="rg-mini" data-sky="me">내 위치</button><button type="button" class="rg-mini" data-sky="been">지나온 곳</button><button type="button" class="rg-mini" data-sky="all">전체</button><button type="button" class="rg-mini" data-sky="in" aria-label="크게">＋</button><button type="button" class="rg-mini" data-sky="out" aria-label="작게">－</button><i class="rg-skysh"></i><span></span></div><canvas class="rg-skyv" aria-label="세상 지도"></canvas></div>';
+  const html = () => '<div class="rg-sky"><div class="rg-skybar"><button type="button" class="rg-mini" data-sky="me">내 위치</button><button type="button" class="rg-mini" data-sky="been">지나온 곳</button><button type="button" class="rg-mini" data-sky="all">전체</button><button type="button" class="rg-mini" data-sky="in" aria-label="크게">＋</button><button type="button" class="rg-mini" data-sky="out" aria-label="작게">－</button><div class="rg-skysh"></div><span></span></div><canvas class="rg-skyv" aria-label="세상 지도"></canvas></div>';
   const title = m => (m.kind === 'village' ? m.name : m.sid ? `샛길 ${m.sid} ${m.name}` : m.kor ? m.name : `${m.no}. ${m.name}`);
 
   /* panel 안에 지도를 붙임. o = { me: 지금 맵 id, visited, height: () => 쓸 수 있는 높이(px) } */
@@ -67,7 +67,7 @@
     const been = ['kr', 'jp', 'cn'].filter(n => n === 'kr' || KR.VIL.concat(D.MAPS.filter(m => m.nat)).some(m => m.nat === n && vis.has(m.id))), TABS = been.length > 1 ? [...been, 'all'] : [];
     if (V.x == null || V.me !== o.me) V.sh = natOf(BY[here || o.home] || {});
     const C = sheet(V.sh), { POS, ALL, EDGE, VN, SN, SIGHT, IW, IH, BASE } = C, nb = R.querySelector('.rg-skysh'); nb.innerHTML = TABS.map(n => `<button type="button" class="rg-mini${n === V.sh ? ' on' : ''}" data-sh="${n}">${SHEET[n].name}</button>`).join('');
-    const me = POS[here] ? here : '', dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, cv.clientWidth), H = Math.max(150, Math.round(o.height() - 2)), c = cv.getContext('2d');
+    const me = POS[here] ? here : '', dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, cv.clientWidth), H = Math.max(150, Math.round(o.height() - 2 - Math.max(0, R.querySelector('.rg-skybar').offsetHeight - 40))), c = cv.getContext('2d');
     cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const Z0 = Math.min(W / IW, H / IH), Z1 = 2.6, clampZ = z => Math.max(Z0, Math.min(Z1, z)), P = id => { const p = POS[id]; return [(p[0] - V.x) * V.z + W / 2, (p[1] - V.y) * V.z + H / 2]; };
     const fix = () => { V.z = clampZ(V.z); const w = W / V.z / 2, h = H / V.z / 2; V.x = w * 2 >= IW ? IW / 2 : Math.max(w, Math.min(IW - w, V.x)); V.y = h * 2 >= IH ? IH / 2 : Math.max(h, Math.min(IH - h, V.y)); };
@@ -85,7 +85,7 @@
     const sq = o.sq || {}, ask = m => (vis.has(m.id) ? SD.at(m) : null), askN = SD.ROUTES.filter(R => sq[R.key]).length, askW = V.sh === 'kr' ? ` · 들어준 부탁 ${askN}/${SD.ROUTES.length}` : '';   // 부탁하는 사람이 있는 곳 (가 본 곳만)
     const askTxt = m => { const R = ask(m); return !R ? '' : ` · ${sq[R.key] ? '✔ 들어준 부탁' : '❗ 부탁'}: ${R.name} (${SD.rwTxt(R.rw, D.ELEM)})`; };
     const say = () => {
-      const m = BY[V.pick]; if (!m) { note.textContent = done ? `${C.name}${V.sh === 'cn' ? '을' : '를'} 모두 돌아보았어요!${askW}` : `${C.name} · 마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}${askW}`; return; }
+      const m = BY[V.pick]; if (!m) { note.textContent = done ? `${C.name}${V.sh === 'cn' || V.sh === 'jp' ? '을' : '를'} 모두 돌아보았어요!${askW}` : `${C.name} · 마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}${askW}`; return; }
       if (!vis.has(m.id)) { note.textContent = `아직 가 보지 않은 ${m.kind === 'village' ? '마을' : '스테이지'} · Lv.${m.kind === 'village' ? KR.lv0(m) : m.rec}`; return; }
       note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}`) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
     };

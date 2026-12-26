@@ -8398,7 +8398,7 @@
         const f = FACE[name], side = f ? f[2] : 124, pc = v => (v / side * 100).toFixed(1) + '%';
         return `<span class="rg-face"><img src="${src}" alt="" style="height:${pc(f && f[3] || 230)};top:${pc(f ? -f[1] : 0)};left:${f ? (50 - f[0] / side * 100).toFixed(1) + '%' : '50%;transform:translateX(-50%)'}"></span>`;
       }
-      const npcFace = d => { const im = d.img && img79(d.img); const src = im ? im.src : /^(npc|gw|jo)_/.test(d.img || '') ? `games/action/rpg/img/v79/${d.img}.png?v=403` : ''; return src ? faceHtml(d.img, src) : `<img src="${d.av ? npcPortrait(d.av) : ''}" alt="">`; };
+      const npcFace = d => { const im = d.img && img79(d.img); const src = im ? im.src : /^(npc|gw|jo)_/.test(d.img || '') ? `games/action/rpg/img/v79/${d.img}${/^npc_(jp|cn)/.test(d.img) ? '.webp?v=1' : '.png?v=403'}` : ''; return src ? faceHtml(d.img, src) : `<img src="${d.av ? npcPortrait(d.av) : ''}" alt="">`; };
       const npcBox = () => { const a = paneArg; if (!a || !a.npc) return ''; const d = a.npc.def; return `<div class="rg-npc">${npcFace(d)}<div><b style="color:${d.color}">${d.name}</b><p>“${a.hello}”</p></div></div>`; };
       /* v176 타이틀: 얻었는지 · 스탯 창 고르기 칸 · 이름 위 표시 */
       const TT = D.TITLES || [], ttBy = id => TT.find(t => t.id === id);

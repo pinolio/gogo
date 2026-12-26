@@ -258,8 +258,8 @@
   };
   /* ---------- 마을 모습: 집 · 건물 · 장터 물건 · 명소 (world.js 가 씀) ---------- */
   const LOOK = {
-    jp: { house: ['jp_h1', 'jp_h2', 'jp_h4', 'jp_h1', 'jp_h3'], bld: 'jp_b_', yard: [['jp_shop', 128, 3, 2], ['jp_barrel', 74, 2, 1]], mark: ['jp_torii', 'jp_pagoda'], swap: { dc_jangseung: 'jp_barrel', prop_tent: 'jp_shop', prop_jars: 'jp_barrel' } },
-    cn: { house: ['cn_h1', 'cn_h2', 'cn_h4', 'cn_h1', 'cn_h3'], bld: 'cn_b_', yard: [['cn_lion_lamp', 84, 2, 1], ['prop_cart', 104, 3, 2]], mark: ['cn_gate', 'cn_pagoda'], swap: { dc_jangseung: 'cn_lion_lamp', prop_tent: 'cn_gate', dc_lantern: 'dc_lantern' } }
+    jp: { house: ['jp_h1', 'jp_h2', 'jp_h4', 'jp_h1', 'jp_h3'], bld: 'jp_b_', yard: [['jp_shop', 128, 3, 2], ['prop_jars', 80, 2, 2]], mark: ['jp_torii', 'jp_pagoda'], swap: { dc_jangseung: 'dc_lantern', prop_tent: 'jp_shop' } },
+    cn: { house: ['cn_h1', 'cn_h2', 'cn_h4', 'cn_h1', 'cn_h3'], bld: 'cn_b_', yard: [['cn_lion_lamp', 84, 2, 1], ['prop_cart', 104, 3, 2]], mark: ['cn_gate', 'cn_pagoda'], swap: { dc_jangseung: 'cn_lion_lamp', prop_tent: 'cn_gate' } }
   };
   // 도시마다 한가운데 큰길 위에 서는 명소 [그림, 폭, 이름표] · 없는 도시는 mark 에서 고름
   const MARK = { 오사카: ['jp_castle', 214, '오사카성'], 히메지: ['jp_castle', 206, '히메지성'], 구마모토: ['jp_castle', 206, '구마모토성'], 히로시마: ['jp_castle', 206, '히로시마성'], 나고야: ['jp_castle', 210, '나고야성'], 에도: ['jp_castle', 214, '에도성'], 가나자와: ['jp_castle', 200, '가나자와성'], 센다이: ['jp_castle', 200, '센다이성'],
