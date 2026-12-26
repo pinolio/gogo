@@ -318,6 +318,25 @@
     9: HL([['dc_charred', 130], ['hl_tree', 120]], [['dc_boulders', 105]]), 10: HL([['hl_tree', 130]], [['hl_soulfire', 70], ['hl_stele', 90]]) };
   const SXX = { rock: [['sx_pillar', 90], ['sx_statue', 90], ['sx_brazier', 72]], flat: [['sx_ruinflat', 100, 6]] };
   const YSX = { rock: [['ys_cannon', 100], ['ys_barrels', 96], ['ys_anchor', 90], ['ys_wreck', 130]], flat: [['ys_seaweed', 100, 6]] };
+  /* v459 선생님 12/26 '몬스터가 나무 위에 있다':
+   *  ROOT  = 줄기가 그림 한쪽에 치우친 나무 (가운데에서 벗어난 비율) → 줄기가 막힌 칸에 오게 그림을 옮김
+   *  STAND = 키가 있는 덤불·버섯 (바닥에 굽지 않고 나무처럼 앞뒤를 가림 · 1 = 사냥터에서는 지나가지 못함)
+   *  WIDE  = 한 칸보다 넓은 바위 (옆 칸도 막음) */
+  const ROOT = { jj_pine2: -0.195, jj_willow: -0.225, jj_cherry1: -0.055, jj_cherry2: -0.05 };
+  const STAND = { jj_forsythia: 1, dc_mushroom: 1, dc_log: 1, dc_reed: 0, jj_dandelion: 0, hl_lily: 0 };
+  const WIDE = { dc_boulders: 1, dc_cliffpine: 1, dc_icerock: 1, dc_lavarock: 1, dc_crystal: 1, dc_hay: 1, hl_cauldron: 1, ys_cannon: 1, ys_barrels: 1, ys_wreck: 1 };
+  const rootDx = (im, S, flip) => -(ROOT[im] || 0) * S * (flip ? -1 : 1);
+  // 풀밭 한 칸을 막아도 둘레 길이 끊기지 않을 때만 막음 (둘레 8칸의 빈칸이 한 덩어리로 이어져 있어야 함)
+  function blockTile(map, x, y) {
+    const { at, set, w, h } = map, v = at(x, y); if ((v !== 0 && v !== 5) || x < 2 || y < 2 || x > w - 3 || y > h - 3) return false;
+    const keep = [map.sideNpc, map.startL, map.startR, map.way].concat((map.gates || []).map(g => gatePos(map, g))).filter(Boolean);
+    if (keep.some(q => Math.hypot(q.x / TS - x - 0.5, q.y / TS - y - 0.5) < 4)) return false;
+    const ring = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]].map(([a, b]) => !SOLID[at(x + a, y + b)]);
+    let runs = 0; const s0 = ring.indexOf(false);
+    if (s0 >= 0) for (let i = 1, on = false; i <= 8; i++) { const k = (s0 + i) % 8; if (!ring[k]) on = false; else if (k % 2 === 0 && !on) { on = true; runs++; } }
+    if (runs > 1) return false;
+    (map.blk = map.blk || []).push([x, y, v]); set(x, y, 3); return true;
+  }
   function regionDeco(map) {
     const M = map.M; if (M && M.bs && D.BS) { bsFlair(map); return; }   // v316 부산왜성 층·천수각
     if (!M || M.jj || (M.def && M.def.art) || (M.kind !== 'field' && M.kind !== 'village')) return;
@@ -329,7 +348,7 @@
     const solidAt2 = (x, y) => at(x, y) === 2 || at(x, y) === 3;
     const byTile = new Map(); map.objs.forEach(o => { if (o.alt && o.tx != null && !o.sign) byTile.set(o.tx + ',' + o.ty, o); });   // 나무·바위 칸 그림만
     const drop = new Set(), add = [];
-    const mk = (im, S, tx, ty, o2) => { const x = tx * TS + 16 + (rnd() - 0.5) * 8, y = (ty + 1) * TS - 2; return Object.assign({ jj: 'deco', im, dw: S, flip: rnd() < 0.5, noSh: true, img: { width: S, height: S }, x: x - S / 2, y: y - S, sy: y, bx: x, by: y }, o2 || {}); };
+    const mk = (im, S, tx, ty, o2) => { const x0 = tx * TS + 16 + (rnd() - 0.5) * 8, y = (ty + 1) * TS - 2, flip = rnd() < 0.5, x = x0 + rootDx(im, S, flip); return Object.assign({ jj: 'deco', im, dw: S, flip, noSh: true, img: { width: S, height: S }, x: x - S / 2, y: y - S, sy: y, bx: x, by: y }, o2 || {}); };
     // ③ 마을 소품 + 돌담
     if (vil) {
       for (let ty = 2; ty < h - 2; ty++) for (let tx = 2; tx < w - 4; tx++) {
@@ -344,21 +363,24 @@
       [['dc_hay', 96], ['dc_jangseung', 84]].forEach(([im, S]) => { const o = cand.pop(); if (o) { drop.add(o.tx + ',' + o.ty); add.push(mk(im, S, o.tx, o.ty)); } });
     }
     // ① 나무·바위 그림 바꾸기 (나무 55% · 바위 45%, 바로 옆 칸끼리는 겹치지 않게)
-    const used = [], cap = { 2: 55, 3: 28 }, got = { 2: 0, 3: 0 };   // v227 렉 줄이기: 한 맵에 큰 나무 그림 55개 · 바위 소품 28개까지
+    const wide = [], used = [], cap = { 2: 55, 3: 28 }, got = { 2: 0, 3: 0 };   // v227 렉 줄이기: 한 맵에 큰 나무 그림 55개 · 바위 소품 28개까지
     [...byTile.values()].sort(() => rnd() - 0.5).forEach(o => {   // 섞어서 고르게 (위쪽에만 몰리지 않게)
       const k = o.tx + ',' + o.ty; if (drop.has(k)) return;
       const v = at(o.tx, o.ty), L = v === 2 ? T.tree : T.rock; if (!L.length || got[v] >= cap[v] || rnd() > (v === 2 ? 0.55 : 0.45)) return; got[v]++;
       if (used.some(([a, b]) => Math.abs(a - o.tx) + Math.abs(b - o.ty) < 2)) return;
-      used.push([o.tx, o.ty]); drop.add(k); const [im, S] = pickW(L); add.push(mk(im, S * (0.85 + rnd() * 0.3), o.tx, o.ty, v === 3 ? { still: true } : null));   // 바위·소품은 흔들리지 않음
+      used.push([o.tx, o.ty]); drop.add(k); const [im, S] = pickW(L); add.push(mk(im, S * (0.85 + rnd() * 0.3), o.tx, o.ty, v === 3 ? { still: true } : null)); if (WIDE[im]) wide.push([o.tx, o.ty]);   // 바위·소품은 흔들리지 않음
     });
     map.objs = map.objs.filter(o => !(o.alt && o.tx != null && !o.sign && drop.has(o.tx + ',' + o.ty))).concat(add);
     if (M.dr || M.bs) drTrees(map);   // v316 부산왜성도   // v306 동래성 던전: 나무 일부를 불타는·쓰러진 나무로 + 그을린 땅
+    const hard = !vil && !M.hell && !M.sx && !M.ys && !M.dr && !M.bs; if (hard) wide.forEach(([x, y]) => { blockTile(map, x - 1, y); blockTile(map, x + 1, y); });
     // ② 땅에 붙은 것 → 바닥 그림에 굽기 (풀밭 칸만 · 길·물·건물 칸 제외)
     const flat = [];
     T.flat.concat(vil ? [['jj_forsythia', 60, 6]] : [])   /* v227 꽃밭 그림은 작게 줄이면 흙바닥처럼 보여서 개나리·민들레 덤불로 */.forEach(([im, S, n]) => { for (let i = 0, t = 0; i < n && t < n * 10; t++) {
       const x = 3 + Math.floor(rnd() * (w - 6)), y = 3 + Math.floor(rnd() * (h - 6)); if (at(x, y) !== 0 && at(x, y) !== 5) continue;
       if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => at(x + a, y + b) === 1 || at(x + a, y + b) >= 6)) continue; i++;
-      const s2 = S * (0.8 + rnd() * 0.4), bx = x * TS + 16 + (rnd() - 0.5) * 16, by = y * TS + 26; flat.push({ im, dw: s2, flip: rnd() < 0.5, bx, by }); } });
+      const s2 = S * (0.8 + rnd() * 0.4), bx = x * TS + 16 + (rnd() - 0.5) * 16, by = y * TS + 26, flip = rnd() < 0.5;
+      if (STAND[im] == null) { flat.push({ im, dw: s2, flip, bx, by }); continue; }
+      const stop = STAND[im] && hard && blockTile(map, x, y), X = stop ? x * TS + 16 : bx; map.objs.push({ jj: 'deco', im, dw: s2, flip, noSh: true, still: true, img: { width: s2, height: s2 }, x: X - s2 / 2, y: by - s2, sy: by, bx: X, by }); } });
     const g = map.ground && map.ground.getContext('2d'); if (!g) return;
     const bake = () => { let miss = null;
       flat.forEach(o => { if (o.baked) return; const im = img79(o.im); if (!im) { miss = o.im; return; } o.baked = true; map.gv = (map.gv | 0) + 1; const w2 = o.dw, h2 = w2 * im.height / im.width;
@@ -502,8 +524,8 @@
     map.objs = map.objs.filter(o => {
       if (o.tx == null || at(o.tx, o.ty) !== 2) return true;
       if (used.some(([a, b]) => Math.abs(a - o.tx) + Math.abs(b - o.ty) < 2) || rnd() < 0.18) return true;   // 빈틈은 작은 나무 그대로
-      used.push([o.tx, o.ty]); const t = pickTree(o.tx, o.ty), S = SIZE[t] * (0.85 + rnd() * 0.3), x = o.tx * TS + 16 + (rnd() - 0.5) * 10, y = (o.ty + 1) * TS - 2;
-      keep.push({ jj: 'deco', im: TREE[t][Math.floor(rnd() * TREE[t].length)], dw: S, flip: rnd() < 0.5, img: { width: S, height: S }, x: x - S / 2, y: y - S, sy: y, bx: x, by: y });
+      used.push([o.tx, o.ty]); const t = pickTree(o.tx, o.ty), S = SIZE[t] * (0.85 + rnd() * 0.3), x0 = o.tx * TS + 16 + (rnd() - 0.5) * 10, y = (o.ty + 1) * TS - 2, im = TREE[t][Math.floor(rnd() * TREE[t].length)], flip = rnd() < 0.5, x = x0 + rootDx(im, S, flip);
+      keep.push({ jj: 'deco', im, dw: S, flip, img: { width: S, height: S }, x: x - S / 2, y: y - S, sy: y, bx: x, by: y });
       return false;
     });
     map.objs.push(...keep);
@@ -511,7 +533,7 @@
     const grass = (x, y) => (at(x, y) === 0 || at(x, y) === 5) && !(Math.abs(x - cx) < 2 && Math.abs(y - cy) < 2);
     const nFlower = theme === 'dandelion' ? 170 : theme === 'mix' ? 16 : 8, nBush = theme === 'dandelion' ? 6 : theme === 'mix' ? 6 : 3;
     const put = (im, n, S) => { for (let i = 0, t = 0; i < n && t < n * 8; t++) { const x = 2 + Math.floor(rnd() * (w - 4)), y = 2 + Math.floor(rnd() * (h - 4)); if (!grass(x, y)) continue; if (theme === 'dandelion' && im === 'jj_dandelion' && Math.hypot(x - cx, (y - 12) * 1.3) < 4.5) continue; i++;
-      const s2 = S * (0.8 + rnd() * 0.4), bx = x * TS + rnd() * TS, by = y * TS + 10 + rnd() * 20; map.objs.push({ jj: 'deco', im, dw: s2, flip: rnd() < 0.5, flat: true, img: { width: s2, height: s2 }, x: bx - s2 / 2, y: by - s2, sy: by - 30, bx, by }); } };
+      const s2 = S * (0.8 + rnd() * 0.4), bx = x * TS + rnd() * TS, by = y * TS + 10 + rnd() * 20; const up = im === 'jj_forsythia'; map.objs.push({ jj: 'deco', im, dw: s2, flip: rnd() < 0.5, flat: !up, still: true, noSh: true, img: { width: s2, height: s2 }, x: bx - s2 / 2, y: by - s2, sy: up ? by : by - 30, bx, by }); } };
     put('jj_dandelion', nFlower, theme === 'dandelion' ? 86 : 60); put('jj_forsythia', nBush, 70);
     // 연못: 물 칸 덩어리마다 Gemini 연못 그림을 덮어 둥글게 (돌 테두리 · 연꽃 · 잉어)
     const seen = new Set(), comps = [];
@@ -1509,6 +1531,7 @@
     }, 1200);
   }
   function paintGround(map) {
+    if (map.blk) { map.blk.forEach(([x, y, v]) => map.set(x, y, v)); map.blk = null; }   // v459 땅을 다시 그릴 때는 덤불로 막은 칸을 되돌리고 regionDeco 가 같은 자리에 다시 막음
     const { w, h, R, at } = map, [c, x] = mk(w * TS, h * TS), rnd = seeded('paint-' + map.id), nz = noise2('nz-' + map.id);
     const px = (X, Y, ww, hh, col) => { x.fillStyle = col; x.fillRect(X, Y, ww, hh); };
     const isPath = v => v === 1 || v === 7, G0 = R.ground[0], G1 = R.ground[1], dark = shade(G0, -0.18), light = shade(G0, 0.16);
