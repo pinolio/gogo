@@ -109,8 +109,8 @@
   const BUL_R = [4, 6.5, 3.5];
   /* ---------- v435 3D 화면(sky3d.js) · 빛나는 총알 · 불덩이 폭발 ---------- */
   let g3P = null;
-  function load3d() {   // 처음 게임 화면을 열 때만 받음. 안 되면 예전 2D 그림 그대로
-    return g3P || (g3P = new Promise(ok => { if (window.GoSky3D) return ok(); const sc = document.createElement('script'); sc.src = 'games/shooting/sky/sky3d.js?v=435'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoSky3D && window.GoSky3D.load()).catch(() => {}));
+  function load3d(first) {   // 처음 게임 화면을 열 때만 받음. 안 되면 예전 2D 그림 그대로
+    return g3P || (g3P = new Promise(ok => { if (window.GoSky3D) return ok(); const sc = document.createElement('script'); sc.src = 'games/shooting/sky/sky3d.js?v=446'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoSky3D && window.GoSky3D.load(first)).catch(() => {}));
   }
   const G3 = () => window.GoSky3D, on3 = () => !!(window.GoSky3D && window.GoSky3D.ready());
   const BOOM = new Image(); BOOM.src = 'games/shooting/sky/m3/boom.webp?v=435';
@@ -333,8 +333,15 @@
     });
     ctx.restore();
   }
+  const nugget = () => hires('gold', 26, 24, g => {   // v446 금덩어리 (3D 를 못 쓰는 기기용 그림)
+    const poly = (c, a) => { g.fillStyle = c; g.beginPath(); a.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fill(); };
+    poly('#3A2408', [[-10, 1], [-7, -7], [0, -10], [7, -8], [11, -1], [8, 7], [0, 9], [-8, 7]]);
+    poly('#F2A91E', [[-8.5, 1], [-6, -5.8], [0, -8.4], [6, -6.6], [9.3, -0.8], [6.8, 5.8], [0, 7.4], [-6.8, 5.8]]);
+    poly('#FFD84A', [[-8.5, 1], [-6, -5.8], [0, -8.4], [2, -2], [-3, 2]]); poly('#FFF3B0', [[-6, -5.8], [0, -8.4], [-1, -4], [-4, -2.6]]); poly('#C97A0C', [[2, -2], [9.3, -0.8], [6.8, 5.8], [0, 7.4], [1, 2]]);
+  });
   function drawItem(ctx, it, t) {
     const x = Math.round(it.x), y = Math.round(it.y), bob = Math.sin(t * 6 + it.id) * 2;
+    if (it.k === 'gold') { put(ctx, nugget(), it.x, it.y, 0.95 + 0.06 * Math.sin(t * 9 + it.id), Math.sin(t * 4 + it.id) * 0.35); return; }
     const ii = img(it.k === 'P' ? 'item_p' : it.k === 'B' ? 'item_b' : 'item_star');   // v147 선생님 그림 (P 는 반짝반짝)
     if (ii) {
       ctx.save(); ctx.translate(x, y + bob);
@@ -443,7 +450,13 @@
     },
     create(canvas, hooks) {
       const ctx = PX.setup(canvas, W, H), clock = PX.clock();
-      load3d(); let hold3 = 0, shake = 0, lastDraw = 0, fpsT = 0, fpsA = [], last3 = 0, whiteT = 0;
+      /* v446 선생님 12/26: 1~4스테이지는 판마다 맵(지도·보스)이 무작위 순서, 5스테이지부터는 그대로. 총알 빠르기·체력·점수는 맵이 아니라 스테이지 번호를 따라감 */
+      const mixN = () => clamp((cfg().shuffleStages == null ? 4 : cfg().shuffleStages) | 0, 0, STAGES.length);
+      const mix = () => { const a = Array.from({ length: mixN() }, (_, i) => i + 1); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const orderOk = a => Array.isArray(a) && a.length <= STAGES.length && a.every(n => Number.isInteger(n) && n >= 1 && n <= a.length) && new Set(a).size === a.length;
+      let order = mix(), fresh = true;
+      const mapNo = s => order[s - 1] || s, stageOf = s => STAGES[clamp(mapNo(s), 1, STAGES.length) - 1];   // 몇 번째 스테이지 → 몇 번 맵
+      load3d(mapNo(1)); let wantT = 0, hold3 = 0, shake = 0, lastDraw = 0, fpsT = 0, fpsA = [], last3 = 0, whiteT = 0;
       let mode = 'ai', level = 'normal', phase = 'idle', pausedFrom = 'play', raf = 0, last = 0, acc = 0;
       let P = [], E = [], B = [], SHOT = [], IT = [], FX = [], BOMBFX = [], boss = null;
       let stage = 1, st = 0, waveT = 0, phaseT = 0, scroll = 0, nextId = 1, cleared = 0, bombClear = 0, msg = null, sinceP = 0, sweeps = 0, over = false, overT = 0;
@@ -635,11 +648,21 @@
         e.dead = true;
         if (e.type !== 'ground') FX.push({ wreck: e.type === 'sweep' ? (e.red ? 'red' : 'small') : e.type === 'line' || e.type === 'vee' ? 'small' : e.type, x: e.x, y: e.y, vx: (e.vx_ || 0) * 0.3, vy: 50, rot: e.rot || 0, vr: (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 4), life: 0.75, max: 0.75 });   // v173 빙글빙글 떨어지는 잔해
         const p = P[owner]; if (p) p.score += SCORE[e.type] || 100;
+        dropGold(e.x, e.y, (gold().count || {})[e.type]);
         boom(e.x, e.y, e.type === 'big' ? 4 : e.type === 'bomber' ? 2.4 : 1.2);
         if (e.type === 'bomber') dropItem(e.x, e.y, Math.random() < 0.65 ? 'P' : 'B');
         if (e.type === 'big') { dropItem(e.x - 20, e.y, 'P'); dropItem(e.x + 20, e.y, 'star'); dropItem(e.x, e.y + 20, Math.random() < 0.5 ? 'B' : 'star'); }
         if (e.type === 'ground' && Math.random() < 0.25) dropItem(e.x, e.y, 'star');
         if (e.squad && !E.some(q => q !== e && q.squad === e.squad && !q.dead)) dropItem(e.x, e.y, 'P');
+      }
+      // v446 선생님 12/26: 적을 잡으면 금덩어리 → 먹으면 보너스 점수 (개수·점수·끌려오는 거리 = settings.js 의 gold)
+      const gold = () => C().gold || {};
+      function dropGold(x, y, n) { for (let i = 0; i < (n || 0); i++) { const a = Math.random() * Math.PI * 2, v = n > 1 ? 50 + Math.random() * 90 : 20 + Math.random() * 25; IT.push({ id: nextId++, k: 'gold', x: clamp(x, 12, W - 12), y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, t: 0 }); } }
+      function stepGold(it, dt) {
+        const fall = gold().fall || 120, q = target(it.x, it.y), dx = q.x - it.x, dy = q.y - it.y, d = Math.hypot(dx, dy) || 1;
+        if (q.alive && it.t > 0.25 && d < (gold().pull == null ? 80 : gold().pull)) { const k = Math.min(1, dt * 10); it.vx += (dx / d * 420 - it.vx) * k; it.vy += (dy / d * 420 - it.vy) * k; }   // 가까이 가면 끌려옴
+        else { it.vx *= 1 - Math.min(1, dt * 1.6); it.vy += clamp(fall - it.vy, -400 * dt, 220 * dt); }
+        it.x += it.vx * dt; it.y += it.vy * dt; if (it.x < 12 || it.x > W - 12) { it.x = clamp(it.x, 12, W - 12); it.vx = -it.vx; }
       }
       function dropItem(x, y, k) { IT.push({ id: nextId++, k, x: clamp(x, 16, W - 16), y, vx: (Math.random() < 0.5 ? -1 : 1) * 40, vy: 40, t: 0 }); }
 
@@ -741,7 +764,7 @@
           movePlayer(p, dt);
           if (phase === 'play' || phase === 'warning' || phase === 'boss') fire(p, dt, SHOT, true);
         });
-        if ((phase === 'intro' || (phase === 'clear' && phaseT < 0.3)) && !online() && !touchSkip3()) { const g = G3(), nx = phase === 'intro' ? stage : Math.min(stage + 1, maxStage()), wait = !g || g.state === 'load' || (on3() && !g.stageReady(nx)); if (wait && hold3 < 9) { hold3 += dt; if (phase === 'intro' && msg) msg.until = gameT + 0.5 + phaseT; if (phase === 'intro' ? phaseT < 1.2 : true) phaseT += dt; } }   // v435 3D 그림을 다 받을 때까지 조금 기다림(최대 9초)
+        if ((phase === 'intro' || (phase === 'clear' && phaseT < 0.3)) && !online() && !touchSkip3()) { const g = G3(), nx = phase === 'intro' ? stage : Math.min(stage + 1, maxStage()), wait = !g || g.state === 'load' || (on3() && !g.stageReady(mapNo(nx))); if (wait && hold3 < 9) { hold3 += dt; if (phase === 'intro' && msg) msg.until = gameT + 0.5 + phaseT; if (phase === 'intro' ? phaseT < 1.2 : true) phaseT += dt; } }   // v435 3D 그림을 다 받을 때까지 조금 기다림(최대 9초)
         if (phase === 'intro') { phaseT -= dt; if (phaseT <= 0) { phase = 'play'; st = 0; waveT = 1; status(); } }
         else if (phase === 'play') {
           st += dt; sinceP += dt; waveT -= dt;
@@ -752,7 +775,7 @@
         else if (phase === 'bossdie') {
           phaseT -= dt;
           for (let i = pendingBooms.length - 1; i >= 0; i--) { pendingBooms[i] -= dt; if (pendingBooms[i] <= 0) { pendingBooms.splice(i, 1); const def = stageOf(stage).boss; boom(boss.x + (Math.random() * 2 - 1) * def.hw * 0.8, boss.y + (Math.random() * 2 - 1) * def.hh * 0.8, 3); } }
-          if (phaseT <= 0) { boom(boss.x, boss.y, 6); boss = null; stageClear(); }
+          if (phaseT <= 0) { boom(boss.x, boss.y, 6); dropGold(boss.x, boss.y, gold().boss); boss = null; stageClear(); }
         } else if (phase === 'clear') {
           phaseT -= dt;
           if (phaseT <= 0) { if (stage >= maxStage()) return finish(true); stage++; startStage(); }
@@ -778,9 +801,13 @@
         P.forEach(p => { if (p.local && p.alive && p.inv <= 0 && hitCheck(p)) killPlayer(p); });
         // 아이템
         IT.forEach(it => {
-          it.t += dt; it.x += it.vx * dt; it.y += (it.t < 4 ? 20 : 70) * dt;
-          if (it.t < 4) it.y -= Math.sin(it.t * 2) * 15 * dt;
-          if (it.x < 14 || it.x > W - 14) it.vx = -it.vx;
+          it.t += dt;
+          if (it.k === 'gold') stepGold(it, dt);
+          else {
+            it.x += it.vx * dt; it.y += (it.t < 4 ? 20 : 70) * dt;
+            if (it.t < 4) it.y -= Math.sin(it.t * 2) * 15 * dt;
+            if (it.x < 14 || it.x > W - 14) it.vx = -it.vx;
+          }
           P.forEach(p => { if (!it.got && p.alive && (p.x - it.x) ** 2 + (p.y - it.y) ** 2 < 26 * 26) { it.got = true; pickup(p, it); } });
         });
         IT = IT.filter(it => !it.got && it.y < H + 20);
@@ -790,6 +817,7 @@
         if (over) { overT -= dt; if (overT <= 0 && phase !== 'over') finish(false); }
       }
       function pickup(p, it) {
+        if (it.k === 'gold') { const v = gold().score == null ? 100 : gold().score; p.score += v; p.gold = (p.gold || 0) + 1; FX.push({ txt: '+' + v, x: it.x, y: it.y - 12, vx: 0, vy: -40, life: 0.55, max: 0.55 }); for (let i = 0; i < 4; i++) { const a = Math.random() * Math.PI * 2; FX.push({ ember: true, x: it.x, y: it.y, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, life: 0.25, max: 0.25, s: 1.4 }); } return; }
         if (it.k === 'P') { it.full = p.power >= 5; if (p.power < 5) p.power++; else p.score += 500; }   // v148 P 카드 4장(power 5)까지 · 넘치면 별처럼 +500
         else if (it.k === 'B') { if (p.bombs < 6) p.bombs++; else p.score += 1000; }
         else p.score += 500;
@@ -827,7 +855,7 @@
         status();
       }
       function startStage() {
-        hold3 = 0; if (G3()) { G3().preload(stage); G3().preload(stage + 1); }
+        hold3 = 0; if (G3()) { G3().preload(mapNo(stage)); G3().preload(mapNo(stage + 1)); }
         phase = 'intro'; phaseT = 2.6; st = 0; sinceP = 8; sweeps = 0; E = []; B = []; IT = []; boss = null;
         const mul = (1 + (C().bulletStep == null ? 0.12 : C().bulletStep) * (stage - 1));
         say('STAGE ' + stage + ' · ' + stageOf(stage).name, 2.6, '#FFFFFF');
@@ -859,14 +887,14 @@
       /* ---------- 온라인 ---------- */
       function send(m) { if (online() && hooks.onMove) hooks.onMove(m); }
       const TYPES = ['line', 'vee', 'sweep', 'dive', 'bomber', 'ground', 'big'];
-      const IK = ['P', 'B', 'star'];
+      const IK = ['P', 'B', 'star', 'gold'];
       function hostSnap() {
         const b = []; B.forEach(q => b.push(q.x | 0, q.y | 0, q.vx | 0, q.vy | 0, q.k));
         send({
-          k: 'st', ph: phase, s: stage, tt: Math.round(st * 10) / 10, cl: cleared,
+          k: 'st', mo: order, ph: phase, s: stage, tt: Math.round(st * 10) / 10, cl: cleared,
           p: P.map(p => [p.x | 0, p.y | 0, p.alive ? 1 : 0, p.lives, p.bombs, p.power, p.score, p.inv > 0 ? 1 : 0, p.out ? 1 : 0, p.dc, p.fm, p.firing ? 1 : 0, Math.ceil(p.fm ? p.ft : p.tcd)]),
           e: E.map(e => [e.id, TYPES.indexOf(e.type), e.x | 0, e.y | 0, (e.vx_ || 0) | 0, (e.vy_ || 0) | 0, e.flash > 0 ? 1 : 0, e.red ? 1 : 0, e.water ? 1 : 0, Math.round((e.aim || 0) * 100)]),
-          b, i: IT.map(it => [it.id, IK.indexOf(it.k), it.x | 0, it.y | 0]),
+          b, i: IT.map(it => it.k === 'gold' ? [it.id, 3, it.x | 0, it.y | 0, it.vx | 0, it.vy | 0] : [it.id, IK.indexOf(it.k), it.x | 0, it.y | 0]),
           bo: boss ? [boss.x | 0, boss.y | 0, Math.max(0, Math.round(boss.hp)), boss.max, boss.flash > 0 ? 1 : 0, Math.round(boss.t * 10) / 10] : 0,
           fx: snapFx, bm: snapBm, m: msg && msg.until > gameT ? [msg.text, Math.round((msg.until - gameT) * 10) / 10, msg.color, msg.sub || ''] : 0
         });
@@ -875,7 +903,8 @@
       // 손님: 방장이 보낸 상태를 받아서 그림
       function applySnap(m) {
         const n = net;
-        if (m.s !== stage) { stage = m.s; scroll = 0; if (G3()) { G3().preload(stage); G3().preload(stage + 1); } }
+        if (orderOk(m.mo) && m.mo.join() !== order.join()) { order = m.mo.slice(); if (G3()) { G3().preload(mapNo(m.s)); G3().preload(mapNo(m.s + 1)); } if (m.s === stage) status(); }   // v446 맵 순서는 방장 것을 따름
+        if (m.s !== stage) { stage = m.s; scroll = 0; if (G3()) { G3().preload(mapNo(stage)); G3().preload(mapNo(stage + 1)); } }
         if (m.ph !== phase) { phase = m.ph; status(); }
         st = m.tt; cleared = m.cl;
         m.p.forEach((a, i) => {
@@ -899,7 +928,7 @@
         n.E.forEach((e, id) => { if (!seen.has(id)) n.E.delete(id); });
         E = Array.from(n.E.values());
         B = []; for (let i = 0; i + 4 < m.b.length + 1; i += 5) B.push({ x: m.b[i], y: m.b[i + 1], vx: m.b[i + 2], vy: m.b[i + 3], k: m.b[i + 4] });
-        IT = m.i.map(a => ({ id: a[0], k: IK[a[1]], x: a[2], y: a[3] }));
+        IT = m.i.map(a => ({ id: a[0], k: IK[a[1]], x: a[2], y: a[3], vx: a[4] || 0, vy: a[5] || 0 }));
         if (m.bo) {
           if (!boss) boss = { x: m.bo[0], y: m.bo[1], flash: 0 };
           boss.tx = m.bo[0]; boss.ty = m.bo[1]; boss.hp = m.bo[2]; boss.max = m.bo[3]; if (m.bo[4]) boss.flash = 0.05; boss.t = m.bo[5];
@@ -925,7 +954,7 @@
         E.forEach(e => { e.age += dt; const tx = e.tx + e.vx * Math.min(0.25, e.age), ty = e.ty + e.vy * Math.min(0.25, e.age), k = Math.min(1, dt * 14); e.x += (tx - e.x) * k; e.y += (ty - e.y) * k; if (e.flash > 0) e.flash -= dt; });
         if (boss && boss.tx != null) { const k = Math.min(1, dt * 10); boss.x += (boss.tx - boss.x) * k; boss.y += (boss.ty - boss.y) * k; if (boss.flash > 0) boss.flash -= dt; }
         B.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; }); B = B.filter(b => !b.hit);
-        IT.forEach(it => { it.y += 30 * dt; });
+        IT.forEach(it => { if (it.k === 'gold') { it.x += it.vx * dt; it.y += it.vy * dt; } else it.y += 30 * dt; });
         // 보이기만 하는 총알 (실제 맞히기는 방장이 계산)
         if (phase === 'play' || phase === 'warning' || phase === 'boss') P.forEach(p => fire(p, dt, SHOT, false));
         SHOT.forEach(s => { if (s.m) steer(s, dt); s.ox = s.x; s.oy = s.y; s.x += s.vx * dt; s.y += s.vy * dt; });
@@ -946,7 +975,7 @@
         const d3 = on3() && draw3(t, rdt); ctx.imageSmoothingEnabled = true;
         const water = !!stageOf(stage).water;
         if (!d3) {
-        drawBg(ctx, stage, scroll);
+        drawBg(ctx, mapNo(stage), scroll);
         E.forEach(e => { if (e.type === 'ground') drawGround(ctx, e, e.water != null ? e.water : water, t); });
         if (boss && (stageOf(stage).boss.type === 'ship' || stageOf(stage).boss.type === 'tank')) drawBossNow();
         IT.forEach(it => drawItem(ctx, it, t));
@@ -989,8 +1018,9 @@
       }
       function draw3(t, dt) {   // v435 3D 화면 (sky3d.js 가 그린 그림을 얹음). 아직 못 받은 스테이지면 false → 2D
         const g = G3(), def = stageOf(stage).boss, tg = boss ? target(boss.x, boss.y) : null;
+        if (!g.stageReady(mapNo(stage)) && gameT > wantT) { wantT = gameT + 2; g.preload(mapNo(stage)); }   // v446 게임을 시작한 뒤에 3D 준비가 끝난 때에도 이 맵을 받게
         try {
-          const im = g.frame({ stage, t, dt, scroll, E, P, boss, def, IT, wrecks: FX.filter(f => f.wreck), die: phase === 'bossdie' ? clamp(1 - phaseT / 2.2, 0, 1) : 0, aim: boss ? Math.atan2(tg.y - boss.y, tg.x - boss.x) : 0, scale: canvas.width / W });
+          const im = g.frame({ stage: mapNo(stage), t, dt, scroll, E, P, boss, def, IT, wrecks: FX.filter(f => f.wreck), die: phase === 'bossdie' ? clamp(1 - phaseT / 2.2, 0, 1) : 0, aim: boss ? Math.atan2(tg.y - boss.y, tg.x - boss.x) : 0, scale: canvas.width / W });
           if (!im) return false; ctx.imageSmoothingEnabled = true; if (shake > 0) { ctx.translate(Math.sin(t * 71) * shake * 5, Math.cos(t * 83) * shake * 5); ctx.drawImage(im, -6, -8, W + 12, H + 16); } else ctx.drawImage(im, 0, 0, W, H); return true;
         } catch (e) { g.state = 'fail'; g.err = String(e && e.stack || e); return false; }
       }
@@ -1120,6 +1150,7 @@
         tf(i) { const p = P[i || 0]; if (p) { p.tcd = 0; tryTf(p); } },   // v147 시험용
         form: () => P.map(p => ({ fm: p.fm, ft: Math.round(p.ft * 10) / 10, tcd: Math.round(p.tcd), firing: p.firing })),
         s3: () => ({ st: G3() && G3().state, err: G3() && G3().err, lv: G3() && G3().lv, on: on3() }), seek(v) { scroll = v; }, hit(d) { E.slice().forEach(e => hurtEnemy(e, d, 0)); }, bomb() { P[0].bombs = 2; doBomb(P[0]); }, look(o) { const p = P[0]; Object.assign(p, o); }, spawn(type, x, y, o) { return mk(type, x, y, o || {}).id; }, clean() { E = []; B = []; IT = []; FX = []; msg = null; }, adv(n) { for (let i = 0; i < n; i++) step(STEP); }, draw: render,   // v435 시험용
+        order: v => { if (v) order = v.slice(); return order.slice(); }, bspeed: () => bspeed(), bul: () => B.map(b => Math.hypot(b.vx, b.vy)), items: () => IT.map(i => ({ k: i.k, x: i.x, y: i.y, vy: i.vy })), golds: () => P.map(p => p.gold || 0), name: () => stageOf(stage).name + '/' + stageOf(stage).boss.name,   // v446 시험용
         drop(k, x, y) { dropItem(x == null ? W / 2 : x, y == null ? 300 : y, k); },   // v147 시험용
         bg(n, scroll) { const c = document.createElement('canvas'); c.width = W; c.height = H; drawBg(c.getContext('2d'), n, scroll || 0); return c.toDataURL(); }   // v147 지도 보기용
       };
@@ -1145,6 +1176,7 @@
             P.push(mkPlayer(1, '2P', [1], false, true));
           } else P.push(mkPlayer(0, meName, [0, 1], true, true));
           P.forEach(p => { p.x = spawnX(p.slot); });
+          if (!fresh) order = mix(); fresh = false; wantT = 0;   // 첫 판은 미리 받아 둔 순서 그대로, 다음 판부터 새로 섞음
           startStage();
           clock.reset(); clock.start(); hooks.onState('playing');
           hooks.onButtons(online() ? [] : [{ id: 'pause', label: '일시정지 / 계속' }]);

@@ -139,6 +139,10 @@
     const face = canvasTex(128, 128, q => { const r = q.createRadialGradient(46, 40, 6, 64, 64, 66); r.addColorStop(0, '#ffffff'); r.addColorStop(0.3, c[0]); r.addColorStop(1, c[1]); q.fillStyle = r; q.fillRect(0, 0, 128, 128); q.strokeStyle = 'rgba(255,255,255,.7)'; q.lineWidth = 5; q.beginPath(); q.arc(64, 64, 52, 0, TAU); q.stroke(); q.font = '900 82px Arial, sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineWidth = 12; q.strokeStyle = '#141833'; q.strokeText(c[2], 64, 69); q.fillStyle = '#fff'; q.fillText(c[2], 64, 69); });
     const f = new T.MeshStandardMaterial({ map: face, metalness: 0.25, roughness: 0.3, emissive: 0xffffff, emissiveMap: face, emissiveIntensity: 0.35 }), m = mesh(new T.CylinderGeometry(15, 15, 5, 28), [shared.gold, f, f]); m.rotation.set(Math.PI / 2, Math.PI / 2, 0); g.add(m); const t = mesh(new T.TorusGeometry(15.5, 2.2, 8, 30), shared.gold); g.add(t); glow(c[0], 62, o, 0, 0, -6); o.u = { g }; return o;
   }
+  function buildGold() {   // v446 금덩어리: 울퉁불퉁한 금 조각 (적을 잡으면 떨어짐)
+    if (!shared.nugG) { const g = new T.IcosahedronGeometry(8.4, 1), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), k = 1 + 0.17 * Math.sin(x * 0.9 + 1) * Math.cos(y * 0.8) + 0.12 * Math.sin(z * 1.1 + y * 0.5); a.setXYZ(i, x * k * 1.2, y * k * 0.92, z * k * 0.9); } g.computeVertexNormals(); shared.nugG = g; shared.nugM = new T.MeshStandardMaterial({ color: lin(0xFFD428), metalness: 0.72, roughness: 0.24, emissive: lin(0xB88400), emissiveIntensity: 0.5, flatShading: true }); }
+    const o = new T.Group(), g = new T.Group(); o.add(g); g.add(mesh(shared.nugG, shared.nugM)); glow(0xffb020, 30, o, 0, 0, -5); o.u = { g }; return o;
+  }
   /* ---------- 땅 위 적: 전차 · 함정 · 공중 포대 ---------- */
   function buildGround(kind) {
     const o = new T.Group(), b = new T.Group(); o.add(b); const A = new T.MeshStandardMaterial({ color: lin(kind === 'boat' ? 0x5F7290 : 0x8A8748), metalness: 0.4, roughness: 0.5 }), B2 = new T.MeshStandardMaterial({ color: lin(kind === 'boat' ? 0x3E4C66 : 0x5E6136), metalness: 0.35, roughness: 0.55 }), tw = new T.Group();
@@ -256,9 +260,10 @@
   const LVK = 'gogogogo.sky3dlv';   // 이 컴퓨터에 맞는 단계를 3일 동안 기억 (매번 느린 화면으로 시작하지 않게)
   const savedLv = () => { try { const [l, at] = (localStorage.getItem(LVK) || '').split(':').map(Number); return l > 0 && Date.now() - at < 3 * 864e5 ? Math.min(3, l) : 0; } catch (e) { return 0; } };
   const saveLv = () => { try { if ((window.__GOGO_QA || {}).sky3dSoft) return; localStorage.setItem(LVK, S.lv + ':' + Date.now()); } catch (e) { /* noop */ } };
-  S.load = function () {
+  S.load = function (first) {   // first = 처음 나올 맵 번호 (v446 맵 순서가 판마다 달라서)
     if (loadP) return loadP; S.lv = savedLv(); if (S.lv > 2) { S.state = 'slow'; return Promise.resolve(); } S.state = 'load';
     try { if (localStorage.getItem('gogogogo.sky3d') === 'off') S.off = true; } catch (e) { /* noop */ }
+    const n1 = first >= 1 && first <= 10 ? first : 1;
     loadP = (async () => {
       const soft = (window.__GOGO_QA || {}).sky3dSoft, t = document.createElement('canvas'), gl = t.getContext('webgl2', { failIfMajorPerformanceCaveat: !soft }) || t.getContext('webgl', { failIfMajorPerformanceCaveat: !soft });
       if (!gl) throw new Error('3D 안 됨'); const di = gl.getExtension('WEBGL_debug_renderer_info'), nm = String(gl.getParameter(di ? di.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); if (!soft && /swiftshader|llvmpipe|softpipe|basic render/i.test(nm)) throw new Error('그래픽 장치 없음'); const lc = gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext();
@@ -270,7 +275,7 @@
       amb = new T.AmbientLight(0xffffff, 0.55); sun = new T.DirectionalLight(0xffffff, 1.6); sun.position.set(-190, 150, 520); sun.castShadow = true; const c = sun.shadow.camera; c.left = -420; c.right = 420; c.top = 520; c.bottom = -520; c.near = 60; c.far = 1100; sun.shadow.bias = -0.0012; sun.shadow.normalBias = 1.2; rim = new T.DirectionalLight(0x9fc4ff, 0.7); rim.position.set(200, 400, 90); sun.target.position.set(0, 60, -100); scene.add(amb, sun, sun.target, rim);
       common();
       const es = new T.Scene(), sg = new T.Mesh(new T.SphereGeometry(10, 24, 16), new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'varying vec3 v; void main(){ v = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 v; void main(){ float h = v.z; vec3 c = mix(vec3(.16,.22,.34), vec3(.30,.50,.86), smoothstep(-.4, .5, h)); c = mix(c, vec3(1.25,1.25,1.3), smoothstep(.12, 0., abs(h - .32))); c += vec3(2.4,2.1,1.7) * pow(max(0., dot(v, normalize(vec3(-.36,.28,.88)))), 26.); gl_FragColor = vec4(c, 1.); }' })); es.add(sg); const pg = new T.PMREMGenerator(R); env = pg.fromScene(es, 0.03).texture; scene.environment = env; pg.dispose();
-      const [ct] = await Promise.all([tex('cloud.webp', true), loadStage(1), ...['p_player', 'e_small', 'e_dive', 'e_bomber', 'e_big', 'b1_eagle'].map(getM)]); buildClouds(ct); apply(); S.state = 'ok';
+      const [ct] = await Promise.all([tex('cloud.webp', true), loadStage(n1), ...['p_player', 'e_small', 'e_dive', 'e_bomber', 'e_big', MD['b' + n1].f].map(getM)]); buildClouds(ct); apply(); S.state = 'ok';
     })().catch(e => { S.state = 'fail'; S.err = String(e && e.message || e); }); return loadP;
   };
   function apply() {   // 가볍게 하는 단계 0~2
@@ -343,7 +348,7 @@
       if (k > 0) { const q = take('rb' + p.slot, () => buildRobot(p.slot)), u = q.u; place(q, p.x, p.y, 14); u.r.rotation.set(0.5 - p.pit * 1.6, bk * 0.5 + (1 - k) * TAU * 0.75, -bk * 0.24, 'ZXY'); u.parts.forEach((g, i) => g.scale.setScalar(Math.max(0.01, ease(clamp(k * 1.7 - (i % 4) * 0.18, 0, 1))))); const fire = p.firing ? Math.abs(Math.sin(t * 34)) : 0; u.arm.forEach((a, i) => { const s = i ? 1 : -1; a.rotation.set(-0.12 - fire * 0.07, 0, s * (0.16 + 0.06 * Math.sin(t * 3 + i)) - bk * 0.15); }); u.leg.forEach((a, i) => { const s = i ? 1 : -1; a.rotation.set(0.3 + Math.sin(t * 3.2 + i * 1.4) * 0.13 + p.pit, 0, s * 0.14 - bk * 0.4); a.k.rotation.x = 0.5 + Math.sin(t * 3.2 + i * 1.4 + 0.6) * 0.16; }); u.fl.forEach((f, i) => { f.scale.y = 17 + 7 * Math.sin(t * 47 + i * 2); }); u.ring.visible = k < 1; u.ring.scale.setScalar(0.4 + k * 1.7); u.ring.rotation.set(1.1, t * 6, 0); u.ring.material.opacity = 1 - k; q.visible = !hide; }
     });
     // 아이템
-    o.IT.forEach(it => { const q = take('it' + it.k, () => buildItem(it.k)); q.u.g.rotation.set(-0.25, Math.sin(t * 3.4 + it.id) * 0.85, 0); place(q, it.x, it.y + Math.sin(t * 6 + it.id) * 2, 6); });
+    o.IT.forEach(it => { if (it.k === 'gold') { const q = take('gold', buildGold); q.u.g.rotation.set(t * 2.6 + it.id, t * 3.7 + it.id * 1.7, 0); place(q, it.x, it.y, 5); return; } const q = take('it' + it.k, () => buildItem(it.k)); q.u.g.rotation.set(-0.25, Math.sin(t * 3.4 + it.id) * 0.85, 0); place(q, it.x, it.y + Math.sin(t * 6 + it.id) * 2, 6); });
     for (const k in pools) { const p = pools[k]; for (let i = p.n; i < p.a.length; i++) p.a[i].visible = false; }
     R.render(scene, cam); return cv;
   };

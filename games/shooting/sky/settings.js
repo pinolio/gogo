@@ -23,10 +23,18 @@ GoSettings.register({
   vsText: '스테이지 10개 · 보스 10마리',
 
   stages: 10,                          // 스테이지 수
+  shuffleStages: 4,                    // v446 선생님 12/26: 1~4스테이지는 판마다 맵(지도·보스) 순서가 무작위, 5~10은 고정 (0 = 섞지 않음)
+  // v446 선생님 12/26: 적을 잡으면 금덩어리 → 먹으면 보너스 점수
+  gold: {
+    score: 100,                        // 금덩어리 1개 점수
+    count: { line: 1, vee: 1, sweep: 1, dive: 1, ground: 1, bomber: 3, big: 6 },   // 적마다 나오는 개수 (작은 적 · 땅 위 적 · 폭격기 · 대형기)
+    boss: 12,                          // 보스를 무찌르면 나오는 개수
+    pull: 80, fall: 120                // 이만큼 가까이 가면 끌려옴 (화면 점) · 떨어지는 빠르기 (화면 점/초)
+  },
   waveSec: 40,                         // 보스가 나오기 전까지 시간(초) — 스테이지마다 +2초
   bulletBase: 182,                     // 1스테이지 적 총알 빠르기 (화면 점/초) — v46: 140 → 182 (모든 스테이지 1.3배)
   bulletCount: 1.5,                    // 적 총알 수 배율 — v46: 1.5배 (2발마다 짝 총알 1발 추가)
-  bulletStep: 0.12,                    // 스테이지마다 총알 빠르기 +12% (10스테이지 = 약 2.1배)
+  bulletStep: 0.12,                    // 스테이지마다 총알 빠르기 +12% (10스테이지 = 약 2.1배). 맵이 섞여도 스테이지 번호대로 1<2<3<4<…
   levelBullet: { easy: 0.85, normal: 1, hard: 1.15 },   // 난이도별 총알 빠르기 배율
   lives: { easy: 5, normal: 3, hard: 3 },             // 목숨
   bombs: 2,                            // 목숨마다 폭탄 수
@@ -46,7 +54,8 @@ GoSettings.register({
   tfCool: 120,                         // v147 비행기로 돌아온 뒤 다시 변신할 수 있을 때까지(초)
   noteText(mode) { return mode === 'local' ? '둘이서 협동 · 포인트 없이 기록만 남아요' : '스테이지를 깰 때마다 +' + this.points.stage + 'P · 랭킹은 내 최고 점수' + (mode === 'online' ? ' · 둘이서 협동' : ''); },
   cardRules() {
-    return '<dt>목표</dt><dd>스테이지 ' + this.stages + '개 · 스테이지 끝마다 보스</dd>'
+    return '<dt>목표</dt><dd>스테이지 ' + this.stages + '개 · 스테이지 끝마다 보스 · 1~4스테이지는 판마다 맵 순서가 달라요</dd>'
+      + '<dt>금덩어리</dt><dd>적을 잡으면 떨어져요 · 1개에 <b class="plus">+' + this.gold.score + '점</b></dd>'
       + '<dt>포인트</dt><dd>스테이지를 깰 때마다 <b class="plus">+' + this.points.stage + 'P</b> (혼자·온라인)</dd>'
       + '<dt>랭킹 점수</dt><dd>한 판에 낸 내 점수 (적을 맞힌 사람이 점수를 받아요)</dd>'
       + '<dt>둘이서</dt><dd>한 기기 또는 온라인으로 협동 · 둘 다 목숨이 다 떨어지면 끝</dd>';
