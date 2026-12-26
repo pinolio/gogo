@@ -7,6 +7,7 @@ GoSettings.register({
   name: '메카 대전',
   category: 'action',
   folder: 'games/action/mecha',
+  hidden: true, maint: true,          // v449 선생님 12/26: 게임 목록에서 빼고 관리자 '테스트 게임' 메뉴로 (다시 내보내려면 이 줄을 지우기)
   order: 22,
   tag: 'NEW',
   board: true,                        // 대결 화면 사용
