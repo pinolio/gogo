@@ -1187,9 +1187,13 @@ mark.bad-word { background: #FFE1E2; color: #B3261E; text-decoration: underline 
    화면 높이가 낮아도 판 너비를 최소 760px (세로로 긴 알까기 판은 500px) */
 @media (min-width: 561px) {
   .board-play .cabinet.steps { max-width: min(calc(var(--cw, 720px) + 32px), max(760px, calc((100svh - 210px) * var(--ar, 1) + 32px))); }
-  .board-play .cabinet.steps[data-g="alkkagi"] { max-width: min(calc(var(--cw, 720px) + 32px), max(500px, calc((100svh - 210px) * var(--ar, 1) + 32px))); }   /* 알까기 판은 세로로 김 */
+  .board-play .cabinet.steps[data-g="alkkagi"] { max-width: min(calc(var(--cw, 720px) + 32px), max(620px, calc((100svh - 210px) * var(--ar, 1) + 32px))); }   /* 알까기 판은 정사각형에 가까움 (3D 달밤 연못) */
   .board-play .cabinet.steps .ov-board { gap: 6px; }
   .board-play .cabinet.steps .ov-title { font-size: 26px; line-height: 1.1; }
+}
+/* 알까기: 휴대폰 가로에서는 두는 동안 판 전체가 한눈에 (알을 당기려면 다 보여야 함) */
+@media (max-height: 500px) and (min-width: 561px) {
+  .board-play .cabinet.steps[data-g="alkkagi"]:has(.overlay[hidden]) { max-width: calc((100svh - 40px) * var(--ar, 1) + 16px); padding: 8px; }
 }
 
 /* v68 관리자 '무단 이탈' 탭 */
@@ -2257,6 +2261,8 @@ a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: mi
   .board-play .cabinet[data-g="omok"]:not(.fs-max):not(:fullscreen) #gameCanvas { width: 138%; max-width: none; margin-left: -19%; }
   .board-play .cabinet[data-g="chess"]:not(.fs-max):not(:fullscreen) #gameCanvas { width: 140%; max-width: none; margin-left: -20%; }
   .board-play .cabinet[data-g="janggi"]:not(.fs-max):not(:fullscreen) #gameCanvas { width: 144%; max-width: none; margin-left: -22%; }
+  .board-play .cabinet[data-g="alkkagi"]:not(.fs-max):not(:fullscreen) .screen { overflow: hidden; }
+  .board-play .cabinet[data-g="alkkagi"]:not(.fs-max):not(:fullscreen) #gameCanvas { width: 133.4%; max-width: none; margin-left: -16.7%; }
 }
 
 /* v404 새 아바타는 도트가 아닌 고운 그림 → 부드럽게 줄여 보이기 */
