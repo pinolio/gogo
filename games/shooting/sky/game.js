@@ -110,7 +110,7 @@
   /* ---------- v435 3D 화면(sky3d.js) · 빛나는 총알 · 불덩이 폭발 ---------- */
   let g3P = null;
   function load3d(first) {   // 처음 게임 화면을 열 때만 받음. 안 되면 예전 2D 그림 그대로
-    return g3P || (g3P = new Promise(ok => { if (window.GoSky3D) return ok(); const sc = document.createElement('script'); sc.src = 'games/shooting/sky/sky3d.js?v=464'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoSky3D && window.GoSky3D.load(first)).catch(() => {}));
+    return g3P || (g3P = new Promise(ok => { if (window.GoSky3D) return ok(); const sc = document.createElement('script'); sc.src = 'games/shooting/sky/sky3d.js?v=465'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoSky3D && window.GoSky3D.load(first)).catch(() => {}));
   }
   const G3 = () => window.GoSky3D, on3 = () => !!(window.GoSky3D && window.GoSky3D.ready());
   const BOOM = new Image(); BOOM.src = 'games/shooting/sky/m3/boom.webp?v=435';

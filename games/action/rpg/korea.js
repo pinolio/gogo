@@ -220,19 +220,21 @@
     { g: '주왕산길', a: '영덕', b: '안동', st: [['청송 주산지', 0, '왕버들이 물에 잠긴 못', 129.18, 36.55, 54, 3], ['황장재', 0, '안동과 영덕을 잇는 고개', 128.98, 36.53, 50, 4]] },
     { g: '제주 서쪽길', a: '제주', b: '서귀포', st: [['협재 바닷가', 0, '에메랄드빛 바다', 126.24, 33.39, 79, 3], ['산방산', 0, '종 모양으로 솟은 산', 126.31, 33.24, 83, 4], ['천지연 폭포', 0, '하늘과 땅이 만난다는 못', 126.5, 33.25, 86, 1]] }
   ];
+  // 일본·중국 (asia.js) 은 한반도 뒤에 이어 붙임 → 한반도 마을·스테이지의 아이디는 그대로
+  const ASIA = window.GoRPGAsia || null; if (ASIA) { TOWNS.push(...ASIA.TOWNS); ROADS.push(...ASIA.ROADS); }
   // 그림이 통째로 그려진 옛 마을에서 갈림길이 나갈 자리 (위·아래 가장자리의 칸)
-  const SPOT = { v1: { u: 18 }, v2: { d: 23 }, v3: { d: 23, u: 32 }, v4: { d: 33 }, v6: { d: 21 }, v7: { d: 43 }, v8: { d: 41 }, v5: { d: 27 } };
-  const FIX = { '의주|구성': 'u', '평양|성천': 'd', '한양|수원': 'd', '한양|철원': 'u', '충주|상주': 'd', '남원|구례': 'd', '진주|고령': 'd', '통영|여수': 'd', '동래|울산': 'd' };
+  const SPOT = { v1: { u: 18 }, v2: { d: 23 }, v3: { d: 23, u: 32 }, v4: { d: 33 }, v6: { d: 21 }, v7: { d: 43 }, v8: { d: 41 }, v5: { d: 27 }, v9: { d: 39 } };
+  const FIX = { '의주|구성': 'u', '평양|성천': 'd', '한양|수원': 'd', '한양|철원': 'u', '충주|상주': 'd', '남원|구례': 'd', '진주|고령': 'd', '통영|여수': 'd', '동래|울산': 'd', ...(ASIA ? ASIA.FIX : {}) };
   const rnd = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return (h >>> 0) / 4294967296; };
 
   /* ---------- 마을 ---------- */
   const NAME = {}; let wn = 0;
   // 큰 도시 = 역참과 저승차사가 있는 곳 (선생님 12/26 21:43) · 하는 일(job)이 있거나 v455 에 더한 곳 = 작은 마을(약방·이장 댁·대장간·창고만)
-  const BIG = new Set(['의주', '평양', '한양', '충주', '남원', '진주', '통영', '동래', '부산', '국내성', '함흥', '회령', '개성', '강릉', '공주', '전주', '나주', '제주', '안동', '경주', '해주', '원주', '대구']);
-  TOWNS.forEach(([id, name, lon, lat, tale, look, tier, lv0, job, sideOf]) => {
-    let m = BY[id];
+  const BIG = new Set(['의주', '평양', '한양', '충주', '남원', '진주', '통영', '동래', '부산', '국내성', '함흥', '회령', '개성', '강릉', '공주', '전주', '나주', '제주', '안동', '경주', '해주', '원주', '대구', ...(ASIA ? ASIA.BIG : [])]);
+  TOWNS.forEach(t => {
+    const [id, name, lon, lat, tale, look, tier, lv0, job, sideOf] = t; let m = BY[id];
     if (!m) { m = { id: 'w' + (++wn), kind: 'village', region: look, tier, lv0, name, rec: 0, kor: true }; MAPS.push(m); BY[m.id] = m; }
-    Object.assign(m, { geo: [lon, lat], tale, prev: null, next: null, links: [], big: BIG.has(name), small: job != null && !BIG.has(name), job: job || null, sideOf: sideOf || null }); NAME[name] = m;
+    Object.assign(m, { geo: [lon, lat], tale, prev: null, next: null, links: [], big: BIG.has(name), small: job != null && !BIG.has(name), job: job || null, sideOf: sideOf || null }); if (t.nat) m.nat = t.nat; NAME[name] = m;
   });
   /* ---------- 작은 마을에서 일하는 사람 (말만 함) ---------- */
   const av = (hair, hat, top) => ({ skin: 's3', hair, ...(hat ? { hat } : {}), top: top || 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' });
@@ -262,12 +264,13 @@
       else {
         kn++; const ship = look === '배', region = ship ? 3 : look, tier = Math.min(8, Math.floor((lv - 1) / 10)), war = /싸움|대첩|왜|해전|이긴|되찾은/.test(tale + name), T = F(region * 10 + 1 + (kn * 4) % 9), W = F(Math.min(89, tier * 10 + 1 + kn % 9));
         m = { id: 'k' + kn, kind: 'field', region, tier, no: 100 + kn, name, rec: lv, boss: false, kor: true, dropR: tier, dropNo: (lv - 1) % 10 + 1, mon: T.mon, mon2: W.mon2 || T.mon2, mix: war ? 2 : 4 };
+        if (R.nat) { const N = ASIA.MON[R.nat], a = N[kn % N.length], b = N[(kn * 3 + 1) % N.length]; Object.assign(m, { nat: R.nat, mon: a, mon2: a === b ? T.mon : b, mix: 2 }); }
         if (ship) Object.assign(m, { ship: true, mon: PIRATE[kn % 4], mon2: SEA[(kn * 3 + 1) % 4], mix: 2 });
         MAPS.push(m); BY[m.id] = m;
       }
       return Object.assign(m, { geo: [lon, lat], tale: tale || m.tale || '', road: ri, flow: null });
     });
-    ROAD.push({ g: R.g, main: !!R.main, a: A.id, b: B ? B.id : null, st: L.map(m => m.id) });
+    ROAD.push({ g: R.g, main: !!R.main, nat: R.nat || null, a: A.id, b: B ? B.id : null, st: L.map(m => m.id) });
   });
   /* ---------- 길 방향: 지도에서 가는 쪽과 가장 비슷하면서, 들어온 쪽으로 되돌아 나가지 않게 ---------- */
   const cost = (P, Q, s) => { const dx = (Q[0] - P[0]) * 0.8, dy = Q[1] - P[1], n = Math.hypot(dx, dy) || 1; return 1 - (dx * VEC[s][0] + dy * VEC[s][1]) / n; };
@@ -302,7 +305,7 @@
   const VIL = MAPS.filter(m => m.kind === 'village'), dist = (a, b) => Math.hypot((a.geo[0] - b.geo[0]) * 88, (a.geo[1] - b.geo[1]) * 111);
   const tier = m => (m.tier != null ? m.tier : m.region), old = m => /^v\d$/.test(m.id);
   D.KOREA = {
-    ROAD, SIGHT, VIL, BIGS: VIL.filter(m => m.big), NAME, GUK, JEJU, OPP, tier,
+    ROAD, SIGHT, VIL, GATE_LV: ASIA ? ASIA.GATE_LV : 0, NAT: Object.assign({ kr: '한반도' }, ASIA ? ASIA.NAME : {}), SIGHTS: Object.assign({ kr: SIGHT }, ASIA ? ASIA.SIGHT : {}), BIGS: VIL.filter(m => m.big), NAME, GUK, JEJU, OPP, tier,
     lv0: m => (m.lv0 != null ? m.lv0 : D.LV_RANGE[m.region][0]),
     // 역참 이용료: 옛 마을끼리는 예전 값 그대로 · 새 마을은 70km 를 한 걸음으로 셈
     fee: (a, b) => (old(a) && old(b) ? D.stationFee(a.region, b.region) : a === b ? 0 : Math.max(1, Math.round(dist(a, b) / 70)) * (tier(b) + 1) * D.STATION.feeUnit),

@@ -702,8 +702,8 @@
       if (o) for (let y = y0 - 1; y <= y0 + fh; y++) for (let x = x0 - 1; x <= x0 + fw; x++) if (at(x, y) === 10) return false;
       for (let y = y0 - (o ? 4 : 1); y <= y0 + fh; y++) for (let x = x0 - 1; x <= x0 + fw; x++) if ((x >= w || y >= h) && x < W - 1 && y < H - 1 && y > 0 && x > 0 && [2, 3].includes(at(x, y))) set(x, y, 0);
       for (let y = y0; y < y0 + fh; y++) for (let x = x0; x < x0 + fw; x++) set(x, y, 10); map.props.push(Object.assign({ n, x: x0, y: y0, fw, fh, pw }, o || {})); return true; };
-    MARKET.forEach(q => put(...q));
-    const war = map.M.kor ? null : WAR_VIL[map.M.region], pool = war === 'burn' ? ['vh_choga', 'vh_ruin', 'vh_small', 'vh_fire', 'vh_choga', 'vh_rubble'] : ['vh_giwa', 'vh_choga', 'vh_small', 'vh_giwa', 'vh_choga'];
+    { const sw = (natLook(map.M) || {}).swap || {}; MARKET.forEach(q => put(sw[q[0]] || q[0], ...q.slice(1))); }
+    const war = map.M.kor ? null : WAR_VIL[map.M.region], pool = map.M.nat ? natLook(map.M).house : war === 'burn' ? ['vh_choga', 'vh_ruin', 'vh_small', 'vh_fire', 'vh_choga', 'vh_rubble'] : ['vh_giwa', 'vh_choga', 'vh_small', 'vh_giwa', 'vh_choga'];
     const S = []; [[4, [58, 63, 68, 73]], [9, [59, 67, 72]], [17, [53, 58, 67, 72]], [23, [53, 73]], [31, [53, 58, 67, 72]], [36, [4, 10, 29, 35, 46, 52, 57, 67, 72]], [43, [5, 10, 20, 28, 39, 45, 52, 58, 66, 71]]].forEach(([y, xs]) => xs.forEach(x => S.push([x, y])));
     let k = Math.floor(rnd() * 5); S.forEach(([x, y], i) => { if (y > 40 && map.gates.some(g => g.side === 'd' && Math.abs(gateMid(g) - x - 2) < 7)) return; if (i % 4 === 2) { if (FREE.includes(at(x + 1, y + 1))) map.lots.push([x + 2, y + 1.6]); return; } const n = pool[k++ % pool.length], Q = HOUSES[n]; if (!put(n, x, y, Q.fw, Q.fh, Q.pw, { house: true, fire: !!Q.fire })) map.lots.push([x + 2, y + 1.6]); });
     map.lots = map.lots.concat([[60.5, 22.5], [67, 22.8], [60.5, 27.5], [66.5, 28.5], [64, 28.8], [23.5, 38.4], [26.8, 38.4]]).filter(([x, y]) => !SOLID[at(Math.floor(x), Math.floor(y))]);
@@ -859,7 +859,7 @@
       if (D.JJ && M.id === D.JJ.home && MAPBY[D.JJ.entry]) map.jjGate = { x: (w >> 1) * TS, y: 3.6 * TS };   // v224 진주성 던전 입구 (12시 · 성문 그림)
       if (ysHome && MAPBY[D.YS.entry]) { const gx = (w >> 1) + 3.6; map.ysSign = { x: (gx + 1) * TS, y: (h - 2.6) * TS }; }   // v174 이순신 던전 푯말 (아래쪽 입구 오른쪽)
       villageRoads(map, rnd);   // v109 직각 길 → 부드럽게 굽은 흙길·마당·디딤돌 (칸도 새 길 모양에 맞춤)
-      if (M.small) jobYard(map); else armyCamp(map, rnd);   // v80 임진왜란 진영 꾸미기 (천막·대포·깃발 + 조선 병사 · 다친 병사)
+      if (M.small) jobYard(map); else if (M.nat) natYard(map); else armyCamp(map, rnd);   // v80 임진왜란 진영 꾸미기 (천막·대포·깃발 + 조선 병사 · 다친 병사)
       villageLanes(map, seeded('lanes-' + id));   // v223 갈림길·뒷길·오솔길 (선생님 11/27: 한 길이 아니라 여러 갈림길로 자연스럽게)
       villageHouses(map, rnd);
       houseWalks(map, seeded('walks-' + id));   // v223 집 앞 디딤돌 오솔길 → 가까운 길   // v186 민가 · 불타는 집 · 집 둘레 나무 · 작은 바위 (선생님: 마을이 너무 삭막하다)
@@ -1027,9 +1027,12 @@
     [{ n: 'lm_oncheon', cx: 26, by: 30.6, pw: 204, label: '동래 온천' }],        // 7 동래
     []                                                                          // 8 부산 (부산진성)
   ];
+  // 일본·중국 마을: 그 도시의 명소 하나 (asia.js MARK) · 없으면 붉은 문·탑·패루에서 고름
+  const AS = window.GoRPGAsia, natLook = M => (AS && M.nat ? AS.LOOK[M.nat] : null);
+  const natMark = M => { const q = AS.MARK[M.name] || (M.small ? null : [AS.LOOK[M.nat].mark[M.name.charCodeAt(0) % 2], 156, '']); return q ? [{ n: q[0], cx: 26.4, by: 10.3, pw: q[1], label: q[2] }] : []; };
   function placeLandmarks(map) {
     const { at, set, w, h } = map;
-    (map.M.kor ? [] : LANDMARKS[map.M.region] || []).forEach(L => {
+    (map.M.nat ? natMark(map.M) : map.M.kor ? [] : LANDMARKS[map.M.region] || []).forEach(L => {
       const fw = Math.max(2, Math.round(L.pw / TS) - 2), fh = 2, x0 = Math.round(L.cx - fw / 2), y0 = Math.round(L.by) - fh, hh = Math.ceil(L.pw * 0.92 / TS);
       for (let y = y0 - hh + 1; y <= y0 + fh; y++) for (let x = x0 - 1; x <= x0 + fw; x++) if (x > 0 && y > 0 && x < w - 1 && y < h - 1 && [0, 2, 3, 5].includes(at(x, y))) set(x, y, 12);   // 그림에 겹치는 나무·바위 치우고 소품도 못 놓게 (12 = 지나갈 수 있는 빈 땅)
       for (let y = y0; y < y0 + fh; y++) for (let x = x0; x < x0 + fw; x++) if ([0, 2, 3, 5].includes(at(x, y))) set(x, y, 10);
@@ -1038,11 +1041,12 @@
   }
   /* v186 마을 꾸미기 (Gemini 그림 img/v79/vh_*.png): 빈 풀밭에 민가 몇 채 + 집 둘레 나무 + 작은 바위
    *  전쟁 마을(WAR_VIL)은 불타는 집 · 불탄 터 · 잔해를 섞음. 집 칸은 10(못 지나감), 그림은 map.props → map.objs */
-  const HOUSES = { vh_choga: { fw: 4, fh: 2, pw: 150, up: 2 }, vh_small: { fw: 3, fh: 2, pw: 136, up: 2 }, vh_giwa: { fw: 4, fh: 2, pw: 148, up: 3 }, vh_fire: { fw: 4, fh: 2, pw: 162, up: 5, fire: 1 }, vh_ruin: { fw: 4, fh: 2, pw: 150, up: 2 }, vh_rubble: { fw: 3, fh: 2, pw: 112, up: 1 } };
+  const HOUSES = { jp_h1: { fw: 4, fh: 2, pw: 150, up: 2 }, jp_h2: { fw: 4, fh: 2, pw: 156, up: 3 }, jp_h3: { fw: 3, fh: 2, pw: 122, up: 3 }, jp_h4: { fw: 4, fh: 2, pw: 164, up: 3 }, cn_h1: { fw: 4, fh: 2, pw: 150, up: 3 }, cn_h2: { fw: 4, fh: 2, pw: 152, up: 4 }, cn_h3: { fw: 3, fh: 2, pw: 126, up: 2 }, cn_h4: { fw: 4, fh: 2, pw: 166, up: 3 },   /* 일본·중국 (asia.js) */
+    vh_choga: { fw: 4, fh: 2, pw: 150, up: 2 }, vh_small: { fw: 3, fh: 2, pw: 136, up: 2 }, vh_giwa: { fw: 4, fh: 2, pw: 148, up: 3 }, vh_fire: { fw: 4, fh: 2, pw: 162, up: 5, fire: 1 }, vh_ruin: { fw: 4, fh: 2, pw: 150, up: 2 }, vh_rubble: { fw: 3, fh: 2, pw: 112, up: 1 } };
   const WAR_VIL = { 7: 'some', 8: 'burn' };   // 7 동래(동래성 싸움) · 8 부산(임진왜란이 시작된 곳)
   function villageHouses(map, rnd) {
     const { at, set, w, h } = map, ri = map.M.region, war = map.M.kor ? null : WAR_VIL[ri];
-    const pool = war === 'burn' ? ['vh_fire', 'vh_ruin', 'vh_rubble', 'vh_choga', 'vh_fire', 'vh_small', 'vh_ruin']
+    const pool = map.M.nat ? natLook(map.M).house : war === 'burn' ? ['vh_fire', 'vh_ruin', 'vh_rubble', 'vh_choga', 'vh_fire', 'vh_small', 'vh_ruin']
       : war === 'some' ? ['vh_fire', 'vh_choga', 'vh_small', 'vh_ruin', 'vh_giwa', 'vh_small', 'vh_choga']
       : ['vh_choga', 'vh_giwa', 'vh_small', 'vh_choga', 'vh_giwa', 'vh_small', 'vh_choga'];
     const want = map.M.small ? 11 : map.R.castle ? 5 : 7;
@@ -1098,6 +1102,16 @@
     }
     map.houses = placed.length;
   }
+  /* 일본·중국의 마을 마당: 명소 + 가게·돌사자 (조선군 진영은 없음) + 큰길을 다니는 사람 자리 */
+  function natYard(map) {
+    const { at, set } = map; map.props = []; map.army = []; placeLandmarks(map);
+    natLook(map.M).yard.forEach(([n, pw, fw, fh], i) => [[7, 20], [34, 17], [9, 27], [30, 27]].forEach(([x0, y0], k) => {
+      if (k % 2 !== i) return; for (let y = y0; y < y0 + fh; y++) for (let x = x0; x < x0 + fw; x++) if (![0, 2, 3, 5].includes(at(x, y))) return;
+      for (let y = y0 - 2; y <= y0 + fh; y++) for (let x = x0 - 1; x <= x0 + fw; x++) if ([2, 3].includes(at(x, y))) set(x, y, 0);
+      for (let y = y0; y < y0 + fh; y++) for (let x = x0; x < x0 + fw; x++) set(x, y, 10);
+      map.props.push({ n, x: x0, y: y0, fw, fh, pw });
+    }));
+  }
   function armyCamp(map, rnd) {
     const { at, set, w, h } = map, last = map.M.region === D.REGIONS.length - 1;   // v169 성 마을이 여럿 → 마지막 마을(부산)만
     const free = p => { for (let y = p.y; y < p.y + p.fh; y++) for (let x = p.x; x < p.x + p.fw; x++) if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1 || ![0, 2, 3, 5].includes(at(x, y))) return false; return true; };
@@ -1139,11 +1153,12 @@
   const WAYAT = { v1: [27, 10], v3: [29, 13], v5: [28, 13], v6: [28, 14], v8: [24, 17], v9: [27, 15] };   // 마을마다 자리를 직접 정할 때 [칸 x, 칸 y] · v418 건물 그림을 가리지 않는 자리 (선생님 12/24 13:45)
   function waySpot(map) {
     const { w, h, at, set, mid } = map, cx = w / 2, cy = mid + 1; let best = null, bd = 1e9;
-    for (let y = mid - 3; y <= mid + 6; y++) for (let x = cx - 9; x <= cx + 8; x++) {
+    const lm = map.M.nat && (map.props || []).some(q => q.lm), pics = lm ? map.props.filter(q => q.house || q.lm) : [];   // 명소가 큰길 위에 서는 일본·중국 도시: 이정표는 큰길 아래, 집 그림을 덜 가리는 자리 (이정표 그림 = 너비 6칸 · 높이 5칸 반)
+    for (let y = lm ? mid + 5 : mid - 3; y <= mid + (lm ? 14 : 6); y++) for (let x = cx - (lm ? 14 : 9); x <= cx + (lm ? 13 : 8); x++) {
       if (y >= mid - 0 && y <= mid + 1) continue;
       let ok = true; for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1; i++) if (SOLID[at(x + i, y + j)] || at(x + i, y + j) === 7) ok = false; if (!ok) continue;
       if ((map.gates || []).some(g => (g.side === 'u' || g.side === 'd') && x >= g.a0 && x <= g.a1 && (g.side === 'u' ? y < mid : y > mid)) || (map.dgs || []).some(d => y < mid && x >= d.x && x <= d.x + 5) || (map.doors || []).some(b => Math.abs(b.door.x - x) < 2 && Math.abs(b.door.y - y) < 4)) continue;
-      const d = Math.hypot((x + 0.5 - cx) * 1, (y + 0.5 - cy) * 1.2); if (d < bd) { bd = d; best = [x, y]; }
+      const d = Math.hypot((x + 0.5 - cx) * 1, (y + 0.5 - cy) * 1.2) + pics.filter(q => x > q.x - 4 && x < q.x + q.fw + 3 && q.y > y - 7 && q.y < y + 5).length * 8; if (d < bd) { bd = d; best = [x, y]; }
     }
     const p = WAYAT[map.id] || best; if (!p) return; set(p[0], p[1], map.M.kor ? 10 : 3);
     if (!map.paintV) for (let y = p[1] + 1; y <= p[1] + 4; y++) for (let x = p[0] - 3; x <= p[0] + 3; x++) if ([2, 3].includes(at(x, y))) set(x, y, 0);   // 이정표를 가리는 나무는 치움
@@ -1929,7 +1944,7 @@
       const im = new Image(); im.decoding = 'async'; e = V79[n] = { im, ok: false, bad: false, cbs: [] };
       im.onload = () => { e.ok = true; e.cbs.splice(0).forEach(f => { try { f(); } catch (er) { console.warn('[rpg] 그림', er); } }); };
       im.onerror = () => { if (WEBP.has(n) && orPng(im)) return; e.bad = true; e.cbs.length = 0; };
-      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^rb\d_3[a-z]/.test(n) ? '.webp' : '.png') + (/^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
+      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^rb\d_3[a-z]|^(npc_)?(jp|cn)_?/.test(n) ? '.webp' : '.png') + (/^(jp_|cn_|npc_(jp|cn))/.test(n) ? '?v=1' : /^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
     }
     if (e.ok) return e.im;
     if (cb && !e.bad) e.cbs.push(cb);
