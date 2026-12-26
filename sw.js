@@ -32,7 +32,7 @@ const SHELL = [
   './games/board/omok/settings.js',
   './games/board/omok/game.js',
   './games/board/janggi/settings.js',
-  './games/board/janggi/game.js',
+  './games/board/janggi/game.js', './games/board/janggi/j3d.js',
   './games/board/chess/settings.js',
   './games/board/chess/game.js', './games/board/chess/wiz.js',
   './games/board/alkkagi/settings.js',

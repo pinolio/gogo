@@ -224,10 +224,16 @@
   const wzP = (i, u) => {   // u = 0 쉼(지팡이를 세워 듦) → 1 앞으로 뻗어 가리킴
     const p = idleT(i), a = p.arms[0], b = p.arms[1]; p.arms = [{ a: 34 + (a.a - 2) * 0.5, o: 10, e: 38 + (a.e - 12) }, { a: b.a - 4, o: 15, e: b.e + 12 }]; p.bl = { p: 52, o: -4 }; if (!u) return p;
     const q = M({ lean: 7, twist: 16, arms: [{ a: 86, o: 6, e: 6 }, { a: -20, o: 22, e: 34 }], legs: [{ h: -16, o: 5, k: 8, t: -4 }, { h: 18, o: 5, k: 20, t: 0 }], bl: { p: 80, o: 0 }, nod: -3, lag: -1 }), r = M({ lean: -5, twist: -14, arms: [{ a: 78, o: 26, e: 62 }, { a: 20, o: 18, e: 30 }], bl: { p: 10, o: 40 }, lag: 1 }); return u < 0 ? G.blend(p, r, -u) : G.blend(p, q, u); };
-  AV.wizard = function (ctx, av, x, y, scale, castT, hold) {
-    const B0 = lookC(av, null, true), R0 = B0.wz || (B0.wz = { L: B0.L, gear: { wp: wandIm() }, pend: B0.pend }); if (!B0.pend) R0.pend = 0; const now = performance.now();
+  // 3D 장기(12/26): 지팡이 대신 편 깃발(초 = flagC 초록 · 한 = flagH 빨강)
+  const FLG = {}; const flagIm = k => { if (FLG[k]) return FLG[k]; const [c, x] = mkc(320, 300), g = k === 'flagC', a = g ? '#149A5E' : '#DE2836', b = g ? '#08593A' : '#8C0F1E'; x.lineJoin = x.lineCap = 'round'; x.translate(140, 0);   // 깃대가 그림 한가운데 = 손 자리
+    x.strokeStyle = '#2A1408'; x.lineWidth = 17; x.beginPath(); x.moveTo(20, 24); x.lineTo(20, 288); x.stroke(); x.strokeStyle = '#A9682F'; x.lineWidth = 9; x.stroke(); x.strokeStyle = '#E0A862'; x.lineWidth = 2; x.beginPath(); x.moveTo(18, 30); x.lineTo(18, 284); x.stroke();
+    const p = () => { x.beginPath(); x.moveTo(24, 34); x.quadraticCurveTo(70, 22, 104, 50); x.quadraticCurveTo(130, 70, 160, 62); x.quadraticCurveTo(128, 92, 112, 112); x.quadraticCurveTo(70, 140, 24, 142); x.closePath(); }; p(); x.strokeStyle = '#2A0C08'; x.lineWidth = 9; x.stroke(); const q = x.createLinearGradient(24, 30, 120, 140); q.addColorStop(0, a); q.addColorStop(1, b); x.fillStyle = q; x.fill(); x.save(); p(); x.clip(); x.strokeStyle = '#F6C85A'; x.lineWidth = 12; x.stroke(); x.restore();
+    x.fillStyle = '#FFEDB4'; x.beginPath(); x.arc(66, 86, 22, 0, 7); x.fill(); x.fillStyle = b; x.beginPath(); x.arc(66, 86, 11, 0, 7); x.fill(); x.fillStyle = '#F6C85A'; x.strokeStyle = '#2A1408'; x.lineWidth = 4; x.beginPath(); x.moveTo(20, 2); x.lineTo(31, 22); x.lineTo(20, 32); x.lineTo(9, 22); x.closePath(); x.fill(); x.stroke();
+    return (FLG[k] = { im: c, b: { ox: 0, x: 0, y: 0, w: 320, h: 300 }, len: 66, gf: 0.8 }); };
+  AV.wizard = function (ctx, av, x, y, scale, castT, hold, item) {
+    const B0 = lookC(av, null, true), wk = item ? 'wz_' + item : 'wz', R0 = B0[wk] || (B0[wk] = { L: B0.L, gear: { wp: item ? flagIm(item) : wandIm() }, pend: B0.pend }); if (!B0.pend) R0.pend = 0; const now = performance.now();
     const t = castT == null ? 9 : castT, u = t < 0.18 ? -sm(t / 0.18) : t < 0.32 ? -1 + 2 * sm((t - 0.18) / 0.14) : t < 0.85 ? 1 : t < 1.2 ? 1 - sm((t - 0.85) / 0.35) : 0, i = u ? 0 : Math.floor(now / 1000 * 2.1 / (2 * PI) * 12) % 12, n = Math.round(u * 8);
-    ctx.save(); ctx.translate(x + 9 * scale, y + 28.4 * scale); ctx.scale(scale / CELL, scale / CELL); const F = frame(R0, keyL(R0) + '#wand', 'Z' + i + '_' + n, () => wzP(i, n / 8), PI / 4, scOf(ctx), hold || null); blit(ctx, F); ctx.restore();
+    ctx.save(); ctx.translate(x + 9 * scale, y + 28.4 * scale); ctx.scale(scale / CELL, scale / CELL); const F = frame(R0, keyL(R0) + '#' + (item || 'wand'), 'Z' + i + '_' + n, () => wzP(i, n / 8), PI / 4, scOf(ctx), hold || null); blit(ctx, F); ctx.restore();
     const T = F.J && F.J.tip; return T ? [x + (9 + T[0] / CELL) * scale, y + (28.4 + T[1] / CELL) * scale] : null;
   };
   // Skillcom Fight: 카메라를 보는 판 한 장에 아무 방향이나
