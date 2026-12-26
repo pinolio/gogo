@@ -25,6 +25,7 @@ GoSettings.register({
   hero: { eyebrow: 'NEW · RPG', title: '내 아바타로 떠나는', em: 'skillcom RPG!', desc: '마을 9곳 · 사냥터 90곳을 지나 만렙 100까지! 마을에서 마법을 배우고, 불+바람 = 화염 폭풍처럼 두 마법을 섞어 나만의 마법을 만들어요.', cta: '모험 떠나기' },
 
   points: { win: 0, boss: 0 },         // 보스 잡을 때 포인트 (0 = 없음). 예: 1 → 보스 처치마다 +1P (서버 규칙: 한 번에 ±10P 까지)
+  autoIdleSec: 180,                    // 자동 스킬: 이만큼(초) 조작이 없으면 쉼 (켜 놓고 자리를 비우는 사냥 막기 · 0 = 안 쉼)
   autosaveSec: 20,                     // 이 기기에 자동 저장 간격(초)
   serverSaveSec: 60,                   // 서버(로그인) 저장 간격(초). 레벨 업 · 상점 · 지도 이동 때도 저장
   deathExpLoss: 0.05,
