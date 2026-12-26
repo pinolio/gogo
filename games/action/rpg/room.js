@@ -334,7 +334,7 @@
     const army = (map.army || []).filter(q => D.ARMY && D.ARMY[q.k]).map((q, i) => ({ key: 'a' + i, def: D.ARMY[q.k], x: q.x * TS, y: q.y * TS, hx: q.x * TS, hy: q.y * TS,
       face: i % 2 ? -1 : 1, ph: i * 1.7, wt: 0.5 + i * 0.4, vx: 0, vy: 0, range: q.range || 0, spd: q.spd, still: !!q.still, walker: !q.still, guard: !!q.still }));
     // v149 구리마을: 광개토대왕 이야기하는 사람 6명 (data.js GURI)
-    const gu = D.GURI && r === D.GURI.region && map.M.kind === 'village' ? D.GURI.folk.map((d0, i) => ({ key: 'g' + i, def: d0, x: P.VXf(d0.at[0]) * TS, y: P.VYf(d0.at[1]) * TS, hx: P.VXf(d0.at[0]) * TS, hy: P.VYf(d0.at[1]) * TS,   /* v158 넓은 마을 */
+    const gu = D.GURI && (map.M.id === 'v2' || map.M.id === D.GURI.home) ? D.GURI.folk.filter((d0, i) => map.M.id === 'v2' || i !== 4).map((d0, i) => ({ key: 'g' + i, def: d0, x: P.VXf(d0.at[0]) * TS, y: P.VYf(d0.at[1]) * TS, hx: P.VXf(d0.at[0]) * TS, hy: P.VYf(d0.at[1]) * TS,   /* v158 넓은 마을 */
       face: i % 2 ? -1 : 1, ph: i * 1.3, wt: 0.8 + i * 0.5, vx: 0, vy: 0, range: d0.range, spd: 22, walker: true })) : [];
     // v174 통영: 이순신 장군 이야기하는 사람 4명 (data.js YSFOLK · 넓은 마을 칸 그대로)
     const ysf = D.YSFOLK && map.M.id === D.YSFOLK.village ? D.YSFOLK.folk.map((d0, i) => ({ key: 'y' + i, def: d0, x: d0.at[0] * TS, y: d0.at[1] * TS, hx: d0.at[0] * TS, hy: d0.at[1] * TS,

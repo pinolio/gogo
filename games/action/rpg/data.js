@@ -1682,7 +1682,7 @@
       { name: '꼬마 범이', img: 'gw_kid3', h: 50, at: [9.6, 13.4], range: 0, color: '#9AF0B0', av: { skin: 's3', hair: 'h_spiky', top: 't_vest', bottom: 'b_shorts', shoes: 'sh_black' },
         lines: ['저 큰 비석 봤어? 글씨가 빼곡해서 하나도 못 읽겠어…'] },
       { name: '이야기꾼 할아버지', img: 'gw_grandpa', h: 62, at: [13.6, 12.7], range: 0, color: '#FFE45C', av: { skin: 's3', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
-        lines: ['광개토대왕께서는 18살에 임금이 되셨단다.'] },   // v188 선생님 11/23: 39살 이야기 뺌
+        lines: ['광개토대왕께서는 18살에 임금이 되셨단다. 대왕의 던전은 고구려의 옛 서울 국내성에 있지.'] },   // v188 선생님 11/23: 39살 이야기 뺌
       { name: '빨래터 아주머니', img: 'gw_aunt', h: 62, at: [15.6, 12.9], range: 30, color: '#FF9AA0', av: { skin: 's2', hair: 'h_bun', top: 't_hanbok', bottom: 'b_hanbok', shoes: 'sh_black' },
         lines: ['압록강 건너에 있던 큰 돌비석이 어느 날 여기 비쳐 보이지 뭐예요. 참 신기하지요?'] },
       { name: '글 읽는 선비', img: 'gw_scholar', h: 64, at: [20.2, 12.6], range: 30, color: '#D8B8FF', av: { skin: 's1', hair: 'h_topknot', hat: 'hat_gat', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },

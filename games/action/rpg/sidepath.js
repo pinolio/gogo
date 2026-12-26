@@ -54,7 +54,10 @@
   const BY = {}, CELL = {}, OPP = { u: 'd', d: 'u', l: 'r', r: 'l' }, by = {}; D.MAPS.forEach(m => { by[m.id] = m; });
   ROUTES.forEach(R => {
     R.key = R.s + '-' + R.b; BY[R.key] = R; const P = by['f' + R.s]; let pv = P;
-    R.ids = R.c.map(([name, gx, gy, i, o], q) => {
+    // 한반도 지도(korea.js)에서 큰길 방향이 바뀌었으므로, 샛길은 비어 있는 쪽으로 갈라짐 (원래 쪽이 비었으면 그대로)
+    const busy = [P.flow.i, P.flow.o].concat((P.sides || []).map(q => q.side)), want = OPP[R.c[0][3]], out = [want, 'u', 'd', 'l', 'r'].find(s => !busy.includes(s)); let came = OPP[out];
+    R.ids = R.c.map(([name, gx, gy, , o0], q) => {
+      const i = came, o = !o0 ? undefined : o0 !== i ? o0 : i === 'u' || i === 'd' ? 'r' : 'd'; came = o && OPP[o];
       const k = q + 1, id = `s${R.s}_${R.b}_${k}`, z = (R.s * 7 + k * 5 + R.b * 3) % 11 / 10, z2 = (z * 7.3) % 1, at = (s, t) => (s === 'r' || s === 'l' ? 9 + Math.round(t * 14) : 13 + Math.round(t * 24));   // 출구 자리: 가장자리의 몇째 칸
       const ip = k === 1 ? at(OPP[i], z) : pv.flow.op;
       const m = Object.assign({}, P, { id, name, boss: false, prev: pv.id, next: null, sid: `${R.s}-${R.b}-${k}`, side: R.key, sideEnd: k === R.c.length, sides: null, flow: { i, ip, o: o || null, op: o ? at(o, z2) : null } });
