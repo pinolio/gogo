@@ -234,6 +234,20 @@
     if (!m) { m = { id: 'w' + (++wn), kind: 'village', region: look, tier, lv0, name, rec: 0, kor: true }; MAPS.push(m); BY[m.id] = m; }
     Object.assign(m, { geo: [lon, lat], tale, prev: null, next: null, links: [], big: BIG.has(name), small: job != null && !BIG.has(name), job: job || null, sideOf: sideOf || null }); NAME[name] = m;
   });
+  /* ---------- 작은 마을에서 일하는 사람 (말만 함) ---------- */
+  const av = (hair, hat, top) => ({ skin: 's3', hair, ...(hat ? { hat } : {}), top: top || 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' });
+  D.JOBFOLK = {
+    약초꾼: { name: '약초꾼 산이', img: 'npc_vil3', h: 62, color: '#9AF0B0', av: av('h_topknot', 'hat_straw'), lines: ['약초는 뿌리를 다치지 않게 살살 캐야 한다네.', '비 온 다음 날 숲에 가면 버섯이 쑥쑥 올라와 있지.', '모르는 풀은 절대 입에 넣으면 안 돼. 독초가 많거든.'] },
+    상인: { name: '장돌뱅이 만복', img: 'npc_vil3', h: 62, color: '#FFE45C', av: av('h_topknot', 'hat_gat'), lines: ['닷새마다 서는 장을 따라 온 나라를 걸어 다닌다오.', '산골에는 소금을, 바닷가에는 쌀을 가져가면 다들 좋아하지.', '장사는 믿음이 첫째! 저울을 속이면 다시는 못 판다오.'] },
+    사냥꾼: { name: '사냥꾼 바우', img: 'npc_vil2', h: 64, color: '#FF9F45', av: av('h_spiky', '', 't_vest'), lines: ['발자국을 보면 언제 지나갔는지도 알 수 있지.', '바람을 안고 다가가야 짐승이 냄새를 못 맡는다네.', '새끼 밴 짐승은 잡지 않는 것이 우리 약속이야.'] },
+    광부: { name: '광부 돌쇠', img: 'npc_vil4', h: 64, color: '#9AE6FF', av: av('h_short_brown', '', 't_vest'), lines: ['곡괭이 소리가 맑으면 좋은 돌이 있다는 뜻이지!', '굴에 들어갈 땐 꼭 둘이 함께 간다네.', '반짝인다고 다 금은 아니야. 두드려 보고 긁어 봐야 알지.'] },
+    농부: { name: '농부 보리', img: 'npc_vil2', h: 62, color: '#FFE45C', av: av('h_topknot', 'hat_straw'), lines: ['모내기 철에는 온 마을이 두레로 함께 일한다네.', '벼는 익을수록 고개를 숙이는 법이지.', '올해는 비가 알맞게 와서 농사가 잘되겠어.'] },
+    어부: { name: '어부 갯돌', img: 'npc_vil3', h: 62, color: '#8FE3FF', av: av('h_short_brown', 'hat_straw', 't_vest'), lines: ['구름 모양을 보면 내일 바람을 알 수 있지.', '그물은 매일 말리고 기워야 오래 쓴다네.', '작은 고기는 놓아주어야 내년에도 바다가 넉넉해.'] },
+    나무꾼: { name: '나무꾼 참솔', img: 'npc_vil2', h: 64, color: '#9AF0B0', av: av('h_spiky', '', 't_vest'), lines: ['나무를 한 그루 베면 어린 나무를 심어 둔다네.', '숯은 참나무로 구운 것이 오래 타지.', '도끼는 힘이 아니라 자루 끝 무게로 쓰는 거야.'] },
+    도공: { name: '도공 백토', img: 'npc_vil4', h: 62, color: '#FFF4D0', av: av('h_topknot', ''), lines: ['흙을 잘 밟아 공기를 빼야 그릇이 안 깨진다네.', '가마 불은 사흘 밤낮을 지켜봐야 해.', '금이 간 그릇은 아까워도 깨고 다시 빚는다오.'] },
+    대장장이: { name: '쇠부리 장인 무쇠', img: 'npc_vil4', h: 64, color: '#FF8A5A', av: av('h_short_brown', '', 't_vest'), lines: ['쇠는 붉게 달았을 때 두드려야 말을 듣지.', '물에 식히는 때를 놓치면 칼날이 금방 무뎌진다네.', '호미 한 자루도 백 번은 두드려야 쓸 만해져.'] },
+    목동: { name: '말테우리 솔개', img: 'npc_vil3', h: 62, color: '#9AF0B0', av: av('h_spiky', 'hat_straw', 't_vest'), lines: ['제주에서는 말을 돌보는 사람을 테우리라고 부른다네.', '말은 귀를 보면 기분을 알 수 있어.', '바람 부는 언덕일수록 풀이 맛있다더군.'] }
+  };
   /* ---------- 몬스터 ---------- */
   const F = n => BY['f' + n], as = (d, name) => Object.assign({}, d, { name });
   const wae = (img, name, kind, el) => ({ name, img79: img, h: 64, shape: kind === 'shoot' ? 'gunner' : 'ashigaru', colors: { a: '#3A4260', b: '#22283E', c: '#F0C8A0', d: '#D2343A' }, kind, ri: 3, k: 0, dot: true, el });

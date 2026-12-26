@@ -346,7 +346,10 @@
     const H0 = window.GameHub, BS0 = D.BS, bsOk = !!BS0 && (Date.now() >= BS0.openAt || !!(H0 && H0.user && BS0.only.includes(H0.user.nickname)));
     const bsf = bsOk && D.BSFOLK && map.M.id === D.BSFOLK.village ? D.BSFOLK.folk.map((d0, i) => ({ key: 'b' + i, def: d0, x: d0.at[0] * TS, y: d0.at[1] * TS, hx: d0.at[0] * TS, hy: d0.at[1] * TS,
       face: i % 2 ? -1 : 1, ph: i * 1.2, wt: 0.9 + i * 0.4, vx: 0, vy: 0, range: d0.range, spd: 18, walker: true })) : [];
-    return folk.concat(army, gu, ysf, drf, bsf);
+    // 큰 도시의 새 동네(장터 마당·아랫길)를 다니는 사람들 · 작은 마을에서 그 마을의 일을 하는 사람 (korea.js JOBFOLK)
+    const ext = map.ext ? [[60, 26.6, 2], [36, 39.4, 3], [57, map.mid + 1.75, 4]].map(([x, y, k], i) => ({ key: 'e' + i, def: D.npcDef(V[(r + k) % V.length], (r + 3 + i) % 9), x: x * TS, y: y * TS, hx: x * TS, hy: y * TS, face: i % 2 ? -1 : 1, ph: i * 2, wt: 1 + i * 0.6, vx: 0, vy: 0, walker: true })) : [];
+    const jb = map.jobAt && D.JOBFOLK[map.M.job] ? [{ key: 'job', def: D.JOBFOLK[map.M.job], x: map.jobAt[0] * TS, y: map.jobAt[1] * TS, hx: map.jobAt[0] * TS, hy: map.jobAt[1] * TS, face: -1, ph: 1, wt: 1, vx: 0, vy: 0, range: 26, spd: 18, walker: true }] : [];
+    return folk.concat(army, gu, ysf, drf, bsf, ext, jb);
   }
 
   Object.assign(P, { getRoom, npcSprite, npcPortrait, villagers, ROOM_W: RW, ROOM_H: RH });

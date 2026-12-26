@@ -4247,7 +4247,6 @@
         { v: 'v6', ic: '🔥', name: '진주성 던전', col: '#FF8A5A' },
         { v: 'v7', ic: '⚓', name: '이순신 장군님 던전', col: '#5AB8F5' },
         { v: 'v8', ic: '🛡', name: '동래성 던전', col: '#FF8A6A' },
-        { v: KR.JEJU, ic: '👹', name: '저승문 (저승차사)', col: '#C89BFF' },
         { v: 'v9', ic: '🌙', name: '부산왜성 잠입', col: '#DDE6F5', ok: () => bsOpen(), adm: () => Date.now() < BS.openAt }];
       const dgOf = vi => DGMAP.filter(d => d.v === vi && (!d.ok || d.ok()));
       const dgTags = vi => { const L = dgOf(vi); return L.length ? `<span class="rg-dgtags">${L.map(d => `<span class="rg-dgtag" style="--c:${d.col}"><i>${d.ic}</i>${d.name}${d.adm && d.adm() ? ' <small>관리자만</small>' : ''}</span>`).join('')}</span>` : ''; };
@@ -5200,7 +5199,7 @@
           if (S.rebReady) setTimeout(() => { if (!G.dead && !pane && G.map && G.map.M.id === TG.gate) openPanel('rebirth', { first: true }); }, 6000);
           return; }
         markDirty(true); if (first) submitRank();
-        setTimeout(() => { if (G.hellRun !== H || G.dead || !G.map || !G.map.M.hell) return; if (nx && MAPBY[nx]) { if (dgKeyOf(MAPBY[nx]) === 'hell') { openPanel('dgtier', { to: nx, how: 'L', k: 'hell', auto: true }); return; } enter(nx, 'L'); } /* v360 선생님 12/15: 10-4 다음 10-5 는 단계 창을 띄움 (고르지 않고 닫으면 저승 마을로) */ else { enter(D.HELL.home, 'door'); if (final && S.rebReady) setTimeout(() => { if (!G.dead && !pane) openPanel('rebirth', { first: true }); }, 1200); } }, 4000);
+        setTimeout(() => { if (G.hellRun !== H || G.dead || !G.map || !G.map.M.hell) return; if (nx && MAPBY[nx]) { if (dgKeyOf(MAPBY[nx]) === 'hell') { openPanel('dgtier', { to: nx, how: 'L', k: 'hell', auto: true }); return; } enter(nx, 'L'); } /* v360 선생님 12/15: 10-4 다음 10-5 는 단계 창을 띄움 (고르지 않고 닫으면 저승 마을로) */ else { enter(hellHome(), 'door'); if (final && S.rebReady) setTimeout(() => { if (!G.dead && !pane) openPanel('rebirth', { first: true }); }, 1200); } }, 4000);
       }
       const rankScore = () => ((S.hell || 0) > 0 ? 1000 + S.hell : S.lv);   // v69 랭킹: 지옥을 깨면 1000 + 깬 단계
       const hellTxt = n => (n > 0 ? `${Math.ceil(n / 5)}-${n - (Math.ceil(n / 5) - 1) * 5}` : '-');
@@ -6305,7 +6304,8 @@
         openPanel('dgtier', { to: 'sx_npc', how: { x: (m.w >> 1) * TS - 50, y: ((m.h >> 1) + 0.6) * TS }, k: 'sx', fee });   // v360 역참으로 갈 때도 단계 창 (고른 뒤에 이용료) · 단계를 바꾸면 사방신 기록이 지워짐
       }
       // v69 저승차사 강림: Lv.100 이 되면 마지막 마을(도원수 진영) 큰길 오른쪽에 나타남
-      const hellNpc = map => (map.M.id === D.HELL.home && S.lv >= D.MAX_LV ? [{ key: 'hell', def: D.HELL.npc, x: window.__GoRPGParts.VXf(30.5) * TS, y: (map.mid + 0.2) * TS, face: -1, ph: 1, smith: true }] : []);   // v158 넓은 마을
+      const hellNpc = map => (map.hellAt && S.lv >= D.MAX_LV ? [{ key: 'hell', def: D.HELL.npc, x: map.hellAt[0] * TS, y: map.hellAt[1] * TS, face: -1, ph: 1, smith: true }] : []);   // 큰 도시마다 큰길 오른쪽 (선생님 12/26 21:43)
+      const hellHome = () => ((MAPBY[S.home] || {}).big ? S.home : D.HELL.home);   // 저승에서 나오면 들어갔던 큰 도시로
       function talk(n) {
         if (n.key === 'jjsoul') { jjSoulTalk(n); return; }
         if (n.key === 'dgguard') { n.say = null; openPanel('dgtier', { to: n.to, how: n.how, k: n.k }); return; }   // v358 던전 지킴이   // v224 사당의 넋 → 웹툰 → 등불
@@ -6705,7 +6705,7 @@
           c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = '#1D2340'; c.strokeText('▼ 나가기', dx, dy - 22 + k * 3); c.fillStyle = '#FFF6C2'; c.fillText('▼ 나가기', dx, dy - 22 + k * 3);
         }
         // 분수 물보라
-        if (map.fountain && !map.paintV && Math.random() < 0.5) Fx.emit({ x: (imgOk('bld_fountain') ? (map.fx + 1) * TS - 24 : map.fountain.x) + rand(-4, 4), y: imgOk('bld_fountain') ? (map.fy + 1) * TS - 26 : map.fountain.y, vx: rand(-50, 50), vy: rand(-150, -90), g: 420, life: 0.7, size: 3, color: pick(['#FFFFFF', '#BDE8FF', '#8AD0FF']), shape: 'drop', add: false });
+        if (map.fountain && !map.paintV && !map.M.small && Math.random() < 0.5) Fx.emit({ x: (imgOk('bld_fountain') ? (map.fx + 1) * TS - 24 : map.fountain.x) + rand(-4, 4), y: imgOk('bld_fountain') ? (map.fy + 1) * TS - 26 : map.fountain.y, vx: rand(-50, 50), vy: rand(-150, -90), g: 420, life: 0.7, size: 3, color: pick(['#FFFFFF', '#BDE8FF', '#8AD0FF']), shape: 'drop', add: false });
         // 탄
         G.shots.forEach(s => Fx.drawShot(c, s, now)); uq.draw(c, now); js.draw(c, now);
         // 빛나는 효과 · 입자
@@ -7019,7 +7019,7 @@
           + H('설정에서 바꿀 수 있는 것') + ul(['메뉴의 <b>설정</b>에서 키 바꾸기, 글자와 단추 크기, 효과 세기, 진동, <b>자동 물약</b>을 정할 수 있어요.', '게임이 끊기면 설정에서 효과를 줄여 보세요.']);
         if (t === 'town') return H('길 찾기') + ul(['마을 가운데 <b>이정표</b>를 보세요. <b>오른쪽 길</b>은 다음 사냥터, <b>왼쪽 길</b>은 앞 사냥터, <b>위와 아래 길</b>은 던전으로 가요.', '사냥터에서는 <b>흙길을 따라가면</b> 위, 아래, 오른쪽 끝에서 다음 지도로 이어져요.', `지도(${kn('map')})를 열면 지금 있는 곳이 보여요. 샛길은 가 본 뒤에 지도에 나타나요.`])
           + H('마을마다 어울리는 레벨') + tbl(['마을', '사냥터 레벨'], D.REGIONS.map((R, i) => [R.name, `Lv.${D.LV_RANGE[i][0]}~${D.LV_RANGE[i][1]}`]))
-          + H('마을에 있는 곳') + ul(['<b>약방</b>: 물약을 사고팔고, 가방을 늘리고, 골드를 사이트 포인트와 바꿔요.', '<b>도술 서원</b>: 마법 배우기, 마법 융합, 스킬 창 강화를 해요. <b>전직관</b> 두 분도 여기 있어요.', '<b>이장 댁</b>: 부탁을 받고, 펫을 뽑아요. <b>가 본 마을과 사냥터로 무료로 이동</b>할 수 있어요.', '<b>대장간</b>: 장비를 강화해요.', `<b>역참</b>: 다른 마을로 한 번에 가요. 그 마을의 시작 레벨이 되어야 하고, 이용료는 거리 × 마을 번호 × ${D.STATION.feeUnit} G 예요.`, `<b>창고</b>: 모든 마을이 같은 창고예요. ${STORE_MAX}칸까지 넣어요.`, '<b>잡화상</b>: 여러 가지 도구를 팔아요.', '<b>훈련장</b>: 허수아비로 피해를 시험해요.'])
+          + H('마을에 있는 곳') + ul(['<b>약방</b>: 물약을 사고팔고, 가방을 늘리고, 골드를 사이트 포인트와 바꿔요.', '<b>도술 서원</b>: 마법 배우기, 마법 융합, 스킬 창 강화를 해요. <b>전직관</b> 두 분도 여기 있어요.', '<b>이장 댁</b>: 부탁을 받고, 펫을 뽑아요. <b>가 본 마을과 사냥터로 무료로 이동</b>할 수 있어요.', '<b>대장간</b>: 장비를 강화해요.', `<b>역참</b>: <b>큰 도시</b>에만 있어요. 다른 큰 도시로 한 번에 가요. 그 마을의 시작 레벨이 되어야 하고, 이용료는 거리 × 마을 번호 × ${D.STATION.feeUnit} G 예요.`, `<b>창고</b>: 모든 마을이 같은 창고예요. ${STORE_MAX}칸까지 넣어요.`, '<b>잡화상</b>: 여러 가지 도구를 팔아요.', '<b>훈련장</b>: 허수아비로 피해를 시험해요.', `<b>큰 도시</b>는 ${KR.BIGS.length}곳이에요. 장터 마당과 아랫동네가 있고, Lv.100이 되면 저승차사도 나타나요.`, '<b>작은 마을</b>에는 약방, 이장 댁, 대장간, 창고, 잡화상이 있어요. 샛길 끝에 숨은 마을도 있어요.'])
           + H('골드와 가방') + ul([`가방은 ${D.BAG.base}칸에서 시작해요. 약방에서 ${D.BAG.step}칸씩 ${D.BAG.max}번 늘릴 수 있어요.`, '골드 <b>100 G는 사이트 포인트 1 P</b>예요. 하루에 방향마다 100 P까지 바꿔요.']);
         if (t === 'grow') return H('레벨과 스탯') + ul([`최고 레벨은 <b>${D.MAX_LV}</b>이에요.`, `레벨이 오를 때마다 스탯 포인트 <b>2개</b>를 받아요. 왼쪽 위 얼굴이나 ${kn('st')} 키를 눌러 올려요.`, '스탯 최대치는 없어요. 이동 속도만 +100%까지예요.']) + tbl(['스탯', '1 올리면'], [['힘', '피해 +2%'], ['민첩', '이동 속도 +0.7%'], ['지혜', '마나 회복 +4%'], ['체력', '최대 체력 +2%'], ['저항', '물리 방어 +0.5%, 속성 방어 +0.5%']])
           + H('환생') + ul(['<b>저승 10-5 오도전륜대왕</b>을 이길 때마다 한 번 할 수 있어요.', `환생하면 Lv.1로 돌아가고 <b>스탯 포인트 ${D.REBIRTH.bonus}개</b>를 받아요. 최대 ${D.REBIRTH.max}번이에요.`, `환생 1번마다 마법을 다시 쓰는 시간이 ${D.REBIRTH.cdCut}% 줄어요.`, '장비, 가방, 골드, 전직은 그대로예요. 마법은 기본 마법만 남아요.', '환생 횟수가 많으면 더 높은 단계의 던전과 전직이 열려요.'])
@@ -7043,9 +7043,9 @@
           + H('세트 장비') + '<p class="sub">던전 마지막 보스가 떨어뜨려요. 같은 세트를 2, 3, 5, 7개 입을 때마다 효과가 켜져요. 거래할 수 없어요.</p>' + Object.values(D.SETS).map(x => `<p style="margin:8px 0 2px"><b style="color:${x.color}">${x.name}</b> <small>(${x.boss})</small></p>${ul(x.fx.map(f => `${f.n}개: ${f.txt}`))}`).join('');
         if (t === 'pet') return ul([`이장 댁에서 한 번에 <b>${fmtN(D.PET.price)} G</b>로 뽑아요.`, '가진 펫 <b>모두의 능력</b>이 더해지고, 한 마리를 데리고 다녀요. 바꾸면 10분 뒤에 다시 바꿀 수 있어요.', `같은 펫이 또 나오면 펫 창(${kn('pet')})에서 <b>+${D.PET.max}까지 강화</b>해요.`, `+${D.PET.max}이 된 펫이 또 나오면 <b>영혼석</b>이 돼요. ${D.PET.soul}개를 모으면 그 등급 펫을 골라 갖는 선택 상자를 받아요.`, '어떤 영웅과 전설 펫은 그 던전의 보스를 이겨야 뽑기에 나와요. 펫 창에서 조건을 볼 수 있어요.', '펫은 거래할 수 없어요.'])
           + H(`특수 능력 (${kn('sp')} 키, 영웅과 전설 펫)`) + tbl(['펫', '능력', '다시 쓰기'], [['광개토대왕', '사방신의 수호: 5초 동안 불, 물, 땅, 번개를 막아요', '3분'], ['이순신', '필사즉생: 2초 동안 다치지 않아요', '5분'], ['청룡, 주작, 백호, 현무', '3초 동안 번개, 불, 땅, 물을 막아요', '3분'], ['거북선', '0.5초 동안 다치지 않아요', '5분']]) + '<p class="sub">요괴 펫의 능력은 펫 창에 적혀 있어요.</p>';
-        if (t === 'dg') { const T = DGT.t, vn = k => { const m = { sx: 1, ys: 6, jj: 5, cj: 3, dr: 7, bs: 8, hell: 8 }[k]; return D.REGIONS[m].name; }; return H('일곱 던전') + tbl(['던전', '마을', '마지막 보스'], JB.dgs.map(k => [DG[k].name, vn(k), DG[k].bossName]))
+        if (t === 'dg') { const T = DGT.t, vn = k => { const m = { sx: KR.GUK, ys: 'v7', jj: 'v6', cj: 'v4', dr: 'v8', bs: 'v9' }[k]; return m ? MAPBY[m].name : '큰 도시'; }; return H('일곱 던전') + tbl(['던전', '마을', '마지막 보스'], JB.dgs.map(k => [DG[k].name, vn(k), DG[k].bossName]))
           + H('던전 단계') + tbl(['단계', '던전 여섯 곳', '저승', '보스 레벨'], [1, 2, 3].map(n => [`Lv${n}`, `환생 ${T[n].reb}번부터`, DGT.hellReb[n - 1] ? `환생 ${DGT.hellReb[n - 1]}번부터` : 'Lv.100부터', `${T[n].boss[0]}~${T[n].boss[1]}`])) + ul(['던전 입구의 <b>던전 지킴이</b>에게 말을 걸어 단계를 골라요. 앞 단계를 깨야 다음 단계가 열려요.', '단계가 높을수록 보스가 강하고 좋은 장비가 나와요.', '보스가 <b>죽음의 표식</b>을 쓰면 4초 안에 빛 동그라미 안으로 들어가세요.', '숨은 길이 있는 던전은 마을 사람들의 이야기를 잘 들어 보세요.'])
-          + H('저승') + ul(['Lv.100이 되면 제주에 <b>저승차사 강림</b>이 나타나요.', '관문 10개에 다섯 단계씩 있어요. 1-1부터 10-5까지 차례로 깨요.'])
+          + H('저승') + ul(['Lv.100이 되면 큰 도시마다 <b>저승차사 강림</b>이 나타나요. 약방이 있는 큰길을 따라 오른쪽으로 가세요.', '관문 10개에 다섯 단계씩 있어요. 1-1부터 10-5까지 차례로 깨요.'])
           + H('일곱 구슬과 시간의 틈') + ul(['던전마다 <b>Lv3을 혼자</b> 깨면 구슬을 하나 받아요. 파티로 깨면 구슬은 없어요.', '일곱 구슬을 모두 모으면 마지막 던전 <b>시간의 틈</b>에 갈 수 있어요. 여기는 혼자 들어가요.', '각 던전을 이번 시즌에 가장 먼저 깬 사람은 <b>최초</b> 타이틀을 받아요.']); }
         if (t === 'quest') return H('오늘의 부탁') + ul(['이장 댁 「부탁」 칸에서 날마다 <b>3개</b>를 받아요.', '세 개를 다 하면 <b>전설 장비</b>를 받아요. Lv.100 전에는 바로 입을 수 있는 장비도 함께 받아요. 계정마다 하루 한 개이고, 거래할 수 없어요.', '한국 시간 밤 12시에 새 부탁으로 바뀌어요.'])
           + H('마을 이야기') + ul(['마을마다 하나씩, <b>9개가 차례로</b> 이어져요. 의주 이장님부터 시작해요.', '모두 끝내면 타이틀 <b>「팔도의 은인」</b>을 얻어요.'])
@@ -7067,7 +7067,7 @@
         return `<div class="rg-guide">
           <p class="gd-lead">처음이라면 이 순서대로 모험해요! 🗺 지도(M)를 열면 지금 어디인지 보여요.</p>
           ${step(0, '🌱', `사냥터 1~${D.MAPS.filter(m => m.kind === 'field' && !m.hell && !m.sid && !m.kor && m.no > 0).reduce((a, m) => Math.max(a, m.no), 0)}`, '권장 Lv.1~100', `<p>의주에서 <b>오른쪽 길</b>로 나가면 첫 사냥터예요. 사냥터에서는 흙길을 따라가면 위·아래·오른쪽 끝에서 다음 사냥터로 이어져요. 사냥터를 지나면 다음 마을이 나와요.</p><p>마을마다 <b>갈림길</b>이 있어요. 이정표를 보고 마음에 드는 길로 가세요. 레벨이 되면 어려운 길로 바로 가도 돼요. 바다에서는 <b>배 위에서</b> 해적과 요괴를 만나요. <b>M</b> 키를 누르면 지나온 곳이 한반도 지도에 나타나요.</p><div class="gd-vils">${vil}</div><p class="gd-tip">💡 마을 <b>도술 서원</b>에서 새 마법 배우기 · <b>대장간</b>에서 장비 강화 · <b>역참</b>으로 다른 마을 이동 · 막히면 레벨을 조금 더 올리고 가요.</p><p class="gd-tip">🎁 레벨 ${D.MILE.map(m => m.lv).join(', ')}이 되면 장비와 펫 선택 상자를 선물로 받아요.${mileNext() ? ` 다음 선물은 <b>레벨 ${mileNext().lv}</b>이에요.` : ''}</p>`)}
-          ${step(1, '🔥', '지옥도 — 저승 열 관문', 'Lv.100 이상', `<p>Lv.100 이 되면 <b>제주</b>에 <b>저승차사 강림</b>이 나타나요. 지옥 열 관문(관문마다 5단계)의 대왕들을 차례로 이겨요.</p><p class="gd-tip">💡 마지막 <b>10-5 오도전륜대왕</b>을 이기면 <b>환생</b>(스탯 포인트 +20) · 저승에서 쓰러지면 장비를 잃을 수 있으니 조심!</p>`)}
+          ${step(1, '🔥', '지옥도 — 저승 열 관문', 'Lv.100 이상', `<p>Lv.100 이 되면 <b>큰 도시마다</b> <b>저승차사 강림</b>이 나타나요. 지옥 열 관문(관문마다 5단계)의 대왕들을 차례로 이겨요.</p><p class="gd-tip">💡 마지막 <b>10-5 오도전륜대왕</b>을 이기면 <b>환생</b>(스탯 포인트 +20) · 저승에서 쓰러지면 장비를 잃을 수 있으니 조심!</p>`)}
           ${step(2, '🏯', '광개토대왕 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>할아버지의 이야기를 잘 들으세요.</b></p>`)}
           ${step(3, '⚓', '이순신 장군님 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>벽화를 찾아보세요.</b></p>`)}
           ${step(4, '🐉', '남은 던전 네 곳', '환생 1번부터', '<p><b>진주성 던전</b>(진주), <b>탄금대 용소</b>(충주), <b>동래성 던전</b>(동래), <b>부산왜성 잠입</b>(부산)이 기다려요. 일곱 던전을 모두 깨면 2차 전직에 한 걸음 다가가요.</p><p class="gd-tip">💡 던전 지킴이에게 말을 걸어 Lv1부터 골라요. 친구와 파티로 깨도 인정돼요.</p>')}
@@ -8205,7 +8205,7 @@
         if (pane === 'dead') return;
         G.keyPick = null;   // v351
         if (pane === 'rkBoss') rkBossBack();
-        if (pane === 'dgtier' && paneArg && paneArg.auto && !paneArg.picked) setTimeout(() => { if (G.map && G.map.M.hell && !G.dead) { enter(D.HELL.home, 'door'); say('저승 10-5 는 저승문 창에서 다시 들어갈 수 있어요', 3.5); } }, 0);   // v360 저승 10-4 → 10-5 단계 창을 그냥 닫으면 저승 마을로   // v245 안 들어가면 문에서 한 발 물러남
+        if (pane === 'dgtier' && paneArg && paneArg.auto && !paneArg.picked) setTimeout(() => { if (G.map && G.map.M.hell && !G.dead) { enter(hellHome(), 'door'); say('저승 10-5 는 저승문 창에서 다시 들어갈 수 있어요', 3.5); } }, 0);   // v360 저승 10-4 → 10-5 단계 창을 그냥 닫으면 저승 마을로   // v245 안 들어가면 문에서 한 발 물러남
         const wasDoor = ['potion', 'school', 'chief', 'castle'].includes(pane);
         if (pane === 'trade' && G.trade) { if (tradeLocked()) return; endTrade(true); say('거래를 취소했어요', 2); return; }
         if (pane === 'tradeIn' && paneArg) net.trade({ k: 'no', to: paneArg.cid });
@@ -8570,8 +8570,8 @@
           h = wmapHtml();
         } else if (k === 'station') {   // v85 역참: 다른 마을로 한 번에 (레벨 제한 · 이용료)
           const hereM = MAPBY[S.map];
-          h = head('역참 · 마을 이동', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가는 마을의 <b style="color:#FFD23F">시작 레벨</b> 이상이면 갈 수 있어요 · 이용료 = 거리 × 마을 단계 × ${D.STATION.feeUnit} G<br><b style="color:#7CFFB2">가 본 마을은 이장 댁에서 무료로 갈 수 있어요.</b>`) + npcBox();
-          h += `<ul class="rg-list">${KR.VIL.slice().sort((x, y) => (x === hereM ? -1 : y === hereM ? 1 : 0) || KR.lv0(x) - KR.lv0(y)).map(r => { const id = r.id, need = KR.lv0(r), fee = KR.fee(hereM, r), lvOk = S.lv >= need, gOk = S.gold >= fee, cur = r === hereM, cs = !r.kor && D.REGIONS[r.region].castle;
+          h = head('역참 · 마을 이동', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가는 마을의 <b style="color:#FFD23F">시작 레벨</b> 이상이면 갈 수 있어요 · 이용료 = 거리 × 마을 단계 × ${D.STATION.feeUnit} G<br>역참은 <b>큰 도시</b>에만 있어요.<br><b style="color:#7CFFB2">가 본 마을은 이장 댁에서 무료로 갈 수 있어요.</b>`) + npcBox();
+          h += `<ul class="rg-list">${KR.BIGS.slice().sort((x, y) => (x === hereM ? -1 : y === hereM ? 1 : 0) || KR.lv0(x) - KR.lv0(y)).map(r => { const id = r.id, need = KR.lv0(r), fee = KR.fee(hereM, r), lvOk = S.lv >= need, gOk = S.gold >= fee, cur = r === hereM, cs = !r.kor && D.REGIONS[r.region].castle;
             const why = cur ? '지금 있는 마을' : !lvOk ? `Lv.${need} 부터` : !gOk ? '골드 부족' : '';
             return `<li class="rg-row${cur ? ' sel' : ''}"><span class="grow"><span class="nm">${r.name}${cs ? ` <small style="color:#FFD23F">🏯 ${cs.name}</small>` : ''}${dgTags(id)}</span><span class="ds">${cur ? '여기예요' : `이용료 <b style="color:#FFE45C">${fmtN(fee)} G</b> · 시작 레벨 <b style="color:${lvOk ? '#9AF0B0' : '#FF8A8E'}">Lv.${need}</b>`} · ${r.tale}</span></span><button type="button" class="rg-mini" data-stgo="${id}" ${why ? 'disabled' : ''}>${why || '출발'}</button></li>`; }).join('')}${godsDone() >= 4 ? (() => { const fee = D.STATION.sxFee || 3000, ok = S.gold >= fee;   // v157 사방신 넷을 이기면 보이는 칸
             return `<li class="rg-row" style="border-color:#FFD23F"><span class="grow"><span class="nm" style="color:#FFD23F">🐉 광개토대왕 던전 어귀 <small style="color:#AEB7E0">사방신 모두 방 바로 앞</small></span><span class="ds">이용료 <b style="color:#FFE45C">${fmtN(fee)} G</b> · 사방신 넷을 모두 이겨서 열렸어요</span></span><button type="button" class="rg-mini" data-stsx="1" ${ok ? '' : 'disabled'}>${ok ? '출발' : '골드 부족'}</button></li>`; })() : ''}</ul>`;
