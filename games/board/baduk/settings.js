@@ -12,6 +12,7 @@ GoSettings.register({
   tag: '인기',
   board: true,                        // 2인 대국 화면 사용 (컴퓨터 / 둘이서)
   online: true,                       // 온라인 대결 (방 코드로 다른 기기와 대국)
+  quick: true,                        // ⚡ 빠른 매칭 (조건 없이 지금 기다리는 사람과 바로 1:1 · js/app.js qmFind)
   w: 860,   // 화면에 보이는 판 최대 크기(px)
   sides: '흑 · 백 / 9줄 · 덤 6.5',
   blurb: '9줄 바둑판에서 집을 더 많이 지으면 승리. 덤 6.5집, 패·자충수 규칙 적용.',
