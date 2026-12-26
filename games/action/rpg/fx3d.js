@@ -15,7 +15,7 @@
     7: { src: 'bi_rb7.mp4', hit: [1.72, 2.62, 3.08, 4.12], col: '#5AB4FF', wash: '214,236,255' },   // 폭풍 거인
     8: { src: 'bi_rb8.mp4', hit: [1.95, 2.6, 3.72], col: '#FF6A2A', wash: '255,196,110' }     // 흑룡 이무기
   };
-  const VID = 'games/action/rpg/vid/', VER = 459, WAIT = 700;   // WAIT: 영상이 이만큼(ms) 안에 준비되지 않으면 건너뜀
+  const VID = 'games/action/rpg/vid/', VER = 460, WAIT = 700;   // WAIT: 영상이 이만큼(ms) 안에 준비되지 않으면 건너뜀
   const seen = {}, pre = {};
   let on = null;
   const of = M => (M && M.boss && M.mon ? INTRO[M.mon.ri] : null);

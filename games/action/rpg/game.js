@@ -7406,7 +7406,37 @@
         return PO;
       }
       /* 몸 그리기 (지금 자리 = 발밑 가운데): fim = 자세 그림, F = 그림 묶음, fd = 그리는 크기, ax = 발 자리(가로 비율) */
+      /* v460 3D 로 새로 그린 보스: 자세 k 에 맞는 그림을 고름. 걷기는 간 거리(ph), 나머지는 시간으로 넘김.
+       *  마법은 모으기(cin) → 되풀이(cast) → 풀기(cout), 내리치기는 시작하면 끝까지 */
+      const M3K = { atk1: 'up', atk2: 'atk', melee: 'atk', cast: 'cast', cast2: 'cast', hit: 'hit', walk: 'walk' }, M3T = { idle: 110, up: 60, atk: 52, cin: 55, cast: 75, cout: 65, hit: 60 };
+      function m3Frame(m, now, F, k) {
+        const T = F.m3, want = M3K[k] || 'idle', S = m._m3 || (m._m3 = { k: 'idle', t: now, i: 0 });
+        const go = q => { if (S.k !== q) { S.k = q; S.t = now; } }, done = () => now - S.t >= T[S.k][0] * M3T[S.k];
+        if (now < S.t) S.t = now;
+        if (want === 'cast') { if (S.k !== 'cin' && S.k !== 'cast') go('cin'); else if (S.k === 'cin' && done()) go('cast'); }
+        else if (want === 'idle' || want === 'walk') {
+          if (S.k === 'cin' || S.k === 'cast') go('cout');
+          else if (!((S.k === 'cout' || S.k === 'atk' || S.k === 'hit') && !done())) go(want);
+        } else go(want);
+        const n = T[S.k][0], el = (now - S.t) / (M3T[S.k] || 80);
+        const i = S.k === 'walk' ? Math.floor((((m._mo ? m._mo.ph : now / 300) / (Math.PI * 2)) % 1 + 1) % 1 * n) % n : S.k === 'idle' || S.k === 'cast' ? Math.floor(el) % n : Math.min(n - 1, Math.floor(el));
+        const im = img79('rb' + F.ri + '_3' + S.k + (i + 1)); if (im) { im._m3 = S.k; S.im = im; }
+        return im || S.im || img79(F.idle) || m.spr.img;
+      }
+      function m3Body(c, m, now, F, fim, flash) {   // 몸짓은 그림에 다 들어 있어 여기서는 돌아서기·자세 바뀔 때 겹치기·맞으면 밀리기만
+        const S = m._m3 || {}, M = m._mo, sp = m.spr, dt = Math.max(0, Math.min(0.05, (now - (S.lt || now)) / 1000)); S.lt = now;
+        if (S.last && S.last._m3 !== fim._m3) { S.prev = S.last; S.pt = now; } S.last = fim;
+        const pk = S.prev ? (now - S.pt) / 90 : 1; if (pk >= 1) S.prev = null;
+        if (flash && !S.fl) S.ox = -8; S.fl = flash; S.ox = (S.ox || 0) * Math.exp(-dt * 9);
+        const draw = (im, a) => { const A = im._m3 && F.m3[im._m3], q = A ? sp.h / F.m3.px : sp.h / (im.naturalHeight || im.height); c.globalAlpha = a;
+          c.drawImage(im, A ? -A[1] * q : -im.width * q / 2, A ? -A[2] * q : -im.height * q, im.width * q, im.height * q); };
+        c.save(); c.translate(S.ox * (m.x >= G.px ? -1 : 1), 0); c.scale((M.face < 0 ? -1 : 1) * (0.82 + 0.18 * Math.abs(M.face)), 1);
+        if (S.prev) { draw(fim, 1); draw(S.prev, 1 - pk); } else draw(fim, 1);
+        if (flash) { c.globalCompositeOperation = 'lighter'; draw(fim, 0.4); }
+        c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      }
       function bossBody(c, m, now, F, fim, fd, ax, flash) {
+        if (F.m3) return m3Body(c, m, now, F, fim, flash);
         const M = m._mo, mv = M.mv, p = M.ph, kind = motKind(m, F), t = now / 1000;
         const walking = m._fr === 'walk' || m._fr === 'idle';
         const ground = kind !== 'serpent' && kind !== 'wing';
@@ -7474,7 +7504,7 @@
         if (m.def.cjRule && !m.dead) { c.save(); c.font = '15px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.lineWidth = 4; c.strokeStyle = 'rgba(10,14,36,.9)'; const ht = cjHint(m.def); c.strokeText(ht, m.x, m.y + 14); c.fillStyle = '#FFE45C'; c.fillText(ht, m.x, m.y + 14); c.restore(); }   // v270 몸 아래 '?·? 데미지에 취약'
         if (m.def.float || m.def.aura) return drawFloater(c, m, now);   // v150 사방신: 떠 있음(float) · 땅을 딛고 섬(aura) + 발밑 물·불·바람 기운
         const RBX = m.boss || m.def.kind === 'boss';   // v387 지역 보스 그림을 빌린 졸개(늪 여왕의 새끼 슬라임·시간의 바위/폭풍 거인)도 지역 보스 영상 장면으로
-        const RF0 = RBX && rbFrames(m.def), MO = RF0 ? motion(m, now, (m.spr.h || 150) * (RF0.walk ? 0.2 : 0.34)) : null, MX = MO ? MO.x : m.x, MY = MO ? MO.y : m.y;   // v218
+        const RF0 = RBX && rbFrames(m.def), MO = RF0 ? motion(m, now, (m.spr.h || 150) * (RF0.m3 ? RF0.m3.st : RF0.walk ? 0.2 : 0.34)) : null, MX = MO ? MO.x : m.x, MY = MO ? MO.y : m.y;   // v218
         const sp = m.spr, moving = m.aggro || Math.abs(m.wx) + Math.abs(m.wy) > 0.1, kind = rigKind(m.def);
         const ph = now / (moving ? 110 : 260) + m.hx, bounce = (kind === 'blob' || kind === 'hop') && !(RBX && rbFrames(m.def));   // v83 통통 튀기·찌그러지기는 슬라임·버섯·장승만
         const hop = bounce && moving ? Math.abs(Math.sin(ph)) * (m.boss ? 6 : 5) : 0, sq = !bounce ? 1 : moving ? 1 + Math.cos(ph * 2) * 0.05 : 1 + Math.sin(ph) * 0.04;
@@ -7522,7 +7552,7 @@
       /* v343 지역 보스 영상 장면: data.js RBV = { 지역번호: [서 있기 장수, 공격 장수, 마법 장수] } · 그림 rb{n}_vidl1~ · rb{n}_vatk1~ · rb{n}_vcast1~ */
       const rbVA = ri => { const V = D.RBV && D.RBV[ri]; if (!V) return {}; const L = (k, a, b) => Array.from({ length: b - a + 1 }, (_, i) => 'rb' + ri + '_v' + k + (a + i)); const h = Math.max(2, Math.round(V[1] * 0.35));
         return { anim: { idle: L('idl', 1, V[0]), atk1: L('atk', 1, h), atk2: L('atk', h + 1, V[1]), cast: L('cast', 1, V[2]) }, hold: { atk2: 520, cast: 760 } }; };
-      const rbFrames = def => def && def.kind === 'boss' && def.ri != null && !def.dot && !def.img && !def.img79 && RB_ART.includes(def.ri) ? (def._rbF || (def._rbF = { idle: 'rb' + def.ri + '_idle', atk1: 'rb' + def.ri + '_atk', atk2: 'rb' + def.ri + '_atk', cast: 'rb' + def.ri + '_cast', hit: 'rb' + def.ri + '_hit', walk: RB_WALK.includes(def.ri) ? [1, 2, 3, 4].map(n => 'rb' + def.ri + '_walk' + n) : undefined, ...rbVA(def.ri) })) : null;
+      const rbFrames = def => def && def.kind === 'boss' && def.ri != null && !def.dot && !def.img && !def.img79 && RB_ART.includes(def.ri) ? (def._rbF || (def._rbF = D.RB3 && D.RB3[def.ri] ? { idle: 'rb' + def.ri + '_idle', m3: D.RB3[def.ri], ri: def.ri, hold: { atk2: 560, cast: 700 } } : { idle: 'rb' + def.ri + '_idle', atk1: 'rb' + def.ri + '_atk', atk2: 'rb' + def.ri + '_atk', cast: 'rb' + def.ri + '_cast', hit: 'rb' + def.ri + '_hit', walk: RB_WALK.includes(def.ri) ? [1, 2, 3, 4].map(n => 'rb' + def.ri + '_walk' + n) : undefined, ...rbVA(def.ri) })) : null;
       const BIG_CAST = { ring: 1, laser: 1, mines: 1, windwall: 1, whirl: 1, bomb: 1, realm: 1, hook: 1, barrage: 1 };
       /* v354 던전 보스 영상 장면 (data.js DBV): 그림 묶음 F 에 서 있기·공격·마법 여러 장을 덧붙인 사본 (한 번 만들어 둠) */
       const DBVC = new WeakMap();
@@ -7539,7 +7569,7 @@
       }
       function kingFrame(m, now, F) {
         F = dbvF(F || m.def.frames); const c = m.cast;
-        if (!m._pre) { m._pre = 1; [F.idle, F.atk1, F.atk2, F.cast, F.hit, F.melee, F.cast2, F.half, F.sweep, F.dive, F.rise, F.down].concat(F.walk || [], ...Object.values(F.anim || {})).forEach(n => n && img79(n)); }
+        if (!m._pre) { m._pre = 1; if (F.m3) for (const q in M3T) for (let i = 1; i <= F.m3[q][0]; i++) img79('rb' + F.ri + '_3' + q + i); if (F.m3) for (let i = 1; i <= F.m3.walk[0]; i++) img79('rb' + F.ri + '_3walk' + i); [F.idle, F.atk1, F.atk2, F.cast, F.hit, F.melee, F.cast2, F.half, F.sweep, F.dive, F.rise, F.down].concat(F.walk || [], ...Object.values(F.anim || {})).forEach(n => n && img79(n)); }
         /* v192 선생님 11/23: 기본 공격·마법 공격 그림 더 넣음 — melee(돌진·박치기·순간이동·몸통 박치기) · cast2(큰 마법: 고리·레이저·지뢰·바람벽 …) · 그림이 없으면 예전대로 */
         let k = 'idle', held = false;   // v230 held = 잠깐 유지 중인 자세 (유지 시간을 다시 늘리지 않음)
         if (c && F.melee && (c.k === 'charge' || c.k === 'blink' || c.k === 'kick')) k = 'melee';
@@ -7556,6 +7586,7 @@
         }
         if (!held && (k === 'atk2' || k === 'cast' || k === 'melee' || k === 'cast2') && !(m._hold && m._hold.k === k && now < m._hold.until)) m._hold = { k, until: now + (m.lunge > 0 ? 140 : (F.hold && F.hold[k]) || 300) };   // v230 고침: 예전엔 유지 시간이 매 장면 다시 늘어나 휘두른 자세가 끝나지 않았음   // v230 박치기 뒤엔 0.11초만 (휘두른 자세가 계속 남지 않게)
         m._lx = m.x; m._ly = m.y; m._fr = k;
+        if (F.m3) return m3Frame(m, now, F, k);
         const n = k === 'walk' ? (m._mo ? F.idle : F.walk ? F.walk[Math.floor(now / 260) % 2] : F.idle) : F[k] || F.idle;   // v218 걷기 그림 섞기는 bossBody
         /* v301 선생님 12/7 "동작그림은 최대한 많이 해서 자연스럽게": F.anim[자세] = 그림 여러 장 — 서 있기는 되풀이(0.21초에 한 장), 공격·마법·맞음은 잡고 있는 동안 한 번 끝까지
          *  같은 자세 안에서 그림이 바뀔 때는 겹쳐 바꾸기(poseFade)를 하지 않음 (또렷하게 한 장씩) */

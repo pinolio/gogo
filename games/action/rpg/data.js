@@ -180,6 +180,15 @@
     7: [14, 9, 9],
     8: [14, 9, 11],
   };
+  /* v460 3D 로 새로 그린 지역 보스 움직임 (그림 rb{지역번호}_3{자세}{장}.webp · 도구 gogo-work 작업도구/RPG3D순간/움직임/)
+   *  px = 그림 속 몸 키(픽셀) · st = 반 걸음 거리(몸 키의 배수) · 자세: [장수, 발밑 x, 발밑 y]
+   *  idle 서기 · walk 걷기 · up 공격 앞동작 · atk 내리치기 · cin→cast(되풀이)→cout 마법 · hit 맞음 */
+  const RB3 = {
+    0: { px: 215, st: 0.3, idle: [16, 121.6, 218.4], walk: [12, 149.6, 288.4], up: [5, 161.6, 208.4], atk: [12, 175.6, 323.4], cin: [5, 193.6, 235.4], cast: [10, 163.6, 252.4], cout: [4, 194.6, 233.4], hit: [6, 129.6, 220.4] },
+    1: { px: 215, st: 0.18, idle: [16, 85, 217.6], walk: [12, 120, 214.6], up: [6, 137, 284.6], atk: [11, 137, 267.6], cin: [5, 162, 222.6], cast: [8, 144, 227.6], cout: [4, 158, 215.6], hit: [5, 87, 218.6] },
+    7: { px: 230, st: 0.17, idle: [16, 121, 238], walk: [12, 151, 235], up: [5, 174, 376], atk: [10, 174, 370], cin: [5, 153, 285], cast: [8, 169, 396], cout: [4, 147, 291], hit: [5, 96, 235] },
+    8: { px: 215, st: 0.24, idle: [16, 159, 214], walk: [12, 155, 215], up: [5, 165, 230], atk: [10, 165, 230], cin: [5, 207, 238], cast: [8, 142, 214], cout: [4, 141, 203], hit: [5, 146, 203] },
+  };
   const VMON = {   /* 열쇠 = 그림 이름 (img79 · img · 'mon_r지역_칸') */
     'mon_r0_0': ['vm_r0_0', 180, 123, 18, 12, 121, 74, 92], 'mon_r0_1': ['vm_r0_1', 107, 106, 18, 12, 104, 41, 100], 'mon_r0_2': ['vm_r0_2', 138, 107, 18, 12, 105, 59, 100],
     'mon_r0_4': ['vm_r0_3', 95, 105, 18, 12, 104, 41, 100], 'mon_r0_5': ['vm_r0_4', 169, 99, 18, 12, 97, 73, 94], 'mon_r0_6': ['vm_r0_5', 205, 138, 18, 12, 136, 101, 86],
@@ -1916,5 +1925,5 @@
   }
   /* 선생님 12/26: 시즌 1 레벨을 이어 줌 — 시즌 1 에서 한 번이라도 환생했으면 Lv.100 (환생은 0) · 아니면 시즌 1 레벨 그대로 */
   const s1Lv = c => (+(c && c.reb) > 0 ? MAX_LV : Math.min(MAX_LV, Math.max(1, Math.floor(+(c && c.lv) || 1))));
-  window.GoRPGData = { s1Lv, MILE, ARTL, EQ_KEYS, slotOf, JOBS, SEASON, skillOf, DGT, DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { s1Lv, MILE, ARTL, EQ_KEYS, slotOf, JOBS, SEASON, skillOf, DGT, DBV, RBV, RB3, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
