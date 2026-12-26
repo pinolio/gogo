@@ -1491,8 +1491,8 @@
       /* ================= 시작 ================= */
       (async () => {
         let rpg = await loadRow(CFG.levelFrom || 'rpg'); if (!alive) return;
-        const sNo = ((window.GoRPGData || {}).SEASON || {}).no || 1; let oldS = false;   // v418 시즌이 바뀐 뒤 RPG 에 아직 안 들어온 저장 = 지난 시즌 마법·보스 기록은 쓰지 않음 (펫은 그대로 · 레벨은 RPG 에 들어갔을 때와 같게)
-        if (rpg && (+rpg.season || 1) < sNo) { rpg = { pets: rpg.pets, lv: (window.GoRPGData || {}).s1Lv ? GoRPGData.s1Lv(rpg) : 1 }; oldS = true; }
+        const sNo = ((window.GoRPGData || {}).SEASON || {}).no || 1; let oldS = false;   // v418 시즌이 바뀐 뒤 RPG 에 아직 안 들어온 저장 = 지난 시즌 레벨·마법·보스 기록은 쓰지 않음 (펫만 그대로)
+        if (rpg && (+rpg.season || 1) < sNo) { rpg = { pets: rpg.pets }; oldS = true; }
         RPGS = window.__scfRpg || rpg || {}; const cn = clamp(Math.floor(+RPGS.ch || 0), 0, 2);   // __scfCard · __scfRpg = 점검용
         CHARS = (Array.isArray(RPGS.chars) ? RPGS.chars : []).filter(c => c && typeof c === 'object').slice(0, 3).map((c, i) => i === cn ? { cid: c.cid, lv: num(RPGS.lv, 1, 100, 1), fc: RPGS.fc, petOn: RPGS.petOn, own: RPGS } : { cid: c.cid, lv: num(c.lv, 1, 100, 1), fc: c.fc && typeof c.fc === 'object' ? c.fc : null, petOn: c.petOn, own: c });
         if (!CHARS.length) CHARS = [{ cid: '', lv: 1, fc: RPGS.fc, petOn: RPGS.petOn, own: RPGS }];
@@ -1503,7 +1503,7 @@
         S = fixSave(await loadRow(GAME), LV); if (!alive) return;
         { const i = CHARS.findIndex(c => c.fc && c.cid && c.cid === S.chc); if (i >= 0 && i !== CHI) { setChar(i); S = fixSave(S, LV); } }   // v399 지난번에 고른 캐릭터
         lobby(); renderLobby(); BGM.play();
-        if (oldS) A.toast('새 시즌이라 마법은 처음부터예요. skillcom RPG 에 들어가 키우면 여기도 강해져요');
+        if (oldS) A.toast('skillcom RPG 에 한 번 들어갔다 오면 시즌 1 레벨로 싸울 수 있어요');
       })();
 
       window.GoLeaveAsk = () => !!(battle && !battle.over);   // v428 결투 도중에 나가면 물어봄
