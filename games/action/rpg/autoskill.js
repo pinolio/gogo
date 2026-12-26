@@ -4,6 +4,7 @@
  *  - 쓰는 때: 아래 표(JOB · FUSE)와 마법 종류(magic)로 정함. 대전·마을·건물 안·창을 연 동안·기절하거나 쓰러진 동안에는 쉼
  *  - 통하지 않는 적(원소 무효·무적·숨은 적)에게는 쓰지 않음 · 움직이는 기술은 다른 지도로 나가는 길 근처에서 쓰지 않음
  *  - 조작 없이 CFG.autoIdleSec 초가 지나면 쉼 (켜 놓고 자리를 비우는 사냥 막기 · settings.js · 0 = 끔)
+ *  - 일반 공격도 같은 방식 (선생님 12/26 22:18 「일반공격도 자동 모드」): 스킬 id 자리에 'atk' (S.auto.m.atk) · 공격 칸을 아래로 끌기 · 다가가지는 않고 닿는 적만 때림
  *  - 새 스킬을 만들면: JOB 또는 FUSE 에 한 줄 더하기 (없으면 r 100 으로 씀) */
 (function () {
   'use strict';
@@ -43,6 +44,7 @@
   };
   const isJ = id => String(id).startsWith('js.'), isF = id => String(id).startsWith('fu:js.');
   function rule(id, sk) {
+    if (id === 'atk') return { atk: 1 };
     if (isJ(id)) return JOB[id.slice(3)] || { r: 100 };
     if (isF(id)) return FUSE[id.slice(3).split('+').map(x => x.slice(3)).join('+')] || { r: 100 };
     return sk ? magic(sk) : { no: 1 };
@@ -58,12 +60,12 @@
   function engine(X) {
     const { G, js } = X, last = {}, bad = {}; let wait = 0, idleAt = performance.now(), slept = false, now = 0, mpSaid = 0;
     const A = () => { const S = X.S(); if (!S.auto || !S.auto.m) S.auto = norm(S.auto); return S.auto; };
-    const idOf = k => { const S = X.S(), i = +k[1]; if (k[0] === 'j') { const d = js.own()[i]; return d ? 'js.' + d.id : null; } return (i >= 4 ? S.fslots[i - 4] : S.slots[i]) || null; };
+    const idOf = k => { if (k === 'atk') return 'atk'; const S = X.S(), i = +k[1]; if (k[0] === 'j') { const d = js.own()[i]; return d ? 'js.' + d.id : null; } return (i >= 4 ? S.fslots[i - 4] : S.slots[i]) || null; };
     const KEYS = ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'j0', 'j1', 'j2', 'j3', 'j4'];
-    const ruleOf = id => rule(id, isJ(id) ? null : X.skill(id));
+    const ruleOf = id => rule(id, isJ(id) || id === 'atk' ? null : X.skill(id));
     const mode = id => (id ? A().m[id] || 0 : 0);
-    const any = () => KEYS.some(k => mode(idOf(k)));
-    const poke = () => { idleAt = performance.now(); if (slept) { slept = false; if (any() && A().on) X.say('자동 스킬을 다시 시작해요', 1.6); } };
+    const any = () => !!mode('atk') || KEYS.some(k => mode(idOf(k)));
+    const poke = () => { idleAt = performance.now(); if (slept) { slept = false; if (any() && A().on) X.say('자동을 다시 시작해요', 1.6); } };
     function set(id, v) { const a = A(); if (ruleOf(id).no) return false; if (v) { if (api.self(id)) v = 1; a.m[id] = v; a.on = true; } else delete a.m[id]; X.dirty(); return true; }
 
     const ok = (m, els, fu) => {   // 이 공격이 통하는 적인지 (game.js hitMon 과 같은 규칙)
@@ -115,11 +117,17 @@
       if (!X.fight() || G.duel || G.dead || G.ptDown || X.paneOpen()) return 'place';
       return '';
     }
+    function atkTick() {   // 일반 공격: 손이 비는 대로 닿는 적을 때림 (마우스로 고른 적이 있으면 그쪽 먼저)
+      const v = mode('atk'); if (!v || G.atkCd > 0 || G.dash || js.J.eat === 1 || rest()) return;
+      const L = G.mons.filter(m => (v === 1 || m.boss || m.dummy) && ok(m, [], false) && X.inReach(m)); if (!L.length) return;
+      const t = X.target(), y = G.py - 24; X.hit(L.includes(t) ? t : L.sort((a, b) => X.mDist(a, G.px, y) - X.mDist(b, G.px, y))[0]);
+    }
     function tick(dt) {
+      atkTick();
       now += dt; if ((wait -= dt) > 0) return; wait = 0.1;
       if (G.joy && G.joy.on && G.moving) idleAt = performance.now();
       if (rest() || !any()) return;
-      if (X.idleSec && performance.now() - idleAt > X.idleSec * 1000) { slept = true; X.say(`${Math.round(X.idleSec / 60)}분 동안 조작이 없어서 자동 스킬이 쉬어요. 아무 키나 누르면 다시 시작해요`, 8); return; }
+      if (X.idleSec && performance.now() - idleAt > X.idleSec * 1000) { slept = true; X.say(`${Math.round(X.idleSec / 60)}분 동안 조작이 없어서 자동이 쉬어요. 아무 키나 누르면 다시 시작해요`, 8); return; }
       if (G.dash || js.J.eat === 1 || (G.pst && (G.pst.stun > 0 || G.pst.fear > 0 || G.pst.charm > 0))) return;
       // 회복 먼저, 그다음 가장 오래 안 쓴 것부터 → 한 가지만 계속 쓰지 않음
       const L = KEYS.map(k => [k, idOf(k)]).filter(q => mode(q[1])), w = id => (ruleOf(id).heal ? -1e9 : last[id] || 0); L.sort((a, b) => w(a[1]) - w(b[1]));
@@ -129,7 +137,7 @@
         return;
       }
     }
-    const note = id => { const R = ruleOf(id), a = A(); return R.no ? '직접 눌러서 쓰는 기술이에요' : R.heal ? `체력이 ${a.hp}% 아래면 써요` : R.rest ? '적이 없을 때 쉬면서 써요' : R.low ? '체력이 적고 적이 가까우면 써요' : R.ally ? '동료가 함께 있을 때 써요' : R.move ? '쓰면 내 캐릭터가 움직여요' : R.own ? '적이 가까이 오면 써요' : '사정거리 안에 적이 오면 써요'; };
+    const note = id => { const R = ruleOf(id), a = A(); return R.atk ? '무기가 닿는 곳에 적이 오면 때려요' : R.no ? '직접 눌러서 쓰는 기술이에요' : R.heal ? `체력이 ${a.hp}% 아래면 써요` : R.rest ? '적이 없을 때 쉬면서 써요' : R.low ? '체력이 적고 적이 가까우면 써요' : R.ally ? '동료가 함께 있을 때 써요' : R.move ? '쓰면 내 캐릭터가 움직여요' : R.own ? '적이 가까이 오면 써요' : '사정거리 안에 적이 오면 써요'; };
     const api = { n: 0, A, KEYS, idOf, mode, set, any, poke, rest, tick, ready, note, no: id => !!ruleOf(id).no, self: id => { const R = ruleOf(id); return !!(R.heal || R.rest); },   // 적과 상관없이 쓰는 기술 (보스만 고르기 없음)
        master(v) { const a = A(); a.on = v == null ? !a.on : !!v; X.dirty(); return a.on; }, sleep: s => { idleAt = performance.now() - s * 1000; } };
     return api;

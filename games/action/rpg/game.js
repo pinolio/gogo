@@ -5794,21 +5794,26 @@
         send: m => { if (net && ptSameMap()) net.pSend(Object.assign({ room: roomKey(), x: Math.round(G.px), y: Math.round(G.py) }, m)); },
         peers: () => (net && net.joined ? net.peers : null), mate: p => !!(G.party && G.party.mate && G.party.mate.cid === p.cid), ally: al => { if (net && net.joined) net.cast({ id: 'js:~al', al }); },   // v423 소환수를 친구 화면에도
         net: id => { if (net && net.joined) { const [dx, dy] = aimDir(250); net.cast({ id, x: Math.round(G.px), y: Math.round(G.py - 22), dx: +dx.toFixed(2), dy: +dy.toFixed(2) }); } } });
+      const shotSolid = (x, y) => solidAt(G.map, x, y + 16) && G.map.at(Math.floor(x / TS), Math.floor((y + 16) / TS)) !== 4;
+      // 마우스로 걷기·때리기 (mouse.js · 선생님 12/26)
+      const isStaff = () => !!(S.eq.weapon && ITEMS[S.eq.weapon].look === 'staff');
+      const mouse = window.GoRPGMouse.engine({ G, TS, stand: (m, x, y) => canStand(m, x, y), solid: shotSolid, gateAt, dungeonAt, mPt: (m, x, y) => mPt(m, x, y), mDist: (m, x, y) => mDist(m, x, y), hidden: m => !!m.hidden,
+        reach: () => (isStaff() ? 140 : 54) * uq.reach(), ranged: isStaff, hit: m => basicAttack(m), talk: n => talk(n), speed: () => 150 * (1 + windSpd() / 100), world: q => ({ x: q.x + cam.x, y: q.y + cam.y }), busy: () => !!(pane || toon || G.menuOpen), idleSec: CFG.autoIdleSec });
       // 자동 스킬 (autoskill.js · 선생님 12/26)
       const auto = AUTO.engine({ G, S: () => S, ST: () => ST, js, skill: id => skill(id), def: id => JS.DEF[id], cost: sk => uq.mp(uq.skill(sk)), mDist: (m, x, y) => mDist(m, x, y), nearest: r => nearest(r),
-        solid: (x, y) => solidAt(G.map, x, y + 16) && G.map.at(Math.floor(x / TS), Math.floor((y + 16) / TS)) !== 4, exit: (x, y) => !G.room && !!(gateAt(G.map, x, y) || dungeonAt(G.map, x, y)), works: m => (m.def.bsBoss ? bsWpnEn() >= BS.minEn : kingSwordOn()),
+        solid: (x, y) => shotSolid(x, y), inReach: m => mouse.inReach(m), target: () => mouse.target(), hit: m => basicAttack(m), exit: (x, y) => !G.room && !!(gateAt(G.map, x, y) || dungeonAt(G.map, x, y)), works: m => (m.def.bsBoss ? bsWpnEn() >= BS.minEn : kingSwordOn()),
         use: k => (k[0] === 'j' ? js.use(+k[1]) : cast(+k[1])), say: (t, s) => say(t, s), dirty: () => markDirty(true), paneOpen: () => !!(pane || toon || G.menuOpen), fight: () => !!(G.map && ((G.map.M.kind === 'field' && !G.room) || G.map.M.train)), idleSec: CFG.autoIdleSec });
-      const autoName = id => (id.startsWith('js.') ? JS.DEF[id.slice(3)] : skill(id)).name;
+      const autoName = id => id === 'atk' ? '일반 공격' : (id.startsWith('js.') ? JS.DEF[id.slice(3)] : skill(id)).name;
       function autoSet(id, v) {   // v = 0 끔 · 1 모든 적 · 2 보스만
         if (!id) { say('비어 있는 칸이에요. 마법 창에서 스킬을 넣어 주세요', 2); return; }
         if (auto.no(id)) { say(`「${autoName(id)}」 기술은 직접 눌러서 써야 해요`, 2.4); return; }
         auto.set(id, v); auto.A().tip = 1; say(v ? `「${autoName(id)}」 자동 켬 · ${auto.note(id)}` : `「${autoName(id)}」 자동 끔`, 2.6); if (pane === 'skill') renderPanel();
       }
-      function autoMaster() { if (!auto.any()) { say(`자동으로 쓸 스킬이 아직 없어요. 스킬 칸을 누른 채 아래로 끌어 보세요`, 3); return; } say(auto.master() ? '자동 스킬을 켰어요' : '자동 스킬을 모두 멈췄어요', 2); if (pane === 'skill') renderPanel(); }
+      function autoMaster() { if (!auto.any()) { say(`자동으로 쓸 것이 아직 없어요. 공격 칸이나 스킬 칸을 누른 채 아래로 끌어 보세요`, 3); return; } say(auto.master() ? '자동을 켰어요' : '자동을 모두 멈췄어요', 2); if (pane === 'skill') renderPanel(); }
       let autoTipT = 0;
       function autoTip(dt) {   // 처음 한 번만 알려 줌 (사냥터 · 레벨 5부터)
         if (S.auto.tip || S.lv < 5 || pane || G.room || G.duel || G.map.M.kind !== 'field' || (G.title && G.title.t < 3) || msgT > 0) { autoTipT = 0; return; }
-        if ((autoTipT += dt) < 4) return; S.auto.tip = 1; markDirty(); say(`스킬 칸을 누른 채 아래로 끌면 자동이 켜져요! 적이 가까이 오면 저절로 써요`, 7);
+        if ((autoTipT += dt) < 4) return; S.auto.tip = 1; markDirty(); say(`공격 칸이나 스킬 칸을 누른 채 아래로 끌면 자동이 켜져요! 적이 가까이 오면 저절로 써요`, 7);
       }
       /* ---------- 마법 쓰기 ---------- */
       /* v238 선생님 11/29: 큰 보스는 그림(키 300 등)에 비해 맞는 곳이 가운데 동그라미뿐이라 발·머리·옆을 맞혀도 안 들어감
@@ -5865,6 +5870,7 @@
         const m = nearest(range); if (m) { const q = mPt(m, G.px, G.py - 20), a = Math.atan2(q.y - (G.py - 20), q.x - G.px); return [Math.cos(a), Math.sin(a)]; }   // v238 보스는 가장 가까운 몸 쪽으로
         const l = Math.hypot(G.fx, G.fy) || 1; return [G.fx / l, G.fy / l];
       }
+      const dirTo = m => { const q = mPt(m, G.px, G.py - 24), a = Math.atan2(q.y - (G.py - 24), q.x - G.px); return [Math.cos(a), Math.sin(a)]; };
       const FKEY = ['Q', 'W', 'E', 'R'], FLOCK = ['', '1차 전직', '2차 전직', '3차 전직'];   // 융합 칸이 열리는 때
       /* ===== 베타 시즌 2 전직 (도술 서원의 전직관 2명) ===== */
       function jqMark(k, t) {   // 던전 단계를 깸 (파티도) → 이 캐릭터의 전직 퀘스트 기록
@@ -5926,11 +5932,12 @@
       const autoHtml = () => {
         const a = auto.A(), off = !a.on, KN = ['s1', 's2', 's3', 's4', 'fq', 'fw', 'fe', 'fr', 'j0', 'j1', 'j2', 'j3', 'j4'], kn = i => (G.touch ? (i < 4 ? String(i + 1) : i < 8 ? FKEY[i - 4] : '기술 ' + (i - 7)) : keyName(SET.keys[KN[i]] || KEYACT.find(q => q[0] === KN[i])[1]));
         const L = auto.KEYS.map((k, i) => [k, auto.idOf(k), i]).filter(q => q[1] && (q[1].startsWith('js.') || skill(q[1])));
+        const atkCard = () => { const v = auto.mode('atk'); return `<li class="rg-au v${v}"><img src="${P.itemImg(S.eq.weapon || Object.keys(ITEMS).find(k => ITEMS[k].slot === 'weapon'))}" alt=""><span class="tx"><b><kbd>${G.touch ? '공격' : keyName(SET.keys.atk || 'Space')}</kbd> 일반 공격</b><small>${auto.note('atk')}</small></span><span class="sg" role="group" aria-label="일반 공격 자동">${[[0, '끔'], [1, '모든 적'], [2, '보스만']].map(([n, t]) => `<button type="button" data-auset="${n}|atk" aria-pressed="${v === n}">${t}</button>`).join('')}</span></li>`; };
         const card = ([, id, i]) => { const j = id.startsWith('js.'), d = j ? JS.DEF[id.slice(3)] : skill(id), v = auto.mode(id), no = auto.no(id); return `<li class="rg-au v${no ? 'x' : v}"><img src="${j ? JS.url(d.id) : Fx.iconURL(d)}" alt=""><span class="tx"><b><kbd>${kn(i)}</kbd> ${d.name}</b><small>${auto.note(id)}</small></span><span class="sg" role="group" aria-label="${d.name} 자동">${no ? '<em>자동 안 됨</em>' : (auto.self(id) ? [[0, '끔'], [1, '켬']] : [[0, '끔'], [1, '모든 적'], [2, '보스만']]).map(([n, t]) => `<button type="button" data-auset="${n}|${id}" aria-pressed="${v === n}">${t}</button>`).join('')}</span></li>`; };
         const rg = (k, label, max) => `<label class="rg-setrow au"><span>${label}</span><input type="range" min="0" max="${max}" step="5" value="${a[k]}" data-aurg="${k}"><b data-aurgv="${k}">${autoRg(k)}</b></label>`;
-        return `<section class="rg-auto${off ? ' off' : ''}"><h4>자동 스킬 <button type="button" class="rg-mini${off ? ' ghost' : ' on'}" data-aumaster aria-pressed="${!off}">${off ? '모두 멈춤' : '켜짐'}</button><span class="all"><button type="button" class="rg-mini ghost" data-auall="1">모두 자동</button><button type="button" class="rg-mini ghost" data-auall="0">모두 끔</button></span></h4>
-          <p class="sub">적이 사정거리 안에 들어오면 저절로 써요. 게임 화면에서 <b>스킬 칸을 누른 채 아래로 끌어도</b> 켜고 끌 수 있어요. ${G.touch ? '「자동」 단추' : `<b>${keyName(SET.keys.au || 'KeyU')}</b> 키`}로 잠깐 멈춰요. 마을과 대전에서는 쉬고, ${Math.round(CFG.autoIdleSec / 60)}분 동안 조작이 없어도 쉬어요.</p>
-          <ul>${L.map(card).join('')}</ul>${rg('hp', '회복은 체력이', 95)}${rg('mp', '남겨 둘 마나', 90)}</section>`;
+        return `<section class="rg-auto${off ? ' off' : ''}"><h4>자동 공격·스킬 <button type="button" class="rg-mini${off ? ' ghost' : ' on'}" data-aumaster aria-pressed="${!off}">${off ? '모두 멈춤' : '켜짐'}</button><span class="all"><button type="button" class="rg-mini ghost" data-auall="1">모두 자동</button><button type="button" class="rg-mini ghost" data-auall="0">모두 끔</button></span></h4>
+          <p class="sub">적이 사정거리 안에 들어오면 저절로 써요. 게임 화면에서 <b>공격 칸이나 스킬 칸을 누른 채 아래로 끌어도</b> 켜고 끌 수 있어요. ${G.touch ? '「자동」 단추' : `<b>${keyName(SET.keys.au || 'KeyU')}</b> 키`}로 잠깐 멈춰요. 마을과 대전에서는 쉬고, ${Math.round(CFG.autoIdleSec / 60)}분 동안 조작이 없어도 쉬어요.</p>
+          <ul>${atkCard()}${L.map(card).join('')}</ul>${rg('hp', '회복은 체력이', 95)}${rg('mp', '남겨 둘 마나', 90)}</section>`;
       };
       const autoRg = k => { const v = auto.A()[k]; return k === 'hp' ? (v ? v + '% 아래' : '안 씀') : v ? v + '%' : '다 씀'; };
       /* v418 전직 길 (1차 → 2차 둘 → 3차 넷을 위에서 아래로 선으로 이음): 노랑 = 걸어온 길 · 초록 점선 = 다음에 고를 수 있는 길 · 어두운 칸 = 아직 */
@@ -6036,12 +6043,12 @@
         Fx.use(null);
       }
       const spear = () => S.job2 === '창술사' && S.eq.weapon && ITEMS[S.eq.weapon].look !== 'staff';   // 창술사는 휘두르지 않고 찌름
-      function basicAttack() {
+      function basicAttack(tg) {   // tg = 때릴 적 (마우스로 고른 적·자동) · 없으면 가장 가까운 적
         if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
         if (G.atkCd > 0 || G.dead || (G.pst && (G.pst.stun > 0 || G.pst.fear > 0 || G.pst.charm > 0)) || (G.duel && G.duel.st !== 'fight')) return;
-        const SP = spear(); G.atkCd = ST.atkCd; G.poseK = SP ? 's' : 'a'; G.poseUntil = performance.now() + (SP ? 340 : 300); { const _a = aimDir(420); G._aim = Math.atan2(_a[0], _a[1]); }   // v79 공격 동작
+        const SP = spear(); G.atkCd = ST.atkCd; G.poseK = SP ? 's' : 'a'; G.poseUntil = performance.now() + (SP ? 340 : 300); { const _a = tg ? dirTo(tg) : aimDir(420); G._aim = Math.atan2(_a[0], _a[1]); }   // v79 공격 동작
         const staff = S.eq.weapon && ITEMS[S.eq.weapon].look === 'staff';
-        const [dx, dy] = aimDir(staff ? 150 : 70);
+        const [dx, dy] = tg ? dirTo(tg) : aimDir(staff ? 150 : 70);
         G.face = dx < 0 ? -1 : 1;
         if (SP) Fx.stab(G.px, G.py - 24, dx, dy, 58 * uq.reach() + 10, !!window.GoRPGKingRoom && kingSwordOn() ? '#FFD36A' : ''); else Fx.slash(G.px, G.py - 24, dx, dy, staff, !staff && window.GoRPGKingRoom && kingSwordOn());   // v151 왕을 죽인 검: 전당 안에서 금빛 불꽃 빛 꼬리
         if (G.map.M.kind !== 'field' && !G.map.M.train) return;
@@ -6412,6 +6419,7 @@
         let mx = 0, my = 0; const K = G.keys;
         if (K.ArrowLeft) mx--; if (K.ArrowRight) mx++; if (K.ArrowUp) my--; if (K.ArrowDown) my++;   // v53: 이동은 방향키 (W 는 융합 마법)
         if (G.joy && G.joy.on) { mx = G.joy.vx; my = G.joy.vy; }
+        if (mx || my) mouse.stop(); else { const w = mouse.step(dt); if (mouse.held()) auto.poke(); if (w) { mx = w[0]; my = w[1]; } }   // 마우스로 걷기 (방향키가 먼저)
         if (G.duel && G.duel.st !== 'fight') { mx = 0; my = 0; }   // v143 결투 시작 전·끝난 뒤엔 못 움직임
         if (G.pst && (G.pst.fear > 0 || G.pst.charm > 0) && G.pst.fearSrc) { const fa = Math.atan2(G.py - G.pst.fearSrc.y, G.px - G.pst.fearSrc.x) + (G.pst.charm > 0 ? Math.PI : 0); mx = Math.cos(fa) * (G.pst.charm > 0 ? 0.6 : 1); my = Math.sin(fa) * (G.pst.charm > 0 ? 0.6 : 1); }   // v269 홀림: 천천히 끌려감   // v173 공포: 저절로 도망
         const ml = Math.hypot(mx, my);
@@ -6647,7 +6655,7 @@
         const mood = G.room ? null : moodOf(map.M);
         c.save(); c.translate(-cx, -cy);
         if (G.room) drawRoomFx(c, now, true);
-        const view = { x: cx, y: cy, w: W, h: H };
+        const view = { x: cx, y: cy, w: W, h: H }; mouse.draw(c, now);
         // 물결 (보이는 물 칸만)
         const lava = map.R.water === '#FF5A2A';
         c.globalCompositeOperation = lava ? 'lighter' : 'source-over';
@@ -7025,8 +7033,8 @@
       function helpHtml(t) {
         const ul = L => `<ul class="ult-rules">${L.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`, H = x => `<h4>${x}</h4>`, tbl = (hd, rows) => `<table><tr>${hd.map(x => `<th>${x}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
         const kn = id => keyName(SET.keys[id] || (KEYACT.find(a => a[0] === id) || [])[1]), DG = DGT.dg, EN = id => ELEM[id].name;
-        if (t === 'key') return H('컴퓨터') + tbl(['하는 일', '키'], [['걷기', '방향키 (두 개를 함께 누르면 대각선)'], ['기본 공격', `${kn('atk')} 또는 J`], ['기본 마법 네 칸', ['s1', 's2', 's3', 's4'].map(kn).join(' ')], ['융합 마법 네 칸', ['fq', 'fw', 'fe', 'fr'].map(kn).join(' ')], ['스킬 다섯 칸 (공통, 전직)', ['j0', 'j1', 'j2', 'j3', 'j4'].map(kn).join(' ')], ['스킬을 자동으로', '스킬 칸을 누른 채 아래로 끌기'], ['자동 스킬 멈추기와 켜기', kn('au')], ['체력 물약, 마나 물약', `${kn('hp')}, ${kn('mp')}`], ['가까운 마을로 귀환 (2분마다)', kn('rc')], ['도구 쓰기 (폭죽 등)', kn('tl')], ['펫 특수 능력', kn('sp')], ['마법 세팅 1번과 2번 바꾸기', kn('ss')], ['말 걸기, 문 열기', kn('talk')], ['큰 지도, 가방, 마법 창', `${kn('map')}, ${kn('inv')}, ${kn('sk')}`], ['스탯, 펫 창, 구슬', `${kn('st')}, ${kn('pet')}, ${kn('orb')}`], ['창 닫기', 'Esc']])
-          + H('자동 스킬') + ul(['스킬 칸이나 단추를 <b>누른 채 아래로 끌면</b> 자동이 켜져요. 한 번 더 끌면 꺼져요.', '적이 <b>사정거리 안</b>에 들어오면 저절로 써요. 회복은 체력이 줄었을 때 써요.', `마법 창(${kn('sk')})에서 <b>모든 적, 보스만</b>을 고르고, 남겨 둘 마나도 정할 수 있어요.`, `마을과 대전에서는 쉬어요. ${Math.round(CFG.autoIdleSec / 60)}분 동안 조작이 없어도 쉬어요.`])
+        if (t === 'key') return H('컴퓨터') + tbl(['하는 일', '키'], [['걷기', '방향키 (두 개를 함께 누르면 대각선)'], ['마우스로 걷기', '갈 곳을 클릭 (누르고 있으면 계속 따라감)'], ['마우스로 공격', '몬스터를 클릭 (다가가서 쓰러질 때까지 기본 공격)'], ['마우스로 말 걸기, 들어가기', '사람, 건물, 출구를 클릭'], ['기본 공격', `${kn('atk')} 또는 J`], ['기본 마법 네 칸', ['s1', 's2', 's3', 's4'].map(kn).join(' ')], ['융합 마법 네 칸', ['fq', 'fw', 'fe', 'fr'].map(kn).join(' ')], ['스킬 다섯 칸 (공통, 전직)', ['j0', 'j1', 'j2', 'j3', 'j4'].map(kn).join(' ')], ['공격과 스킬을 자동으로', '공격 칸이나 스킬 칸을 누른 채 아래로 끌기'], ['자동 멈추기와 켜기', kn('au')], ['체력 물약, 마나 물약', `${kn('hp')}, ${kn('mp')}`], ['가까운 마을로 귀환 (2분마다)', kn('rc')], ['도구 쓰기 (폭죽 등)', kn('tl')], ['펫 특수 능력', kn('sp')], ['마법 세팅 1번과 2번 바꾸기', kn('ss')], ['말 걸기, 문 열기', kn('talk')], ['큰 지도, 가방, 마법 창', `${kn('map')}, ${kn('inv')}, ${kn('sk')}`], ['스탯, 펫 창, 구슬', `${kn('st')}, ${kn('pet')}, ${kn('orb')}`], ['창 닫기', 'Esc']])
+          + H('자동 공격과 자동 스킬') + ul(['공격 칸이나 스킬 칸(휴대폰은 단추)을 <b>누른 채 아래로 끌면</b> 자동이 켜져요. 한 번 더 끌면 꺼져요.', '일반 공격은 <b>무기가 닿는 곳</b>에 적이 오면 저절로 때려요. 적에게 걸어가는 것은 직접 해요.', '적이 <b>사정거리 안</b>에 들어오면 저절로 써요. 회복은 체력이 줄었을 때 써요.', `마법 창(${kn('sk')})에서 <b>모든 적, 보스만</b>을 고르고, 남겨 둘 마나도 정할 수 있어요.`, `마을과 대전에서는 쉬어요. ${Math.round(CFG.autoIdleSec / 60)}분 동안 조작이 없어도 쉬어요.`])
           + H('휴대폰') + ul(['화면 <b>왼쪽을 끌면</b> 걸어요. 오른쪽 단추로 공격하고 마법과 물약을 써요.', '공통 스킬과 전직 기술은 마법 단추 둘레의 <b>둥근 단추</b>예요.', '가로로 돌리면 화면이 더 커져요.'])
           + H('설정에서 바꿀 수 있는 것') + ul(['메뉴의 <b>설정</b>에서 키 바꾸기, 글자와 단추 크기, 효과 세기, 진동, <b>자동 물약</b>을 정할 수 있어요.', '게임이 끊기면 설정에서 효과를 줄여 보세요.']);
         if (t === 'town') return H('길 찾기') + ul(['마을 가운데 <b>이정표</b>를 보세요. <b>오른쪽 길</b>은 다음 사냥터, <b>왼쪽 길</b>은 앞 사냥터, <b>위와 아래 길</b>은 던전으로 가요.', '사냥터에서는 <b>흙길을 따라가면</b> 위, 아래, 오른쪽 끝에서 다음 지도로 이어져요.', `지도(${kn('map')})를 열면 지금 있는 곳이 보여요. 샛길은 가 본 뒤에 지도에 나타나요.`])
@@ -7865,7 +7873,7 @@
         // 시즌 2 (선생님 12/24 13:00) 스킬창 줄이기: 칸 46 → 36 · 전직 기술 칸 42 → 34 · 글자 크기는 그대로 두어 읽히게
         const SZ = 36, SP = 42, SPW = 32, bw = 12 * SP + SPW * 2 + 32, x0 = Math.round(W / 2 - bw / 2), y0 = H - 46, xw = x0 + 8 * SP + 14, xs = xw + SPW + 8, xp = xs + SPW + 10;   // v215 xw = 마법 세팅 칸
         panelBox(c, x0 - 6, y0 - 6, bw + 12, SZ + 12, 10);
-        G.skBox = []; for (let i = 0; i < 8; i++) G.skBox.push({ k: 'm' + i, x: x0 + i * SP + (i > 3 ? 8 : 0), y: y0, s: SZ });   // 누르기·아래로 끌기
+        G.skBox = [{ k: 'atk', x: x0 - 48, y: y0, s: SZ }]; atkSlot(c, x0 - 48, y0, SZ); for (let i = 0; i < 8; i++) G.skBox.push({ k: 'm' + i, x: x0 + i * SP + (i > 3 ? 8 : 0), y: y0, s: SZ });   // 누르기·아래로 끌기
         for (let i = 0; i < 4; i++) skillSlot(c, x0 + i * SP, y0, SZ, i, now);
         for (let i = 0; i < 4; i++) skillSlot(c, x0 + 4 * SP + 8 + i * SP, y0, SZ, 4 + i, now);
         setSlot(c, xw, y0 + 2, SPW, now); G.setBox = { x: xw, y: y0 + 2, s: SPW };
@@ -7879,7 +7887,7 @@
           J.forEach(([d, i], k) => { jobSlot(c, d, jx + k * g, jy, s, JS.KN[i], now); G.jsBox.push({ i, x: jx + k * g, y: jy, s }); });
         }
         G.skBox.concat(G.jsBox.map(b => ({ k: 'j' + b.i, x: b.x, y: b.y, s: b.s }))).forEach(b => autoMark(c, b.k, b.x, b.y, b.s, now));
-        G.auBox = auto.any() ? { x: x0 - 70, y: y0 - 6, w: 58, h: SZ + 12 } : null;
+        G.auBox = auto.any() ? { x: x0 - 118, y: y0 - 6, w: 58, h: SZ + 12 } : null;
         if (G.auBox) { const b = G.auBox, on = !auto.rest(), of = auto.rest() === 'off'; panelBox(c, b.x, b.y, b.w, b.h, 10); c.fillStyle = of ? '#4A2A3A' : on ? '#1E7A4A' : '#2A3A7A'; rr(c, b.x + 5, b.y + 5, b.w - 10, b.h - 10, 7); c.fill(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '14px "Jua", sans-serif'; c.fillStyle = '#FFFFFF'; c.fillText('자동', b.x + b.w / 2, b.y + 17); c.font = '12px "Jua", sans-serif'; c.fillStyle = of ? '#FFB0B0' : on ? '#A8FFC8' : '#FFE27A'; c.fillText((of ? '멈춤' : on ? '켜짐' : '쉬는 중') + (on || of ? ' ' + keyName(SET.keys.au || 'KeyU') : ''), b.x + b.w / 2, b.y + 33); }
         grabDraw(c, now);
       }
@@ -7892,19 +7900,20 @@
       }
       // 스킬 칸 누르기·끌기 (k = m0~m7 마법 · j0~j4 기술): 놓으면 쓰기 · 아래로 끌면 자동 켜고 끄기 · 위로 끌면 끄기
       const GRAB = 20;   // 이만큼(px) 끌면 바뀜
-      const slotUse = k => (k[0] === 'j' ? js.use(+k[1]) : cast(+k[1]));
+      const slotUse = k => (k === 'atk' ? basicAttack() : k[0] === 'j' ? js.use(+k[1]) : cast(+k[1]));
       function grabStart(e, k, p, touch) {
         const g = G.grab = { id: e.pointerId, k, x: p.x, y: p.y, dx: 0, dy: 0, fired: false };
-        if (touch) setTimeout(() => { if (G.grab === g && !g.fired && Math.hypot(g.dx, g.dy) < 8 && !pane) { g.fired = true; slotUse(k); } }, 120);   // 휴대폰은 꾹 눌러도 바로 나가게
+        if (touch && k === 'atk') { g.fired = true; g.flick = performance.now() + 600; }   // 휴대폰 공격 단추: 오래 누르며 손가락이 밀린 것은 자동으로 보지 않음
+        else if (touch) setTimeout(() => { if (G.grab === g && !g.fired && Math.hypot(g.dx, g.dy) < 8 && !pane) { g.fired = true; slotUse(k); } }, 120);   // 휴대폰은 꾹 눌러도 바로 나가게
         try { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); } catch (er) { /* noop */ }
       }
       function grabEnd(cancel) {
-        const g = G.grab; if (!g) return; G.grab = null; if (cancel || pane || G.dead) return;
+        const g = G.grab; if (!g) return; G.grab = null; if (cancel || pane || G.dead || performance.now() > g.flick) return;
         const id = auto.idOf(g.k), v = auto.mode(id), vert = Math.abs(g.dy) > Math.abs(g.dx);
         if (vert && g.dy >= GRAB) autoSet(id, v ? 0 : 1); else if (vert && g.dy <= -GRAB && v) autoSet(id, 0); else if (!g.fired && Math.hypot(g.dx, g.dy) < 40) slotUse(g.k);
       }
       function grabDraw(c, now) {   // 끄는 동안 칸 위에 안내
-        const g = G.grab; if (!g || Math.abs(g.dy) < 6 || Math.abs(g.dy) < Math.abs(g.dx)) return; const id = auto.idOf(g.k), v = auto.mode(id), on = Math.abs(g.dy) >= GRAB, up = g.dy < 0; if (!id || (up && !v)) return;
+        const g = G.grab; if (!g || performance.now() > g.flick || Math.abs(g.dy) < 6 || Math.abs(g.dy) < Math.abs(g.dx)) return; const id = auto.idOf(g.k), v = auto.mode(id), on = Math.abs(g.dy) >= GRAB, up = g.dy < 0; if (!id || (up && !v)) return;
         const no = auto.no(id), t = no ? '직접 쓰는 기술' : v ? '자동 끄기' : '자동 켜기', x = clamp(g.x, 70, W - 70), y = g.y - 58; c.save(); c.font = '15px "Jua", sans-serif'; const w = c.measureText(t).width + 40;
         c.fillStyle = '#0A0E24'; rr(c, x - w / 2 - 2, y - 17, w + 4, 34, 11); c.fill(); c.fillStyle = no ? '#B03A3A' : on ? (v ? '#C24A3A' : '#1E8A50') : '#2F3F8A'; rr(c, x - w / 2, y - 15, w, 30, 9); c.fill();
         c.fillStyle = '#FFFFFF'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText((up ? '▲ ' : '▼ ') + t, x, y + 1);
@@ -8015,6 +8024,10 @@
         c.strokeStyle = 'rgba(255,255,255,.6)'; c.strokeRect(x0 + cam.x / TS * k, y0 + cam.y / TS * k, W / TS * k, H / TS * k);
       }
       function again2(c, x, y) { c.font = '14px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3.5; c.strokeStyle = '#1D2340'; c.strokeText('다시!', x, y); c.fillStyle = '#FFE45C'; c.fillText('다시!', x, y); }   // 다시 누르기가 되는 융합
+      function atkSlot(c, x, y, s) {   // 일반 공격 칸 (컴퓨터): 누르면 공격 · 아래로 끌면 자동
+        panelBox(c, x - 6, y - 6, s + 12, s + 12, 10); c.fillStyle = '#0A0E24'; rr(c, x - 1, y - 1, s + 2, s + 2, 7); c.fill(); const g = c.createLinearGradient(0, y, 0, y + s); g.addColorStop(0, '#FFE45C'); g.addColorStop(1, '#D8961A'); c.fillStyle = g; rr(c, x, y, s, s, 6); c.fill();
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1D2340'; c.font = '15px "Jua", sans-serif'; c.fillText('공격', x + s / 2, y + s / 2 - 1);
+      }
       function skillSlot(c, x, y, s, i, now) {
         const fu = i >= 4, id = fu ? S.fslots[i - 4] : S.slots[i], sk = skill(id);
         c.fillStyle = '#0A0E24'; rr(c, x - 1, y - 1, s + 2, s + 2, 7); c.fill(); c.fillStyle = fu ? '#2A1A48' : '#1A2148'; rr(c, x, y, s, s, 6); c.fill();
@@ -8123,7 +8136,7 @@
         c.globalAlpha = 1;
         const nw = performance.now(); Object.entries(TB).forEach(([k, b]) => { const g = tbKey(k); if (g) autoMark(c, g, b.x - b.r, b.y - b.r, b.r * 2, nw, true); }); grabDraw(c, nw);
       }
-      const tbKey = k => (/^s\d$/.test(k) ? 'm' + k[1] : /^f\d$/.test(k) ? 'm' + (4 + +k[1]) : /^j\d$/.test(k) ? k : '');   // 휴대폰 단추 → 스킬 칸
+      const tbKey = k => k === 'atk' ? 'atk' : (/^s\d$/.test(k) ? 'm' + k[1] : /^f\d$/.test(k) ? 'm' + (4 + +k[1]) : /^j\d$/.test(k) ? k : '');   // 휴대폰 단추 → 스킬 칸
 
       /* ---------- 고리 ---------- */
       function loop(t) {
@@ -9024,7 +9037,7 @@
           S.petOn = d.peton; markDirty(true); petNet(); renderPanel(); return; }
         if (d.auset) { const [v, id] = d.auset.split('|'); auto.set(id, +v); auto.A().tip = 1; renderPanel(); return; }   // 자동 스킬
         if ('aumaster' in d) { auto.master(); renderPanel(); return; }
-        if (d.auall) { auto.KEYS.map(auto.idOf).filter(Boolean).forEach(id => { if (+d.auall) { if (!auto.mode(id)) auto.set(id, 1); } else auto.set(id, 0); }); auto.A().tip = 1; renderPanel(); return; }
+        if (d.auall) { ['atk'].concat(auto.KEYS.map(auto.idOf)).filter(Boolean).forEach(id => { if (+d.auall) { if (!auto.mode(id)) auto.set(id, 1); } else auto.set(id, 0); }); auto.A().tip = 1; renderPanel(); return; }
         if ('skset' in d) { if (+d.skset !== (S.setNo || 1)) swapSet(true); return; }   // v215 스킬 창 세팅 탭 (기다림 없이)
         if ('petsel' in d) { tab.petSel = d.petsel; tab.petEnhRes = null; renderPanel(); return; }
         if ('petenh' in d) { petEnh(d.petenh); renderPanel(); return; }
@@ -9256,7 +9269,7 @@
         { const q = toC(e), b = G.ptDownBtn; if (b && G.ptDown && q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h) { e.preventDefault(); dieNow(); return; } }   // v372 부활 장소로 가기
         { const q = toC(e), pb = G.ptBox; if (pb && G.party && q.x >= pb.x && q.x <= pb.x + pb.w && q.y >= pb.y && q.y <= pb.y + pb.h) { e.preventDefault(); openPanel('party'); return; } }   // v372 파티 창
         { const q = toC(e); if (q.x < 92 && q.y < 96 && !G.dead) { e.preventDefault(); openPanel('stat'); return; }   // v43 왼쪽 위 얼굴 → 스탯 창
-          if (!(G.touch && btnAt(q))) { const pp = peerAt(q); if (pp) { e.preventDefault(); askTrade(pp); return; } } }   // v44 다른 사람 누르기 → 거래
+          if (!(G.touch && btnAt(q))) { const pp = peerAt(q); if (pp && !(e.pointerType === 'mouse' && mouse.kindAt(q) === 'mon')) { e.preventDefault(); askTrade(pp); return; } } }   // v44 다른 사람 누르기 → 거래
         { const q = toC(e), jb = !G.touch && !G.room && (G.jsBox || []).find(b => q.x >= b.x && q.x <= b.x + b.s && q.y >= b.y && q.y <= b.y + b.s); if (jb) { e.preventDefault(); grabStart(e, 'j' + jb.i, q); return; } }   // 시즌 2 전직 기술 칸 누르기
         { const q = toC(e), mb = !G.touch && !(G.room && !G.room.train) && (G.skBox || []).find(b => q.x >= b.x && q.x <= b.x + b.s && q.y >= b.y && q.y <= b.y + b.s); if (mb) { e.preventDefault(); screenEl.focus({ preventScroll: true }); grabStart(e, mb.k, q); return; } }   // 마법 칸 누르기·아래로 끌기
         { const q = toC(e), ab = G.auBox; if (!G.touch && ab && !G.room && q.x >= ab.x && q.x <= ab.x + ab.w && q.y >= ab.y && q.y <= ab.y + ab.h) { e.preventDefault(); autoMaster(); return; } }
@@ -9264,7 +9277,7 @@
         { const q = toC(e), sb = G.petSpBox; if (!G.touch && sb && !G.room && q.x >= sb.x && q.x <= sb.x + sb.s && q.y >= sb.y && q.y <= sb.y + sb.s) { e.preventDefault(); usePetSp(); return; } }   // v213 특수 능력 칸 누르기
         { const q = toC(e), tb = G.toolBox; if (!G.touch && tb && !G.room && q.x >= tb.x && q.x <= tb.x + tb.s && q.y >= tb.y && q.y <= tb.y + tb.s) { e.preventDefault(); useTool(); return; } }   // v229 B 도구 칸 누르기
         { const q = toC(e), rb = G.recallBox; if (!G.touch && rb && !G.room && q.x >= rb.x && q.x <= rb.x + rb.s && q.y >= rb.y && q.y <= rb.y + rb.s) { e.preventDefault(); doRecall(); return; } }   // v125 귀환 칸 누르기
-        if (!G.touch) { screenEl.focus({ preventScroll: true }); return; }
+        if (!G.touch) { screenEl.focus({ preventScroll: true }); if (e.button === 0 && !G.dead && !G.ptDown && !G.paused && !toon && G.map) { mouse.press(e.pointerId, toC(e)); try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* noop */ } } return; }   // 마우스로 걷기·때리기
         e.preventDefault(); try { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); } catch (er) { /* v395 */ }
         const p = toC(e), b = btnAt(p);
         if (b) { pts[e.pointerId] = { btn: b }; G.btnDown[b] = true; if (tbKey(b)) { grabEnd(false); grabStart(e, tbKey(b), p, true); } else if (b === 'au') autoMaster(); else if (b === 'sp') usePetSp(); else if (b === 'ss') swapSet(); else if (b === 'tl') useTool(); else if (b === 'hp' || b === 'mp') usePotion(b); else if (b === 'rc') doRecall(); return;   /* v215 sp·ss 를 먼저 (전에는 's' 로 시작해서 마법 칸으로 잘못 감) */ }
@@ -9272,11 +9285,12 @@
       }, { passive: false });
       canvas.addEventListener('pointermove', e => {
         if (G.grab && G.grab.id === e.pointerId) { const q = toC(e); G.grab.dx = q.x - G.grab.x; G.grab.dy = q.y - G.grab.y; e.preventDefault(); return; }   // 스킬 칸을 끄는 중
+        if (!G.touch && e.pointerType === 'mouse') { const q = toC(e); if (!mouse.move(e.pointerId, q)) { const k = !S || pane || !G.map ? '' : mouse.kindAt(q), cs = k === 'mon' ? 'crosshair' : k ? 'pointer' : ''; if (canvas.style.cursor !== cs) canvas.style.cursor = cs; } return; }
         const s = pts[e.pointerId]; if (!s || !s.joy || !G.joy) return; e.preventDefault();
         const p = toC(e), dx = p.x - G.joy.cx, dy = p.y - G.joy.cy, l = Math.hypot(dx, dy), k = Math.min(1, l / 50);
         G.joy.vx = l ? dx / l * k : 0; G.joy.vy = l ? dy / l * k : 0;
       }, { passive: false });
-      const up = e => { if (G.grab && G.grab.id === e.pointerId) grabEnd(e.type === 'pointercancel'); const s = pts[e.pointerId]; if (!s) return; if (s.btn) G.btnDown[s.btn] = false; if (s.joy && G.joy) G.joy.on = false; delete pts[e.pointerId]; };
+      const up = e => { mouse.release(e.pointerId); if (G.grab && G.grab.id === e.pointerId) grabEnd(e.type === 'pointercancel'); const s = pts[e.pointerId]; if (!s) return; if (s.btn) G.btnDown[s.btn] = false; if (s.joy && G.joy) G.joy.on = false; delete pts[e.pointerId]; };
       canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
       canvas.addEventListener('contextmenu', e => e.preventDefault());
       const onHide = () => { if (document.hidden && S) save(true); };
@@ -9535,7 +9549,7 @@
         loadRank();
         loadFirsts();
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { auto, TB, solid: (m, x, y) => solidAt(m, x, y), uq, js, quest, road, openSpawns: m => openSpawns(m), fixSave, party: { create: () => ptCreate(), invite: pp => ptInvite(pp), leave: () => ptLeave(), kick: () => ptKick(), P: () => G.party, joinSrv: v => joinServer(v), hold: (k, l) => ptGateHold(k, l), sync: () => ptSync() }, mgRoll: () => mgRoll(), mgMul: (id, slot) => mgMul(id, slot, skill(id)), enter: (id, h) => enter(id, h || 'L'), openPanel: (k, a) => openPanel(k, a), dgAsk: (to, how) => dgAsk(to, how, true), MAPBY: () => MAPBY, dgTier: () => dgTier(), gdoom: (m, dt) => gdoomTick(m, dt), orbs: () => ORBS.map(o => [o.n, o.has()]), tgOrbs: () => tgOrbs(), SET, setApply: () => setApply(), petRoll: () => petRoll(), plockOk: k => plockOk(k), sfx: { SND, sfxHit, sfxCast, sfxBoom, sfxDice, sfxToggle, sndChain }, hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: (id, k) => equipNow(id, k), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankForfeit: () => rankForfeit(), onDuel: (m, p) => onDuel(m, p), duelTick: dt => duelTick(dt), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petSoulize: () => petSoulize(S), petBoxOpen, fixSave, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { auto, mouse, TB, solid: (m, x, y) => solidAt(m, x, y), uq, js, quest, road, openSpawns: m => openSpawns(m), fixSave, party: { create: () => ptCreate(), invite: pp => ptInvite(pp), leave: () => ptLeave(), kick: () => ptKick(), P: () => G.party, joinSrv: v => joinServer(v), hold: (k, l) => ptGateHold(k, l), sync: () => ptSync() }, mgRoll: () => mgRoll(), mgMul: (id, slot) => mgMul(id, slot, skill(id)), enter: (id, h) => enter(id, h || 'L'), openPanel: (k, a) => openPanel(k, a), dgAsk: (to, how) => dgAsk(to, how, true), MAPBY: () => MAPBY, dgTier: () => dgTier(), gdoom: (m, dt) => gdoomTick(m, dt), orbs: () => ORBS.map(o => [o.n, o.has()]), tgOrbs: () => tgOrbs(), SET, setApply: () => setApply(), petRoll: () => petRoll(), plockOk: k => plockOk(k), sfx: { SND, sfxHit, sfxCast, sfxBoom, sfxDice, sfxToggle, sndChain }, hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: (id, k) => equipNow(id, k), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankForfeit: () => rankForfeit(), onDuel: (m, p) => onDuel(m, p), duelTick: dt => duelTick(dt), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petSoulize: () => petSoulize(S), petBoxOpen, fixSave, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       // v248 BGM 은 시작 화면에서 START 를 누를 때 (ttStart)
