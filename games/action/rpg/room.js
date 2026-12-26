@@ -328,6 +328,13 @@
   /* ---------- 마을 사람 (마을마다 2명) ---------- */
   function villagers(map) {
     const V = D.VILLAGERS, r = map.M.region, a = V[r % V.length], b = V[(r + 1) % V.length];
+    const AS = window.GoRPGAsia, nat = map.M.nat && AS.FOLK[map.M.nat], walk = (key, def, x, y, i, range) => ({ key, def, x: x * TS, y: y * TS, hx: x * TS, hy: y * TS, face: i % 2 ? -1 : 1, ph: i * 2, wt: 1 + i * 0.6, vx: 0, vy: 0, walker: true, ...(range ? { range, spd: 18 } : {}) });
+    if (nat) {   // 일본·중국 마을 사람 (asia.js FOLK·STORY)
+      const k = map.M.name.charCodeAt(0), st = AS.STORY[map.M.name], J = map.jobAt && D.JOBFOLK[map.M.job], jd = J && Object.assign({}, J, { name: AS.JOBNAME[map.M.nat][map.M.job] || map.M.job, img: nat[1].img, lines: J.lines.filter(t => !AS.NOSAY.test(t)) });
+      const L = [walk('v0', nat[k % 4], P.VXf(15), map.mid + 1.75, 0), walk('v1', st || nat[(k + 1) % 4], P.VXf(24.5), map.mid + 1.6, 1, st ? 20 : 0)];
+      if (map.ext) [[60, 26.6, 2], [36, 39.4, 3], [57, map.mid + 1.75, 0]].forEach(([x, y, q], i) => L.push(walk('e' + i, nat[(k + q) % 4], x, y, i)));
+      if (jd) L.push(walk('job', jd, map.jobAt[0], map.jobAt[1], 1, 26)); return L;
+    }
     const spots = [[P.VXf(15), map.mid + 1.75], [P.VXf(24.5), map.mid + 1.6]];   // v158 넓은 마을   // 큰길 위 (좌우로만 천천히 걸음)
     const folk = [a, b].map((d0, i) => ({ key: 'v' + i, def: D.npcDef(d0, r), x: spots[i][0] * TS, y: spots[i][1] * TS, hx: spots[i][0] * TS, hy: spots[i][1] * TS, face: i ? -1 : 1, ph: i * 3, wt: 1 + i, vx: 0, vy: 0, walker: true }));
     // v80 조선 병사·다친 병사·군의관 (world.js armyCamp 가 정한 자리 · 그림은 data.js ARMY)

@@ -4,30 +4,46 @@
 (function () {
   'use strict';
   const D = window.GoRPGData, KR = D.KOREA, BY = {}; D.MAPS.forEach(m => { BY[m.id] = m; });
-  const IW = 2100, IH = 3332, K = IW / 5060, F = '"Jua", "Malgun Gothic", sans-serif';
-  // 경도·위도 → 그림 자리 (바탕 그림을 만들 때 쓴 메르카토르 식과 같은 값)
-  const Q = (lo, la) => { const r = la * Math.PI / 180; return [((lo + 180) / 360 * 131072 - 110537) * 1.6644736842 * K, ((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * 131072 - 48037) * 1.6644736842 * K]; };
-  const POS = {}; D.MAPS.forEach(m => { if (m.geo && !m.sid) POS[m.id] = Q(m.geo[0], m.geo[1]); });
+  const F = '"Jua", "Malgun Gothic", sans-serif';
+  /* 지도 장: 한반도 · 일본 · 중국 · 세 나라 모두 (바탕 그림마다 크기와 투영 값 · 그림을 다시 만들면 bg.py 가 알려 주는 값으로) */
+  const MER = (n, x0, y0, s) => (lo, la) => { const r = la * Math.PI / 180; return [((lo + 180) / 360 * n - x0) * s, ((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n - y0) * s]; };
+  const SHEET = {
+    kr: { name: '한반도', iw: 2100, ih: 3332, q: MER(131072, 110537, 48037, 1.6644736842 * 2100 / 5060), src: 'korea.webp?v=1' },
+    jp: { name: '일본', iw: 2100, ih: 2676, q: MER(32768, 27889, 11670, 1.1425462459194777), src: 'japan.webp?v=1' },
+    cn: { name: '중국', iw: 2300, ih: 2307, q: MER(32768, 25686, 11565, 0.8312251535959523), src: 'china.webp?v=1' },
+    all: { name: '세 나라', iw: 2300, ih: 1580, q: MER(16384, 12843, 5782, 1.1386138613861385), src: 'asia.webp?v=1' }
+  };
+  const natOf = m => m.nat || 'kr', V = { x: null, y: 0, z: 1, me: '', pick: '', sh: 'kr' };   // 보고 있는 장·가운데 자리·크기 (창이 다시 그려져도 그대로)
   const SD = window.GoRPGSide;
-  const stage = m => m.kind === 'field' && !m.sid, ALL = Object.keys(POS), VN = KR.VIL.length, SN = ALL.length - VN, SIGHT = KR.SIGHT.map(s => ({ n: s[0], p: Q(s[1], s[2]), big: s[3] }));
-  // 샛길: 부모 스테이지 옆에 부채꼴로
-  { const cnt = {}; D.MAPS.forEach(m => { if (!m.sid) return; const pid = 'f' + String(m.sid).split('-')[0], p = POS[pid]; if (!p) return; const i = cnt[pid] = (cnt[pid] || 0) + 1, a = -2.2 + i * 0.75; POS[m.id] = [p[0] + Math.cos(a) * 13, p[1] + Math.sin(a) * 13]; }); }
+  const stage = m => m.kind === 'field' && !m.sid;
   const IM = {}; let onload = () => {};
   const img = src => { const o = IM[src] || (IM[src] = Object.assign(new Image(), { onload: () => onload(), src: src })); return o.complete && o.naturalWidth ? o : null; };
-  const BASE = 'games/action/rpg/img/sky/korea.webp?v=1';
-  // 큰길·가지 길: 마을 → 스테이지들 → 마을
-  const EDGE = []; KR.ROAD.forEach(r => { const L = [r.a, ...r.st, r.b].filter(Boolean); for (let i = 1; i < L.length; i++) EDGE.push([L[i - 1], L[i], r.main]); }); if (BY.f83 && BY.f85) EDGE.push(['f83', 'f85', false]);
-  // 샛길 끝의 숨은 마을: 부모 스테이지와 마을 사이에 샛길 칸을 줄지어 놓음 · 샛길을 걸어 본 뒤에만 보임
-  KR.VIL.filter(v => v.sideOf).forEach(v => { const pid = 'f' + v.sideOf.split('-')[0], L = D.MAPS.filter(m => m.sid && m.sid.startsWith(v.sideOf + '-')), p = POS[pid], q = POS[v.id]; if (!p || !L.length) return; L.forEach((m, i) => { const t = (i + 1) / (L.length + 1); POS[m.id] = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; }); const C = [pid, ...L.map(m => m.id), v.id]; for (let i = 1; i < C.length; i++) EDGE.push([C[i - 1], C[i], false, true]); });
+  /* 장 하나의 자료: 그 나라의 마을·스테이지 자리와 길 · 다른 나라로 나가는 길은 양쪽 장에 모두 보임 */
+  const BUILT = {};
+  function sheet(sh) {
+    if (BUILT[sh]) return BUILT[sh];
+    const S = SHEET[sh], Q = S.q, POS = {}, mine = m => sh === 'all' || natOf(m) === sh;
+    D.MAPS.forEach(m => { if (m.geo && !m.sid && mine(m)) POS[m.id] = Q(m.geo[0], m.geo[1]); });
+    const ALL = Object.keys(POS), VIL = KR.VIL.filter(mine);   // 나라 밖으로 이어진 곳은 세지 않음
+    if (sh !== 'all') KR.ROAD.forEach(r => { const L = [r.a, ...r.st, r.b].filter(Boolean); if (!L.some(id => POS[id]) || !r.nat) return; if (natOf(BY[r.a]) === natOf(BY[r.b] || BY[r.a])) return; L.forEach(id => { const m = BY[id], p = Q(m.geo[0], m.geo[1]); if (!POS[id] && p[0] > 12 && p[1] > 12 && p[0] < S.iw - 12 && p[1] < S.ih - 12) POS[id] = p; }); });
+    // 샛길: 부모 스테이지 옆에 부채꼴로
+    { const cnt = {}; if (sh === 'kr' || sh === 'all') D.MAPS.forEach(m => { if (!m.sid) return; const pid = 'f' + String(m.sid).split('-')[0], p = POS[pid]; if (!p) return; const i = cnt[pid] = (cnt[pid] || 0) + 1, a = -2.2 + i * 0.75; POS[m.id] = [p[0] + Math.cos(a) * 13, p[1] + Math.sin(a) * 13]; }); }
+    // 큰길·가지 길: 마을 → 스테이지들 → 마을
+    const EDGE = []; KR.ROAD.forEach(r => { const L = [r.a, ...r.st, r.b].filter(id => id && POS[id]); for (let i = 1; i < L.length; i++) EDGE.push([L[i - 1], L[i], r.main]); }); if (POS.f83 && POS.f85) EDGE.push(['f83', 'f85', false]);
+    // 샛길 끝의 숨은 마을: 부모 스테이지와 마을 사이에 샛길 칸을 줄지어 놓음 · 샛길을 걸어 본 뒤에만 보임
+    KR.VIL.filter(v => v.sideOf && POS[v.id]).forEach(v => { const pid = 'f' + v.sideOf.split('-')[0], L = D.MAPS.filter(m => m.sid && m.sid.startsWith(v.sideOf + '-')), p = POS[pid], q = POS[v.id]; if (!p || !L.length) return; L.forEach((m, i) => { const t = (i + 1) / (L.length + 1); POS[m.id] = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; }); const C = [pid, ...L.map(m => m.id), v.id]; for (let i = 1; i < C.length; i++) EDGE.push([C[i - 1], C[i], false, true]); });
+    const SG = sh === 'all' ? Object.values(KR.SIGHTS).flat().filter(s => s[3]) : KR.SIGHTS[sh], SIGHT = SG.map(s => ({ n: s[0], p: Q(s[1], s[2]), big: s[3] }));
+    return (BUILT[sh] = { sh, name: S.name, IW: S.iw, IH: S.ih, BASE: 'games/action/rpg/img/sky/' + S.src, POS, ALL, EDGE, VIL, VN: VIL.length, SN: ALL.length - VIL.length, SIGHT, fogKey: '', fogCv: null });
+  }
   // 던전 자리
   const DG = { [KR.GUK]: '광개토대왕 던전', v4: '탄금대 던전', v6: '진주성 던전', v7: '이순신 장군님 던전', v8: '동래성 던전', v9: '부산왜성 던전' };
 
   /* 구름: 지나온 곳 둘레만 걷힘. 그림의 1/4 크기로 한 번만 만듦 */
-  const FW = 525, FH = 833; let fogKey = '', fogCv = null;
   const hs = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-  function fog(vis) {
-    const seen = ALL.filter(id => vis.has(id)), key = seen.length + '|' + seen[seen.length - 1]; if (key === fogKey && fogCv) return fogCv; fogKey = key;
-    const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH; fogCv = cv; if (seen.length >= ALL.length) return cv;   // 모두 지나면 구름이 없음
+  function fog(C, vis) {
+    const { ALL, EDGE, POS, VIL, VN } = C, FW = Math.round(C.IW / 4), FH = Math.round(C.IH / 4);
+    const seen = ALL.filter(id => vis.has(id)), key = seen.length + '|' + seen[seen.length - 1]; if (key === C.fogKey && C.fogCv) return C.fogCv; C.fogKey = key;
+    const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH; C.fogCv = cv; if (seen.length >= ALL.length) return cv;   // 모두 지나면 구름이 없음
     const c = cv.getContext('2d'); c.fillStyle = 'rgba(196,222,246,.93)'; c.fillRect(0, 0, FW, FH);
     for (let i = 0; i < 330; i++) { const x = hs(i) * FW, y = hs(i + 999) * FH, r = 22 + hs(i + 77) * 46, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
     c.globalCompositeOperation = 'destination-out';
@@ -35,37 +51,41 @@
     seen.forEach(id => { const p = POS[id]; hole(p[0] / 4, p[1] / 4, BY[id].kind === 'village' ? 40 : 27); });
     EDGE.forEach(([a, b]) => { if (!vis.has(a) || !vis.has(b)) return; const p = POS[a], q = POS[b]; for (let t = 0.25; t < 1; t += 0.25) hole((p[0] + (q[0] - p[0]) * t) / 4, (p[1] + (q[1] - p[1]) * t) / 4, 24); });
     // 마을을 모두 지나면 남은 구름도 옅어짐
-    const left = 1 - KR.VIL.filter(v => vis.has(v.id)).length / VN; c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${(0.35 + 0.65 * Math.min(1, left * 2)).toFixed(2)})`; c.fillRect(0, 0, FW, FH);
+    const left = 1 - VIL.filter(v => vis.has(v.id)).length / VN; c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${(0.35 + 0.65 * Math.min(1, left * 2)).toFixed(2)})`; c.fillRect(0, 0, FW, FH);
     return cv;
   }
 
-  const V = { x: null, y: 0, z: 1, me: '', pick: '' };   // 보고 있는 가운데 자리·크기 (창이 다시 그려져도 그대로)
-  const html = () => '<div class="rg-sky"><div class="rg-skybar"><button type="button" class="rg-mini" data-sky="me">내 위치</button><button type="button" class="rg-mini" data-sky="been">지나온 곳</button><button type="button" class="rg-mini" data-sky="all">한반도 전체</button><button type="button" class="rg-mini" data-sky="in" aria-label="크게">＋</button><button type="button" class="rg-mini" data-sky="out" aria-label="작게">－</button><span></span></div><canvas class="rg-skyv" aria-label="한반도 지도"></canvas></div>';
+  const html = () => '<div class="rg-sky"><div class="rg-skybar"><button type="button" class="rg-mini" data-sky="me">내 위치</button><button type="button" class="rg-mini" data-sky="been">지나온 곳</button><button type="button" class="rg-mini" data-sky="all">전체</button><button type="button" class="rg-mini" data-sky="in" aria-label="크게">＋</button><button type="button" class="rg-mini" data-sky="out" aria-label="작게">－</button><i class="rg-skysh"></i><span></span></div><canvas class="rg-skyv" aria-label="세상 지도"></canvas></div>';
   const title = m => (m.kind === 'village' ? m.name : m.sid ? `샛길 ${m.sid} ${m.name}` : m.kor ? m.name : `${m.no}. ${m.name}`);
 
   /* panel 안에 지도를 붙임. o = { me: 지금 맵 id, visited, height: () => 쓸 수 있는 높이(px) } */
   function mount(panel, o) {
     const R = panel.querySelector('.rg-sky'); if (!R) return; if (!R.clientWidth) { requestAnimationFrame(() => { if (R.isConnected && R.clientWidth) mount(panel, o); }); return; }   // 창이 막 열리는 중이면 다음 화면에
     const cv = R.querySelector('canvas'), note = R.querySelector('span'), btn = {}; R.querySelectorAll('button').forEach(b => { btn[b.dataset.sky] = b; });
-    const vis = new Set(o.visited || []), me = POS[o.me] ? o.me : '', dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, cv.clientWidth), H = Math.max(150, Math.round(o.height() - 2)), c = cv.getContext('2d');
-    if (me) vis.add(me); cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const vis = new Set(o.visited || []), here = BY[o.me] && (BY[o.me].geo || BY[o.me].sid) ? o.me : ''; if (here) vis.add(here);
+    // 나라 단추: 가 본 나라가 둘이 되면 보임 · 처음 열면 지금 있는 나라
+    const been = ['kr', 'jp', 'cn'].filter(n => n === 'kr' || KR.VIL.concat(D.MAPS.filter(m => m.nat)).some(m => m.nat === n && vis.has(m.id))), TABS = been.length > 1 ? [...been, 'all'] : [];
+    if (V.x == null || V.me !== o.me) V.sh = natOf(BY[here || o.home] || {});
+    const C = sheet(V.sh), { POS, ALL, EDGE, VN, SN, SIGHT, IW, IH, BASE } = C, nb = R.querySelector('.rg-skysh'); nb.innerHTML = TABS.map(n => `<button type="button" class="rg-mini${n === V.sh ? ' on' : ''}" data-sh="${n}">${SHEET[n].name}</button>`).join('');
+    const me = POS[here] ? here : '', dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, cv.clientWidth), H = Math.max(150, Math.round(o.height() - 2)), c = cv.getContext('2d');
+    cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const Z0 = Math.min(W / IW, H / IH), Z1 = 2.6, clampZ = z => Math.max(Z0, Math.min(Z1, z)), P = id => { const p = POS[id]; return [(p[0] - V.x) * V.z + W / 2, (p[1] - V.y) * V.z + H / 2]; };
     const fix = () => { V.z = clampZ(V.z); const w = W / V.z / 2, h = H / V.z / 2; V.x = w * 2 >= IW ? IW / 2 : Math.max(w, Math.min(IW - w, V.x)); V.y = h * 2 >= IH ? IH / 2 : Math.max(h, Math.min(IH - h, V.y)); };
     const view = k => {
       V.mode = k;
       if (k === 'all') { V.z = Z0; V.x = IW / 2; V.y = IH / 2; }
-      else if (k === 'me') { const p = POS[me || o.home] || POS.v1; V.z = 1.5; V.x = p[0]; V.y = p[1]; }
-      else { const L = ALL.filter(id => vis.has(id)).map(id => POS[id]), xs = L.map(p => p[0]), ys = L.map(p => p[1]), a = Math.min(...xs) - 110, b = Math.max(...xs) + 110, d = Math.min(...ys) - 90, e = Math.max(...ys) + 90; V.x = (a + b) / 2; V.y = (d + e) / 2; V.z = Math.min(1.7, W / (b - a), H / (e - d)); }
+      else if (k === 'me') { const p = POS[me || o.home] || POS[(C.VIL.find(v => vis.has(v.id)) || C.VIL[0]).id]; V.z = 1.5; V.x = p[0]; V.y = p[1]; }
+      else { let L = ALL.filter(id => vis.has(id)).map(id => POS[id]); if (!L.length) L = [POS[C.VIL[0].id]]; const xs = L.map(p => p[0]), ys = L.map(p => p[1]), a = Math.min(...xs) - 110, b = Math.max(...xs) + 110, d = Math.min(...ys) - 90, e = Math.max(...ys) + 90; V.x = (a + b) / 2; V.y = (d + e) / 2; V.z = Math.min(1.7, W / (b - a), H / (e - d)); }
       fix();
     };
-    if (V.x == null || V.me !== o.me) { V.me = o.me; V.pick = ''; view('been'); } else fix();
+    if (V.x == null || V.me !== o.me) { V.me = o.me; V.pick = ''; V.go = 0; view('been'); } else if (V.go) { V.go = 0; view(V.sh === 'all' ? 'all' : 'been'); } else fix();
     // 바로 다음에 갈 수 있는 곳 (아직 안 가 본 이웃)
     const next = new Set(); EDGE.forEach(([a, b, , sub]) => { if (sub && !(vis.has(a) && BY[b].kind === 'village')) return; if (vis.has(a) && !vis.has(b)) next.add(b); if (vis.has(b) && !vis.has(a)) next.add(a); });
-    const seenV = KR.VIL.filter(v => vis.has(v.id)).length, seenS = ALL.filter(id => stage(BY[id]) && vis.has(id)).length, done = seenV + seenS >= ALL.length;
-    const sq = o.sq || {}, ask = m => (vis.has(m.id) ? SD.at(m) : null), askN = SD.ROUTES.filter(R => sq[R.key]).length;   // 부탁하는 사람이 있는 곳 (가 본 곳만)
+    const seenV = C.VIL.filter(v => vis.has(v.id)).length, seenS = ALL.filter(id => stage(BY[id]) && vis.has(id)).length, done = seenV + seenS >= ALL.length;
+    const sq = o.sq || {}, ask = m => (vis.has(m.id) ? SD.at(m) : null), askN = SD.ROUTES.filter(R => sq[R.key]).length, askW = V.sh === 'kr' ? ` · 들어준 부탁 ${askN}/${SD.ROUTES.length}` : '';   // 부탁하는 사람이 있는 곳 (가 본 곳만)
     const askTxt = m => { const R = ask(m); return !R ? '' : ` · ${sq[R.key] ? '✔ 들어준 부탁' : '❗ 부탁'}: ${R.name} (${SD.rwTxt(R.rw, D.ELEM)})`; };
     const say = () => {
-      const m = BY[V.pick]; if (!m) { note.textContent = done ? `한반도를 모두 돌아보았어요! 들어준 부탁 ${askN}/${SD.ROUTES.length}` : `마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN} · 들어준 부탁 ${askN}/${SD.ROUTES.length}`; return; }
+      const m = BY[V.pick]; if (!m) { note.textContent = done ? `${C.name}${V.sh === 'cn' ? '을' : '를'} 모두 돌아보았어요!${askW}` : `${C.name} · 마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}${askW}`; return; }
       if (!vis.has(m.id)) { note.textContent = `아직 가 보지 않은 ${m.kind === 'village' ? '마을' : '스테이지'} · Lv.${m.kind === 'village' ? KR.lv0(m) : m.rec}`; return; }
       note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}`) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
     };
@@ -73,7 +93,7 @@
       if (!cv.isConnected) return; const z = V.z; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = done ? '#5B9BC4' : '#DCEBF8'; c.fillRect(0, 0, W, H);
       const x0 = (0 - V.x) * z + W / 2, y0 = (0 - V.y) * z + H / 2, b = img(BASE); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; if (b) c.drawImage(b, x0, y0, IW * z, IH * z);
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-      c.drawImage(fog(vis), x0, y0, IW * z, IH * z);
+      c.drawImage(fog(C, vis), x0, y0, IW * z, IH * z);
       // 그림 옆이 비면 가장자리를 부드럽게
       if (x0 > 0) [[x0, 1], [x0 + IW * z, -1]].forEach(([x, k]) => { const g = c.createLinearGradient(x - k, 0, x + k * 46, 0), rgb = done ? '91,155,196' : '220,235,248'; g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(k > 0 ? x - 1 : x - 46, 0, 47, H); });
       // 길: 지난 길은 굵은 선, 다음 길은 점선
@@ -105,7 +125,7 @@
         if (!s.big && z < 0.4 || !seen.some(id => Math.hypot(POS[id][0] - s.p[0], POS[id][1] - s.p[1]) < 150)) return; const p = [(s.p[0] - V.x) * z + W / 2, (s.p[1] - V.y) * z + H / 2], q = s.big ? 9 : 7; if (!on(p)) return;
         c.beginPath(); c.moveTo(p[0], p[1] - q); c.lineTo(p[0] + q, p[1] + q * 0.7); c.lineTo(p[0] - q, p[1] + q * 0.7); c.closePath(); c.fillStyle = '#2E7D4F'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#FFFFFF'; c.stroke(); label(s.n, p, q, s.big ? 13 : 12, '#1F6B3E', '#F4FFE9');
       });
-      Object.keys(btn).forEach(k => btn[k].classList.toggle('on', V.mode === k)); cv.style.cursor = 'grab'; say();
+      ['me', 'been', 'all'].forEach(k => btn[k].classList.toggle('on', V.mode === k)); cv.style.cursor = 'grab'; say();
     };
     onload = draw; draw(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
     // 창 크기가 바뀌면(휴대폰 돌리기 등) 새 크기로 다시 붙임
@@ -123,7 +143,8 @@
     const up = e => { const a = pt.get(e.pointerId); pt.delete(e.pointerId); if (!a || pt.size || mv >= 6 || e.type === 'pointercancel') return; let best = '', bd = 26; Object.keys(POS).forEach(id => { if (!vis.has(id) && !next.has(id)) return; const p = P(id), d = Math.hypot(p[0] - a[0], p[1] - a[1]) + (BY[id].sid ? 4 : 0); if (d < bd) { bd = d; best = id; } }); V.pick = best; draw(); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, p[0], p[1]); }, { passive: false });
-    ['me', 'been', 'all'].forEach(k => btn[k].addEventListener('click', () => { V.pick = ''; view(k); draw(); })); btn.in.addEventListener('click', () => zoom(1.35, W / 2, H / 2)); btn.out.addEventListener('click', () => zoom(1 / 1.35, W / 2, H / 2));
+    nb.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { window.removeEventListener('resize', re); V.sh = b.dataset.sh; V.pick = ''; V.me = o.me; const n = R.cloneNode(true); R.replaceWith(n); V.go = 1; mount(panel, o); }));
+    ['me', 'been', 'all'].forEach(k => btn[k].addEventListener('click', () => { if (k === 'me' && !me && here) { const n = R.cloneNode(true); window.removeEventListener('resize', re); R.replaceWith(n); V.x = null; mount(panel, o); return; } V.pick = ''; view(k); draw(); })); btn.in.addEventListener('click', () => zoom(1.35, W / 2, H / 2)); btn.out.addEventListener('click', () => zoom(1 / 1.35, W / 2, H / 2));
   }
-  window.GoRPGSky = { POS, EDGE, ALL, html, mount, reset: () => { V.x = null; } };
+  window.GoRPGSky = { sheet, html, mount, reset: () => { V.x = null; } };
 })();
