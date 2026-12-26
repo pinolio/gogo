@@ -9,6 +9,7 @@
  *  - 온라인: 방장 기기가 경기를 계산하고 상태를 보냄. 손님은 자기 쪽이 아래로 보이게 뒤집어서 그림
  *  - 스킬 5가지 (v30, 경기 전에 하나 고름 · 아바타 배구처럼): 순간이동 · 거대화 · 불꽃 스매시 · 마구 커브 · 얼음
  *    이름·다시 쓰기 시간·효과 시간은 settings.js 의 skills 에서 바꿈
+ *  - v446 보이는 것 = 3D (tennis3d.js · 규칙·점수·온라인 신호는 그대로). 못 쓰는 기기·V 키 = 아래의 예전 2D 화면
  */
 (function () {
   'use strict';
@@ -135,6 +136,8 @@
       const ctx = window.GoPixel.setup(canvas, W, H), clock = window.GoPixel.clock();
       let mode = 'ai', level = 'normal', phase = 'idle', raf = 0, last = 0, timer = 0, count = 0;
       let P = [], ball = null, pts = [0, 0], games = [0, 0], server = 0, faults = 0, rallies = 0, msg = null, net = null, trail = [];
+      let win3 = -1, wait3 = false;   // 이긴 편 · 3D 기다리는 중 (보이는 것에만 씀)
+      const LIVE3 = { serve: 1, toss: 1, rally: 1, paused: 1 }, view = S.view3d({ canvas, ctx, w: W, h: H, src: DIR + 'tennis3d.js', name: 'GoTennis3D', busy: () => !!LIVE3[phase] }), U = S.ui, UMP = S.cpuAvatar('umpire');
       const online = () => mode === 'online', isHost = () => !online() || (net && net.host);
       const SPD = () => cfg().speed || 1;
       const now = () => performance.now() / 1000;
@@ -217,7 +220,7 @@
         return true;
       }
       let fx = [];
-      function puff(x, y, color) { for (let i = 0; i < 14; i++) fx.push({ x, y, z: 0.4 + Math.random() * 1.4, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, vz: Math.random() * 3, life: 0.6, color }); }
+      function puff(x, y, color) { if (view.use) view.mod().puff(x, y, color); for (let i = 0; i < 14; i++) fx.push({ x, y, z: 0.4 + Math.random() * 1.4, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, vz: Math.random() * 3, life: 0.6, color }); }
       // 다음 공 강화(불꽃·커브)를 칠 때 적용
       function applyArmed(p, b) {
         if (!p.armed || now() > p.armUntil) { p.armed = 0; return 1; }
@@ -225,7 +228,7 @@
         if (a === 3) { b.fx = 3; return sk.power || 1.4; }
         b.fx = 4; b.curve = (Math.random() < 0.5 ? -1 : 1) * (sk.curve || 7); return 1;
       }
-      if (window.__GOGO_QA) window.__GOGO_QA.tennis = { P: () => P, ball: () => ball, phase: () => phase, useSkill: p => useSkill(p) };   // v381 자동 검사용 (검사 도구가 켰을 때만)
+      if (window.__GOGO_QA) window.__GOGO_QA.tennis = { P: () => P, ball: () => ball, phase: () => phase, useSkill: p => useSkill(p), get: () => ({ P, ball, phase, pts, games, server, rallies, count, use: view.use }), set: o => { if (o.phase) phase = o.phase; if (o.timer != null) timer = o.timer; if (o.win != null) win3 = o.win; if (o.pts) pts = o.pts; if (o.games) games = o.games; }, tick: t => { cancelAnimationFrame(raf); loop(t); } };   // v381 자동 검사용 (검사 도구가 켰을 때만)
       // 커브 공: 휘어도 같은 곳에 떨어지도록 처음 옆 속도를 반대로 조금
       function bend(b) { if (!b.curve) return; const T = Math.abs(b.vy) > 0.1 ? Math.abs((b.ty - b.y) / b.vy) : 0; b.vx -= b.curve * T / 2; }
 
@@ -334,7 +337,7 @@
       /* ---------- 점수 ---------- */
       function pointTo(side, why) {
         if (phase !== 'rally' && phase !== 'toss') return;
-        ball.live = false;
+        ball.live = false; win3 = side;
         pts[side]++;
         const o = 1 - side;
         let text = why;
@@ -479,7 +482,7 @@
       const mySide = () => { const me = P.find(p => p.mine); return me ? me.side : 0; };
       function finish(winSide, why) {
         if (phase === 'over') return;
-        phase = 'over'; clock.stop();
+        phase = 'over'; win3 = winSide; clock.stop();
         if (net && net.host) send({ k: 'end', w: winSide, g: games, why: why || '' });
         let m;
         if (winSide < 0) m = why || '경기가 끝났어요';
@@ -511,7 +514,7 @@
       function applySnap(m) {
         net.sm.push(m);
         if (phase !== 'over' && phase !== 'pick' && m.ph !== phase) { phase = m.ph; }
-        count = m.c; pts = m.pt; games = m.gm; server = m.sv; faults = m.fa; rallies = m.rl;
+        count = m.c; if (m.ph === 'point' || m.ph === 'end') { for (let i = 0; i < 2; i++) if (m.gm[i] > games[i] || (m.gm[i] === games[i] && m.pt[i] > pts[i])) win3 = i; } pts = m.pt; games = m.gm; server = m.sv; faults = m.fa; rallies = m.rl;
         const t = now();
         m.p.forEach((a, i) => { const p = P[i]; if (!p) return; p.face = a[2]; p.swing = a[3] ? 0.2 : 0; p.toss = a[4]; p.walk = a[5] / 2;
           if (a[6]) p.skill = a[6]; p.lastSkill = t - (a[7] || 0) / 10; p.giantUntil = t + (a[8] || 0) / 10; p.slowUntil = t + (a[9] || 0) / 10; p.armed = a[10] || 0; p.armUntil = t + 1; });
@@ -532,7 +535,47 @@
       }
 
       /* ---------- 그리기 ---------- */
-      function render() {
+      function render(dt) {
+        const pt = phase === 'point' || phase === 'end' || phase === 'over', rows = FLIP ? [0, 1] : [1, 0];
+        const st = { players: P, ball, phase, count, server, flip: FLIP, now: now(), win: pt ? win3 : -1, picker: phase === 'pick' ? pickers()[pick] : null, umpire: UMP, board: P.length ? rows.map(i => [P[i].name, games[i], ptText(pts[i], pts[1 - i]), server === i]) : [] };
+        ctx.save(); const d3 = view.draw(st, dt || 0, hud3); ctx.restore();
+        if (!d3) draw2(); else trail.length = 0;
+        view.tip(dt || 0, wait3 ? '경기장을 준비하고 있어요…' : '');
+      }
+      // 3D 화면 위의 글자 (자리는 3D 가 알려 줌)
+      function hud3(M) {
+        const t = now(); if (phase === 'pick') { pick3(); return; }
+        if (phase !== 'idle') P.forEach((p, i) => {
+          const q = M.top(i), sk = skillOf(p), z = Math.max(11, Math.min(17, 0.24 * q.s)), cold = t < p.slowUntil;
+          U.name(ctx, p.name, q.x, Math.max(26, q.y - 9), z, p.side, sk ? (t - p.lastSkill) / sk.cd : null, sk && sk.color, p.mine);
+          if (cold) U.text(ctx, '얼음!', q.x, q.y - 9 - z * 2.5, z * 1.3, '#BFF1FF'); else if (p.armed && t < p.armUntil && sk && LIVE3[phase]) U.text(ctx, sk.name + ' 준비', q.x, q.y - 9 - z * 2.5, z * 1.15, '#FFE27A');
+        });
+        if (P.length) {   // 점수판: 이름 · 게임 · 포인트
+          const x = 14, y = 12, w = 304, rows = FLIP ? [0, 1] : [1, 0]; U.box(ctx, x, y, w, 72, 14, 'rgba(18,26,74,.9)', '#FFFFFF', 2);
+          rows.forEach((side, i) => { const yy = y + 20 + i * 32, p = P[side]; if (server === side) { ctx.fillStyle = '#E8FF4A'; ctx.beginPath(); ctx.arc(x + 15, yy, 5.5, 0, Math.PI * 2); ctx.fill(); } U.text(ctx, p.name, x + 28, yy + 1, 16, side === 0 ? '#FFF0B8' : '#CFEAFF', { align: 'left', line: 0, max: 152 }); U.box(ctx, x + 188, yy - 13, 40, 26, 7, U.grad(ctx, 0, yy - 13, 26, side ? '#8FD4FF' : '#FFE27A', side ? '#4FA6FF' : '#FFBE3A')); U.text(ctx, String(games[side]), x + 208, yy + 1, 18, '#1D2340', { line: 0, w: 900 }); U.text(ctx, ptText(pts[side], pts[1 - side]), x + 264, yy + 1, 19, '#FFFFFF', { line: 0, w: 900 }); });
+        }
+        if (faults && (phase === 'serve' || phase === 'toss')) U.tag(ctx, '세컨드 서브', 72, 102, 14, { fill: '#FF8A2E', color: '#1D2340' });
+        (mode === 'local' ? P : P.filter(p => p.mine)).forEach((p, i) => {   // 오른쪽 위: 내 스킬
+          const sk = skillOf(p); if (!sk) return; const rd = Math.min(1, (t - p.lastSkill) / sk.cd), bx = W - 218, by = 12 + i * 40, on = rd >= 1; U.box(ctx, bx, by, 204, 34, 12, 'rgba(18,26,74,.9)', on ? sk.color : '#8FA6F0', 2.4); U.text(ctx, (mode === 'local' ? (p.side === 0 ? '1P ' : '2P ') : '') + sk.name, bx + 12, by + 18, 15, '#FFFFFF', { align: 'left', line: 0 });
+          if (on) U.tag(ctx, '준비!', bx + 170, by + 17, 12, { fill: sk.color, color: '#1D2340' }); else { U.box(ctx, bx + 126, by + 12, 66, 10, 5, '#0C1240'); U.box(ctx, bx + 126, by + 12, Math.max(10, 66 * rd), 10, 5, '#8FA6F0'); }
+        });
+        if (msg && msg.until > t) { const k = Math.min(1, (msg.until - t) * 5); ctx.globalAlpha = k; U.tag(ctx, msg.text, W / 2, 226, 25, { fill: 'rgba(18,26,74,.88)', border: msg.color, lw: 3, color: '#FFFFFF', w: 900 }); ctx.globalAlpha = 1; }
+        const by = touch ? H - 90 : H - 30, tip = (s, c) => U.tag(ctx, s, W / 2, by, 17, { fill: 'rgba(18,26,74,.84)', color: c || '#FFFFFF' }), sv = P[server], mySv = sv && sv.human && (mode === 'local' || sv.mine), me = P.find(p => p.mine && p.human) || (mode === 'local' ? sv : null);
+        if (phase === 'serve' && mySv) tip((mode === 'local' ? sv.name + ' · ' : '') + (touch ? '서브: 스트로크 버튼' : '서브: 스트로크 키로 공 올리기')); if (phase === 'toss' && mySv) tip('꼭대기에서 한 번 더!', '#FFE27A');
+        if (me && phase === 'rally' && rallies <= 2 && !me.ready) tip(touch ? '공이 오기 전에 스트로크!' : '공이 오기 전에 스트로크 키를 미리 눌러요 · 칠 때 ←→ 방향');
+        if (phase === 'waitpick') { ctx.fillStyle = 'rgba(14,20,64,.5)'; ctx.fillRect(0, 0, W, H); U.text(ctx, '다른 사람이 스킬을 고르는 중…', W / 2, H / 2, 32, '#FFFFFF'); }
+        if (phase === 'count') { const c = Math.max(1, Math.ceil(count)), k = 1 - (count - Math.floor(count)); U.text(ctx, String(c), W / 2, H / 2 - 10, 100 * (1.35 - 0.35 * Math.min(1, k * 4)), '#FFD23F', { w: 900 }); }
+        if (phase === 'paused') { ctx.fillStyle = 'rgba(14,20,64,.5)'; ctx.fillRect(0, 0, W, H); U.text(ctx, '일시정지', W / 2, H / 2 - 20, 48, '#FFFFFF'); U.text(ctx, '화면을 누르거나 [일시정지 / 계속] 버튼을 누르면 계속해요', W / 2, H / 2 + 36, 21, '#FFE45C'); }
+        if (touch && phase !== 'over' && phase !== 'idle' && phase !== 'waitpick') touch.draw(ctx);
+      }
+      function pick3() {   // 스킬 고르기: 경기장이 비치는 카드
+        const p = pickers()[pick], g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(14,20,72,.86)'); g.addColorStop(0.72, 'rgba(14,20,72,.5)'); g.addColorStop(1, 'rgba(14,20,72,.05)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        U.text(ctx, (p ? p.name : '') + ' · 스킬을 고르세요', W / 2, 74, 32, '#FFD23F', { w: 900 });
+        U.text(ctx, '숫자 1~' + SKILLS().length + ' 키 또는 카드를 눌러요 · 경기 중 스킬 키: ' + keyHelp(p), W / 2, 122, 16, '#FFFFFF', { w: 700 }); if (mode === 'ai') U.text(ctx, '컴퓨터는 무작위로 하나를 골라요', W / 2, 150, 14, '#CFEAFF', { w: 700 });
+        pickRects().forEach((r, i) => { ctx.save(); ctx.shadowColor = r.s.color; ctx.shadowBlur = 18; U.box(ctx, r.x, r.y, r.w, r.h, 18, '#FFFDF6'); ctx.restore(); ctx.save(); U.box(ctx, r.x, r.y, r.w, r.h, 18); ctx.clip(); ctx.fillStyle = r.s.color; ctx.fillRect(r.x, r.y, r.w, 48); ctx.restore(); U.box(ctx, r.x, r.y, r.w, r.h, 18, null, '#1D2340', 3);
+          U.text(ctx, (i + 1) + '. ' + r.s.name, r.x + r.w / 2, r.y + 26, 19, '#FFFFFF', { w: 900 }); skillIcon(ctx, r.s.id, r.x + r.w / 2, r.y + 86, r.s.color); wrap(r.s.desc, r.w - 22).forEach((ln, k) => U.text(ctx, ln, r.x + r.w / 2, r.y + 132 + k * 19, 13.5, '#1D2340', { line: 0, w: 600 })); U.tag(ctx, '다시 쓰기 ' + r.s.cd + '초', r.x + r.w / 2, r.y + r.h - 18, 12, { fill: '#E6ECFF', color: '#1D2340' }); });
+      }
+      function draw2() {   // 예전 2D 화면
         ctx.save(); ctx.imageSmoothingEnabled = false;
         drawStadium(ctx); drawCourt(ctx);
         if (phase === 'pick') { drawPick(); ctx.restore(); return; }
@@ -650,16 +693,16 @@
 
       function loop(ts) {
         raf = requestAnimationFrame(loop);
-        const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
+        const gap = ts - (last || ts), dt = Math.min(0.05, gap / 1000); last = ts; wait3 = false;
         if (!isHost()) { if (phase !== 'over') { clientPose(); clientInput(); } }
-        else if (phase === 'count') { count -= dt; if (count <= 0) setupServe(); }
+        else if (phase === 'count') { if (!online() && view.hold(dt)) wait3 = true; else count -= dt; if (count <= 0) setupServe(); }
         else if (phase === 'point') { timer -= dt; stepIdle(dt); if (timer <= 0) setupServe(); }
         else if (phase === 'refault') { timer -= dt; if (timer <= 0) { const keep = faults; setupServe(); faults = keep; } }
         else if (phase === 'end') { timer -= dt; stepIdle(dt); if (timer <= 0) finish(games[0] > games[1] ? 0 : 1); }
         else if (phase === 'serve' || phase === 'toss' || phase === 'rally') { let acc = dt; while (acc > 1e-4 && (phase === 'serve' || phase === 'toss' || phase === 'rally')) { const h = Math.min(1 / 120, acc); step(h); acc -= h; } }
         if (net && net.host && phase !== 'over' && phase !== 'pick' && phase !== 'waitpick' && ts - net.lastSnap >= SNAP_MS) { net.lastSnap = ts; hostSnap(); }
         fx.forEach(f => { f.x += f.vx * dt; f.y += f.vy * dt; f.z = Math.max(0, f.z + f.vz * dt); f.vz -= 6 * dt; f.life -= dt; }); fx = fx.filter(f => f.life > 0);
-        render();
+        render(dt); view.fps(gap);
       }
       // 점수가 난 뒤: 공만 굴러가게
       function stepIdle(dt) { if (!ball || ball.held) return; ball.vz -= G * dt; ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt; if (ball.z <= BALL_R && ball.vz < 0) { ball.z = BALL_R; ball.vz = -ball.vz * 0.6; ball.vx *= 0.7; ball.vy *= 0.7; } P.forEach(p => { if (p.swing > 0) p.swing -= dt; p.walk = 0; }); }
@@ -694,7 +737,7 @@
             P.push(makePlayer(0, me, meName, true, [0, 1], true));
             P.push(makePlayer(1, S.cpuAvatar('tennis-' + level), '컴퓨터', false));
           }
-          pts = [0, 0]; games = [0, 0]; faults = 0; rallies = 0; msg = null; trail = []; fx = []; pick = 0;
+          pts = [0, 0]; games = [0, 0]; faults = 0; rallies = 0; msg = null; trail = []; fx = []; win3 = -1; pick = 0;
           server = online() ? 0 : Math.random() < 0.5 ? 0 : 1;
           ball = null; phase = SKILLS().length ? 'pick' : 'count'; count = 2.5;
           clock.reset(); clock.start(); hooks.onState('playing');
@@ -729,7 +772,7 @@
           if (id === 'resign' && phase !== 'over' && phase !== 'idle') {
             if (online()) { const me = P.find(p => p.mine); if (net.host) finish(1 - me.side, me.name + ' 기권'); else send({ k: 'resign', s: me.side }); return; }
             const m = mode === 'ai' ? '기권 · 컴퓨터 승' : P[0].name + ' 기권';
-            phase = 'over'; clock.stop();
+            phase = 'over'; win3 = 1; clock.stop();
             hooks.onTurn({ text: m, side: -1 });
             hooks.onOver({ winner: 1, win: mode === 'ai' ? false : undefined, message: m, moves: rallies, duration_sec: clock.sec(), extra: { games: games.slice(), resigned: true } });
           }
@@ -740,7 +783,7 @@
           else if (phase === 'paused') phase = pausedFrom;
         },
         action() {},
-        destroy() { cancelAnimationFrame(raf); input.off(); if (touch) touch.off(); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerdown', onPick); document.removeEventListener('visibilitychange', vis); }
+        destroy() { cancelAnimationFrame(raf); view.off(); input.off(); if (touch) touch.off(); canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointerdown', onPick); document.removeEventListener('visibilitychange', vis); }
       };
     }
   };

@@ -195,5 +195,38 @@
     };
   }
 
-  window.GoSport = { image, ready, onImages, keys, pad, touchDevice, drawFighter, shadow, text, bar, cpuAvatar, myAvatar, myName, slotOrder, teamOf, smoother, SPRITE: { w: SW, h: SH } };
+  /* ---------- v446 3D 화면 붙이기 (아바타 배구·테니스가 같이 씀) ----------
+   * o = { canvas, ctx, w, h, src: 3D 파일, name: 전역 이름, busy(): 랠리 중인가(도중에 화면이 바뀌지 않게) }
+   * 못 받거나 못 그리는 기기에서는 use 가 false → 게임이 예전 2D 로 그림 · V 키 = 3D ↔ 예전 화면 · 느리면 저절로 가볍게 */
+  const V3 = '?v=446', got = {};
+  const inject = src => got[src] || (got[src] = new Promise(ok => { const c = document.createElement('script'); c.src = src + V3; c.onload = c.onerror = ok; document.head.appendChild(c); }));
+  function view3d(o) {
+    const E = () => window.GoSport3D, M = () => window[o.name], qa = () => window.__GOGO_QA; let gone = false, done = false, note = null, A = [], T = 0, wait = 6;
+    const v = { use: false };
+    inject('games/sports/sport3d.js').then(() => inject(o.src)).then(() => M() && M().load()).catch(() => {}).then(() => { done = true; if (!gone && M() && M().ready()) M().reset(); });
+    const off = () => { try { return localStorage.getItem('gogogogo.sport3d') === 'off'; } catch (e) { return false; } };
+    v.hold = dt => { if (off() || wait <= 0 || (done && !(v.use && M().loading()))) return false; wait -= dt; return true; };   // 첫 판은 3D 를 받을 때까지 잠깐(6초까지) 기다림
+    v.mod = M;
+    // 한 장: st = 게임 상태, hud(M) = 위에 그릴 글자. 못 그리면 false
+    v.draw = (st, dt, hud) => {
+      const m = M(), ok = !!(m && m.ready()); if (!o.busy() || !ok) v.use = ok; const c = o.canvas; let d3 = false;
+      if (v.use) try { const im = m.frame(st, dt, Math.min(c.width, c.clientWidth ? c.clientWidth * (window.devicePixelRatio || 1) : c.width) / o.w); if (im) { o.ctx.imageSmoothingEnabled = true; o.ctx.drawImage(im, 0, 0, o.w, o.h); d3 = true; } } catch (e) { E().state = 'fail'; E().err = String(e && e.stack || e); console.warn('[3D]', E().err); v.use = false; }
+      if (c.style.imageRendering !== (d3 ? 'auto' : '')) c.style.imageRendering = d3 ? 'auto' : ''; if (d3) hud(m); return d3;
+    };
+    v.tip = (dt, m) => { if (note) { note.t -= dt; m = m || note.m; if (note.t <= 0) note = null; } if (m) ui.tag(o.ctx, m, o.w / 2, o.h / 2 + 70, 18, { fill: 'rgba(18,26,66,.88)', color: '#FFE48A' }); };
+    v.fps = gap => { const g = E(); if (!v.use || !o.busy() || (qa() && qa().soft3d) || gap > 500 || !document.hasFocus()) return; A.push(gap); T += gap; if (T > 2500) { const f = 1000 / A.sort((a, b) => a - b)[A.length >> 1]; if (f < [44, 38, 27][g.lv]) g.slower(); A = []; T = 0; } };
+    const key = e => { if (e.code !== 'KeyV' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(input|textarea|select)$/i.test(e.target && e.target.tagName || '')) return; const g = E(); if (!g || (g.state !== 'ok' && g.state !== 'slow')) return; const on = g.toggle(); v.use = !!(M() && M().ready()); A = []; T = 0; note = { m: on ? '3D 화면' : '예전 2D 화면', t: 1.6 }; };
+    document.addEventListener('keydown', key); v.off = () => { gone = true; document.removeEventListener('keydown', key); if (M() && M().ready()) M().reset(); }; return v;
+  }
+  /* ---------- 3D 화면 위의 글자·판 (둥근 판, 또렷한 글자) ---------- */
+  const FT = 'Pretendard, system-ui, sans-serif', ui = {
+    box(c, x, y, w, h, r, fill, line, lw) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = lw || 2; c.stroke(); } },
+    grad(c, x, y, h, a, b) { const g = c.createLinearGradient(x, y, x, y + h); g.addColorStop(0, a); g.addColorStop(1, b); return g; },
+    text(c, s, x, y, z, color, o) { o = o || {}; c.save(); c.font = (o.w || 800) + ' ' + z + 'px ' + FT; c.textAlign = o.align || 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; if (o.max) while (s.length > 1 && c.measureText(s).width > o.max) s = s.slice(0, -1); if (o.line !== 0) { c.strokeStyle = o.stroke || '#141A4A'; c.lineWidth = o.line || Math.max(3, z * 0.2); c.strokeText(s, x, y); } c.fillStyle = color || '#FFFFFF'; c.fillText(s, x, y); c.restore(); },
+    tag(c, s, x, y, z, o) { c.save(); c.font = (o.w || 800) + ' ' + z + 'px ' + FT; const w = c.measureText(s).width + z * 1.5, h = z * 1.75; ui.box(c, x - w / 2, y - h / 2, w, h, h / 2, o.fill, o.border, o.lw); c.restore(); ui.text(c, s, x, y + z * 0.06, z, o.color, { line: 0, w: o.w }); return w; },
+    // 이름표 + 스킬 준비 막대
+    name(c, s, x, y, z, side, k, color, me) { c.save(); c.font = '800 ' + z + 'px ' + FT; const w = Math.max(z * 4.6, c.measureText(s).width + z * 1.3), h = z * 1.62; ui.box(c, x - w / 2, y - h, w, h, h * 0.42, 'rgba(18,26,74,.8)', side ? '#6FC4FF' : '#FFD23F', me ? 2.4 : 1.4); c.restore(); ui.text(c, s, x, y - h / 2 + 0.6, z, side ? '#CFEAFF' : '#FFF0B8', { line: 0 }); if (k != null) { const bw = w - z * 0.7, bh = Math.max(4, z * 0.36), by = y + 3; ui.box(c, x - bw / 2 - 1.5, by - 1.5, bw + 3, bh + 3, (bh + 3) / 2, '#141A4A'); if (k > 0.03) ui.box(c, x - bw / 2, by, Math.max(bh, bw * Math.min(1, k)), bh, bh / 2, k >= 1 ? color : '#8FA6F0'); } }
+  };
+
+  window.GoSport = { view3d, ui, image, ready, onImages, keys, pad, touchDevice, drawFighter, shadow, text, bar, cpuAvatar, myAvatar, myName, slotOrder, teamOf, smoother, SPRITE: { w: SW, h: SH } };
 })();
