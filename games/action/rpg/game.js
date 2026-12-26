@@ -791,7 +791,13 @@
   .rg-rebbtn[disabled] { background: linear-gradient(180deg, #2C3A66, #1A2446); color: #AEB7E0; border-color: #4A5A8A; box-shadow: 0 0 0 1px #0A0E24; cursor: default; }
   .rg-king10 { margin-top: 10px; padding: 8px 10px; border: 2px solid #F3D27A; border-radius: 10px; background: #1D2340; } .rg-king10 .tt { color: #FFD23F; display: block; margin-bottom: 6px; } .rg-king10 ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; } .rg-king10 li { display: grid; grid-template-columns: 26px 1fr auto; gap: 6px; align-items: center; font-size: 13px; color: #FFFFFF; } .rg-king10 li .no { color: #FFD23F; font-weight: bold; text-align: center; } .rg-king10 li small { color: #9AE6FF; font-size: 11px; } .rg-king10 li.me b { color: #9AF0B0; } .rg-rec2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .rg-rec2 .rg-king10 { margin-top: 10px; } .rg-rec2 .rg-king10 li small.t { color: #7DFFC4; font-size: 13px; font-weight: bold; } @media (max-width: 640px) { .rg-rec2 { grid-template-columns: 1fr; } }   /* v256 왼쪽 = 먼저 깬 10명 · 오른쪽 = 빨리 잡은 10명 */
   .rg-god { margin-top: 6px; font-size: 12px; color: #FFD23F; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
-  .rg-ttl { width: 100%; display: grid; gap: 4px; justify-items: center; margin-top: 6px; } .rg-ttl label { font-size: 12px; color: #F3D27A; display: flex; white-space: nowrap; gap: 6px; align-items: center; } .rg-ttl select { max-width: 150px; font-size: 11px; padding: 2px 4px; border-radius: 6px; border: 1px solid #F3D27A; background: #1D2340; color: #FFE45C; } .rg-ttl small { font-size: 10px; color: #9AE6FF; line-height: 1.4; text-align: left; }
+  .rg-ttl { position: relative; width: 100%; display: grid; gap: 4px; margin-top: 6px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .rg-ttl button { font: inherit; font-size: 13px; line-height: 1.3; cursor: pointer; text-align: left; color: var(--c, #FFFFFF); background: #141A3C; border: 0; border-radius: 6px; padding: 7px 9px; min-height: 34px; } .rg-ttl button:hover, .rg-ttl button:focus-visible { background: #2A3570; outline: none; }
+  .rg-ttl .cur { display: grid; grid-template-columns: 1fr auto; gap: 1px 6px; align-items: center; border: 1px solid #F3D27A; background: #1D2340; } .rg-ttl .cur span { font-size: 12px; color: #F3D27A; } .rg-ttl .cur b { grid-row: 2; } .rg-ttl .cur i { grid-area: 1 / 2 / 3 / 3; font-style: normal; font-size: 10px; color: #F3D27A; }
+  .rg-ttl .list { display: grid; grid-auto-rows: max-content; gap: 3px; max-height: 190px; overflow-y: auto; padding: 4px; border: 1px solid #5A64A0; border-radius: 8px; background: #0A0E24; } .rg-ttl .list .no { color: #AEB7E0; } .rg-ttl .list .sel { box-shadow: inset 0 0 0 1px var(--c, #F3D27A); }
+  .rg-ttl .tip { position: absolute; left: 0; right: 0; z-index: 5; pointer-events: none; padding: 8px 10px; border: 2px solid var(--c, #F3D27A); border-radius: 8px; background: #0A0E24; color: #FFFFFF; font-size: 13px; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,.6); } .rg-ttl .tip.rt { left: calc(100% + 10px); right: auto; width: 220px; } .rg-ttl .tip[hidden] { display: none; } .rg-ttl .tip b { display: block; color: var(--c); } .rg-ttl .tip em { display: block; font-style: normal; font-size: 12px; color: #C9D0F0; }
+  .rg-jobln { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 0 7px; align-items: baseline; justify-content: center; text-align: center; padding: 3px 6px 5px; border-top: 1px solid #F3D27A; border-radius: 0 0 6px 6px; background: rgba(10,14,36,.88); } .rg-jobln span { font-size: 12px; color: #C9D0F0; } .rg-jobln b { font-family: var(--f-display); font-size: 18px; color: #7DFFC4; } .rg-jobln.no { border-top-color: #5A64A0; } .rg-jobln.no b { font-size: 14px; color: #C9D0F0; } .rg-jobln em { flex-basis: 100%; font-style: normal; font-size: 12px; color: #FFFFFF; }
+  .rg-cm { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #1E7A4A; color: #FFFFFF; font-size: 11px; } .rg-cm.j { background: #FFD23F; color: #1D2340; }
   .rg-reb .cdc { font-size: 12px; color: #9AE6FF; } .rg-reb .cdc b { color: #5CF0E0; }   /* v305 환생 쿨타임 감소 */
   .rg-reb small { font-size: 11px; color: #AEB7E0; text-align: center; line-height: 1.35; }
   .rg-rebwin { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 12px; }
@@ -6032,8 +6038,8 @@
       const jsPick = () => {
         const M = js.mine(), A = js.all(), U = fuUsed(S), K = [0, 1, 2, 3, 4].map(i => (G.touch ? String(i + 1) : keyName(SET.keys['j' + i] || JS.KEYS[i]))), next = JS.of('공통').filter(d => !A.includes(d))[0];
         const row = d => { const mi = M.indexOf(d), fu = U['js.' + d.id]; return `<li class="rg-row" style="--c:${d.col}"><img src="${JS.url(d.id)}" alt="" style="width:46px;height:46px;border-radius:9px;border:2px solid ${d.col}"><span class="grow"><span class="nm">${d.name} <small style="color:#FFD23F">${d.job}</small></span><span class="ds" style="color:#FFF4D0">${d.desc}<br><b style="color:#9CE8FF">${JS.txt(d)}</b></span></span><span class="keys">${fu ? `<b style="color:#D9B8FF;font-size:12px;text-align:right">융합 재료로 쓰는 중<br>${fu.join(', ')}</b>` : K.map((k, i) => `<button type="button" class="rg-mini${mi === i ? ' on' : ' ghost'}" data-jset="${i}|${d.id}" aria-label="${d.name} ${k} 칸에 넣기">${k}</button>`).join('')}</span></li>`; };
-        return `<div class="rg-skbar"><section class="rg-skset on" style="cursor:default;grid-column:1/-1"><h4>🎯 스킬 칸<small>${G.touch ? '둥근 단추 다섯 개' : K.join(' ')}</small><em>배운 스킬 ${A.length}개 가운데 다섯 개를 골라요</em></h4><div class="rg-slots" style="grid-template-columns:repeat(5,minmax(0,1fr))">${M.map((d, i) => `<span class="rg-slot"><b>${K[i]}</b>${d ? `<img class="rg-sk" src="${JS.url(d.id)}" alt="" style="border-color:${d.col};border-width:3px">${d.name}` : '<i>비어 있음</i>'}</span>`).join('')}</div></section></div>
-          <p class="sub">${A.length ? '스킬은 골드 없이 저절로 배워요. 단추를 누르면 그 칸에 들어가요. 대전에서는 쓸 수 없어요.' : '스킬은 레벨이 오르거나 전직하면 저절로 배워요.'}${next ? ` 다음 공통 스킬은 <b style="color:#5FE08A">Lv.${next.lv} ${next.name}</b>이에요.` : ''}</p>
+        return `<div class="rg-skbar"><section class="rg-skset on" style="cursor:default;grid-column:1/-1"><h4>🎯 스킬 칸<small>${G.touch ? '둥근 단추 다섯 개' : K.join(' ')}</small><em>배운 스킬 ${A.length}개 가운데 다섯 개를 골라요</em></h4><div class="rg-slots" style="grid-template-columns:repeat(5,minmax(0,1fr))">${M.map((d, i) => `<span class="rg-slot"><b>${K[i]}</b>${d ? `<img class="rg-sk" src="${JS.url(d.id)}" alt="" style="border-color:${d.col};border-width:3px">${d.name}<small class="rg-cm${d.job === '공통' ? '' : ' j'}">${d.job}</small>` : '<i>비어 있음</i>'}</span>`).join('')}</div></section></div>
+          <p class="sub">${A.length ? '스킬은 골드 없이 저절로 배워요. <b style="color:#7DFFC4">「공통」</b>은 전직하지 않아도 레벨이 되면 배우는 스킬이에요. 단추를 누르면 그 칸에 들어가요. 대전에서는 쓸 수 없어요.' : '스킬은 레벨이 오르거나 전직하면 저절로 배워요.'}${next ? ` 다음 공통 스킬은 <b style="color:#5FE08A">Lv.${next.lv} ${next.name}</b>이에요.` : ''}</p>
           ${A.length ? `<button type="button" class="rg-mini" data-jsall aria-expanded="${!!tab.jsAll}">${tab.jsAll ? '스킬 목록 접기' : `스킬 바꾸기 (배운 스킬 ${A.length}개 보기)`}</button>${tab.jsAll ? `<ul class="rg-list">${A.map(row).join('')}</ul>` : ''}` : ''}`;
       };
       /* 자동 스킬 칸 (마법 창) */
@@ -8069,6 +8075,7 @@
         if (left > 0) { c.font = '16px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; const t = left >= 1 ? String(Math.ceil(left)) : left.toFixed(1); c.strokeText(t, cx, cy + 1); c.fillStyle = '#FFFFFF'; c.fillText(t, cx, cy + 1); }
         c.lineWidth = on ? 4 : 2.5; c.strokeStyle = on ? (Math.floor(now / 200) % 2 ? '#FFFFFF' : '#5FE08A') : d.col; shape(0); c.stroke();
         if (key) { c.fillStyle = '#0A0E24'; rr(c, x - 3, y - 3, 15, 15, 4); c.fill(); c.font = '11px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFD23F'; c.fillText(key, x + 4.5, y + 5); }
+        if (d.job === '공통') { const ty = y + s - 5; c.fillStyle = '#1E7A4A'; rr(c, cx - 14, ty - 7, 28, 14, 7); c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#0A0E24'; c.stroke(); c.font = '10px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFFFFF'; c.fillText('공통', cx, ty + 0.5); }   // 전직하지 않아도 레벨로 배우는 스킬 (선생님 12/27: 전직 기술로 보였음)
       }
       // v215 마법 세팅 칸: ⇄ + 지금 세팅 번호 + 남은 시간
       function setSlot(c, x, y, s, now) {
@@ -8359,7 +8366,7 @@
         if (G.duel && kind !== 'help') { say('결투 중에는 창을 열 수 없어요', 2); return; }   // v143
         if (G.dead && pane === 'dead' && kind !== 'dead') return;   // v397 쓰러짐 창을 다른 창이 덮으면 되살아날 단추가 없어 멈추던 것
         pane = kind; paneArg = arg || null; G.grab = null; G.keys = {}; G.btnDown = {}; G.joy = null;
-        tab.jobAsk = null; tab.trash = false; tab.trashAsk = null; tab.trashSel = []; tab.sellAsk = null; tab.sellAll = false; tab.ysPz = null;   // v68 창을 새로 열면 버리기·팔기 확인은 꺼짐
+        tab.jobAsk = null; tab.ttOpen = false; tab.trash = false; tab.trashAsk = null; tab.trashSel = []; tab.sellAsk = null; tab.sellAll = false; tab.ysPz = null;   // v68 창을 새로 열면 버리기·팔기 확인은 꺼짐
         G.paused = !(net && net.joined && kind !== 'help');   // 온라인이면 창을 열어도 세상은 계속 (다른 사람이 계속 움직임)
         if (kind === 'rank') { G.rkTop = null; rankTopLoad(); G.rkReq = false; rankLoad(); }   // v245
         if (kind === 'chan') { chList = null; loadChans(); clearInterval(srvTimer); srvTimer = setInterval(() => { if (pane === 'chan') loadChans(); else clearInterval(srvTimer); }, 4000); }
@@ -8413,7 +8420,25 @@
       const titleHave = id => FIRST[id] ? !!(S[FIRST[id][1]] && Hub.user && G.firsts && (G.firsts[id] || []).includes(Hub.user.id)) : id === 'reb10' ? (S.reb || 0) >= 10 : id === 'reb20' ? (S.reb || 0) >= 20 : id === 'king' ? !!S.kingAt : id === 'ys' ? !!S.ysAt : id === 'jj' ? !!S.jjAt : id === 'bs' ? !!S.bsAt : id === 'tg' ? !!S.tgEnd : id === 'pal' ? !!(S.q && S.q.st >= 9) : false;
       const myTitle = () => (S && S.title && titleHave(S.title) ? S.title : '');
       const titleBox = () => { const have = TT.filter(t => titleHave(t.id));
-        return `<div class="rg-ttl"><label>🏅 타이틀 <select data-title${have.length ? '' : ' disabled'}><option value="">${have.length ? '보이지 않기' : '아직 없음'}</option>${have.map(t => `<option value="${t.id}"${myTitle() === t.id ? ' selected' : ''}>${t.name}</option>`).join('')}</select></label><small>${TT.map(t => `${titleHave(t.id) ? '✔' : '·'} ${t.name} — ${t.how}`).join('<br>')}</small></div>`; };
+        const cur = ttBy(myTitle()), open = !!tab.ttOpen, L = have.concat(TT.filter(t => !have.includes(t)));   // 얻은 것 먼저
+        const row = t => { const on = have.includes(t), sel = cur === t; return `<button type="button" role="option" class="${on ? '' : 'no'}${sel ? ' sel' : ''}" data-ttl="${t.id}" data-tip="${t.id}" aria-selected="${sel}" aria-disabled="${!on}" aria-label="${t.name}. ${t.how}${on ? '' : ' (아직 못 얻음)'}" style="--c:${t.color}">${on ? (sel ? '✔ ' : '') : '🔒 '}${t.name}</button>`; };
+        return `<div class="rg-ttl"><button type="button" class="cur" data-ttopen aria-haspopup="listbox" aria-expanded="${open}"${cur ? ` data-tip="${cur.id}" style="--c:${cur.color}"` : ''}><span>🏅 타이틀</span><b>${cur ? cur.name : have.length ? '보이지 않기' : '아직 없음'}</b><i>${open ? '▲' : '▼'}</i></button>`
+          + (open ? `<div class="list" role="listbox" aria-label="타이틀 고르기">${have.length ? `<button type="button" role="option" class="${cur ? '' : 'sel'}" data-ttl="" aria-selected="${!cur}">${cur ? '' : '✔ '}보이지 않기</button>` : ''}${L.map(row).join('')}</div><small>${G.touch ? '누르고 있으면' : '마우스를 올리면'} 얻는 방법이 보여요</small>` : '') + '<div class="tip" role="tooltip" hidden></div></div>'; };
+      /* 타이틀 설명 말풍선 (선생님 12/27): 마우스를 올리거나 손가락으로 누르고 있는 동안만 · 길게 눌렀다 떼면 고르지 않음 */
+      const ttTip = b => { const box = panel.querySelector('.rg-ttl'), el = box && box.querySelector('.tip'), t = b && ttBy(b.dataset.tip); if (!el) return; if (!t) { el.hidden = true; return; }
+        el.style.setProperty('--c', t.color); el.innerHTML = `<b>${t.name}</b>${t.how}<em>${titleHave(t.id) ? '얻었어요' : '아직 못 얻었어요'}</em>`; el.hidden = false;
+        const list = b.closest('.list'), top = b.offsetTop - (list ? list.scrollTop : 0), a = box.getBoundingClientRect(), side = panel.getBoundingClientRect().right - a.right > a.width * 250 / box.offsetWidth;
+        el.classList.toggle('rt', side); el.style.top = (side ? Math.max(0, Math.min(top - 8, box.offsetHeight - el.offsetHeight)) : top - el.offsetHeight - 6) + 'px'; };   // 목록 오른쪽에 · 자리가 없으면 위쪽에 (손가락에 가리지 않게)
+      let ttDown = 0, ttHeld = false;
+      const ttOf = e => (e.target.closest ? e.target.closest('.rg-ttl [data-tip]') : null);
+      panel.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && pane === 'stat') ttTip(ttOf(e)); });
+      panel.addEventListener('pointerleave', () => ttTip(null));
+      panel.addEventListener('focusin', e => { const b = ttOf(e); if (b && b.matches(':focus-visible')) ttTip(b); });
+      panel.addEventListener('focusout', e => { if (ttOf(e)) ttTip(null); });
+      panel.addEventListener('pointerdown', e => { ttHeld = false; if (pane !== 'stat') return; const b = ttOf(e); ttDown = performance.now(); if (e.pointerType !== 'mouse') ttTip(b); });
+      panel.addEventListener('pointerup', e => { if (pane !== 'stat' || e.pointerType === 'mouse') return; ttHeld = !!ttOf(e) && performance.now() - ttDown > 400; ttTip(null); });
+      panel.addEventListener('pointercancel', () => ttTip(null));   // 목록을 밀어서 넘길 때
+      panel.addEventListener('contextmenu', e => { if (ttOf(e)) e.preventDefault(); });
       function drawTitle(c, id, x, y) {   // 이름 위 작은 띠 (y = 이름 글자 밑줄 높이)
         const t = ttBy(id); if (!t) return y;
         c.font = '11px "Jua", "Malgun Gothic", sans-serif'; const w = c.measureText(t.name).width + 14, yy = y - 26;
@@ -8899,7 +8924,7 @@
           const T = D.STAT, a = S.stat, PT = stats(true), used = T.keys.reduce((x, q) => x + a[q], 0), per = CFG.statPerLevel || 2;
           const av = Hub.user ? Hub.user.avatar : AV.normalize({}), fig = bigFig(av, S.eq, S.hide, figAgain), ex = S.lv >= D.MAX_LV ? 100 : S.exp / D.F.need(S.lv) * 100;
           h = head('스탯', `레벨이 오를 때마다 포인트 ${per}개 · 원하는 스탯에 올려요 · 최대치 없음${petBonus(S) ? ` · 펫 올스탯 +${petBonus(S)}` : ''}`);
-          h += `<div class="rg-statui"><div class="rg-statwin"><section class="rg-doll rg-statfig"><div class="rg-fig"><img src="${fig}" alt="내 캐릭터"><span class="lv">Lv.${S.lv}</span></div><b class="nm">${Hub.user ? Hub.user.nickname : '손님'}</b><div class="rg-xp"><i style="width:${ex.toFixed(1)}%"></i></div><small>경험치 ${ex.toFixed(1)}%</small>${rebBox()}${titleBox()}${godAcct() ? `<label class="rg-god"><input type="checkbox" data-god${S.godOff ? '' : ' checked'}> 🛡 무적 (파워복복 전용)</label>` : ''}</section>`;
+          h += `<div class="rg-statui"><div class="rg-statwin"><section class="rg-doll rg-statfig"><div class="rg-fig"><img src="${fig}" alt="내 캐릭터"><span class="lv">Lv.${S.lv}</span><div class="rg-jobln${S.job ? '' : ' no'}"><span>직업</span><b>${S.job2 || S.job || '아직 없음'}</b>${S.job2 ? `<em>${jobTxt(S)}</em>` : ''}</div></div><b class="nm">${Hub.user ? Hub.user.nickname : '손님'}</b><div class="rg-xp"><i style="width:${ex.toFixed(1)}%"></i></div><small>경험치 ${ex.toFixed(1)}%</small>${rebBox()}${titleBox()}${godAcct() ? `<label class="rg-god"><input type="checkbox" data-god${S.godOff ? '' : ' checked'}> 🛡 무적 (파워복복 전용)</label>` : ''}</section>`;
           h += `<section class="rg-bag rg-alloc"><div class="rg-sp">남은 포인트 <b>${S.sp}</b></div>${T.keys.map(q => { const full = a[q] >= statMax(S), cap = T.defCap, pF = ST.pdef >= cap, eF = Object.values(ST.edefs).every(v => v >= cap), mx = q === 'dex' && ST.spd >= (T.spdMax || 100) ? '최대 도달' : q === 'res' && pF && eF ? '최대 도달' : q === 'res' && pF ? '물리 방어 최대' : q === 'res' && eF ? '속성 방어 최대' : '';   /* v187 선생님 11/23: 효과가 최대에 닿은 스탯 표시 (민첩 = 이동 속도 +100% · 저항 = 방어 75%) */ return `<div class="rg-st" style="--c:${T[q].color}"><div class="lab"><b>${T[q].name}</b><span>${a[q]}${petBonus(S) ? `<small class="mx"> +펫 ${petBonus(S)}</small>` : ''}</span>${mx ? `<em class="rg-stmax" title="더 올려도 효과가 늘지 않아요 (장비·옵션 포함)">${mx}</em>` : ''}</div><small>${T[q].desc}</small><div class="btns"><button type="button" class="rg-mini" data-addst="${q}:1" ${S.sp < 1 || full ? 'disabled' : ''}>+1</button><button type="button" class="rg-mini ghost" data-addst="${q}:5" ${S.sp < 1 || full ? 'disabled' : ''}>+5</button></div></div>`; }).join('')}<div class="rg-srvact"><button type="button" class="rg-mini ghost" data-streset ${used ? '' : 'disabled'}>포인트 다시 나누기 (무료)</button></div></section>${rankCard()}</div>`;   // v245 오른쪽 = 계급·전적
           const OK2 = { atk: 'atkP', mag: 'magP', hp: 'hpP', mp: 'mpP', spd: 'spdP', crit: 'crit', dmg: 'dmg', mpRegen: 'mpReg', pdef: 'pdef' };
           const fm = v => (Math.round(v * 10) / 10).toLocaleString('ko-KR'), sg = v => (v < 0 ? '−' + fm(-v) : '+' + fm(v)), pt = (k2, unit) => { const b = PT.base[k2] || 0, sv = PT.sta[k2] || 0, g = PT.gear[k2] || 0, op = PT.opt[OK2[k2]] || 0; return [b ? `기본 ${fm(b)}${unit}` : '', sv ? `<em class="s">스탯 +${fm(sv)}${unit}</em>` : '', g ? `<em class="g">장비 +${fm(g)}${unit}</em>` : '', op ? `<em class="g">옵션 ${sg(op)}%</em>` : ''].filter(Boolean).join(' · ') || '—'; };
@@ -9119,7 +9144,6 @@
         if (t.matches('[data-setsel]')) { SET[t.dataset.setsel] = t.value; setSave(); setApply(); return; }   // v351
         if (t.matches('[data-setck]')) { const k = t.dataset.setck; if (k === 'bgm') { if (t.checked === BGM.isMuted()) { BGM.toggleMute(); syncBgm(); } } else if (k === 'sfx') { if (t.checked === SND.muted) sfxToggle(); } else { SET[k] = t.checked; setSave(); setApply(); } return; }   // v351
         if (t.matches('[data-god]')) { S.godOff = !t.checked; markDirty(true); say(t.checked ? '무적을 켰어요 (피해를 받지 않아요)' : '무적을 껐어요 (밸런스 시험용)', 2.5); return; }   // v176
-        if (t.matches('[data-title]')) { S.title = t.value; markDirty(true); if (net) net.retrack(); renderPanel(); return; }   // v176
         if (t.matches('[data-fgmet]')) { tab.fgMet = t.checked; tab.fgAsk = null; renderPanel(); return; }   // v223 원석 쓰기
         if (t.matches('[data-stone]')) { tab.stOne = t.checked; renderPanel(); return; }   // v222 창고 한 개씩
         if (t.matches('[data-rkoff]')) { S.rkOff = t.checked; markDirty(true); if (net) net.retrack(); renderPanel(); return; }   // v245 계급 표시 끄기
@@ -9134,6 +9158,13 @@
         if (d.jobtry) { if (!S.jobTry && TRY.list.some(q => q[0] === d.jobtry)) tryStart(d.jobtry); return; }   // v428
         if ('jobtryno' in d) { closePanel(); return; }
         if ('x' in d) { closePanel(); return; }
+        if ('ttopen' in d || 'ttl' in d) {   // 타이틀 목록 열기 · 고르기
+          if (ttHeld) { ttHeld = false; return; }   // 설명을 보려고 누르고 있던 것
+          if ('ttopen' in d) tab.ttOpen = !tab.ttOpen;
+          else if (d.ttl && !titleHave(d.ttl)) { ttTip(b); return; }   // 못 얻은 것은 설명만
+          else { S.title = d.ttl; tab.ttOpen = false; markDirty(true); if (net) net.retrack(); }
+          renderPanel(); const o = panel.querySelector('[data-ttopen]'); if (o) { o.focus({ preventScroll: true }); if (tab.ttOpen) o.parentNode.scrollIntoView({ block: 'center' }); } return;
+        }
         if (d.keypick) { G.keyPick = G.keyPick === d.keypick ? null : d.keypick; b.blur(); renderPanel(); return; }   // v351 키 바꾸기
         if ('setreset' in d) { Object.assign(SET, SETD, { keys: {} }); G.keyPick = null; setSave(); setApply(); renderPanel(); say('설정을 처음대로 되돌렸어요', 2); return; }   // v351
         if ('ptleave' in d) { ptLeave(); renderPanel(); return; }
