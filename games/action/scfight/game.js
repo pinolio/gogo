@@ -1503,7 +1503,7 @@
         S = fixSave(await loadRow(GAME), LV); if (!alive) return;
         { const i = CHARS.findIndex(c => c.fc && c.cid && c.cid === S.chc); if (i >= 0 && i !== CHI) { setChar(i); S = fixSave(S, LV); } }   // v399 지난번에 고른 캐릭터
         lobby(); renderLobby(); BGM.play();
-        if (oldS) A.toast('새 시즌이라 Lv.1 이에요. skillcom RPG 에 들어가 키우면 여기도 강해져요');
+        if (oldS) A.toast('skillcom RPG 에 한 번 들어갔다 오면 시즌 1 레벨로 싸울 수 있어요');
       })();
 
       window.GoLeaveAsk = () => !!(battle && !battle.over);   // v428 결투 도중에 나가면 물어봄
