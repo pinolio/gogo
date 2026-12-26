@@ -1153,11 +1153,12 @@
   const WAYAT = { v1: [27, 10], v3: [29, 13], v5: [28, 13], v6: [28, 14], v8: [24, 17], v9: [27, 15] };   // 마을마다 자리를 직접 정할 때 [칸 x, 칸 y] · v418 건물 그림을 가리지 않는 자리 (선생님 12/24 13:45)
   function waySpot(map) {
     const { w, h, at, set, mid } = map, cx = w / 2, cy = mid + 1; let best = null, bd = 1e9;
-    for (let y = mid - 3; y <= mid + 6; y++) for (let x = cx - 9; x <= cx + 8; x++) {
+    const lm = map.M.nat && (map.props || []).some(q => q.lm), pics = lm ? map.props.filter(q => q.house || q.lm) : [];   // 명소가 큰길 위에 서는 일본·중국 도시: 이정표는 큰길 아래, 집 그림을 덜 가리는 자리 (이정표 그림 = 너비 6칸 · 높이 5칸 반)
+    for (let y = lm ? mid + 5 : mid - 3; y <= mid + (lm ? 14 : 6); y++) for (let x = cx - (lm ? 14 : 9); x <= cx + (lm ? 13 : 8); x++) {
       if (y >= mid - 0 && y <= mid + 1) continue;
       let ok = true; for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1; i++) if (SOLID[at(x + i, y + j)] || at(x + i, y + j) === 7) ok = false; if (!ok) continue;
       if ((map.gates || []).some(g => (g.side === 'u' || g.side === 'd') && x >= g.a0 && x <= g.a1 && (g.side === 'u' ? y < mid : y > mid)) || (map.dgs || []).some(d => y < mid && x >= d.x && x <= d.x + 5) || (map.doors || []).some(b => Math.abs(b.door.x - x) < 2 && Math.abs(b.door.y - y) < 4)) continue;
-      const d = Math.hypot((x + 0.5 - cx) * 1, (y + 0.5 - cy) * 1.2); if (d < bd) { bd = d; best = [x, y]; }
+      const d = Math.hypot((x + 0.5 - cx) * 1, (y + 0.5 - cy) * 1.2) + pics.filter(q => x > q.x - 4 && x < q.x + q.fw + 3 && q.y > y - 7 && q.y < y + 5).length * 8; if (d < bd) { bd = d; best = [x, y]; }
     }
     const p = WAYAT[map.id] || best; if (!p) return; set(p[0], p[1], map.M.kor ? 10 : 3);
     if (!map.paintV) for (let y = p[1] + 1; y <= p[1] + 4; y++) for (let x = p[0] - 3; x <= p[0] + 3; x++) if ([2, 3].includes(at(x, y))) set(x, y, 0);   // 이정표를 가리는 나무는 치움
