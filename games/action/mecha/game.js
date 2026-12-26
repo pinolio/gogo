@@ -3,7 +3,7 @@
  *  - 로봇 12종 (테라 연합 6 · 제노 군단 6) 중 하나를 골라 1:1 · 2:2 로 싸웁니다. AI 대전 · 온라인만 (오프라인 없음)
  *  - 우주 경기장: 미끄러지듯 움직이고(관성), 부스터(Shift·Space)로 빠르게 피함. 부스터와 무기는 에너지를 씀
  *  - 무기 3개: 1 근접 · 2 원거리 · 3 특수 (J·K·L 또는 1·2·3). 꾹 누르면 힘을 모아 3단계까지 강해짐
- *  - v443 스킬 3개: 4·5 스킬, 6 필살기 (U·I·O 또는 4·5·6, 왼손은 Q·E·R). 누르면 바로 나감. 표와 규칙 = skills.js, 3D 모양 = skills3d.js
+ *  - v444 스킬 3개: 4·5 스킬, 6 필살기 (U·I·O 또는 4·5·6, 왼손은 Q·E·R). 누르면 바로 나감. 표와 규칙 = skills.js, 3D 모양 = skills3d.js
  *  - 조준은 가장 가까운 상대에게 자동 (휴대폰에서도 쉽게)
  *  - 7~12번 로봇 기술은 시중 게임 참고: 화염·로켓 점프·빙결 장판·회복 구역·은신·부메랑·연쇄 번개·블랙홀·거미줄·포탑
  *  - 상대 팀 로봇을 모두 쓰러뜨리면 승리. 시간이 끝나면 남은 체력(%) 합이 많은 팀 승리
@@ -88,12 +88,12 @@
           { name: '거미줄탄', tip: '1초 동안 발이 묶임 (풀린 뒤 0.8초는 다시 안 묶임)', kind: 'shot', spd: 8, dmg: 6, count: 1, extra: 1, spread: 0.2, life: 60, rad: 6, root: 60, cd: 40, en: 10, col: '#F2F2F2' },
           { name: '포탑 설치', tip: '8초 동안 자동 사격', kind: 'turret', time: 480, rate: 28, dmg: 3, range: 330, hp: 30, cd: 300, en: 30, col: '#C9D63A' }] }     // 팀 포트리스 2 엔지니어 · 오버워치 토르비욘
   ];
-  // v443 스킬 3개씩 (skills.js) → 무기 칸 4·5·6
+  // v444 스킬 3개씩 (skills.js) → 무기 칸 4·5·6
   const SK = window.GoMechaSkills, NW = SK ? 6 : 3;
   if (SK) ROBOTS.forEach(rb => { rb.w = rb.w.concat(SK.LIST[rb.id]); });
   const WI = [0, 1, 2, 3, 4, 5].slice(0, NW), KEYN = ['J', 'K', 'L', 'U', 'I', 'O'];
   const ZK = ['ice', 'heal', 'hole'].concat(SK ? SK.ZK : []);
-  const HP_MUL = 3.1;   // 체력 배율: 표의 hp × 이 값이 실제 체력. v443 스킬이 생겨 피해가 늘어서 1.8 → 3.1 (한 판 평균 약 30초, 필살기를 한두 번 쓸 수 있게)
+  const HP_MUL = 3.1;   // 체력 배율: 표의 hp × 이 값이 실제 체력. v444 스킬이 생겨 피해가 늘어서 1.8 → 3.1 (한 판 평균 약 30초, 필살기를 한두 번 쓸 수 있게)
   const ROOT_IMM = 48;  // v32: 거미줄(묶기)이 풀린 뒤 다시 묶이지 않는 시간(프레임, 60 = 1초). 학생 의견 "스파이더 무한 속박" 반영
   const ROCKS = [[375, 188, 38], [825, 488, 38], [600, 338, 30], [238, 512, 26], [962, 162, 26]];   // 경기장 바위 (x, y, 반지름)
   // v207 선생님 11/24 '장애물 통과': 돌진·끌어당기기가 한 번에 순간이동해서 바위를 뚫고 지나가던 것 → 6점씩 가 보며 바위 앞에서 멈춤
@@ -117,7 +117,7 @@
   /* ---------- v441 3D 화면 (mecha3d.js) : 이 게임을 처음 열 때만 받음. 안 되면 예전 2D 그대로 ---------- */
   let g3P = null, plays = Math.floor(Math.random() * 3);
   function load3d(theme) {
-    return g3P || (g3P = new Promise(ok => { if (window.GoMecha3D) return ok(); const sc = document.createElement('script'); sc.src = DIR + 'mecha3d.js?v=443'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoMecha3D && window.GoMecha3D.load(theme)).catch(() => {}));
+    return g3P || (g3P = new Promise(ok => { if (window.GoMecha3D) return ok(); const sc = document.createElement('script'); sc.src = DIR + 'mecha3d.js?v=444'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoMecha3D && window.GoMecha3D.load(theme)).catch(() => {}));
   }
   const G3 = () => window.GoMecha3D, on3 = () => !!(window.GoMecha3D && window.GoMecha3D.ready());
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -223,7 +223,7 @@
         KeyA: 'me.left', KeyD: 'me.right', KeyW: 'me.up', KeyS: 'me.down', ArrowLeft: 'me.left', ArrowRight: 'me.right', ArrowUp: 'me.up', ArrowDown: 'me.down',
         ShiftLeft: 'me.boost', ShiftRight: 'me.boost', Space: 'me.boost',
         KeyJ: 'me.w1', KeyK: 'me.w2', KeyL: 'me.w3', KeyZ: 'me.w1', KeyX: 'me.w2', KeyC: 'me.w3', KeyP: 'pause', Escape: 'pause', KeyV: 'v3d', Digit1: 'me.w1', Digit2: 'me.w2', Digit3: 'me.w3', Numpad1: 'me.w1', Numpad2: 'me.w2', Numpad3: 'me.w3',
-        KeyU: 'me.w4', KeyI: 'me.w5', KeyO: 'me.w6', KeyQ: 'me.w4', KeyE: 'me.w5', KeyR: 'me.w6', Digit4: 'me.w4', Digit5: 'me.w5', Digit6: 'me.w6', Numpad4: 'me.w4', Numpad5: 'me.w5', Numpad6: 'me.w6',   // v443 스킬
+        KeyU: 'me.w4', KeyI: 'me.w5', KeyO: 'me.w6', KeyQ: 'me.w4', KeyE: 'me.w5', KeyR: 'me.w6', Digit4: 'me.w4', Digit5: 'me.w5', Digit6: 'me.w6', Numpad4: 'me.w4', Numpad5: 'me.w5', Numpad6: 'me.w6',   // v444 스킬
         Digit7: 'pick7', Digit8: 'pick8', Digit9: 'pick9', Digit0: 'pick10', Minus: 'pick11', Equal: 'pick12',
         Enter: 'pickOk', NumpadEnter: 'pickOk'
       };
@@ -233,7 +233,7 @@
       const touch = S.touchDevice() ? S.pad(canvas, W, H, [
         { id: 'me.left', label: '◀', x: 70, y: 450, r: 50, font: 28 }, { id: 'me.right', label: '▶', x: 200, y: 450, r: 50, font: 28 },
         { id: 'me.up', label: '▲', x: 135, y: 380, r: 44, font: 26 }, { id: 'me.down', label: '▼', x: 135, y: 505, r: 34, font: 22 },
-        // v443 오른쪽: 아래 줄 = 부스터·무기 3개, 윗줄 = 스킬 3개
+        // v444 오른쪽: 아래 줄 = 부스터·무기 3개, 윗줄 = 스킬 3개
         { id: 'me.boost', label: '부스터', x: W - 320, y: 488, r: 38, font: 15 }, { id: 'me.w1', label: '1', x: W - 232, y: 488, r: 41, font: 22 }, { id: 'me.w2', label: '2', x: W - 140, y: 488, r: 41, font: 22 }, { id: 'me.w3', label: '3', x: W - 48, y: 488, r: 41, font: 22 },
         { id: 'me.w4', label: '4', x: W - 232, y: 392, r: 43, font: 22 }, { id: 'me.w5', label: '5', x: W - 140, y: 392, r: 43, font: 22 }, { id: 'me.w6', label: '6', x: W - 48, y: 386, r: 45, font: 24 }
       ], input, a => onKey(a, true)) : null;
@@ -310,7 +310,7 @@
         o = o || {};
         if (t.shield > 0) dmg *= 0.3;
         if (t.guard > 0) { dmg *= 0.45; if (o.knock) o = Object.assign({}, o, { knock: o.knock * 0.3 }); }
-        if (t.reflect > 0 && from && from !== t && !o.dot && !o.refl) hurt(from, dmg * 0.35, t, { refl: true });   // v443 수정 갑옷: 일부를 돌려줌
+        if (t.reflect > 0 && from && from !== t && !o.dot && !o.refl) hurt(from, dmg * 0.35, t, { refl: true });   // v444 수정 갑옷: 일부를 돌려줌
         dmg = Math.max(1, Math.round(dmg));
         t.hp -= dmg; if (!o.dot) t.hitFlash = 8;
         t.taken = (t.taken || 0) + dmg; if (from && from !== t) from.dealt = (from.dealt || 0) + dmg;
@@ -460,7 +460,7 @@
           const bl = B.find(b => b.team !== f.team && Math.hypot(b.x - f.x, b.y - f.y) < 90 && (b.vx * (f.x - b.x) + b.vy * (f.y - b.y)) > 0);
           if (bl && f.en > 30) { const pa = Math.atan2(bl.vy, bl.vx) + Math.PI / 2 * f.ai.strafe; h.left = Math.cos(pa) < -0.3; h.right = Math.cos(pa) > 0.3; h.up = Math.sin(pa) < -0.3; h.down = Math.sin(pa) > 0.3; h.boost = true; return; }
         }
-        // v443 곧 터질 자리에 서 있으면 빠져나감
+        // v444 곧 터질 자리에 서 있으면 빠져나감
         const tl = f.ai.t % 3 === 0 && L.dodge > 0.2 && skill.tele().find(q => q.team !== f.team && Math.hypot(q.x - f.x, q.y - f.y) < q.r + f.rb.r * 0.6);
         if (tl && Math.random() < L.dodge) { const qa = Math.atan2(f.y - tl.y, f.x - tl.x); h.left = Math.cos(qa) < -0.3; h.right = Math.cos(qa) > 0.3; h.up = Math.sin(qa) < -0.3; h.down = Math.sin(qa) > 0.3; h.boost = tl.t > 8 && f.en > 45 && Math.random() < L.dodge * 0.3; f.ai.t = Math.max(f.ai.t, 6); return; }
         if (--f.ai.t > 0) return;
@@ -481,7 +481,7 @@
         const chargeLv = () => (Math.random() < L.charge ? (Math.random() < 0.5 ? 2 : 1) : 0);
         const k3 = w[2].kind, z3 = w[2].zone;
         const allyHurt = P.some(q => q.team === f.team && !q.dead && q.hp < q.maxHp * 0.6);
-        for (let k = NW - 1; k > 2; k--) { const s = w[k]; if (ready(k) && d >= s.ai[0] && d <= s.ai[1] && (!s.low || f.hp < f.maxHp * s.low) && Math.random() < L.skill) return press(k, 0); }   // v443 스킬
+        for (let k = NW - 1; k > 2; k--) { const s = w[k]; if (ready(k) && d >= s.ai[0] && d <= s.ai[1] && (!s.low || f.hp < f.maxHp * s.low) && Math.random() < L.skill) return press(k, 0); }   // v444 스킬
         if (NW > 3 && f.cd[5] <= 0 && f.en < w[5].en && f.en > 12 && d <= w[5].ai[1] && Math.random() < L.skill * 0.75) return;   // 필살기 쓸 에너지를 모음
         if (ready(2) && ((k3 === 'shield' && f.hp < f.maxHp * 0.7) || (k3 === 'pull' && d > 160 && d < 360) || (k3 === 'dash' && d > 110 && d < 240) || (k3 === 'mine' && d < 160) || (k3 === 'shot' && d < 420 && Math.random() < 0.5)
           || (k3 === 'leap' && d > 90 && d < 260) || (z3 === 'heal' && (f.hp < f.maxHp * 0.75 || allyHurt)) || ((z3 === 'ice' || z3 === 'hole') && d < w[2].throw + 40)
@@ -897,7 +897,7 @@
         }
       }
       function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-      // v443 필살기 이름 띠: 쓴 로봇 얼굴과 이름이 옆에서 미끄러져 들어옴
+      // v444 필살기 이름 띠: 쓴 로봇 얼굴과 이름이 옆에서 미끄러져 들어옴
       function cutIn() {
         const e = fx.filter(p => p.kind === 'cut').pop(), f = e && P[e.i]; if (!f || !f.rb) return; const w = f.rb.w[e.k]; if (!w) return;
         const t = 1 - e.life / 72, inn = 1 - Math.pow(1 - clamp(t / 0.16, 0, 1), 3), out = clamp((t - 0.78) / 0.22, 0, 1), L = f.team === 0, bw = 330, X = (L ? -bw + bw * inn : W - bw * inn) + (L ? -1 : 1) * out * out * bw, Y = n > 2 ? 104 : 66, h = 64, sk = 26, D = L ? 1 : -1, ox = L ? X : X + bw;
@@ -953,7 +953,7 @@
         else if (phase === 'fight') { let n = k; while (n-- > 0 && phase === 'fight') step(); }   // v291: k 를 그대로 둬야 아래에서 효과·흔들림·알림이 줄어듦 (전에는 싸우는 동안 효과가 안 사라지고 쌓였음)
         else if (phase === 'ko') { for (let i = 0; i < k && phase === 'ko'; i++) if (--slow <= 0) finish(); }
         if (net && net.host && phase !== 'over' && phase !== 'pick' && phase !== 'waitpick' && ts - net.lastSnap >= SNAP_MS) { net.lastSnap = ts; hostSnap(); }
-        for (let i = 0; i < k && phase !== 'paused'; i++) {   // v443 일시정지하면 효과도 멈춤
+        for (let i = 0; i < k && phase !== 'paused'; i++) {   // v444 일시정지하면 효과도 멈춤
           if (shake > 0) shake -= 1;
           if (banner && banner.t < 999) banner.t--;
           fx.forEach(p => { if (p.kind === 'dot') { p.x += p.vx; p.y += p.vy; p.vx *= 0.92; p.vy *= 0.92; } else if (p.kind === 'txt') p.y -= 0.7; p.life--; });

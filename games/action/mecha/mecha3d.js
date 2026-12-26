@@ -4,12 +4,12 @@
  *  - 자리: 경기장 (x, y) 1200×675 → 3D (x-600, 높이, y-337.5). 바위 5개와 벽의 자리·크기는 game.js 의 ROCKS · M 과 같아야 함
  *  - 전장 = m3/ nN.webp(가까운 땅) fN.webp(먼 땅) hN.png(높이) pN.json(나무·바위 자리). 만드는 도구 = gogo-work 작업도구/메카3D/bake.py
  *  - 로봇 = robots3d.js (코드로 만듦). 3D 도구(three.js)는 Skillcom Fight 의 vendor 를 같이 씀
- *  - v443 스킬 36개의 효과 = skills3d.js (여기서 불러 씀)
+ *  - v444 스킬 36개의 효과 = skills3d.js (여기서 불러 씀)
  *  - 느리면 저절로 가볍게(선명도·그림자 → 그림자 끔), 그래도 느리거나 3D 가 안 되면 예전 2D 그림
  */
 (function () {
   'use strict';
-  const DIR = 'games/action/mecha/m3/', VEN = 'games/action/scfight/vendor/', V = 443;
+  const DIR = 'games/action/mecha/m3/', VEN = 'games/action/scfight/vendor/', V = 444;
   const W = 960, H = 540, AW = 1200, AH = 675, WL = -13, TAU = Math.PI * 2, HP = Math.PI / 2;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, ss = k => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), rnd = (a, b) => a + Math.random() * (b - a);
   const TEAM = ['#FF6B70', '#5B8CFF'];

@@ -1647,8 +1647,11 @@
    *  레벨: 몬스터 mob · 장수/요괴 gen · 보스 boss 범위 안에서 → 같은 던전 안은 지금 순서대로 · 보스는 지금 세기 순서(bx 0 광개토 → 1 부산)
    *  스킬 = 가진 기술의 sk 비율(앞에서부터) · 보스 즉사기는 늘 (없는 보스는 '죽음의 표식' doomAt) · 경험치·골드 rw 배 (지금 레벨 기준) · 전설 장비(기본·특별·세트) Lv1 = 지금 그대로(100레벨 · 100레벨 아이템 +20%) · Lv2·3 = 성능 +40·+80%p (gear · 기본·세트 100→140→180% · 특별 120→160→200%, 선생님 12/15 22:58) · 착용 환생 wear (선생님 12/15 22:56)
    *  dg = 던전마다 '지금' 레벨 범위 (단계 레벨로 바꿀 때 기준) */
+  /* v441 레벨 목표 보상: 그 레벨 정예 장비 1개 + 펫 선택 상자(box = PET_GRADE 순서) + 골드 */
+  const MILE = [{ lv: 30, gold: 5000, box: 0 }, { lv: 50, gold: 10000, box: 1 }, { lv: 70, gold: 20000, box: 2 }];
   const DGT = {
-    t: { 1: { mob: [150, 200], gen: [200, 300], boss: [400, 500], sk: 0.6, rw: 1, gear: 0, reb: 1, wear: 1 },   // 선생님 12/15 23:24: Lv1 전설도 환생 1회 착용
+    t: { 1: { mob: [150, 200], gen: [200, 300], boss: [400, 500], sk: 0.6, rw: 1, gear: 0, reb: 1, wear: 1, gap: 60 },   // v441 gap = 내가 맞을 때 레벨 차이를 여기까지만 셈 (예전엔 보스에게 한 번 맞으면 쓰러져 아무도 못 깼음)
+           // 선생님 12/15 23:24: Lv1 전설도 환생 1회 착용
          2: { mob: [300, 400], gen: [400, 500], boss: [600, 700], sk: 0.8, rw: 3, gear: 0.4, reb: 10, wear: 10 },
          3: { mob: [600, 700], gen: [700, 800], boss: [900, 1000], sk: 1.0, rw: 9, gear: 0.8, reb: 20, wear: 20 } },
     hellReb: [0, 10, 20],
@@ -1911,5 +1914,5 @@
     const pow = kind === 'heal' ? Math.min(0.85, 0.35 + lv / 250) : kind === 'shield' ? Math.min(0.7, 0.4 + lv / 400) : Math.round((ap(A) + ap(B)) * 0.85 * 10) / 10;
     return bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
   }
-  window.GoRPGData = { ARTL, EQ_KEYS, slotOf, JOBS, SEASON, skillOf, DGT, DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { MILE, ARTL, EQ_KEYS, slotOf, JOBS, SEASON, skillOf, DGT, DBV, RBV, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
