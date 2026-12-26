@@ -7430,7 +7430,8 @@
         if (flash && !S.fl) S.ox = -8; S.fl = flash; S.ox = (S.ox || 0) * Math.exp(-dt * 9);
         const draw = (im, a) => { const A = im._m3 && F.m3[im._m3], q = A ? sp.h / F.m3.px : sp.h / (im.naturalHeight || im.height); c.globalAlpha = a;
           c.drawImage(im, A ? -A[1] * q : -im.width * q / 2, A ? -A[2] * q : -im.height * q, im.width * q, im.height * q); };
-        c.save(); c.translate(S.ox * (m.x >= G.px ? -1 : 1), 0); c.scale((M.face < 0 ? -1 : 1) * (0.82 + 0.18 * Math.abs(M.face)), 1);
+        const hold = S.k === 'up' && now - S.t > F.m3.up[0] * M3T.up ? Math.sin(now / 26) * 1.2 : 0;   // 힘을 모으는 동안 부르르
+        c.save(); c.translate(S.ox * (m.x >= G.px ? -1 : 1) + hold, 0); c.scale((M.face < 0 ? -1 : 1) * (0.82 + 0.18 * Math.abs(M.face)), 1);
         if (S.prev) { draw(fim, 1); draw(S.prev, 1 - pk); } else draw(fim, 1);
         if (flash) { c.globalCompositeOperation = 'lighter'; draw(fim, 0.4); }
         c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
@@ -7574,7 +7575,7 @@
         let k = 'idle', held = false;   // v230 held = 잠깐 유지 중인 자세 (유지 시간을 다시 늘리지 않음)
         if (c && F.melee && (c.k === 'charge' || c.k === 'blink' || c.k === 'kick')) k = 'melee';
         else if (c && (c.k === 'blades' || c.k === 'charge')) k = c.t < 0.7 ? 'atk1' : 'atk2';
-        else if (m.slam) k = m.slam.t < 0.6 ? 'atk1' : 'atk2';
+        else if (m.slam) k = m.slam.t < (F.m3 ? 0.9 - F.m3.ic : 0.6) ? 'atk1' : 'atk2';   // v460 새 움직임은 땅에 닿는 장면이 피해가 들어가는 0.9초와 맞음
         else if (c && F.cast2 && BIG_CAST[c.k]) k = 'cast2';
         else if (c && (c.k === 'ring' || c.k === 'fan' || BIG_CAST[c.k])) k = 'cast';
         else if (m.lunge > 0) k = m.lunge > 0.14 ? 'atk1' : F.melee ? 'melee' : 'atk2';   // v230 몸통 박치기: 들어 올림(atk1) → 휘두름(atk2) 두 동작
