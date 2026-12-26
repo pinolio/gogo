@@ -8,24 +8,24 @@
   /* 오늘의 부탁: 셋 = 사냥 하나 + 길 하나 + 심부름 하나 (날짜로 정해져서 모두에게 같은 부탁) · lv = 이 레벨부터 */
   const DAILY = {
     hunt: { g: 0, n: 30, t: '사냥터 몬스터 30마리 잡기', s: '어느 사냥터든 괜찮아요.' },
-    wae: { g: 0, n: 15, lv: 5, t: '왜군 15명 물리치기', s: '이름에 왜군·왜장·왜성이 들어간 적이에요. 의주는 「개울 빨래터」에 있어요.' },
+    wae: { g: 0, n: 15, lv: 5, t: '왜군 15명 물리치기', s: '이름에 왜군·왜장·왜성이 들어간 적이에요. 의주에서는 위쪽 길의 「귀주 벌판」에 있어요.' },
     chest: { g: 1, n: 2, t: '보물 상자 2개 열기', s: '사냥터 풀숲 어딘가에 숨어 있어요. 들어갈 때 「보물 상자가 있어요」라고 나오면 찾아보세요.' },
     help: { g: 1, n: 1, t: '길에서 만난 사람 도와주기', s: '사냥터를 다니면 상인, 길 잃은 아이, 약초 할머니를 만나요.' },
     gob: { g: 1, n: 1, lv: 10, t: '황금 도깨비 잡기', s: '혼자 사냥할 때 나와요. 달아나기 전에 잡아 주세요.' },
     let: { g: 2, n: 1, t: '옆 마을 이장님께 편지 전하기', s: '이장님께 편지를 받아서 옆 마을 이장 댁에 전해 주세요.' },
-    boss: { g: 2, n: 1, lv: 12, t: '사냥터 대장 1마리 쓰러뜨리기', s: '사냥터 10·20·30처럼 지역 마지막 사냥터에 있어요.' },
+    boss: { g: 2, n: 1, lv: 12, t: '사냥터 대장 1마리 쓰러뜨리기', s: '번호가 10·20·30처럼 0으로 끝나는 사냥터에 있어요.' },
     far: { g: 2, n: 3, lv: 3, t: '서로 다른 사냥터 3곳 둘러보기', s: '사냥터마다 몬스터를 한 마리씩 잡으면 둘러본 것으로 쳐요.' }
   };
   /* 마을 이야기: 지역 순서대로 하나씩 · map = 사냥터 번호 · step = [하는 일, 숫자…] */
   const STORY = [
     { map: 4, name: '피란길의 보따리', year: '1592년 6월', ask: '임금님까지 의주로 피란을 오셨네. 그런데 이상하지? 왜군은 평양에 있다는데 여기에도 그림자 같은 왜군이 나타났어. 놀란 피란민들이 보따리를 잃어버렸다네. 좀 찾아 주겠나?', step: [['get', 6, 'q_bundle', '잃어버린 보따리 찾기']], end: '보따리를 모두 찾았어요!', his: '1592년 4월에 전쟁이 나자 선조 임금은 한양을 떠나 6월에 나라의 서쪽 끝 의주까지 피란했어요. 백성들도 짐을 이고 지고 길을 떠났답니다. 실제 왜군은 평양까지만 올라왔어요. 의주의 왜군은 요괴왕이 불러낸 그림자랍니다.' },
     { map: 18, name: '평양성 되찾기', year: '1593년 1월', ask: '이제 평양성을 되찾을 때일세! 성 밖 왜군 진지를 치고, 우리 깃발을 세워 주게.', step: [['kill', 12, '왜군 물리치기'], ['get', 4, 'q_flag', '평양성에 깃발 세우기', 'set']], end: '평양성에 우리 깃발이 휘날려요!', his: '1593년 1월, 조선군과 명나라군이 함께 평양성을 되찾았어요. 휴정(서산대사)과 유정(사명대사)이 이끄는 승병도 모란봉 쪽에서 용감하게 싸웠답니다.' },
-    { map: 29, name: '행주산성의 돌', year: '1593년 2월', ask: '권율 장군이 행주산성에서 왜군과 맞서고 계시네. 화살이 떨어져 간다니, 성벽으로 돌을 날라 주게!', step: [['carry', 5, 'q_rock', '성벽으로 돌 나르기', 'q_wall']], end: '돌이 산처럼 쌓였어요!', his: '1593년 2월 행주대첩은 권율 장군이 훨씬 많은 왜군을 막아 낸 싸움이에요. 두 달쯤 뒤인 4월에 왜군은 한양에서 물러갔어요. 부녀자들이 치마에 돌을 담아 날랐다는 이야기가 전해 오지요. 다만 「행주치마」라는 말은 그보다 앞선 1500년대 책에도 나온답니다.' },
-    { map: 32, name: '탄금대의 병사들', year: '1592년 4월', ask: '신립 장군의 군사가 탄금대에서 크게 졌다네. 강가에 흩어진 병사 셋을 찾아 모닥불까지 데려와 주게.', step: [['find', 3, 'q_soldier', '흩어진 병사 찾기', 'q_fire']], end: '병사들이 모두 돌아왔어요!', his: '1592년 4월 28일, 신립 장군은 충주 탄금대에서 강을 등지고 왜군과 싸우다 졌어요. 그 뒤 한양까지 길이 열리고 말았답니다.' },
+    { map: 27, name: '행주산성의 돌', year: '1593년 2월', ask: '권율 장군이 행주산성에서 왜군과 맞서고 계시네. 화살이 떨어져 간다니, 성벽으로 돌을 날라 주게!', step: [['carry', 5, 'q_rock', '성벽으로 돌 나르기', 'q_wall']], end: '돌이 산처럼 쌓였어요!', his: '1593년 2월 행주대첩은 권율 장군이 훨씬 많은 왜군을 막아 낸 싸움이에요. 두 달쯤 뒤인 4월에 왜군은 한양에서 물러갔어요. 부녀자들이 치마에 돌을 담아 날랐다는 이야기가 전해 오지요. 다만 「행주치마」라는 말은 그보다 앞선 1500년대 책에도 나온답니다.' },
+    { map: 31, name: '탄금대의 병사들', year: '1592년 4월', ask: '신립 장군의 군사가 탄금대에서 크게 졌다네. 강가에 흩어진 병사 셋을 찾아 모닥불까지 데려와 주게.', step: [['find', 3, 'q_soldier', '흩어진 병사 찾기', 'q_fire']], end: '병사들이 모두 돌아왔어요!', his: '1592년 4월 28일, 신립 장군은 충주 탄금대에서 강을 등지고 왜군과 싸우다 졌어요. 그 뒤 한양까지 길이 열리고 말았답니다.' },
     { map: 46, name: '남원성의 이름들', year: '1597년 8월', ask: '정유년에 이 성에서 많은 사람이 끝까지 싸웠네. 흩어진 이름패를 모아 비석 앞에 놓아 주겠나? 이름을 잊지 말아야지.', step: [['get', 5, 'q_name', '흩어진 이름패 모으기'], ['go', 1, 'q_stone', '비석 앞에 이름패 놓기']], end: '이름을 잊지 않을게요.', his: '1597년 8월 남원성에서 군사와 백성이 끝까지 싸우다 함께 목숨을 잃었어요. 남원의 「만인의총」은 그분들을 모신 무덤이랍니다.' },
-    { map: 57, name: '진주성의 횃불', year: '1592년 10월', ask: '왜군이 진주성을 에워쌌네! 밤이 깊었으니 산마다 횃불을 밝혀 우리 편이 많아 보이게 해 주게. 서둘러야 하네!', step: [['get', 8, 'q_torch0', '산에 횃불 밝히기', 'lit', 100]], end: '산이 온통 횃불로 환해졌어요!', his: '1592년 10월 김시민 장군과 군사 약 3,800명이 진주성을 지켰어요. 곽재우 장군이 보낸 심대승과 의병 200여 명은 밤에 뒷산에서 횃불을 들고 뿔피리를 불어 왜군을 놀라게 했답니다.' },
-    { map: 62, name: '학익진을 펼쳐라', year: '1592년 7월', ask: '한산도 앞바다에서 이순신 장군이 학이 날개를 편 모양으로 진을 치셨네. 깃발을 순서대로 세워 그 진을 연습해 보게!', step: [['order', 7, 'q_blue', '학익진 깃발 순서대로 세우기', 'set', 90]], end: '학이 날개를 활짝 폈어요!', his: '1592년 7월 8일 한산도 대첩에서 이순신 장군은 왜군 배를 넓은 바다로 꾀어낸 다음 학익진으로 에워싸 크게 이겼어요.' },
-    { map: 72, name: '동래 부사의 부채', year: '1592년 4월', ask: '송상현 부사께서 성이 무너지기 전에 부채에 글을 써서 아버지께 보내셨다네. 왜군을 피해 이 부채를 전해 주게.', step: [['run', 1, 'q_fan', '부채를 무사히 전하기', 'q_soldier', 100]], end: '부채가 무사히 전해졌어요.', his: '1592년 4월 15일, 동래 부사 송상현은 항복하지 않고 끝까지 성을 지키다 목숨을 잃었어요. 마지막에 부채에 글을 써서 아버지께 보냈다고 전해져요.' },
+    { map: 55, name: '진주성의 횃불', year: '1592년 10월', ask: '왜군이 진주성을 에워쌌네! 밤이 깊었으니 산마다 횃불을 밝혀 우리 편이 많아 보이게 해 주게. 서둘러야 하네!', step: [['get', 8, 'q_torch0', '산에 횃불 밝히기', 'lit', 100]], end: '산이 온통 횃불로 환해졌어요!', his: '1592년 10월 김시민 장군과 군사 약 3,800명이 진주성을 지켰어요. 곽재우 장군이 보낸 심대승과 의병 200여 명은 밤에 뒷산에서 횃불을 들고 뿔피리를 불어 왜군을 놀라게 했답니다.' },
+    { map: 63, name: '학익진을 펼쳐라', year: '1592년 7월', ask: '한산도 앞바다에서 이순신 장군이 학이 날개를 편 모양으로 진을 치셨네. 깃발을 순서대로 세워 그 진을 연습해 보게!', step: [['order', 7, 'q_blue', '학익진 깃발 순서대로 세우기', 'set', 90]], end: '학이 날개를 활짝 폈어요!', his: '1592년 7월 8일 한산도 대첩에서 이순신 장군은 왜군 배를 넓은 바다로 꾀어낸 다음 학익진으로 에워싸 크게 이겼어요.' },
+    { map: 75, name: '동래 부사의 부채', year: '1592년 4월', ask: '송상현 부사께서 성이 무너지기 전에 부채에 글을 써서 아버지께 보내셨다네. 왜군을 피해 이 부채를 전해 주게.', step: [['run', 1, 'q_fan', '부채를 무사히 전하기', 'q_soldier', 100]], end: '부채가 무사히 전해졌어요.', his: '1592년 4월 15일, 동래 부사 송상현은 항복하지 않고 끝까지 성을 지키다 목숨을 잃었어요. 마지막에 부채에 글을 써서 아버지께 보냈다고 전해져요.' },
     { map: 89, name: '부산진의 마지막 싸움', year: '1592년 4월', ask: '자네는 나라의 북쪽 끝에서 남쪽 끝까지 걸어, 드디어 전쟁의 첫날에 닿았네. 바로 여기 부산진일세. 이제 자네가 이 이야기를 끝내 주게. 왜군 선봉장이 몰려오고 있네!', step: [['wave', [6, 8], '왜군 선봉대 막아 내기'], ['wave', [1], '왜군 선봉장 쓰러뜨리기', 1]], end: '왜군 선봉장을 물리쳤어요!', his: '1592년 4월 13일 왜군의 배가 부산 앞바다를 뒤덮으며 임진왜란이 시작됐어요. 이튿날 정발 장군과 성안 사람들은 부산진성에서 끝까지 싸웠답니다.' }
   ];
   const SHARD = '이 땅의 시간이 조각났다네. 마을마다 서로 다른 날에 멈춰 있어. 자네가 가는 곳마다 멈춘 하루를 도와주게.';   // v432 의주 이야기를 마친 뒤 이장님 말 (마을마다 연도가 다른 까닭)
@@ -35,7 +35,7 @@
 
   function engine(X) {
     const { G, Fx, float } = X, A = { map: null, s: null };
-    const M = () => G.map.M, near = (o, r) => Math.hypot(G.px - o.x, G.py - o.y) < r, vis = () => (X.S().visited || []).filter(v => /^v\d$/.test(v)).map(v => +v.slice(1) - 1);
+    const M = () => G.map.M, near = (o, r) => Math.hypot(G.px - o.x, G.py - o.y) < r, vid = () => (G.room && G.room.village) || M().id, reg = () => { const m = /^v(\d)$/.exec(vid() || ''); return m ? +m[1] - 1 : -9; }, vis = () => (X.S().visited || []).filter(v => /^v\d$/.test(v)).map(v => +v.slice(1) - 1);
     const pick3 = (d, lv) => [0, 1, 2].map(g => { const L = Object.keys(DAILY).filter(k => DAILY[k].g === g && lv >= (DAILY[k].lv || 1) && (k !== 'let' || vis().length > 1)); return L.length ? L[Math.floor(rnd(d + 'g' + g) * L.length)] : 'help'; });
     const st = () => {
       const S = X.S(), q = S.q && typeof S.q === 'object' && !Array.isArray(S.q) ? S.q : (S.q = {}), d = day();
@@ -112,8 +112,8 @@
       // 편지: 받기 · 전하기 / 이야기 시작 / 보상
       letTo() { const r = M().region, v = vis().filter(x => x !== r); return v.sort((a, b) => Math.abs(a - r) - Math.abs(b - r))[0]; },
       takeLet() { const q = st(), t = E.letTo(); if (t == null || !E.want('let')) return; q.let = t; X.dirty(); X.say(`편지를 받았어요. ${X.vill(t)} 이장님께 전해 주세요!`, 4); },
-      giveLet() { const q = st(); if (q.let !== M().region) return; q.let = -1; bump('let'); },
-      take() { const q = st(); if (q.st >= STORY.length || q.on || M().region !== q.st) return; q.on = 1; X.save(); },
+      giveLet() { const q = st(); if (q.let !== reg()) return; q.let = -1; bump('let'); },
+      take() { const q = st(); if (q.st >= STORY.length || q.on || reg() !== q.st) return; q.on = 1; X.save(); },
       reward() { const q = st(); if (!all(q) || q.got) return ''; const low = X.S().lv < 100; if (!X.room(low ? 2 : 1)) { X.say(`가방이 가득 찼어요. ${low ? '두 칸을' : '한 칸을'} 비우고 다시 받아 주세요!`, 3); return ''; } const n = X.legend(); if (!n) return ''; const f = low ? X.fit() : ''; q.got = 1; X.save(); X.ding(); G.title = { t: 0, text: '오늘의 부탁 보상!', sub: `전설 장비 「${n}」${f ? ` · 바로 쓰는 장비 「${f}」` : ''}` }; X.say(f ? `「${f}」은(는) 지금 입을 수 있어요! 「${n}」은(는) 레벨 100부터예요.` : `전설 장비 「${n}」을(를) 받았어요!`, 6); return n; },   // v441 Lv.100 전에는 지금 레벨에 맞는 정예 장비도 함께
       tick(dt) {
         if (A.map !== G.map) { A.map = G.map; A.s = null; A.w = 0.9; A.met = 0; }
@@ -160,7 +160,7 @@
       },
       /* 이장 댁 「부탁」 칸 */
       html(o) {
-        const q = st(), r = M().region, fin = q.st >= STORY.length, Z = all(q), num = q.k.filter((k, i) => done(q, i)).length; let h = '';
+        const q = st(), r = reg(), fin = q.st >= STORY.length, Z = all(q), num = q.k.filter((k, i) => done(q, i)).length; let h = '';
         h += `<div class="rg-region"><b style="color:#FFE45C">오늘의 부탁 (${num}/3)</b><p class="sub">날마다 밤 12시에 새 부탁 세 가지로 바뀌어요. (캐릭터가 여럿이어도 하루 한 번) 셋을 모두 하면 <b style="color:#FFD23F">전설 장비 1개</b>를 드려요. 전설 장비는 Lv.100 부터 입을 수 있고, 친구와 거래할 수 없어요.${X.S().lv < 100 ? ' <b style="color:#7DFFC4">Lv.100 전에는 지금 바로 입을 수 있는 장비도 1개 함께 드려요.</b>' : ''}</p><ul class="rg-list">${q.k.map((k, i) => { const D = DAILY[k], ok = done(q, i); let b = ''; if (k === 'let' && !ok) b = q.let === r ? '<button type="button" class="rg-mini" data-qdo="give">편지 전하기</button>' : q.let >= 0 ? `<b style="color:#9CE8FF">${X.vill(q.let)} 이장님께</b>` : '<button type="button" class="rg-mini" data-qdo="let">편지 받기</button>'; return `<li class="rg-row"><img class="rg-sk" src="${JS.url(k === 'let' ? 'q_letter' : k === 'chest' ? 'chest' : k === 'gob' ? 'goblin' : k === 'boss' ? 'q_banner' : 'q_scroll')}" alt=""><span class="grow"><span class="nm" style="color:${ok ? '#7DFFC4' : '#FFFFFF'}">${ok ? '✔ ' : ''}${D.t}</span><span class="ds">${D.s}</span></span>${b || `<b style="color:${ok ? '#7DFFC4' : '#FFE45C'}">${q.n[i]}/${D.n}</b>`}</li>`; }).join('')}</ul>`;
         h += q.got ? '<p class="sub" style="color:#7DFFC4">오늘 보상을 받았어요. 내일 또 만나요!</p>' : `<button type="button" class="go" data-qdo="reward" ${Z ? '' : 'disabled'}>${Z ? '전설 장비 받기' : `전설 장비 받기 (${3 - num}개 남았어요)`}</button>`; h += '</div>';
         const daily = h; h = '';   // v439 마을 이야기가 남아 있으면 오늘의 부탁보다 위에
@@ -172,7 +172,7 @@
       },
       // 이장 댁 탭의 점: 할 일이 있을 때
       fresh() { const q = st(); return q.st === 0 && !q.on; },   // v439 마을 이야기를 아직 시작하지 않음
-      dot() { const q = st(); return (all(q) && !q.got) || (q.st < STORY.length && !q.on && M().region === q.st) || q.let === M().region; }
+      dot() { const q = st(); return (all(q) && !q.got) || (q.st < STORY.length && !q.on && reg() === q.st) || (q.let >= 0 && q.let === reg()); }
     };
     const clamp01 = v => Math.max(0, Math.min(1, v));
     // 그림: 'v:이름' = img/v79 · 그 밖 = img/js
