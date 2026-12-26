@@ -12,8 +12,9 @@
   const G = 0.5, BALL_R = 20, SPEED = 6.4, JUMP = -14;
   // v32 (학생 의견 '공 판정이 작고 너무 빨리 떨어져요'): 공 무게·판정은 settings.js 의 ballGravity · hitPad 로 조절
   //  공을 쳐 올리는 힘도 무게에 맞춰 줄여서, 공이 올라가는 높이는 원작과 같고 떨어지는 속도만 느려짐
-  let BALL_G = 0.3, HIT_PAD = 0, LIFT = 1;
-  function tune() { const s = (window.GoSettings.get('volley') || {}); BALL_G = s.ballGravity || 0.3; HIT_PAD = s.hitPad || 0; LIFT = Math.sqrt(BALL_G / 0.3); }
+  //  v451 (선생님 '공이 너무 빨라요' → 0.8배): 서브·그물에 맞은 공의 속도도 같은 비율(PACE)로 줄여, 공이 가는 길은 그대로이고 빠르기만 달라짐 (무게 0.2 일 때 PACE 1)
+  let BALL_G = 0.3, HIT_PAD = 0, LIFT = 1, PACE = 1;
+  function tune() { const s = (window.GoSettings.get('volley') || {}); BALL_G = s.ballGravity || 0.3; HIT_PAD = s.hitPad || 0; LIFT = Math.sqrt(BALL_G / 0.3); PACE = Math.sqrt(BALL_G / 0.2); }
   const SCALE = 3.5, PW = 46, PH = 80;               // 아바타 3.5배(v39: 3 → 3.5, 그림만 키움), 몸 판정 크기
   const DIR = 'games/sports/volley/';
   const SKILLS = [
@@ -103,7 +104,7 @@
       const now = () => performance.now() / 1000;
       const ctl = (p, k) => (p.remote ? !!p.remote[k] : p.ks.some(q => input.down['k' + q + '.' + k]) || (p.mine && !!input.down['me.' + k]));
       const teamName = side => players.filter(p => p.side === side).map(p => p.name).join('·');
-      function resetBall(side) { ball = { x: side === 0 ? W * 0.25 : W * 0.75, y: 70, vx: side === 0 ? 4 : -4, vy: 0, rot: 0 }; }
+      function resetBall(side) { ball = { x: side === 0 ? W * 0.25 : W * 0.75, y: 70, vx: (side === 0 ? 4 : -4) * PACE, vy: 0, rot: 0 }; }
       function onKey(a) {
         if (phase === 'pick') { const v = { pick1: 1, pick2: 2, pick3: 3, pick4: 4 }[a]; if (v) choose(v); return; }
         if (phase !== 'play') return;
@@ -180,7 +181,7 @@
         const c = { left: false, right: false, up: false };
         const dx = p.ai.tx - p.x;
         if (Math.abs(dx) > 8) { if (dx < 0) c.left = true; else c.right = true; }
-        const close = Math.abs(ball.x - p.x) < 70 && ball.y < p.y - 60 && ball.y > p.y - 260 && ball.vy > -2 && mine(ball.x);
+        const close = Math.abs(ball.x - p.x) < 70 && ball.y < p.y - 60 && ball.y > p.y - 260 && ball.vy > -2 * PACE && mine(ball.x);
         if (close && Math.random() < L.react) c.up = true;
         if (Math.random() < L.skill) {
           const sk = p.skill;
@@ -217,7 +218,7 @@
           if ((ball.x - nx) ** 2 + (ball.y - ny) ** 2 < (BALL_R + HIT_PAD) * (BALL_R + HIT_PAD) && ball.vy > -11 * LIFT) {
             ball.vy = (-12 - (p.air ? 1.5 : 0)) * LIFT;
             ball.vx = Math.max(-12, Math.min(12, (ball.x - p.x) / 3)) * LIFT;   // 느려진 만큼 옆으로도 덜 가게 (떨어지는 곳은 원작과 같음)
-            if (Math.abs(ball.vx) < 1.2) ball.vx = p.side === 0 ? 2 : -2;
+            if (Math.abs(ball.vx) < 1.2 * PACE) ball.vx = (p.side === 0 ? 2 : -2) * PACE;
             ball.y = top - BALL_R - 1; p.spike = 0.25; rallies++;
           }
         });
@@ -227,7 +228,7 @@
         if (ball.y < BALL_R) { ball.y = BALL_R; ball.vy = Math.abs(ball.vy); }
         if (Math.abs(ball.x - NET_X) < BALL_R + 3 && ball.y + BALL_R > NET_TOP) {
           if (ball.y < NET_TOP + 6 && ball.vy > 0) { ball.vy = -Math.abs(ball.vy) * 0.8; ball.y = NET_TOP - BALL_R; }
-          else { ball.vx = -ball.vx || (ball.x < NET_X ? -3 : 3); ball.x = NET_X + (ball.x < NET_X ? -(BALL_R + 4) : BALL_R + 4); }
+          else { ball.vx = -ball.vx || (ball.x < NET_X ? -3 : 3) * PACE; ball.x = NET_X + (ball.x < NET_X ? -(BALL_R + 4) : BALL_R + 4); }
         }
         if (ball.y + BALL_R >= GROUND) {
           const scorer = ball.x < NET_X ? 1 : 0;
