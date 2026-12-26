@@ -64,6 +64,11 @@
       if (k === 1) (P.sides = P.sides || []).push({ side: OPP[i], to: id, p: ip, b: R.b }); else pv.next = id;
       by[id] = m; D.MAPS.push(m); CELL[id] = [gx, gy]; pv = m; return id;
     });
+    // 샛길 끝에 숨은 작은 마을 (korea.js 의 sideOf · 선생님 12/26 21:45): 마지막 칸에서 비어 있는 쪽으로 이어짐
+    const T = D.MAPS.find(m => m.sideOf === R.key); if (T) {
+      const o = [pv.flow.i === 'l' ? 'r' : pv.flow.i === 'r' ? 'l' : 'r', 'u', 'd'].find(s => s !== pv.flow.i), z = (R.s * 5 + 3) % 11 / 10; pv.flow.o = o; pv.flow.op = o === 'l' || o === 'r' ? 9 + Math.round(z * 14) : 13 + Math.round(z * 24); pv.next = T.id;
+      if (o === 'r') T.prev = pv.id; else if (o === 'l') T.next = pv.id; else T.links.push({ side: OPP[o], to: pv.id }); R.town = T.id; pv.sideTown = T.id;
+    }
   });
   const fix = o => { const r = {}; if (o && typeof o === 'object' && !Array.isArray(o)) ROUTES.forEach(R => { if (o[R.key]) r[R.key] = 1; }); return r; };
   const sum = (s, f) => ROUTES.reduce((a, R) => a + (s && s.sq && s.sq[R.key] ? f(R.rw) : 0), 0);
