@@ -48,6 +48,8 @@ const SHELL = [
   './games/sports/fight/game.js',
   './games/action/mecha/settings.js',
   './games/action/mecha/game.js',
+  './games/action/mecha/mecha3d.js',
+  './games/action/mecha/robots3d.js',
   './games/shooting/sky/settings.js',
   './games/shooting/sky/game.js',
   './games/shooting/sky/sky3d.js',

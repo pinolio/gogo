@@ -409,23 +409,17 @@
       const fit3d = () => { const pw = canvas.parentElement ? canvas.parentElement.clientWidth : 0, cw = canvas.clientWidth; wiz.fit(pw && cw && pw < cw * 0.96 ? pw / cw : 1); };
       let fitT = 0;
       function command(m) { const p = st.b[m.from], v = st.b[m.to] || (m.flag === 'ep' ? 'p' : null), n = PNM[p.toLowerCase()]; say = { t0: performance.now(), who: col(p), text: m.flag === 'castle' ? '킹과 룩, 자리를 바꿔라!' : v ? n + '! ' + SQN(m.to) + '의 ' + PNM[v.toLowerCase()] + (/n/i.test(v) ? '를' : '을') + ' 쳐라!' : n + ', ' + SQN(m.to) + '로!' }; }
-      const wzH = { w: {}, b: {} };
-      function wizard(c, x, y, sc, flip) {   // 말을 부리는 마법사 = 내 아바타 (요술 지팡이를 손에 쥐고 명령)
-        const AV = window.GoAvatar, av = avs[c]; if (!AV || !av) return; const w = 18 * sc, h = 29 * sc, T = say && say.who === c ? (performance.now() - say.t0) / 1000 : null, k = T == null ? 0 : Math.max(0, 1 - T / 1.1);
-        ctx.save(); if (flip) { ctx.translate(x * 2 + w, 0); ctx.scale(-1, 1); } ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h - 1, w * 0.42, 4, 0, 0, Math.PI * 2); ctx.fill();
-        const tip = AV.wizard ? AV.wizard(ctx, av, x, y, sc, T, wzH[c]) : (AV.draw(ctx, av, x, y, sc, { breathe: true, hold: homes }), null);
-        if (tip) {   // 지팡이 끝의 빛 · 명령할 때는 별가루가 뿜어져 나감
-          const [tx, ty] = tip, now = performance.now() / 1000, rgb = c === 'w' ? '140,230,255' : '255,140,90', r = 5 + Math.sin(now * 3) * 0.8 + k * 15; ctx.globalCompositeOperation = 'lighter';
-          const gl = ctx.createRadialGradient(tx, ty, 0, tx, ty, r); gl.addColorStop(0, '#FFFFFF'); gl.addColorStop(0.3, 'rgba(' + rgb + ',.9)'); gl.addColorStop(1, 'rgba(' + rgb + ',0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(tx, ty, r, 0, Math.PI * 2); ctx.fill();
-          if (T > 0.26 && T < 1.1) for (let i = 0; i < 9; i++) { const u = (T - 0.26) / 0.84, a = -0.35 + i * 0.13, d = u * (24 + (i * 37 % 23)), s = (1 - u) * (2.4 - (i % 3) * 0.5); ctx.fillStyle = i % 2 ? 'rgba(' + rgb + ',1)' : '#FFE9A8'; ctx.beginPath(); ctx.arc(tx + Math.cos(a) * d, ty + Math.sin(a) * d + u * u * 8, s, 0, Math.PI * 2); ctx.fill(); }
-        }
-        ctx.restore();
+      function wizard(c, x, y, sc, flip) {   // 말을 부리는 마법사 = 내 아바타 (지팡이를 들고 명령)
+        const AV = window.GoAvatar, av = avs[c]; if (!AV || !av) return; const w = 18 * sc, h = 29 * sc, k = say && say.who === c ? Math.max(0, 1 - (performance.now() - say.t0) / 1100) : 0, hop = Math.sin(Math.min(1, (1 - k) * 3) * Math.PI) * (k ? 5 : 0);
+        ctx.save(); if (flip) { ctx.translate(x * 2 + w, 0); ctx.scale(-1, 1); } ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h - 1, w * 0.42, 4, 0, 0, Math.PI * 2); ctx.fill(); AV.draw(ctx, av, x, y - hop, sc, { breathe: true, hold: homes });
+        const hx = x + w * 0.88, hy = y + h * 0.6 - hop, a = -1.1 + (k ? Math.sin((1 - k) * 9) * 0.5 : 0), tx = hx + Math.cos(a) * 20, ty = hy + Math.sin(a) * 20; ctx.lineCap = 'round'; ctx.strokeStyle = '#2A1608'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(hx - 3, hy + 5); ctx.lineTo(tx, ty); ctx.stroke(); ctx.strokeStyle = '#C98A45'; ctx.lineWidth = 2; ctx.stroke();
+        const gl = ctx.createRadialGradient(tx, ty, 0, tx, ty, 6 + k * 16); gl.addColorStop(0, '#FFFFFF'); gl.addColorStop(0.3, c === 'w' ? 'rgba(140,230,255,.9)' : 'rgba(255,140,90,.9)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(tx, ty, 6 + k * 16, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       }
       function paint3d() {   // 3D 그림 위에 이름·명령·승진 창
         if (!wiz || gone) return; const now = performance.now(); if (now - fitT > 700) { fitT = now; fit3d(); }
         ctx.imageSmoothingEnabled = true; ctx.drawImage(wiz.canvas, 0, 0, W, H); const ci = wiz.cine(), hit = wiz.hit(); if (!started) return; if (hit > 0.03) { ctx.fillStyle = 'rgba(255,240,205,' + (hit * 0.42).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
         const wide = !(canvas.parentElement && canvas.parentElement.clientWidth < canvas.clientWidth * 0.96), me = mode === 'online' ? mine() : 'w', op = me === 'w' ? 'b' : 'w';
-        if (ci < 0.98 && wide) { ctx.save(); ctx.globalAlpha = 1 - ci; const sc = 2.4, h = 29 * sc; [[me, 14, 30, false], [op, W - 14 - 18 * sc, 30, true]].forEach(([c, x, y, f]) => { wizard(c, x, y, sc, f); B.tag(ctx, name(c) + (names[c] ? ' · ' + names[c] : ''), f ? W - 58 : 58, 20, 12, st.turn === c && !over ? '#FFD23F' : '#FFFFFF'); void h; }); ctx.restore(); }
+        if (ci < 0.98 && wide) { ctx.save(); ctx.globalAlpha = 1 - ci; const sc = 2.1, h = 29 * sc; [[me, 14, 30, false], [op, W - 14 - 18 * sc, 30, true]].forEach(([c, x, y, f]) => { wizard(c, x, y, sc, f); B.tag(ctx, name(c) + (names[c] ? ' · ' + names[c] : ''), f ? W - 58 : 58, 20, 12, st.turn === c && !over ? '#FFD23F' : '#FFFFFF'); void h; }); ctx.restore(); }
         if (ci > 0.01) { const b = 30 * ci; ctx.fillStyle = '#04050C'; ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b); }
         if (say) { const t = (now - say.t0) / 1000, L = ci > 0.3 ? 3 : 1.7; if (t > L) say = null; else if (t > 0) { const al = Math.min(1, t * 7, (L - t) * 3); ctx.save(); ctx.globalAlpha = al; ctx.font = '700 19px "Jua", "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const y = H - 17, tw = ctx.measureText(say.text).width; if (ci < 0.6) { ctx.fillStyle = 'rgba(10,12,34,.8)'; ctx.fillRect(W / 2 - tw / 2 - 16, y - 15, tw + 32, 29); } ctx.fillStyle = say.who === 'w' ? '#FFE9A8' : '#FFB59E'; ctx.fillText(say.text, W / 2, y + 1); ctx.restore(); } }
         if (ui.promo) promoBox();

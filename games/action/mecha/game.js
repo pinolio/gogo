@@ -6,7 +6,9 @@
  *  - 조준은 가장 가까운 상대에게 자동 (휴대폰에서도 쉽게)
  *  - 7~12번 로봇 기술은 시중 게임 참고: 화염·로켓 점프·빙결 장판·회복 구역·은신·부메랑·연쇄 번개·블랙홀·거미줄·포탑
  *  - 상대 팀 로봇을 모두 쓰러뜨리면 승리. 시간이 끝나면 남은 체력(%) 합이 많은 팀 승리
- *  - 로봇·경기장 그림: Meshy AI 로 만든 그림을 줄여서 사용 (img/), 그림이 없으면 코드로 그린 도트 로봇
+ *  - v441 3D 화면: 보이는 것은 mecha3d.js(전장·효과·카메라) + robots3d.js(로봇 12종)가 그리고, 규칙·판정·온라인은 이 파일 그대로. V 키 = 3D/예전 화면
+ *    3D 를 못 쓰는 기기나 너무 느린 기기는 예전 2D 그림(img/)으로 저절로 바뀜 → img/ 를 지우지 말 것
+ *  - 로봇·경기장 그림(2D): Meshy AI 로 만든 그림을 줄여서 사용 (img/), 그림이 없으면 코드로 그린 도트 로봇
  */
 (function () {
   'use strict';
@@ -107,6 +109,12 @@
     ROBOTS.forEach(rb => ['card', 's', 'fr', 'r', 'br', 'b'].forEach(v => img('m' + rb.id + '_' + v + '.png')));
   }
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* ---------- v441 3D 화면 (mecha3d.js) : 이 게임을 처음 열 때만 받음. 안 되면 예전 2D 그대로 ---------- */
+  let g3P = null, plays = Math.floor(Math.random() * 3);
+  function load3d(theme) {
+    return g3P || (g3P = new Promise(ok => { if (window.GoMecha3D) return ok(); const sc = document.createElement('script'); sc.src = DIR + 'mecha3d.js?v=441'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoMecha3D && window.GoMecha3D.load(theme)).catch(() => {}));
+  }
+  const G3 = () => window.GoMecha3D, on3 = () => !!(window.GoMecha3D && window.GoMecha3D.ready());
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 
@@ -201,6 +209,7 @@
       const bg = img('arena2.jpg');
       let mode = 'ai', level = 'normal', phase = 'idle', raf = 0, last = 0, tickAcc = 0, frames = 0, timeLeft = 120, n = 2;
       let P = [], B = [], MINES = [], ZONES = [], TUR = [], fx = [], pick = 0, cur = 0, lastTap = -1, banner = null, intro = 0, slow = 0, shake = 0, net = null;
+      let themeNo = 1 + plays % 3, last3 = 0, dt3 = 0, fpsT = 0, fpsA = []; load3d(themeNo);
       const online = () => mode === 'online';
       const isHost = () => !online() || (net && net.host);
 
@@ -208,11 +217,11 @@
       const KEYS = {
         KeyA: 'me.left', KeyD: 'me.right', KeyW: 'me.up', KeyS: 'me.down', ArrowLeft: 'me.left', ArrowRight: 'me.right', ArrowUp: 'me.up', ArrowDown: 'me.down',
         ShiftLeft: 'me.boost', ShiftRight: 'me.boost', Space: 'me.boost',
-        KeyJ: 'me.w1', KeyK: 'me.w2', KeyL: 'me.w3', KeyZ: 'me.w1', KeyX: 'me.w2', KeyC: 'me.w3', KeyP: 'pause', Escape: 'pause', Digit1: 'me.w1', Digit2: 'me.w2', Digit3: 'me.w3', Numpad1: 'me.w1', Numpad2: 'me.w2', Numpad3: 'me.w3',
+        KeyJ: 'me.w1', KeyK: 'me.w2', KeyL: 'me.w3', KeyZ: 'me.w1', KeyX: 'me.w2', KeyC: 'me.w3', KeyP: 'pause', Escape: 'pause', KeyV: 'v3d', Digit1: 'me.w1', Digit2: 'me.w2', Digit3: 'me.w3', Numpad1: 'me.w1', Numpad2: 'me.w2', Numpad3: 'me.w3',
         Digit4: 'pick4', Digit5: 'pick5', Digit6: 'pick6', Digit7: 'pick7', Digit8: 'pick8', Digit9: 'pick9', Digit0: 'pick10', Minus: 'pick11', Equal: 'pick12',
         Enter: 'pickOk', NumpadEnter: 'pickOk'
       };
-      const COLS = 4;
+      const COLS = () => (on3() ? 3 : 4);
       const input = S.keys(KEYS, a => onKey(a));
       const touch = S.touchDevice() ? S.pad(canvas, W, H, [
         { id: 'me.left', label: '◀', x: 70, y: 450, r: 50, font: 28 }, { id: 'me.right', label: '▶', x: 200, y: 450, r: 50, font: 28 },
@@ -221,7 +230,7 @@
         { id: 'me.w3', label: '3', x: W - 60, y: 360, r: 42, font: 26 }, { id: 'me.boost', label: '부스터', x: W - 70, y: 480, r: 44, font: 16 }
       ], input, a => onKey(a, true)) : null;
       // 고르기 화면: 4칸 × 3줄 카드
-      const pickRects = () => ROBOTS.map((rb, i) => ({ rb, i, x: 45 + (i % COLS) * 220, y: 112 + Math.floor(i / COLS) * 128, w: 210, h: 120 }));
+      const pickRects = () => on3() ? ROBOTS.map((rb, i) => ({ rb, i, x: 16 + (i % 3) * 178, y: 70 + Math.floor(i / 3) * 114, w: 170, h: 107 })) : ROBOTS.map((rb, i) => ({ rb, i, x: 45 + (i % 4) * 220, y: 112 + Math.floor(i / 4) * 128, w: 210, h: 120 }));
       const pickAt = e => {
         const b = canvas.getBoundingClientRect(), x = (e.clientX - b.left) * W / b.width, y = (e.clientY - b.top) * H / b.height;
         return pickRects().find(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
@@ -245,14 +254,15 @@
       document.addEventListener('visibilitychange', onVis);
       function onKey(a, fromPad) {
         if (a === 'pause') return togglePause();
+        if (a === 'v3d') { const g = G3(); if (g && (g.state === 'ok' || g.state === 'slow')) { const v = g.toggle(); fpsA = []; fpsT = 0; if (phase === 'fight') say(v ? '3D 화면 켬' : '예전 2D 화면', '#FFE48A'); render(); } return; }   // v441
         if (phase !== 'pick' || fromPad) return;   // 휴대폰은 카드를 직접 눌러 고름 (화면 버튼과 겹쳐 잘못 고르지 않게)
         const v = { 'me.w1': 1, 'me.w2': 2, 'me.w3': 3 }[a] || (/^pick\d+$/.test(a) ? +a.slice(4) : 0);
         if (v) { cur = v - 1; return choose(v); }
         const N = ROBOTS.length;
         if (a === 'me.left') cur = (cur + N - 1) % N;
         else if (a === 'me.right') cur = (cur + 1) % N;
-        else if (a === 'me.up') cur = (cur + N - COLS) % N;
-        else if (a === 'me.down') cur = (cur + COLS) % N;
+        else if (a === 'me.up') cur = (cur + N - COLS()) % N;
+        else if (a === 'me.down') cur = (cur + COLS()) % N;
         else if (a === 'pickOk' || a === 'me.boost') return choose(cur + 1);
         render();
       }
@@ -677,9 +687,12 @@
       const tagOf = f => (f.mine ? '나' : online() ? (f.netId ? f.name : 'CPU') : f.team === myTeam() ? '우리 편' : 'CPU');
       function render() {
         ctx.save(); ctx.imageSmoothingEnabled = false;
-        if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-        drawArena(ctx, bg);
+        const d3 = on3() && draw3(); ctx.imageSmoothingEnabled = !!d3; if (canvas.style.imageRendering !== (d3 ? 'auto' : '')) canvas.style.imageRendering = d3 ? 'auto' : '';
+        if (shake > 0 && !d3) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        if (!d3) drawArena(ctx, bg);
+        if (d3 && phase === 'pick') { drawPick3(); ctx.restore(); return; }
         if (phase === 'pick' || (phase === 'idle' && !P.length)) { if (phase === 'pick') drawPick(); ctx.restore(); return; }
+        if (d3) label3(); else {
         ctx.save(); ctx.scale(SC, SC);   // 여기부터 경기장 좌표 (1200×675 → 화면 960×540)
         ZONES.forEach(z => {
           const fade = Math.min(1, z.life / 30), t = frames / 20;
@@ -770,7 +783,8 @@
           else if (p.kind === 'txt') { ctx.globalAlpha = Math.min(1, p.life / 12); S.text(ctx, p.text, p.x, p.y, 22, p.color); }
         });
         ctx.globalAlpha = 1;
-        ctx.restore();   // 여기부터 화면 좌표
+        ctx.restore();
+        }   // 여기부터 화면 좌표
         hud();
         if (banner && banner.t > 0) S.text(ctx, banner.text, W / 2, banner.big ? H / 2 - 20 : 76, banner.big ? 72 : 20, banner.color);
         if (phase === 'intro') S.text(ctx, intro > 40 ? '준비…' : '출격!', W / 2, H / 2 - 20, intro > 40 ? 56 : 80, intro > 40 ? '#FFFFFF' : '#FFD23F');
@@ -780,6 +794,45 @@
           if (me && me.dead && (phase === 'fight' || phase === 'paused')) { ctx.fillStyle = 'rgba(11,14,34,.7)'; ctx.fillRect(W / 2 - 230, H - 96, 460, 40); S.text(ctx, '내 로봇이 격파됐어요 · 우리 편을 응원하며 관전 중', W / 2, H - 76, 17, '#FFE45C'); } }
         if (phase === 'paused') { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, W, H); S.text(ctx, '일시정지', W / 2, H / 2 - 20, 48, '#fff'); S.text(ctx, touch ? '화면을 누르면 계속해요' : '화면을 누르거나 P · Esc 를 누르면 계속해요', W / 2, H / 2 + 36, 22, '#FFE45C'); }
         ctx.restore();
+      }
+      /* ---------- v441 3D 화면 ---------- */
+      function draw3() {   // mecha3d.js 가 그린 그림을 깔아 줌. 못 그리면 false → 2D
+        const g = G3();
+        try {
+          const me = P.find(f => f.mine), idle = phase === 'idle' && !P.length, l0 = P.some(f => f.team === 0 && !f.dead), l1 = P.some(f => f.team === 1 && !f.dead), res = P._result;
+          const wt = phase === 'ko' || phase === 'over' ? (l0 !== l1 ? (l0 ? 0 : 1) : res && res.winner >= 0 ? res.winner : -1) : -1;
+          const win = wt < 0 ? null : P.find(f => f.team === wt && !f.dead && f.mine) || P.find(f => f.team === wt && !f.dead) || null;
+          const im = g.frame({ dt: phase === 'paused' ? 0 : dt3, phase, pick: phase === 'pick' ? cur + 1 : idle ? 1 + Math.floor(performance.now() / 5000) % ROBOTS.length : 0, P, B, MINES, ZONES, TUR, fx, intro, shake, myTeam: P.length ? myTeam() : 0, win, target: me && me.rb && !me.dead && (phase === 'fight' || phase === 'paused') ? nearest(me) : null, scale: Math.min(canvas.width, canvas.clientWidth ? canvas.clientWidth * (window.devicePixelRatio || 1) : canvas.width) / W });
+          if (!im) return false; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, 0, 0, W, H); return true;
+        } catch (e) { g.state = 'fail'; g.err = String(e && e.stack || e); console.warn('[3D]', g.err); return false; }
+      }
+      function label3() {   // 3D 위에 얹는 글자: 이름 · 체력 · 피해 숫자
+        const g = G3(), mt = myTeam();
+        if (phase !== 'ko' && phase !== 'over') P.map(f => [f, f.rb && !f.dead ? g.project(f.x, f.y, g.top(f)) : null]).filter(q => q[1] && q[1][3] && !(q[0].cloak > 0 && q[0].team !== mt)).filter(q => phase !== 'intro' || (q[1][0] > 30 && q[1][0] < W - 30 && q[1][1] > 110)).sort((a, b) => a[1][1] - b[1][1]).forEach(([f, [x, y]]) => {
+          const bw = f.mine ? 66 : 56, X = clamp(x, bw / 2 + 4, W - bw / 2 - 4), Y = Math.max(X < 260 || X > W - 260 ? (P.length > 2 ? 136 : 92) : 74, y);
+          ctx.fillStyle = 'rgba(8,12,30,.72)'; ctx.fillRect(X - bw / 2 - 2, Y - 13, bw + 4, 10); S.bar(ctx, X - bw / 2, Y - 11, bw, 6, f.hp / f.maxHp, TEAM_COL[f.team]);
+          S.text(ctx, tagOf(f), X, Y - 22, f.mine ? 16 : 14, f.mine ? '#FFD23F' : '#FFFFFF');
+          if (f.mine) { const ty = Y - 35 + Math.sin(frames / 7) * 2; ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.moveTo(X - 6, ty - 6); ctx.lineTo(X + 6, ty - 6); ctx.lineTo(X, ty + 2); ctx.closePath(); ctx.fill(); }
+        });
+        fx.forEach(p => { if (p.kind !== 'txt') return; if (p.y0 == null) { p.y0 = p.y; p.l0 = p.life; } const f = P.reduce((b, q) => { const d = q.rb ? Math.hypot(q.x - p.x, q.y - p.y0) : 1e9; return d < b[1] ? [q, d] : b; }, [null, 1e9])[0], gy = p.gy == null ? (p.gy = f && f.rb ? f.y : p.y0) : p.gy; const [x, y, , ok] = g.project(p.x, gy, 74 + (p.l0 - p.life) * 0.9); if (!ok) return; const k = p.l0 - p.life, big = 1 + Math.max(0, 1 - k / 7) * 0.7; ctx.globalAlpha = Math.min(1, p.life / 12); S.text(ctx, p.text, x + ((p.l0 * 7 + Math.round(p.x)) % 5 - 2) * 5, y - 18, 21 * big, p.color); });
+        ctx.globalAlpha = 1;
+      }
+      function drawPick3() {   // 고르기: 왼쪽 카드 12장 · 오른쪽 실제 로봇과 설명
+        const g = G3(), p = pickers()[pick], rb = ROBOTS[cur] || ROBOTS[0], KEY = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
+        let gr = ctx.createLinearGradient(0, 0, 640, 0); gr.addColorStop(0, 'rgba(10,14,36,.86)'); gr.addColorStop(0.8, 'rgba(10,14,36,.62)'); gr.addColorStop(1, 'rgba(10,14,36,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, 640, H);
+        S.text(ctx, (p ? p.name + ' · ' : '') + '로봇을 고르세요', 18, 26, 24, '#FFD23F', 'left');
+        S.text(ctx, touch ? '한 번 누르면 살펴보기 · 한 번 더 누르면 출격' : '마우스를 올리면 살펴보기 · 클릭 또는 Enter 로 출격 · 방향키로 옮기기', 18, 52, 12.5, '#FFFFFF', 'left', 400);
+        pickRects().forEach(r => {
+          const b = r.rb, on = r.i === cur, alien = b.team === '제노 군단'; ctx.fillStyle = on ? (alien ? '#4A2F78' : '#28448C') : alien ? 'rgba(48,30,78,.92)' : 'rgba(24,38,82,.92)'; ctx.fillRect(r.x, r.y, r.w, r.h);
+          const pic = g.portrait(b.id); if (pic) ctx.drawImage(pic, 0, 0, 168, 200, r.x + 3, r.y + 3, 85, 101); else drawCard(ctx, b, r.x + 6, r.y + 6, 78, 95);
+          ctx.fillStyle = b.color; ctx.fillRect(r.x, r.y + r.h - 4, r.w, 4); ctx.strokeStyle = on ? '#FFD23F' : 'rgba(150,175,255,.45)'; ctx.lineWidth = on ? 4 : 1.5; ctx.strokeRect(r.x, r.y, r.w, r.h);
+          S.text(ctx, b.name, r.x + 129, r.y + 30, 16, '#FFFFFF'); S.text(ctx, b.role, r.x + 129, r.y + 52, 12.5, '#FFE48A', 'center', 400); S.text(ctx, '체력 ' + b.hp, r.x + 129, r.y + 72, 12, '#BFE6FF', 'center', 400); if (!touch) S.text(ctx, KEY[r.i], r.x + r.w - 11, r.y + 12, 12, '#FFD23F');
+        });
+        // 오른쪽: 이름표와 무기 설명
+        S.text(ctx, rb.name, 758, 40, 38, '#FFFFFF'); S.text(ctx, rb.team + ' · ' + rb.role, 758, 72, 15, '#FFE48A');
+        ctx.fillStyle = 'rgba(10,14,36,.8)'; ctx.fillRect(572, 414, 374, 114); ctx.fillStyle = rb.color; ctx.fillRect(572, 414, 5, 114);
+        S.text(ctx, rb.desc, 586, 431, 12, '#FFFFFF', 'left', 400);
+        rb.w.forEach((w, k) => { const y = 456 + k * 25; ctx.fillStyle = w.col; ctx.fillRect(586, y - 9, 20, 18); S.text(ctx, String(k + 1), 596, y, 13, '#1D2340'); S.text(ctx, w.name, 614, y, 14, '#FFE48A', 'left'); S.text(ctx, w.tip.replace(/ \(풀린.*/, ''), 716, y, 12, '#FFFFFF', 'left', 400); });
       }
       function hud() {
         const me = P.find(f => f.mine);
@@ -847,7 +900,7 @@
       }
       function loop(ts) {
         raf = requestAnimationFrame(loop);
-        const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
+        const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts; dt3 = dt;
         // v210: 화면 빠르기(60·120·144Hz)와 상관없이 1초 = 60틱 (예전엔 한 화면마다 최소 1틱이라 120Hz 에서 2배 빨랐음)
         tickAcc = Math.min(3.25, tickAcc + dt * 60); let k = Math.floor(tickAcc + 0.25); tickAcc -= k;
         if (!isHost()) { if (phase !== 'over') { clientPose(); clientInput(); } }
@@ -862,9 +915,18 @@
         }
         fx = fx.filter(p => p.life > 0);
         render();
+        // v441 느리면 3D 를 저절로 가볍게 (2.5초씩 재어서). 가운데 값으로 재서 잠깐 멈칫한 것에는 속지 않음
+        if (on3() && phase === 'fight' && !(window.__GOGO_QA && window.__GOGO_QA.mecha3dSoft)) {
+          const gap = ts - last3; if (gap < 500 && document.hasFocus()) { fpsA.push(gap); fpsT += gap; }
+          if (fpsT > 2500) { const fps = 1000 / fpsA.sort((a, b) => a - b)[fpsA.length >> 1], g = G3(); if (fps < [44, 38, 27][g.lv]) g.slower(); fpsT = 0; fpsA = []; }
+        }
+        last3 = ts;
       }
       const offImg = S.onImages(render);
       render(); raf = requestAnimationFrame(loop);
+      if (window.__GOGO_QA) window.__GOGO_QA.mecha = {   // 시험용
+        get: () => ({ phase, P, B, MINES, ZONES, TUR, fx, timeLeft, frames, intro, cur }), choose, render, input, step, theme: t => { themeNo = t; G3().setTheme(t); }, set: fn => fn({ P, B, MINES, ZONES, TUR, fx }), fire: (i, k, lv) => fire(P[i], k, lv || 0), hurt: (i, d) => hurt(P[i], d, P[i ? 0 : 1], {}),
+        adv(n, ms) { let t = last || 1000; for (let i = 0; i < n; i++) { t += ms || 16.6667; loop(t); } }, ai: i => { P[i].human = false; }, setRobot: (i, id) => setRobot(P[i], id) };
 
       return {
         get state() { return phase === 'over' ? 'over' : phase === 'idle' ? 'ready' : 'playing'; },
@@ -884,6 +946,9 @@
           } else {
             for (let slot = 0; slot < n; slot++) P.push(slot === 0 ? robot(0, meName, true, true) : robot(slot, n > 2 && S.teamOf(slot, n) === 0 ? '우리 편 CPU' : 'CPU' + (n > 2 ? ' ' + (slot - 1) : ''), false));
           }
+          // v441 전장: 온라인은 모두 같은 곳(참가한 사람으로 정함), AI 대전은 판마다 바뀜
+          plays++; themeNo = 1 + (mode === 'online' ? (o.roster || []).map(r => String(r && r.id || '')).sort().join('').split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) : plays) % 3;
+          if (G3()) { if (G3().state === 'ok') G3().reset(); G3().setTheme(themeNo); }
           timeLeft = cfg().timeLimit || 120; frames = 0; fx = []; banner = null; pick = 0; phase = 'pick'; P._result = null; shake = 0;
           clock.reset(); clock.start(); hooks.onState('playing'); hooks.onButtons(pauseBtn()); status(); render();
           if (touch) setTimeout(() => { try { canvas.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* noop */ } }, 60);
