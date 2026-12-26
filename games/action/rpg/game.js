@@ -493,8 +493,9 @@
   .rg-first button { flex: none; pointer-events: auto; width: 30px; height: 30px; border-radius: 8px; border: 2px solid #1D2340; background: #FFFFFF; color: #1D2340; font-weight: 700; cursor: pointer; }
   .rg-first-ar { position: absolute; right: 10px; top: 46%; z-index: 2; font-size: 44px; line-height: 1; color: #FFD23F; text-shadow: 0 0 0 #1D2340, 2px 2px 0 #1D2340, -2px -2px 0 #1D2340, 2px -2px 0 #1D2340, -2px 2px 0 #1D2340; pointer-events: none; animation: rgFirstAr .8s ease-in-out infinite alternate; }
   .rg-first-ar[hidden] { display: none; } @keyframes rgFirstAr { from { transform: translateX(-14px); } to { transform: translateX(0); } }
-  @media (max-width: 900px) and (max-height: 520px) { .rg-first { font-size: 13px; top: 24%; max-width: 56%; } }
-  @media (max-width: 560px) { .rg-first { font-size: 12px; padding: 4px 4px 4px 8px; } .rg-first button { width: 26px; height: 26px; } .rg-first-ar { font-size: 30px; } }
+  @media (max-width: 900px) and (max-height: 520px) { .rg-first { font-size: 11px; top: 24%; max-width: 56%; padding: 4px 5px 4px 10px; } .rg-first button { width: 24px; height: 24px; font-size: 11px; padding: 0; } }
+  @media (max-width: 560px) { .rg-first { font-size: 9px; padding: 2px 3px 2px 7px; gap: 5px; border-radius: 8px; } .rg-first button { width: 20px; height: 20px; font-size: 10px; padding: 0; border-radius: 6px; position: relative; } .rg-first button::after { content: ''; position: absolute; inset: -9px; } .rg-first-ar { font-size: 30px; }
+    .rg-first { left: 19%; transform: none; max-width: 62%; } .screen .rg-chbtn { min-width: 0; padding: 4px 6px; font-size: 12px; } .screen .rg-chbtn small { font-size: 9px; } }   /* v439 휴대폰 세로: 첫걸음 안내가 채널 단추에 가려지지 않게 */
   .rg-side { width: min(100%, 560px); display: grid; grid-template-columns: 1fr; gap: 12px; }
   /* v43 크게 보기 */
   /* v104 채널 이동 버튼 (게임 화면 왼쪽) · 창 */
@@ -1377,6 +1378,8 @@
           else if (S.lv >= 2 && S.sp > 0) t = `④ 레벨 업! <b>${tch ? '왼쪽 위 얼굴</b>을' : 'C</b>를'} 눌러 스탯 포인트 ${S.sp}개를 올려 보세요`;
           else if (M.kind === 'field' && S.lv < 2) t = `③ 잘했어요! 레벨 2까지 계속 잡아요 · 체력이 줄면 <b>${tch ? '빨간 포션' : 'Z'}</b>`;
         }
+        // v439 마을 이야기를 아직 시작하지 않은 학생에게 마을에서 알려 줌
+        if (!t && S && G.map && G.map.M.kind === 'village' && quest.fresh() && !S.firstOff && !(S.reb > 0) && S.lv >= 3 && S.lv <= 30 && !pane && !G.duel && !G.party && !G.dead && !(G.title && G.title.t < 3) && !G.menuOpen) t = G.map.M.region === 0 ? '⑤ <b>❗ 이장 댁</b>에 들러 마을 이야기를 들어 보세요 · 골드와 장비를 드려요' : '⑤ 마을 이야기는 <b>의주 이장님</b>부터 시작해요 · 이장 댁에서 무료로 갈 수 있어요';
         const jt = tryTip(); if (jt) t = jt;   // v428 전직 맛보기 남은 시간
         if (t !== firstKey) { firstKey = t; firstEl.hidden = !t; if (t) firstEl.querySelector('span').innerHTML = t; }
         firstAr.hidden = !ar;
@@ -3751,11 +3754,11 @@
           c.fillStyle = '#FF5A2A'; c.beginPath(); c.moveTo(x - 10, ty - 68); c.quadraticCurveTo(x - 12, ty - 88, x + Math.sin(t * 9 + i) * 4, ty - 104 - f * 6); c.quadraticCurveTo(x + 12, ty - 86, x + 10, ty - 68); c.fill();
           c.fillStyle = '#FFD23F'; c.beginPath(); c.moveTo(x - 5, ty - 68); c.quadraticCurveTo(x - 6, ty - 82, x + Math.sin(t * 11 + i) * 3, ty - 92 - f * 4); c.quadraticCurveTo(x + 6, ty - 80, x + 5, ty - 68); c.fill();
           c.restore(); } }));
-        const sx = L - 2.6 * TS, sy = ty + 6;
+        const sx = L - 4.2 * TS, sy = ty + 6;
         list.push({ y: sy, drp: c => {   // 나무 표지판
           c.save(); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(sx, sy, 26, 6, 0, 0, Math.PI * 2); c.fill();
           c.fillStyle = '#5A3A1E'; c.fillRect(sx - 4, sy - 56, 8, 56); c.fillStyle = '#3A2410'; rr(c, sx - 64, sy - 96, 128, 44, 5); c.fill(); c.fillStyle = '#C8955A'; rr(c, sx - 61, sy - 93, 122, 38, 4); c.fill();
-          c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1D2340'; c.fillText('↑ 🏯 동래성', sx, sy - 82); c.font = '11px "Jua", "Malgun Gothic", sans-serif'; c.fillText(`환생 ${DR.minReb} 이상`, sx, sy - 64);
+          c.font = '14px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1D2340'; c.fillText('↑ 🏯 동래성', sx, sy - 82); c.font = '11px "Jua", "Malgun Gothic", sans-serif'; c.fillText(`환생 ${DGT.t[1].reb}번부터`, sx, sy - 64);
           c.restore(); } });
         list.push({ y: 99999, drp: c => {   // 흔들리는 화살표 + 글씨 (맨 위)
           const b = Math.sin(t * 4) * 8, ay = 4.3 * TS + b; c.save();
@@ -6859,7 +6862,7 @@
           return;
         }
         if (o.b && G.map.paintV) {   // v233 통째 그림 마을: 건물은 그림 속에 있음 → 이름표만
-          const b = o.b, cx0 = (b.x + b.w / 2) * TS, ly = Math.max(b.y * TS - 6, 16), label = b.type === 'castle' ? (b.quest ? b.name + ' · 퀘스트' : b.name) : b.name;
+          const b = o.b, cx0 = (b.x + b.w / 2) * TS, ly = Math.max(b.y * TS - 6, 16), label = b.type === 'castle' ? (b.quest ? b.name + ' · 퀘스트' : b.name) : b.type === 'chief' && quest.dot() ? '❗ ' + b.name : b.name;
           c.font = '13px "Jua", "Malgun Gothic", sans-serif'; const lw = c.measureText(label).width + 20;
           c.fillStyle = 'rgba(10,14,36,.82)'; c.fillRect(cx0 - lw / 2, ly - 11, lw, 22); c.fillStyle = '#FFD23F'; c.fillRect(cx0 - lw / 2, ly + 10, lw, 2);
           c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = b.type === 'potion' ? '#FF9AA0' : b.type === 'school' ? '#D8B8FF' : b.type === 'chief' ? '#9AF0B0' : '#FFE45C'; c.fillText(label, cx0, ly + 1);
@@ -6870,7 +6873,7 @@
           const b = o.b, ww = b.w * TS + (b.type === 'castle' ? 150 : 34),   // v144 성 +150 (world.js castleGeo 와 같게)
           hh = bim.naturalHeight * ww / bim.naturalWidth, cx0 = (b.x + b.w / 2) * TS, by = (b.y + b.h) * TS + 6;
           c.drawImage(bim, Math.round(cx0 - ww / 2), Math.round(by - hh), Math.round(ww), Math.round(hh));
-          const label = b.type === 'castle' ? (b.quest ? b.name + ' · 퀘스트' : b.name) : b.name; c.font = '13px "Jua", "Malgun Gothic", sans-serif'; const lw = c.measureText(label).width + 20, ly = Math.max(by - hh - 4, 16);   // v144 큰 서원 그림은 지도 맨 위에 닿아 이름표가 잘리지 않게
+          const label = b.type === 'castle' ? (b.quest ? b.name + ' · 퀘스트' : b.name) : b.type === 'chief' && quest.dot() ? '❗ ' + b.name : b.name; c.font = '13px "Jua", "Malgun Gothic", sans-serif'; const lw = c.measureText(label).width + 20, ly = Math.max(by - hh - 4, 16);   // v144 큰 서원 그림은 지도 맨 위에 닿아 이름표가 잘리지 않게
           c.fillStyle = 'rgba(10,14,36,.82)'; c.fillRect(cx0 - lw / 2, ly - 11, lw, 22); c.fillStyle = '#FFD23F'; c.fillRect(cx0 - lw / 2, ly + 10, lw, 2);
           c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = b.type === 'potion' ? '#FF9AA0' : b.type === 'school' ? '#D8B8FF' : b.type === 'chief' ? '#9AF0B0' : '#FFE45C'; c.fillText(label, cx0, ly + 1);
           return;
@@ -6997,7 +7000,7 @@
       }
       function guideHtml() {
         const reb = S.reb || 0, hell = S.hell || 0;
-        const done = [S.lv >= D.MAX_LV || reb > 0 || hell > 0, reb > 0 || hell >= 50, !!S.kingAt, !!S.ysAt];
+        const done = [S.lv >= D.MAX_LV || reb > 0 || hell > 0, reb > 0 || hell >= 50, !!S.kingAt, !!S.ysAt, !!(S.jjAt && S.cjWin && S.drAt && S.bsAt)];
         const cur = done.indexOf(false);
         const vil = D.REGIONS.map((R, i) => `<span class="gd-v${MAPBY[S.map] && MAPBY[S.map].region === i && !MAPBY[S.map].hell ? ' here' : ''}"><b>${R.name}</b><small>Lv.${D.LV_RANGE[i][0]}~${D.LV_RANGE[i][1]}</small></span>`).join('<i>→</i>');
         const step = (n, ic, title, sub, body) => `<section class="gd-step${done[n] ? ' done' : ''}${cur === n ? ' now' : ''}"><div class="gd-no">${done[n] ? '✔' : n + 1}</div><div class="gd-body"><h4>${ic} ${title}${cur === n ? ' <em>지금 여기!</em>' : ''}</h4><small>${sub}</small>${body}</div></section>`;
@@ -7007,6 +7010,7 @@
           ${step(1, '🔥', '지옥도 — 저승 열 관문', 'Lv.100 이상', `<p>Lv.100 이 되면 마지막 마을 <b>부산</b>에 <b>저승차사 강림</b>이 나타나요. 지옥 열 관문(관문마다 5단계)의 대왕들을 차례로 이겨요.</p><p class="gd-tip">💡 마지막 <b>10-5 오도전륜대왕</b>을 이기면 <b>환생</b>(스탯 포인트 +20) · 저승에서 쓰러지면 장비를 잃을 수 있으니 조심!</p>`)}
           ${step(2, '🏯', '광개토대왕 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>할아버지의 이야기를 잘 들으세요.</b></p>`)}
           ${step(3, '⚓', '이순신 장군님 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>벽화를 찾아보세요.</b></p>`)}
+          ${step(4, '🐉', '남은 던전 네 곳', '환생 1번부터', '<p><b>진주성 던전</b>(진주), <b>탄금대 용소</b>(충주), <b>동래성 던전</b>(동래), <b>부산왜성 잠입</b>(부산)이 기다려요. 일곱 던전을 모두 깨면 2차 전직에 한 걸음 다가가요.</p><p class="gd-tip">💡 던전 지킴이에게 말을 걸어 Lv1부터 골라요. 친구와 파티로 깨도 인정돼요.</p>')}
         </div>`;
       }
       // v213 사방신의 수호 = 작은 사방신 넷이 둘레를 돎 · 필사즉생 = 금빛 보호막 + 빛살

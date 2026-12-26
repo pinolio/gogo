@@ -7,6 +7,7 @@ GoSettings.register({
   name: '일단 덤벼',
   category: 'sports',
   folder: 'games/sports/fight',
+  hidden: true, maint: true,          // v440 선생님 12/25: 게임 목록에서 빼고 관리자 '테스트 게임' 메뉴로 (다시 내보내려면 이 줄을 지우기)
   order: 21,
   tag: 'NEW',
   board: true,                        // 대결 화면 사용 (AI 대전 / 오프라인 / 온라인)
