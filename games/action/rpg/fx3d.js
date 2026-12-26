@@ -15,7 +15,7 @@
     7: { src: 'bi_rb7.mp4', hit: [1.72, 2.62, 3.08, 4.12], col: '#5AB4FF', wash: '214,236,255' },   // 폭풍 거인
     8: { src: 'bi_rb8.mp4', hit: [1.95, 2.6, 3.72], col: '#FF6A2A', wash: '255,196,110' }     // 흑룡 이무기
   };
-  const VID = 'games/action/rpg/vid/', VER = 461, WAIT = 700;   // WAIT: 영상이 이만큼(ms) 안에 준비되지 않으면 건너뜀
+  const VID = 'games/action/rpg/vid/', VER = 462, WAIT = 700;   // WAIT: 영상이 이만큼(ms) 안에 준비되지 않으면 건너뜀
   const seen = {}, pre = {};
   let on = null;
   const of = M => (M && M.boss && M.mon ? INTRO[M.mon.ri] : null);
@@ -32,7 +32,7 @@
     const fin = skip => {
       if (done) return; done = true; cancelAnimationFrame(raf); window.removeEventListener('keydown', key, true); el.removeEventListener('pointerdown', tap); v.onended = v.onerror = null;
       try { v.pause(); } catch (e) { /* noop */ } delete pre[I.src]; on = null; o.end(!skip && began);
-      if (!began) { v.removeAttribute('src'); v.load(); el.remove(); return; }
+      if (!began) { delete seen[o.M.id]; v.removeAttribute('src'); v.load(); el.remove(); return; }   // 늦어서 못 보여 줬으면 다음에 들어올 때 다시
       el.style.background = `rgba(${I.wash},1)`; v.style.display = 'none'; el.classList.add('out'); v.removeAttribute('src'); v.load(); setTimeout(() => el.remove(), 420);   // 불길이 걷히며 진짜 싸움터가 보임
     };
     const key = e => { if (performance.now() - t0 < 250 || e.repeat) return; e.preventDefault(); e.stopPropagation(); fin(true); }, tap = e => { e.preventDefault(); e.stopPropagation(); fin(true); };
