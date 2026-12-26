@@ -8,6 +8,7 @@
   // 경도·위도 → 그림 자리 (바탕 그림을 만들 때 쓴 메르카토르 식과 같은 값)
   const Q = (lo, la) => { const r = la * Math.PI / 180; return [((lo + 180) / 360 * 131072 - 110537) * 1.6644736842 * K, ((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * 131072 - 48037) * 1.6644736842 * K]; };
   const POS = {}; D.MAPS.forEach(m => { if (m.geo && !m.sid) POS[m.id] = Q(m.geo[0], m.geo[1]); });
+  const SD = window.GoRPGSide;
   const stage = m => m.kind === 'field' && !m.sid, ALL = Object.keys(POS), VN = KR.VIL.length, SN = ALL.length - VN, SIGHT = KR.SIGHT.map(s => ({ n: s[0], p: Q(s[1], s[2]), big: s[3] }));
   // 샛길: 부모 스테이지 옆에 부채꼴로
   { const cnt = {}; D.MAPS.forEach(m => { if (!m.sid) return; const pid = 'f' + String(m.sid).split('-')[0], p = POS[pid]; if (!p) return; const i = cnt[pid] = (cnt[pid] || 0) + 1, a = -2.2 + i * 0.75; POS[m.id] = [p[0] + Math.cos(a) * 13, p[1] + Math.sin(a) * 13]; }); }
@@ -61,10 +62,12 @@
     // 바로 다음에 갈 수 있는 곳 (아직 안 가 본 이웃)
     const next = new Set(); EDGE.forEach(([a, b, , sub]) => { if (sub && !(vis.has(a) && BY[b].kind === 'village')) return; if (vis.has(a) && !vis.has(b)) next.add(b); if (vis.has(b) && !vis.has(a)) next.add(a); });
     const seenV = KR.VIL.filter(v => vis.has(v.id)).length, seenS = ALL.filter(id => stage(BY[id]) && vis.has(id)).length, done = seenV + seenS >= ALL.length;
+    const sq = o.sq || {}, ask = m => (vis.has(m.id) ? SD.at(m) : null), askN = SD.ROUTES.filter(R => sq[R.key]).length;   // 부탁하는 사람이 있는 곳 (가 본 곳만)
+    const askTxt = m => { const R = ask(m); return !R ? '' : ` · ${sq[R.key] ? '✔ 들어준 부탁' : '❗ 부탁'}: ${R.name} (${SD.rwTxt(R.rw, D.ELEM)})`; };
     const say = () => {
-      const m = BY[V.pick]; if (!m) { note.textContent = done ? '한반도를 모두 돌아보았어요!' : `마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}`; return; }
+      const m = BY[V.pick]; if (!m) { note.textContent = done ? `한반도를 모두 돌아보았어요! 들어준 부탁 ${askN}/${SD.ROUTES.length}` : `마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN} · 들어준 부탁 ${askN}/${SD.ROUTES.length}`; return; }
       if (!vis.has(m.id)) { note.textContent = `아직 가 보지 않은 ${m.kind === 'village' ? '마을' : '스테이지'} · Lv.${m.kind === 'village' ? KR.lv0(m) : m.rec}`; return; }
-      note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}`) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
+      note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}`) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
     };
     const draw = () => {
       if (!cv.isConnected) return; const z = V.z; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = done ? '#5B9BC4' : '#DCEBF8'; c.fillRect(0, 0, W, H);
@@ -89,6 +92,8 @@
         else { c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fillStyle = !been ? '#CFE4FF' : m.ship ? '#5FD0FF' : m.boss ? '#FF7A59' : '#FFE45C'; c.fill(); c.stroke(); if (!been && r > 4) { c.font = `${Math.round(r * 1.7)}px ${F}`; c.fillStyle = '#1D4FB8'; c.fillText('?', p[0], p[1] + 0.5); } }
         tags.push([id, m, p, r, been, vil]);
       });
+      // 부탁 표시: 빨간 느낌표 = 아직 안 들어준 부탁 · 초록 체크 = 들어준 부탁
+      Object.keys(POS).forEach(id => { const m = BY[id], R = ask(m); if (!R || (z < (m.sid ? 0.8 : 0.45) && id !== V.pick)) return; const p = P(id); if (!on(p)) return; const dn = !!sq[R.key], x = p[0] + dot * 0.9, y = p[1] - dot * 0.9 - 3, r = m.sid ? 5 : 6.5; c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = dn ? '#2EB872' : '#FF3B4E'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#FFFFFF'; c.stroke(); c.font = `${Math.round(r * 1.7)}px ${F}`; c.fillStyle = '#FFFFFF'; c.fillText(dn ? '✓' : '!', x, y + 0.5); });
       const sc = t => (t[0] === me ? 0 : t[0] === V.pick ? 1 : t[5] && t[4] ? 2 : t[4] ? 3 : 4); tags.sort((a, b2) => sc(a) - sc(b2));
       tags.forEach(([id, m, p, r, been, vil]) => {
         if (id === me) { c.lineWidth = 3.5; c.strokeStyle = '#FF2F45'; c.beginPath(); c.arc(p[0], p[1], r + 5, 0, 7); c.stroke(); label(`나 · ${m.name}`, p, r + 6, 15, '#FF2F45', '#FFFFFF', true); return; }

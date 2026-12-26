@@ -1,15 +1,21 @@
 /*
  * gogo?gogo! — skillcom RPG · 3D 순간 (선생님 12/26 "3D 넣으면 화려할 것 같은데, 특히 렉이 걸리는지 고민해서")
  *  게임 중에는 3D 를 계산하지 않음. 3D 로 만든 장면을 미리 찍어 두고 틀기만 함 → 그래픽 카드가 약한 학교 컴퓨터·휴대폰도 부담이 거의 없음
- *   보스 등장 장면: vid/bi_<보스>.mp4 (3.4초 · 960×540) — 나오는 동안 게임은 멈추고 뒤 화면도 그리지 않음
+ *   보스 등장 장면: vid/bi_<보스>.mp4 (4.4~5초 · 960×540) — 나오는 동안 게임은 멈추고 뒤 화면도 그리지 않음
  *      접속할 때마다 보스마다 처음 한 번만 · 아무 키나 누르면 건너뜀 · 파티 중에는 안 나옴
  *      영상을 제때 못 받으면(느린 인터넷) 기다리게 하지 않고 그냥 싸움 시작
  *  새 보스 장면을 더할 때: 영상을 vid/ 에 넣고 아래 INTRO 에 한 줄
  */
 (function () {
   'use strict';
-  const INTRO = { 8: { src: 'bi_rb8.mp4', hit: 0.85, roar: 2.45, col: '#FF6A2A', wash: '255,196,110' } };   // 열쇠 = 사냥터 보스 번호(mon.ri)
-  const VID = 'games/action/rpg/vid/', VER = 458, WAIT = 700;   // WAIT: 영상이 이만큼(ms) 안에 준비되지 않으면 건너뜀
+  /* 열쇠 = 사냥터 보스 번호(mon.ri) · hit 쿵 소리 나는 때(초, 첫 번째에 이름이 나옴) · wash 끝나며 덮는 색 */
+  const INTRO = {
+    0: { src: 'bi_rb0.mp4', hit: [1.75, 2.42, 4.1], col: '#6BE84A', wash: '120,232,84' },     // 거대 슬라임 왕
+    1: { src: 'bi_rb1.mp4', hit: [0.95, 2.8, 3.98], col: '#8CFF4A', wash: '196,214,140' },    // 숲의 수호 골렘
+    7: { src: 'bi_rb7.mp4', hit: [1.72, 2.62, 3.08, 4.12], col: '#5AB4FF', wash: '214,236,255' },   // 폭풍 거인
+    8: { src: 'bi_rb8.mp4', hit: [1.95, 2.6, 3.72], col: '#FF6A2A', wash: '255,196,110' }     // 흑룡 이무기
+  };
+  const VID = 'games/action/rpg/vid/', VER = 459, WAIT = 700;   // WAIT: 영상이 이만큼(ms) 안에 준비되지 않으면 건너뜀
   const seen = {}, pre = {};
   let on = null;
   const of = M => (M && M.boss && M.mon ? INTRO[M.mon.ri] : null);
@@ -33,9 +39,8 @@
     const tick = () => {
       if (done) return; raf = requestAnimationFrame(tick); const t = v.currentTime;
       if (!began) { if (t > 0) { began = true; el.style.opacity = 1; } else if (performance.now() - t0 > WAIT) fin(); return; }
-      if (hit < 1 && t >= I.hit) { hit = 1; o.boom(1); el.classList.add('nm'); }
-      if (hit < 2 && t >= I.roar) { hit = 2; o.boom(2); }
-      if (performance.now() - t0 > 9000) fin();   // 영상이 중간에 멈춰도 갇히지 않게
+      if (hit < I.hit.length && t >= I.hit[hit]) { if (!hit) el.classList.add('nm'); hit++; o.boom(); }
+      if (performance.now() - t0 > 10000) fin();   // 영상이 중간에 멈춰도 갇히지 않게
     };
     on = { fin, shown: () => began }; o.start(); window.addEventListener('keydown', key, true); el.addEventListener('pointerdown', tap); v.onended = () => fin(); v.onerror = () => fin();
     try { v.currentTime = 0; } catch (e) { /* noop */ } const p = v.play(); if (p && p.catch) p.catch(() => fin()); raf = requestAnimationFrame(tick);
