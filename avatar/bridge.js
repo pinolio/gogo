@@ -215,6 +215,21 @@
     if (pose === 'hit' && !F.pend && now - S.t < 320 && Math.floor((now - S.t) / 55) % 2 === 0) { if (!F.fl) { const [c2, z] = mkc(F.c.width, F.c.height); z.drawImage(F.c, 0, 0); z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(255,255,255,.55)'; z.fillRect(0, 0, c2.width, c2.height); F.fl = { c: c2 }; } blit(ctx, F.fl); } else blit(ctx, F);
     ctx.restore();
   };
+  /* 마법사 체스(12/25): 요술 지팡이를 손에 쥐고 체스판 쪽을 비스듬히 봄.
+   * castT = 명령을 시작한 뒤 지난 초(없으면 null) · 돌려주는 값 = 지팡이 끝 자리(화면 칸) 또는 null */
+  let WND = null; const wandIm = () => { if (WND) return WND; const [c, x] = mkc(40, 240); x.lineCap = 'round'; x.lineJoin = 'round';
+    const body = (w, col) => { x.fillStyle = col; x.beginPath(); x.moveTo(20 - w * 0.36, 8); x.quadraticCurveTo(20 - w * 0.62, 110, 20 - w * 0.62, 170); x.lineTo(20 + w * 0.62, 170); x.quadraticCurveTo(20 + w * 0.62, 110, 20 + w * 0.36, 8); x.fill(); }; body(17, '#2A1408'); body(10, '#A9682F'); x.strokeStyle = '#E0A862'; x.lineWidth = 2; x.beginPath(); x.moveTo(19, 14); x.quadraticCurveTo(17, 100, 17, 164); x.stroke();
+    const knob = (y, rx, ry, a, b) => { x.fillStyle = '#2A1408'; x.beginPath(); x.ellipse(20, y, rx + 3, ry + 3, 0, 0, 7); x.fill(); x.fillStyle = a; x.beginPath(); x.ellipse(20, y, rx, ry, 0, 0, 7); x.fill(); x.fillStyle = b; x.beginPath(); x.ellipse(20 - rx * 0.35, y, rx * 0.28, ry * 0.7, 0, 0, 7); x.fill(); };
+    knob(196, 9, 26, '#6B3A18', '#B9783E'); knob(170, 12, 6, '#F2B63C', '#FFE9A8'); knob(222, 11, 9, '#F2B63C', '#FFE9A8'); return (WND = { im: c, b: { ox: 0, x: 0, y: 0, w: 40, h: 240 }, len: 48, gf: 0.8 }); };
+  const wzP = (i, u) => {   // u = 0 쉼(지팡이를 세워 듦) → 1 앞으로 뻗어 가리킴
+    const p = idleT(i), a = p.arms[0], b = p.arms[1]; p.arms = [{ a: 34 + (a.a - 2) * 0.5, o: 10, e: 38 + (a.e - 12) }, { a: b.a - 4, o: 15, e: b.e + 12 }]; p.bl = { p: 52, o: -4 }; if (!u) return p;
+    const q = M({ lean: 7, twist: 16, arms: [{ a: 86, o: 6, e: 6 }, { a: -20, o: 22, e: 34 }], legs: [{ h: -16, o: 5, k: 8, t: -4 }, { h: 18, o: 5, k: 20, t: 0 }], bl: { p: 80, o: 0 }, nod: -3, lag: -1 }), r = M({ lean: -5, twist: -14, arms: [{ a: 78, o: 26, e: 62 }, { a: 20, o: 18, e: 30 }], bl: { p: 10, o: 40 }, lag: 1 }); return u < 0 ? G.blend(p, r, -u) : G.blend(p, q, u); };
+  AV.wizard = function (ctx, av, x, y, scale, castT, hold) {
+    const B0 = lookC(av, null, true), R0 = B0.wz || (B0.wz = { L: B0.L, gear: { wp: wandIm() }, pend: B0.pend }); if (!B0.pend) R0.pend = 0; const now = performance.now();
+    const t = castT == null ? 9 : castT, u = t < 0.18 ? -sm(t / 0.18) : t < 0.32 ? -1 + 2 * sm((t - 0.18) / 0.14) : t < 0.85 ? 1 : t < 1.2 ? 1 - sm((t - 0.85) / 0.35) : 0, i = u ? 0 : Math.floor(now / 1000 * 2.1 / (2 * PI) * 12) % 12, n = Math.round(u * 8);
+    ctx.save(); ctx.translate(x + 9 * scale, y + 28.4 * scale); ctx.scale(scale / CELL, scale / CELL); const F = frame(R0, keyL(R0) + '#wand', 'Z' + i + '_' + n, () => wzP(i, n / 8), PI / 4, scOf(ctx), hold || null); blit(ctx, F); ctx.restore();
+    const T = F.J && F.J.tip; return T ? [x + (9 + T[0] / CELL) * scale, y + (28.4 + T[1] / CELL) * scale] : null;
+  };
   // Skillcom Fight: 카메라를 보는 판 한 장에 아무 방향이나
   function billboard(THREE, avatar, tint) {
     const grp = new THREE.Group(), N = 448, UU = 160, K = 1.8 * 27.4 / 29 / 112, [cv, x] = mkc(N, N), tex = new THREE.CanvasTexture(cv); if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
