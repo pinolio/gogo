@@ -811,6 +811,7 @@
     });
     cleanups.push(() => clearTimeout(resignTimer));
     $('#btnRestart').addEventListener('click', () => { cleanup(); renderPlay(id); });
+    cleanups.push(() => qmStop(session));   // 빠른 매칭 찾기 멈춤
     cleanups.push(() => rkStop(session, true));   // v296 계급전 찾기·알림 멈춤
     cleanups.push(() => { netLeave(); if (session && session.lobby) { session.lobby.ch.leave(); session.lobby = null; } });
     cleanups.push(() => { if (session) { session.inst.destroy(); session = null; } });
@@ -895,7 +896,7 @@
     return `<div class="rk-me">${rkImg(t)}<span>내 계급 <b>${RK_NAMES[t]}</b> · ${fmt(+m.pts || 0)}점</span><small>${m.w || 0}승 ${m.l || 0}패${m.d ? ' ' + m.d + '무' : ''}</small></div>`;
   }
   function rkReadyHTML(cfg, inRoom) {
-    if (!session || !rkOn(session.id) || inRoom) return '';
+    if (!session || !rkOn(session.id) || inRoom || session.qm) return '';
     if (session.rk && session.rk.finding) {
       const i = session.rk.info || {}, sec = Math.round((Date.now() - session.rk.t0) / 1000);
       return `<div class="rk-box">${rkMeLine()}<div class="rk-h">⚔ 계급전 상대 찾는 중… <b class="num">${sec}초</b></div>
@@ -938,19 +939,86 @@
   function netLobby() {
     if (!session || session.lobby) return;
     const s = session;
-    s.lobby = { rooms: [] };
+    s.lobby = { rooms: [], quick: [] };
     s.lobby.ch = Hub.channel('blobby-' + s.id, {
-      onPeers(list) { s.lobby.rooms = list.filter(r => r && r.code); if (session === s && s.mode === 'online' && !s.net && s.state !== 'playing') renderOverlay(); },
-      onMsg() {}, onError() { toast('실시간 서버에 연결하지 못했어요.'); }
+      onPeers(list) {
+        s.lobby.rooms = list.filter(r => r && r.code); s.lobby.quick = list.filter(r => r && r.q && r.id && r.id !== Hub.clientId && !(r.uid && Hub.user && r.uid === Hub.user.id));   // 같은 아이디의 다른 창과는 짝짓지 않음
+        if (session === s && s.mode === 'online' && !s.net && s.state !== 'playing') renderOverlay();
+      },
+      onMsg: m => qmMsg(s, m), onError() { toast('실시간 서버에 연결하지 못했어요.'); }
     });
   }
+  /* ---------- 빠른 매칭 (settings.js 의 quick: true) ----------
+   *  ⚡ 빠른 매칭 = 로그인·계급 조건 없이 지금 기다리는 사람과 바로 1:1. 계급 점수는 안 바뀌고 포인트는 온라인 대결과 같음. 서버 표(SQL) 없이 로비 채널(blobby-게임)만 씀
+   *  기다리는 사람은 로비에 { q: 1, id, nick, at } 로 보임 → 가장 오래 기다린 사람이 다음 사람에게 'ask' → 'ok' 가 오면 둘 다 비밀 방(broom-게임-Q…)으로 → 방장이 바로 시작
+   *  대답이 없으면(휴대폰이 잠든 창 등) 3초 뒤 그 사람을 잠시 건너뜀 · 맨 앞사람이 멈춰 있어도 4초 뒤에는 뒷사람이 먼저 물어봄 */
+  const QM = { ASK_MS: 3000, SKIP_MS: 10000, TURN_MS: 4000, ROOM_MS: 12000, SLOW_SEC: 20 };
+  function qmTrack(s) { const q = s.qm; q.uid = Hub.user ? Hub.user.id : null; q.nick = netNick(); s.lobby.ch.track({ q: 1, id: Hub.clientId, nick: q.nick, at: q.at }); }
+  function qmFind() {
+    const s = session; if (!s) return;
+    qmStop(s); rkStop(s, true); netLeave(); netLobby();
+    s.mode = 'online'; s.state = 'ready'; s.result = null; s.save = null;
+    s.qm = { at: Date.now(), ask: null, skip: {}, since: 0, iv: setInterval(() => qmTick(s), 1000) };
+    qmTrack(s); renderOverlay(); qmTick(s);
+  }
+  function qmStop(s) {
+    if (!s || !s.qm) return;
+    clearInterval(s.qm.iv); s.qm = null;
+    if (s.lobby) try { s.lobby.ch.untrack(); } catch (e) { /* noop */ }
+  }
+  function qmTick(s) {
+    const q = s.qm; if (!q) return;
+    if (session !== s) { qmStop(s); return; }
+    if (q.uid !== (Hub.user ? Hub.user.id : null) || q.nick !== netNick()) qmTrack(s);   // 찾는 도중 로그인·로그아웃
+    const now = Date.now(), sec = Math.round((now - q.at) / 1000), el = $('#qmSec');
+    if (el) el.textContent = sec + '초';
+    if (sec >= QM.SLOW_SEC && !q.slow) { q.slow = true; renderOverlay(); }
+    if (q.ask && now - q.ask.t > QM.ASK_MS) { q.skip[q.ask.to] = now + QM.SKIP_MS; q.ask = null; }
+    if (q.ask) return;
+    const list = s.lobby.quick.filter(p => !(q.skip[p.id] > now)).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+    if (!list.length) { q.since = 0; return; }
+    q.since = q.since || now;
+    const p = list[0], first = q.at < p.at || (q.at === p.at && Hub.clientId < p.id);
+    if (!first && now - q.since < QM.TURN_MS) return;
+    q.ask = { to: p.id, t: now, code: 'Q' + Array.from({ length: 7 }, () => NET_CODE[Math.random() * NET_CODE.length | 0]).join('') };
+    s.lobby.ch.send({ t: 'qm', k: 'ask', from: Hub.clientId, to: p.id, code: q.ask.code });
+  }
+  function qmMsg(s, m) {
+    const q = s.qm; if (!m || m.t !== 'qm' || m.to !== Hub.clientId || session !== s || !q || typeof m.from !== 'string') return;
+    const say = k => s.lobby.ch.send({ t: 'qm', k, from: Hub.clientId, to: m.from, code: m.code });
+    if (m.k === 'ask') {
+      if (!/^Q[A-Z0-9]{7}$/.test(m.code || '')) return;
+      if (q.ask && q.ask.to !== m.from) { say('no'); return; }          // 다른 사람에게 묻는 중
+      if (q.ask && Hub.clientId < m.from) return;                       // 서로 동시에 물으면 번호가 앞인 쪽 방으로
+      say('ok'); qmGo(s, m.code);
+    } else if (q.ask && q.ask.to === m.from && q.ask.code === m.code) {
+      if (m.k === 'ok') qmGo(s, m.code);
+      else if (m.k === 'no') { q.skip[m.from] = Date.now() + 1500; q.ask = null; }
+    }
+  }
+  function qmGo(s, code) {
+    qmStop(s);
+    netJoin(code, { quick: true, round: Math.random() * 2 | 0 });   // 선·후는 무작위, 한 판 더는 번갈아
+    const n = s.net;
+    if (document.hidden) {   // 다른 탭을 보고 있으면 탭 제목으로 알림
+      const old = document.title, back = () => { if (document.hidden) return; document.title = old; document.removeEventListener('visibilitychange', back); };
+      document.title = '⚡ 상대를 찾았어요!'; document.addEventListener('visibilitychange', back);
+    }
+    setTimeout(() => { if (session === s && s.net === n && s.state === 'ready') { toast('상대가 들어오지 않아 다시 찾을게요.'); qmFind(); } }, QM.ROOM_MS);
+  }
+  function qmHTML(cfg) {
+    const s = session, q = s.qm, others = s.lobby ? s.lobby.quick.length : 0;
+    return `<div class="rk-box qm-box"><div class="rk-h">⚡ 빠른 매칭 상대 찾는 중… <b class="num" id="qmSec">${Math.round((Date.now() - q.at) / 1000)}초</b></div>
+      <p class="ov-hint">${others ? `기다리는 사람이 ${others}명 더 있어요. 곧 이어져요!` : q.slow ? '아직 기다리는 사람이 없어요. 이 화면을 켜 두면 누가 들어올 때 바로 시작돼요.' : '상대가 나타나면 바로 시작돼요 · 계급 점수는 바뀌지 않아요'}</p>
+      <div class="qm-btns"><button class="btn btn-sm" type="button" data-qm="cancel">그만 찾기</button>${q.slow && !others ? `<button class="btn btn-sm" type="button" data-qm="ai">${cfg.aiLabel || 'AI 대전'} 하기</button>` : ''}</div></div>`;
+  }
   function netAdvertise() {
-    const s = session, n = s && s.net; if (!n || n.ranked || !s.lobby || n.hostId !== Hub.clientId) return;   // v296 계급전 방은 목록에 안 보임
+    const s = session, n = s && s.net; if (!n || n.ranked || n.quick || !s.lobby || n.hostId !== Hub.clientId) return;   // v296 계급전 방은 목록에 안 보임
     s.lobby.ch.track({ code: n.code, nick: netNick(), count: n.peers.length, status: s.state === 'playing' ? 'playing' : 'waiting', at: n.joinedAt });
   }
-  function netJoin(code) {
+  function netJoin(code, opt) {
     netLeave();
-    const s = session, n = s.net = { code, peers: [], hostId: Hub.clientId, joinedAt: Date.now(), round: 0, side: 0, oppId: null, oppNick: '' };
+    const s = session, n = s.net = { code, peers: [], hostId: Hub.clientId, joinedAt: Date.now(), round: 0, side: 0, oppId: null, oppNick: '', ...(opt || {}) };
     n.ch = Hub.channel('broom-' + s.id + '-' + code, {
       onPeers: list => netPeers(s, list),
       onMsg: m => netMsg(s, m),
@@ -999,7 +1067,8 @@
       }
     });
     netAdvertise();
-    if (n.ranked && !n.rkGo && s.state === 'ready' && n.hostId === Hub.clientId && n.peers.length >= 2) { n.rkGo = true; setTimeout(() => { if (session === s && s.net === n && s.state === 'ready') netHostStart(); }, 1500); }   // v296 계급전: 둘 다 들어오면 방장이 1.5초 뒤 바로 시작
+    if ((n.ranked || n.quick) && !n.rkGo && s.state === 'ready' && n.hostId === Hub.clientId && n.peers.length >= 2) { n.rkGo = true; setTimeout(() => { if (session === s && s.net === n && s.state === 'ready') netHostStart(); }, 1500); }   // v296 계급전: 둘 다 들어오면 방장이 1.5초 뒤 바로 시작
+    if (n.quick && s.state === 'ready') { if (n.peers.length >= 2) n.met = true; else if (n.met) { toast('상대가 나가서 다른 상대를 찾을게요.'); qmFind(); return; } }
     if (s.state !== 'playing') renderOverlay();
   }
   function netMsg(s, m) {
@@ -1075,12 +1144,15 @@
       return `<div class="net-box">
         <button class="btn btn-primary" type="button" data-net="create">방 만들기</button>
         <form class="code-row" data-net-form><input maxlength="4" placeholder="코드 4자리" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="방 코드"><button class="btn" type="submit">입장</button></form>
+        ${cfg.quick && s.lobby && s.lobby.quick.length ? `<p class="ov-hint">⚡ 지금 <b>${s.lobby.quick.length}명</b>이 빠른 매칭에서 상대를 기다려요</p>` : ''}
         ${rooms.length ? `<div class="net-rooms">${rooms.slice(0, 5).map(r => `<button class="btn btn-sm" type="button" data-net-join="${esc(r.code)}">${esc(r.nick)}의 방 · ${esc(r.code)}</button>`).join('')}</div>` : '<p class="ov-hint">열린 방이 없으면 방을 만들고 코드를 친구에게 알려 주세요.</p>'}
         <button class="btn btn-sm" type="button" data-net="back">← 뒤로 (AI 대전 고르기)</button>
       </div>`;
     }
     if (n.ranked) { const opp = n.peers.find(p => p.id !== Hub.clientId);   // v296 계급전 방
       return `<div class="net-box rk-box"><div class="rk-h">⚔ 계급전 상대를 찾았어요!</div><p class="ov-hint">${opp ? '<b>' + esc(opp.nick) + '</b> 님과 곧 시작해요…' : '상대가 들어오는 중…'}</p><button class="btn btn-sm" type="button" data-rk="quit">그만두기</button></div>`; }
+    if (n.quick) { const opp = n.peers.find(p => p.id !== Hub.clientId);
+      return `<div class="net-box rk-box qm-box"><div class="rk-h">⚡ 상대를 찾았어요!</div><p class="ov-hint">${opp ? '<b>' + esc(opp.nick) + '</b> 님과 곧 시작해요…' : '상대가 들어오는 중…'}</p><button class="btn btn-sm" type="button" data-net="leave">그만두기</button></div>`; }
     const host = n.hostId === Hub.clientId, two = n.peers.length >= 2, max = netMax();
     const mySide = host ? n.round % 2 : 1 - n.round % 2;
     const hostPeer = n.peers.find(p => p.id === n.hostId) || {}, np = host ? (session.players || 2) : (hostPeer.players || 2);
@@ -1170,12 +1242,12 @@
         <div class="mode-pick">
           ${inRoom ? '' : `<div class="mode-row"><span class="mode-lbl">${cfg.aiLabel || 'AI 대전'}</span><div class="mode-btns${cfg.stepLevels ? ' steps' : ''}">${lv}</div></div>${lockNote}`}
           ${cfg.noLocal || inRoom ? '' : `<div class="mode-row"><span class="mode-lbl">오프라인</span><div class="mode-btns"><button class="btn ${session.mode === 'local' ? 'btn-sun' : ''}" type="button" data-pick="local">${np > 2 ? np + '명이' : '둘이서'} 한 기기</button></div></div>`}
-          ${cfg.online && !inRoom ? `<div class="mode-row"><span class="mode-lbl">온라인</span><div class="mode-btns"><button class="btn ${session.mode === 'online' ? 'btn-sun' : ''}" type="button" data-pick="online">${cfg.onlineBtn || '다른 기기 친구와'}</button></div></div>` : ''}
+          ${cfg.online && !inRoom ? `<div class="mode-row"><span class="mode-lbl">온라인</span><div class="mode-btns">${cfg.quick ? `<button class="btn btn-qm" type="button" data-qm="find" ${session.qm ? 'disabled' : ''}>⚡ 빠른 매칭</button>` : ''}<button class="btn ${session.mode === 'online' && !session.qm ? 'btn-sun' : ''}" type="button" data-pick="online">${cfg.onlineBtn || '다른 기기 친구와'}</button></div></div>` : ''}
           ${cfg.subModes && session.mode !== 'ai' && (!inRoom || roomHost) && !(inRoom && session.net.ranked) ? `<div class="mode-row"><span class="mode-lbl">방식</span><div class="mode-btns">${cfg.subModes.map(([v, t]) => `<button class="btn ${session.sub === v ? 'btn-sun' : ''}" type="button" data-sub="${v}">${esc(t)}</button>`).join('')}</div></div>` : ''}
           ${cfg.players && (!inRoom || roomHost) && !(inRoom && session.net.ranked) ? `<div class="mode-row"><span class="mode-lbl">인원</span><div class="mode-btns">${cfg.players.map(n => `<button class="btn ${np === n ? 'btn-sun' : ''}" type="button" data-players="${n}">${esc(playersLabel(cfg, n))}</button>`).join('')}</div></div>` : ''}
         </div>
         ${rkReadyHTML(cfg, inRoom)}
-        ${session.mode === 'online' && !(session.rk && session.rk.finding) ? netPanelHTML(cfg) : session.mode === 'online' ? '' : `<button class="btn btn-primary" type="button" data-ov="start">${cfg.startLabel ? (session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') : '') : session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') + (cfg.subModes ? ' · ' + esc(subName(session.sub).split(' ')[0]) : '') : lvName(session.level) + (np > 2 ? ' · ' + np + '명' : '')} 시작 ▶</button>`}
+        ${session.qm ? qmHTML(cfg) : session.mode === 'online' && !(session.rk && session.rk.finding) ? netPanelHTML(cfg) : session.mode === 'online' ? '' : `<button class="btn btn-primary" type="button" data-ov="start">${cfg.startLabel ? (session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') : '') : session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') + (cfg.subModes ? ' · ' + esc(subName(session.sub).split(' ')[0]) : '') : lvName(session.level) + (np > 2 ? ' · ' + np + '명' : '')} 시작 ▶</button>`}
         <p class="ov-note">${cfg.noteText ? cfg.noteText(session.mode) : session.mode === 'local' ? '포인트 없이 기록만 남아요' : session.mode === 'online' ? `온라인 승리 +${cfg.points.win}P / 패배 ${cfg.points.lose}P` : rankPointText(cfg, np)}${rkOn(session.id) && session.mode === 'ai' ? (RK_AI_LV.includes(session.level) && np === 2 ? ' · ⚔ 이기면 계급 점수 +5~8' : ` · ⚔ 계급 점수는 ${cfg.stepLevels ? '10단계' : '어려움 1:1'}만`) : ''}${Hub.user ? '' : ' · 손님 플레이'}</p></div>`;
     } else if (st === 'over' && cfg.soloStart) {   // v258 12월 이벤트 게임 결과 화면 (Gemini 금 테 판 · 리본 · 버튼 셋)
       const r = session.result || {}, s = session.save || {};
@@ -1204,7 +1276,7 @@
         ${session.mode === 'online' && session.net && session.net.ranked
           ? `<div class="ov-btns"><button class="btn btn-sun" type="button" data-rk="again">⚔ 다시 계급전</button><button class="btn" type="button" data-rk="quit">나가기</button></div>`
           : session.mode === 'online' && session.net
-          ? `<div class="ov-btns">${session.net.hostId === Hub.clientId ? `<button class="btn btn-sun" type="button" data-net="start" ${session.net.peers.length >= 2 ? '' : 'disabled'}>한 판 더 ▶</button>` : ''}<button class="btn" type="button" data-net="leave">방 나가기</button></div>${session.net.hostId === Hub.clientId ? '' : '<p class="ov-hint">방장이 한 판 더를 누르면 바로 시작돼요.</p>'}`
+          ? `<div class="ov-btns">${session.net.hostId === Hub.clientId ? `<button class="btn btn-sun" type="button" data-net="start" ${session.net.peers.length >= 2 ? '' : 'disabled'}>한 판 더 ▶</button>` : ''}${session.net.quick ? '<button class="btn btn-qm" type="button" data-qm="find">⚡ 새 상대 찾기</button>' : ''}<button class="btn" type="button" data-net="leave">${session.net.quick ? '나가기' : '방 나가기'}</button></div>${session.net.quick && session.net.peers.length < 2 ? '<p class="ov-hint">상대가 나갔어요. 새 상대를 찾아 볼까요?</p>' : session.net.hostId === Hub.clientId ? '' : `<p class="ov-hint">${session.net.quick ? '상대가' : '방장이'} 한 판 더를 누르면 바로 시작돼요.</p>`}`
           : `<div class="ov-btns"><button class="btn btn-sun" type="button" data-ov="again">다시 하기</button><button class="btn" type="button" data-ov="menu">${cfg.soloStart ? '처음 화면' : '방식 바꾸기'}</button><a class="btn" href="#home">다른 게임</a></div>`}</div>`;
     } else ov.innerHTML = '';
     AV.paintAll(ov); seeResult(ov, st);
@@ -1231,6 +1303,11 @@
         renderOverlay();
       }
     }));
+    $$('[data-qm]', ov).forEach(b => b.addEventListener('click', () => {   // 빠른 매칭
+      const a = b.dataset.qm;
+      if (a === 'find') qmFind();
+      else { qmStop(session); if (a === 'ai') session.mode = 'ai'; renderOverlay(); }
+    }));
     $$('[data-rk]', ov).forEach(b => b.addEventListener('click', () => {   // v296 계급전
       const a = b.dataset.rk;
       if (a === 'find' || a === 'again') { rkStop(session, false); netLeave(); session.state = 'ready'; rkFind(); }
@@ -1247,6 +1324,7 @@
     });
     $$('[data-pick]', ov).forEach(b => b.addEventListener('click', () => {
       const [m, l] = b.dataset.pick.split(':');
+      qmStop(session);
       if (m !== 'online') { netLeave(); if (session.rk && session.rk.finding) rkStop(session, true); } else netLobby();
       session.mode = m; if (l) session.level = l;
       try { localStorage.setItem('gogo_board_pick', JSON.stringify({ mode: session.mode, level: session.level })); if (l) localStorage.setItem('gogo_lv_' + session.id, l); } catch (e) { /* noop */ }

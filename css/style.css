@@ -2195,6 +2195,12 @@ a.card.card-hero { grid-column: 1 / -1; display: grid; grid-template-columns: mi
 .rk-ic, .ov-note .rk-ic { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; }
 .rk-h { font-weight: 800; color: #1D2340; }
 .rk-go { min-width: 220px; }
+/* ⚡ 빠른 매칭 — 파랑 단추 · 흰 글자 */
+.btn.btn-qm, .mode-btns .btn.btn-qm { background: #1F5FE0; color: #FFFFFF; }
+.btn.btn-qm:disabled { background: #BFD6FF; color: #1D2340; opacity: 1; }
+.qm-box { border-color: #1F5FE0; background: #EAF2FF; }
+.qm-box .ov-hint { color: #1D2340; }
+.qm-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .rk-note { color: #1D2340; }
 .rk-note.ok b { color: #1F8A3B; }
 

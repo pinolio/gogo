@@ -10,6 +10,7 @@ GoSettings.register({
   order: 11,
   board: true,                        // 2인 대국 화면 사용 (컴퓨터 / 둘이서)
   online: true,                       // 온라인 대결 (방 코드로 다른 기기와 대국)
+  quick: true,                        // ⚡ 빠른 매칭 (조건 없이 지금 기다리는 사람과 바로 1:1 · js/app.js qmFind)
   w: 860,   // 화면에 보이는 판 최대 크기(px)
   sides: '흑 · 백 / 15줄',
   blurb: '15줄 판에 같은 색 돌 다섯 개를 먼저 한 줄로 놓으면 승리. 3·3 은 금지 (흑·백 모두).',
