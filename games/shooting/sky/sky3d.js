@@ -12,7 +12,10 @@
   const TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
   const S = { state: 'none', lv: 0 };
   let T = null, R = null, cv = null, scene, cam, sun, amb, rim, land = null, loadP = null, env, gltf, texs = {};
-  const uT = { value: 0 }, uFl = { value: 0 };
+  const uT = { value: 0 }, uFl = { value: 0 }, uCut = { value: 1e6 };
+  /* v464 배 보스가 나올 때 땅의 끝: 이 선(세로 자리)보다 위쪽 땅은 바다 밑으로 내려감. 아래 두 식(JS·셰이더)은 꼭 같아야 함 */
+  const wob = x => 26 * Math.sin(x * 0.021 + 1) + 13 * Math.sin(x * 0.057), sink = (x, wy) => { const k = clamp((wy + wob(x) - uCut.value) / 110, 0, 1); return k * k * (3 - 2 * k); };
+  const SINK = 'uniform float uCut; float sinkK(float x, float wy) { return smoothstep(0., 110., wy + 26. * sin(x * .021 + 1.) + 13. * sin(x * .057) - uCut); }\n';
   const models = {}, stages = {}, pools = {}, script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.appendChild(s); });
 
   /* ---------- 스테이지마다 빛·물·날씨 ---------- */
@@ -201,22 +204,22 @@
     function landMat(map, kind, th, hm, noise) {
     const m = new T.MeshLambertMaterial({ map, color: new T.Color(0.47, 0.47, 0.47), transparent: kind === 'sea' });
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { uT, uFl, uN: { value: noise }, uH: { value: hm }, uA: { value: lin(th.sea ? th.sea[0] : 0) }, uB: { value: lin(th.sea ? th.sea[1] : 0) } });
-      s.vertexShader = 'varying vec2 vQ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = position.xy;');
-      s.fragmentShader = 'varying vec2 vQ; uniform float uT, uFl; uniform sampler2D uN, uH; uniform vec3 uA, uB; vec3 glowC;\n' + s.fragmentShader;
+      Object.assign(s.uniforms, { uT, uFl, uCut, uN: { value: noise }, uH: { value: hm }, uA: { value: lin(th.sea ? th.sea[0] : 0) }, uB: { value: lin(th.sea ? th.sea[1] : 0) } });
+      s.vertexShader = 'varying vec2 vQ; varying float vS;\n' + SINK + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = position.xy; vS = (modelMatrix * vec4(position, 1.)).y;' + (kind === 'sea' ? '' : ' transformed.z = mix(transformed.z, -40., sinkK(position.x, vS));'));
+      s.fragmentShader = 'varying vec2 vQ; varying float vS;\n' + SINK + 'uniform float uT, uFl; uniform sampler2D uN, uH; uniform vec3 uA, uB; vec3 glowC;\n' + s.fragmentShader;
       if (kind === 'sea') s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
-        vec2 p = vec2(vQ.x / 350., vQ.y / 350.); float h = texture2D(uH, vec2(vQ.x / 760. + .5, vQ.y / 1400.)).r * 210. - 40.;
+        vec2 p = vec2(vQ.x / 350., vQ.y / 350.); float h = texture2D(uH, vec2(vQ.x / 760. + .5, vQ.y / 1400.)).r * 210. - 40.; h = mix(h, -40., sinkK(vQ.x, vS));
         float a = texture2D(uN, p * 1. + vec2(.013, .021) * uT).r, b = texture2D(uN, p * 2. - vec2(.02, .011) * uT).g, c = texture2D(uN, p * 4. + vec2(-.03, .035) * uT).r, d = texture2D(uN, p * 4. + vec2(.031, -.02) * uT + .37).g;
         vec2 e1 = vec2(.006, 0.), qa = p * 2. + vec2(.03, .04) * uT, qb = p * 4. - vec2(.045, .02) * uT; vec2 gr = vec2(texture2D(uN, qa + e1.xy).g - texture2D(uN, qa - e1.xy).g, texture2D(uN, qa + e1.yx).g - texture2D(uN, qa - e1.yx).g) + .7 * vec2(texture2D(uN, qb + e1.xy).r - texture2D(uN, qb - e1.xy).r, texture2D(uN, qb + e1.yx).r - texture2D(uN, qb - e1.yx).r);
         vec3 nn = normalize(vec3(-gr * 5.5, 1.)); float web = 1. - abs(c - d) * 3.2, web2 = 1. - abs(a - b) * 5.; float dep = clamp(-h / 28., 0., 1.);
         vec3 w = mix(uB, uA, smoothstep(.05, .9, dep)); w *= .80 + .5 * (a * .6 + b * .4) + (nn.x * -.62 + nn.y * .5) * .95; w += (uB * .5 + .04) * smoothstep(.5, 1., web) * .16;
         float crest = smoothstep(.93, 1., web2) * smoothstep(.52, .66, b); float band = sin(h * .95 + uT * 1.7 + a * 9.); float sh = smoothstep(-10., -2., h) * smoothstep(.25, .8, band + c - .5) + smoothstep(-3., -.5, h);
         float foam = clamp(crest * .55 + sh * .85, 0., 1.); diffuseColor.rgb *= mix(w, ${th.night ? 'vec3(.30, .42, .72)' : 'vec3(.93, .98, 1.)'}, foam) * 1.02; glowC = vec3(1., .96, .86) * (pow(max(0., dot(nn, normalize(vec3(-.40, .34, .85)))), 90.) * .55 * smoothstep(.40, .68, a) + pow(max(0., web), 10.) * smoothstep(.58, .74, a) * .10); diffuseColor.a = mix(mix(.34, .84, dep), 1., foam);`);
-      else s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nglowC = vec3(0.);' + (th.hot ? `
+      else s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nglowC = vec3(0.);' + (th.sea ? ' float sk = sinkK(vQ.x, vS), gh = texture2D(uH, vec2(vQ.x / 760. + .5, vQ.y / 1400.)).r * 210. - 40.; diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuse * vec3(.78, .68, .46), diffuse * uA, smoothstep(.2, .7, sk)), max(smoothstep(0., .12, sk) * step(-2., gh), smoothstep(.2, .7, sk)));' : '') + (th.hot ? `
         vec3 tx = texture2D(map, vUv).rgb; float hot = smoothstep(.28, .7, tx.r) * smoothstep(.16, .03, tx.b); vec2 p = vQ / 175.; float f = texture2D(uN, p + vec2(0., .05) * uT).r, f2 = texture2D(uN, p * 2. - vec2(0., .035) * uT).g; glowC = tx * hot * (.35 + 1.6 * smoothstep(.35, .75, f * .6 + f2 * .4)) * (.9 + .15 * sin(uT * 2.2));` : ''));
       s.fragmentShader = s.fragmentShader.replace('#include <output_fragment>', 'outgoingLight += glowC;' + (th.bolt ? 'float bb = texture2D(uN, vQ / 700. + floor(uFl * 7.) * .137).r; outgoingLight += vec3(.62,.66,1.) * uFl * smoothstep(.5, .72, bb) * 1.3;' : '') + '\n#include <output_fragment>');
     };
-    m.customProgramCacheKey = () => 'ld' + kind + (th.night ? 'n' : '') + (th.hot ? 'h' : '') + (th.bolt ? 'b' : ''); return m;
+    m.customProgramCacheKey = () => 'ld' + kind + (th.sea ? 'w' : '') + (th.night ? 'n' : '') + (th.hot ? 'h' : '') + (th.bolt ? 'b' : ''); return m;
   }
   function loadStage(n) {
     return stages[n] || (stages[n] = Promise.all([tex('t' + n + '.webp', true), tex('h' + n + '.png'), tex('noise.webp'), fetch(DIR + 'p' + n + '.json?v=' + V).then(r => r.json())]).then(([map, hm, noise, props]) => {
@@ -235,13 +238,20 @@
         Object.values(bands).forEach(list => {
           const im2 = new T.InstancedMesh(propGeo(k), pm, list.length); let y0 = 1e9, y1 = -1e9;
           list.forEach(([p, i, y], n2) => { const s = p[5] * (/^(tree|tree2|palm|pine)$/.test(k) ? 1.12 : 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y); mm.compose(new T.Vector3(p[1], y, p[3] - 0.6), Q.setFromAxisAngle(Z, p[4]), new T.Vector3(s, s, k === 'bld' || k === 'tower' ? s * (0.8 + (i % 5) * 0.16) : s)); im2.setMatrixAt(n2, mm); if (k === 'cont') col.copy(lin(CC[i % 5])); else { const v = 0.84 + ((i * 7919) % 100) / 300; col.setRGB(v * (1 + ((i * 31) % 10) / 60), v, v * 0.96); } im2.setColorAt(n2, col); });
-          im2.castShadow = props.length < 1500 || k === 'tree'; im2.frustumCulled = false; g.add(im2); inst.push({ m: im2, y0, y1 });
+          im2.castShadow = props.length < 1500 || k === 'tree'; im2.frustumCulled = false; g.add(im2); inst.push({ m: im2, y0, y1, list });
         });
         if (k === 'light') a.forEach(p => [0, L].forEach(y => { const s = glow(0xffe9a0, th.night ? 95 : 34, g, p[1], p[2] + y, p[3] + 39 * p[5]); s.u = 'lamp'; if (th.night) { const bm = new T.Mesh(new T.ConeGeometry(17, 170, 14, 1, true), new T.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.13, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); bm.geometry.translate(0, -85, 0); bm.position.copy(s.position); bm.u = 'beam'; g.add(bm); } }));
         if (th.night && (k === 'house' || k === 'boat' || k === 'cargo')) a.forEach(p => [0, L].forEach(y => glow(0xffc46a, 30, g, p[1], p[2] + y, p[3] + 12))); });
       const spin = g.children.filter(o => o.u);
       return (stages[n].v = { n, g, th, hAt, inst, spin });
     }).catch(e => { delete stages[n]; throw e; }));
+  }
+
+  function cutProps(land, gy) {   // v464 땅의 끝 위쪽에 있는 건물·나무·배·불빛은 감춤 (선이 바뀌거나 지도가 한 바퀴 돌 때만 다시 셈)
+    const key = uCut.value > 9e5 ? 1e6 : uCut.value - gy; if (Math.abs((land.cutKey == null ? 1e6 : land.cutKey) - key) < 3) return; land.cutKey = key;
+    const gone = (x, y) => key < 9e5 && y + gy + wob(x) > uCut.value - 26, M = new T.Matrix4(), Z0 = new T.Matrix4().makeScale(0, 0, 0);
+    land.inst.forEach(q => { q.keep = q.keep || q.m.instanceMatrix.array.slice(); q.list.forEach(([p, , y], i) => { q.m.setMatrixAt(i, gone(p[1], y) ? Z0 : M.fromArray(q.keep, i * 16)); }); q.m.instanceMatrix.needsUpdate = true; });
+    land.g.children.forEach(o => { if (o.isSprite || o.u === 'beam') o.visible = !gone(o.position.x, o.position.y); });
   }
 
   /* ---------- 구름 · 날씨 ---------- */
@@ -299,16 +309,16 @@
 
   /* ---------- 한 장면 그리기 ---------- */
   let bossO = null, bossN = 0, flT = 0;
-  S.frame = function (o) {   // o: stage t scroll E P boss def IT wrecks die(0~1) aim size
+  S.frame = function (o) {   // o: stage t scroll sea(땅이 끝나는 scroll, 없으면 null) E P boss def IT wrecks die(0~1) aim size
     const n = clamp(o.stage, 1, 10), t = o.t, st = stages[n] && stages[n].v;
     const px = Math.min(S.pr, o.scale || 1), key = Math.round(px * 100); if (S.sz !== key) { S.sz = key; R.setPixelRatio(px); R.setSize(W, H, false); }
     if (st && land !== st) { if (land) scene.remove(land.g); land = st; scene.add(st.g); const h = st.th; sun.color.set(h.sun); amb.color.set(h.amb); rim.color.set(h.hot ? 0xff7a40 : 0x9fc4ff); scene.environmentIntensity = 1; clouds.forEach((c, i) => { c.material.color.set(h.cloud[0]).multiplyScalar(h.night || h.hot || h.bolt ? 1 : 1.35); c.material.opacity = h.cloud[1]; c.on = i < h.cloud[2]; }); if (wxOn) wxOn.visible = false; wxOn = wx[h.fx] || (wx[h.fx] = buildWeather(h.fx)); wxOn.visible = true; if (wxOn.material.uniforms.uP) wxOn.material.uniforms.uP.value = px; }
     if (!land) return false; uT.value = t % 3600; for (const k in pools) pools[k].n = 0;
-    const off = (o.scroll * KG) % L, gy = -340 - off; land.g.position.set(0, gy, -G); land.inst.forEach(q => { q.m.visible = q.y1 + gy > -420 && q.y0 + gy < 640; });
+    const off = (o.scroll * KG) % L, gy = -340 - off; land.g.position.set(0, gy, -G); uCut.value = o.sea == null ? 1e6 : EY + (H / 2 + 20 - EY) * KG - (o.scroll - o.sea) * KG; cutProps(land, gy); land.inst.forEach(q => { q.m.visible = q.y1 + gy > -420 && q.y0 + gy < 640; });
     land.spin.forEach((s, i) => { if (s.u === 'beam') s.rotation.z = t * 0.7 + i; });
     if (land.th.bolt) { flT -= o.dt || 0.016; if (flT < -2.2 - ((t * 7) % 3)) flT = 0.42; uFl.value = flT > 0 ? Math.max(0, Math.sin(flT * 30) * 0.4 + 0.6) * (flT / 0.42) : 0; sun.intensity = 1.6 + uFl.value * 1.5; } else { uFl.value = 0; sun.intensity = 1.6; }
     clouds.forEach((c, i) => { c.visible = !!c.on && !(S.lv >= 2 && i > 4); if (!c.visible) return; const s = c.u.s * 320, z = c.u.z; c.scale.set(s, s, 1); c.position.set(c.u.x + Math.sin(t * 0.1 + i) * 14, 640 - ((c.u.y + o.scroll * (1.5 + (z + 120) / 130)) % 1300), z); });
-    const hAt = (x, y, z) => { const k = (D - z) / D; return land.hAt((x - W / 2) * k, EY + (H / 2 - y - EY) * k - gy); };
+    const hAt = (x, y, z) => { const k = (D - z) / D; const X = (x - W / 2) * k, Y = EY + (H / 2 - y - EY) * k; return lerp(land.hAt(X, Y - gy), HMIN, sink(X, Y)); };
     // 땅 위 적
     o.E.forEach(e => {
       if (e.type !== 'ground') return; let h = hAt(e.x, e.y, -G), z, k; if (n >= 9) { k = 'float'; z = -G + 78 + Math.sin(t * 2 + e.id) * 3; } else if (land.th.sea && h < 0) { k = 'boat'; z = -G - 1 + Math.sin(t * 2 + e.id) * 1.2; } else if (n === 3 && e.x < 178) { k = 'tower'; z = -G + 38; } else { h = Math.max(h, 1); h = Math.max(hAt(e.x, e.y, -G + h), 1); k = 'tank'; z = -G + h + 1; }

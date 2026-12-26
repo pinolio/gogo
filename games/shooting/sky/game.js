@@ -1,10 +1,10 @@
 /*
  * gogo?gogo! — 6.25. 하늘 (예전 이름: 하늘 편대) (오락실 세로 비행기 슈팅처럼)
  *  - 혼자(쉬움·보통·어려움) · 한 기기 둘이서(협동) · 온라인 둘이서(협동), 최대 2명
- *  - 스테이지 10개. 스테이지마다 적 편대가 몰려오다가 마지막에 보스가 나옴. 보스를 무찌르면 다음 스테이지
+ *  - 스테이지 1-1 ~ 1-10, 다 깨면 2-1 … 로 끝없이 이어짐(v464). 스테이지마다 적 편대가 몰려오다가 마지막에 보스가 나옴. 보스를 무찌르면 다음 스테이지
  *  - 스테이지가 올라갈수록 적 총알이 빨라짐 (settings.js 의 bulletBase · bulletStep)
  *  - v147 총알은 Z 를 누르는 동안(휴대폰은 저절로) · C = 로봇 변신 10초(돌아온 뒤 2분 쉼) · 비행기 = 일직선 총알+P 미사일, 로봇 = 부채꼴. 빨간(주황) 편대를 모두 잡거나 폭격기를 잡으면 P(파워)·B(폭탄)·★(점수) 아이템
- *  - 폭탄: 화면의 적 총알을 모두 지우고 적에게 큰 피해. 맞으면 목숨 -1, 파워 -1 (잠깐 무적)
+ *  - 폭탄: 화면의 적 총알을 모두 지우고 적에게 큰 피해. 맞으면 목숨 -1, P 는 절반(반올림), 부활하면 폭탄 2개 (잠깐 무적)
  *  - v46: 비행기·적·보스 15개 = Meshy 3D 를 위에서 찍은 그림(img/). 그림을 못 받으면 예전 도트 그림으로
  *  - 온라인: 방장 기기가 적·총알·점수를 계산해서 보냄(초당 10번). 손님은 자기 비행기를 직접 움직이고,
  *    자기 화면에 보이는 총알에 맞았는지도 직접 판단해서 방장에게 알림 (끊김 때문에 억울하게 맞지 않게)
@@ -110,7 +110,7 @@
   /* ---------- v435 3D 화면(sky3d.js) · 빛나는 총알 · 불덩이 폭발 ---------- */
   let g3P = null;
   function load3d(first) {   // 처음 게임 화면을 열 때만 받음. 안 되면 예전 2D 그림 그대로
-    return g3P || (g3P = new Promise(ok => { if (window.GoSky3D) return ok(); const sc = document.createElement('script'); sc.src = 'games/shooting/sky/sky3d.js?v=447'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoSky3D && window.GoSky3D.load(first)).catch(() => {}));
+    return g3P || (g3P = new Promise(ok => { if (window.GoSky3D) return ok(); const sc = document.createElement('script'); sc.src = 'games/shooting/sky/sky3d.js?v=464'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoSky3D && window.GoSky3D.load(first)).catch(() => {}));
   }
   const G3 = () => window.GoSky3D, on3 = () => !!(window.GoSky3D && window.GoSky3D.ready());
   const BOOM = new Image(); BOOM.src = 'games/shooting/sky/m3/boom.webp?v=435';
@@ -189,11 +189,18 @@
   function bgPic(n) { let i = BGP[n]; if (!i) { i = BGP[n] = new Image(); i.src = IMGDIR + n + '.jpg?v=' + IMGV; } return i.complete && i.naturalWidth ? i : null; }
   STAGES.forEach(t => t.pic && bgPic(t.pic));   // 미리 받기
   const CLOUDS = Array.from({ length: 6 }, (_, i) => ({ x: (i * 157) % W, y: (i * 233) % H, s: 30 + (i * 37) % 40 }));
-  function drawBg(ctx, stage, scroll) {
+  function openSea(ctx, scroll, y) {   // v464 땅의 끝(y) 위쪽은 넓은 바다 (2D 화면용)
+    const t = bgPic('bg1') || bgTile('ocean'), off = scroll % H, e = x => y - 26 + 13 * Math.sin(x * 0.021 + 1) + 7 * Math.sin(x * 0.057);
+    const edge = dy => { ctx.beginPath(); ctx.moveTo(0, -20); for (let x = 0; x <= W; x += 8) ctx.lineTo(x, e(x) + dy); ctx.lineTo(W, -20); ctx.closePath(); };
+    ctx.save(); [[26, '#E8D59A'], [12, '#DDF6F4'], [5, '#4FC4CE']].forEach(([dy, c]) => { ctx.fillStyle = c; edge(dy); ctx.fill(); });
+    edge(0); ctx.clip(); ctx.drawImage(t, 0, off - H, W, H); ctx.drawImage(t, 0, off, W, H); ctx.restore();
+  }
+  function drawBg(ctx, stage, scroll, sea) {
     const st = stageOf(stage), off = scroll % H;
     const pic = st.pic ? bgPic(st.pic) : null; /* v147 선생님 배경 그림(없으면 코드 배경) */
     const t = pic || bgTile(st.bg);
     ctx.drawImage(t, 0, off - H, W, H); ctx.drawImage(t, 0, off, W, H);
+    if (sea != null && st.bg === 'coast') openSea(ctx, scroll, sea);
     if (pic) return; /* 그림에 구름이 이미 있어 코드 구름은 그리지 않음 */
     const theme = st.bg;
     ctx.save(); ctx.globalAlpha = theme === 'storm' ? 0.35 : 0.2; ctx.fillStyle = theme === 'storm' ? '#1A1E36' : '#FFFFFF';
@@ -455,11 +462,13 @@
       const mix = () => { const a = Array.from({ length: mixN() }, (_, i) => i + 1); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const orderOk = a => Array.isArray(a) && a.length <= STAGES.length && a.every(n => Number.isInteger(n) && n >= 1 && n <= a.length) && new Set(a).size === a.length;
       let order = mix(), fresh = true;
-      const mapNo = s => order[s - 1] || s, stageOf = s => STAGES[clamp(mapNo(s), 1, STAGES.length) - 1];   // 몇 번째 스테이지 → 몇 번 맵
+      const maxStage = () => Math.min(STAGES.length, cfg().stages || 10);
+      const mapNo = s => { const n = (s - 1) % maxStage() + 1; return order[n - 1] || n; }, stageOf = s => STAGES[clamp(mapNo(s), 1, STAGES.length) - 1];   // 몇 번째 스테이지 → 몇 번 맵
       load3d(mapNo(1)); let wantT = 0, hold3 = 0, shake = 0, lastDraw = 0, fpsT = 0, fpsA = [], last3 = 0, whiteT = 0;
       let mode = 'ai', level = 'normal', phase = 'idle', pausedFrom = 'play', raf = 0, last = 0, acc = 0;
       let P = [], E = [], B = [], SHOT = [], IT = [], FX = [], BOMBFX = [], boss = null;
       let stage = 1, st = 0, waveT = 0, phaseT = 0, scroll = 0, nextId = 1, cleared = 0, bombClear = 0, msg = null, sinceP = 0, sweeps = 0, over = false, overT = 0;
+      let seaAt = null;   // v464 배 보스가 나올 때 땅이 끝나는 자리 (이 scroll 값에서 화면 맨 위)
       let net = null, snapFx = [], snapBm = [], gameT = 0;
       const online = () => mode === 'online', isHost = () => !online() || (net && net.host);
       const C = () => cfg();
@@ -468,8 +477,11 @@
       const lvMul = () => (C().levelBullet || {})[level] || 1;
       const bspeed = () => (C().bulletBase || 182) * (1 + (C().bulletStep == null ? 0.12 : C().bulletStep) * (stage - 1)) * lvMul();
       const hpMul = () => (1 + (stage - 1) * 0.12) * ({ easy: 0.8, normal: 1, hard: 1.15 }[level] || 1) * (P.length > 1 ? 1.35 : 1);
-      const maxStage = () => Math.min(STAGES.length, C().stages || 10);
-      const waveLen = () => (C().waveSec || 40) + stage * 2;
+      /* v464 선생님 12/27: 10스테이지에서 끝나지 않고 1-1 … 1-10 → 2-1 … 로 계속 이어짐. stage 는 1부터 쭉 세는 번호(11 = 2-1), 총알 빠르기·체력·점수는 이 번호를 따름 */
+      const per = maxStage, inRound = s => (s - 1) % per() + 1, stName = s => (Math.floor((s - 1) / per()) + 1) + '-' + inRound(s);
+      const dens = () => Math.min(stage, per());   // 총알·적 '수'는 1-10 만큼에서 멈춤 (화면이 꽉 차 피할 틈이 없어지지 않게, 빠르기만 계속 올라감)
+      const shotMul = () => C().shotPower == null ? 1 : C().shotPower;   // 내 총알·미사일 데미지 배율
+      const waveLen = () => (C().waveSec || 40) + dens() * 2;
 
       /* ---------- 조작 ---------- */
       const KEYS = {
@@ -552,10 +564,11 @@
         if (!p.alive || p.inv > 0) return;
         p.alive = false; p.lives--; p.dc++; p.rsp = 1.4; formReset(p);
         boom(p.x, p.y, 3);
-        if (p.power > 1) { dropItem(p.x, p.y - 20, 'P'); p.power--; }
+        p.power = 1 + Math.round((p.power - 1) / 2);   // v464 선생님 12/27: 죽으면 가지고 있던 P 가 절반(반올림) 4→2 · 3→2 · 2→1 · 1→1 (P 를 떨어뜨리지 않음)
         if (p.lives <= 0) { p.out = true; p.lives = 0; }
       }
-      function respawn(p) { p.tx = p.ty = null; p.alive = true; p.x = spawnX(p.slot); p.y = H - 70; p.inv = 2.5; p.bombs = Math.max(p.bombs, bombs0()); }
+      function respawn(p) { p.tx = p.ty = null; p.alive = true; p.x = spawnX(p.slot); p.y = H - 70; p.inv = 2.5; p.bombs = bombs0();   // v464 선생님 12/27: 부활하면 B 는 무조건 2개
+      }
 
       /* ---------- 효과 ---------- */
       function boom(x, y, size, remoteOk, ground) {   // v435 불덩이 + 불티 + 파편 + 충격파
@@ -586,9 +599,9 @@
       const HP = { line: 1, vee: 1, sweep: 1, dive: 3, bomber: 18, ground: 9, big: 70 };
       const SCORE = { line: 100, vee: 100, sweep: 150, dive: 200, bomber: 800, ground: 300, big: 3000 };
       const R = { line: 10, vee: 10, sweep: 10, dive: 10, bomber: 18, ground: 13, big: 34 };
-      function mk(type, x, y, extra) { const hp = Math.max(1, Math.round(HP[type] * (type === 'line' || type === 'vee' || type === 'sweep' ? 1 + Math.floor(stage / 4) * 0.5 : hpMul()))); return addEnemy(Object.assign({ type, x, y, hp, r: R[type] }, extra || {})); }
+      function mk(type, x, y, extra) { const hp = Math.max(1, Math.round(HP[type] * (type === 'line' || type === 'vee' || type === 'sweep' ? 1 + Math.floor(dens() / 4) * 0.5 : hpMul()))); return addEnemy(Object.assign({ type, x, y, hp, r: R[type] }, extra || {})); }
       function spawnWave() {
-        const s = stage, water = !!stageOf(s).water, rnd = Math.random;
+        const s = dens(), water = !!stageOf(s).water, rnd = Math.random;
         const w = [['line', 3], ['vee', 2], ['sweep', 2.2], ['dive', s >= 2 ? 2 : 0.6], ['bomber', st > 8 || s > 1 ? 1 + s * 0.15 : 0], ['ground', 1.6], ['big', s >= 4 && !E.some(e => e.type === 'big') ? 0.5 + s * 0.06 : 0]];
         let type = 'line';
         if (st < 3) type = 'line';
@@ -608,7 +621,7 @@
         else if (type === 'big') mk('big', W / 2 + (rnd() - 0.5) * 160, -50, { cd: 2 });
       }
       function stepEnemy(e, dt) {
-        const s = stage, sp = bspeed(), px = e.x, py = e.y;
+        const s = dens(), sp = bspeed(), px = e.x, py = e.y;
         e.t += dt; if (e.flash > 0) e.flash -= dt;
         const fireOK = e.y > 10 && e.y < H * 0.62;
         if (e.type === 'line' || e.type === 'vee') {
@@ -674,7 +687,7 @@
       }
       function bossGuns() { const def = stageOf(stage).boss; return def.guns.map(([gx, gy]) => [boss.x + gx, boss.y + gy]); }
       function runPattern(name, dt, rate) {
-        const s = stage, sp = bspeed(), A = boss.acc, guns = bossGuns(), ctr = [boss.x, boss.y + stageOf(stage).boss.hh * 0.4];
+        const s = dens(), sp = bspeed(), A = boss.acc, guns = bossGuns(), ctr = [boss.x, boss.y + stageOf(stage).boss.hh * 0.4];
         const every = (key, sec, fn) => { A[key] = (A[key] || 0) - dt * rate; if (A[key] <= 0) { A[key] += sec; boss.kick = 0.09; fn(); } };
         const t = boss.t;
         if (name === 'aimed') every('aimed', 0.75, () => { A.gi = ((A.gi || 0) + 1) % guns.length; const g = guns[A.gi]; aimed(g[0], g[1], sp * 1.1, 3 + (s >= 5 ? 2 : 0), 0.17); });
@@ -699,10 +712,10 @@
         b.patT -= dt;
         if (b.patT <= 0) { b.pat++; b.patT = 3.6; b.rest = ph2 ? 0.4 : 0.9; b.acc = {}; }
       }
-      function hurtBoss(dmg, owner) {
+      function hurtBoss(dmg, owner, pt) {
         if (!boss || boss.t < 2.6 || boss.hp <= 0) return;
         boss.hp -= dmg; boss.flash = 0.05;
-        const p = P[owner]; if (p) p.score += 10;
+        const p = P[owner]; if (p) p.score += pt == null ? 10 : pt;   // v464 데미지가 절반이면 한 발 점수도 절반 → 보스 한 마리 점수는 예전과 같음
         if (boss.hp <= 0) {
           boss.hp = 0; phase = 'bossdie'; phaseT = 2.2; B = [];
           P.forEach(q => { q.score += 3000 * stage; });
@@ -756,7 +769,7 @@
       const touchSkip3 = () => { const g = G3(); return !!(g && (g.off || g.state === 'fail' || g.state === 'slow')); };
       function step(dt) {
         gameT += dt;
-        scroll += SCROLL * dt; if (bombClear > 0) { bombClear -= dt; B = []; }
+        scroll += SCROLL * dt; stepSea(); if (bombClear > 0) { bombClear -= dt; B = []; }
         P.forEach(p => {
           if (p.inv > 0) p.inv -= dt;
           if (!p.alive && !p.out) { p.rsp -= dt; if (p.rsp <= 0) respawn(p); }
@@ -764,11 +777,11 @@
           movePlayer(p, dt);
           if (phase === 'play' || phase === 'warning' || phase === 'boss') fire(p, dt, SHOT, true);
         });
-        if ((phase === 'intro' || (phase === 'clear' && phaseT < 0.3)) && !online() && !touchSkip3()) { const g = G3(), nx = phase === 'intro' ? stage : Math.min(stage + 1, maxStage()), wait = !g || g.state === 'load' || (on3() && !g.stageReady(mapNo(nx))); if (wait && hold3 < 9) { hold3 += dt; if (phase === 'intro' && msg) msg.until = gameT + 0.5 + phaseT; if (phase === 'intro' ? phaseT < 1.2 : true) phaseT += dt; } }   // v435 3D 그림을 다 받을 때까지 조금 기다림(최대 9초)
+        if ((phase === 'intro' || (phase === 'clear' && phaseT < 0.3)) && !online() && !touchSkip3()) { const g = G3(), nx = phase === 'intro' ? stage : stage + 1, wait = !g || g.state === 'load' || (on3() && !g.stageReady(mapNo(nx))); if (wait && hold3 < 9) { hold3 += dt; if (phase === 'intro' && msg) msg.until = gameT + 0.5 + phaseT; if (phase === 'intro' ? phaseT < 1.2 : true) phaseT += dt; } }   // v435 3D 그림을 다 받을 때까지 조금 기다림(최대 9초)
         if (phase === 'intro') { phaseT -= dt; if (phaseT <= 0) { phase = 'play'; st = 0; waveT = 1; status(); } }
         else if (phase === 'play') {
           st += dt; sinceP += dt; waveT -= dt;
-          if (waveT <= 0) { spawnWave(); waveT = Math.max(0.9, 1.7 - stage * 0.07) + Math.random() * 0.5; }
+          if (waveT <= 0) { spawnWave(); waveT = Math.max(0.9, 1.7 - dens() * 0.07) + Math.random() * 0.5; }
           if (st >= waveLen()) { phase = 'warning'; phaseT = 2.8; say('WARNING!! 보스가 다가와요', 2.8, '#FF5A5F'); status(); }
         } else if (phase === 'warning') { phaseT -= dt; if (phaseT <= 0) { spawnBoss(); phase = 'boss'; status(); } }
         else if (phase === 'boss') stepBoss(dt);
@@ -778,7 +791,7 @@
           if (phaseT <= 0) { boom(boss.x, boss.y, 6); dropGold(boss.x, boss.y, gold().boss); boss = null; stageClear(); }
         } else if (phase === 'clear') {
           phaseT -= dt;
-          if (phaseT <= 0) { if (stage >= maxStage()) return finish(true); stage++; startStage(); }
+          if (phaseT <= 0) { stage++; startStage(); }
         }
         // 적
         E.forEach(e => stepEnemy(e, dt));
@@ -793,8 +806,8 @@
           if (s.y < -20 || s.x < -20 || s.x > W + 20) return false;
           // v207 선생님 11/24 충돌 점검: 한 번에 움직인 길(전 자리~지금 자리) 전체로 판정 → 느린 컴퓨터에서 총알이 작은 적을 건너뛰지 않게
           const sy0 = Math.min(s.y, s.oy == null ? s.y : s.oy), sy1 = Math.max(s.y, s.oy == null ? s.y : s.oy), near = (cx, cy, hw, hh) => Math.abs(s.x - cx) < hw && sy1 > cy - hh && sy0 < cy + hh;
-          for (const e of E) { if (!e.dead && near(e.x, e.y, e.r + 3, e.r + 8)) { hurtEnemy(e, s.d || 1, s.o); spark(s.x, s.y); return false; } }
-          if (boss && boss.hp > 0 && near(boss.x, boss.y, def.hw * 0.9, def.hh * 0.8)) { if (boss.t >= 2.6) { hurtBoss(s.d || 1, s.o); spark(s.x, s.y); } return false; }
+          for (const e of E) { if (!e.dead && near(e.x, e.y, e.r + 3, e.r + 8)) { hurtEnemy(e, (s.d || 1) * shotMul(), s.o); spark(s.x, s.y); return false; } }
+          if (boss && boss.hp > 0 && near(boss.x, boss.y, def.hw * 0.9, def.hh * 0.8)) { if (boss.t >= 2.6) { hurtBoss((s.d || 1) * shotMul(), s.o, 10 * shotMul()); spark(s.x, s.y); } return false; }
           return true;
         });
         // 비행기가 맞았는지 (온라인 손님 비행기는 손님 기기가 판단)
@@ -849,21 +862,22 @@
         E = []; B = []; phase = 'clear'; phaseT = 4;
         P.forEach(p => { if (!p.out) p.score += 1000 * stage; });
         // 둘이서: 목숨을 다 쓴 친구는 다음 스테이지에서 목숨 1개로 부활
-        if (P.length > 1 && stage < maxStage()) P.forEach(p => { if (p.out && !p.left) { p.out = false; p.lives = 1; p.rsp = 0.1; } });
+        if (P.length > 1) P.forEach(p => { if (p.out && !p.left) { p.out = false; p.lives = 1; p.rsp = 0.1; } });
         over = false;
-        say(stage >= maxStage() ? 'ALL CLEAR!' : 'STAGE ' + stage + ' CLEAR!', 3.5, '#FFD23F');
+        say('STAGE ' + stName(stage) + ' CLEAR!', 3.5, '#FFD23F');
+        if (inRound(stage) === per()) msg.sub = Math.ceil(stage / per()) + '바퀴 완주! 이제 ' + stName(stage + 1) + ' 로 가요';
         status();
       }
       function startStage() {
-        hold3 = 0; if (G3()) { G3().preload(mapNo(stage)); G3().preload(mapNo(stage + 1)); }
+        hold3 = 0; seaAt = null; if (G3()) { G3().preload(mapNo(stage)); G3().preload(mapNo(stage + 1)); }
         phase = 'intro'; phaseT = 2.6; st = 0; sinceP = 8; sweeps = 0; E = []; B = []; IT = []; boss = null;
         const mul = (1 + (C().bulletStep == null ? 0.12 : C().bulletStep) * (stage - 1));
-        say('STAGE ' + stage + ' · ' + stageOf(stage).name, 2.6, '#FFFFFF');
+        say('STAGE ' + stName(stage) + ' · ' + stageOf(stage).name, 2.6, '#FFFFFF');
         msg.sub = stage > 1 ? '적 총알 속도 ×' + mul.toFixed(2) : touch ? '총알은 저절로 나가요 · 변신하면 10초 동안 로봇!' : 'Z 를 누르고 있으면 총 · C 로 10초 로봇 변신!';
         status();
       }
       function status() {
-        const nm = 'STAGE ' + stage + ' · ' + stageOf(stage).name;
+        const nm = 'STAGE ' + stName(stage) + ' · ' + stageOf(stage).name;
         const t = phase === 'boss' || phase === 'warning' ? nm + ' · 보스!' : phase === 'clear' ? nm + ' 클리어!' : phase === 'over' ? '게임 끝' : nm;
         hooks.onTurn({ text: t, side: -1 });
       }
@@ -872,15 +886,15 @@
       function finish(win, why) {
         if (phase === 'over') return;
         phase = 'over'; clock.stop(); shake = whiteT = 0;
-        if (win) cleared = maxStage();
+        win = cleared >= per();   // v464 끝이 없으므로 1-10 까지 깬 판을 '이긴 판'으로 기록
         const me = P.find(p => p.mine) || P[0] || { score: 0 };
-        const per = (C().points || {}).stage == null ? 1 : C().points.stage;
-        const points = mode === 'local' ? 0 : Math.min(10, cleared * per);
+        const pp = (C().points || {}).stage == null ? 1 : C().points.stage;
+        const points = mode === 'local' ? 0 : Math.min(10, cleared * pp);
         if (net && net.host) send({ k: 'end', win: win ? 1 : 0, sc: P.map(p => p.score), s: stage, cl: cleared, why: why || '' });
         const two = P.length > 1;
-        const message = (win ? '스테이지 ' + maxStage() + '개를 모두 깼어요!' : '스테이지 ' + stage + '에서 끝났어요') + ' · ' + (two ? P.map(p => p.name + ' ' + p.score.toLocaleString()).join(' / ') : '점수 ' + me.score.toLocaleString()) + (why ? ' · ' + why : '');
-        hooks.onTurn({ text: win ? '모두 클리어!' : 'GAME OVER', side: -1 });
-        hooks.onOver({ winner: win ? 0 : 1, win: mode === 'local' ? undefined : !!win, score: me.score, points, title: win ? '모두 클리어!' : 'GAME OVER', message, duration_sec: clock.sec(), extra: { stage, cleared, players: P.length, scores: P.map(p => p.score) } });
+        const message = ('스테이지 ' + stName(stage) + '에서 끝났어요') + ' · ' + (two ? P.map(p => p.name + ' ' + p.score.toLocaleString()).join(' / ') : '점수 ' + me.score.toLocaleString()) + (why ? ' · ' + why : '');
+        hooks.onTurn({ text: 'GAME OVER', side: -1 });
+        hooks.onOver({ winner: win ? 0 : 1, win: mode === 'local' ? undefined : !!win, score: Math.min(1e7, me.score), points, title: 'GAME OVER', message, duration_sec: clock.sec(), extra: { stage, cleared, st: stName(stage), players: P.length, scores: P.map(p => p.score) } });
         render();
       }
 
@@ -904,7 +918,7 @@
       function applySnap(m) {
         const n = net;
         if (orderOk(m.mo) && m.mo.join() !== order.join()) { order = m.mo.slice(); if (G3()) { G3().preload(mapNo(m.s)); G3().preload(mapNo(m.s + 1)); } if (m.s === stage) status(); }   // v447 맵 순서는 방장 것을 따름
-        if (m.s !== stage) { stage = m.s; scroll = 0; if (G3()) { G3().preload(mapNo(stage)); G3().preload(mapNo(stage + 1)); } }
+        if (m.s !== stage) { stage = m.s; scroll = 0; seaAt = null; if (G3()) { G3().preload(mapNo(stage)); G3().preload(mapNo(stage + 1)); } }
         if (m.ph !== phase) { phase = m.ph; status(); }
         st = m.tt; cleared = m.cl;
         m.p.forEach((a, i) => {
@@ -937,8 +951,12 @@
         m.bm.forEach(([x, y]) => BOMBFX.push({ x, y, t: 0 }));
         if (m.m) { msg = { text: m.m[0], until: gameT + m.m[1], color: m.m[2], sub: m.m[3] || undefined }; }
       }
+      /* v464 선생님 12/27: 배 보스(철갑 포함·그림자 전함)가 나올 때는 도시·섬이 끝나고 바다가 됨. 보스 경고 조금 전부터 땅의 끝이 화면 위에서 내려옴 */
+      function stepSea() {
+        if (seaAt == null && stageOf(stage).boss.type === 'ship' && phase !== 'intro' && phase !== 'idle' && (st >= waveLen() - 2 || phase === 'warning' || phase === 'boss')) seaAt = scroll;
+      }
       function clientStep(dt) {
-        gameT += dt; scroll += SCROLL * dt;
+        gameT += dt; scroll += SCROLL * dt; stepSea();
         const me = P.find(p => p.mine);
         if (me) {
           if (me.inv > 0) me.inv -= dt;
@@ -975,7 +993,7 @@
         const d3 = on3() && draw3(t, rdt); ctx.imageSmoothingEnabled = true;
         const water = !!stageOf(stage).water;
         if (!d3) {
-        drawBg(ctx, mapNo(stage), scroll);
+        drawBg(ctx, mapNo(stage), scroll, seaAt == null ? null : scroll - seaAt);
         E.forEach(e => { if (e.type === 'ground') drawGround(ctx, e, e.water != null ? e.water : water, t); });
         if (boss && (stageOf(stage).boss.type === 'ship' || stageOf(stage).boss.type === 'tank')) drawBossNow();
         IT.forEach(it => drawItem(ctx, it, t));
@@ -1020,7 +1038,7 @@
         const g = G3(), def = stageOf(stage).boss, tg = boss ? target(boss.x, boss.y) : null;
         if (!g.stageReady(mapNo(stage)) && gameT > wantT) { wantT = gameT + 2; g.preload(mapNo(stage)); }   // v447 게임을 시작한 뒤에 3D 준비가 끝난 때에도 이 맵을 받게
         try {
-          const im = g.frame({ stage: mapNo(stage), t, dt, scroll, E, P, boss, def, IT, wrecks: FX.filter(f => f.wreck), die: phase === 'bossdie' ? clamp(1 - phaseT / 2.2, 0, 1) : 0, aim: boss ? Math.atan2(tg.y - boss.y, tg.x - boss.x) : 0, scale: canvas.width / W });
+          const im = g.frame({ stage: mapNo(stage), t, dt, scroll, sea: seaAt, E, P, boss, def, IT, wrecks: FX.filter(f => f.wreck), die: phase === 'bossdie' ? clamp(1 - phaseT / 2.2, 0, 1) : 0, aim: boss ? Math.atan2(tg.y - boss.y, tg.x - boss.x) : 0, scale: canvas.width / W });
           if (!im) return false; ctx.imageSmoothingEnabled = true; if (shake > 0) { ctx.translate(Math.sin(t * 71) * shake * 5, Math.cos(t * 83) * shake * 5); ctx.drawImage(im, -6, -8, W + 12, H + 16); } else ctx.drawImage(im, 0, 0, W, H); return true;
         } catch (e) { g.state = 'fail'; g.err = String(e && e.stack || e); return false; }
       }
@@ -1052,7 +1070,7 @@
         const p0 = P[0], p1 = P[1];
         if (p0) { const w = otext(ctx, '1P', 18, 30, 22, ['#FF8A6A', '#D8201A'], 'left', 5); otext(ctx, fmtScore(p0.score), 18 + w + 8, 30, 21, ['#FFFFFF', '#FFF2C8', '#E8B84A'], 'left', 5); }
         if (p1) { const w = otext(ctx, fmtScore(p1.score), W - 18, 30, 21, ['#FFFFFF', '#E6F4FF', '#7FB8F0'], 'right', 5); otext(ctx, '2P', W - 18 - w - 8, 30, 22, ['#9FD8FF', '#2F6BE0'], 'right', 5); }
-        otext(ctx, 'STAGE ' + stage, p1 ? W / 2 : 330, 30, 16, ['#F2F8FF', '#9FC2E8'], 'center', 4);
+        otext(ctx, 'STAGE ' + stName(stage), p1 ? W / 2 : 330, 30, 16, ['#F2F8FF', '#9FC2E8'], 'center', 4);
         // 보스 체력
         if (boss && boss.max) {
           const def = stageOf(stage).boss;
@@ -1141,7 +1159,7 @@
       raf = requestAnimationFrame(loop);
       // 자동 검사용 (검사 도구가 window.__GOGO_QA 를 켰을 때만)
       if (window.__GOGO_QA) window.__GOGO_QA.sky = {
-        get: () => ({ phase, stage, st, cleared, boss: boss && { hp: boss.hp, max: boss.max, t: boss.t }, P: P.map(p => ({ x: p.x, y: p.y, alive: p.alive, lives: p.lives, bombs: p.bombs, power: p.power, score: p.score, out: p.out })), E: E.length, B: B.length, IT: IT.length }),
+        get: () => ({ phase, stage, label: stName(stage), seaAt, scroll, st, cleared, boss: boss && { hp: boss.hp, max: boss.max, t: boss.t }, P: P.map(p => ({ x: p.x, y: p.y, alive: p.alive, lives: p.lives, bombs: p.bombs, power: p.power, score: p.score, out: p.out })), E: E.length, B: B.length, IT: IT.length }),
         toBoss() { if (phase === 'play' || phase === 'intro') { phase = 'play'; st = waveLen(); } },
         killBoss() { if (boss) hurtBoss(boss.hp + 1, 0); },
         god(on) { P.forEach(p => { p.inv = on ? 9999 : 0; }); },
