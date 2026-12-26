@@ -671,6 +671,15 @@
   .rg-tt-bar b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8FD3FF, #FFD23F); transition: width .3s; }
   .rg-tt-pct { position: absolute; left: 0; right: 0; bottom: 3.6cqh; text-align: center; font-family: 'Jua', sans-serif; font-size: 1.35cqw; color: #BEE6FF; text-shadow: 0 1px 2px #0A0E24; }
   .rg-tt-snd { position: absolute; right: 1.7cqw; top: 2.5cqh; width: 3.6cqw; height: 3.6cqw; min-width: 30px; min-height: 30px; border-radius: 50%; background: rgba(20,16,50,.72); border: 2px solid #8FD3FF; color: #FFFFFF; font-size: 1.7cqw; cursor: pointer; display: grid; place-items: center; }
+  .rg-bi { position: absolute; inset: 0; z-index: 29; overflow: hidden; background: #000; cursor: pointer; container-type: size; }
+  .rg-bi.out { transition: opacity .4s ease-out; opacity: 0 !important; pointer-events: none; }
+  .rg-bi video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .rg-bi em { position: absolute; right: 2cqw; top: 2cqh; font: 400 max(11px, 1.5cqw) "Jua", sans-serif; color: #fff; opacity: .75; text-shadow: 0 1px 3px #000; }
+  .rg-bi-nm { position: absolute; left: 5cqw; bottom: 9cqh; opacity: 0; color: #fff; }
+  .rg-bi-nm b { display: block; font: 400 7.4cqw/1.05 "Jua", sans-serif; text-shadow: 0 0 .35em var(--c), 0 .05em 0 #2A0A06, 0 .1em .2em #000; }
+  .rg-bi-nm i { font: 400 3cqw "Jua", sans-serif; color: #FFE0A0; text-shadow: 0 2px 4px #000; }
+  .rg-bi.nm .rg-bi-nm { animation: rgBiNm 1.75s .12s both; } .rg-bi.out .rg-bi-nm, .rg-bi.out em { display: none; }
+  @keyframes rgBiNm { 0% { opacity: 0; transform: translateX(-6cqw) scale(1.25); } 14% { opacity: 1; transform: none; } 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
   .rg-movie { position: absolute; inset: 0; z-index: 31; background: #000; }
   .rg-movie[hidden] { display: none; }
   /* v394 캐릭터 고르기 (서버 고르기 전) */
@@ -1467,6 +1476,7 @@
         if ((M.sx === 'king' && S.sasinAll) || (M.ys === 'boss' && (!S.ysMural || S.ysAll))) bagWarn();   // v183 보스 방에 들어갈 때 가방이 가득 차 있으면 경고
         tgOnEnter(M);   // v321 시간의 틈 (화이트홀 · 장영실)
         G.onDoor = null; markDirty(!quiet); netRoom(); P.warmNear(map);   // v429 이어진 맵의 땅 그림 미리 받기
+        bossIntro(M);
       }
       // v41 건물 안: 문으로 걸어 들어가면 실내 지도 · 아래 가운데 문으로 나가면 그 건물 문 앞
       function enterRoom(b) {
@@ -2688,6 +2698,14 @@
       function doorFront(map) {
         const b = map.buildings.find(x => x.type === 'chief') || map.buildings[0];
         return { x: (b.door.x + 0.5) * TS, y: (b.door.y + 1.9) * TS };
+      }
+      /* 보스 등장 장면 (fx3d.js · 3D 로 미리 찍은 영상). 혼자일 때만 · 접속마다 보스마다 한 번 */
+      function bossIntro(M) {
+        const T = window.GoRPG3; if (!T) return;
+        [M.prev, M.next].forEach(q => { if (q && MAPBY[q] && MAPBY[q].boss) T.warm(MAPBY[q]); });
+        if (!M.boss || G.party || G.duel || G.rq || pane || G.paused || SET.bossCut === 'off') return;
+        T.play(screenEl, { M, lv: M.rec + 2, start: () => { G.paused = true; G.cut3 = true; G.keys = {}; G.btnDown = {}; G.joy = null; },
+          boom: () => sfxBoom(), end: full => { G.paused = false; G.cut3 = false; G.keys = {}; if (full) G.shake = Math.max(G.shake || 0, 8); try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ } } });
       }
       function spawnNone() { G.mons = []; }
       function spawnAll() {
@@ -5397,7 +5415,7 @@
        *  소리: 음악 크기(설정 파일 0.35 × %) · 효과음 크기(SND.fin × %) · 켜기/끄기는 예전 버튼과 같은 값
        *  전투: 자동 체력 물약(기본 30% 아래면 마심 · 0 = 끔) · 자동 마나 물약(기본 끔) · 1초에 한 번 · 결투·계급전(대전) 중엔 안 마심 */
       const SET_KEY = 'gogogogo.rpgSet', SETD = { bri: 100, sat: 100, con: 100, shake: true, critSh: true, critFx: true, bgmV: 100, sfxV: 100, hpAuto: 30, mpAuto: 0,
-        dmgNum: 'all', getTxt: true, fxK: 100, autoFx: 'on', peerFx: 'all', names: 'all', cb: 'off', txt: 100, btn: 100, left: false, vib: true, chat: true, keys: {} };   // v351 두 번째 묶음 (선생님 "할 수 있는 설정 다")
+        dmgNum: 'all', getTxt: true, fxK: 100, autoFx: 'on', bossCut: 'on', peerFx: 'all', names: 'all', cb: 'off', txt: 100, btn: 100, left: false, vib: true, chat: true, keys: {} };   // v351 두 번째 묶음 (선생님 "할 수 있는 설정 다")
       const SET = Object.assign({}, SETD, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { return {}; } })()); SET.keys = Object.assign({}, SET.keys || {});
       function setSave() { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { /* noop */ } }
       function setApply() {
@@ -8150,6 +8168,7 @@
         if (G.dead && G.party && !document.hidden) ptTick(dt);   // v372 쓰러져 있어도 파티 소식은 주고받음
         if (G.hitstop > 0) G.hitstop -= dt;
         else if (!G.paused && !G.dead && !document.hidden && !G.rintro) { let ud = dt; if (G.slowmo > 0) { G.slowmo -= dt; ud = dt * HITFX.slowK; } update(ud); }   // v274 보스 마지막 한 방 슬로 모션
+        if (G.cut3 && window.GoRPG3.busy() && window.GoRPG3.shown()) { AQ.lt = 0; return; }   // 3D 장면이 화면을 덮는 동안에는 뒤 화면을 그리지 않음
         const w0 = performance.now(); draw(t); drawRankIntro(ctx); autoFx(performance.now() - w0, dt * 1000);
       }
       // v386 렉 자동 줄이기: 2초마다 그리기 시간을 재서, 느리면 효과(입자) 양을 저절로 줄이고 빨라지면 되돌림 (설정 「렉 자동 줄이기」)
@@ -8692,7 +8711,7 @@
           h += '<div class="rg-set">'
             + `<section><h4>⚔ 전투</h4>${rg('hpAuto', '자동 체력 물약', 0, 100, 5)}${rg('mpAuto', '자동 마나 물약', 0, 100, 5)}<p class="tip">체력(마나)이 정한 % 아래로 떨어지면 가방의 포션을 1초에 한 번 저절로 마셔요 · 0% = 끔 · 대전 중엔 안 마셔요</p>${sel('dmgNum', '피해 숫자', [['all', '모두 보기'], ['hurt', '내가 받은 피해만'], ['off', '끄기']])}${ck('getTxt', '「획득: 물건」 글자 보기', SET.getTxt)}${ck('critSh', '크리티컬 진동 (화면이 흔들려요)', SET.critSh)}${ck('critFx', '크리티컬 효과 (분홍 번쩍임과 큰 글자)', SET.critFx)}</section>`
             + `<section><h4>🖥 화면</h4>${rg('bri', '밝기', 50, 150, 5)}${rg('sat', '채도', 0, 200, 5)}${rg('con', '대비', 50, 150, 5)}${rg('txt', '창 글자 크기', 100, 140, 10)}${ck('shake', '화면 흔들림', SET.shake)}<p class="tip">채도 0% = 흑백 · 어두운 던전이 안 보이면 밝기를 올려 보세요</p></section>`
-            + `<section><h4>✨ 효과·이름표</h4>${rg('fxK', '효과 양', 20, 100, 10)}${sel('autoFx', '렉 자동 줄이기', [['on', '켜기'], ['off', '끄기']])}${sel('peerFx', '다른 사람 마법', [['all', '모두 보기'], ['low', '마법진만'], ['off', '끄기']])}${sel('names', '이름표', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('cb', '색약 보정', [['off', '끄기'], ['p', '적록 색약 (1형)'], ['d', '적록 색약 (2형)'], ['t', '청황 색약']])}<p class="tip">컴퓨터가 느리면 「효과 양」을 줄여 보세요 · 색약 보정은 빨강·초록을 더 잘 구별되게 화면 색을 바꿔요</p></section>`
+            + `<section><h4>✨ 효과·이름표</h4>${rg('fxK', '효과 양', 20, 100, 10)}${sel('autoFx', '렉 자동 줄이기', [['on', '켜기'], ['off', '끄기']])}${sel('bossCut', '보스 등장 장면', [['on', '보기'], ['off', '끄기']])}${sel('peerFx', '다른 사람 마법', [['all', '모두 보기'], ['low', '마법진만'], ['off', '끄기']])}${sel('names', '이름표', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('cb', '색약 보정', [['off', '끄기'], ['p', '적록 색약 (1형)'], ['d', '적록 색약 (2형)'], ['t', '청황 색약']])}<p class="tip">컴퓨터가 느리면 「효과 양」을 줄여 보세요 · 색약 보정은 빨강·초록을 더 잘 구별되게 화면 색을 바꿔요</p></section>`
             + `<section><h4>🔊 소리·채팅</h4>${ck('bgm', '음악 켜기', !BGM.isMuted())}${ck('sfx', '효과음 켜기', !SND.muted)}${ck('chat', '채팅 창 보기', SET.chat)}${rg('bgmV', '음악 크기', 0, 100, 5)}${rg('sfxV', '효과음 크기', 0, 100, 5)}</section>`
             + `<section><h4>📱 휴대폰 조작</h4>${rg('btn', '버튼 크기', 80, 140, 5)}${ck('left', '왼손 모드 (버튼 왼쪽 · 조이스틱 오른쪽)', SET.left)}${ck('vib', '맞을 때 진동', SET.vib)}<p class="tip">진동은 안드로이드 휴대폰에서만 돼요 (아이폰 브라우저는 진동을 막아요)</p></section>`
             + `<section style="grid-column:1/-1"><h4>⌨ 컴퓨터 키 바꾸기</h4><div class="rg-keys">${KEYACT.map(([id, d, nm]) => { const u = SET.keys[id] || d; return `<button type="button" data-keypick="${id}" class="${G.keyPick === id ? 'pick' : u !== d ? 'chg' : ''}"><span>${nm}</span><kbd>${G.keyPick === id ? '키를 누르세요' : keyName(u)}</kbd></button>`; }).join('')}</div><p class="tip">버튼을 누른 뒤 원하는 키를 누르면 바뀌어요 (Esc = 취소) · 원래 키도 계속 쓸 수 있어요 · 이동은 방향키 그대로</p></section>`
