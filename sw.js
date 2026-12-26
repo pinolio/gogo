@@ -84,6 +84,7 @@ const SHELL = [
   './games/action/rpg/moreskill.js',
   './games/action/rpg/jobskill.js',
   './games/action/rpg/autoskill.js',
+  './games/action/rpg/mouse.js',
   './games/action/rpg/roadside.js',
   './games/action/rpg/quest.js',
   './games/action/rpg/settings.js',
