@@ -3,6 +3,7 @@
  *  - 내 아바타 vs 컴퓨터 / 둘이서 한 기기. 먼저 정해진 점수(settings.js winScore)를 내면 승리.
  *  - 스킬 4가지 (경기 전에 하나 고름): 순간이동 · 거대화 · 속박 · 혼란
  *  - 배경 '학교 강당' 그림은 Meshy AI 로 만든 그림을 줄여서 사용 (gym.jpg)
+ *  - v446 보이는 것 = 3D (volley3d.js · 규칙·점수·온라인 신호는 그대로). 못 쓰는 기기·V 키 = 아래의 예전 2D 화면
  */
 (function () {
   'use strict';
@@ -59,6 +60,8 @@
       let players = [], ball = null, score = [0, 0], serveSide = 0, count = 0, pick = 0, rallies = 0, flash = null, fx = [];
       // 온라인: host = 실제로 경기를 계산하는 기기(방장), mySlot = 내 자리
       let net = null;
+      let win3 = -1;   // 이긴 편 (보이는 것에만 씀)
+      const view = S.view3d({ canvas, ctx, w: W, h: H, src: DIR + 'volley3d.js', name: 'GoVolley3D', busy: () => phase === 'play' || phase === 'paused' }), U = S.ui;
       const goal = () => settings().winScore || 15;
       const online = () => mode === 'online';
       const isHost = () => !online() || (net && net.host);
@@ -145,9 +148,12 @@
         return true;
       }
       function puff(x, y, color) {
+        puff3(x, y, color);
         for (let k = 0; k < 14; k++) fx.push({ x, y, vx: (Math.random() - 0.5) * 7, vy: (Math.random() - 0.8) * 6, life: 30, color });
         if (net && net.host) net.fx.push([Math.round(x), Math.round(y), color]);
       }
+
+      const puff3 = (x, y, color) => { if (view.use) view.mod().puff(x, y, color); };
 
       /* ---------- 컴퓨터 ---------- */
       function landingX() {
@@ -225,7 +231,7 @@
         }
         if (ball.y + BALL_R >= GROUND) {
           const scorer = ball.x < NET_X ? 1 : 0;
-          score[scorer]++; serveSide = scorer; puff(ball.x, GROUND - 6, '#FFD23F');
+          score[scorer]++; serveSide = scorer; win3 = scorer; puff(ball.x, GROUND - 6, '#FFD23F');
           flash = { text: teamName(scorer) + ' 득점!', color: '#FFD23F', until: t + 1.1 };
           if (score[scorer] >= goal()) return finish(scorer);
           phase = 'point'; timer = 1.1; status();
@@ -234,7 +240,7 @@
       const mySide = () => { const me = players.find(p => p.mine); return me ? me.side : 0; };
       function finish(winSide, why) {
         if (phase === 'over') return;
-        phase = 'over'; clock.stop(); render();
+        phase = 'over'; win3 = winSide; clock.stop();
         if (net && net.host) send({ k: 'end', w: winSide, sc: score, why: why || '' });
         let msg;
         if (winSide < 0) msg = why || '경기가 끝났어요';
@@ -264,10 +270,10 @@
         net.sm.push(m);
         const t = now();
         if (phase !== 'over' && phase !== 'pick' && m.ph !== phase) { phase = m.ph; status(); }
-        count = m.c; score = m.sc; serveSide = m.sv;
+        count = m.c; score = m.sc; serveSide = m.sv; if (m.ph === 'point') win3 = m.sv;
         m.p.forEach((a, i) => { const p = players[i]; if (!p) return; p.air = !!a[2]; p.spike = a[3] ? 0.2 : 0; p.giantUntil = t + a[4] / 10; p.snareUntil = t + a[5] / 10; p.reverseUntil = t + a[6] / 10; p.lastSkill = t - a[7] / 10; p.walk = a[8] / 4; if (a[9]) p.skill = a[9]; });
         if (m.fl && (!flash || flash.text !== m.fl[0])) flash = { text: m.fl[0], color: m.fl[1], until: t + 1 };
-        (m.fx || []).forEach(f => { for (let k = 0; k < 10; k++) fx.push({ x: f[0], y: f[1], vx: (Math.random() - 0.5) * 7, vy: (Math.random() - 0.8) * 6, life: 30, color: f[2] }); });
+        (m.fx || []).forEach(f => { puff3(f[0], f[1], f[2]); for (let k = 0; k < 10; k++) fx.push({ x: f[0], y: f[1], vx: (Math.random() - 0.5) * 7, vy: (Math.random() - 0.8) * 6, life: 30, color: f[2] }); });
       }
       // 손님 기기: 이어 그릴 위치
       function clientPose() {
@@ -284,7 +290,41 @@
       }
 
       /* ---------- 그리기 ---------- */
-      function render() {
+      let t3 = 0; const UMP = S.cpuAvatar('umpire');
+      function render(dt) {
+        const st = { players, ball, phase, score, count, now: now(), n, win: phase === 'point' || phase === 'over' ? win3 : -1, picker: phase === 'pick' ? pickers()[pick] : null, names: [teamName(0), teamName(1)], umpire: UMP }; t3 = dt || 0;
+        ctx.save(); const d3 = view.draw(st, t3, hud3); ctx.restore();
+        if (!d3) draw2();
+        view.tip(t3, wait3 ? '경기장을 준비하고 있어요…' : '');
+      }
+      let wait3 = false;
+      // 3D 화면 위의 글자 (자리는 3D 가 알려 줌)
+      function hud3(M) {
+        const t = now();
+        if (phase === 'pick') { pick3(); return; }
+        if (phase !== 'idle') players.forEach((p, i) => {
+          const q = M.top(i), sk = SKILLS[p.skill - 1], z = Math.max(12, Math.min(17, 14 * q.s)); if (q.y < 24) q.y = 24;
+          U.name(ctx, p.name, q.x, q.y - 10, z, p.side, sk ? (t - p.lastSkill) / sk.cd : null, sk && sk.color, p.mine);
+          if (t < p.snareUntil) U.text(ctx, '속박!', q.x, q.y - 46, 20, '#FF9A92'); else if (t < p.reverseUntil) U.text(ctx, '혼란!', q.x, q.y - 46, 20, '#D9BEFF');
+        });
+        // 점수판
+        const cx = W / 2; U.box(ctx, cx - 196, 10, 392, 54, 16, 'rgba(18,26,74,.88)', '#FFFFFF', 2); U.box(ctx, cx - 84, 14, 78, 46, 11, U.grad(ctx, 0, 14, 46, '#FFE27A', '#FFB52E')); U.box(ctx, cx + 6, 14, 78, 46, 11, U.grad(ctx, 0, 14, 46, '#8FD4FF', '#3F9BFF'));
+        [0, 1].forEach(i => { const s = i ? 1 : -1; U.text(ctx, String(score[i]), cx + s * 45, 39, 36, '#1D2340', { line: 0, w: 900 }); U.text(ctx, teamName(i), cx + s * 138, 37, 15, i ? '#CFEAFF' : '#FFF0B8', { line: 0, max: 100 }); });
+        U.tag(ctx, goal() + '점 먼저' + (n > 2 ? ' · 2:2' : ''), cx, 77, 11.5, { fill: 'rgba(18,26,74,.78)', color: '#FFFFFF' });
+        if (flash && flash.until > t) { const k = Math.min(1, (flash.until - t) * 4), q = Math.max(0, 1 - (1.1 - (flash.until - t)) * 7); ctx.globalAlpha = k; U.tag(ctx, flash.text, cx, 122, 26 * (1 + q * 0.4), { fill: 'rgba(18,26,74,.86)', border: flash.color, lw: 3, color: flash.color === '#FFD23F' ? '#FFE27A' : '#FFFFFF', w: 900 }); ctx.globalAlpha = 1; }
+        if (phase === 'count') { const c = Math.max(1, Math.ceil(count)), k = 1 - (count - Math.floor(count)); U.text(ctx, String(c), cx, H / 2 - 10, 100 * (1.35 - 0.35 * Math.min(1, k * 4)), '#FFD23F', { w: 900 }); }
+        if (phase === 'waitpick') { ctx.fillStyle = 'rgba(14,20,64,.5)'; ctx.fillRect(0, 0, W, H); U.text(ctx, '다른 사람이 스킬을 고르는 중…', cx, H / 2, 32, '#FFFFFF'); }
+        if (phase === 'paused') { ctx.fillStyle = 'rgba(14,20,64,.5)'; ctx.fillRect(0, 0, W, H); U.text(ctx, '일시정지', cx, H / 2 - 20, 48, '#FFFFFF'); U.text(ctx, '화면을 누르거나 [일시정지 / 계속] 버튼을 누르면 계속해요', cx, H / 2 + 36, 21, '#FFE45C'); }
+        if (touch && (phase === 'play' || phase === 'count' || phase === 'point')) touch.draw(ctx);
+      }
+      function pick3() {   // 스킬 고르기: 경기장이 비치는 카드
+        const p = pickers()[pick], g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(14,20,72,.86)'); g.addColorStop(0.72, 'rgba(14,20,72,.5)'); g.addColorStop(1, 'rgba(14,20,72,.05)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        U.text(ctx, (p ? p.name : '') + ' · 스킬을 고르세요', W / 2, 84, 32, '#FFD23F', { w: 900 });
+        U.text(ctx, '숫자 1~4 키 또는 카드를 눌러요 · 경기 중 스킬 키: ' + keyText(p), W / 2, 132, 16, '#FFFFFF', { w: 700 });
+        pickRects().forEach((r, i) => { ctx.save(); ctx.shadowColor = r.s.color; ctx.shadowBlur = 18; U.box(ctx, r.x, r.y, r.w, r.h, 18, '#FFFDF6'); ctx.restore(); ctx.save(); U.box(ctx, r.x, r.y, r.w, r.h, 18); ctx.clip(); ctx.fillStyle = r.s.color; ctx.fillRect(r.x, r.y, r.w, 58); ctx.restore(); U.box(ctx, r.x, r.y, r.w, r.h, 18, null, '#1D2340', 3);
+          U.text(ctx, (i + 1) + '. ' + r.s.name, r.x + r.w / 2, r.y + 31, 22, '#FFFFFF', { w: 900 }); U.tag(ctx, '쿨타임 ' + r.s.cd + '초', r.x + r.w / 2, r.y + 84, 13, { fill: '#E6ECFF', color: '#1D2340' }); wrap(r.s.desc, r.x + r.w / 2, r.y + 120, r.w - 28, 15, 600); });
+      }
+      function draw2() {   // 예전 2D 화면
         ctx.save(); ctx.imageSmoothingEnabled = false;
         drawCourt(ctx, bg);
         if (phase === 'pick') { drawPick(); ctx.restore(); return; }
@@ -326,12 +366,12 @@
         ctx.restore();
       }
       const KEYHELP = ['G (휴대폰: 스킬 버튼)', 'P', '엔터 · / · 숫자패드 0', '숫자패드 9'];
+      const keyText = p => (!p ? '' : mode === 'local' ? KEYHELP[p.ks[0]] : 'G 또는 엔터 (휴대폰: 스킬 버튼)');
       function drawPick() {
         ctx.fillStyle = 'rgba(11,14,34,.72)'; ctx.fillRect(0, 0, W, H);
         const p = pickers()[pick];
         S.text(ctx, (p ? p.name : '') + ' · 스킬을 고르세요', W / 2, 90, 30, '#FFD23F');
-        const keyTxt = !p ? '' : (mode === 'local' ? KEYHELP[p.ks[0]] : 'G 또는 엔터 (휴대폰: 스킬 버튼)');
-        S.text(ctx, '숫자 1~4 키 또는 카드를 눌러요 · 경기 중 스킬 키: ' + keyTxt, W / 2, 135, 15, '#fff', 'center', 400);
+        S.text(ctx, '숫자 1~4 키 또는 카드를 눌러요 · 경기 중 스킬 키: ' + keyText(p), W / 2, 135, 15, '#fff', 'center', 400);
         pickRects().forEach((r, i) => {
           ctx.fillStyle = '#FFFDF6'; ctx.fillRect(r.x, r.y, r.w, r.h);
           ctx.fillStyle = r.s.color; ctx.fillRect(r.x, r.y, r.w, 8);
@@ -342,24 +382,25 @@
         });
         if (p) S.drawFighter(ctx, p.av, 'idle', W / 2, H - 30, 3, 1);
       }
-      function wrap(s, x, y, w, size) {
-        ctx.save(); ctx.font = `400 ${size}px Pretendard, sans-serif`; ctx.fillStyle = '#1A1F3D'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      function wrap(s, x, y, w, size, wt) {
+        ctx.save(); ctx.font = `${wt || 400} ${size}px Pretendard, sans-serif`; ctx.fillStyle = '#1A1F3D'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         let line = '', yy = y; for (const ch of s) { if (ctx.measureText(line + ch).width > w) { ctx.fillText(line, x, yy); line = ch; yy += size + 6; } else line += ch; }
         ctx.fillText(line, x, yy); ctx.restore();
       }
 
       function loop(ts) {
         raf = requestAnimationFrame(loop);
-        const dt = Math.min(0.05, (ts - (last || ts)) / 1000); last = ts;
+        const gap = ts - (last || ts), dt = Math.min(0.05, gap / 1000); last = ts; wait3 = false;
         if (!isHost()) { if (phase !== 'over') { clientPose(); clientInput(); } }
-        else if (phase === 'count') { count -= dt; if (count <= 0) { phase = 'play'; status(); } }
+        else if (phase === 'count') { if (!online() && score[0] + score[1] === 0 && view.hold(dt)) wait3 = true; else count -= dt; if (count <= 0) { phase = 'play'; status(); } }
         else if (phase === 'point') { settle(dt); timer -= dt; if (timer <= 0) startRally(false); }
         else if (phase === 'play') { let acc = dt * 60; while (acc > 0 && phase === 'play') { step(Math.min(1, acc) / 60); acc -= 1; } }
         if (net && net.host && phase !== 'over' && phase !== 'pick' && phase !== 'waitpick' && ts - net.lastSnap >= SNAP_MS && ball) { net.lastSnap = ts; hostSnap(); }
         fx.forEach(f => { f.x += f.vx; f.y += f.vy; f.vy += 0.3; f.life--; }); fx = fx.filter(f => f.life > 0);
-        render();
+        render(dt); view.fps(gap);
       }
-      const offImg = S.onImages(render);
+      const offImg = S.onImages(() => render());
+      if (window.__GOGO_QA) window.__GOGO_QA.volley = { get: () => ({ players, ball, phase, score, count, n, use: view.use }), set: o => { if (o.phase) phase = o.phase; if (o.score) score = o.score; if (o.count != null) count = o.count; if (o.win != null) win3 = o.win; }, skill: i => useSkill(players[i]), tick: t => { cancelAnimationFrame(raf); loop(t); } };   // 시험용
       const vis = () => { if (document.hidden && phase === 'play' && !online()) phase = 'paused'; };
       document.addEventListener('visibilitychange', vis);
       render();
@@ -388,7 +429,7 @@
           } else {
             for (let slot = 0; slot < n; slot++) players.push(slot === 0 ? makePlayer(0, me, meName, true, [0, 2], true) : makePlayer(slot, S.cpuAvatar('volley-' + level + slot), n > 2 ? (S.teamOf(slot, n) === 0 ? '우리 편 컴퓨터' : '컴퓨터 ' + (slot - 1)) : '컴퓨터', false));
           }
-          score = [0, 0]; serveSide = 0; rallies = 0; fx = []; flash = null; pick = 0; phase = 'pick'; resetBall(0);
+          score = [0, 0]; serveSide = 0; win3 = -1; rallies = 0; fx = []; flash = null; pick = 0; phase = 'pick'; resetBall(0);
           clock.reset(); clock.start(); hooks.onState('playing');
           hooks.onButtons(online() ? [] : [{ id: 'pause', label: '일시정지 / 계속' }]); status(); render();
         },
@@ -423,14 +464,14 @@
             if (online()) { const me = players.find(p => p.mine); if (net.host) finish(1 - me.side, me.name + ' 기권'); else { send({ k: 'resign', s: me.i }); } return; }
             const loserSide = mode === 'ai' ? 0 : 0;
             const msg = mode === 'ai' ? '기권 · 컴퓨터 승' : teamName(loserSide) + ' 기권';
-            phase = 'over'; clock.stop();
+            phase = 'over'; win3 = 1 - loserSide; clock.stop();
             hooks.onTurn({ text: msg, side: -1 });
             hooks.onOver({ winner: 1 - loserSide, message: msg, moves: rallies, duration_sec: clock.sec(), extra: { score: score.slice(), resigned: true } });
           }
         },
         togglePause() { if (online()) return; if (phase === 'play') phase = 'paused'; else if (phase === 'paused') phase = 'play'; },
         action() {},
-        destroy() { cancelAnimationFrame(raf); input.off(); if (touch) touch.off(); offImg(); canvas.removeEventListener('pointerdown', onDown); document.removeEventListener('visibilitychange', vis); }
+        destroy() { cancelAnimationFrame(raf); view.off(); input.off(); if (touch) touch.off(); offImg(); canvas.removeEventListener('pointerdown', onDown); document.removeEventListener('visibilitychange', vis); }
       };
     }
   };

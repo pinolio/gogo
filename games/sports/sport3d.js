@@ -71,12 +71,12 @@
   function fanGeo() {
     const A = root.GoAvatar3D, k = new A.Kit(); const b = (g, c, ...a) => k.at(g, c, ...a);   // 색 = 자리표: 빨강 옷 · 초록 살 · 파랑 머리카락
     b(new T.CylinderGeometry(0.16, 0.24, 0.62, 7, 1), '#FF0000', 0, 0.31, 0); b(new T.SphereGeometry(0.2, 8, 5), '#FF0000', 0, 0.6, 0, { sy: 0.7 }); b(new T.SphereGeometry(0.235, 9, 7), '#00FF00', 0, 0.9, 0.02); b(new T.SphereGeometry(0.265, 9, 6, 0, TAU, 0, PI * 0.56), '#0000FF', 0, 0.93, -0.03, { rx: -0.3 }); [-1, 1].forEach(s => { b(new T.CylinderGeometry(0.05, 0.065, 0.42, 5), '#FF0000', s * 0.29, 0.72, 0.05, { rz: -s * 0.5 }); b(new T.SphereGeometry(0.075, 5, 4), '#00FF00', s * 0.4, 0.94, 0.05); });
-    const g = k.geo(); g.attributes.color.name = 'c'; g.setAttribute('part', g.attributes.color); g.deleteAttribute('color'); return g;
+    [-1, 1].forEach(s => b(new T.SphereGeometry(0.034, 5, 4), '#000000', s * 0.085, 0.9, 0.235, { sy: 1.5 })); const g = k.geo(); g.attributes.color.name = 'c'; g.setAttribute('part', g.attributes.color); g.deleteAttribute('color'); return g;
   }
   let fanG = null; const SH = ['#FF5A6A', '#FFC83D', '#4FA8FF', '#5FD68A', '#B07BFF', '#FF8F4A', '#FFFFFF', '#37D0D8', '#FF8AC0', '#3E4C9A'], HR = ['#2A2230', '#4A3226', '#6A4630', '#1E2438', '#8A5A34', '#C89A4A'], SKN = ['#F6D6B4', '#F2C9A0', '#FBE0C8'];
   // list: [x, y, z, 돌림, 크기]
   S.crowd = function (G, list, o) {
-    o = o || {}; fanG = fanG || fanGeo(); const g = fanG.clone(), n = list.length, a = (k) => new T.InstancedBufferAttribute(new Float32Array(n * k), k), c1 = a(3), c2 = a(3), c3 = a(3), ph = a(1), u = { uCheer: { value: 0.25 }, uT }; const rn = root.GoAvatar3D.seeded(o.seed || 5), m = new T.MeshLambertMaterial({ color: '#FFFFFF' });
+    o = o || {}; fanG = fanG || fanGeo(); const g = fanG.clone(), n = list.length, a = (k) => new T.InstancedBufferAttribute(new Float32Array(n * k), k), c1 = a(3), c2 = a(3), c3 = a(3), ph = a(1), u = { uCheer: { value: 0.25 }, uT }; const rn = root.GoAvatar3D.seeded(o.seed || 5), m = new T.MeshLambertMaterial({ color: lin(o.tint || '#FFFFFF') });
     m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = 'attribute vec3 part, c1, c2, c3; attribute float ph; uniform float uT, uCheer; varying vec3 vK;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vK = c1 * part.r + c2 * part.g + c3 * part.b; float w = uT * (5.2 + ph * 1.4) + ph * 40.; float up = max(0., sin(w)); transformed.y += up * uCheer * .34; transformed.x += sin(w * .5) * .05 * (.4 + uCheer) * position.y; if (abs(position.x) > .24 && position.y > .5) transformed.y += (.06 + .34 * uCheer) * (.4 + up);`);
       s.fragmentShader = 'varying vec3 vK;\n' + s.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse * vK, opacity );'); }; m.customProgramCacheKey = () => 'fan';
@@ -111,7 +111,7 @@
   S.end = function (G, dt) {
     tickPoints(G, dt); const z = W / (G.win[2] - G.win[0]); G.pA.u.uP.value = G.pN.u.uP.value = G.k.F * z * G.pr; G.pA.end(); G.pN.end(); root.GoAvatar3D.uPx.value = 0.8 / (G.k.F * z * G.pr); R.info.reset(); R.clear();
     if (G.floor && S.lv === 0) {   // 반들반들한 바닥에 비친 모습: 사람·공만 뒤집어 먼저 그림
-      const sh = R.shadowMap.enabled, hid = G.sc.children.filter(o => o.visible && o !== G.act && !o.isLight); hid.forEach(o => { o.visible = false; }); const noR = []; G.act.traverse(o => { if (o.noMir && o.visible) { o.visible = false; noR.push(o); } }); R.shadowMap.enabled = false; R.shadowMap.autoUpdate = false; G.act.scale.y = -1; G.act.updateMatrixWorld(true); R.render(G.sc, G.cam); G.act.scale.y = 1; R.shadowMap.autoUpdate = true; R.shadowMap.enabled = sh; hid.forEach(o => { o.visible = true; }); noR.forEach(o => { o.visible = true; }); R.clearDepth(); }
+      const sh = R.shadowMap.enabled, hid = G.sc.children.filter(o => o.visible && o !== G.act && !o.isLight); hid.forEach(o => { o.visible = false; }); const noR = []; G.act.traverse(o => { if (o.noMir && o.visible) { o.visible = false; noR.push(o); } }); R.shadowMap.enabled = false; R.shadowMap.autoUpdate = false; G.act.scale.y = -1; G.act.updateMatrixWorld(true); R.render(G.sc, G.cam); G.act.scale.y = 1; G.act.updateMatrix(); G.act.matrixWorld.copy(G.act.matrix); R.shadowMap.autoUpdate = true; R.shadowMap.enabled = sh; hid.forEach(o => { o.visible = true; }); noR.forEach(o => { o.visible = true; }); R.clearDepth(); }
     if (G.floor) G.floor.material.opacity = S.lv === 0 ? G.floorA : 1;
     R.render(G.sc, G.cam); return cv;
   };
