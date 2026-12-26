@@ -67,6 +67,14 @@
     }
   }
 
+  /* ---------- v444 3D 화면 「하늘 정원」 (snake3d.js) : 이 게임을 처음 열 때만 받음. 안 되면 예전 2D 그대로 ---------- */
+  let g3P = null;
+  function load3d() {
+    return g3P || (g3P = new Promise(ok => { if (window.GoSnake3D) return ok(); const sc = document.createElement('script'); sc.src = 'games/arcade/snake/snake3d.js?v=444'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoSnake3D && window.GoSnake3D.load()).catch(() => {}));
+  }
+  const G3 = () => window.GoSnake3D, qa = () => window.__GOGO_QA;
+  const WAIT_MS = 6000;   // 첫 판은 3D 를 받을 때까지 이만큼만 기다림
+
   window.GoGames.snake = {
     id: 'snake', size: [W, H],
 
@@ -87,6 +95,12 @@
       const ctx = P.setup(canvas, W, H);
       const clock = P.clock();
       let snake, dir, queue, food, score, apples, step, acc, state = 'ready', last = 0, raf = 0, fx = [], trail = [];
+      const goal = (window.GoSettings && GoSettings.get && GoSettings.get('snake') || { goal: { apples: 10 } }).goal.apples;
+      let tailWas = null, use3 = false, wait = 0, gone = false, note = null, fpsA = [], fpsT = 0;   // 보이는 것에만 씀
+      load3d().then(() => { if (!gone && G3()) G3().reset(); });
+      const loading = () => { const g = G3(); return !g3Done && (!g || g.state === 'load' || g.state === 'none') && !off3(); };
+      let g3Done = false; g3P.then(() => { g3Done = true; });
+      const off3 = () => { try { return localStorage.getItem('gogogogo.snake3d') === 'off'; } catch (e) { return false; } };
 
       function place() {
         if (snake.length >= N * N) return over();
@@ -96,7 +110,7 @@
       }
       function reset() {
         snake = [{ x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }];
-        dir = { x: 1, y: 0 }; queue = []; score = 0; apples = 0; step = 140; acc = 0; clock.reset();
+        dir = { x: 1, y: 0 }; queue = []; score = 0; apples = 0; step = 140; acc = 0; clock.reset(); tailWas = null; if (G3() && G3().state === 'ok') G3().reset();
         place(); hooks.onScore(0);
       }
       function turn(name) {
@@ -114,19 +128,43 @@
         snake.unshift(h);
         const tl = snake[snake.length - 1]; trail.push({ x: tl.x * C + C / 2, y: tl.y * C + C / 2, t: 0 });   // 지나간 자리 반짝이
         if (eating) {
+          tailWas = null; if (use3) G3().eat(h.x, h.y, food.kind, apples + 1, goal);
           for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; fx.push({ x: h.x * C + C / 2, y: h.y * C + C / 2, vx: Math.cos(a) * 0.07, vy: Math.sin(a) * 0.07 - 0.03, t: 0, kind: k % 2 ? 'heart' : 'star' }); }
           fx.push({ x: h.x * C + C / 2, y: h.y * C, t: 0, kind: 'txt' });
           apples++; score += 10; step = Math.max(65, 140 - apples * 3);
           hooks.onScore(score); place();
-        } else snake.pop();
+        } else tailWas = snake.pop();
       }
       function over() {
         if (state === 'over') return;
-        state = 'over'; clock.stop(); hooks.onState('over');
+        state = 'over'; if (use3) G3().dead(); clock.stop(); hooks.onState('over');
         hooks.onOver({ score, duration_sec: clock.sec(), extra: { apples, length: snake.length } });
       }
+      function draw3(dt) {   // snake3d.js 가 그린 그림을 깔아 줌. 못 그리면 false → 2D
+        const g = G3();
+        try {
+          const im = g.frame({ dt: state === 'paused' || wait > 0 ? 0 : dt / 1000, state: wait > 0 ? 'ready' : state, snake, tail: tailWas, dir, p: acc / step, apples, food, scale: Math.min(canvas.width, canvas.clientWidth ? canvas.clientWidth * (window.devicePixelRatio || 1) : canvas.width) / W });
+          if (!im) return false; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, 0, 0, W, H);
+          ctx.save(); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; g.txt.forEach(([x, y, k, gold]) => { const q = k < 0.18 ? 0.5 + k / 0.18 * 0.75 : Math.max(1, 1.25 - (k - 0.18) * 1.6); ctx.globalAlpha = Math.min(1, (1 - k) * 2.6); ctx.font = '900 ' + (21 * q).toFixed(1) + 'px "Arial Black", system-ui, sans-serif'; ctx.lineWidth = 5; ctx.strokeStyle = '#1D2340'; ctx.strokeText('+10', x, y); ctx.fillStyle = gold ? '#FFD23F' : '#FFFFFF'; ctx.fillText('+10', x, y); }); ctx.restore();
+          hud3(); return true;
+        } catch (e) { g.state = 'fail'; g.err = String(e && e.stack || e); console.warn('[3D]', g.err); return false; }
+      }
+      function hud3() {   // 오른쪽 위: 먹은 사과 / 목표
+        const win = apples >= goal, w = 86, h = 26, x = W - w - 8, y = 8; ctx.save(); ctx.fillStyle = 'rgba(18,26,66,.72)'; ctx.beginPath(); ctx.moveTo(x + 13, y); ctx.arcTo(x + w, y, x + w, y + h, 13); ctx.arcTo(x + w, y + h, x, y + h, 13); ctx.arcTo(x, y + h, x, y, 13); ctx.arcTo(x, y, x + w, y, 13); ctx.closePath(); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = win ? '#FFD23F' : 'rgba(255,255,255,.55)'; ctx.stroke();
+        if (win) { ctx.fillStyle = '#FFD23F'; ctx.beginPath(); [[7, 19], [6, 8], [11, 13], [15.5, 6], [20, 13], [25, 8], [24, 19]].forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo'](x + a, y + b)); ctx.closePath(); ctx.fill(); }
+        else { ctx.fillStyle = '#FF4650'; ctx.beginPath(); ctx.arc(x + 13, y + 14.5, 5.4, 0, 7); ctx.arc(x + 18, y + 14.5, 5.4, 0, 7); ctx.fill(); ctx.strokeStyle = '#FFE0B0'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x + 15.5, y + 10); ctx.lineTo(x + 16.5, y + 5.5); ctx.stroke(); ctx.fillStyle = '#5FE07A'; ctx.beginPath(); ctx.ellipse(x + 20, y + 6.6, 3.4, 1.7, -0.4, 0, 7); ctx.fill(); }
+        ctx.font = '800 14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = win ? '#FFE48A' : '#FFFFFF'; ctx.fillText(win ? '× ' + apples : apples + ' / ' + goal, x + 55, y + h / 2 + 1); ctx.restore();
+      }
+      function say(m) { note = { m, t: 1600 }; }
       function draw(dt) {
         const t = performance.now(); dt = dt || 16;
+        const g = G3(), ok3 = !!(g && g.ready()); if (state !== 'playing' || !ok3 || wait > 0) use3 = ok3;   // 하는 도중에 갑자기 화면이 바뀌지 않게
+        const d3 = use3 && draw3(dt); if (canvas.style.imageRendering !== (d3 ? 'auto' : '')) canvas.style.imageRendering = d3 ? 'auto' : '';
+        if (!d3) { ctx.imageSmoothingEnabled = false; draw2(t, dt); } else { trail.length = fx.length = 0; }
+        if (wait > 0) tip('하늘 정원을 준비하고 있어요…'); else if (note) { note.t -= dt; tip(note.m); if (note.t <= 0) note = null; }
+      }
+      function tip(m) { ctx.save(); ctx.font = '700 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(m).width + 30; ctx.fillStyle = 'rgba(18,26,66,.85)'; ctx.fillRect((W - w) / 2, H / 2 - 17, w, 34); ctx.fillStyle = '#FFE48A'; ctx.fillText(m, W / 2, H / 2 + 1); ctx.restore(); }
+      function draw2(t, dt) {   // 예전 2D 화면
         board(ctx, W, H, C);
         trail = trail.filter(p => (p.t += dt) < 600); trail.forEach(p => { const q = p.t / 600; ctx.globalAlpha = 0.8 * (1 - q); ctx.fillStyle = '#FFF4B0'; ctx.fillRect(p.x - 1, p.y - 3, 2, 6); ctx.fillRect(p.x - 3, p.y - 1, 6, 2); }); ctx.globalAlpha = 1;
         { const fx0 = food.x * C + C / 2, fy0 = food.y * C + C / 2, gl = ctx.createRadialGradient(fx0, fy0, 2, fx0, fy0, C); gl.addColorStop(0, 'rgba(255,244,176,.55)'); gl.addColorStop(1, 'rgba(255,244,176,0)'); ctx.fillStyle = gl; ctx.fillRect(fx0 - C, fy0 - C, C * 2, C * 2); }
@@ -140,10 +178,19 @@
       }
       function tick(t) {
         raf = requestAnimationFrame(tick);
-        const dt = Math.min(100, t - (last || t)); last = t;
+        const gap = t - (last || t), dt = Math.min(100, gap); last = t;
+        if (wait > 0 && state === 'playing') { wait -= dt; if (wait <= 0 || !loading()) { wait = 0; use3 = !!(G3() && G3().ready()); clock.start(); } draw(dt); return; }
         if (state === 'playing') { acc += dt; while (acc >= step && state === 'playing') { acc -= step; advance(); } }
         draw(dt);
+        // 느리면 3D 를 저절로 가볍게 (2.5초씩 재어서). 가운데 값으로 재서 잠깐 멈칫한 것에는 속지 않음
+        if (use3 && state === 'playing' && !(qa() && qa().snake3dSoft) && gap < 500 && document.hasFocus()) { fpsA.push(gap); fpsT += gap; if (fpsT > 2500) { const g = G3(), fps = 1000 / fpsA.sort((a, b) => a - b)[fpsA.length >> 1]; if (fps < [44, 38, 27][g.lv]) g.slower(); fpsA = []; fpsT = 0; } }
       }
+      const key = e => {   // V: 3D ↔ 예전 화면
+        if (e.code !== 'KeyV' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(input|textarea|select)$/i.test(e.target && e.target.tagName || '')) return;
+        const g = G3(); if (!g || (g.state !== 'ok' && g.state !== 'slow')) return; const v = g.toggle(); use3 = g.ready(); fpsA = []; fpsT = 0; say(v ? '3D 화면' : '예전 2D 화면');
+      };
+      document.addEventListener('keydown', key);
+      if (qa()) qa().snake = { get: () => ({ snake, dir, food, score, apples, step, state, tailWas, acc, use3, wait }), set: o => { if (o.snake) snake = o.snake; if (o.dir) dir = o.dir; if (o.food) food = o.food; if (o.apples != null) apples = o.apples; if (o.step) step = o.step; if ('tail' in o) tailWas = o.tail; }, turn, draw, tick: t => { cancelAnimationFrame(raf); tick(t); } };   // 시험용
 
       reset();
       raf = requestAnimationFrame(tick);
@@ -152,14 +199,14 @@
         get state() { return state; },
         start() {
           if (state === 'over') reset();
-          state = 'playing'; clock.start(); hooks.onState('playing');
+          state = 'playing'; if (loading()) wait = WAIT_MS; else clock.start(); hooks.onState('playing');
         },
         togglePause() {
           if (state === 'playing') { state = 'paused'; clock.stop(); hooks.onState('paused'); }
-          else if (state === 'paused') { state = 'playing'; clock.start(); hooks.onState('playing'); }
+          else if (state === 'paused') { state = 'playing'; if (!(wait > 0)) clock.start(); hooks.onState('playing'); }
         },
         action(a) { if (state === 'playing') turn(a); },
-        destroy() { cancelAnimationFrame(raf); }
+        destroy() { gone = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', key); }
       };
     }
   };
