@@ -12,10 +12,15 @@
   const INTRO = {
     0: { src: 'bi_rb0.mp4', hit: [1.75, 2.42, 4.1], col: '#6BE84A', wash: '120,232,84' },     // 거대 슬라임 왕
     1: { src: 'bi_rb1.mp4', hit: [0.95, 2.8, 3.98], col: '#8CFF4A', wash: '196,214,140' },    // 숲의 수호 골렘
+    2: { src: 'bi_rb2.mp4', hit: [1.35, 1.97, 4.08], col: '#3AE0A0', wash: '60,190,130' },     // 늪의 여왕 슬라임
+    3: { src: 'bi_rb3.mp4', hit: [1.92, 2.47, 4.0], col: '#FFB83A', wash: '246,206,128' },     // 모래 왕 전갈
+    4: { src: 'bi_rb4.mp4', hit: [1.0, 2.36, 2.9, 4.34], col: '#FF7A3A', wash: '255,178,90' },   // 바위산 거인
+    5: { src: 'bi_rb5.mp4', hit: [1.35, 2.35, 3.78], col: '#5AC8FF', wash: '226,246,255' },    // 얼음 여왕 골렘
+    6: { src: 'bi_rb6.mp4', hit: [1.55, 2.45, 3.92], col: '#A070FF', wash: '206,186,255' },    // 수정 골렘 왕
     7: { src: 'bi_rb7.mp4', hit: [1.72, 2.62, 3.08, 4.12], col: '#5AB4FF', wash: '214,236,255' },   // 폭풍 거인
     8: { src: 'bi_rb8.mp4', hit: [1.95, 2.6, 3.72], col: '#FF6A2A', wash: '255,196,110' }     // 흑룡 이무기
   };
-  const VID = 'games/action/rpg/vid/', VER = 462, WAIT = 700;   // WAIT: 영상이 이만큼(ms) 안에 준비되지 않으면 건너뜀
+  const VID = 'games/action/rpg/vid/', VER = 463, WAIT = 700;   // WAIT: 영상이 이만큼(ms) 안에 준비되지 않으면 건너뜀
   const seen = {}, pre = {};
   let on = null;
   const of = M => (M && M.boss && M.mon ? INTRO[M.mon.ri] : null);
