@@ -229,12 +229,12 @@
 
   /* ---------- 마을 ---------- */
   const NAME = {}; let wn = 0;
-  // 큰 도시 = 역참과 저승차사가 있는 곳 (선생님 12/26 21:43) · 하는 일(job)이 있거나 v455 에 더한 곳 = 작은 마을(약방·이장 댁·대장간·창고만)
+  // 큰 도시 = 역참과 저승차사가 있는 곳 (선생님 12/26 21:43) · 하는 일(job)이 있거나 v455 에 더한 곳 = 작은 마을(약방·이장 댁·창고만 · 대장간은 대장장이 마을에만, 선생님 12/27 17:35)
   const BIG = new Set(['의주', '평양', '한양', '충주', '남원', '진주', '통영', '동래', '부산', '국내성', '함흥', '회령', '개성', '강릉', '공주', '전주', '나주', '제주', '안동', '경주', '해주', '원주', '대구', ...(ASIA ? ASIA.BIG : [])]);
   TOWNS.forEach(t => {
     const [id, name, lon, lat, tale, look, tier, lv0, job, sideOf] = t; let m = BY[id];
     if (!m) { m = { id: 'w' + (++wn), kind: 'village', region: look, tier, lv0, name, rec: 0, kor: true }; MAPS.push(m); BY[m.id] = m; }
-    Object.assign(m, { geo: [lon, lat], tale, prev: null, next: null, links: [], big: BIG.has(name), small: job != null && !BIG.has(name), job: job || null, sideOf: sideOf || null }); if (t.nat) m.nat = t.nat; NAME[name] = m;
+    Object.assign(m, { geo: [lon, lat], tale, prev: null, next: null, links: [], big: BIG.has(name), small: job != null && !BIG.has(name), job: job || null, sideOf: sideOf || null }); m.noForge = m.small && m.job !== '대장장이'; if (t.nat) m.nat = t.nat; NAME[name] = m;
   });
   /* ---------- 작은 마을에서 일하는 사람 (말만 함) ---------- */
   const av = (hair, hat, top) => ({ skin: 's3', hair, ...(hat ? { hat } : {}), top: top || 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' });

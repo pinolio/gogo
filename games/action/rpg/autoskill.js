@@ -42,7 +42,7 @@
     if (k === 'pool') return { r: 320 };
     return { r: 380 };   // rain
   };
-  const isJ = id => String(id).startsWith('js.'), isF = id => String(id).startsWith('fu:js.');
+  const isJ = id => String(id).startsWith('js.'), isF = id => String(id).startsWith('fu:js.') && !!window.GoRPGJobSkill.special(...id.slice(3).split('+'));
   function rule(id, sk) {
     if (id === 'atk') return { atk: 1 };
     if (isJ(id)) return JOB[id.slice(3)] || { r: 100 };
@@ -60,8 +60,8 @@
   function engine(X) {
     const { G, js } = X, last = {}, bad = {}; let wait = 0, idleAt = performance.now(), slept = false, now = 0, mpSaid = 0;
     const A = () => { const S = X.S(); if (!S.auto || !S.auto.m) S.auto = norm(S.auto); return S.auto; };
-    const idOf = k => { if (k === 'atk') return 'atk'; const S = X.S(), i = +k[1]; if (k[0] === 'j') { const d = js.own()[i]; return d ? 'js.' + d.id : null; } return (i >= 4 ? S.fslots[i - 4] : S.slots[i]) || null; };
-    const KEYS = ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'j0', 'j1', 'j2', 'j3', 'j4'];
+    const idOf = k => { if (k === 'atk') return 'atk'; const S = X.S(), i = +k[1]; return (i >= 4 ? S.fslots[i - 4] : S.slots[i]) || null; };
+    const KEYS = ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'];
     const ruleOf = id => rule(id, isJ(id) || id === 'atk' ? null : X.skill(id));
     const mode = id => (id ? A().m[id] || 0 : 0);
     const any = () => !!mode('atk') || KEYS.some(k => mode(idOf(k)));

@@ -1,6 +1,6 @@
 /* 시즌 2 「고유 장비」 108개 (12/23 60개 + 12/24 48개) (선생님 12/23: 공용·직업 전용 아이템을 다양한 성능으로 · 착용 레벨은 지금 장비와 같은 규칙)
  *  목록 = LIST 한 줄에 하나 · 효과 = fx [[열쇠, 숫자, 덧붙임]] · 설명 글은 FX 표가 저절로 만듦 (숫자만 고치면 글도 바뀜)
- *  job: 없음 = 공용 / 기사·법사 = 1차 / 검사·창술사·원소술사·소환술사 = 2차 (3차 뒤에도 그대로)
+ *  여섯째 값(예전 직업)은 이제 쓰지 않음 — 선생님 12/27 17:32: 직업 조건을 없애고 누구나 입음
  *  효과는 몬스터에게만. 능력치 바꾸기(always)만 대전에도 들어감
  *  효과로 생긴 추가 피해는 { uq: true } 로 때려서 다른 효과를 다시 부르지 않음 (끝없이 되풀이되지 않게) */
 (function () {
@@ -325,20 +325,19 @@
   };
   const passTxt = j => (PASS[j] || []).map(([n, fx]) => ({ n, t: fx.map(([k, v, o]) => FX[k](v, o || {})).join(' · ') }));
   const SID = { sw: ['weapon', 'sword'], st: ['weapon', 'staff'], hm: ['helmet'], ar: ['armor'], bt: ['boots'], rg: ['ring'], cp: ['cape'], bl: ['belt'], nk: ['neck'] };
-  LIST.forEach(([id, s, t, rare, name, job, fx, desc, col]) => {
+  LIST.forEach(([id, s, t, rare, name, , fx, desc, col]) => {
     const B = ITEMS[s + (t + 1) + (rare && t < 9 ? 'r' : '')], [slot, look] = SID[s], st = {};
     Object.keys(B.st).forEach(k => { st[k] = k === 'spd' ? B.st[k] : Math.round(B.st[k] * (t < 9 ? 1.08 : 1)); });   // 능력치는 같은 단계와 비슷하게 · 차이는 고유 효과로
-    ITEMS[id] = Object.assign({ id, slot, name, tier: t, rare: !!rare, legend: t === 9, req: B.req, st, price: Math.round(B.price * 1.5), uq: fx, job: job || '', desc, uqCol: col }, look ? { look } : {});
+    ITEMS[id] = Object.assign({ id, slot, name, tier: t, rare: !!rare, legend: t === 9, req: B.req, st, price: Math.round(B.price * 1.5), uq: fx, desc, uqCol: col }, look ? { look } : {});
   });
-  const jobOk = (it, s) => !it || !it.job || s.job === it.job || s.job2 === it.job;
   const fxTxt = it => (it.uq || []).map(([k, v, o]) => FX[k](v, o || {}));
 
-  /* 떨어질 장비 고르기: 같은 단계 장비 가운데 일부가 고유 장비 (내 직업 전용은 두 배로 잘 나옴 · 다른 직업 것은 안 나옴) */
+  /* 떨어질 장비 고르기: 같은 단계 장비 가운데 일부가 고유 장비 (누구나 · 같은 확률) */
   const RATE = { mob: 0.12, boss: 0.25, legend: 0.45 };
   function pickBase(t, rare, boss, s, rnd) {
     rnd = rnd || Math.random;
     if (rnd() < (t >= 9 ? RATE.legend : boss ? RATE.boss : RATE.mob)) {
-      const L = []; LIST.forEach(r => { const it = ITEMS[r[0]]; if (it.tier === t && (t >= 9 || it.rare === !!rare) && jobOk(it, s)) { L.push(it.id); if (it.job) L.push(it.id); } });
+      const L = []; LIST.forEach(r => { const it = ITEMS[r[0]]; if (it.tier === t && (t >= 9 || it.rare === !!rare)) L.push(it.id); });
       if (L.length) return L[Math.floor(rnd() * L.length)];
     }
     const ids = D.GEAR_BASE.filter(id => { const it = ITEMS[id]; return it.tier === t && (t >= 9 || it.rare === !!rare); });
@@ -348,7 +347,7 @@
   /* 입은 장비의 고유 효과 모으기 → { 열쇠: { v, ...덧붙임 } } */
   function collect(s) {
     const U = {}, add = ([k, v, o]) => { if (U[k]) U[k].v += v; else U[k] = Object.assign({}, o, { v }); };
-    Object.values(s.eq || {}).forEach(id => { const it = ITEMS[id]; if (it && it.uq && jobOk(it, s)) it.uq.forEach(add); });
+    Object.values(s.eq || {}).forEach(id => { const it = ITEMS[id]; if (it && it.uq) it.uq.forEach(add); });
     [s.job, s.job2, s.job3].forEach(j => (PASS[j] || []).forEach(p => p[1].forEach(add)));
     return Object.keys(U).length ? U : null;
   }
@@ -638,5 +637,5 @@
 
   D.LEG_KIND.uq = { name: '고유', color: '#FF86E0' };
   D.UNIQ = LIST.map(r => r[0]);
-  window.GoRPGUniq = { LIST, PASS, passTxt, FX, RATE, jobOk, fxTxt, pickBase, collect, applyStat, engine };
+  window.GoRPGUniq = { LIST, PASS, passTxt, FX, RATE, fxTxt, pickBase, collect, applyStat, engine };
 })();

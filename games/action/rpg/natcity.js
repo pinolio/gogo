@@ -70,7 +70,7 @@
       map.forge = { x: FX(55, 3), y: 30, w: 3, h: 2 }; block(map.forge.x, 30, 3, 2, 9);
     } else {
       bld('chief', 4, 14); bld('potion', 15, 14);
-      map.forge = { x: FX(43, 3), y: 25, w: 3, h: 2 }; block(map.forge.x, 25, 3, 2, 9);
+      if (!M.noForge) { map.forge = { x: FX(43, 3), y: 25, w: 3, h: 2 }; block(map.forge.x, 25, 3, 2, 9); }
     }
     const by = K === 'big' ? 23 : 15;   // 명소 바닥 줄
     const arch = (n, yb, pw, half) => { [-half - 1, half].forEach(d => set(cx + d, yb, 10)); map.props.push({ n, x: cx - half - 1, y: yb, fw: half * 2 + 2, fh: 1, pw, thru: true }); };   // 밑으로 지나가는 문

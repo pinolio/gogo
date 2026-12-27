@@ -553,7 +553,7 @@
   const FU_IMG = new Image(), FU_ORDER = ['fire+water', 'fire+wind', 'earth+fire', 'fire+thunder', 'fire+light', 'water+wind', 'earth+water', 'thunder+water', 'light+water', 'earth+wind', 'thunder+wind', 'light+wind', 'earth+thunder', 'earth+light', 'light+thunder', 'dark+fire', 'dark+water', 'dark+wind', 'dark+earth', 'dark+thunder', 'dark+light'];
   FU_IMG.src = 'games/action/rpg/img/ic_fusion.webp?v=101';
   function icon(sk, size) {
-    size = size || 40; if (sk.jf) return window.GoRPGJobSkill.fuIcon(sk, size);   // 시즌 2 전직 융합
+    size = size || 40; if (sk.jf) return window.GoRPGJobSkill.fuIcon(sk, size); if (sk.jsk) return window.GoRPGJobSkill.icon(sk, size);   // 시즌 2 전직 융합
     const fi = sk.fusion && sk.els && sk.els.length === 2 && FU_IMG.complete && FU_IMG.naturalWidth ? FU_ORDER.indexOf(sk.els.slice().sort().join('+')) : -1;
     const si = !sk.fusion && SK_IMG.complete && SK_IMG.naturalWidth ? SK_ORDER.indexOf(sk.id) : -1, bi = sk.nv && BK_IMG.complete && BK_IMG.naturalWidth ? BK_ORDER.indexOf(sk.id) : -1, key = sk.id + size + (si >= 0 || fi >= 0 || bi >= 0 ? 'i' : '');
     if (iconC[key]) return iconC[key];
@@ -595,7 +595,7 @@
     x.strokeStyle = sk.fusion ? '#FFD23F' : 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.strokeRect(1, 1, 38, 38);
     return (iconC[key] = c);
   }
-  const iconURL = (sk, size) => { const c = icon(sk, size || 40); return c._url || (c._url = c.toDataURL()); };
+  const iconURL = (sk, size) => { if (sk.jsk) return window.GoRPGJobSkill.url(sk.id.slice(3)); if (sk.jf) return window.GoRPGJobSkill.fuImg(sk); const c = icon(sk, size || 40); return c._url || (c._url = c.toDataURL()); };
 
   /* ================= v102 기본 마법마다 다른 효과 (선생님 사진처럼) =================
    *  game.js 가 마법을 쓸 때 Fx.use(마법 id) 를 부르고, 탄에는 s.sid 를 붙임.
