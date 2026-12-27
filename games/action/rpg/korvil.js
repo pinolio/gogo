@@ -29,7 +29,7 @@
     const map = { id: M.id, M, R, w, h, t, pk, at, set, mid, kv: K, buildings: [], doors: [], spawns: [], props: [], army: [], trees: [], lamps: [], roads: [], plazas: [], lots: [], fields: [], fences: [], dgs: [], ext: true };
     const flip = hs % 2 === 1, LK = lookOf(M);
     /* ---------- 출구 ---------- */
-    const links = M.links || [], gs = []; map.exitL = M.prev || null; map.exitR = M.next || null; const sasin = D.SASIN && D.SASIN.on && D.SASIN.gateMap === M.id;
+    const links = M.links || [], gs = []; map.exitL = M.prev || null; map.exitR = M.next || null; const sasin = D.SASIN && D.SASIN.on && D.SASIN.gateMap === M.id, nk = D.ND_KEYS.find(k => D.ND[k].home === M.id), cave = sasin ? { k: 'dg_ruin', to: D.SASIN.entry, sx: true } : nk ? { k: 'dg_cave', to: D.ND[nk].entry } : null;   // 마을 위쪽의 던전 입구
     if (M.prev) gs.push({ side: 'l', to: M.prev, a0: mid - 1, a1: mid + 1, legacy: true, back: true }); if (M.next) gs.push({ side: 'r', to: M.next, a0: mid - 1, a1: mid + 1, legacy: true });
     const upX = Math.round(w * (flip ? 0.36 : 0.64)), dnX = Math.round(w * (flip ? 0.6 : 0.4));
     links.forEach(q => { if (q.side === 'l' || q.side === 'r') gs.push({ side: q.side, to: q.to, a0: mid - 1, a1: mid + 1, link: true, town: true }); else { const c = q.side === 'u' ? upX : dnX; gs.push({ side: q.side, to: q.to, a0: c - 1, a1: c + 1, link: true, town: true }); } });
@@ -58,7 +58,7 @@
     const prop = (nm, x0, y0, fw, fh, pw, o) => { block(x0, y0, fw, fh); map.props.push(Object.assign({ n: nm, x: x0, y: y0, fw, fh, pw }, o)); const m = x0 + fw / 2, hw = pw / TS / 2; busy.push([m - hw, y0 + fh - pw / TS * ((o && o.hh) || 0.75), m + hw, y0 + fh]); };
     const top = (i, x0, x1, wd) => { let y = 1e9; for (let x = x0; x <= x1; x += 0.5) y = Math.min(y, LY[i](x)); return Math.floor(y - wd / 2 - 0.15); };   // 그 길 위쪽 가장자리 칸
     const yard = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (FREE.has(at(x, y)) && !pk[y * w + x]) P(x, y, 1); };
-    if (sasin) { const x0 = (w >> 1) - 3, y0 = 1, DG = T.DUNGEON.dg_ruin; DG.t.forEach((r, j) => [...r].forEach((ch, i) => { set(x0 + i, y0 + j, ch === 'X' ? 10 : ch === 'D' ? 13 : ch === 'r' ? 12 : at(x0 + i, y0 + j)); })); map.dgs = [{ k: 'dg_ruin', x: x0, y: y0, to: D.SASIN.entry, sx: true }]; busy.push([x0 - 1, 0, x0 + 8, y0 + DG.t.length + 1]); const gx = x0 + 3; road([[gx, y0 + DG.t.length + 0.4], [gx + 0.6, (y0 + DG.t.length + mid) / 2], [gx, LY[0](gx)]], 2.4, 5); }
+    if (cave) { const x0 = (w >> 1) - 3, y0 = 1, DG = T.DUNGEON[cave.k]; DG.t.forEach((r, j) => [...r].forEach((ch, i) => { set(x0 + i, y0 + j, ch === 'X' ? 10 : ch === 'D' ? 13 : ch === 'r' ? 12 : at(x0 + i, y0 + j)); })); map.dgs = [Object.assign({ x: x0, y: y0 }, cave)]; busy.push([x0 - 1, 0, x0 + 8, y0 + DG.t.length + 1]); const gx = x0 + 3; road([[gx, y0 + DG.t.length + 0.4], [gx + 0.6, (y0 + DG.t.length + mid) / 2], [gx, LY[0](gx)]], 2.4, 5); }
     // 광장: 창고 · 우물이나 정자 · 잡화상 · 이정표
     const sy = py + 1.1; map.storeAt = [(cx - pr[0] + 1.7) * TS, sy * TS]; map.shopAt = [(cx + pr[0] - 1.7) * TS, sy * TS]; map.fxAt = [cx, py];
     [[map.storeAt, 2.1], [map.shopAt, 2.1]].forEach(([q, r]) => busy.push([q[0] / TS - r, q[1] / TS - 3.4, q[0] / TS + r, q[1] / TS + 0.6]));

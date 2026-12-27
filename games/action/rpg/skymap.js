@@ -46,7 +46,7 @@
   // 나라마다 또렷한 그림을 세 나라 장의 어디에 놓을지 (모두 같은 투영이라 두 끝점만 맞추면 됨)
   const INS = ['cn', 'jp', 'kr'].map(k => { const S = SHEET[k], A = SHEET.all, [ax, ay] = S.q(120, 40), [bx, by] = S.q(130, 30), p = A.q(120, 40), q = A.q(130, 30), f = (q[0] - p[0]) / (bx - ax), g = (q[1] - p[1]) / (by - ay); return { src: 'games/action/rpg/img/sky/' + S.src, x: p[0] - ax * f, y: p[1] - ay * g, w: S.iw * f, h: S.ih * g }; });
   // 던전 자리
-  const DG = { [KR.GUK]: '광개토대왕 던전', v4: '탄금대 던전', v6: '진주성 던전', v7: '이순신 장군님 던전', v8: '동래성 던전', [KR.KYO]: '교토 던전' };
+  const DG = { [KR.GUK]: '광개토대왕 던전', v4: '탄금대 던전', v6: '진주성 던전', v7: '이순신 장군님 던전', v8: '동래성 던전', [KR.KYO]: '교토 던전' }; D.ND_KEYS.forEach(k => { DG[D.ND[k].home] = D.ND[k].name; });
 
   const html = () => '<div class="rg-sky"><div class="rg-skybar"><button type="button" class="rg-mini" data-sky="me">내 위치</button><button type="button" class="rg-mini" data-sky="been">지나온 곳</button><button type="button" class="rg-mini" data-sky="all">전체</button><button type="button" class="rg-mini" data-sky="in" aria-label="크게">＋</button><button type="button" class="rg-mini" data-sky="out" aria-label="작게">－</button><button type="button" class="rg-mini" data-sky="safe">길 안전</button><span></span></div><canvas class="rg-skyv" aria-label="세상 지도"></canvas></div>';
   const title = m => (m.kind === 'village' ? m.name : m.sid ? `샛길 ${m.sid} ${m.name}` : m.kor ? m.name : `${m.no}. ${m.name}`);
