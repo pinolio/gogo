@@ -9,6 +9,7 @@
   const VL = window.GoRPGVillage, MK = window.GoRPGMarket, GU = window.GoRPGGuild, FO = window.GoRPGFolk, D = window.GoRPGData, KR = D.KOREA, ITEMS = D.ITEMS, C = GU.CFG;
   const F = n => Math.round(n).toLocaleString('ko-KR'), nm = k => ITEMS['m_' + k].name, vName = id => (VL.BY[id] || {}).name || '이웃 마을', GL = GU.LIST;
   const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); };
+  const ro = w => { const c = w.charCodeAt(w.length - 1), b = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : 0; return w + (b && b !== 8 ? '으로' : '로'); };
   const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
   const left = t => { const m = Math.max(1, Math.ceil((t - Date.now()) / 6e4)); return m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}`; };
   const HOT = [[30, '평온', '#7CF0A0'], [60, '술렁임', '#FFD23F'], [85, '위험', '#FF9F45'], [999, '습격', '#FF6B6B']], hotOf = h => HOT.find(x => h < x[0]);
@@ -74,7 +75,7 @@
       if (!r || !r.k) { X.say('다른 사람이 먼저 짐을 빼앗아 갔어요', 3); W.at = 0; return; }
       const got = X.item('m_' + r.k, r.n), c = r.cnt; (W.hate = W.hate || {})[r.g] = c; W.car = (W.car || []).filter(x => x[0] !== q.id); X.float(G.px, G.py - 80, got ? `${nm(r.k)} +${F(r.n)}` : '가방이 가득 찼어요', '#FFE45C', true); X.dirty(); const N = GL[r.g].name;
       if (c === 1 || c === C.NOMAT || c === C.NOSHOP) G.title = { t: 0, text: `${N}의 미움 ${c}`, sub: c >= C.NOSHOP ? '이 상단이 관리하는 마을의 가게가 모두 거절해요' : c >= C.NOMAT ? '이 상단이 관리하는 마을에서 채집물을 살 수 없어요' : '이 상단이 관리하는 마을의 물건이 비싸져요' };
-      X.say(`${nm(r.k)} ${F(r.n)}개를 빼앗았어요 · ${N}의 미움 ${c}`, 4.5);
+      X.say(`${got ? `${nm(r.k)} ${F(r.n)}개를 빼앗았어요` : '가방이 가득 차서 짐을 챙기지 못했어요'} · ${N}의 미움 ${c}`, 4.5);
     }
     const kill = m => { if (m.rd !== 'cart' && m.rd !== 'cguard') return false; if (!m.dead) { m.dead = true; m.hp = 0; m.noRespawn = true; X.Fx.burst(m.x, m.y - 30, 18, X.Fx.pal('earth')); if (m.rd === 'cart') { G.mons.forEach(q => { if (q.rd === 'cguard') { q.dead = true; q.noRespawn = true; } }); robbed(m); } } return true; };
     function drawMon(c, m, now) {
@@ -107,7 +108,7 @@
     /* ---------- 창: 세상 소식 (상단 · 나라 · 길) ---------- */
     const GN = { b: q => `도적과 요괴를 만나 ${nm(q[2])} ${F(q[3])}개를 잃었어요`, r: q => `누군가 마차를 습격해 ${nm(q[2])} ${F(q[3])}개를 빼앗았어요`, l: () => '큰 장사에서 손해를 보았어요', w: () => '큰 장사로 이득을 보았어요', u: q => `마차를 ${q[2]}대로 늘렸어요`, d: q => `마차를 ${q[2]}대로 줄였어요`, U: q => `규모가 ${q[2]}단계로 커졌어요`, D: q => `규모가 ${q[2]}단계로 작아졌어요`, x: q => `배상금 ${F(q[2])} G를 받고 화를 풀었어요` };
     const NN = { k: q => `${vName(q[2])}의 굶는 백성에게 ${vName(q[4])}의 곡식 ${F(q[3])}섬을 보냈어요`, a: q => `${jo(vName(q[2]), '과', '와')} ${vName(q[3])} 사이 길에 토벌대를 보냈어요`, w: q => `${vName(q[2])}의 ${(VL.FAC.find(f => f[0] === q[3]) || [0, '시설'])[1]} 공사를 도와 ${q[4]}단계가 되었어요` };
-    const FN = { y: q => [`요괴 무리가 마을을 덮쳐 ${facN(q[2])}에 피해를 입었어요`, `${facN(q[2])} ${q[3]}단계`], h: q => [`이장이 ${jo(vName(q[2]), '으로', '로').replace('울으로', '울로')} 가는 길의 요괴를 토벌했어요`, `토벌 비용 ${F(q[3])} G`], c: q => [`${GL[q[4]].name} 마차가 ${nm(q[2])} ${F(q[3])}개를 싣고 왔어요`, ''], q: q => [`곡식이 모자라 ${vName(q[3])}에서 ${F(q[2])}섬을 사 왔어요`, ''], H: () => ['곡식이 바닥나 이웃 마을로 이사하는 사람이 있어요', ''], k: q => [`나라에서 곡식 ${F(q[2])}섬을 보내 주었어요`, `${vName(q[3])}의 곡식`], A: q => [`${vName(q[2])} 쪽 길에 나라의 토벌대가 왔어요`, ''], K: q => [`나라의 도움으로 ${jo(facN(q[2]), '을', '를')} ${q[3]}단계로 올렸어요`, ''] }, facN = f => (VL.FAC.find(x => x[0] === f) || [0, '시설'])[1];
+    const FN = { y: q => [`요괴 무리가 마을을 덮쳐 ${facN(q[2])}에 피해를 입었어요`, `${facN(q[2])} ${q[3]}단계`], h: q => [`이장이 ${ro(vName(q[2]))} 가는 길의 요괴를 토벌했어요`, `토벌 비용 ${F(q[3])} G`], c: q => [`${GL[q[4]].name} 마차가 ${nm(q[2])} ${F(q[3])}개를 싣고 왔어요`, ''], q: q => [`곡식이 모자라 ${vName(q[3])}에서 ${F(q[2])}섬을 사 왔어요`, ''], H: () => ['곡식이 바닥나 이웃 마을로 이사하는 사람이 있어요', ''], k: q => [`나라에서 곡식 ${F(q[2])}섬을 보내 주었어요`, `${vName(q[3])}의 곡식`], A: q => [`${vName(q[2])} 쪽 길에 나라의 토벌대가 왔어요`, ''], K: q => [`나라의 도움으로 ${jo(facN(q[2]), '을', '를')} ${q[3]}단계로 올렸어요`, ''] }, facN = f => (VL.FAC.find(x => x[0] === f) || [0, '시설'])[1];
     const news = L => (L.length ? L.map(([t, a]) => `<li class="rg-row"><span class="grow"><span class="nm">${a}</span><span class="ds">${ago(t)}</span></span></li>`).join('') : '<li class="rg-row">아직 소식이 없어요</li>');
     function ask() { if (Date.now() - W.at > 60e3 && !busy) { busy = true; load(true).then(() => { busy = false; X.redraw(['world', 'castle', 'chief']); }); } }
     function nationHtml(who) {
@@ -126,7 +127,7 @@
       ask(); if (!W.hot) return ok ? '<p class="sub">길 소식을 모으고 있어요…</p>' : ''; const vis = new Set(S().visited || []), L = GU.ROAD.filter(r => vis.has(r.a) || vis.has(r.b)).sort((a, b) => W.hot[b.i] - W.hot[a.i]).slice(0, 12);
       return `<p class="sub">요괴 기세는 가만히 두면 올라요. 60이 넘으면 보부상과 마차가 자주 털리고, 90이 넘으면 요괴 무리가 마을을 덮쳐 시설이 무너져요. <b>그 길에서 사냥하면 기세가 내려가고</b>, 70이 넘는 길에는 요괴 두목이 나타나요.</p><p class="sub">${HOT.map((h, i) => `<b style="color:${h[2]}">${['0~29', '30~59', '60~84', '85~100'][i]} ${h[1]}</b>`).join(' · ')}</p><h4>가 본 곳 둘레의 위험한 길</h4><ul class="rg-list">` + L.map(r => { const h = W.hot[r.i], H = hotOf(h); return row(`<b style="flex:none;width:44px;text-align:center;font-size:20px;color:${H[2]}">${h}</b>`, `${vName(r.a)} ~ ${vName(r.b)} <small style="color:${H[2]}">${H[1]}</small>`, `${r.S.filter(s => vis.has(s)).map(s => VL.BY[s].name).slice(0, 4).join(', ') || '아직 가 보지 않은 길'}${bar(h, 100, H[2])}`); }).join('') + '</ul>';
     }
-    function worldHtml(a) { if (a && a.v) { view = a.v; a.v = ''; } view = view || 'n'; const T = [['n', '나라 살림'], ['g', '상단'], ['r', '위험한 길']], k = FO.cal(Date.now()); return X.head('세상 소식', `${k.y}년 ${k.m}월 ${k.d}일 ${FO.SEASON[k.s]} · 실제 1시간이 하루예요`) + `<div class="rg-tabs">${T.map(([i, n]) => `<button type="button" data-wtab="${i}" aria-pressed="${view === i}">${n}</button>`).join('')}</div>` + (view === 'g' ? guildHtml() : view === 'r' ? roadHtml() : nationHtml(G.map ? FO.natOf(G.map.M) : 0)); }
+    function worldHtml(a) { if (a && a.v) { view = a.v; a.v = ''; } view = view || 'n'; const T = [['n', '나라 살림'], ['g', '상단'], ['r', '위험한 길']], k = FO.cal(Date.now()); return X.head('세상 소식', `${k.y}년 ${k.m}월 ${k.d}일 ${FO.SEASON[k.s]} · 실제 6시간이 하루예요`) + `<div class="rg-tabs">${T.map(([i, n]) => `<button type="button" data-wtab="${i}" aria-pressed="${view === i}">${n}</button>`).join('')}</div>` + (view === 'g' ? guildHtml() : view === 'r' ? roadHtml() : nationHtml(G.map ? FO.natOf(G.map.M) : 0)); }
     // 성: 수도에서는 왕, 다른 성에서는 장군이 나라 사정을 알려 줌
     function castleHtml(M) { const i = FO.natOf(M), cap = FO.CAPITAL[M.name], who = cap ? `${FO.NAT[i][1]}의 ${FO.NAT[i][2]}` : '성을 지키는 장군', h = nationHtml(i); return h ? `<h4>${jo(who, '이', '가')} 들려주는 나라 사정</h4>` + h : ''; }
     function click(d) {

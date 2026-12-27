@@ -91,7 +91,7 @@
     }
     function wear(eq) {   // 입은 장비를 eq 로 바꾸고 나머지는 가방으로
       const S = X.S(), old = Object.values(S.eq), now = new Set(Object.values(eq));
-      now.forEach(id => { if (!old.includes(id)) X.takeItem(id, 1); }); old.forEach(id => { if (!now.has(id)) S.inv.push({ id, n: 1 }); });
+      now.forEach(id => { if (!old.includes(id)) X.takeItem(id, 1); }); old.forEach(id => { if (now.has(id)) return; const e = S.inv.find(x => x.id === id); if (e) e.n++; else S.inv.push({ id, n: 1 }); });
       S.eq = eq; X.apply();
     }
     const DIFF = [['atk', '공격'], ['mag', '마력'], ['crit', '치명', '%'], ['hp', '체력'], ['def', '방어']];

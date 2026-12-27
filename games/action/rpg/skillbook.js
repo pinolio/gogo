@@ -80,7 +80,7 @@
     ['bongdol', '봉 돌려 치기', 'earth', 16, 'nova', 2.0, 12, 4, { radius: 118 }, { m: 'tornado', mt: '#FFE0A0', o: 'earthsplit', ot: '#FFF6D8', k: 'sand' }, '묘향산 스님들이 나라를 지키려고 익힌 봉이에요. 서산대사가 이 산에 머물렀어요.'],
     ['subak', '수박 치기', 'earth', 22, 'bolt', 1.45, 14, 1.9, { count: 3, pierce: true, speed: 1.2 }, { m: 'quake', mt: '#FFC27A', o: 'fireball', ot: '#FFE0A0', k: 'sand' }, '고려 무사들이 겨루던 맨손 무술 「수박」이에요. 고려의 서울 개성에서 배워요.'],
     ['woldo', '월도 반달 베기', 'wind', 30, 'beam', 2.7, 16, 4, { len: 250, w: 74 }, { m: 'tidal', mt: '#9AF0C8', o: 'windblade', ot: '#E8FFF4', k: 'feather' }, '수원 화성을 지킨 장용영 군사들의 월도예요. 『무예도보통지』에 실려 있어요.'],
-    ['cheoldo', '나무꾼의 내리찍기', 'earth', 30, 'nova', 2.7, 16, 4.5, { radius: 122 }, { m: 'quake', mt: '#FFB36B', o: 'earthsplit', ot: '#FFE0A8', k: 'sand' }, '철이 나던 고장 철원의 나무꾼이 통나무를 한 번에 쪼개던 힘이에요.'],
+    ['cheoldo', '나무꾼의 내리찍기', 'earth', 30, 'nova', 2.7, 16, 4.5, { radius: 122 }, { m: 'quake', mt: '#FFB36B', o: 'earthsplit', ot: '#FFE0A8', k: 'sand' }, '옛날에 「철성」이라고도 불린 철원의 나무꾼이 통나무를 한 번에 쪼개던 힘이에요.'],
     ['hapjuk', '합죽선 바람', 'wind', 41, 'beam', 2.9, 18, 4, { len: 270, w: 76 }, { m: 'gale', mt: '#E8FFF4', o: 'tornado', ot: '#B8F0D0', k: 'feather' }, '대나무 겉껍질을 맞붙여 만든 전주의 이름난 부채 합죽선이에요.'],
     ['pyeongon', '편곤 내려치기', 'thunder', 40, 'nova', 2.9, 18, 4.8, { radius: 132 }, { m: 'thunderfall', mt: '#FFE45C', o: 'quake', ot: '#FFF6B0', k: 'spark' }, '함경도 기병이 말 위에서 휘두르던 쇠도리깨 편곤이에요.'],
     ['jumong', '주몽의 화살', 'light', 48, 'bolt', 2.3, 20, 1.9, { count: 3, pierce: true, speed: 1.6 }, { m: 'magicarrow', mt: '#FFE27A', o: 'lightspear', ot: '#FFFFFF', k: 'spark' }, '활을 잘 쏘는 사람이라는 뜻의 이름을 가진 고구려 첫 임금 주몽의 화살이에요.'],
@@ -119,7 +119,7 @@
     ['무림 · 소림사', 'cn', [['nahan', '소림사'], ['sorimbong', '소림사'], ['maehwa', '소림사'], ['yeokgeun', '소림사'], ['chwigwon', '소림사']]],
     ['무림 · 이름난 문파', 'cn', [['mudang', '융중 초가집'], ['mudangwon', '융중 초가집'], ['hwasan', '화산 벼랑길'], ['hwasanno', '화산 벼랑길'], ['ami', '낙산 큰 부처'], ['cheongseong', '청성산'], ['gongdong', '공동산'], ['hyeongsan', '형산'], ['jongnam', '서안']]],
     ['무림 · 세가와 개방', 'cn', [['geomgi', '낙양'], ['jeomhyeol', '낙양'], ['gaebang', '개봉'], ['gaebangbap', '개봉'], ['dangga', '성도'], ['danggadok', '성도'], ['namgung', '휘주'], ['paengga', '북경'], ['paljin', '형주'], ['yangga', '개봉'], ['cheongryong', '형주']]],
-    ['중국 북쪽', 'cn', [['hyeongui', '북경'], ['dangrang', '등주'], ['taegeuk', '개봉'], ['balhae', '상경성'], ['heukpung', '제남'], ['gisa', '대동']]],
+    ['중국 북쪽과 발해 옛 땅', 'cn', [['hyeongui', '북경'], ['dangrang', '등주'], ['taegeuk', '개봉'], ['balhae', '상경성'], ['heukpung', '제남'], ['gisa', '대동']]],
     ['중국 남쪽', 'cn', [['wonang', '임해'], ['baekhak', '천주'], ['jeokbyeok', '무한'], ['susang', '항주']]]
   ];
   const PLACE = {}; REGION.forEach(([rg, nat, L]) => L.forEach(([id, town]) => { PLACE[id] = { rg, nat, town }; })); COMMON.forEach(id => { PLACE[id] = { rg: ALLTOWN, nat: 'all', town: ALLTOWN }; });
@@ -136,7 +136,7 @@
     '형산': { t: '형산파', name: '형산파 검객', color: '#8AD0FF', img: 'sg_hyeong', hello: ['기러기는 이 봉우리에서 쉬었다가 봄이면 돌아간다네.'], nearSay: '기러기의 날갯짓을 본 적이 있는가?' },
     '스즈카 고개': { t: '닌자의 고개', name: '떠돌이 닌자', color: '#A88AFF', img: 'sg_ninja', hello: ['쉿! 나를 알아보다니 눈이 좋군.', '숨고, 살피고, 살아서 돌아가는 것. 그것이 닌자의 길이다.'], nearSay: '쉿! 이쪽이다.' }
   };
-  /* 좋은 스킬은 던전을 깨야 배움 (선생님 12/27 15:58) — 숫자 = 깨야 하는 던전 단계(Lv1·Lv2·Lv3) · 일곱 던전 어느 곳이든 · 여기 없는 스킬은 조건 없음
+  /* 좋은 스킬은 던전을 깨야 배움 (선생님 12/27 15:58) — 숫자 = 깨야 하는 던전 단계(Lv1·Lv2·Lv3) · 단계가 있는 던전 어느 곳이든 · 여기 없는 스킬은 조건 없음
    *  깬 단계 = s.dgClr (한 계정의 캐릭터 셋이 함께 씀) · 이미 배운 스킬과 스승의 가르침에는 쓰지 않음 */
   const GATE = {}; [
     [1, 'judgement elemental niten okite hozoin yukionna fujifire makibishi katon nahan taegeuk balhae baekhak mudangwon cheongseong gongdong gaebang danggadok kagasr kusari tanega gisa'],
