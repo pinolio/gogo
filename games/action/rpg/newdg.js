@@ -153,4 +153,43 @@
     sp: { id: 'nkMirror', base: 'nk10', name: '여우 거울 목걸이', desc: '타마모노마에가 들고 있던 청동 거울. 둔갑을 비추어 낸다고 해요. 타마모노마에를 이기면 10% 확률로.', good: ['dmg', 'magP', 'atkP', 'critD', 'mpP'], fix: { critD: 25 } },
     titles: [{ id: 'ns', name: '여우불을 끈 자', color: '#5CF0DC', how: '나스 살생석 던전에서 타마모노마에를 이기면' }, { id: 'ns1', name: '최초로 여우불을 끈 자', color: '#B8FFF4', how: '이번 시즌에 가장 먼저 타마모노마에를 이기면' }]
   });
+
+  // ── 안시성 (중국 북쪽 안시성 마을) ──
+  add({
+    k: 'as', name: '안시성 던전', home: '안시성', region: 4, icon: '🏹', color: '#FF9A4A', img: 'as_boss_1', bx: 0.8, lv: { mob: [600, 640], gen: 650, boss: 950 }, orb: { n: 6, from: 'dr' },
+    key: { name: '삼족오 깃발', gate: '성문', open: '성문이 열렸다! 북쪽 안시성 성벽으로', col: '#FF9A4A' },
+    txt: { hub: ['서쪽 당나라 창 장수 · 동쪽 공성탑 괴물', '서쪽 흙산 골렘 · 동쪽 북방 궁수 장수'], bossSub: '붉은 용의 기운이 돌면 멀리 피하세요',
+      win: '여든여덟 날의 싸움이 끝났다! 안시성을 지켜 냈다!', done: '성벽 위에 삼족오 깃발이 다시 휘날려요. 장수 넷을 이기고 깃발을 모으면 또 도전할 수 있어요', first: '당 태종의 원혼을 처음으로 물리쳤어요!' },
+    rooms: { in: '안시성 앞 벌판', h1: '무너진 해자 앞', r0: '당나라 군막 길', g0: '당나라 군영', r1: '부서진 공성 무기 길', g1: '공성 무기 터', r2: '성벽 밑 비탈길', h2: '안시성 성문 앞', r3: '흙 나르는 길', g2: '무너진 흙산', r4: '요동 들판', g3: '활터 언덕', boss: '안시성 성벽 위' },
+    path: {
+      in: { lv: 600, mob: ['k310', 'k305', 'k307'], tree: 6, rock: 6, pond: 1 }, r0: { lv: 610, mob: ['k307', 'k310', 'k306'], tree: 4, rock: 6, pond: 1 }, r1: { lv: 610, mob: ['k311', 'k308', 'k310'], tree: 3, rock: 10, pond: 1 },
+      r2: { lv: 625, mob: ['k308', 'k309', 'k311'], tree: 5, rock: 9, pond: 1 }, r3: { lv: 640, mob: ['k309', 'k311', 'k305'], tree: 3, rock: 10, pond: 0 }, r4: { lv: 640, mob: ['k313', 'k306', 'k307'], tree: 9, rock: 3, pond: 3 }
+    },
+    art: { g0: { img: 'arena_as_g0', mood: 'dust', el: [19.2, 15.4, 15.2, 8.2] }, g1: { img: 'arena_as_g1', el: [19.4, 15.8, 13.8, 7] }, g2: { img: 'arena_as_g2', mood: 'dust', el: [20.4, 14.6, 13.6, 7.6] }, g3: { img: 'arena_as_g3', el: [20, 16, 14.8, 7.9] }, boss: { img: 'arena_as_boss', el: [20.1, 16.4, 15.4, 7.3] } },
+    gens: [
+      Object.assign(sheet('as_g0', 275), { name: '당나라 창 장수', el: 'fire', light: '#FF6A4A', baseCol: '#FF6A4A', colors: { a: '#A02A2A', b: '#4A1420', c: '#FFE6B0', d: '#FF6A4A' }, say: '"성문을 열어라!" 붉은 갑옷의 장수가 긴 창을 돌리며 군막에서 걸어 나왔다!',
+        skills: ['charge3', 'fan', 'spin', 'leap', 'cross', 'summon', 'charge', 'blades', 'roar', 'ring'], skName: { charge3: '세 번 찌르기', fan: '창끝 부채', spin: '창 돌리기', leap: '뛰어 찍기', cross: '십자 창', summon: '병사 부르기', charge: '창 돌격', blades: '붉은 창기', roar: '진격 함성', ring: '불꽃 고리' },
+        cjRule: { only: ['water', 'earth'], cut: 0.2, txt: '물·땅 스킬만 통해요' } }),
+      Object.assign(sheet('as_g1', 330), { name: '공성탑 괴물', el: 'earth', light: '#FFB04A', baseCol: '#FFB04A', colors: { a: '#8A5A2E', b: '#3A2414', c: '#FFE0A0', d: '#FF9A3D' }, say: '끼이익… 버려진 공성탑이 스스로 일어섰다! 양 머리 쇠망치가 앞을 겨눈다!',
+        skills: ['slam', 'bomb', 'barrage', 'charge', 'quake', 'hook', 'meteor', 'chargeslam', 'donut', 'fan'], skName: { slam: '쇠망치 치기', bomb: '불 항아리', barrage: '불화살 쏟기', charge: '바퀴 돌격', quake: '땅 울리기', hook: '쇠사슬 끌기', meteor: '투석기 돌비', chargeslam: '무너져 내리치기', donut: '쇠사슬 고리', fan: '나무 파편' },
+        cjRule: { only: ['fire', 'thunder'], cut: 0.2, txt: '불·번개 스킬만 통해요' } }),
+      Object.assign(sheet('as_g2', 300), { name: '흙산 골렘', el: 'earth', light: '#FFC46A', baseCol: '#FFC46A', colors: { a: '#7A5234', b: '#3A2418', c: '#FFE6B0', d: '#FFB04A' }, say: '예순 날 동안 쌓은 흙산이 우르르 무너지더니… 거대한 사람 모습으로 일어섰다!',
+        skills: ['quake', 'burrow', 'slam', 'swamp', 'meteor', 'mines', 'shieldup', 'ring', 'chargeslam', 'boomer'], skName: { quake: '흙산 무너뜨리기', burrow: '흙 속으로', slam: '흙주먹', swamp: '진흙 늪', meteor: '흙덩이 비', mines: '흙 구덩이', shieldup: '흙벽 두르기', ring: '흙먼지 고리', chargeslam: '두 손 내려치기', boomer: '바구니 던지기' },
+        cjRule: { fu: true, cut: 0.4, txt: '융합 스킬만 통해요 (평타·기본 스킬 무효)' } }),
+      Object.assign(sheet('as_g3', 275), { name: '북방 궁수 장수', el: 'wind', light: '#A8E8FF', baseCol: '#A8E8FF', colors: { a: '#3A5A8A', b: '#1C2A4A', c: '#FFFFFF', d: '#7FD8FF' }, say: '휘익! 화살 하나가 발끝에 꽂혔다. 털모자를 쓴 장수가 언덕 위에서 활을 겨눈다!',
+        skills: ['barrage', 'fan', 'laser', 'windwall', 'homing', 'spiral', 'tele', 'cross', 'whirl', 'split'], skName: { barrage: '화살비', fan: '화살 부채', laser: '꿰뚫는 화살', windwall: '들판 바람', homing: '따라오는 화살', spiral: '회오리 화살', tele: '말 달려 물러나기', cross: '십자 화살', whirl: '돌개바람', split: '갈라지는 화살' },
+        cjRule: { basic: true, cut: 0.3, txt: '기본 스킬만 통해요 (평타·융합 스킬 무효)' } })
+    ],
+    boss: Object.assign(sheet('as_boss', 330), { name: '당 태종의 원혼', el: 'fire', light: '#FF5A3A', baseCol: '#FF5A3A', colors: { a: '#E8B23A', b: '#7A1420', c: '#FFF2C8', d: '#FF5A3A' },
+      say: '"이 작은 성 하나를… 내가 넘지 못했단 말인가!" 황금 갑옷의 원혼이 한쪽 눈을 가린 채 성벽 위로 올라섰다!',
+      skills: ['blades', 'charge3', 'homing', 'meteor', 'summon', 'cross', 'realm', 'breath', 'leap', 'spin', 'laser', 'barrage', 'quake', 'ring', 'shadowleap', 'roar'],
+      skName: { blades: '황금 검기', charge3: '세 번 베기', homing: '붉은 용의 불', meteor: '불 돌비', summon: '당나라 병사 부르기', cross: '십자 베기', realm: '황제의 진', breath: '붉은 용의 숨', leap: '성벽 뛰어넘기', spin: '황금 칼춤', laser: '용의 빛줄기', barrage: '십만 화살', quake: '성벽 흔들기', ring: '붉은 고리', shadowleap: '등 뒤 베기', roar: '황제의 호령' },
+      phase2: { at: 0.6, skills: ['realm', 'breath', 'homing', 'barrage', 'charge3', 'meteor', 'spin', 'laser', 'shadowleap', 'cross', 'summon', 'quake'], say: '당 태종의 원혼이 붉은 용을 불러냈다! 용의 숨과 화살비가 잦아져요' },
+      cjRule: { only: ['wind', 'water'], cut: 0.5, txt: '바람·물 스킬만 통해요' }, spdK: 1.6 }),
+    set: { id: 'js', name: '안시성 수호', color: '#FF9A4A',
+      fx: [{ n: 2, key: 'setDr', v: 8, txt: '받는 피해 −8%' }, { n: 3, key: 'setRefl', v: 10, txt: '받은 피해의 10%를 공격한 몬스터에게 되돌림' }, { n: 5, key: 'setShield', v: 15, txt: '30초마다 5초 동안 보호막 (최대 체력의 15%)' }, { n: 7, key: 'setRefl', v: 12, txt: '되돌리는 피해 +12% 더' }] },
+    setDesc: '삼족오를 새긴 고구려 성벽 수비대의 장비 (전설 세트). 당 태종의 원혼을 이기면 30% · 장수 넷을 이기면 5% 확률로 하나.', worn: 'cr',
+    sp: { id: 'nkBow', base: 'nk10', name: '안시성 활 목걸이', desc: '성을 지킨 성주의 활을 본뜬 목걸이. 당 태종의 눈을 맞혔다는 이야기가 전해져요. 당 태종의 원혼을 이기면 10% 확률로.', good: ['dmg', 'atkP', 'magP', 'critD', 'hpP'], fix: { critD: 25 } },
+    titles: [{ id: 'as', name: '안시성을 지킨 자', color: '#FF9A4A', how: '안시성 던전에서 당 태종의 원혼을 이기면' }, { id: 'as1', name: '최초로 안시성을 지킨 자', color: '#FFD9A8', how: '이번 시즌에 가장 먼저 당 태종의 원혼을 이기면' }]
+  });
 })();
