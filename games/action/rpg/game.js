@@ -940,6 +940,11 @@
   @media (max-width: 700px) { .rg-stages { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .rg-mini.warn { background: #FF5A5F; color: #FFFFFF; }
   .rg-row.ask { border-color: #FF5A5F; background: linear-gradient(180deg, #4A1E3A, #2A1430); }
+  .rg-mats { display: flex; flex-wrap: wrap; gap: 3px 6px; margin-top: 3px; }
+  .rg-mats span { display: inline-flex; align-items: center; gap: 3px; border-radius: 7px; padding: 1px 6px 1px 2px; font-size: 12px; }
+  .rg-mats .ok { background: #14523A; color: #B8FFD4; } .rg-mats .no { background: #5A2A3C; color: #FFC4CC; }
+  .rg-mats b { white-space: nowrap; }
+  .rg-mats img { width: 18px; height: 18px; object-fit: contain; }
   .rg-sellall { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #1E3A6E; border: 2px solid #4C7DFF; border-radius: 10px; padding: 6px 10px; margin: 0 0 8px; font-size: 13px; }
   .rg-sellall > span, .rg-sellall > b { flex: 1; min-width: 160px; }
   .rg-tabs .rg-trash { margin-left: auto; background: #3A2A10; color: #FFD23F; border-color: #FFB020; }
@@ -6385,7 +6390,7 @@
       const STORE_DEF = { name: '창고', color: '#FFD23F', hello: ['맡길 물건을 고르세요'] };
       // v223 잡화상 (선생님 11/27): 마을마다 창고 옆 · 우주에서 떨어진 원석 · 귀환 주문서를 팖
       const SHOP_DEF = { name: '잡화상 아저씨', color: '#9AF0B0', av: { skin: 's2', hair: 'h_short', top: 't_hanbok', bottom: 'b_hanbok', shoes: 'sh_black' },
-        hello: ['어서 오시오! 하늘에서 떨어진 귀한 원석이 있소.', '귀환 주문서도 있으니 넉넉히 챙겨 가시오.', '원석을 대장간에서 쓰면 강화가 잘 된다오.', '몬스터에게서 얻은 채집물이 있으면 내가 다 사겠소.'], lines: ['잡화상이오! 가까이 오시오.'] };
+        hello: ['어서 오시오! 하늘에서 떨어진 귀한 원석이 있소.', '귀환 주문서도 있으니 넉넉히 챙겨 가시오.', '원석을 대장간에서 쓰면 강화가 잘 된다오.', '몬스터에게서 얻은 채집물이 있으면 내가 다 사겠소.', '채집물을 약방과 대장간에 가져가면 물약과 장비를 만들 수 있다오.'], lines: ['잡화상이오! 가까이 오시오.'] };
       // 장비 상인 (선생님 12/27 13:08 "각마을 에 장비 상인도 두자. 최대 영웅 등급까지"): 모든 마을 · 자리는 gearPlace · 창은 pane 'gear' · 값은 gearCost
       const GEAR_DEF = { name: '장비 상인', color: '#FFB86B', img: 'npc_smith', hello: ['칼이며 갑옷이며, 없는 것이 없소!', '쇠가 나는 고을에서는 값이 싸다오.', '영웅이 쓰던 장비도 있소. 천천히 고르시오.'], lines: ['좋은 장비 있소! 가까이 오시오.'] };
       const gearNpc = n => ({ key: 'gear', def: GEAR_DEF, gearNpc: true, stall: true, x: n.x, y: n.y, face: -1, ph: 2, smith: true });
@@ -6471,6 +6476,31 @@
       const gearCost = (b, g, V) => Math.max(1, Math.round(ITEMS[b].price * GEAR_MUL[g] * REG.rate(V, 'gear')));
       const potCost = (it, V) => ((it.kind === 'hp' || it.kind === 'mp') && V.kind === 'village' ? Math.max(1, Math.round(it.price * REG.rate(V, 'potion'))) : it.price);   // 체력·마나 포션만 마을 시세
       const rateTag = (V, what) => { const r1 = REG.rate(V, what), low = r1 < 1, w = what === 'gear' ? '장비' : '포션', src = what === 'gear' ? '광물이' : '물약 재료가'; return `<p class="sub"><b style="color:${low ? '#7CF0A0' : '#FFB36B'}">${w} 값이 보통보다 ${Math.round(Math.abs(r1 - 1) * 100)}% ${low ? '싸요' : '비싸요'}</b> · 이 둘레에서 ${src} ${low ? '나요' : '나지 않아요'}</p>`; };
+      /* v474 채집물로 만들기 (craft.js): 재료 표시 · 물약 · 장비 */
+      const CR = window.GoRPGCraft, makeFee = (b, g, V) => Math.max(1, Math.round(gearCost(b, g, V) * CR.FEE));
+      const matLine = (L, t) => `<span class="ds rg-mats">${CR.need(L, t || 1).map(([k, n]) => { const c = count('m_' + k); return `<span class="${c >= n ? 'ok' : 'no'}"><img src="${P.itemImg('m_' + k)}" alt="">${ITEMS['m_' + k].name} <b>${fmtN(c)}/${n}</b></span>`; }).join('')}</span>`;
+      const takeMats = L => { if (!L.every(([k, n]) => count('m_' + k) >= n)) return false; L.forEach(([k, n]) => takeItem('m_' + k, n)); return true; };
+      const giveMats = L => L.forEach(([k, n]) => addItem('m_' + k, n));
+      function makePotion(id, t) {
+        const it = ITEMS[id], L = CR.potion(id), V = townM(); if (!it || !L || !(t >= 1 && t <= 10) || V.kind !== 'village' || !D.POTIONS.some(p => p.id === id && p.open <= shopR())) return;
+        if (G.trade) { say('거래 중에는 만들 수 없어요', 2); return; }
+        const M = CR.need(L, t); if (!takeMats(M)) return;
+        if (addItem(id, CR.POT_N * t)) { say(`${it.name} ${CR.POT_N * t}개를 만들었어요`, 2.2); markDirty(true); } else giveMats(M);
+      }
+      function makeGear(b, g) {
+        const V = townM(); if (V.kind !== 'village' || !gearBase(V).includes(b) || !(g >= 0 && g <= 3)) return;
+        if (G.trade) { say('거래 중에는 만들 수 없어요', 2); return; }
+        const L = CR.gear(b, g), fee = makeFee(b, g, V); if (!L || S.gold < fee || !takeMats(L)) return;
+        const u = newUid(); S.gear[u] = { b, en: 0, q: rollQ(), op: rollOpts(Math.min(8, KR.tier(V)), g + 1) }; const id = regGear(u, S.gear[u]);
+        if (addItem(id, 1)) { S.gold -= fee; tab.makeLast = id; say(`${ITEMS[id].name}을(를) 만들었어요`, 2.2); markDirty(true); } else { delete S.gear[u]; delete ITEMS[id]; giveMats(L); }
+      }
+      function makeGearHtml() {
+        const V = townM(), g = Math.min(3, +(tab.mkg || 0)), L = tab.makeLast, NMS = { atk: '공격력', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '이동 속도' };
+        let h = `<div class="rg-tabs">${[0, 1, 2, 3].map(i => `<button type="button" data-tab="mkg:${i}" aria-pressed="${g === i}">${GRADE[i].name}</button>`).join('')}</div>`;
+        if (L && ITEMS[L]) h += `<div class="rg-sellall"><span>방금 만든 장비 <b style="color:${GRADE[ITEMS[L].grade].color}">${ITEMS[L].name}</b> · ${ITEMS[L].op.map(optTxt).join(', ')}</span></div>`;
+        h += `<p class="sub">채집물과 수공비로 만들어요. 수공비는 <b>장비 상인 값의 ${Math.round(CR.FEE * 100)}%</b>예요. <b style="color:${GRADE[g].color}">${GRADE[g].name}</b> 장비는 옵션이 ${g + 1}개 붙고, 어떤 옵션인지는 만들면 정해져요.${g === 2 ? ' 귀한 재료가 들어요.' : g === 3 ? ' 귀한 재료와 보스가 주는 요괴의 정수가 들어요.' : ''} 모자란 채집물은 잡화상에서 살 수 있어요.</p>`;
+        return h + `<ul class="rg-list">${gearBase(V).map(b => { const it = ITEMS[b], M = CR.gear(b, g), fee = makeFee(b, g, V), ok = CR.times(M, count) >= 1; return `<li class="rg-row">${itemIcon(b)}<span class="grow"><span class="nm" style="color:${GRADE[g].color}">${it.name}</span><span class="ds">${D.SLOT_NAME[it.slot]} · <b style="color:${S.lv >= it.req ? '#7CF0A0' : '#FF9A8A'}">Lv.${it.req}부터</b> · ${Object.entries(it.st).map(([q, v]) => `${NMS[q] || q} ${v}`).join(', ')}</span>${matLine(M)}</span><button type="button" class="rg-mini" data-mkgear="${b}:${g}" ${ok && S.gold >= fee ? '' : 'disabled'}>${!ok ? '재료 부족' : S.gold < fee ? '골드 부족' : '만들기'}<br>${fmtN(fee)} G</button></li>`; }).join('')}</ul>`;
+      }
       const stationNpc = map => (map.station ? [{ key: 'station', def: D.npcDef(D.STATION, map.M.region), x: map.station.nx * TS, y: (map.station.y + map.station.h + 0.4) * TS, face: map.station.nx > map.station.x ? -1 : 1, ph: 3, smith: true }] : []);
       const villageNo = id => +String(id).slice(1) - 1;   // 'v3' → 2
       const stationFront = id => { const m = getMap(id), st = m.station; return st ? { x: (st.path + 0.5) * TS, y: (st.y + st.h + 1.2) * TS } : doorFront(m); };
@@ -6575,7 +6605,7 @@
         }
         if (G.undyT > 0) G.undyT -= dt;   // v235 무한 갑옷 무적 시간
         if (G.godT > 0) G.godT -= dt; G.shake = Math.max(0, G.shake * Math.pow(0.002, dt) - dt); G.hurt = Math.max(0, G.hurt - dt); G.flash = Math.max(0, G.flash - dt); if (G.title) G.title.t += dt;
-        Fx.updateParts(dt, { x: G.px, y: G.py }); Fx.updateFx(dt); if (!G.room) Fx.ambient(M.region, dt, W, H, cam, moodOf(M));
+        Fx.updateParts(dt, { x: G.px, y: G.py }); Fx.updateFx(dt); if (!G.room) Fx.ambient(G.map.R === D.REGIONS[M.region] || M.kor ? M.region : 0, dt, W, H, cam, moodOf(M));
         { const cr = js.cdRate(); Object.keys(G.cds).forEach(k => { G.cds[k] -= dt * cr; }); }   // 장영실 「자격루」
         if (G.shield && (G.shield.t -= dt) <= 0) G.shield = null;
         // 자연 회복
@@ -7216,7 +7246,7 @@
           + H('설정에서 바꿀 수 있는 것') + ul(['메뉴의 <b>설정</b>에서 키 바꾸기, 글자와 단추 크기, 효과 세기, 진동, <b>자동 물약</b>을 정할 수 있어요.', '게임이 끊기면 설정에서 효과를 줄여 보세요.']);
         if (t === 'town') return H('길 찾기') + ul(['마을 가운데 <b>이정표</b>를 보세요. <b>오른쪽 길</b>은 다음 사냥터, <b>왼쪽 길</b>은 앞 사냥터, <b>위와 아래 길</b>은 던전으로 가요.', '사냥터에서는 <b>흙길을 따라가면</b> 위, 아래, 오른쪽 끝에서 다음 지도로 이어져요.', `지도(${kn('map')})를 열면 지금 있는 곳이 보여요. 샛길은 가 본 뒤에 지도에 나타나요.`])
           + H('마을마다 어울리는 레벨') + tbl(['마을', '사냥터 레벨'], D.REGIONS.map((R, i) => [R.name, `Lv.${D.LV_RANGE[i][0]}~${D.LV_RANGE[i][1]}`]))
-          + H('마을에 있는 곳') + ul(['<b>약방</b>: 물약을 사고팔고, 가방을 늘리고, 골드를 사이트 포인트와 바꿔요.', '<b>도술 서원</b>: 마법 배우기, 마법 융합, 스킬 창 강화를 해요. <b>전직관</b> 두 분도 여기 있어요.', '<b>이장 댁</b>: 부탁을 받고, 펫을 뽑아요. <b>가 본 마을과 사냥터로 무료로 이동</b>할 수 있어요.', '<b>대장간</b>: 장비를 강화해요.', `<b>역참</b>: <b>큰 도시</b>에만 있어요. 다른 큰 도시로 한 번에 가요. 그 마을의 시작 레벨이 되어야 하고, 이용료는 거리 × 마을 번호 × ${D.STATION.feeUnit} G 예요.`, `<b>창고</b>: 모든 마을이 같은 창고예요. ${STORE_MAX}칸까지 넣어요.`, '<b>장비 상인</b>: 모든 마을에 있어요. 그 마을 레벨에 맞는 장비를 <b>일반부터 영웅 등급까지</b> 팔아요.', '<b>채집물 시장</b>: 잡화상마다 채집물 <b>기준 개수</b>와 <b>재고</b>가 있어요. 재고가 기준보다 적으면 값이 오르고, 많으면 내려가요. 마을마다 많이 나는 <b>대표 채집물</b>은 살 수도 있어요. 싼 마을에서 사서 비싼 마을에 팔아 보세요.', '<b>마을 시세</b>: 둘레에서 <b>물약 재료</b>가 나는 마을은 포션이 10% 싸고, <b>광물</b>이 나는 마을은 장비가 10% 싸요. 나지 않는 마을은 10% 비싸요. 지도에서 마을을 누르면 시세가 보여요.', '<b>잡화상</b>: 여러 가지 도구를 팔고, <b>채집물</b>을 사 줘요. 채집물은 몬스터마다 다르고, 같은 것은 가방 한 칸에 몇 개든 쌓여요.', '<b>훈련장</b>: 허수아비로 피해를 시험해요.', `<b>큰 도시</b>는 ${KR.BIGS.length}곳이에요. 장터 마당과 아랫동네가 있고, Lv.100이 되면 저승차사도 나타나요.`, '<b>작은 마을</b>에는 약방, 이장 댁, 대장간, 창고, 잡화상이 있어요. 샛길 끝에 숨은 마을도 있어요.'])
+          + H('마을에 있는 곳') + ul(['<b>약방</b>: 물약을 사고팔고, <b>채집물로 물약을 만들고</b>, 가방을 늘리고, 골드를 사이트 포인트와 바꿔요.', '<b>도술 서원</b>: 마법 배우기, 마법 융합, 스킬 창 강화를 해요. <b>전직관</b> 두 분도 여기 있어요.', '<b>이장 댁</b>: 부탁을 받고, 펫을 뽑아요. <b>가 본 마을과 사냥터로 무료로 이동</b>할 수 있어요.', '<b>대장간</b>: 장비를 강화하고, <b>채집물로 장비를 만들어요</b>. 귀한 채집물이 있으면 영웅 장비까지 만들 수 있어요.', `<b>역참</b>: <b>큰 도시</b>에만 있어요. 다른 큰 도시로 한 번에 가요. 그 마을의 시작 레벨이 되어야 하고, 이용료는 거리 × 마을 번호 × ${D.STATION.feeUnit} G 예요.`, `<b>창고</b>: 모든 마을이 같은 창고예요. ${STORE_MAX}칸까지 넣어요.`, '<b>장비 상인</b>: 모든 마을에 있어요. 그 마을 레벨에 맞는 장비를 <b>일반부터 영웅 등급까지</b> 팔아요.', '<b>채집물 시장</b>: 잡화상마다 채집물 <b>기준 개수</b>와 <b>재고</b>가 있어요. 재고가 기준보다 적으면 값이 오르고, 많으면 내려가요. 마을마다 많이 나는 <b>대표 채집물</b>은 살 수도 있어요. 싼 마을에서 사서 비싼 마을에 팔아 보세요.', '<b>마을 시세</b>: 둘레에서 <b>물약 재료</b>가 나는 마을은 포션이 10% 싸고, <b>광물</b>이 나는 마을은 장비가 10% 싸요. 나지 않는 마을은 10% 비싸요. 지도에서 마을을 누르면 시세가 보여요.', '<b>잡화상</b>: 여러 가지 도구를 팔고, <b>채집물</b>을 사 줘요. 채집물은 몬스터마다 다르고, 같은 것은 가방 한 칸에 몇 개든 쌓여요.', '<b>훈련장</b>: 허수아비로 피해를 시험해요.', `<b>큰 도시</b>는 ${KR.BIGS.length}곳이에요. 장터 마당과 아랫동네가 있고, Lv.100이 되면 저승차사도 나타나요.`, '<b>작은 마을</b>에는 약방, 이장 댁, 대장간, 창고, 잡화상이 있어요. 샛길 끝에 숨은 마을도 있어요.'])
           + H('골드와 가방') + ul([`가방은 ${D.BAG.base}칸에서 시작해요. 약방에서 ${D.BAG.step}칸씩 ${D.BAG.max}번 늘릴 수 있어요.`, '골드 <b>100 G는 사이트 포인트 1 P</b>예요. 하루에 방향마다 100 P까지 바꿔요.']);
         if (t === 'grow') return H('레벨과 스탯') + ul([`최고 레벨은 <b>${D.MAX_LV}</b>이에요.`, `레벨이 오를 때마다 스탯 포인트 <b>2개</b>를 받아요. 왼쪽 위 얼굴이나 ${kn('st')} 키를 눌러 올려요.`, '스탯 최대치는 없어요. 이동 속도만 +100%까지예요.']) + tbl(['스탯', '1 올리면'], [['힘', '피해 +2%'], ['민첩', '이동 속도 +0.7%'], ['지혜', '마나 회복 +4%'], ['체력', '최대 체력 +2%'], ['저항', '물리 방어 +0.5%, 속성 방어 +0.5%']])
           + H('환생') + ul(['<b>저승 10-5 오도전륜대왕</b>을 이길 때마다 한 번 할 수 있어요.', `환생하면 Lv.1로 돌아가고 <b>스탯 포인트 ${D.REBIRTH.bonus}개</b>를 받아요. 최대 ${D.REBIRTH.max}번이에요.`, `환생 1번마다 마법을 다시 쓰는 시간이 ${D.REBIRTH.cdCut}% 줄어요.`, '장비, 가방, 골드, 전직은 그대로예요. 마법은 기본 마법만 남아요.', '환생 횟수가 많으면 더 높은 단계의 던전과 전직이 열려요.'])
@@ -8736,8 +8766,9 @@
           h += `<ul class="rg-list">${skShow.length ? skShow.map(id => { const sk = skill(id); return `<li class="rg-row" style="--c:${skCol(sk)}"><img class="rg-sk" src="${Fx.iconURL(sk)}" alt="" style="border-color:${MGR[mgG(id)].c};border-width:3px"><span class="grow"><span class="nm">${sk.fusion ? '융합 · ' : ''}${sk.name}${gTag(id)} <small style="color:#C9D0F0">Lv.${sk.lv}</small></span><span class="ds">${describe(sk)}</span></span><span class="keys">${!sk.fusion && fuU[id] ? `<b style="color:#D9B8FF;font-size:12px;text-align:right">융합 재료로 쓰는 중<br>${fuU[id].join(', ')}</b>` : sk.fusion && tab.unf === id ? `<b style="color:#FFD23F;font-size:12px">이 융합 마법이 사라지고 재료를 다시 쓸 수 있어요. 골드는 돌려받지 않아요.</b><button type="button" class="rg-mini warn" data-unfuse="${id}">풀기</button><button type="button" class="rg-mini ghost" data-unfask="">취소</button>` : [0, 1, 2, 3].map(i => sk.fusion ? `<button type="button" class="rg-mini${S.fslots[i] === id ? ' on' : ' ghost'}" data-slot="f${i}|${id}">${FKEY[i]}</button>` : `<button type="button" class="rg-mini${S.slots[i] === id ? ' on' : ' ghost'}" data-slot="${i}|${id}">${i + 1}</button>`).join('') + (sk.fusion ? `<button type="button" class="rg-mini ghost" data-unfask="${id}">융합 풀기</button>` : '')}</span></li>`; }).join('') : '<li class="rg-row">아직 배운 마법이 없어요. Lv.3이 되면 의주 도술 서원에서 파이어볼을 배울 수 있어요.</li>'}</ul>`;
         } else if (k === 'potion') {
           const ri = shopR(), t = tab.potion || 'buy';
-          h = head('약방', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 이 마을은 체력·마나 포션을 ${D.POTIONS.filter(p => p.kind === 'hp' && p.open <= ri).length}종류씩 팔아요`) + npcBox() + (t === 'buy' && townM().kind === 'village' ? rateTag(townM(), 'potion') : '') + tabs('potion', [['buy', '사기'], ['sell', '팔기'], ['xchg', '💱 포인트 교환']]);   // v145 골드 ↔ 사이트 포인트
+          h = head('약방', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 이 마을은 체력·마나 포션을 ${D.POTIONS.filter(p => p.kind === 'hp' && p.open <= ri).length}종류씩 팔아요`) + npcBox() + (t === 'buy' && townM().kind === 'village' ? rateTag(townM(), 'potion') : '') + tabs('potion', [['buy', '사기'], ['make', '만들기'], ['sell', '팔기'], ['xchg', '💱 포인트 교환']]);   // v145 골드 ↔ 사이트 포인트
           if (t === 'xchg') h += xchgHtml();
+          if (t === 'make') h += `<p class="sub">사냥터에서 모은 채집물로 물약을 만들어요. 한 번에 <b>${CR.POT_N}개</b>가 나오고 골드는 들지 않아요. 모자란 채집물은 잡화상에서 살 수 있어요.</p><ul class="rg-list">${D.POTIONS.filter(p => p.open <= ri && CR.potion(p.id)).map(p => { const L = CR.potion(p.id), c = Math.min(10, CR.times(L, count)); return `<li class="rg-row">${itemIcon(p.id)}<span class="grow"><span class="nm">${p.name} ×${CR.POT_N} <small style="color:#9AE6FF;white-space:nowrap">가진 수 ${count(p.id)}</small></span><span class="ds">${p.desc}</span>${matLine(L)}</span><button type="button" class="rg-mini" data-mkpot="${p.id}:1" ${c ? '' : 'disabled'}>${c ? '만들기' : '재료 부족'}</button>${c > 1 ? `<button type="button" class="rg-mini ghost" data-mkpot="${p.id}:${c}">${c}번</button>` : ''}</li>`; }).join('')}</ul>`;
           if (t === 'buy') { const bu = S.bagUp || 0, bc = D.BAG.cost(bu); h += `<div class="rg-bagup"><span class="ic">🎒</span><span class="grow"><b>가방 늘리기 +${D.BAG.step}칸</b><small>지금 ${bagMax()}칸 → ${bu < D.BAG.max ? bagMax() + D.BAG.step : bagMax()}칸 · 최대 ${D.BAG.base + D.BAG.step * D.BAG.max}칸 (${bu}/${D.BAG.max}번)</small></span>${bu >= D.BAG.max ? '<span class="rg-mini on">최대</span>' : `<button type="button" class="rg-mini" data-bagup ${S.gold >= bc ? '' : 'disabled'}>${fmtN(bc)} G</button>`}</div>`; }
           if (t === 'buy') h += `<ul class="rg-list">${D.POTIONS.filter(p => p.open <= ri).map(p => `<li class="rg-row">${itemIcon(p.id)}<span class="grow"><span class="nm">${p.name} <small style="color:#AEB7E0">가진 수 ${count(p.id)}</small></span><span class="ds">${p.desc} · ${fmtN(potCost(p, townM()))} G</span></span><button type="button" class="rg-mini" data-buy="${p.id}:1" ${S.gold >= potCost(p, townM()) ? '' : 'disabled'}>1개</button><button type="button" class="rg-mini" data-buy="${p.id}:10" ${S.gold >= potCost(p, townM()) * 10 ? '' : 'disabled'}>10개</button></li>`).join('')}</ul>`;
           else if (t === 'sell') {   // v68 팔기: 장비는 등급·레벨·강화로 값이 정해짐. 희귀 이상·강화한 장비는 한 번 더 묻기
@@ -8833,7 +8864,10 @@
           const mine = Object.keys(S.eq).map(sl => ({ id: S.eq[sl], worn: true })).concat(S.inv.filter(x => ITEMS[x.id] && ITEMS[x.id].slot).map(x => ({ id: x.id, worn: false })));
           const RUN = tab.fgRun;
           if (!RUN && !mine.some(x => x.id === tab.fgSel)) tab.fgSel = (mine.find(x => (ITEMS[x.id].en || 0) < ENH.max) || mine[0] || {}).id || null;
-          h = head('대장간 · 장비 강화', `<span class="rg-gold">${fmtN(S.gold)} G</span> · +0 → +${ENH.max} · 1강마다 기본 능력치 +${Math.round(ENH.per * 100)}% · <b style="color:#FFD23F">+${ENH.safeTo} 까지는 실패하면 한 단계 내려가요 (자동으로 다시 두드려요)</b> · <b style="color:#FF8A8E">+${ENH.safeTo + 1} 부터는 실패하면 장비가 부서져요!</b>`) + npcBox();
+          const FT = RUN ? '' : tabs('forge', [['enh', '장비 강화'], ['make', '장비 만들기']]), mkOn = !RUN && tab.forge === 'make';
+          if (mkOn) h = head('대장간 · 장비 만들기', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox() + FT + rateTag(townM(), 'gear') + makeGearHtml();
+          else {
+          h = head('대장간 · 장비 강화', `<span class="rg-gold">${fmtN(S.gold)} G</span> · +0 → +${ENH.max} · 1강마다 기본 능력치 +${Math.round(ENH.per * 100)}% · <b style="color:#FFD23F">+${ENH.safeTo} 까지는 실패하면 한 단계 내려가요 (자동으로 다시 두드려요)</b> · <b style="color:#FF8A8E">+${ENH.safeTo + 1} 부터는 실패하면 장비가 부서져요!</b>`) + npcBox() + FT;
           h += `<div class="rg-forge${RUN ? ' running' : ''}"><ul class="rg-list"><li class="rg-forgeh">🛡 내 장비 고르기</li>${mine.length ? mine.map(x => { const it = ITEMS[x.id], en = it.en || 0, full = en >= ENH.max; return `<li class="rg-row${tab.fgSel === x.id ? ' sel' : ''}">${itemIcon(x.id)}<span class="grow"><span class="nm" style="color:${GRADE[it.grade || 0].color}">${it.name}${qTag(it)}${x.worn ? ' <small style="color:#9AF0B0">입는 중</small>' : ''}</span><span class="ds">${full ? '최고 강화!' : `+${en}→+${en + 1} · 성공 ${Math.round(enhRate(en, !!tab.fgMet) * 10) / 10}%${tab.fgMet ? ' 🌠' : ''} · ${fmtN(ENH.cost(en))} G`}</span></span><button type="button" class="rg-mini${tab.fgSel === x.id ? ' on' : ' ghost'}" data-fgsel="${x.id}">고르기</button></li>`; }).join('') : '<li class="rg-row">강화할 장비가 없어요. 사냥터에서 장비를 얻어 오세요!</li>'}</ul>`;
           const id = tab.fgSel, it = ITEMS[id];
           h += '<section class="rg-anvil"><p class="rg-forgeh">🔨 모루 · 목표 단계를 누르고 한 번에 강화</p>';
@@ -8862,6 +8896,7 @@
           }
           if (RUN) h += enhRunHtml(RUN);
           h += '</section></div>';
+          }
         } else if (k === 'jobk' || k === 'jobm') { tab.jobNpc = k === 'jobk' ? '기사' : '법사'; h = jobHtml();
         } else if (k === 'jobup') { h = jobUpHtml();
         } else if (k === 'season') { h = s1Html();
@@ -9342,6 +9377,8 @@
         } else if (d.buy) {
           const [id, n] = d.buy.split(':'), it = ITEMS[id], cost = potCost(it, townM()) * +n; if (S.gold < cost) return;
           if (addItem(id, +n)) { S.gold -= cost; markDirty(true); }
+        } else if (d.mkpot) { const [id, t] = d.mkpot.split(':'); makePotion(id, +t);
+        } else if (d.mkgear) { const [b, g] = d.mkgear.split(':'); makeGear(b, +g);
         } else if (d.gearbuy) {   // 장비 상인에게서 사기
           const [b, g0] = d.gearbuy.split(':'), g = +g0, V = townM(); if (G.trade) { say('거래 중에는 살 수 없어요', 2); return; }
           if (V.kind !== 'village' || !gearBase(V).includes(b) || !(g >= 0 && g <= 3)) return; const cost = gearCost(b, g, V); if (S.gold < cost) return;

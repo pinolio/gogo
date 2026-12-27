@@ -57,7 +57,7 @@
     create(canvas, hooks) {
       const ctx = window.GoPixel.setup(canvas, W, H), clock = window.GoPixel.clock();
       const bg = S.image(DIR + 'court.jpg'), ballImg = S.image(DIR + 'ball.png');
-      let mode = 'ai', level = 'normal', phase = 'idle', raf = 0, last = 0, timer = 0, n = 2;
+      let mode = 'ai', level = 'normal', phase = 'idle', raf = 0, last = 0, left = 0, timer = 0, n = 2;
       let players = [], ball = null, score = [0, 0], serveSide = 0, count = 0, pick = 0, rallies = 0, flash = null, fx = [];
       // 온라인: host = 실제로 경기를 계산하는 기기(방장), mySlot = 내 자리
       let net = null;
@@ -389,16 +389,33 @@
         ctx.fillText(line, x, yy); ctx.restore();
       }
 
+      /* v474 경기 빠르기 = 1초에 STEPS 걸음 (화면이 60·120·144Hz 어느 것이든 똑같음).
+       *  전에는 한 장마다 남은 시간을 한 걸음으로 올려 세어 60Hz 약 100걸음 · 144Hz 144걸음이었음 → 가장 흔한 60Hz 의 느낌에 맞춤.
+       *  한 걸음이 안 되는 남은 시간(left)은 다음 장으로 넘기고, 그만큼은 앞뒤 자리 사이를 이어 그려서 끊겨 보이지 않게 함 */
+      const STEPS = 100;
+      function run(dt, fn) {
+        left += dt * STEPS; const from = phase, all = () => [ball, ...players].filter(Boolean); let prev = null;
+        while (left >= 1 && phase === from) { prev = all().map(o => [o, o.x, o.y]); fn(1 / 60); left -= 1; }
+        if (prev) glide = prev;
+        if (phase !== from) { left = 0; glide = []; }
+      }
+      let glide = [];
+      function renderGlide(dt) {
+        const real = glide.map(([o, x, y]) => { const q = [o, o.x, o.y]; o.x = x + (o.x - x) * left; o.y = y + (o.y - y) * left; return q; });
+        render(dt); real.forEach(([o, x, y]) => { o.x = x; o.y = y; });
+      }
+
       function loop(ts) {
         raf = requestAnimationFrame(loop);
         const gap = ts - (last || ts), dt = Math.min(0.05, gap / 1000); last = ts; wait3 = false;
         if (!isHost()) { if (phase !== 'over') { clientPose(); clientInput(); } }
         else if (phase === 'count') { if (!online() && score[0] + score[1] === 0 && view.hold(dt)) wait3 = true; else count -= dt; if (count <= 0) { phase = 'play'; status(); } }
-        else if (phase === 'point') { settle(dt); timer -= dt; if (timer <= 0) startRally(false); }
-        else if (phase === 'play') { let acc = dt * 60; while (acc > 0 && phase === 'play') { step(Math.min(1, acc) / 60); acc -= 1; } }
+        else if (phase === 'point') { run(dt, settle); timer -= dt; if (timer <= 0) { startRally(false); left = 0; glide = []; } }
+        else if (phase === 'play') run(dt, step);
         if (net && net.host && phase !== 'over' && phase !== 'pick' && phase !== 'waitpick' && ts - net.lastSnap >= SNAP_MS && ball) { net.lastSnap = ts; hostSnap(); }
         fx.forEach(f => { f.x += f.vx; f.y += f.vy; f.vy += 0.3; f.life--; }); fx = fx.filter(f => f.life > 0);
-        render(dt); view.fps(gap);
+        if (phase === 'play' && isHost()) renderGlide(dt); else render(dt);
+        view.fps(gap);
       }
       const offImg = S.onImages(() => render());
       if (window.__GOGO_QA) window.__GOGO_QA.volley = { get: () => ({ players, ball, phase, score, count, n, use: view.use }), set: o => { if (o.phase) phase = o.phase; if (o.score) score = o.score; if (o.count != null) count = o.count; if (o.win != null) win3 = o.win; }, skill: i => useSkill(players[i]), tick: t => { cancelAnimationFrame(raf); loop(t); } };   // 시험용

@@ -342,7 +342,8 @@
     const M = map.M; if (M && M.bs && D.BS) { bsFlair(map); return; }   // v316 부산왜성 층·천수각
     if (!M || M.jj || (M.def && M.def.art) || (M.kind !== 'field' && M.kind !== 'village')) return;
     let T = RDECO[map.ext && LOOK[map.id] != null ? LOOK[map.id] : M.region]; if (!T) return;
-    if (M.hell) T = HELLDECO[M.gate] || HELLDECO[1];
+    if (riverOf(M)) T = RIVER_DECO[riverOf(M)];
+    else if (M.hell) T = HELLDECO[M.gate] || HELLDECO[1];
     else if (M.sx || M.ys) { const X = M.sx ? SXX : YSX; T = { tree: T.tree, rock: X.rock.concat(T.rock), flat: X.flat.concat(T.flat) }; }
     const rnd = seeded('rdeco-' + map.id), { at, w, h } = map, vil = M.kind === 'village';
     const pickW = L => L[Math.floor(rnd() * L.length)];
@@ -747,6 +748,22 @@
     map.jobAt = [x0 + 6.8, 9.7];
   }
   // 새 마을: 옛 마을의 땅 모습을 빌리되 그 마을의 성(평양성·남원성…)은 없음
+  /* v474 충주 둘레 사냥터 = 붉은 사막(선인장) → 남한강 강가. 'sand' 강가 모래밭(버드나무·갈대) · 'hill' 고갯길·산성(소나무·바위)
+   *  같은 지역 번호(3)를 쓰는 일본·중국 모래벌과 다른 바닷가·나루는 그대로 둠 */
+  const RIVER_HILL = ['32', '34', '36', '37', '39'];
+  function riverOf(M) {
+    const m = M && M.kind === 'field' && M.region === 3 && !M.ship && /^[fs](3[1-9]|40)(_|$)/.exec(M.id);
+    return m ? (RIVER_HILL.includes(m[1]) ? 'hill' : 'sand') : null;
+  }
+  const RIVER_R = {
+    sand: Object.assign({}, D.REGIONS[3], { castle: null, ground: ['#E6D8B4', '#D9C99E'], path: '#C2A877', block: 'tree', block2: 'rock', deco: ['#FFE45C', '#FFFFFF', '#FF8AB0'], water: '#4FA8E8', sky: '#BFE6FB' }),
+    hill: Object.assign({}, D.REGIONS[3], { castle: null, ground: ['#8FA35E', '#7F9352'], path: '#C2A877', block: 'pine', block2: 'rock', deco: ['#FFE45C', '#FFFFFF', '#E8A0FF'], water: '#4FA8E8', sky: '#BFE6FB' })
+  };
+  const RIVER_TEX = { sand: ['r3b_path', 'r0m_path', 'r0_water'], hill: ['r4m_ground', 'r0m_path', 'r0_water'] };
+  const RIVER_DECO = {
+    sand: { tree: [['jj_willow', 145], ['jj_willow', 130], ['dc_zelkova', 140]], rock: [['dc_boulders', 100]], flat: [['dc_reed', 86, 16], ['jj_dandelion', 56, 8], ['dc_log', 92, 3]] },
+    hill: { tree: [['jj_pine1', 135], ['jj_pine2', 135], ['dc_oak', 140]], rock: [['dc_boulders', 110]], flat: [['jj_forsythia', 66, 8], ['jj_dandelion', 56, 6]] }
+  };
   const KOR_R = {}, korR = r => KOR_R[r] || (KOR_R[r] = Object.assign({}, D.REGIONS[r], { castle: null }));
   /* 마을 갈림길 출구가 건물·담에 막히지 않게: 출구에서 걸어 들어가 큰길에 닿는지 보고, 안 닿으면 가장 적게 뚫는 길을 냄 */
   function openGate(map, g) {
@@ -824,7 +841,7 @@
     if (MAPBY[id].ship) return shipMap(id);
     if (MAPBY[id].nat && MAPBY[id].kind === 'village') return natTown(id);
     if (MAPBY[id].kor && MAPBY[id].kind === 'village') return natTown(id);   // 새로 지은 한반도 마을 (korvil.js)
-    const M = MAPBY[id], R = M.kor && M.kind === 'village' ? korR(M.region) : D.REGIONS[M.region], rnd = seeded('gogo-rpg-' + id);
+    const M = MAPBY[id], R = riverOf(M) ? RIVER_R[riverOf(M)] : M.kor && M.kind === 'village' ? korR(M.region) : D.REGIONS[M.region], rnd = seeded('gogo-rpg-' + id);
     let w = 50, h = M.kind === 'village' ? 32 : 34;   // v158 마을 36×24 → 50×32 · 큰 도시는 아래 bigTown 에서 더 넓힘
     let t = new Uint8Array(w * h); const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 2 : t[y * w + x]), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < w && y < h) t[y * w + x] = v; };
     const mid = M.kind === 'village' ? VY(9) : Math.floor(h / 2);
@@ -1556,11 +1573,11 @@
   function paintGround(map) {
     if (map.blk) { map.blk.forEach(([x, y, v]) => map.set(x, y, v)); map.blk = null; }   // v459 땅을 다시 그릴 때는 덤불로 막은 칸을 되돌리고 regionDeco 가 같은 자리에 다시 막음
     const { w, h, R, at } = map, [c, x] = mk(w * TS, h * TS), rnd = seeded('paint-' + map.id), nz = noise2('nz-' + map.id);
-    const px = (X, Y, ww, hh, col) => { x.fillStyle = col; x.fillRect(X, Y, ww, hh); };
+    const px = (X, Y, ww, hh, col) => { x.fillStyle = col; x.fillRect(X, Y, ww, hh); }, river = riverOf(map.M);
     const isPath = v => v === 1 || v === 7, G0 = R.ground[0], G1 = R.ground[1], dark = shade(G0, -0.18), light = shade(G0, 0.16);
     map.water = []; map.objs = (map.objs || []).filter(o => o.sign || o.way); map.glows = [];   // v151 고침: 재질 그림을 다 받아 다시 그릴 때 비석·입구 바위(sign)가 사라지던 것
     // v80 Meshy 재질 그림 (땅·길·물 192px 이어 붙는 무늬). 아직 안 불러왔으면 옛 색 무늬로 그리고, 다 불러오면 다시 그림
-    const TX = texOf(map), NEED = TX.concat(map.ext && map.paintV ? [vilArt(map.M)] : [], (map.ponds || []).map(p => p.k), (map.dgs || []).map(d => d.k), LAVA_ART && map.M.hell ? POOL_ART[poolKind(map, texOf(map)[2])].slice(0, 2) : []), ok = NEED.every(n => img79(n)), pat = ok ? (extTex(map, TX) || TX.map(n => img79(n))).map(im => x.createPattern(im, 'repeat')) : null;
+    const TX = texOf(map), NEED = TX.concat(river === 'sand' ? ['r0m_ground'] : [], map.ext && map.paintV ? [vilArt(map.M)] : [], (map.ponds || []).map(p => p.k), (map.dgs || []).map(d => d.k), LAVA_ART && map.M.hell ? POOL_ART[poolKind(map, texOf(map)[2])].slice(0, 2) : []), ok = NEED.every(n => img79(n)), pat = ok ? (extTex(map, TX) || TX.map(n => img79(n))).map(im => x.createPattern(im, 'repeat')) : null;
     if (!ok && !map.texWait) {   // v82 고침: 이미 받은 그림은 기다릴 수에서 빼야 함 (전에는 하나라도 먼저 받아져 있으면 영영 다시 안 그렸음)
       map.texWait = true; const need = NEED.filter(n => !img79(n)); let left = need.length;
       const done = () => { if (--left > 0) return; map.texWait = false; if (mapCache[map.id] === map) { map.ground = paintGround(map); if (map.M.jj && D.JJ) jjProps(map); else if (!map.paintV || map.ext) regionDeco(map); if (map.reArt) map.reArt(); } };   // v224 다시 그리면 진주성 소품도 다시
@@ -1568,6 +1585,12 @@
     }
     if (ok) {   // 1) 땅 = 재질 무늬 + 큰 얼룩(밝게·어둡게)으로 단조로움 깨기
       x.fillStyle = pat[0]; x.fillRect(0, 0, w * TS, h * TS);
+      if (river === 'sand') {   // v474 강가 모래밭 위에 풀밭이 군데군데 (칸마다 진하기를 정해 부드럽게 늘림)
+        const [gc, gx2] = mk(w, h), [gb, bx] = mk(w * TS, h * TS);
+        for (let gy = 0; gy < h; gy++) for (let gx = 0; gx < w; gx++) { const n = nz(gx * 2 + 400, gy * 2 + 400, 9); gx2.fillStyle = `rgba(0,0,0,${clamp((n - 0.46) * 7, 0, 0.92).toFixed(2)})`; gx2.fillRect(gx, gy, 1, 1); }
+        bx.imageSmoothingEnabled = true; bx.imageSmoothingQuality = 'high'; bx.drawImage(gc, 0, 0, w * TS, h * TS); bx.globalCompositeOperation = 'source-in'; bx.fillStyle = bx.createPattern(img79('r0m_ground'), 'repeat'); bx.fillRect(0, 0, w * TS, h * TS);
+        x.drawImage(gb, 0, 0);
+      }
       const [nc, nx] = mk(w, h);   // 칸 하나 = 1점짜리 얼룩 지도를 부드럽게 크게 늘려 덮음 (네모 자국 없게)
       for (let gy = 0; gy < h; gy++) for (let gx = 0; gx < w; gx++) { const n = nz(gx * 2, gy * 2, 5); nx.fillStyle = n < 0.5 ? `rgba(0,0,0,${((0.5 - n) * 0.34).toFixed(3)})` : `rgba(255,255,255,${((n - 0.5) * 0.2).toFixed(3)})`; nx.fillRect(gx, gy, 1, 1); }
       x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(nc, 0, 0, w * TS, h * TS); x.restore();
@@ -1653,7 +1676,7 @@
       if (map.M.def && map.M.def.art) continue;   // v152 그림 지도(사방신·회합·전당) = 테두리는 막혀 있되 나무·바위는 안 그림
       const kind = v === 2 ? R.block : R.block2, vr = Math.floor(rnd() * 3), spr = blockSprite(kind, vr, R);
       x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(tx * TS + 16, ty * TS + 28, 15, 6, 0, 0, Math.PI * 2); x.fill();
-      map.objs.push({ img: spr, x: tx * TS - 16, y: ty * TS - 40, sy: (ty + 1) * TS - 2, kind, tx, ty, alt: 'obj_r' + map.M.region + '_' + (v === 2 ? 1 : 2), alt2: map.M.hell ? null : map.ext && LOOK[map.id] != null ? envPick(LOOK[map.id], v, tx, ty) || (v === 2 ? 'env_tB' : 'env_rA') : envPick(map.M.region, v, tx, ty) });
+      map.objs.push({ img: spr, x: tx * TS - 16, y: ty * TS - 40, sy: (ty + 1) * TS - 2, kind, tx, ty, alt: 'obj_r' + (river ? 0 : map.M.region) + '_' + (v === 2 ? 1 : 2), alt2: map.M.hell ? null : map.ext && LOOK[map.id] != null ? envPick(LOOK[map.id], v, tx, ty) || (v === 2 ? 'env_tB' : 'env_rA') : envPick(river ? 'river_' + river : map.M.region, v, tx, ty) });
       if (kind === 'crystal') map.glows.push({ x: tx * TS + 16, y: ty * TS + 6, r: 70, col: '#B08AFF' });
       if (kind === 'lavarock') map.glows.push({ x: tx * TS + 16, y: ty * TS + 18, r: 40, col: '#FF6A3D' });
     }
@@ -1729,9 +1752,13 @@
     { t: ['old', 'env_tD', 'env_tA', 'env_tF', 'env_tI'], r: ['old', 'env_rJ', 'env_rA', 'env_rB'] },                              // 7 구름절
     { t: ['old', 'env_rI', 'env_rC'], r: ['old', 'env_tG'] }                                                                        // 8 도원수 진영 (용암 바위 · 마른 나무)
   ];
+  const RIVER_POOL = {   // v474 남한강 강가
+    river_sand: { t: ['old', 'env_tF', 'env_tF', 'env_tF', 'env_tB', 'env_tI'], r: ['old', 'env_rA', 'env_rD', 'env_rD', 'env_rH'] },
+    river_hill: { t: ['env_tC', 'env_tC', 'env_tE', 'env_tB', 'env_tD'], r: ['old', 'env_rH', 'env_rE', 'env_rB', 'env_rD'] }
+  };
   function envPick(region, v, tx, ty) {
-    const P = ENV_POOL[region]; if (!P) return null;
-    const L = v === 2 ? P.t : P.r; let h = (tx * 73856093) ^ (ty * 19349663) ^ (region * 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+    const P = ENV_POOL[region] || RIVER_POOL[region]; if (!P) return null;
+    const L = v === 2 ? P.t : P.r; let h = (tx * 73856093) ^ (ty * 19349663) ^ ((region | 0) * 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
     const n = L[(h >>> 0) % L.length]; if (n === 'old') return null;
     img79(n); return n;   // 미리 받기 시작 (받기 전에는 예전 그림)
   }
@@ -1966,10 +1993,10 @@
   const MOOD_R = ['sun', 'dusk', 'night', 'dusk', 'sun', 'night', 'night', 'sun', 'dusk'];
   function moodOf(M) {
     if (!M || (M.kind !== 'village' && M.kind !== 'field') || M.hell || M.tg || M.jj || M.bs || M.dr || M.cj || M.sx || M.ys || M.tex || M.ship || (M.def && M.def.art)) return null;
-    return MOOD_R[M.region] || null;
+    return riverOf(M) ? 'sun' : MOOD_R[M.region] || null;
   }
   function texOf(map) {
-    const M = map.M;
+    const M = map.M; if (riverOf(M)) return RIVER_TEX[riverOf(M)];
     if (M.kind === 'field' && moodOf(M)) { const r = 'r' + M.region; return [r + 'm_ground', r + 'm_path', r + '_water']; }
     if (M.hell) { const g = 'hellfloor' + M.gate, wt = M.gate === 3 ? 'r5_water' : M.gate === 6 ? 'r2_water' : 'r8_water'; return [g, g, wt]; }
     if (M.tg) return ['hellfloor10', 'hellfloor10', 'r5_water'];   // v321 시간의 틈 = 흑암 바닥 + 얼어붙은 물(멈춘 시간)
