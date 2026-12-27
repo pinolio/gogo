@@ -122,11 +122,11 @@
     if (K === 'small') { const L2 = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y) === 2 && !map.trees.some(q => q[0] === x && q[1] === y)) L2.push([x, y]); L2.forEach(([x, y], i) => { if ((x + y) % 2 === 0) map.trees.push([x, y, ...LK.tree[(x * 7 + y * 3) % LK.tree.length], !!(i % 2)]); }); }
     // 새 던전 입구 (newdg.js): 길에 가까운 빈 풀밭에 동굴을 세우고 길까지 흙길을 냄
     const nk = T.D.ND_KEYS.find(k => T.D.ND[k].home === M.id);
-    if (nk) { const DG = T.DUNGEON.dg_cave, dw = DG.t[0].length, dh = DG.t.length, free = (x, y) => x > 1 && y > 2 && x < w - 2 && y < h - 2 && (FREE.has(at(x, y)) || at(x, y) === 2) && at(x, y) !== 1 && !kept(x, y) && !used.some(u => x >= u[0] && x <= u[2] && y >= u[1] && y <= u[3]); let best = null;
+    if (nk) { const tall = map.props.filter(p => p.lm), DG = T.DUNGEON.dg_cave, dw = DG.t[0].length, dh = DG.t.length, free = (x, y) => x > 1 && y > 2 && x < w - 2 && y < h - 2 && (FREE.has(at(x, y)) || at(x, y) === 2) && at(x, y) !== 1 && !kept(x, y) && !used.some(u => x >= u[0] && x <= u[2] && y >= u[1] && y <= u[3]); let best = null;
       for (let y0 = 3; y0 < h - dh - 4; y0++) for (let x0 = 2; x0 < w - dw - 2; x0++) {
         let ok = true; for (let y = y0; y < y0 + dh + 1 && ok; y++) for (let x = x0; x < x0 + dw; x++) if (!free(x, y)) { ok = false; break; } if (!ok) continue;
-        let n = 1; const row = y => [2, 3, 4].map(i => at(x0 + i, y)); while (n < 7 && !row(y0 + dh + n).every(v => v === 1) && [2, 3, 4].every(i => free(x0 + i, y0 + dh + n))) n++; if (!row(y0 + dh + n).every(v => v === 1)) continue;
-        const d = Math.hypot(x0 + dw / 2 - cx, (y0 + dh - mid) * 1.4) + n * 2; if (!best || d < best[0]) best = [d, x0, y0, n]; }
+        let n = 1; const row = y => [2, 3, 4].map(i => at(x0 + i, y)); while (n < 14 && !row(y0 + dh + n).every(v => v === 1) && [2, 3, 4].every(i => free(x0 + i, y0 + dh + n))) n++; if (!row(y0 + dh + n).every(v => v === 1)) continue;
+        const d = Math.hypot(x0 + dw / 2 - cx, (y0 + dh - mid) * 1.4) + n * 2 + tall.reduce((v, p) => v + 9 * Math.max(0, Math.min(x0 + dw + 1, p.x + p.fw + 1) - Math.max(x0, p.x - 1)) * (y0 + dh + 1 > p.y - 13 && y0 < p.y + p.fh), 0); if (!best || d < best[0]) best = [d, x0, y0, n]; }
       if (best) { const [, x0, y0, n] = best, out = (x, y) => x < x0 - 1 || x > x0 + dw || y < y0 || y > y0 + dh + n; map.trees = map.trees.filter(q => out(q[0], q[1])); map.lamps = map.lamps.filter(q => out(q[0], q[1]));
         for (let y = y0; y < y0 + dh + n; y++) for (let x = x0; x < x0 + dw; x++) if (at(x, y) === 2) set(x, y, 0);
         for (let y = y0 + dh; y < y0 + dh + n; y++) for (let x = x0 + 2; x < x0 + 5; x++) { set(x, y, 1); pk[y * w + x] = 5; }

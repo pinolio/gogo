@@ -192,4 +192,43 @@
     sp: { id: 'nkBow', base: 'nk10', name: '안시성 활 목걸이', desc: '성을 지킨 성주의 활을 본뜬 목걸이. 당 태종의 눈을 맞혔다는 이야기가 전해져요. 당 태종의 원혼을 이기면 10% 확률로.', good: ['dmg', 'atkP', 'magP', 'critD', 'hpP'], fix: { critD: 25 } },
     titles: [{ id: 'as', name: '안시성을 지킨 자', color: '#FF9A4A', how: '안시성 던전에서 당 태종의 원혼을 이기면' }, { id: 'as1', name: '최초로 안시성을 지킨 자', color: '#FFD9A8', how: '이번 시즌에 가장 먼저 당 태종의 원혼을 이기면' }]
   });
+
+  // ── 진시황릉 (중국 서안) ──
+  add({
+    k: 'xa', name: '진시황릉 던전', home: '서안', region: 6, icon: '👑', color: '#B98CFF', img: 'xa_boss_1', bx: 1, lv: { mob: [700, 720], gen: 800, boss: 1100 }, orb: { n: 1, from: 'hell' },
+    key: { name: '청동 호부', gate: '황릉 문', open: '황릉 문이 열렸다! 북쪽 지하 옥좌로', col: '#B98CFF' },
+    txt: { hub: ['서쪽 병마용 장군 · 동쪽 청동 전차 수호병', '서쪽 수은 용 · 동쪽 청동 학'], bossSub: '보랏빛 진이 바닥에 그려지면 밖으로 나가세요',
+      win: '진시황이 다시 깊은 잠에 들었다! 병마용도 모두 멈춰 섰다!', done: '황릉은 다시 고요해요. 지키는 넷을 이기고 청동 호부를 모으면 또 도전할 수 있어요', first: '깨어난 진시황을 처음으로 잠재웠어요!' },
+    rooms: { in: '황릉으로 내려가는 길', h1: '돌문 앞 마당', r0: '흙병사 굴길', g0: '병마용 갱', r1: '청동 바퀴 굴길', g1: '청동 전차 방', r2: '불로초 그림 복도', h2: '황릉 문 앞', r3: '은빛 물길', g2: '수은 강 동굴', r4: '보물 창고 길', g3: '황제의 보물 창고', boss: '지하 옥좌의 방' },
+    path: {
+      in: { lv: 700, mob: ['k342', 'k346', 'k343'], tree: 3, rock: 8, pond: 0 }, r0: { lv: 705, mob: ['k346', 'k423', 'k342'], tree: 1, rock: 10, pond: 0 }, r1: { lv: 705, mob: ['k423', 'k343', 'k346'], tree: 1, rock: 11, pond: 0 },
+      r2: { lv: 710, mob: ['k347', 'k346', 'k342'], tree: 1, rock: 9, pond: 0 }, r3: { lv: 720, mob: ['k347', 'k423', 'k343'], tree: 0, rock: 8, pond: 5 }, r4: { lv: 720, mob: ['k346', 'k347', 'k423'], tree: 1, rock: 10, pond: 0 }
+    },
+    art: { g0: { img: 'arena_xa_g0', mood: 'dust', el: [19.8, 16, 13.2, 7.3] }, g1: { img: 'arena_xa_g1', el: [20.2, 16.4, 14.2, 7.8] }, g2: { img: 'arena_xa_g2', el: [20, 15.2, 14.6, 8.8] }, g3: { img: 'arena_xa_g3', el: [21, 15.6, 13.6, 7.8] }, boss: { img: 'arena_xa_boss', el: [20, 16.3, 13.6, 7] } },
+    gens: [
+      Object.assign(sheet('xa_g0', 280), { name: '병마용 장군', el: 'earth', light: '#C08CFF', baseCol: '#C08CFF', colors: { a: '#9A5A42', b: '#4A2A24', c: '#FFE0C8', d: '#B070FF' }, say: '쩌적… 이천 년 동안 서 있던 흙 장군의 눈에 보랏빛이 켜졌다. 병사들도 고개를 든다!',
+        skills: ['summon', 'slam', 'charge3', 'cross', 'shieldup', 'quake', 'fan', 'spin', 'chargeslam', 'ring'], skName: { summon: '흙병사 깨우기', slam: '흙주먹', charge3: '세 번 베기', cross: '십자 베기', shieldup: '흙 갑옷 두르기', quake: '땅굴 흔들기', fan: '흙 파편', spin: '청동 검 돌리기', chargeslam: '크게 내려치기', ring: '보랏빛 균열' },
+        cjRule: { only: ['water', 'wind'], cut: 0.2, txt: '물·바람 스킬만 통해요' } }),
+      Object.assign(sheet('xa_g1', 320), { name: '청동 전차 수호병', el: 'thunder', light: '#E0B060', baseCol: '#E0B060', colors: { a: '#6A5230', b: '#2E2418', c: '#FFE6B0', d: '#B98CFF' }, say: '덜컹덜컹! 부서진 전차 바퀴가 모여 청동 말의 몸이 되었다. 긴 창이 번쩍인다!',
+        skills: ['charge', 'charge3', 'boomer', 'fan', 'chain', 'leap', 'laser', 'quake', 'donut', 'blades'], skName: { charge: '전차 돌격', charge3: '세 번 돌격', boomer: '바퀴 던지기', fan: '창 부채', chain: '청동 번개', leap: '말발굽 찍기', laser: '창끝 번개', quake: '말발굽 울림', donut: '바퀴 고리', blades: '청동 칼날' },
+        cjRule: { basic: true, cut: 0.3, txt: '기본 스킬만 통해요 (평타·융합 스킬 무효)' } }),
+      Object.assign(sheet('xa_g2', 310), { name: '수은 용', el: 'water', light: '#DDE6F5', baseCol: '#DDE6F5', colors: { a: '#AEBBD0', b: '#46506A', c: '#FFFFFF', d: '#B98CFF' }, say: '은빛 강물이 소용돌이치며 솟아오른다. 수은으로 된 용이 고개를 들었다!',
+        skills: ['tsunami', 'poison', 'spiral', 'breath', 'wpillar', 'whirl', 'homing', 'bubble', 'burrow', 'split'], skName: { tsunami: '수은 물결', poison: '은빛 독 안개', spiral: '은빛 소용돌이', breath: '수은 숨결', wpillar: '수은 기둥', whirl: '강물 휘감기', homing: '따라오는 은방울', bubble: '은방울', burrow: '강 속으로', split: '흩어지는 은방울' },
+        cjRule: { only: ['fire', 'thunder'], cut: 0.2, txt: '불·번개 스킬만 통해요' } }),
+      Object.assign(sheet('xa_g3', 310), { name: '청동 학', el: 'wind', light: '#FFD86A', baseCol: '#FFD86A', colors: { a: '#7A6030', b: '#2E2A1C', c: '#FFF2C8', d: '#B98CFF' }, say: '황금 더미 위에 서 있던 청동 학이 날개를 폈다. 깃털 하나하나가 칼날이다!',
+        skills: ['blades', 'windwall', 'leap', 'fan', 'crows', 'spiral', 'homing', 'tele', 'cross', 'orbit'], skName: { blades: '깃털 칼날', windwall: '날갯짓 바람', leap: '날아올라 찍기', fan: '깃털 부채', crows: '청동 새 떼', spiral: '회오리 깃털', homing: '따라오는 깃털', tele: '날아 숨기', cross: '십자 깃털', orbit: '맴도는 깃털' },
+        cjRule: { fu: true, cut: 0.4, txt: '융합 스킬만 통해요 (평타·기본 스킬 무효)' } })
+    ],
+    boss: Object.assign(sheet('xa_boss', 335), { name: '깨어난 진시황', el: 'dark', light: '#B070FF', baseCol: '#B070FF', colors: { a: '#2A2030', b: '#120C1C', c: '#FFE6B0', d: '#B070FF' },
+      say: '"짐이 잠든 사이… 누가 감히 황릉의 문을 열었느냐!" 갈라진 흙 가면 사이로 보랏빛이 새어 나온다. 진시황이 옥좌에서 일어섰다!',
+      skills: ['summon', 'realm', 'laser', 'blades', 'homing', 'gaze', 'meteor', 'cross', 'tsunami', 'orbit', 'charge3', 'cage', 'drain', 'quake', 'shadowleap', 'ring'],
+      skName: { summon: '병마용 부르기', realm: '황제의 진', laser: '보랏빛 광선', blades: '청동 검기', homing: '따라오는 혼불', gaze: '황제의 눈빛', meteor: '별자리 떨어뜨리기', cross: '십자 검기', tsunami: '수은 물결', orbit: '아홉 청동 솥', charge3: '세 번 베기', cage: '청동 감옥', drain: '불로의 욕심', quake: '황릉 흔들기', shadowleap: '등 뒤 베기', ring: '황금 용 고리' },
+      phase2: { at: 0.6, skills: ['realm', 'tsunami', 'laser', 'summon', 'meteor', 'homing', 'cage', 'charge3', 'orbit', 'drain', 'shadowleap', 'cross'], say: '흙 가면이 깨졌다! 진시황이 황릉 전체의 힘을 끌어모은다 — 진과 수은 물결이 잦아져요' },
+      cjRule: { only: ['light', 'fire'], cut: 0.5, txt: '빛·불 스킬만 통해요' }, spdK: 1.6 }),
+    set: { id: 'qs', name: '황릉의 위엄', color: '#B98CFF',
+      fx: [{ n: 2, key: 'setShield', v: 12, txt: '30초마다 5초 동안 보호막 (최대 체력의 12%)' }, { n: 3, key: 'setGust', v: 20, txt: '청동 검기 — 공격이 맞으면 20% 확률로 칼날 한 번 더 (공격력·마력 중 큰 쪽의 50%, 바람 속성)' }, { n: 5, key: 'setCdCut', v: 10, txt: '스킬 재사용 시간 −10%' }, { n: 7, key: 'setGust', v: 12, txt: '청동 검기가 나올 확률 +12%' }] },
+    setDesc: '검은 옻칠과 금빛 용을 두른 황제의 장비 (전설 세트). 깨어난 진시황을 이기면 30% · 지키는 넷을 이기면 5% 확률로 하나.', worn: 'sg',
+    sp: { id: 'nkSeal', base: 'nk10', name: '황제의 옥새 목걸이', desc: '금빛 용이 손잡이가 된 흰 옥 도장. 천하를 하나로 묶은 황제의 것이라고 해요. 깨어난 진시황을 이기면 10% 확률로.', good: ['dmg', 'magP', 'atkP', 'critD', 'hpP'], fix: { critD: 25 } },
+    titles: [{ id: 'xa', name: '황릉을 잠재운 자', color: '#B98CFF', how: '진시황릉 던전에서 깨어난 진시황을 이기면' }, { id: 'xa1', name: '최초로 황릉을 잠재운 자', color: '#E6D4FF', how: '이번 시즌에 가장 먼저 깨어난 진시황을 이기면' }]
+  });
 })();
