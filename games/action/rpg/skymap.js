@@ -75,8 +75,8 @@
     const seenV = C.VIL.filter(v => vis.has(v.id)).length, seenS = ALL.filter(id => stage(BY[id]) && vis.has(id)).length, done = seenV + seenS >= ALL.length;
     const sq = o.sq || {}, ask = m => (vis.has(m.id) ? SD.at(m) : null), askN = SD.ROUTES.filter(R => sq[R.key]).length, askW = V.sh === 'kr' ? ` · 들어준 부탁 ${askN}/${SD.ROUTES.length}` : '';   // 부탁하는 사람이 있는 곳 (가 본 곳만)
     const askTxt = m => { const R = ask(m); return !R ? '' : ` · ${sq[R.key] ? '✔ 들어준 부탁' : '❗ 부탁'}: ${R.name} (${SD.rwTxt(R.rw, D.ELEM)})`; };
-    // 마을 = 시세, 스테이지 = 지역 특산 (region.js)
-    const ecoTxt = m => { const G = window.GoRPGRegion, up = r => (r < 1 ? '쌈' : '비쌈'); if (m.kind === 'village') return ` · 포션 ${up(G.rate(m, 'potion'))} · 장비 ${up(G.rate(m, 'gear'))} · 대표 ${window.GoRPGMarket.reps(m).map(q => D.ITEMS['m_' + q].name).join(', ')}`; const L = G.matsOf(m); return L.length ? ` · ${G.TR[G.traitOf(m)].name} · 특산 ${L.map(k => D.ITEMS['m_' + k].name).join(', ')}` : ''; };
+    // 마을 = 특별한 채집물, 스테이지 = 지역 특산 (region.js)
+    const ecoTxt = m => { const G = window.GoRPGRegion; if (m.kind === 'village') return ` · 특별한 채집물 ${window.GoRPGMarket.reps(m).map(q => D.ITEMS['m_' + q].name).join(', ')}`; const L = G.matsOf(m); return L.length ? ` · ${G.TR[G.traitOf(m)].name} · 특산 ${L.map(k => D.ITEMS['m_' + k].name).join(', ')}` : ''; };
     const say = () => {
       const m = BY[V.pick]; if (!m) { note.textContent = done ? `${C.name}${V.sh === 'cn' || V.sh === 'jp' ? '을' : '를'} 모두 돌아보았어요!${askW}` : `${C.name} · 마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}${askW}`; return; }
       if (!vis.has(m.id) && m.big) { note.textContent = `${m.name} (큰 도시) · 아직 가 보지 않았어요 · Lv.${KR.lv0(m)}`; return; }

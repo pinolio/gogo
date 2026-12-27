@@ -77,7 +77,7 @@
     function lose(q) { q.st = 'lose'; q.t = 4; (q.m || []).forEach(m => { m.dead = true; }); X.say({ merc: '상인: 아이고, 짐을 조금 빼앗겼네요. 그래도 고마워요!', girl: '아이: 여기서 기다려 볼게요. 고마워요!', gran: '할머니: 괜찮다, 다음에 또 부탁하마' }[q.k], 3.5); }
 
     const E = {
-      A, CFG, spawnGob, spawnNpc, boxes, chestAt,
+      A, CFG, spawnGob, spawnNpc, boxes, chestAt, roadSpot,
       reset() { A.gob = null; A.q = null; A.box = null; A.map = null; },
       tick(dt) {
         if (A.map !== G.map) { A.map = G.map; A.gob = null; A.q = null; A.box = null; A.look = null; A.stay = 0; A.full = 0; A.roll = 1.6; }
