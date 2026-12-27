@@ -80,5 +80,5 @@
   }
   // 이장이 하루 결산 때 나라에 내는 세금: 지난 결산 뒤 걷은 세금의 20%
   function nationTax(E, V, s, t) { if (!E.n) return; if (KG().on(E, t, 'X').some(o => o.a === V.id)) { s.tx0 = s.tax; return; } const x = Math.min(s.gold, Math.round(Math.max(0, s.tax - (s.tx0 || 0)) * CFG.NTAX)); s.gold -= x; s.tx0 = s.tax; const K = E.n[natOf(V)], f = Math.round(x * KG().CFG.FUND); K.gold += x - 2 * f; K.wk = (K.wk || 0) + f; K.fe = (K.fe || 0) + f; }   // 10%는 큰 공사, 10%는 수도와 잔치 몫으로 따로 모음
-  window.GoRPGFolk = { CFG, NAT, CAPITAL, natOf, SEASON, HD, hourNo, dayNo, cal, BASE, FOOD, YEAR, harvest, eat, days, crop, moodOf, MOOD, jobs, start, power, step, nationTax };
+  window.GoRPGFolk = { CFG, NAT, CAPITAL, natOf, SEASON, T0, HD, hourNo, dayNo, cal, BASE, FOOD, YEAR, harvest, eat, days, crop, moodOf, MOOD, jobs, start, power, step, nationTax };
 })();

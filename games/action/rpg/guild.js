@@ -57,6 +57,7 @@
       }
     });
     KG().tick(E, W, t);   // 왕의 토벌대와 공사 (king.js)
+    window.GoRPGBond.tick(E, W, MK, t, rnd);   // 상단의 새 부탁 (bond.js)
     // 이장의 토벌: 둘레 길이 위험하면 금고를 열어 사람을 보냄
     ROAD.forEach(r => { if (E.hot[r.i] < CFG.HUNT || rnd() > 1 / 24) return; const v = vil(r.a).gold >= vil(r.b).gold ? r.a : r.b, s = vil(v), c = Math.round(CFG.HUNTG * (BY[v].big ? 1.6 : BY[v].small ? 0.7 : 1)); if (s.gold < c) return; s.gold -= c; E.hot[r.i] -= CFG.HUNTD; vnews(v, [t, 'h', v === r.a ? r.b : r.a, c]); if (E.stat) E.stat.hunt = (E.stat.hunt || 0) + 1; });
     E.g.forEach((g, i) => {
@@ -66,7 +67,7 @@
         if (c.st === 'g') {   // 닿음: 도적이나 요괴를 만났으면 일부를 잃고, 남은 것을 팖
           c.at = c.to; c.st = 'r';
           if (c.k) {
-            const h = Math.max(0, ...route(c.src, c.to).map(x => E.hot[x])); if (rnd() < cartRisk(h) * (esc.includes(i) ? KG().CFG.ESCCUT : 1)) { const lost = Math.ceil(c.n * 0.4); c.n -= lost; news(i, [t, 'b', c.k, lost, c.to]); }
+            const h = Math.max(0, ...route(c.src, c.to).map(x => E.hot[x])); if (c.esc !== c.dep && rnd() < cartRisk(h) * (esc.includes(i) ? KG().CFG.ESCCUT : 1)) { const lost = Math.ceil(c.n * 0.4); c.n -= lost; news(i, [t, 'b', c.k, lost, c.to]); }
             const V = BY[c.to], rev = c.n * P[c.k] * MK.rateAt(V, c.k, stock(V, c.k, t) + c.n / 2) * c.pm, o = own[c.to], toll = o >= 0 && o !== i ? rev * CFG.TOLL : 0, tx = Math.round(Math.max(0, rev - c.paid) * VL.CFG.TAX);
             oAdd(c.to, c.k, c.n, t); g.cap += rev - toll - tx; if (toll) E.g[o].cap += toll; const s = vil(c.to); s.gold += tx; s.tax += tx; E.inf[c.to][i] += rev / CFG.INF * 8 / (8 + cnt[i]); if (E.stat) { E.stat.cart = (E.stat.cart || 0) + 1; E.stat.cp = (E.stat.cp || 0) + rev - c.paid; }
             if (c.n * P[c.k] > 1200) vnews(c.to, [t, 'c', c.k, c.n, i]); c.k = null;

@@ -79,5 +79,5 @@
    *  쓰는 재료들의 (재고 ÷ 기준) 평균 = 넉넉함. 1 = 보통 값, 넉넉하면 싸고 모자라면 비쌈 */
   const plenty = (V, L) => { const a = L.filter((k, i) => PRICE[k] && L.indexOf(k) === i); return a.length ? a.reduce((s, k) => s + Math.min(1.6, stock(V, k) / need(V, k)), 0) / a.length : 1; };
   const byStock = (p, lo, hi) => Math.round(Math.min(hi, Math.max(lo, Math.pow(Math.max(0.05, p), -1.2))) * 100) / 100;
-  window.GoRPGMarket = { setHate: f => { hateOf = f; }, fade, soft, restAt, rateAt, basic, plenty, byStock, state: V => (ready(V) ? cur : null), stale: () => { if (cur) cur.old = 1; }, CFG, PRICE, reps, need, rest, stock, canBuy, rate: (V, k) => rateAt(V, k, stock(V, k)), quote, load, ready, trade, age: () => (cur && !cur.old ? Date.now() - cur.at : 1e9), isShared: () => live() && shared };
+  window.GoRPGMarket = { give: (v, k, n) => local.trade(v, [{ i: k, d: n, f: 0 }]), setHate: f => { hateOf = f; }, fade, soft, restAt, rateAt, basic, plenty, byStock, state: V => (ready(V) ? cur : null), stale: () => { if (cur) cur.old = 1; }, CFG, PRICE, reps, need, rest, stock, canBuy, rate: (V, k) => rateAt(V, k, stock(V, k)), quote, load, ready, trade, age: () => (cur && !cur.old ? Date.now() - cur.at : 1e9), isShared: () => live() && shared };
 })();
