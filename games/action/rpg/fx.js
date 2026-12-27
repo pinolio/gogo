@@ -171,8 +171,50 @@
     burst(x, y - 10, big ? 18 : 10, P, { min: 20, max: 80, up: -80, lmin: 0.4, lmax: 0.8, shape: 'glow', smin: 2, smax: 4, g: -40 });
   }
 
+  /* ---------- 새 무기의 기본 공격 (weapons.js) ---------- */
+  const starIm = {};
+  function drawWsh(c, s, now) {   // 화살 · 총알 · 표창
+    const ang = Math.atan2(s.vy, s.vx); c.save(); c.translate(s.x, s.y);
+    if (s.wsh === 'star') {
+      const im = s.wim && (starIm[s.wim] || (starIm[s.wim] = Object.assign(new Image(), { src: s.wim }))); c.rotate(ang); c.fillStyle = 'rgba(200,236,255,.45)'; c.beginPath(); c.moveTo(-26, 0); c.lineTo(0, -5); c.lineTo(0, 5); c.fill(); c.rotate(now / 45);
+      if (im && im.complete && im.naturalWidth) c.drawImage(im, -13, -13, 26, 26); else { c.fillStyle = '#E8F2FF'; c.strokeStyle = '#1D2340'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 4 : 12, a = i * Math.PI / 4; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); }
+    } else if (s.wsh === 'arrow') {
+      c.rotate(ang); c.fillStyle = 'rgba(255,240,176,.4)'; c.beginPath(); c.moveTo(-52, 0); c.lineTo(-14, -4); c.lineTo(-14, 4); c.fill();
+      c.strokeStyle = '#1D2340'; c.lineWidth = 5; c.beginPath(); c.moveTo(-20, 0); c.lineTo(12, 0); c.stroke(); c.strokeStyle = '#D9A45C'; c.lineWidth = 2.6; c.stroke();
+      c.lineWidth = 1.2; c.strokeStyle = '#1D2340'; c.fillStyle = '#F2F8FF'; c.beginPath(); c.moveTo(20, 0); c.lineTo(9, -5); c.lineTo(11, 0); c.lineTo(9, 5); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#FF6A5A'; [-1, 1].forEach(q => { c.beginPath(); c.moveTo(-10, 0); c.lineTo(-16, q * 5); c.lineTo(-24, q * 5); c.lineTo(-20, 0); c.closePath(); c.fill(); c.stroke(); });
+    } else {
+      c.rotate(ang); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,170,60,.55)'; c.beginPath(); c.moveTo(-44, 0); c.lineTo(0, -4); c.lineTo(0, 4); c.fill(); drawGlow(c, 0, 0, 15, '#FFB040', 0.8); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#FFF6D0'; c.beginPath(); c.ellipse(0, 0, 6, 3.4, 0, 0, TAU); c.fill();
+    }
+    c.restore();
+  }
+  // 휘두르는 무기의 모양: c 색 · w 너비(닿는 거리의 배) · d 길이(초) · n 번 수
+  const WPS = { ax: { c: '#FF9A4A', w: 2.5, d: 0.36 }, dg: { c: '#9CF0FF', w: 1.9, d: 0.2 }, bo: { c: '#FFD98A', w: 2.2, d: 0.3 }, db: { c: '#BFE6FF', w: 2.1, d: 0.24, n: 2 }, md: { c: '#8FF0C0', w: 2.2, d: 0.36 }, pg: { c: '#FFB4E0', w: 2.1, d: 0.3 } };
+  function weapon(k, x, y, dx, dy, R) {
+    const ang = Math.atan2(dy, dx), W = WPS[k], few = busy();
+    if (W) { for (let i = 0; i < (W.n || 1); i++) { const go = () => slashX(x, y, dx, dy, { w: R * W.w * 0.82, col: W.c, dur: W.d, fl: !!i }); if (i) setTimeout(go, 110); else go(); } return; }
+    if (k === 'bw') { add({ dur: 0.22, draw(c, q) { c.translate(x, y); c.rotate(ang); c.globalAlpha = 1 - q; c.strokeStyle = '#FFF3C0'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(20 + q * 14, 0, 4 + q * 5, 12 + q * 12, 0, 0, TAU); c.stroke(); } }); return; }
+    if (k === 'gn') {
+      add({ dur: 0.16, draw(c, q) { c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.rotate(ang); const a = 1 - q; drawGlow(c, 40, 0, 34 * a + 8, '#FFB040', a); c.globalAlpha = a; c.fillStyle = '#FFF0B0'; c.beginPath(); c.moveTo(30, 0); c.lineTo(46, -9 * a); c.lineTo(68, 0); c.lineTo(46, 9 * a); c.closePath(); c.fill(); } });
+      for (let i = 0; i < (few ? 2 : 6); i++) emit({ x: x + dx * 40, y: y + dy * 40, vx: dx * rand(20, 70) + rand(-18, 18), vy: dy * rand(20, 70) - rand(8, 34), life: rand(0.35, 0.7), size: rand(5, 9), color: i % 2 ? '#FFF4DC' : '#E8D8C0', shape: 'glow' }); return;
+    }
+    if (k === 'sr') { add({ dur: 0.16, draw(c, q) { c.translate(x, y); c.rotate(ang); c.globalAlpha = (1 - q) * 0.8; c.strokeStyle = '#CFF0FF'; c.lineWidth = 2; [-0.3, 0, 0.3].forEach(b => { c.beginPath(); c.moveTo(Math.cos(b) * 14, Math.sin(b) * 14); c.lineTo(Math.cos(b) * (22 + q * 22), Math.sin(b) * (22 + q * 22)); c.stroke(); }); } }); return; }
+    if (k === 'fs') {   // 두 번 지르기: 주먹 앞에서 터지는 고리와 빛줄기
+      [0, 1].forEach(i => { const go = () => add({ dur: 0.2, draw(c, q) { const e = 1 - Math.pow(1 - q, 3), a = 1 - q, o = i ? 7 : -7; c.translate(x, y); c.rotate(ang); c.translate(R * 0.62, o); c.globalCompositeOperation = 'lighter'; drawGlow(c, 0, 0, 24, '#FF9A3D', a * 0.8); c.globalAlpha = a; c.strokeStyle = '#FFE27A'; c.lineWidth = 4 * a + 1; c.beginPath(); c.ellipse(0, 0, 5 + 8 * e, 9 + 18 * e, 0, 0, TAU); c.stroke(); c.fillStyle = '#FFFFFF'; for (let j = 0; j < 6; j++) { const b = j * TAU / 6 + i; c.save(); c.rotate(b); c.fillRect(8 + 14 * e, -1.4, 10 * a, 2.8); c.restore(); } } }); if (i) setTimeout(go, 120); else go(); }); return;
+    }
+    if (k === 'ks') {   // 사슬이 뻗었다 감겨 돌아옴 · 끝에 낫
+      add({ dur: 0.36, draw(c, q) { const e = q < 0.45 ? 1 - Math.pow(1 - q / 0.45, 2) : 1 - (q - 0.45) / 0.55, L = 16 + (R - 16) * e, wv = Math.sin(q * 9) * 9 * (1 - e * 0.6); c.translate(x, y); c.rotate(ang); const n = Math.max(3, Math.round(L / 9)); for (let i = 1; i < n; i++) { const p = i / n, X = L * p, Y = Math.sin(p * Math.PI) * wv; c.fillStyle = '#1D2340'; c.beginPath(); c.ellipse(X, Y, 5.4, 3.6, 0, 0, TAU); c.fill(); c.fillStyle = i % 2 ? '#CFE0F8' : '#8FB4E8'; c.beginPath(); c.ellipse(X, Y, 3.8, 2.2, 0, 0, TAU); c.fill(); }
+        c.translate(L, 0); c.rotate(-0.6 + q * 2.4); c.fillStyle = '#F0F8FF'; c.strokeStyle = '#1D2340'; c.lineWidth = 2; c.beginPath(); c.moveTo(-3, 9); c.quadraticCurveTo(21, 6, 15, -17); c.quadraticCurveTo(9, 1, -7, 2); c.closePath(); c.fill(); c.stroke(); } }); return;
+    }
+    if (k === 'fn') {   // 부채 바람: 앞으로 퍼지는 초승달 세 겹
+      add({ dur: 0.36, draw(c, q) { c.translate(x, y); c.rotate(ang); c.globalCompositeOperation = 'lighter'; [0, 0.18, 0.36].forEach((d, i) => { const u = (q - d) / 0.64; if (u <= 0 || u >= 1) return; const r = 18 + (R - 18) * u; c.globalAlpha = (1 - u) * 0.9; c.strokeStyle = ['#CFFFE8', '#7CF0C0', '#B8F4FF'][i]; c.lineWidth = 8 * (1 - u) + 2; c.beginPath(); c.arc(0, 0, r, -0.72, 0.72); c.stroke(); }); } });
+      if (!few) for (let i = 0; i < 6; i++) { const b = ang + rand(-0.6, 0.6); emit({ x: x + Math.cos(b) * 22, y: y + Math.sin(b) * 22, vx: Math.cos(b) * rand(140, 260), vy: Math.sin(b) * rand(140, 260), life: rand(0.25, 0.45), size: rand(2, 4), color: '#CFFFE8', shape: 'spark', add: true, drag: 2 }); }
+    }
+  }
+
   /* ---------- 탄 그리기 (원소마다 다른 모양) ---------- */
   function drawShot(c, s, now) {
+    if (s.wsh) return drawWsh(c, s, now);
     const el = (s.els && s.els[0]) || 'light', P = s.mine ? pal(el) : pal(s.monEl || 'dark'), ang = Math.atan2(s.vy, s.vx), r = s.r;
     const two = s.mine && s.els && s.els.length > 1 && s.els[s.els.length - 1] !== el, P2 = two ? pal(s.els[s.els.length - 1]) : P;   // v146 융합 탄: 두 번째 원소 색도 보이게 (빛의 깃털 · 그림자 칼바람이 바람 칼날과 똑같았음)
     c.save(); c.globalCompositeOperation = 'lighter';
@@ -547,8 +589,8 @@
   // v101 기본 마법 30종 = 선생님이 주신 그림 (img/ic_skill.png · 34px 칸 30개, 배우는 레벨 순). 융합 마법은 그대로 코드 그림
   const SK_IMG = new Image(), SK_ORDER = ['magicarrow', 'fireball', 'watershot', 'heal1', 'darkorb', 'stonewall', 'windblade', 'firering', 'thunderarrow', 'earthsplit', 'tornado', 'lightspear', 'cursefog', 'firerain', 'tidal', 'chainbolt', 'gale', 'holylight', 'thunderfall', 'quake', 'shadowspear', 'stormblade', 'barrier', 'waterfall', 'sunburst', 'thorspear', 'abyss', 'earthrage', 'judgement', 'elemental'];
   SK_IMG.src = 'games/action/rpg/img/ic_skill.png?v=101';
-  // 지역 스킬 58개 (skillbook.js NEW 순서 · img/ic_book.webp · 68px 칸, 한 줄에 20개)
-  const BK_IMG = new Image(), BK_ORDER = ((window.GoRPGBook || {}).NEW || []).map(q => q[0]); BK_IMG.src = 'games/action/rpg/img/ic_book.webp?v=1';
+  // 지역 스킬 76개 (skillbook.js NEW 순서 · img/ic_book.webp · 68px 칸, 한 줄에 20개)
+  const BK_IMG = new Image(), BK_ORDER = ((window.GoRPGBook || {}).NEW || []).map(q => q[0]); BK_IMG.src = 'games/action/rpg/img/ic_book.webp?v=2';
   // v101 융합 마법 21가지(원소 짝) = 선생님이 주신 그림 (img/ic_fusion.png · 48px 칸 21개, 원소 영문 이름을 알파벳 순으로 붙인 짝)
   const FU_IMG = new Image(), FU_ORDER = ['fire+water', 'fire+wind', 'earth+fire', 'fire+thunder', 'fire+light', 'water+wind', 'earth+water', 'thunder+water', 'light+water', 'earth+wind', 'thunder+wind', 'light+wind', 'earth+thunder', 'earth+light', 'light+thunder', 'dark+fire', 'dark+water', 'dark+wind', 'dark+earth', 'dark+thunder', 'dark+light'];
   FU_IMG.src = 'games/action/rpg/img/ic_fusion.webp?v=101';
@@ -1061,7 +1103,7 @@
 
   function reset() { parts.length = 0; fxs.length = 0; amb.length = 0; }
 
-  const Fx = { art, artLoad, crit, slashX, lance, ghost, outline, PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, stab, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
+  const Fx = { weapon, art, artLoad, crit, slashX, lance, ghost, outline, PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, stab, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
     ambient, drawAmbient, ambDark: r => ((AMB[r] || AMB[0]).dark || 0) >= 0.5 /* v333 진짜 어두운 곳(수정 동굴)만 */, icon, iconURL, reset, use, shotHit, shieldCast, dash, SFX, onBoom: null, count: () => parts.length + fxs.length };
   window.GoRPGFx = Fx;
 })();

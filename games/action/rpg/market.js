@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   const D = window.GoRPGData, R = window.GoRPGRegion, MAT = window.GoRPGMat, VL = window.GoRPGVillage;
-  const CFG = { POW: 0.6, LOW: 0.5, HIGH: 2, FEE: 1.25, REP: 1.3, BAS: 1, ETC: 0.8, KEEP: 0.2, HALF: 12, MAXN: 2000 };   // FEE = 살 때 상인 몫 (판 것을 바로 되사면 손해) · KEEP = 기본 채집물은 기준의 20%를 남겨 둠
+  const CFG = { POW: 0.6, LOW: 0.5, HIGH: 2, FEE: 1.25, REP: 1.3, BAS: 1, ETC: 0.8, KEEP: 0.2, HALF: 12, FULL: 1.2, SPARE: 0.4, FAST: 4, MAXN: 2000 };   // FEE = 살 때 상인 몫 (판 것을 바로 되사면 손해) · KEEP = 기본 채집물은 기준의 20%를 남겨 둠
   const PRICE = {}; MAT.LIST.forEach(l => { PRICE[l[0]] = l[2]; });
   const JOBMAT = { 약초꾼: 'herbs', 농부: 'cotton', 광부: 'silver', 대장장이: 'iron', 어부: 'seaweed', 도공: 'celadon', 나무꾼: 'resin', 사냥꾼: 'hide', 목동: 'hide', 상인: 'coin' };
   /* ---------- 대표 채집물 4가지: 둘레 스테이지의 특산을 많이 나는 차례로 + 마을 사람이 하는 일 ---------- */
@@ -27,18 +27,23 @@
   }
   const basic = k => VL.BASIC.includes(k);
   // 기준 개수: 값싼 것은 많이, 귀한 것은 조금 · 큰 도시는 2배 · 기본 채집물은 0.6배 · 나머지는 3분의 1
+  /* ---------- 마을 자체 수요 (선생님 12/27 20:21 「적당한 자체 수요가 필요해, 그래야 재고가 넘치지 않아」) ----------
+   *  soft: 기준의 FULL 배를 넘게 나는 몫은 주민과 약방·대장간이 써서 SPARE 만 쌓임
+   *  fade: 사고판 뒤 남은 차이. 기준의 40% 넘게 쌓인 몫은 FAST 시간마다 절반씩 빨리 쓰고, 나머지는 HALF 시간마다 절반 */
+  const soft = r => (r > CFG.FULL ? CFG.FULL + (r - CFG.FULL) * CFG.SPARE : r);
+  const fade = (o, h, nd) => { const c = nd * 0.4; if (o <= c) return o * Math.pow(0.5, h / CFG.HALF); const t1 = CFG.FAST * Math.log2(o / c); return h < t1 ? o * Math.pow(0.5, h / CFG.FAST) : c * Math.pow(0.5, (h - t1) / CFG.HALF); };
   const need = (V, k) => { const p = PRICE[k], b = p <= 20 ? 300 : p < 60 ? 180 : 60, z = VL.size(V); return Math.max(10, Math.round(b * z * (reps(V).includes(k) ? 1 : basic(k) ? 0.6 : 1 / 3) / 10) * 10); };
-  const restAt = (V, k, t, w) => Math.round(need(V, k) * (reps(V).includes(k) ? CFG.REP : basic(k) ? CFG.BAS : CFG.ETC) * VL.wave(VL.VN[V.id], VL.KN[k], t) * (1 + VL.CFG.WORK * w));
-  const rest = (V, k) => (ready(V) ? restAt(V, k, cur.at, cur.s.w) : restAt(V, k, Date.now(), 0));   // 받은 때의 값으로 멈춰 둠 (화면에 보인 값 그대로 사고팔게)
+  const restAt = (V, k, t, w, h) => Math.round(need(V, k) * soft((reps(V).includes(k) ? CFG.REP : basic(k) ? CFG.BAS : CFG.ETC) * VL.wave(VL.VN[V.id], VL.KN[k], t) * (1 + VL.CFG.WORK * w) * window.GoRPGGuild.danger(h || 0)));
+  const rest = (V, k) => (ready(V) ? restAt(V, k, cur.at, cur.s.w, cur.h) : restAt(V, k, Date.now(), 0));   // 받은 때의 값으로 멈춰 둠 (화면에 보인 값 그대로 사고팔게)
   const rateAt = (V, k, s) => Math.min(CFG.HIGH, Math.max(CFG.LOW, Math.pow(need(V, k) / Math.max(1, s), CFG.POW)));
   /* ---------- 재고 (off = 보통 때와의 차이) ---------- */
   let cur = null;   // { v 마을 id, at 받은 때, off { 채집물: 차이 }, s 시설 단계와 금고, news 소식, ped 보부상 }
   const Hub = () => window.GameHub, live = () => { const H = Hub(); return !!(H && H.mode === 'online' && H._sb && H.user); };
   const LKEY = 'gogogogo.rpg.market', readL = () => { try { return JSON.parse(localStorage.getItem(LKEY)) || {}; } catch (e) { return {}; } };
-  const fade = (o, t) => o * Math.pow(0.5, Math.max(0, Date.now() - t) / 3600e3 / CFG.HALF);
+  const fadeL = (v, k, o, t) => fade(o, Math.max(0, Date.now() - t) / 3600e3, need(VL.BY[v], k));
   const local = {
-    get(v) { const a = readL()[v] || {}, o = {}; Object.keys(a).forEach(k => { const x = Math.round(fade(a[k][0], a[k][1])); if (x) o[k] = x; }); return o; },
-    trade(v, mv) { const db = readL(), a = db[v] = db[v] || {}, out = {}; mv.forEach(({ i, d, f }) => { const b = a[i] ? Math.round(fade(a[i][0], a[i][1])) : 0, n = Math.max(d, Math.min(0, f - b)); out[i] = [b, n]; a[i] = [b + n, Date.now()]; }); try { localStorage.setItem(LKEY, JSON.stringify(db)); } catch (e) { /* noop */ } return out; }
+    get(v) { const a = readL()[v] || {}, o = {}; Object.keys(a).forEach(k => { const x = Math.round(fadeL(v, k, a[k][0], a[k][1])); if (x) o[k] = x; }); return o; },
+    trade(v, mv) { const db = readL(), a = db[v] = db[v] || {}, out = {}; mv.forEach(({ i, d, f }) => { const b = a[i] ? Math.round(fadeL(v, i, a[i][0], a[i][1])) : 0, n = Math.max(d, Math.min(0, f - b)); out[i] = [b, n]; a[i] = [b + n, Date.now()]; }); try { localStorage.setItem(LKEY, JSON.stringify(db)); } catch (e) { /* noop */ } return out; }
   };
   let shared = true;   // 서버 함수가 없으면 false → 이 기기 재고
   const noFn = e => /rpg_market|schema cache|does not exist/i.test((e && e.message) || '');
@@ -49,7 +54,7 @@
     return data || {};
   }
   async function load(V) {
-    const a = await VL.get(V); if (a) return (cur = { v: V.id, at: Date.now(), off: a.off || {}, s: Object.assign(VL.fresh(), a.s), news: a.news || [], ped: a.ped || null, full: true });
+    const a = await VL.get(V); if (a) return (cur = { v: V.id, at: Date.now(), off: a.off || {}, s: Object.assign(VL.fresh(), a.s), news: a.news || [], ped: a.ped || null, h: +a.h || 0, full: true });
     const off = await call('rpg_market_get', { p_v: V.id }, () => local.get(V.id)); return (cur = { v: V.id, at: Date.now(), off, s: VL.fresh(), news: [], ped: null });
   }
   const ready = V => !!cur && cur.v === V.id;
@@ -58,7 +63,8 @@
   const floor = (V, k) => (reps(V).includes(k) ? 0 : basic(k) ? Math.round(need(V, k) * CFG.KEEP) : rest(V, k));   // 이만큼은 팔지 않고 남겨 둠
   const canBuy = (V, k) => Math.max(0, stock(V, k) - floor(V, k));   // 대표는 모두, 기본은 20%를 남기고, 다른 것은 누군가 팔고 갔거나 보부상이 가져온 것만
   // n개를 하나씩 사고팔 때의 합: 하나 팔 때마다 재고 +1, 살 때마다 −1
-  function sum(V, k, s, n, buy) { let g = 0; for (let j = 0; j < n; j++) { g += buy ? Math.max(1, Math.ceil(PRICE[k] * CFG.FEE * rateAt(V, k, s))) : Math.max(1, Math.floor(PRICE[k] * rateAt(V, k, s + 1))); s += buy ? -1 : 1; } return g; }
+  let hateOf = () => 1;   // 마차를 습격해 상단의 미움을 사면 비싸짐 (guildui.js)
+  function sum(V, k, s, n, buy) { const hk = buy ? hateOf(V) : 1; let g = 0; for (let j = 0; j < n; j++) { g += buy ? Math.max(1, Math.ceil(PRICE[k] * CFG.FEE * hk * rateAt(V, k, s))) : Math.max(1, Math.floor(PRICE[k] * rateAt(V, k, s + 1))); s += buy ? -1 : 1; } return g; }
   const quote = (V, k, n, buy) => sum(V, k, stock(V, k), Math.min(n, CFG.MAXN), buy);
   // 사고팔기: 서버가 재고를 먼저 옮기고, 옮기기 바로 전 재고로 값을 셈함 → { 채집물: { n, g } }
   async function trade(V, list, buy) {
@@ -73,5 +79,5 @@
    *  쓰는 재료들의 (재고 ÷ 기준) 평균 = 넉넉함. 1 = 보통 값, 넉넉하면 싸고 모자라면 비쌈 */
   const plenty = (V, L) => { const a = L.filter((k, i) => PRICE[k] && L.indexOf(k) === i); return a.length ? a.reduce((s, k) => s + Math.min(1.6, stock(V, k) / need(V, k)), 0) / a.length : 1; };
   const byStock = (p, lo, hi) => Math.round(Math.min(hi, Math.max(lo, Math.pow(Math.max(0.05, p), -1.2))) * 100) / 100;
-  window.GoRPGMarket = { restAt, rateAt, basic, plenty, byStock, state: V => (ready(V) ? cur : null), stale: () => { if (cur) cur.old = 1; }, CFG, PRICE, reps, need, rest, stock, canBuy, rate: (V, k) => rateAt(V, k, stock(V, k)), quote, load, ready, trade, age: () => (cur && !cur.old ? Date.now() - cur.at : 1e9), isShared: () => live() && shared };
+  window.GoRPGMarket = { setHate: f => { hateOf = f; }, fade, soft, restAt, rateAt, basic, plenty, byStock, state: V => (ready(V) ? cur : null), stale: () => { if (cur) cur.old = 1; }, CFG, PRICE, reps, need, rest, stock, canBuy, rate: (V, k) => rateAt(V, k, stock(V, k)), quote, load, ready, trade, age: () => (cur && !cur.old ? Date.now() - cur.at : 1e9), isShared: () => live() && shared };
 })();

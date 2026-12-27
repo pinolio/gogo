@@ -24,6 +24,7 @@
   /* ================= 마법 (기본 + 융합) ================= */
   const fuseId = (a, b) => 'fu:' + [a, b].sort().join('+');
   /* 숙련도 · 지역별 스킬 · 스승 (선생님 12/27) = skillbook.js. 예전 마법 등급(v361)과 스킬 창 강화 주사위는 없앰 */
+  const WP = window.GoRPGWeapon;   // 무기 종류 15가지 (weapons.js)
   const BOOK = window.GoRPGBook, DICE_BACK = 20000;   // 주사위를 굴렸던 캐릭터에게 한 번 돌려주는 골드
   const isHealK = sk => sk && (sk.kind === 'heal' || sk.kind === 'shield');
   const skill = D.skillOf;   // v399 마법 하나의 숫자(균형·융합까지)는 data.js 로 옮김 — Skillcom Fight 도 같은 숫자를 씀
@@ -118,10 +119,10 @@
    *  지금 캐릭(s.ch)의 값은 늘 맨 위(s.lv 등)에 있음 → 기존 코드 그대로 · s.chars[s.ch] 는 저장할 때 맞춤(고르기 창 표시용) */
   const CH_MAX = 3;
   const CH_SKILL = true;   // 스킬(배운 스킬·칸·숙련도·스승)도 캐릭마다 따로 (같이 쓰려면 false)
-  const CH_KEYS = ['lv', 'exp', 'reb', 'rebReady', 'stat', 'statV', 'sp', 'job', 'job2', 'job3', 'jq', 'jbN', 'auto', 'petOn', 'eq', 'map', 'x', 'y', 'home', 'hp', 'mp', 'sq'].concat(CH_SKILL ? ['skills', 'slots', 'fslots', 'alt', 'setNo', 'prof', 'jk', 'master', 'mst'] : []);
+  const CH_KEYS = ['lv', 'exp', 'reb', 'rebReady', 'stat', 'statV', 'sp', 'job', 'job2', 'job3', 'jq', 'jbN', 'auto', 'petOn', 'eq', 'map', 'x', 'y', 'home', 'hp', 'mp', 'sq'].concat(CH_SKILL ? ['skills', 'slots', 'fslots', 'alt', 'setNo', 'pf', 'wpf', 'jk', 'master', 'mst'] : []);
   const AUTO = window.GoRPGAuto;   // 자동 스킬 (autoskill.js)
   const chSnap = s => { const o = {}; CH_KEYS.forEach(k => { o[k] = s[k] === undefined ? null : JSON.parse(JSON.stringify(s[k])); }); return o; };
-  const chNew = () => ({ cid: 'c' + newUid(), made: Date.now(), lv: 1, exp: 0, reb: 0, rebReady: false, stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, auto: AUTO.norm(), job: '', job2: '', job3: '', jq: {}, jbN: 0, sq: {}, petOn: '', eq: {}, map: 'v1', x: null, y: null, home: 'v1', hp: 0, mp: 0, skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, prof: {}, jk: [], master: '', mst: {} });
+  const chNew = () => ({ cid: 'c' + newUid(), made: Date.now(), lv: 1, exp: 0, reb: 0, rebReady: false, stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, auto: AUTO.norm(), job: '', job2: '', job3: '', jq: {}, jbN: 0, sq: {}, petOn: '', eq: {}, map: 'v1', x: null, y: null, home: 'v1', hp: 0, mp: 0, skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, pf: {}, wpf: {}, jk: [], master: '', mst: {} });
   function chSync(s) { const c = s.chars && s.chars[s.ch]; if (c) Object.assign(c, chSnap(s)); }
   function fixChars(s, seenG) {
     let L = (Array.isArray(s.chars) ? s.chars : []).filter(c => c && typeof c === 'object').slice(0, CH_MAX);
@@ -145,7 +146,7 @@
   function newSave() {
     const s = { v: SAVE_V, lv: 1, exp: 0, gold: 50, hp: 0, mp: 0, map: 'v1', x: null, y: null, home: 'v1',
       inv: [{ id: 'hp1', n: 5 }, { id: 'mp1', n: 3 }, { id: 'scroll', n: 1 }], store: [], eq: {}, gear: {}, hide: false,
-      stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, auto: AUTO.norm(), skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0, job: '', job2: '', job3: '', jq: {}, jbN: 0, prof: {}, jk: [], master: '', mst: {}, season: D.SEASON.no };   // v394 직업·전직 (아직 비어 있음 · 캐릭마다 따로)
+      stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, auto: AUTO.norm(), skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0, job: '', job2: '', job3: '', jq: {}, jbN: 0, pf: {}, jk: [], master: '', mst: {}, season: D.SEASON.no };   // v394 직업·전직 (아직 비어 있음 · 캐릭마다 따로)
     s.pets = []; s.petOn = ''; s.petOpen = { hero: 0, legend: 0 }; s.petCd = {}; s.petSoul = [0, 0, 0, 0, 0]; s.petBox = [0, 0, 0, 0, 0];   // v312 펫 영혼석·선택 상자 · v213 petCd = 전설 펫 특수 능력 다시 쓸 수 있는 때(ms)
     s.sasin = { cr: 0, jj: 0, bh: 0, hm: 0 }; s.sasinAll = 0; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0]; s.ysMural = 0; s.ysAll = 0; s.jjg = [0, 0, 0]; s.jjl = [0, 0, 0]; s.cjg = [0, 0, 0, 0]; s.drg = [0, 0, 0, 0]; s.drGate = [0, 0, 0, 0]; s.bsg = [0, 0, 0, 0]; s.bsQuiet = [0, 0, 0, 0]; D.ND_KEYS.forEach(k => { s[k + 'g'] = [0, 0, 0, 0]; }); s.orbAt = {};   /* v301 동래성 장수·지킨 문·구슬 */   /* v269 탄금대 용소: 이긴 요괴 장군 */   /* v224 진주성 던전: 이긴 왜장 · 켠 등불 */   // v172 이순신 장군님 던전: 벽화 조각 9 · 벽화 완성 · 왜장 회합을 깸
       // v150 사신의 땅: 이긴 사방신(불) · 사방신 모두 방을 깸   // v149 펫: [{u, id, en}] · 데리고 다니는 펫 u · 열린 등급
@@ -173,7 +174,7 @@
   const JB = D.JOBS;
   const skHas = (s, id) => (JS.isJ(id) ? (s.jk || []).includes(id.slice(3)) : (s.skills || []).includes(id));   // 배운 스킬인지 (스승의 스킬은 s.jk)
   const skKnow = (s, id) => (String(id).startsWith('fu:') ? id.slice(3).split('+') : [id]).every(k => !JS.isJ(k) || (s.jk || []).includes(k.slice(3)));   // 기술 융합은 두 재료를 모두 배웠을 때만
-  function bookFix(c, s) { BOOK.fix(c); delete c.mgGrade; delete c.slotDice; if (c._dice) { delete c._dice; s.gold = (+s.gold || 0) + DICE_BACK; } if (c._back) s.gold = (+s.gold || 0) + c._back; delete c._back; }
+  function bookFix(c, s) { BOOK.fix(c); c.wpf = WP.fix(c.wpf); delete c.mgGrade; delete c.slotDice; if (c._dice) { delete c._dice; s.gold = (+s.gold || 0) + DICE_BACK; } if (c._back) s.gold = (+s.gold || 0) + c._back; delete c._back; }
   function fixJob(s) {   // 이상한 값 정리
     s.auto = AUTO.norm(s.auto);   // 자동 스킬
     bookFix(s, s);
@@ -651,6 +652,14 @@
   .rg-statui .rg-defgrid { grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
   .rg-statui .rg-defgrid div { border: 2px solid var(--c); border-radius: 6px; background: linear-gradient(180deg, #141F3C, #0E1530); padding: 5px 6px; box-shadow: 0 0 0 2px #0A0E24; font-size: 13px; font-weight: 700; }
   .rg-statui .rg-defgrid b { font-size: 18px; }
+  .sk-wp { color: #FFD98A; } .sk-wp.on { color: #7DFFC4; }
+  .rg-wpf { margin-top: 14px; } .rg-wpf h4 { margin: 0 0 4px; color: #FFD23F; font-size: 17px; } .rg-wpf p b { color: #FFE9A0; }
+  .rg-wpf .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 7px; }
+  .rg-wpf .g > div { display: flex; align-items: center; gap: 8px; padding: 6px 9px 6px 6px; border: 2px solid #34508C; border-radius: 7px; background: linear-gradient(180deg, #141F3C, #0E1530); box-shadow: 0 0 0 2px #0A0E24; }
+  .rg-wpf .g > .on { border-color: #FFD23F; background: linear-gradient(180deg, #2C3566, #1A2248); } .rg-wpf .g > .mx strong { color: #FFD23F; }
+  .rg-wpf img { width: 38px; height: 38px; flex: none; } .rg-wpf .tx { flex: 1; min-width: 0; } .rg-wpf .tx b { display: block; font-size: 14px; white-space: nowrap; color: #FFFFFF; } .rg-wpf em { font-style: normal; font-size: 11px; color: #FFD23F; }
+  .rg-wpf i { display: block; height: 7px; margin-top: 4px; border-radius: 4px; background: #0A0E24; overflow: hidden; } .rg-wpf u { display: block; height: 100%; background: linear-gradient(90deg, #3BC8F5, #7DFFC4); } .rg-wpf .mx u { background: #FFD23F; } .rg-wpf strong { font-size: 20px; color: #7DFFC4; min-width: 24px; text-align: right; }
+  .rg-wphere { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin: 0 0 8px; padding: 7px 10px; border: 2px solid #C89A3A; border-radius: 7px; background: #2A2440; color: #FFF4D0; font-size: 14px; } .rg-wphere b { color: #FFD23F; } .rg-wphere span { padding: 2px 9px; border-radius: 10px; background: #FFD23F; color: #1D2340; font-weight: 700; } .rg-wphere small { color: #CFE4FF; font-size: 13px; }
   /* v248 게임 시작 화면 (반복 영상 + 제목 + START) · 이야기 영상 */
   @font-face { font-family: 'GoCinzel'; src: url(games/action/rpg/font/cinzel_t.woff2) format('woff2'); font-display: swap; }
   @font-face { font-family: 'GoBHS'; src: url(games/action/rpg/font/bhs_t.woff2) format('woff2'); font-display: swap; }
@@ -1274,7 +1283,7 @@
       window.addEventListener('resize', onResize);
 
       let S = null, alive = true, raf = 0, last = 0, loadingText = '';
-      const profOf = id => BOOK.prof(S, id), mgMul = (id, sk) => BOOK.mul(profOf(id), isHealK(sk));   // 숙련도만큼 세짐
+      const profOf = id => BOOK.prof(S, id), mgMul = (id, sk) => BOOK.mul(profOf(id), isHealK(sk)) * WP.match(id, ST && ST.wt);   // 숙련도만큼 세짐
       const pCol = sk => (profOf(sk.id) >= BOOK.PMAX ? '#FFD23F' : sk.jf || sk.jsk ? sk.col : (ELEM[(sk.els || [])[0]] || {}).color || '#7FC8FF');
       const pTag = id => { const q = BOOK.step(S, id), mx = q.n >= BOOK.PMAX; return `<span class="mk-prof${mx ? ' max' : ''}"><b>숙련도 ${q.n}</b><i><u style="width:${mx ? 100 : Math.round(q.have / q.need * 100)}%"></u></i>${mx ? '<em>최고</em>' : ''}</span>`; };
       const G = { map: null, px: 0, py: 0, fx: 1, fy: 0, face: 1, walk: 0, moving: false, mons: [], shots: [], fxs: [], texts: [], pools: [],
@@ -1294,16 +1303,18 @@
         const setN = {}; Object.values(S.eq).forEach(id => { const sk = setOf(ITEMS[id]); if (sk) setN[sk] = (setN[sk] || 0) + 1; });   // v252 세트 개수
         if (part) return { base, sta, gear, opt, pb };
         const st = {}, o = q => opt[q] || 0; Object.keys(base).forEach(k => { st[k] = base[k] + (sta[k] || 0) + (gear[k] || 0); });
-        { const w = ITEMS[S.eq.weapon], wl = w && (w.look || (ITEMS[w.base] || {}).look); st.swordOn = wl === 'sword'; if (st.swordOn && w.st && w.st.atk) st.mag += w.st.atk * D.STAT.sword.magK; }   // v237 선생님 11/29: 검 = 공격력 60% 가 마법에도 · 쿨 −20% · 받는 피해 −15%
+        const wq = ITEMS[S.eq.weapon], wt = WP.typeOf(wq), wp = wt ? WP.TYPE[wt].p : {}, wl = wt ? WP.lv(S, wt) : 0;   // 쥔 무기 종류의 힘 · 그 무기의 숙련도 (weapons.js) · v237 선생님 11/29: 검 = 공격력 60% 가 마법에도 · 쿨 −20% · 받는 피해 −15%
+        if (wp.magK && wq.st && wq.st.atk) st.mag += wq.st.atk * wp.magK;
+        st.wt = wt || ''; st.wLv = wl; st.swordOn = wt === 'sw'; st.wCd = wp.cdCut || 0; st.wDr = wp.dmgCut || 0; st.crit += wp.crit || 0; st.spd += wp.spd || 0; st.mpRegen += wp.mpRegen || 0; st.hp *= 1 + (wp.hpP || 0) / 100;
+        st.atk *= 1 + wl * WP.RATE.skill; st.mag *= 1 + wl * WP.RATE.skill; st.basicK = 1 + wl * WP.RATE.basic;
         st.atk *= 1 + o('atkP') / 100; st.mag *= 1 + o('magP') / 100; st.hp *= 1 + o('hpP') / 100; st.mp *= 1 + o('mpP') / 100;
         st.spd = Math.min(T.spdMax || 100, r1(st.spd + o('spdP')));   /* v149 이동 속도 최대 +100% */ st.crit = r1(st.crit + o('crit')); st.dmg = r1(st.dmg + o('dmg')); st.mpRegen = r1(st.mpRegen + o('mpReg'));
         st.goldP = o('goldP'); st.expP = o('expP'); st.undy = o('undy'); st.psnHeal = o('psnHeal'); st.glyph = o('glyph');   /* v310 천자문 책갑 */   /* v302 붉은 조복 */   // v224 진주성의 무한 갑옷
-        st.critD = Math.round(((T.critDmg || 1.6) + o('critD') / 100) * 100) / 100;   // v286 고침: v224 부터 주석 안에 들어가 '치명타 피해' 옵션이 안 먹고 스탯 창이 ×NaN 이던 것
+        st.critD = Math.round(((T.critDmg || 1.6) + (wp.critD || 0) + o('critD') / 100) * 100) / 100;   // v286 고침: v224 부터 주석 안에 들어가 '치명타 피해' 옵션이 안 먹고 스탯 창이 ×NaN 이던 것
         const cap = v => clamp(r1(v), -50, T.defCap);
         st.pdef = cap(st.pdef + o('pdef')); st.edefs = {}; Object.keys(ELEM).forEach(e => { st.edefs[e] = cap(st.edef + o('e_all') + o('e_' + e) + SD.res(S, e)); });
         ['atk', 'mag', 'def', 'hp', 'mp'].forEach(k => { st[k] = Math.max(1, Math.round(st[k])); });
-        st.atkCd = T.atkCd;
-        st.swordOn = !!st.swordOn;
+        st.atkCd = wt ? WP.TYPE[wt].b.cd : T.atkCd;
         st.setN = setN; st.setDr = 0; st.setRefl = 0; st.setShield = 0; st.setSpd = 0; st.setGust = 0; st.setTail = 0; st.setMpReg = 0; st.setCdCut = 0; st.setSage = 0; st.setLowDmg = 0; st.setKillHeal = 0; st.setRally = 0; st.setNote = 0; st.setNoteDr = 0; st.setTan = 0; st.setTile = 0; st.setStand = 0; st.setCtr = 0; st.setEva = 0; st.setEvaAtk = 0; st.setMem = 0;   /* v310 흑의장군 */   /* v302 동래성 수성 */   /* v272 가야금 */ // v261 현자 · v262 의병   // v252 세트 효과 (2·3·5개) · v255 바람 사냥꾼 setSpd·setGust·setTail
         Object.keys(setN).forEach(sk => { const SS = D.SETS[sk]; if (SS) SS.fx.forEach(f => { if (setN[sk] >= f.n) st[f.key] += f.v; }); });
         if (st.setSpd) st.spd = Math.min(T.spdMax || 100, r1(st.spd + st.setSpd));
@@ -1320,7 +1331,7 @@
         const sl = card(S.slots.concat(S.fslots));
         const st = {}; ['atk', 'mag', 'def', 'hp', 'mp', 'spd', 'dmg', 'mpRegen', 'crit', 'critD', 'pdef', 'edefs'].forEach(k => { st[k] = ST[k]; });
         const sl2 = card(S.alt && Array.isArray(S.alt.s) && Array.isArray(S.alt.f) ? S.alt.s.concat(S.alt.f) : []);   // v215 세팅 2
-        const fx = { sw: ST.swordOn ? 1 : 0, cdK: Math.round(cdK() * 1000) / 1000 }; ['undy', 'setDr', 'setShield', 'setGust', 'setSage', 'setLowDmg', 'setRally', 'setNote', 'setNoteDr', 'setStand', 'setEva', 'setEvaAtk', 'setMem'].forEach(k => { if (ST[k]) fx[k] = ST[k]; });   // v399 검·세트·무한 갑옷 · 쿨타임 배수(검·현자·환생)
+        const fx = { sw: ST.swordOn ? 1 : 0, wd: ST.wDr && !ST.swordOn ? Math.round(ST.wDr * 100) : 0, wn: ST.wt ? WP.TYPE[ST.wt].name : '', cdK: Math.round(cdK() * 1000) / 1000 }; ['undy', 'setDr', 'setShield', 'setGust', 'setSage', 'setLowDmg', 'setRally', 'setNote', 'setNoteDr', 'setStand', 'setEva', 'setEvaAtk', 'setMem'].forEach(k => { if (ST[k]) fx[k] = ST[k]; });   // v399 검·세트·무한 갑옷 · 쿨타임 배수(검·현자·환생)
         const one = S.setNo === 2 ? sl2 : sl, two = S.setNo === 2 ? sl : sl2;   // Fight 에서도 번호가 RPG 와 같게 (slots = 1번 · slots2 = 2번 · setNo = 마지막에 쓴 세팅)
         return { v: 2, lv: S.lv, reb: S.reb || 0, st, fx, slots: one, slots2: two.some(Boolean) ? two : null, setNo: S.setNo === 2 && two.some(Boolean) ? 2 : 1, at: Date.now() };
       }
@@ -2617,13 +2628,19 @@
         if (k === 'hell' && (pm.hl || 0) < 49) return `파티원(${pm.nick})이 아직 저승 10-4 를 통과하지 않았어요`;
         return '';
       }
+      // 무기 (weapons.js): 지금 쥔 종류 · 공격 방식 · 모자란 스탯 · 그 지역 무기로 바꾼 드롭
+      const wpT = () => WP.typeOf(ITEMS[S.eq.weapon]), wpB = () => WP.TYPE[wpT() || 'sw'].b, wpShot = () => { const k = wpB().k; return !!S.eq.weapon && (k === 'shot' || k === 'staff'); };
+      const stVal = q => ((S.stat && S.stat[q]) || 0) + petBonus(S), wpLack = it => WP.lack(it, stVal);
+      const needTxt = it => { const L = WP.need(it); return L.length ? '필요 스탯 ' + L.map(([q, n]) => `<b style="color:${stVal(q) >= n ? '#7CF0A0' : '#FF9A8A'}">${D.STAT[q].name} ${n}</b>`).join(' · ') : ''; };
+      const lackTxt = it => { const L = wpLack(it); return L.length ? `${D.STAT[L[0][0]].name} ${L[0][1]} 필요` : ''; };
+      const pickB = (t, rare, boss) => WP.local(UQ.pickBase(t, rare, boss, S), G.map && G.map.M);
       // 드롭 한 가지 만들기: 'hp3' 같은 아이템 이름 · ['g', rare, boss, 단계] = 새 장비 (옵션은 받는 사람 컴퓨터에서)
       function ptDropMake(sp) {
         if (sp === 'swKing') { const u = newUid(); S.gear[u] = { b: 'swKing', en: 0, q: rollQ(), op: rollOpts(8, optCount(false, false, false)) }; return regGear(u, S.gear[u]); }   // v411 먼지 묻은 검
         if (typeof sp === 'string') return ITEMS[sp] && ITEMS[sp].stack ? realId(sp) : null;
         if (!Array.isArray(sp) || sp[0] !== 'g') return null;
         const tt = clamp(Math.floor(+sp[3] || 0), 0, 9), rare = !!sp[1], boss = !!sp[2];
-        const b0 = UQ.pickBase(tt, rare, boss, S); if (!b0) return null;
+        const b0 = pickB(tt, rare, boss); if (!b0) return null;
         const u = newUid(); S.gear[u] = { b: b0, en: 0, q: rollQ(), op: rollOpts(tt, optCount(rare, boss, tt >= 9)) }; return regGear(u, S.gear[u]);
       }
       // 파티 드롭 굴리기: 확률 p 짜리 하나 → 파티면 1.5p 개 (1을 넘으면 1개 + 남은 확률)
@@ -5774,6 +5791,7 @@
         if (m.rd && (vill.kill(m) || road.kill(m))) return;   // 시즌 2 황금 도깨비 · 여우 도적
         if (m.ptR && G.party && G.party.sync === 'guest') { m.hp = 0; m.pend = performance.now(); return; }   // v372 파티원 쪽: 죽음은 방장이 정함
         if (m.isClone) { m.dead = true; Fx.death(m.x, m.y - 40, m.def.colors, false); float(m.x, m.y - 80, '가짜였다!', '#9AE6FF'); return; }
+        vill.hunted(m);   // 사냥이 그 길의 요괴 기세를 낮춤 (guildui.js)
         if (m.def.freeTo) { if (!m.dead) kingFreed(m); return; }   // v411 조종당하는 광개토대왕: 죽지 않고 풀려남 → 검은 요괴
         if (m.def.tgBoss && tgUndie(m)) return;   // v324 망령: 3초 뒤 되살아남   // v173 분신 (보상 없음)
         if (m.def.undying && !m.undyUsed) { m.dead = false; m.hp = 1; m.undyUsed = true; m.inv2 = m.def.undyT || 4; return; }
@@ -5804,7 +5822,7 @@
         const M = G.map.M, t = M.dropR != null ? M.dropR : M.region, k = ((M.dropNo || M.no) - 1) % 10, drops = [];   // v134 특별 지역은 고른 몬스터의 사냥터 기준
         // v60 장비는 떨어질 때마다 새 장비(옵션 무작위) · 드랍률 올림: 보통 6% · 정예 2.5%(사냥터 4번째부터) · 물약 10%
         //  보스: 장비 1개 + 25% 로 1개 더 · 마지막 보스(사냥터 90) 35% 전설 · 마지막 사냥터 3곳(98~100) 0.3% 전설
-        const gear = (rare, boss, tt) => { tt = tt == null ? t : tt; const u = newUid(); S.gear[u] = { b: UQ.pickBase(tt, rare, boss, S), en: 0, q: rollQ(), op: rollOpts(tt, optCount(rare, boss, tt >= 9)) }; return regGear(u, S.gear[u]); };
+        const gear = (rare, boss, tt) => { tt = tt == null ? t : tt; const u = newUid(); S.gear[u] = { b: pickB(tt, rare, boss), en: 0, q: rollQ(), op: rollOpts(tt, optCount(rare, boss, tt >= 9)) }; return regGear(u, S.gear[u]); };
         // v372 파티(방장 쪽): 확률 × 1.5 로 굴리고 나온 것을 번갈아 (파티원 몫은 mateD 로 보냄) · 파티가 아니면 예전과 똑같음
         const put = sp => { if (PS) { G.party.turn = !G.party.turn; if (G.party.turn) { mateD.push(sp); return; } } const id = typeof sp === 'string' ? realId(sp) : gear(sp[1], sp[2], sp[3]); if (id) drops.push(id); };
         const roll = (p, sp) => { for (let n = ptRollN(p); n > 0; n--) put(typeof sp === 'function' ? sp() : sp); };
@@ -5879,7 +5897,7 @@
         if (G.shield) dmg *= 1 - G.shield.pow;
         if (G.awShield > 0 && !(src && src.pvp)) dmg *= 1 - TG.AW.shield.cut;   // v328 구슬 각성 사방신 방패
         if (petOn('wall')) dmg *= 1 - G.petP.cut * (src && src.pvp ? 0.5 : 1);   // v328 거인 요괴 펫
-        if (ST.swordOn) dmg *= 1 - D.STAT.sword.dmgCut;   // v237 검을 끼면 받는 피해 −15%
+        if (ST.wDr) dmg *= 1 - ST.wDr;   // v237 검을 끼면 받는 피해 −15% · 창·봉·월도·편곤도 (weapons.js)
         if (ST.setDr) dmg *= 1 - ST.setDr / 100 * (src && src.pvp ? 0.5 : 1);   // v252 세트 ① 받는 피해 감소 (대전은 절반)
         dmg *= uq.take(src) * js.take(src); if (!(src && src.pvp)) quest.hit();
         if (G.rallyT > 0) dmg *= 1 - ((D.SETS.ui || {}).rallyDr || 30) / 100 * (src && src.pvp ? 0.5 : 1);
@@ -5944,19 +5962,19 @@
       const uq = UQ.engine({ G, S: () => S, ST: () => ST, hitMon, mDist: (m, x, y) => mDist(m, x, y), float, Fx, moveMon: (m, dx, dy) => moveMon(m, dx, dy), cast: i => cast(i), skill: id => skill(id) });   // 시즌 2 고유 장비 (uniq.js)
       // 시즌 2 길에서 생기는 일: 샛길 보물 상자 · 황금 도깨비 · 길에서 만나는 사람 (roadside.js)
       const road = RD.engine({ G, S: () => S, F: D.F, Fx, float, say: (t, s) => say(t, s), gatePos: (m, g) => P.gatePos(m, g), mk: (d, l) => makeMon(d, l), move: (m, dx, dy) => moveMon(m, dx, dy), spots: m => openSpawns(m), sync: () => !!(G.party && ptMate() && ptSameMap()), exp: n => gainExp(Math.round(n * (1 + (ST.expP || 0) / 100) * earlyExpK())), item: (id, n) => addItem(id, n), full: () => S.inv.length >= bagMax(), dirty: () => markDirty(), save: () => markDirty(true),
-        gear: t => { const u = newUid(), rare = Math.random() < 0.3; S.gear[u] = { b: UQ.pickBase(t, rare, false, S), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, false)) }; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; },
+        gear: t => { const u = newUid(), rare = Math.random() < 0.3; S.gear[u] = { b: pickB(t, rare, false), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, false)) }; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; },
         quest: k => quest.bump(k), want: k => quest.want(k), busy: () => quest.busy(), ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 살아가는 마을: 일꾼 · 보부상 · 이장의 세금 (village.js · villageui.js · 선생님 12/27)
       const vill = window.GoRPGVillageUI.engine({ G, TS, S: () => S, Fx, float, say: (a, s) => say(a, s), solid: (m, x, y) => solidAt(m, x, y), gearPlace: m => gearPlace(m), roadSpot: (a, b) => road.roadSpot(a, b), sync: () => !!(G.party && ptMate() && ptSameMap()), mk: (d, l) => makeMon(d, l), item: (id, n) => addItem(id, n), dirty: () => markDirty(true),
-        drawArmy: (c, n, now) => drawArmy(c, n, now), head: (a, b) => head(a, b), icon: id => itemIcon(id), open: (k, a) => openPanel(k, a), close: () => closePanel(), go: (id, how) => enter(id, how || 'door'), block: to => natBlock(to) || sxBlock(to), load: V => mkLoad(V) });
+        drawArmy: (c, n, now) => drawArmy(c, n, now), head: (a, b) => head(a, b), icon: id => itemIcon(id), open: (k, a) => openPanel(k, a), close: () => closePanel(), go: (id, how) => enter(id, how || 'door'), block: to => natBlock(to) || sxBlock(to), load: V => mkLoad(V), redraw: L => { if (L.includes(pane)) renderPanel(); } });
       // 시즌 2 촌장 부탁: 오늘의 부탁 · 마을 이야기 (quest.js)
       /* v441 그 레벨에 바로 입을 수 있는 장비 (정예 먼저 · 한 단계 안에서도 입는 레벨이 달라서 맞는 것이 나올 때까지 고르고, 없으면 아래 단계 · 그래도 없으면 보통 장비) */
       function fitGear(lv, nt) {
-        for (let t = Math.min(8, Math.floor((lv - 1) / 10)), lo = Math.max(0, t - 1); t >= lo; t--) for (let i = 0; i < 40; i++) { const b = UQ.pickBase(t, true, false, S); if (b && ITEMS[b].req <= lv) return questGear(t, true, nt, b); }
-        for (let i = 0; i < 40; i++) { const b = UQ.pickBase(0, false, false, S); if (b && ITEMS[b].req <= lv) return questGear(0, false, nt, b); }
+        for (let t = Math.min(8, Math.floor((lv - 1) / 10)), lo = Math.max(0, t - 1); t >= lo; t--) for (let i = 0; i < 40; i++) { const b = pickB(t, true, false); if (b && ITEMS[b].req <= lv && !wpLack(ITEMS[b]).length) return questGear(t, true, nt, b); }
+        for (let i = 0; i < 40; i++) { const b = pickB(0, false, false); if (b && ITEMS[b].req <= lv && !wpLack(ITEMS[b]).length) return questGear(0, false, nt, b); }
         return '';
       }
-      const questGear = (t, rare, nt, base) => { const u = newUid(); S.gear[u] = { b: base || UQ.pickBase(t, rare, false, S), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, t === 9)) }; if (nt) S.gear[u].nt = 1; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; };
+      const questGear = (t, rare, nt, base) => { const u = newUid(); S.gear[u] = { b: base || pickB(t, rare, false), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, t === 9)) }; if (nt) S.gear[u].nt = 1; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; };
       const quest = window.GoRPGQuest.engine({ G, face: (n, src) => faceHtml(n, src), move: (m, dx, dy) => moveMon(m, dx, dy), solid: (x, y) => solidAt(G.map, x, y), S: () => S, F: D.F, Fx, float, say: (t, s) => say(t, s), mk: (d, l) => makeMon(d, l), mon: no => MAPBY['f' + no].mon, spots: m => openSpawns(m), sync: () => !!(G.party && ptMate() && ptSameMap()), exp: n => gainExp(Math.round(n * (1 + (ST.expP || 0) / 100) * earlyExpK())), item: (id, n) => addItem(id, n), full: () => S.inv.length >= bagMax(), dirty: () => markDirty(), save: () => markDirty(true),
         vill: i => D.REGIONS[i].name, gear: (t, rare) => questGear(t, rare), legend: () => questGear(9, true, true), fit: () => fitGear(S.lv, true), room: n => bagMax() - S.inv.length >= n, img: id => img79(id), restat: () => restat(), rwTxt: r => SD.rwTxt(r, ELEM), open: () => openPanel('side'), free: () => !pane && !G.trade, hurt: k => { S.hp = Math.max(1, S.hp - ST.hp * k); float(G.px, G.py - 90, '-' + Math.round(ST.hp * k), '#FF7A5A', true); }, ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 시즌 2 전직 기술 20개 (jobskill.js)
@@ -5968,9 +5986,8 @@
         net: id => { if (net && net.joined) { const [dx, dy] = aimDir(250); net.cast({ id, x: Math.round(G.px), y: Math.round(G.py - 22), dx: +dx.toFixed(2), dy: +dy.toFixed(2) }); } } });
       const shotSolid = (x, y) => solidAt(G.map, x, y + 16) && G.map.at(Math.floor(x / TS), Math.floor((y + 16) / TS)) !== 4;
       // 마우스로 걷기·때리기 (mouse.js · 선생님 12/26)
-      const isStaff = () => !!(S.eq.weapon && ITEMS[S.eq.weapon].look === 'staff');
       const mouse = window.GoRPGMouse.engine({ G, TS, stand: (m, x, y) => canStand(m, x, y), solid: shotSolid, gateAt, dungeonAt, mPt: (m, x, y) => mPt(m, x, y), mDist: (m, x, y) => mDist(m, x, y), hidden: m => !!m.hidden,
-        reach: () => (isStaff() ? 140 : 54) * uq.reach(), ranged: isStaff, hit: m => basicAttack(m), talk: n => talk(n), speed: () => 150 * (1 + windSpd() / 100), world: q => ({ x: q.x + cam.x, y: q.y + cam.y }), busy: () => !!(pane || toon || G.menuOpen), idleSec: CFG.autoIdleSec });
+        reach: () => (wpShot() ? wpB().r * (wpT() === 'st' ? 1 : 0.92) : wpB().r - 4) * uq.reach(), ranged: wpShot, hit: m => basicAttack(m), talk: n => talk(n), speed: () => 150 * (1 + windSpd() / 100), world: q => ({ x: q.x + cam.x, y: q.y + cam.y }), busy: () => !!(pane || toon || G.menuOpen), idleSec: CFG.autoIdleSec });
       // 자동 스킬 (autoskill.js · 선생님 12/26)
       const auto = AUTO.engine({ G, S: () => S, ST: () => ST, js, skill: id => skill(id), def: id => JS.DEF[id], cost: sk => uq.mp(uq.skill(sk)), mDist: (m, x, y) => mDist(m, x, y), nearest: r => nearest(r),
         solid: (x, y) => shotSolid(x, y), inReach: m => mouse.inReach(m), target: () => mouse.target(), hit: m => basicAttack(m), exit: (x, y) => !G.room && !!(gateAt(G.map, x, y) || dungeonAt(G.map, x, y)), works: m => (m.def.bsBoss ? bsWpnEn() >= BS.minEn : kingSwordOn()),
@@ -6048,7 +6065,7 @@
       const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=430`;   // 그 스승의 제자가 된 모습
       const skLearned = id => skHas(S, id), skCost = id => SKILLS[id].price;
       const skPic = id => Fx.iconURL(skill(id)), skCol = id => (skill(id).jsk ? skill(id).col : (ELEM[skill(id).els[0]] || {}).color || '#C9A24A');
-      const skDesc = id => describe(skill(id));
+      const skDesc = id => describe(skill(id)) + (WP.TAG[id] ? `<br><b class="sk-wp${ST && ST.wt === WP.TAG[id] ? ' on' : ''}">어울리는 무기: ${WP.TYPE[WP.TAG[id]].name} (피해 +${Math.round((WP.MATCH - 1) * 100)}%)</b>` : '');
       const skPlace = () => (paneArg && paneArg.place) || townM().name;   // 지금 스킬을 배우는 곳
       function skLearn(id) {
         const P1 = BOOK.PLACE[id], c = P1 ? skCost(id) : 0; if (!P1 || !BOOK.at(skPlace()).includes(id) || skLearned(id)) return; if (!BOOK.gateOk(S, id)) { say(`던전 ${BOOK.GATE[id]}단계(Lv${BOOK.GATE[id]})를 먼저 깨야 배울 수 있어요`, 3); return; } if (S.gold < c) { say('골드가 모자라요', 2); return; }
@@ -6113,7 +6130,7 @@
       const msNpcs = M => (M.kind === 'village' ? Object.keys(BOOK.MASTER).filter(nm => BOOK.MASTER[nm].town === M.name).map(nm => { const T = BOOK.MASTER[nm]; return mNpc('master', { name: `스승 ${nm}`, color: T.col, img: String(T.img).replace(/^v:/, ''), h: 72, hello: [T.call], nearSay: T.call, lines: [T.call] }, { master: nm }); }) : BOOK.SAGE[M.name] ? [mNpc('sage', Object.assign({ h: 66 }, BOOK.SAGE[M.name], { lines: [BOOK.SAGE[M.name].nearSay] }))] : []);
       const skPrice = id => { const s = skill(id); return !s ? 0 : s.fusion ? fusePrice(s.fusion[0], s.fusion[1]) : s.price || 0; };
       function fuDrop(ids) {   // 융합 스킬을 없앰 → 재료를 다시 쓸 수 있음
-        const f = a => a.map(id => (ids.includes(id) ? null : id)); S.skills = S.skills.filter(id => !ids.includes(id)); S.slots = f(S.slots); S.fslots = f(S.fslots); S.alt = { s: f(S.alt.s), f: f(S.alt.f) }; ids.forEach(id => { delete S.prof[id]; });
+        const f = a => a.map(id => (ids.includes(id) ? null : id)); S.skills = S.skills.filter(id => !ids.includes(id)); S.slots = f(S.slots); S.fslots = f(S.fslots); S.alt = { s: f(S.alt.s), f: f(S.alt.f) }; ids.forEach(id => { delete S.pf[id]; });
       }
       // 스승의 힘(패시브) 목록 (uniq.js PASS)
       const passHtml = (js, t) => { const L = js.flatMap(j => UQ.passTxt(j).map(x => `<li>★ <b>${x.n}</b> ${x.t}</li>`)); return L.length ? `<div style="margin:6px 0;text-align:left"><b style="color:#FF86E0;font-size:13px">${t}</b><ul class="rg-opts rg-uq">${L.join('')}</ul></div>` : ''; };
@@ -6131,7 +6148,7 @@
           h += `<div class="fu-res" style="--c:${pCol(r)}">${bigSk(pk[0])}<i>+</i>${bigSk(pk[1])}<i>=</i><span class="fu-new"><img class="rg-sk" src="${Fx.iconURL(r)}" alt=""><b>${r.name}</b>${sp ? '<small class="fu-sp">★ 특별 융합</small>' : ''}</span><div class="ds">${describe(r)}</div><p>재료 두 스킬은 <b>따로 쓸 수 없게</b> 돼요. 스킬 창에서 「융합 풀기」를 하면 돌아와요.${has ? ' <b style="color:#FFD23F">이름이 같은 융합 스킬을 이미 가지고 있어요.</b>' : ''}</p><button type="button" class="btn btn-primary" data-fuse="${pk.join('+')}" ${S.gold >= pr ? '' : 'disabled'}>${S.gold >= pr ? '깨우치기' : '골드 부족'} · ${fmtN(pr)} G</button><button type="button" class="rg-mini ghost" data-fpick="">다시 고르기</button></div>`;
         } else h += `<div class="rg-fuse">${R.length < 2 ? `숙련도 ${PM}인 스킬이 ${R.length ? '하나 있어요. 하나만 더 있으면' : '아직 없어요. 두 개가 되면'} 융합할 수 있어요.` : pk.length ? `「${BOOK.nameOf(pk[0])}」과(와) 섞을 스킬을 하나 더 골라 주세요.${R.some(q => JS.special(pk[0], q)) ? ' ★는 특별 융합이 태어나는 짝이에요.' : ''}` : '아래에서 섞을 스킬 두 개를 골라 주세요.'}</div>`;
         if (R.length) h += `<h4 class="sk-rg">융합할 수 있는 스킬 <small>${R.length}개</small></h4><div class="fu-grid">${R.map(id => `<button type="button" data-fpick="${id}" aria-pressed="${pk.includes(id)}"><img class="rg-sk" src="${skPic(id)}" alt="">${pk.length === 1 && JS.special(pk[0], id) ? '<em>★</em>' : ''}<b>${BOOK.nameOf(id)}</b>${elN(id)}</button>`).join('')}</div>`;
-        const N = skBase().filter(id => !fuU[id] && profOf(id) < PM).sort((a, b) => (+(S.prof || {})[b] || 0) - (+(S.prof || {})[a] || 0)).slice(0, 6);
+        const N = skBase().filter(id => !fuU[id] && profOf(id) < PM).sort((a, b) => (+(S.pf || {})[b] || 0) - (+(S.pf || {})[a] || 0)).slice(0, 6);
         if (N.length) h += `<h4 class="sk-rg">숙련도 ${PM}에 가까운 스킬</h4><div class="sk-com">${N.map(id => `<span><img class="rg-sk" src="${skPic(id)}" alt="">${BOOK.nameOf(id)}${pTag(id)}</span>`).join('')}</div>`;
         return h + `<h4 class="sk-rg">원소 짝 결과표</h4><div class="fu-tbl">${D.FUSION.map(f => `<span><b style="color:${ELEM[f[0]].color}">${ELEM[f[0]].name}</b>+<b style="color:${ELEM[f[1]].color}">${ELEM[f[1]].name}</b> ${f[2]}</span>`).join('')}</div><p class="sub">스승에게 배운 스킬끼리는 어울리는 짝 ${Object.keys(JS.FU).length}가지에서 <b class="fu-sp">★ 특별 융합</b>이 태어나요.</p>`;
       }
@@ -6159,15 +6176,23 @@
       function s1Take(id) { const A = S.s1; if (!A || !A.box || !A.pets.includes(id)) return; A.box = 0; A.got = id; const u = newUid(); S.pets.push({ u, id, en: 0 }); if (!S.petOn) S.petOn = u; petSoulize(S); tab.s1Sel = null; restat(); markDirty(true); save(true); petNet(); closePanel(); say(`전설 펫 「${PETBY[id].name}」을(를) 받았어요!`, 5); Fx.levelUp(G.px, G.py); }
       // slot: 0~3 = 기본 마법(1~4), 4~7 = 융합 마법(Q W E R)
       const rebCd = (n) => { const R = D.REBIRTH; return Math.min(R.cdCap, Math.max(0, n == null ? S.reb || 0 : n) * R.cdCut); };   // v305 선생님 12/10: 환생 1번마다 마법 쿨타임 −0.5% · 최대 −20% (퍼센트 값)
-      const cdK = () => (ST && ST.swordOn ? 1 - D.STAT.sword.cdCut : 1) * (ST && ST.setCdCut ? 1 - ST.setCdCut / 100 : 1) * (1 - rebCd() / 100);   // v305 환생 몫도 곱함   // v237 검을 끼면 마법 쿨타임 −20% · v261 현자 ② −10% (곱함)
+      const cdK = () => (ST && ST.wCd ? 1 - ST.wCd : 1) * (ST && ST.setCdCut ? 1 - ST.setCdCut / 100 : 1) * (1 - rebCd() / 100);   // v305 환생 몫도 곱함   // v237 검을 끼면 마법 쿨타임 −20% · v261 현자 ② −10% (곱함)
       /* 숙련도 올리기: 사냥터·던전에서 살아 있는 적이 가까이 있을 때 쓰면 1번 (훈련장·마을·대전은 안 됨 · 한 스킬은 1.5초에 한 번까지) */
       const profAt = {};
       function profUp(id) {
-        if (!S || !G.map || G.duel || G.map.M.train || G.map.M.kind !== 'field' || G.room) return; const nw = performance.now(); if (nw - (profAt[id] || -1e9) < 1500) return;
+        wpUp(); if (!S || !G.map || G.duel || G.map.M.train || G.map.M.kind !== 'field' || G.room) return; const nw = performance.now(); if (nw - (profAt[id] || -1e9) < 1500) return;
         if (!G.mons.some(m => !m.dead && !m.pvp && !m.hidden && mDist(m, G.px, G.py - 24) < 420)) return; profAt[id] = nw;
-        const a = profOf(id); if (a >= BOOK.PMAX) return; S.prof = S.prof || {}; S.prof[id] = (S.prof[id] || 0) + 1; const b = profOf(id), nm = BOOK.nameOf(id); markDirty(); if (b === a) return;
+        const a = profOf(id); if (a >= BOOK.PMAX) return; S.pf = S.pf || {}; S.pf[id] = (S.pf[id] || 0) + BOOK.ptOf(skill(id)); const b = profOf(id), nm = BOOK.nameOf(id); markDirty(); if (b === a) return;
         float(G.px, G.py - 104, `${nm} 숙련도 ${b}`, '#7DFFC4', b % 5 === 0);
         if (b >= BOOK.PMAX) { G.flash = Math.max(G.flash || 0, 0.2); Fx.levelUp(G.px, G.py); say(String(id).startsWith('fu:') ? `「${nm}」 숙련도 ${b}! 융합 스킬을 끝까지 익혔어요` : (fuReady().length > 1 ? `「${nm}」 숙련도 ${b}! 이제 스킬 창(${keyName(SET.keys.sk || 'KeyK')})의 「융합」에서 새 스킬을 깨우칠 수 있어요` : `「${nm}」 숙련도 ${b}! 하나만 더 ${b}이 되면 융합 스킬을 깨우칠 수 있어요`), 4.5); markDirty(true); }
+      }
+      // 무기 숙련도: 사냥터·던전에서 적이 가까이 있을 때 때리거나 스킬을 쓰면 1.5초에 한 번까지 오름
+      function wpUp() {
+        const t = wpT(); if (!t || !S || !G.map || G.duel || G.map.M.kind !== 'field' || G.room) return; const nw = performance.now(); if (nw - (G.wpAt || -1e9) < 1500) return;
+        if (!G.mons.some(m => !m.dead && !m.pvp && !m.hidden && mDist(m, G.px, G.py - 24) < 420)) return; G.wpAt = nw;
+        const a = WP.lv(S, t); if (a >= BOOK.PMAX) return; S.wpf = S.wpf || {}; S.wpf[t] = (S.wpf[t] || 0) + WP.PT; markDirty(); const b = WP.lv(S, t); if (b === a) return;
+        restat(); float(G.px, G.py - 118, `${WP.TYPE[t].name} 숙련도 ${b}`, '#FFE45C', b % 5 === 0);
+        if (b >= BOOK.PMAX) { G.flash = Math.max(G.flash || 0, 0.2); Fx.levelUp(G.px, G.py); say(`${WP.TYPE[t].name} 숙련도 ${b}! 이 무기를 끝까지 익혔어요`, 4); markDirty(true); }
       }
       function cast(slot, rep) {   // rep = 화약 융합으로 한 번 더 (마나·시간을 쓰지 않음 · 위력 배수)
         if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
@@ -6231,22 +6256,31 @@
         }
         Fx.use(null);
       }
-      const spear = () => S.job2 === '창술사' && S.eq.weapon && ITEMS[S.eq.weapon].look !== 'staff';   // 창술사는 휘두르지 않고 찌름
-      function basicAttack(tg) {   // tg = 때릴 적 (마우스로 고른 적·자동) · 없으면 가장 가까운 적
+      const spear = () => !!S.eq.weapon && (wpT() === 'sp' || (S.job2 === '창술사' && wpT() !== 'st' && !wpShot()));   // 창을 들었거나 곽재우의 제자면 휘두르지 않고 찌름
+      function basicAttack(tg) {   // tg = 때릴 적 (마우스로 고른 적·자동) · 없으면 가장 가까운 적 · 방식과 숫자는 weapons.js TYPE.b
         if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
         if (G.atkCd > 0 || G.dead || (G.pst && (G.pst.stun > 0 || G.pst.fear > 0 || G.pst.charm > 0)) || (G.duel && G.duel.st !== 'fight')) return;
-        const SP = spear(); G.atkCd = ST.atkCd; G.poseK = SP ? 's' : 'a'; G.poseUntil = performance.now() + (SP ? 340 : 300); { const _a = tg ? dirTo(tg) : aimDir(420); G._aim = Math.atan2(_a[0], _a[1]); }   // v79 공격 동작
-        const staff = S.eq.weapon && ITEMS[S.eq.weapon].look === 'staff';
-        const [dx, dy] = tg ? dirTo(tg) : aimDir(staff ? 150 : 70);
+        const wt = wpT() || 'sw', B = wpB(), far = wpShot(), SP = spear(), RC = uq.reach(), R0 = B.r * RC, king = window.GoRPGKingRoom && kingSwordOn();
+        G.atkCd = ST.atkCd; G.poseK = SP ? 's' : B.pose; G.poseUntil = performance.now() + (SP && wt !== 'dg' ? 340 : clamp(ST.atkCd * 700, 190, far ? 400 : 380)); { const _a = tg ? dirTo(tg) : aimDir(420); G._aim = Math.atan2(_a[0], _a[1]); }   // v79 공격 동작
+        const [dx, dy] = tg ? dirTo(tg) : aimDir(far ? B.r + 10 : B.r + 12), ox = G.px, oy = G.py - 24;
         G.face = dx < 0 ? -1 : 1;
-        if (SP) Fx.stab(G.px, G.py - 24, dx, dy, 58 * uq.reach() + 10, !!window.GoRPGKingRoom && kingSwordOn() ? '#FFD36A' : ''); else Fx.slash(G.px, G.py - 24, dx, dy, staff, !staff && window.GoRPGKingRoom && kingSwordOn());   // v151 왕을 죽인 검: 전당 안에서 금빛 불꽃 빛 꼬리
+        if (SP) Fx.stab(ox, oy, dx, dy, R0 + 10, king ? '#FFD36A' : ''); else if (wt === 'sw' || wt === 'st') Fx.slash(ox, oy, dx, dy, wt === 'st', wt === 'sw' && king); else Fx.weapon(wt, ox, oy, dx, dy, R0);   // v151 왕을 죽인 검: 전당 안에서 금빛 불꽃 빛 꼬리
         if (G.map.M.kind !== 'field' && !G.map.M.train) return;
-        uq.basic(dx, dy); js.basic(dx, dy); const RC = uq.reach();
-        if (staff) { G.shots.push({ x: G.px, y: G.py - 24, vx: dx * 380, vy: dy * 380, life: 0.42 * RC, dmg: ST.atk * 0.6 + ST.mag * 0.5, els: [], look: ['light'], pierce: false, hit: new Set(), r: 7, color: '#C8A8FF', color2: '#FFFFFF', mine: true }); return; }
-        G.mons.forEach(m => {
+        uq.basic(dx, dy); js.basic(dx, dy); wpUp();
+        if (wt === 'st') { G.shots.push({ x: ox, y: oy, vx: dx * 380, vy: dy * 380, life: 0.42 * RC, dmg: (ST.atk * 0.6 + ST.mag * 0.5) * ST.basicK, els: [], look: ['light'], pierce: false, hit: new Set(), r: 7, color: '#C8A8FF', color2: '#FFFFFF', mine: true }); return; }
+        const pw = (B.k === 'cone' ? ST.atk * 0.6 + ST.mag * 0.5 : ST.atk) * B.mul * ST.basicK;
+        if (B.k === 'shot') {   // 활 · 총 · 표창
+          const n = B.n || 1, a0 = Math.atan2(dy, dx), im = B.shot === 'star' ? P.itemImg(S.eq.weapon) : '';
+          for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * (B.spread || 0); G.shots.push({ x: ox + Math.cos(a) * 16, y: oy + Math.sin(a) * 16, vx: Math.cos(a) * B.sp, vy: Math.sin(a) * B.sp, life: R0 / B.sp, dmg: pw, els: [], look: ['light'], wsh: B.shot, wim: im, pierce: !!B.pierce, hit: new Set(), r: B.shot === 'star' ? 10 : 8, color: '#FFF0B0', color2: '#FFFFFF', mine: true }); }
+          return;
+        }
+        const dot = SP ? Math.max(B.dot, 0.5) : B.dot, sw = () => G.mons.forEach(m => {
           if (m.dead) return; const q = mPt(m, G.px, G.py - 24), mx = q.x - G.px, my = q.y - (G.py - 24), d = Math.hypot(mx, my);
-          if (d < 58 * RC + q.rad && (d < 24 + q.rad || (mx * dx + my * dy) / (d || 1) > 0.2)) hitMon(m, ST.atk, []);
+          if (!(d < R0 + q.rad && (d < 24 + q.rad || (mx * dx + my * dy) / (d || 1) > dot))) return; hitMon(m, pw, []);
+          if (!(B.stun || B.slow) || m.dead || m.pvp || m.def.noCC || m.def.noFx || m.def.fxQ === 0) return;
+          if (B.stun && Math.random() < B.stun) m.stun = Math.max(m.stun || 0, m.boss ? 0.2 : 0.7); if (B.slow) m.slow = Math.max(m.slow || 0, B.slow * (m.boss ? 0.4 : 1));
         });
+        sw(); const mp = G.map; for (let h = 1; h < (B.hits || 1); h++) setTimeout(() => { if (G.map === mp && !G.dead) sw(); }, h * 120);
       }
       /* v125 귀환 (선생님 11/12: 물약 오른쪽 · 가까운 마을로 바로 · 쿨타임 2분) — 사냥터면 그 지역 마을, 저승 등은 마지막 마을 */
       const RECALL_CD = 120;
@@ -6535,7 +6569,8 @@
           if (n) { markDirty(true); say(buy ? `채집물 ${fmtN(n)}개를 ${fmtN(g)} G 에 샀어요` : `채집물 ${fmtN(n)}개를 팔아 ${fmtN(g)} G 받았어요`, 2.4); } else say('재고가 바뀌어 거래하지 못했어요', 2);
         }).catch(e => say((e && e.message) || '거래하지 못했어요', 2.4)).then(() => { tab.mkBusy = 0; if (pane === 'shop') renderPanel(); });
       }
-      const gearBase = V => { const t = Math.min(8, KR.tier(V)); return GEAR_SID.map(s => s + (t + 1) + (V.nat ? 'r' : '')).filter(b => ITEMS[b]); };   // 일본·중국 = 가장 높은 단계의 정예
+      const gearBase = V => { const t = Math.min(8, KR.tier(V)); return ['sw', 'st'].concat(WP.shop(V), GEAR_SID.slice(2)).map(s => s + (t + 1) + (V.nat ? 'r' : '')).filter(b => ITEMS[b]); };   // 일본·중국 = 가장 높은 단계의 정예
+      const wpHere = V => { const L = WP.shop(V), nm = s => WP.TYPE[s].name; return L.length ? `<p class="rg-wphere"><b>${V.name}의 무기</b> ${L.map(s => `<span>${nm(s)}</span>`).join('')}${WP.WHY[V.name] ? `<small>${WP.WHY[V.name]}</small>` : ''}<small>둘레 사냥터 몬스터도 떨어뜨려요</small></p>` : ''; };
       const shopBase = V => gearBase(V).concat(NG.shop(V, KR.tier(V)));   // 장비 상인이 파는 것 = 마을 단계 장비 + 조선·중국·일본 갑옷 (natgear.js · 만들기에는 안 나옴)
       NG.setHere(() => G.map && G.map.M);
       const gearCost = (b, g, V) => Math.max(1, Math.round(ITEMS[b].price * GEAR_MUL[g] * vill.rate(V, 'gear')));
@@ -6564,7 +6599,7 @@
         let h = `<div class="rg-tabs">${[0, 1, 2, 3].map(i => `<button type="button" data-tab="mkg:${i}" aria-pressed="${g === i}">${GRADE[i].name}</button>`).join('')}</div>`;
         if (L && ITEMS[L]) h += `<div class="rg-sellall"><span>방금 만든 장비 <b style="color:${GRADE[ITEMS[L].grade].color}">${ITEMS[L].name}</b> · ${ITEMS[L].op.map(optTxt).join(', ')}</span></div>`;
         h += `<p class="sub">채집물과 수공비로 만들어요. 수공비는 <b>장비 상인 값의 ${Math.round(CR.FEE * 100)}%</b>예요. <b style="color:${GRADE[g].color}">${GRADE[g].name}</b> 장비는 옵션이 ${g + 1}개 붙고, 어떤 옵션인지는 만들면 정해져요.${g === 2 ? ' 귀한 재료가 들어요.' : g === 3 ? ' 귀한 재료와 보스가 주는 요괴의 정수가 들어요.' : ''} 모자란 채집물은 잡화상에서 살 수 있어요.</p>`;
-        return h + `<ul class="rg-list">${gearBase(V).map(b => { const it = ITEMS[b], M = CR.gear(b, g), fee = makeFee(b, g, V), ok = CR.times(M, count) >= 1; return `<li class="rg-row">${itemIcon(b)}<span class="grow"><span class="nm" style="color:${GRADE[g].color}">${it.name}</span><span class="ds">${D.SLOT_NAME[it.slot]} · <b style="color:${S.lv >= it.req ? '#7CF0A0' : '#FF9A8A'}">Lv.${it.req}부터</b> · ${Object.entries(it.st).map(([q, v]) => `${NMS[q] || q} ${v}`).join(', ')}</span>${matLine(M)}</span><button type="button" class="rg-mini" data-mkgear="${b}:${g}" ${ok && S.gold >= fee ? '' : 'disabled'}>${!ok ? '재료 부족' : S.gold < fee ? '골드 부족' : '만들기'}<br>${fmtN(fee)} G</button></li>`; }).join('')}</ul>`;
+        return h + `<ul class="rg-list">${gearBase(V).map(b => { const it = ITEMS[b], M = CR.gear(b, g), fee = makeFee(b, g, V), ok = CR.times(M, count) >= 1; return `<li class="rg-row">${itemIcon(b)}<span class="grow"><span class="nm" style="color:${GRADE[g].color}">${it.name}</span><span class="ds">${D.SLOT_NAME[it.slot]} · <b style="color:${S.lv >= it.req ? '#7CF0A0' : '#FF9A8A'}">Lv.${it.req}부터</b> · ${WP.need(it).length ? needTxt(it) + ' · ' : ''}${Object.entries(it.st).map(([q, v]) => `${NMS[q] || q} ${v}`).join(', ')}</span>${matLine(M)}</span><button type="button" class="rg-mini" data-mkgear="${b}:${g}" ${ok && S.gold >= fee ? '' : 'disabled'}>${!ok ? '재료 부족' : S.gold < fee ? '골드 부족' : '만들기'}<br>${fmtN(fee)} G</button></li>`; }).join('')}</ul>`;
       }
       const stationNpc = map => (map.station ? [{ key: 'station', def: D.npcDef(D.STATION, map.M.region), x: map.station.nx * TS, y: (map.station.y + map.station.h + 0.4) * TS, face: map.station.nx > map.station.x ? -1 : 1, ph: 3, smith: true }] : []);
       const villageNo = id => +String(id).slice(1) - 1;   // 'v3' → 2
@@ -6591,7 +6626,7 @@
       function talk(n) {
         if (n.key === 'jjsoul') { jjSoulTalk(n); return; }
         if (n.key === 'dgguard') { n.say = null; openPanel('dgtier', { to: n.to, how: n.how, k: n.k }); return; }   // v358 던전 지킴이   // v224 사당의 넋 → 웹툰 → 등불
-        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped'].includes(n.key)) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
+        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart'].includes(n.key)) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
         n.say = null; openPanel(n.key === 'sage' ? 'school' : n.key, { npc: n, place: n.key === 'sage' ? G.map.M.name : '', hello: n.def.hello && n.def.hello.length ? pick(n.def.hello) : '' });   // v180 인사말이 없는 NPC(송희립·벽화 틀)도 열리게
       }
       function updateNpcs(dt) {
@@ -7316,12 +7351,14 @@
         if (t === 'town') return H('길 찾기') + ul(['마을 가운데 <b>이정표</b>를 보세요. <b>오른쪽 길</b>은 다음 사냥터, <b>왼쪽 길</b>은 앞 사냥터, <b>위와 아래 길</b>은 던전으로 가요.', '사냥터에서는 <b>흙길을 따라가면</b> 위, 아래, 오른쪽 끝에서 다음 지도로 이어져요.', `지도(${kn('map')})를 열면 지금 있는 곳이 보여요. 샛길은 가 본 뒤에 지도에 나타나요.`])
           + H('마을마다 어울리는 레벨') + tbl(['마을', '사냥터 레벨'], D.REGIONS.map((R, i) => [R.name, `Lv.${D.LV_RANGE[i][0]}~${D.LV_RANGE[i][1]}`]))
           + H('마을에 있는 곳') + ul(['<b>약방</b>: 물약을 사고팔고, <b>채집물로 물약을 만들고</b>, 가방을 늘리고, 골드를 사이트 포인트와 바꿔요.', '<b>도술 서원</b>: 어느 마을에서나 배우는 기본 스킬과 그 지역에서만 배우는 스킬을 가르쳐요.', '<b>스승</b>: 위인 여덟 분이 ' + Object.keys(BOOK.MASTER).map(n => BOOK.MASTER[n].town).join(', ') + ' 마을에 계세요. 가르침을 받고 스킬을 배워요.', '<b>이장 댁</b>: 부탁을 받고, 펫을 뽑아요. <b>가 본 마을과 사냥터로 무료로 이동</b>할 수 있어요.', '<b>대장간</b>: 장비를 강화하고, <b>채집물로 장비를 만들어요</b>. 귀한 채집물이 있으면 영웅 장비까지 만들 수 있어요. 아주 작은 마을에는 대장간이 없어요. 지도에서 마을을 누르면 대장간이 있는지 보여요.', `<b>역참</b>: <b>큰 도시</b>에만 있어요. 다른 큰 도시로 한 번에 가요. 그 마을의 시작 레벨이 되어야 하고, 이용료는 거리 × 마을 번호 × ${D.STATION.feeUnit} G 예요.`, `<b>창고</b>: 모든 마을이 같은 창고예요. ${STORE_MAX}칸까지 넣어요.`, '<b>장비 상인</b>: 모든 마을에 있어요. 그 마을 레벨에 맞는 장비를 <b>일반부터 영웅 등급까지</b> 팔아요.', '<b>채집물 시장</b>: 잡화상마다 채집물 <b>기준 개수</b>와 <b>재고</b>가 있어요. 재고가 기준보다 적으면 값이 오르고, 많으면 내려가요. <b>기본 채집물</b> 12가지는 어느 마을에서나 팔고, <b>특별한 채집물</b>은 마을마다 달라요. 싼 마을에서 사서 비싼 마을에 팔아 보세요.', '<b>마을 재고와 값</b>: 약방, 장비 상인, 대장간은 잡화점의 채집물로 물건을 만들어요. 재료가 넉넉하면 <b>20%까지 싸지고</b>, 모자라면 <b>30%까지 비싸져요</b>. 많이 모자라면 좋은 물약이나 영웅 장비가 다 팔려요. 강화도 비용만 바뀌고 성공 확률은 그대로예요.', '<b>일꾼과 보부상</b>: 약초꾼, 광부, 농부 같은 일꾼이 잡화점을 채우고, 모자란 것은 <b>보부상</b>이 다른 마을에서 구해 와요.', `<b>마을 살림</b>: 이장 댁에서 볼 수 있어요. 이장은 장사에서 걷은 <b>세금</b>으로 일터, 시장, 치안, 대장간을 올려요.`, `<b>보부상 습격</b>: 사냥터에서 만난 보부상에게 다가가면 공격할지 고를 수 있어요. 이기면 짐을 얻지만, 같은 마을 보부상을 <b>${window.GoRPGVillage.CFG.ROB_BAN}번</b> 공격하면 그 마을에 <b>${window.GoRPGVillage.CFG.BAN}시간 동안 못 들어가요</b>. 벌금을 내면 바로 풀려요.`, '<b>잡화상</b>: 여러 가지 도구를 팔고, <b>채집물</b>을 사 줘요. 채집물은 몬스터마다 다르고, 같은 것은 가방 한 칸에 몇 개든 쌓여요.', '<b>훈련장</b>: 허수아비로 피해를 시험해요.', `<b>큰 도시</b>는 ${KR.BIGS.length}곳이에요. 장터 마당과 아랫동네가 있고, Lv.100이 되면 저승차사도 나타나요.`, `<b>작은 마을</b>에는 약방, 이장 댁, 창고, 잡화상이 있어요. <b>대장간은 없어요</b> (대장장이가 사는 ${D.MAPS.filter(m => m.small && !m.noForge).map(m => m.name).join(', ')}만 있어요). 기본 스킬은 이장 댁에서 배워요. 샛길 끝에 숨은 마을도 있어요.`])
+          + H('살아가는 세상') + ul(['실제 <b>6시간이 게임 하루</b>이고, 90일이 한 해예요. 마을마다 주민이 농사, 고기잡이, 사냥으로 먹고살아요.', '<b>이장 댁의 마을 살림</b>에서 주민 수와 남은 곡식을 보고, <b>성</b>에서는 장군이나 왕에게 나라 백성 수를 들을 수 있어요.', '곡식이 떨어지면 주민이 이사하고, 이장과 왕이 곡식을 보내 도와요.', '<b>상단 열 곳</b>의 마차가 마을 사이로 물건을 날라요. 사냥터에서 만나면 공격해서 짐의 절반을 얻을 수 있지만, 그 상단이 관리하는 마을에서 물건이 비싸지거나 살 수 없게 돼요.', '길마다 <b>요괴 기세</b>가 있어요. 사냥하면 내려가고, 그냥 두면 요괴가 마을을 덮쳐요. 큰 지도에서 「길 안전」을 누르면 색으로 보여요.'])
           + H('골드와 가방') + ul([`가방은 ${D.BAG.base}칸에서 시작해요. 약방에서 ${D.BAG.step}칸씩 ${D.BAG.max}번 늘릴 수 있어요.`, '골드 <b>100 G는 사이트 포인트 1 P</b>예요. 하루에 방향마다 100 P까지 바꿔요.']);
-        if (t === 'grow') return H('레벨과 스탯') + ul([`최고 레벨은 <b>${D.MAX_LV}</b>이에요.`, `레벨이 오를 때마다 스탯 포인트 <b>2개</b>를 받아요. 왼쪽 위 얼굴이나 ${kn('st')} 키를 눌러 올려요.`, '스탯 최대치는 없어요. 이동 속도만 +100%까지예요.']) + tbl(['스탯', '1 올리면'], [['힘', '피해 +2%'], ['민첩', '이동 속도 +0.7%'], ['지혜', '마나 회복 +4%'], ['체력', '최대 체력 +2%'], ['저항', '물리 방어 +0.5%, 속성 방어 +0.5%']])
+        if (t === 'grow') return H('레벨과 스탯') + ul([`최고 레벨은 <b>${D.MAX_LV}</b>이에요.`, `레벨이 오를 때마다 스탯 포인트 <b>2개</b>를 받아요. 왼쪽 위 얼굴이나 ${kn('st')} 키를 눌러 올려요.`, '스탯 최대치는 없어요. 이동 속도만 +100%까지예요.']) + ul([`<b>스탯 초기화</b>는 스탯 창에서 ${fmtN(WP.RESET)} G 로 할 수 있어요.`, '좋은 무기일수록 <b>필요 스탯</b>이 많아요. 전설, 세트, 고유 무기는 둘째 스탯도 필요해요.']) + tbl(['스탯', '1 올리면'], [['힘', '피해 +2%'], ['민첩', '이동 속도 +0.7%'], ['지혜', '마나 회복 +4%'], ['체력', '최대 체력 +2%'], ['저항', '물리 방어 +0.5%, 속성 방어 +0.5%']])
+          + H('무기') + ul([`무기는 <b>${WP.SIDS.length}종류</b>예요. 검과 지팡이는 어디서나 팔고, 나머지는 <b>그 무기와 관련된 고을</b>의 장비 상인이 팔아요. 그 고을 둘레 몬스터도 떨어뜨려요.`, `무기마다 <b>숙련도</b>가 0부터 ${BOOK.PMAX}까지 있어요. 스탯 창 맨 아래에서 볼 수 있어요.`, `무기와 <b>어울리는 스킬</b>은 피해가 ${Math.round((WP.MATCH - 1) * 100)}% 늘어요.`]) + tbl(['무기', '특징', '필요 스탯', '파는 고을'], WP.SIDS.map(k => [WP.TYPE[k].name, WP.TYPE[k].tip, D.STAT[WP.TYPE[k].need[0]].name, WP.townsOf(k).slice(0, 5).join(', ') || '모든 고을']))
           + H('환생') + ul(['<b>저승 10-5 오도전륜대왕</b>을 이길 때마다 한 번 할 수 있어요.', `환생하면 Lv.1로 돌아가고 <b>스탯 포인트 ${D.REBIRTH.bonus}개</b>를 받아요. 최대 ${D.REBIRTH.max}번이에요.`, `환생 1번마다 스킬을 다시 쓰는 시간이 ${D.REBIRTH.cdCut}% 줄어요.`, '장비, 가방, 골드, 스승, 배운 스킬과 숙련도는 모두 그대로예요.', '환생 횟수가 많으면 더 높은 단계의 던전이 열려요. 스승의 마지막 가르침도 환생을 1번 해야 받아요.'])
           + H('쓰러지면') + ul(['경험치가 조금 줄고 마지막 마을에서 다시 시작해요.', 'Lv.100까지의 사냥터에서는 장비를 잃지 않아요.', '<b>Lv.101 이상인 곳</b>(저승과 던전)에서 쓰러지면 입은 장비와 가방 속 장비가 하나하나 <b>2%</b> 확률로 사라져요. 아끼는 장비는 창고에 넣어 두세요.', '파티원이 10초 동안 곁에 있어 주면 잃는 것 없이 일어나요.']);
         if (t === 'magic') return H('스킬 배우기') + ul(['처음에는 <b>마법 화살</b>을 쓸 수 있어요.', `<b>아주 기본 스킬 ${BOOK.COMMON.length}가지</b>는 어느 마을에서나 배워요. 도술 서원에서 골드를 내고 배우고, 서원이 없는 작은 마을에서는 이장 댁에서 배워요.`, '<b>좋은 스킬은 지역마다 달라요</b>. 그 지역의 도술 서원에 가야 배울 수 있어요. 레벨이 낮아도 배울 수 있어요.', '좋은 스킬에는 <b>던전 1·2·3단계</b> 표시가 있어요. 던전 입구에서 고르는 Lv1·Lv2·Lv3 가운데 그 단계를 깨야 배워요. 일곱 던전 어느 곳이든 괜찮아요.', '일본과 중국에 가면 그 나라 스킬을 배워요. 중국에서는 소림사, 무당파, 화산파 같은 <b>무림 문파</b>의 무공을, 일본 스즈카 고개에서는 <b>닌자의 도적 스킬</b>을 배워요.', `스킬 창(${kn('sk')})의 <b>지역별 스킬</b>에서 어디에 가면 무엇을 배우는지 볼 수 있어요.`, '스킬은 <b>기본 스킬</b>과 <b>융합 스킬</b> 두 가지예요. 스킬 창에서 기본 스킬 네 칸, 융합 스킬 네 칸에 넣어요. 스킬 세팅은 두 벌을 만들 수 있어요.'])
-          + H('숙련도') + ul([`사냥터와 던전에서 <b>몬스터가 가까이 있을 때 스킬을 쓰면</b> 숙련도가 올라요. 최고는 <b>${BOOK.PMAX}</b>이에요.`, '숙련도 1마다 피해가 2% 늘어요. 회복과 보호막은 1%씩 늘어요.', '환생해도 숙련도는 그대로예요.'])
+          + H('숙련도') + ul([`사냥터와 던전에서 <b>몬스터가 가까이 있을 때 스킬을 쓰면</b> 숙련도가 올라요. 최고는 <b>${BOOK.PMAX}</b>이에요.`, '다시 쓰는 시간이 긴 스킬은 한 번 쓸 때 더 많이 올라요. 20까지는 <b>캐릭터가 레벨 100이 되는 만큼</b> 꾸준히 써야 해요.', '숙련도 1마다 피해가 2% 늘어요. 회복과 보호막은 1%씩 늘어요.', '환생해도 숙련도는 그대로예요.'])
           + H('융합 스킬') + ul([`<b>숙련도 ${BOOK.PMAX}</b>인 스킬 두 개가 있으면 스스로 깨우쳐요. 스킬 창(${kn('sk')})의 <b>융합</b>에서 <b>언제 어디서든</b> 할 수 있고, 언제나 성공해요.`, '숙련도 20인 기본 스킬이면 <b>어떤 것끼리든</b> 섞을 수 있어요. 지역 스킬, 스승의 스킬, 같은 원소끼리도 돼요.', `스승의 스킬 가운데 어울리는 짝 ${Object.keys(JS.FU).length}가지에서는 <b>★ 특별 융합</b>이 태어나요.`, `태어난 스킬은 <b>융합 스킬 칸</b> ${['fq', 'fw', 'fe', 'fr'].map(kn).join(' ')}에 넣어요. 네 칸 모두 처음부터 열려 있어요.`, '재료로 쓴 스킬은 따로 쓰거나 다른 융합에 또 쓸 수 없어요. 스킬 창에서 <b>융합 풀기</b>를 하면 재료가 돌아오고, 골드는 돌아오지 않아요.'])
           + tbl(['섞는 원소', '태어나는 스킬'], D.FUSION.map(f => [`<b style="color:${ELEM[f[0]].color}">${EN(f[0])}</b> + <b style="color:${ELEM[f[1]].color}">${EN(f[1])}</b>`, `${f[2]} (${KIND_TXT[f[3]]})`]))
           + H('속성') + ul(['몬스터 이름 앞 동그라미가 속성이에요. <b>약점 속성</b>으로 때리면 피해 ×1.3, 같은 속성이면 ×0.7이에요.', '약점: 불은 물, 물은 번개, 번개는 땅, 땅은 바람, 바람은 불, 빛은 번개, 어둠은 빛에 약해요.', '효과: 불은 화상, 물은 느려짐, 바람은 밀어내기, 땅은 큰 피해, 번개는 기절, 빛은 체력 흡수, 어둠은 저주(받는 피해 +20%)예요.', '몬스터의 속성 공격도 같은 효과를 줘요. 속성 방어가 높으면 줄어들어요.']);
@@ -7910,13 +7947,14 @@
        *  걷는 중에 공격해도 다리는 계속 걸음 · 칼을 휘두를 때 하얀 칼자국 */
       const eS = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
       const keyf = (t, K) => { for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const a = K[i - 1], b = K[i]; return a[1] + (b[1] - a[1]) * eS((t - a[0]) / (b[0] - a[0])); } return K[K.length - 1][1]; };
+      const PK2 = { bow: 'b', gun: 'g', throw: 't', punch: 'p' };
       function actPose(o, now) {
         if (o.poseUntil !== o._pu) { o._pu = o.poseUntil; o._ps = now; o._pk = o.poseK || 'c'; }
         const D = (o._pu || 0) - (o._ps || 0), t = D > 0 ? (now - o._ps) / D : 1;
         if (!(t >= 0 && t < 1)) return null;
         // R·L·S = 팔 각도(라디안: 앞모습 오른팔·왼팔, 옆모습 팔) · bf·bs = 칼날 방향(도, 위=0 · 시계 방향) — null 이면 들고 있던 기울기 그대로
-        if (o._pk === 's' && window.GoFigB) return { k: 's', t };
-        if (o._pk === 'a' || o._pk === 's') return { k: 'a', t, R: keyf(t, [[0, 0], [0.3, -1.0], [0.55, -0.35], [1, 0]]), L: keyf(t, [[0, 0], [0.3, 0.3], [0.55, -0.12], [1, 0]]), S: keyf(t, [[0, 0], [0.3, -2.7], [0.55, -0.35], [1, 0]]),
+        if (o._pk === 's' && window.GoFigB) return { k: 's', t }; if (PK2[o._pk] && window.GoFigB) return { k: PK2[o._pk], t };   // 활·총·던지기·주먹
+        if (o._pk === 'a' || o._pk === 's' || PK2[o._pk]) return { k: 'a', t, R: keyf(t, [[0, 0], [0.3, -1.0], [0.55, -0.35], [1, 0]]), L: keyf(t, [[0, 0], [0.3, 0.3], [0.55, -0.12], [1, 0]]), S: keyf(t, [[0, 0], [0.3, -2.7], [0.55, -0.35], [1, 0]]),
           bf: [[0.3, 5], [0.55, 125]], bs: [[0.3, -55], [0.55, 85]] };
         return { k: 'c', t, R: keyf(t, [[0, 0], [0.22, -0.85], [0.78, -0.85], [1, 0]]), L: keyf(t, [[0, 0], [0.22, 0.85], [0.78, 0.85], [1, 0]]),   // v288 1.25 → 0.85 (옆으로 들면 팔이 막대처럼 가늘어 보임)   // 앞모습은 팔을 옆으로 비스듬히 (더 들면 어깨에서 떨어져 보임)
           S: keyf(t, [[0, 0], [0.22, -1.35], [0.78, -1.35], [1, 0]]),
@@ -8686,17 +8724,15 @@
       const tabs = (key, list) => `<div class="rg-tabs">${list.map(([k, n]) => `<button type="button" data-tab="${key}:${k}" aria-pressed="${(tab[key] || list[0][0]) === k}">${n}</button>`).join('')}</div>`;
       const edefTxt = () => { const v = Object.values(ST.edefs), lo = Math.min(...v), hi = Math.max(...v); return lo === hi ? lo + '%' : lo + '%+'; };
       /* v162 선생님 11/17: 장비를 누르면 옵션 위에 간단한 설명 (따로 적은 desc 가 있으면 그것 — 왕을 죽인 검·광개토대왕의 반지) */
-      const BLURB = { sword: '가까이에서 베는 검이에요. 공격을 크게 올려 줘요.', staff: '마력을 모아 주는 지팡이예요. 공격과 마력을 함께 올려 스킬이 세져요.',
-        helmet: '머리를 지키는 투구예요. 방어와 체력을 올려 줘요.', armor: '몸을 지키는 갑옷이에요. 방어와 체력을 가장 많이 올려 줘요.',
+      const BLURB = { helmet: '머리를 지키는 투구예요. 방어와 체력을 올려 줘요.', armor: '몸을 지키는 갑옷이에요. 방어와 체력을 가장 많이 올려 줘요.',
         boots: '발을 지키는 신발이에요. 방어와 이동 속도를 올려 줘요.', ring: '손에 끼는 반지예요. 마나와 마력을 올려 줘요. 서로 다른 반지를 두 개까지 낄 수 있어요.',
         cape: '등에 두르는 망토예요. 방어와 체력을 올려 줘요.', belt: '허리에 매는 벨트예요. 공격과 체력을 올려 줘요.', neck: '목에 거는 목걸이예요. 공격과 마력, 마나를 올려 줘요.' };
       function itemBlurb(it) {
-        const B = ITEMS[it.base] || it, d0 = it.desc || B.desc, SW = D.STAT.sword;
-        const sw = it.slot === 'weapon' && (it.look || B.look) === 'sword' ? ` 검을 끼면: 공격의 ${Math.round(SW.magK * 100)}%가 마력에도 더해져요 · 스킬 쿨타임 −${Math.round(SW.cdCut * 100)}% · 받는 피해 −${Math.round(SW.dmgCut * 100)}%` : '';   // v237
+        const B = ITEMS[it.base] || it, d0 = it.desc || B.desc;
+        const wt = WP.typeOf(it), wtx = wt && WP.pTxt(wt), sw = wt ? `${wtx ? ` 쥐고 있으면: ${wtx}.` : ''} ${WP.TYPE[wt].name}에 어울리는 스킬은 피해 +${Math.round((WP.MATCH - 1) * 100)}%.` : '';
         if (d0) return ((it.kingSword || B.kingSword) && inKingRoom() ? (it.descKing || B.descKing || d0) : d0) + sw;
-        const k = it.slot === 'weapon' ? (B.look === 'staff' ? 'staff' : 'sword') : it.slot;
         const g = B.legend ? ' 전설 단계 — 아주 드물게 얻는 최고 장비예요.' : B.rare ? ' 정예 — 같은 단계 보통 장비보다 강해요.' : '';
-        return (BLURB[k] || '') + g + sw;
+        return (wt ? WP.TYPE[wt].tip : BLURB[it.slot] || '') + g + sw;
       }
       const optList = it => {   // v252 전설(세트): ①②③ 세트 효과(2·3·5개 · 켜지면 녹색) + ④ 무작위 옵션(v260 언제나 플러스)
         const sk = setOf(it), SS = sk && D.SETS[sk];
@@ -8710,11 +8746,13 @@
       const byLv = ids => ids.slice().sort((a, b) => { const A = skill(a), B = skill(b); return (B.lv - A.lv) || ((A.fusion ? 1 : 0) - (B.fusion ? 1 : 0)) || String(A.name).localeCompare(String(B.name), 'ko'); });
       /* ---------- v264 장비 도감 (선생님 12/1 '어떤 장비가 있고 기본 능력이 무엇이며 어떤 옵션이 있는지 · 전설(세트·특별·일반)도 다') ----------
        *  자료는 모두 data.js 에서 그대로 읽음 (ITEMS · TIER · OPTS · SETS) → 장비를 새로 넣으면 도감에도 저절로 나옴 */
-      const DEX_PART = [['sw', '검'], ['st', '지팡이'], ['hm', '투구'], ['ar', '갑옷'], ['bt', '신발'], ['cp', '망토'], ['bl', '벨트'], ['nk', '목걸이'], ['rg', '반지']];
+      // 스탯 창 맨 아래: 무기별 숙련도 (선생님 12/27 20:16)
+      const wpfHtml = () => { const now = ST.wt; return `<div class="rg-wpf"><h4>무기 숙련도</h4><p class="sub">적이 가까이 있을 때 그 무기로 때리거나 스킬을 쓰면 올라요. 1마다 <b>공격력과 마력 +${WP.RATE.skill * 100}%, 기본 공격 피해 +${Math.round(WP.RATE.basic * 100)}%</b>가 붙어요. 최고는 ${BOOK.PMAX}이에요.</p><div class="g">${WP.SIDS.map(k => { const q = BOOK.stepOf((S.wpf || {})[k] || 0), mx = q.n >= BOOK.PMAX; return `<div class="${k === now ? 'on' : ''}${mx ? ' mx' : ''}"><img src="${P.itemImg(k + (q.n ? Math.min(10, 1 + Math.floor(q.n / 2)) : 1))}" alt=""><span class="tx"><b>${WP.TYPE[k].name}${k === now ? ' <em>쥐고 있음</em>' : ''}</b><i><u style="width:${mx ? 100 : Math.round(q.have / q.need * 100)}%"></u></i></span><strong>${q.n}</strong></div>`; }).join('')}</div></div>`; };
+      const DEX_PART = WP.SIDS.map(k => [k, WP.TYPE[k].name]).concat([['hm', '투구'], ['ar', '갑옷'], ['bt', '신발'], ['cp', '망토'], ['bl', '벨트'], ['nk', '목걸이'], ['rg', '반지']]);
       const DEX_ST = { atk: '공격', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '이동 속도 %' };
       const dexOwned = () => { const o = {}; Object.values(S.gear || {}).forEach(g => { if (g && g.b) o[g.b] = 1; }); return o; };
       const dexSt = B => Object.entries(B.st || {}).map(([k, v]) => `<span class="st">${DEX_ST[k] || k} <b>+${v}</b></span>`).join('');
-      const dexCard = (id, own, extra, sty) => { const B = ITEMS[id]; if (!B) return ''; return `<div class="rg-dexc${own[id] ? ' own' : ''}" style="${sty || ''}"><img src="${P.itemImg(id)}" alt=""><div class="tx"><b class="nm">${own[id] ? '<i class="ok">✔</i>' : ''}${B.name}</b><small class="dlv">착용 Lv.${B.req} · ${SLOT_NAME_K[B.slot] || ''}</small><div class="sts">${dexSt(B)}</div>${extra || ''}</div></div>`; };
+      const dexCard = (id, own, extra, sty) => { const B = ITEMS[id]; if (!B) return ''; return `<div class="rg-dexc${own[id] ? ' own' : ''}" style="${sty || ''}"><img src="${P.itemImg(id)}" alt=""><div class="tx"><b class="nm">${own[id] ? '<i class="ok">✔</i>' : ''}${B.name}</b><small class="dlv">착용 Lv.${B.req} · ${SLOT_NAME_K[B.slot] || ''}</small>${needTxt(B) ? `<small class="dlv">${needTxt(B)}</small>` : ''}<div class="sts">${dexSt(B)}</div>${extra || ''}</div></div>`; };
       const SLOT_NAME_K = D.SLOT_NAME || { weapon: '무기', helmet: '투구', armor: '갑옷', boots: '신발', ring: '장신구' };
       const dexOpt = (q, v) => OPTS[q] ? (OPTS[q].txt ? OPTS[q].txt(v) : `${OPTS[q].name} +${v}%`) : q;
       function dexHtml(t) {
@@ -8780,7 +8818,7 @@
           h += `<div class="rg-statgrid">${[['공격', ST.atk, '#FF8A8E'], ['마력', ST.mag, '#C8A8FF'], ['방어', ST.def, '#9AE6FF'], ['체력', ST.hp, '#FF7A7E'], ['마나', ST.mp, '#7FA0FF'], ['속도', '+' + ST.spd + '%', '#9AF0B0'], ['물리 방어', ST.pdef + '%', '#7FE0F0'], ['속성 방어', edefTxt(), '#7FE0F0'], ['치명', ST.crit + '%', '#FFD23F']].map(([a2, v, c2]) => `<div><span style="color:${c2}">${a2}</span><b>${v}</b></div>`).join('')}</div>`;
           h += `<label class="rg-check"><input type="checkbox" data-hide ${S.hide ? 'checked' : ''}> 장비 안보이기 <small style="color:#AEB7E0">(그림만 숨김)</small></label></section>`;
           const list = S.inv.filter(x => f === 'all' || (f === 'gear' ? !!ITEMS[x.id].slot : f === 'mat' ? MAT.is(x.id) : !ITEMS[x.id].slot && !MAT.is(x.id)));
-          const cells = list.map(x => { const it = ITEMS[x.id], ok = !it.slot || (S.lv >= it.req && (S.reb || 0) >= (it.rebReq || 0)); const tsel = tab.trash && (tab.trashSel || []).includes(x.id); return `<button type="button" class="rg-cell${sel === x.id && !tab.trash ? ' sel' : ''}${tsel ? ' tsel' : ''}${it.rare ? ' rare' : ''}${ok ? '' : ' off'}" data-pick="${x.id}" style="${tierStyle(it)}" title="${it.name}${qTxt(it)}"><img src="${P.itemImg(x.id)}" alt="${it.name}">${x.n > 1 ? `<span class="n">${x.n}</span>` : ''}${it.en ? `<span class="en">+${it.en}</span>` : ''}${x.id === (S.tool || 'firework') && TOOL_K.includes(it.kind) ? '<span class="tb" title="B 칸에 들어 있어요">B</span>' : ''}${it.grade ? `<span class="gd" style="--gd:${GRADE[it.grade].color}"></span>` : ''}${ok ? '' : `<span class="lk">${S.lv < it.req ? 'Lv.' + it.req : '환생' + it.rebReq}</span>`}${tsel ? '<span class="tck">✔</span>' : ''}</button>`; });
+          const cells = list.map(x => { const it = ITEMS[x.id], ok = !it.slot || (S.lv >= it.req && (S.reb || 0) >= (it.rebReq || 0) && !wpLack(it).length); const tsel = tab.trash && (tab.trashSel || []).includes(x.id); return `<button type="button" class="rg-cell${sel === x.id && !tab.trash ? ' sel' : ''}${tsel ? ' tsel' : ''}${it.rare ? ' rare' : ''}${ok ? '' : ' off'}" data-pick="${x.id}" style="${tierStyle(it)}" title="${it.name}${qTxt(it)}"><img src="${P.itemImg(x.id)}" alt="${it.name}">${x.n > 1 ? `<span class="n">${x.n}</span>` : ''}${it.en ? `<span class="en">+${it.en}</span>` : ''}${x.id === (S.tool || 'firework') && TOOL_K.includes(it.kind) ? '<span class="tb" title="B 칸에 들어 있어요">B</span>' : ''}${it.grade ? `<span class="gd" style="--gd:${GRADE[it.grade].color}"></span>` : ''}${ok ? '' : `<span class="lk">${S.lv < it.req ? 'Lv.' + it.req : (S.reb || 0) < (it.rebReq || 0) ? '환생' + it.rebReq : lackTxt(it).replace(' 필요', '')}</span>`}${tsel ? '<span class="tck">✔</span>' : ''}</button>`; });
           const pad = f === 'all' ? bagMax() - list.length : f === 'mat' ? (6 - list.length % 6) % 6 + (list.length ? 0 : 6) : (8 - list.length % 8) % 8 + (list.length ? 0 : 8);
           for (let i = 0; i < pad; i++) cells.push('<span class="rg-cell empty"></span>');
           h += `<section class="rg-bag"><div class="rg-tabs">${[['all', '전체'], ['gear', '장비'], ['use', '물약·물건'], ['mat', '채집물']].map(([k2, n]) => `<button type="button" data-filt="${k2}" aria-pressed="${f === k2}">${n}</button>`).join('')}<button type="button" class="rg-trash${tab.trash ? ' on' : ''}" data-trash aria-pressed="${!!tab.trash}" title="쓰레기통: 누른 뒤 버릴 물건을 누르세요">🗑 ${tab.trash ? '버리기 켜짐 (끄기)' : '쓰레기통'}</button></div>${tab.trash ? (() => { const ts = (tab.trashSel || []).filter(q => count(q)); return `<div class="rg-trashtip">버릴 물건을 <b>여러 개</b> 눌러 고르세요 (다시 누르면 빼기 · 묶음은 통째로). 입고 있는 장비는 버릴 수 없어요.<div class="rg-trashbar"><span>고른 것 <b>${ts.length}</b>칸</span><button type="button" class="rg-mini" data-tsall>보이는 것 모두 고르기</button><button type="button" class="rg-mini ghost" data-tsnone ${ts.length ? '' : 'disabled'}>모두 빼기</button><button type="button" class="rg-mini warn" data-tsgo ${ts.length ? '' : 'disabled'}>🗑 고른 ${ts.length}칸 버리기</button></div></div>`; })() : ''}<div class="rg-grid${f === 'mat' ? ' mt' : ''}${tab.trash ? ' trashing' : ''}">${cells.join('')}</div>`;
@@ -8791,9 +8829,9 @@
           if (it) {
             const tk = it.slot && !worn ? eqKeyFor(id) : '', two = tk && it.slot === 'ring' && S.eq.ring && S.eq.ring2 && !sameRing(id), cur = tk ? ITEMS[S.eq[tk]] : null, keys = ['atk', 'mag', 'def', 'hp', 'mp', 'spd'], nm = { atk: '공격', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '속도%' };
             const cmp = it.slot ? keys.filter(q => (it.st || {})[q] || (cur && (cur.st || {})[q])).map(q => { const v = (it.st || {})[q] || 0, d = v - ((cur && cur.st && cur.st[q]) || 0); return `<span>${nm[q]} <b>${v}</b>${!worn && d ? ` <em class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</em>` : ''}</span>`; }).join('') : '';
-            const btn = worn ? `<button type="button" class="rg-mini ghost" data-unequip="${wk}">벗기</button>` : it.kind === 'meteor' ? '<span class="rg-mini on">대장간 강화에 써요</span>' : it.kind === 'mat' ? `<span class="rg-mini on">잡화상에서 팔아요</span>` : it.stack ? `<button type="button" class="rg-mini" data-use="${id}">쓰기</button>` + (TOOL_K.includes(it.kind) ? ((S.tool || 'firework') === id ? ' <span class="rg-mini on">B 칸에 있음</span>' : ` <button type="button" class="rg-mini ghost" data-tool="${id}">B 칸에 넣기</button>`) : '') : `<button type="button" class="rg-mini" data-equip="${id}" ${S.lv >= it.req && (S.reb || 0) >= (it.rebReq || 0) ? '' : 'disabled'}>${S.lv < it.req ? 'Lv.' + it.req + ' 필요' : (S.reb || 0) < (it.rebReq || 0) ? '환생 ' + it.rebReq + '번 필요' : (two ? '반지 1과 바꾸기' : cur ? '바꿔 입기' : '입기')}</button>` + (two && S.lv >= it.req && (S.reb || 0) >= (it.rebReq || 0) ? ` <button type="button" class="rg-mini" data-equip="${id}" data-eqk="ring2">반지 2와 바꾸기</button>` : '');
+            const btn = worn ? `<button type="button" class="rg-mini ghost" data-unequip="${wk}">벗기</button>` : it.kind === 'meteor' ? '<span class="rg-mini on">대장간 강화에 써요</span>' : it.kind === 'mat' ? `<span class="rg-mini on">잡화상에서 팔아요</span>` : it.stack ? `<button type="button" class="rg-mini" data-use="${id}">쓰기</button>` + (TOOL_K.includes(it.kind) ? ((S.tool || 'firework') === id ? ' <span class="rg-mini on">B 칸에 있음</span>' : ` <button type="button" class="rg-mini ghost" data-tool="${id}">B 칸에 넣기</button>`) : '') : `<button type="button" class="rg-mini" data-equip="${id}" ${S.lv >= it.req && (S.reb || 0) >= (it.rebReq || 0) && !lackTxt(it) ? '' : 'disabled'}>${S.lv < it.req ? 'Lv.' + it.req + ' 필요' : (S.reb || 0) < (it.rebReq || 0) ? '환생 ' + it.rebReq + '번 필요' : lackTxt(it) ? lackTxt(it) : (two ? '반지 1과 바꾸기' : cur ? '바꿔 입기' : '입기')}</button>` + (two && S.lv >= it.req && (S.reb || 0) >= (it.rebReq || 0) ? ` <button type="button" class="rg-mini" data-equip="${id}" data-eqk="ring2">반지 2와 바꾸기</button>` : '');
             const LK = legKind(it) && D.LEG_KIND[legKind(it)];   // v252 전설(기본·특별·세트)
-            h += `<div class="rg-detail">${itemIcon(id)}<div class="grow"><b class="nm${it.rare ? ' rare' : ''}"${LK ? ` style="color:${LK.color}"` : it.grade != null ? ` style="color:${GRADE[it.grade].color}"` : ''}>${it.name}${qTag(it)}${LK ? `<span class="rg-grade rg-lk-${legKind(it)}">${LK.name}</span>` : it.grade != null ? `<span class="rg-grade">${GRADE[it.grade].name}</span>` : ''}${worn ? ' <small>입는 중</small>' : ''}</b><span class="ds">${it.slot ? `${D.SLOT_NAME[it.slot]} · ${it.rare && !it.legend ? '정예 · ' : ''}Lv.${it.req} 이상${it.rebReq ? ` · 환생 ${it.rebReq}번 이상` : ''} · 강화 +${it.en || 0}/${ENH.max}${cur ? (two ? ' · 지금: ① ' + cur.name + ' ② ' + ITEMS[S.eq.ring2].name : sameRing(id) ? ' · 같은 반지는 하나만 낄 수 있어요 (지금 것과 바꿔요)' : ' · 지금: ' + cur.name) : ''}${it.noTrade ? ' · 거래 안 됨' : ''}` : it.desc + ' · 가진 수 ' + count(id)}</span>${it.slot ? `<span class="rg-itdesc">${itemBlurb(it)}</span>` : ''}${cmp ? `<div class="cmp">${cmp}</div>` : ''}${optList(it)}</div>${btn}</div>`;
+            h += `<div class="rg-detail">${itemIcon(id)}<div class="grow"><b class="nm${it.rare ? ' rare' : ''}"${LK ? ` style="color:${LK.color}"` : it.grade != null ? ` style="color:${GRADE[it.grade].color}"` : ''}>${it.name}${qTag(it)}${LK ? `<span class="rg-grade rg-lk-${legKind(it)}">${LK.name}</span>` : it.grade != null ? `<span class="rg-grade">${GRADE[it.grade].name}</span>` : ''}${worn ? ' <small>입는 중</small>' : ''}</b><span class="ds">${it.slot ? `${D.SLOT_NAME[it.slot]} · ${it.rare && !it.legend ? '정예 · ' : ''}Lv.${it.req} 이상${it.rebReq ? ` · 환생 ${it.rebReq}번 이상` : ''}${needTxt(it) ? ' · ' + needTxt(it) : ''} · 강화 +${it.en || 0}/${ENH.max}${cur ? (two ? ' · 지금: ① ' + cur.name + ' ② ' + ITEMS[S.eq.ring2].name : sameRing(id) ? ' · 같은 반지는 하나만 낄 수 있어요 (지금 것과 바꿔요)' : ' · 지금: ' + cur.name) : ''}${it.noTrade ? ' · 거래 안 됨' : ''}` : it.desc + ' · 가진 수 ' + count(id)}</span>${it.slot ? `<span class="rg-itdesc">${itemBlurb(it)}</span>` : ''}${cmp ? `<div class="cmp">${cmp}</div>` : ''}${optList(it)}</div>${btn}</div>`;
           } else h += `<div class="rg-detail hint">칸을 누르면 자세히 보여요. 필요 없는 물건은 <b>🗑 쓰레기통</b>을 누른 뒤 고르면 버릴 수 있어요. 장비는 <b>입기</b>, 물약은 <b>쓰기</b>. 사냥터 몬스터가 장비를 떨어뜨려요 (보스는 꼭!)</div>`;
           h += '</section></div>';
           const tsq = tab.trashMulti ? (tab.trashSel || []).filter(q => count(q)) : null;   // v204 여러 개 버리기 경고
@@ -8826,7 +8864,7 @@
           if (t === 'xchg') h += xchgHtml();
           if (t === 'make') h += `<p class="sub">사냥터에서 모은 채집물로 물약을 만들어요. 한 번에 <b>${CR.POT_N}개</b>가 나오고 골드는 들지 않아요. 모자란 채집물은 잡화상에서 살 수 있어요.</p><ul class="rg-list">${D.POTIONS.filter(p => p.open <= ri && CR.potion(p.id)).map(p => { const L = CR.potion(p.id), c = Math.min(10, CR.times(L, count)); return `<li class="rg-row">${itemIcon(p.id)}<span class="grow"><span class="nm">${p.name} ×${CR.POT_N} <small style="color:#9AE6FF;white-space:nowrap">가진 수 ${count(p.id)}</small></span><span class="ds">${p.desc}</span>${matLine(L)}</span><button type="button" class="rg-mini" data-mkpot="${p.id}:1" ${c ? '' : 'disabled'}>${c ? '만들기' : '재료 부족'}</button>${c > 1 ? `<button type="button" class="rg-mini ghost" data-mkpot="${p.id}:${c}">${c}번</button>` : ''}</li>`; }).join('')}</ul>`;
           if (t === 'buy') { const bu = S.bagUp || 0, bc = D.BAG.cost(bu); h += `<div class="rg-bagup"><span class="ic">🎒</span><span class="grow"><b>가방 늘리기 +${D.BAG.step}칸</b><small>지금 ${bagMax()}칸 → ${bu < D.BAG.max ? bagMax() + D.BAG.step : bagMax()}칸 · 최대 ${D.BAG.base + D.BAG.step * D.BAG.max}칸 (${bu}/${D.BAG.max}번)</small></span>${bu >= D.BAG.max ? '<span class="rg-mini on">최대</span>' : `<button type="button" class="rg-mini" data-bagup ${S.gold >= bc ? '' : 'disabled'}>${fmtN(bc)} G</button>`}</div>`; }
-          if (t === 'buy') h += `<ul class="rg-list">${D.POTIONS.filter(p => p.open <= ri).map(p => `<li class="rg-row">${itemIcon(p.id)}<span class="grow"><span class="nm">${p.name} <small style="color:#AEB7E0">가진 수 ${count(p.id)}</small></span><span class="ds">${p.desc} · ${fmtN(potCost(p, townM()))} G</span></span>${(o => (o.length ? `<b style="color:#FFB36B;font-size:12px;text-align:right">다 팔렸어요<br>${o.map(k => ITEMS['m_' + k].name).join(', ')} 모자람</b>` : `<button type="button" class="rg-mini" data-buy="${p.id}:1" ${S.gold >= potCost(p, townM()) ? '' : 'disabled'}>1개</button><button type="button" class="rg-mini" data-buy="${p.id}:10" ${S.gold >= potCost(p, townM()) * 10 ? '' : 'disabled'}>10개</button>`))(vill.potOut(townM(), p.id))}</li>`).join('')}</ul>`;
+          if (t === 'buy') h += `<ul class="rg-list">${D.POTIONS.filter(p => p.open <= ri).map(p => `<li class="rg-row">${itemIcon(p.id)}<span class="grow"><span class="nm">${p.name} <small style="color:#AEB7E0">가진 수 ${count(p.id)}</small></span><span class="ds">${p.desc} · ${fmtN(potCost(p, townM()))} G</span></span>${(o => (o.length ? `<b style="color:#FFB36B;font-size:12px;text-align:right">${o[0] === '@' ? '상단이 막아<br>팔지 않아요' : `다 팔렸어요<br>${o.map(k => ITEMS['m_' + k].name).join(', ')} 모자람`}</b>` : `<button type="button" class="rg-mini" data-buy="${p.id}:1" ${S.gold >= potCost(p, townM()) ? '' : 'disabled'}>1개</button><button type="button" class="rg-mini" data-buy="${p.id}:10" ${S.gold >= potCost(p, townM()) * 10 ? '' : 'disabled'}>10개</button>`))(vill.potOut(townM(), p.id))}</li>`).join('')}</ul>`;
           else if (t === 'sell') {   // v68 팔기: 장비는 등급·레벨·강화로 값이 정해짐. 희귀 이상·강화한 장비는 한 번 더 묻기
             const gear = S.inv.filter(x => ITEMS[x.id].slot).sort((a, b) => sellPrice(b.id) - sellPrice(a.id)), etc = S.inv.filter(x => !ITEMS[x.id].slot && !MAT.is(x.id));
             const plain = gear.filter(x => !ITEMS[x.id].en && (ITEMS[x.id].grade || 0) === 0), plainSum = plain.reduce((t, x) => t + sellPrice(x.id) * x.n, 0);
@@ -8926,15 +8964,17 @@
           });
           }
         } else if (k === 'ped') { h = vill.pedHtml();   // 사냥터에서 만난 보부상
+        } else if (k === 'cart') { h = vill.cartHtml();   // 상단 마차 (guildui.js)
+        } else if (k === 'world') { h = vill.worldHtml(paneArg);   // 세상 소식: 나라 · 상단 · 위험한 길
         } else if (k === 'ban') { h = vill.banHtml(paneArg || {});   // 출입 금지
         } else if (k === 'warp') {   // v223 마을 이동 주문서
           h = head('마을 이동 주문서', `가진 주문서 <b>${count('warp')}</b>장 · 가 본 마을 중 한 곳을 고르세요 (주문서 1장을 써요)`);
           h += '<div class="rg-tabs" style="flex-wrap:wrap;gap:8px">' + KR.VIL.slice().sort(natSort(townM())).map(V => { const vid = V.id; if (!(S.visited || []).includes(vid)) return ''; const here = vid === S.map; return `<button type="button" class="rg-mini${here ? ' ghost' : ''}" data-warp="${vid}" ${here || !count('warp') ? 'disabled' : ''}>${V.name}${here ? ' (여기)' : ''}</button>`; }).join('') + '</div>';
         } else if (k === 'gear') {   // 장비 상인: 그 마을 단계의 장비를 등급별로
           const V = townM(), g = Math.min(3, +(tab.gear || 0)), NMS = { atk: '공격력', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '이동 속도' }, L = tab.gearLast, gOut = vill.gearOut(V, g);
-          h = head('장비 상인', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox() + rateTag(V, 'gear') + tabs('gear', [0, 1, 2, 3].map(i => [String(i), GRADE[i].name]));
+          h = head('장비 상인', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox() + rateTag(V, 'gear') + wpHere(V) + tabs('gear', [0, 1, 2, 3].map(i => [String(i), GRADE[i].name]));
           if (L && ITEMS[L]) h += `<div class="rg-sellall"><span>방금 산 장비 <b style="color:${GRADE[ITEMS[L].grade].color}">${ITEMS[L].name}</b> · ${ITEMS[L].op.map(optTxt).join(', ')}</span></div>`;
-          h += `<p class="sub"><b style="color:${GRADE[g].color}">${GRADE[g].name}</b> 장비는 옵션이 ${g + 1}개 붙어요. 어떤 옵션인지는 사면 정해지고, 깎이는 옵션이 붙을 수도 있어요.</p>${gOut.length ? `<div class="rg-sellall"><span>${ITEMS['m_' + gOut[0]].name}${gOut[1] ? `, ${ITEMS['m_' + gOut[1]].name}` : ''} 재고가 모자라 지금은 <b>${GRADE[g].name} 장비가 없어요</b>. 잡화상에 가져다 팔거나 보부상을 기다려 보세요.</span></div>` : ''}<ul class="rg-list">${(gOut.length ? [] : shopBase(V)).map(b => { const it = ITEMS[b], cost = gearCost(b, g, V); return `${it.nat && !NG.shop(V, KR.tier(V)).indexOf(b) ? '</ul><h4>조선·중국·일본 갑옷과 투구</h4><p class="sub">나라마다 모습이 다르고, 저마다 <b>★ 특별한 효과</b>가 하나씩 있어요.</p><ul class="rg-list">' : ''}<li class="rg-row">${itemIcon(b)}<span class="grow"><span class="nm" style="color:${GRADE[g].color}">${it.name}</span><span class="ds">${D.SLOT_NAME[it.slot]} · <b style="color:${S.lv >= it.req ? '#7CF0A0' : '#FF9A8A'}">Lv.${it.req}부터</b> · ${Object.entries(it.st).map(([q, v]) => `${NMS[q] || q} ${v}`).join(', ')}</span>${it.uq ? `<span class="ds" style="color:#FFC0F0">★ ${UQ.fxTxt(it).join(' · ')}</span>` : ''}</span><button type="button" class="rg-mini" data-gearbuy="${b}:${g}" ${S.gold >= cost ? '' : 'disabled'}>${fmtN(cost)} G</button></li>`; }).join('')}</ul>`;
+          h += `<p class="sub"><b style="color:${GRADE[g].color}">${GRADE[g].name}</b> 장비는 옵션이 ${g + 1}개 붙어요. 어떤 옵션인지는 사면 정해지고, 깎이는 옵션이 붙을 수도 있어요.</p>${gOut[0] === '@' ? '<div class="rg-sellall"><span>마차를 여러 번 습격해 <b>장비를 팔지 않아요</b>. 배상금을 내거나 72시간을 기다려 보세요.</span></div>' : gOut.length ? `<div class="rg-sellall"><span>${ITEMS['m_' + gOut[0]].name}${gOut[1] ? `, ${ITEMS['m_' + gOut[1]].name}` : ''} 재고가 모자라 지금은 <b>${GRADE[g].name} 장비가 없어요</b>. 잡화상에 가져다 팔거나 보부상을 기다려 보세요.</span></div>` : ''}<ul class="rg-list">${(gOut.length ? [] : shopBase(V)).map(b => { const it = ITEMS[b], cost = gearCost(b, g, V); return `${it.nat && !NG.shop(V, KR.tier(V)).indexOf(b) ? '</ul><h4>조선·중국·일본 갑옷과 투구</h4><p class="sub">나라마다 모습이 다르고, 저마다 <b>★ 특별한 효과</b>가 하나씩 있어요.</p><ul class="rg-list">' : ''}<li class="rg-row">${itemIcon(b)}<span class="grow"><span class="nm" style="color:${GRADE[g].color}">${it.name}</span><span class="ds">${D.SLOT_NAME[it.slot]} · <b style="color:${S.lv >= it.req ? '#7CF0A0' : '#FF9A8A'}">Lv.${it.req}부터</b> · ${WP.need(it).length ? needTxt(it) + ' · ' : ''}${Object.entries(it.st).map(([q, v]) => `${NMS[q] || q} ${v}`).join(', ')}</span>${it.uq ? `<span class="ds" style="color:#FFC0F0">★ ${UQ.fxTxt(it).join(' · ')}</span>` : ''}</span><button type="button" class="rg-mini" data-gearbuy="${b}:${g}" ${S.gold >= cost ? '' : 'disabled'}>${fmtN(cost)} G</button></li>`; }).join('')}</ul>`;
         } else if (k === 'shop') {   // v223 잡화상: 원석 · 귀환 주문서
           const MP = D.METEOR.price, sc = ITEMS.scroll;
           h = head('잡화상', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox();
@@ -8942,6 +8982,7 @@
           h += tabs('shop', [['buy', '도구 사기'], ['mat', `채집물 팔기${matN ? ` (${fmtN(matN)}개)` : ''}`], ['mbuy', '채집물 사기']]);
           if (tab.shop === 'mat' || tab.shop === 'mbuy') {   // 채집물 시장: 기준과 재고에 따라 값이 바뀜 (market.js · 선생님 12/27 13:41)
             const V = townM(), key = it => it.id.slice(2), RP = MK.reps(V), buy = tab.shop === 'mbuy';
+            if (buy) h += vill.why(V);
             if (!buy) h += `<div class="rg-sellall"><span><b>이 마을 특별 채집물</b> · ${RP.map(k => ITEMS['m_' + k].name).join(', ')}</span></div>`;
             if (!MK.ready(V) || MK.age() > 20000) mkLoad(V);
             const pct = (f, good) => { const p = Math.round((f - 1) * 100); return p ? `<b style="color:${good ? '#7CF0A0' : '#FFB36B'}">${p > 0 ? '▲' : '▼'}${Math.abs(p)}%</b>` : '<b>보통 값</b>'; };
@@ -8952,7 +8993,7 @@
               if (mats.length) h += `<div class="rg-sellall">${tab.matAll ? `<b>채집물 ${fmtN(matN)}개를 약 ${fmtN(all)} G 에 모두 팔까요?</b><button type="button" class="rg-mini warn" data-matall>모두 팔기</button><button type="button" class="rg-mini ghost" data-matallno>취소</button>` : `<span>가진 채집물 <b>${fmtN(matN)}개</b> · 모두 팔면 약 ${fmtN(all)} G</span><button type="button" class="rg-mini" data-matallask>한꺼번에 팔기</button>`}</div>`;
               h += `<ul class="rg-list">${mats.length ? mats.map(x => { const it = ITEMS[x.id], k = key(it), f = MK.rate(V, k), q = n => fmtN(MK.quote(V, k, n, false)); return `<li class="rg-row">${itemIcon(x.id)}<span class="grow"><span class="nm">${it.name} ×${fmtN(x.n)}${RP.includes(k) ? '<span class="rg-grade">특별</span>' : ''}</span><span class="ds">기준 <b>${fmtN(MK.need(V, k))}개</b> · 재고 <b>${fmtN(MK.stock(V, k))}개</b> · ${pct(f, f > 1)}</span><span class="ds">1개 <b class="rg-price">${q(1)} G</b>${x.n > 1 ? ` · 모두 <b class="rg-price">${q(x.n)} G</b>` : ''}</span></span><button type="button" class="rg-mini" data-msell="${k}:1">1개</button>${x.n > 10 ? `<button type="button" class="rg-mini" data-msell="${k}:10">10개</button>` : ''}${x.n > 1 ? `<button type="button" class="rg-mini ghost" data-msell="${k}:${x.n}">모두</button>` : ''}</li>`; }).join('') : '<li class="rg-row">가진 채집물이 없어요. 사냥터 몬스터를 잡으면 얻을 수 있어요</li>'}</ul>`;
             } else {
-              const etc = MAT.LIST.map(l => l[0]).filter(k => !RP.includes(k) && !MK.basic(k) && MK.canBuy(V, k) > 0), rowB = k => { const id = 'm_' + k, f = MK.rate(V, k), c = MK.canBuy(V, k), jb = vill.jobOf(k, V), b = n => { const g = MK.quote(V, k, n, true); return `<button type="button" class="rg-mini" data-mbuy="${k}:${n}" ${c >= n && S.gold >= g ? '' : 'disabled'}>${n}개<br>${fmtN(g)} G</button>`; }; return `<li class="rg-row">${itemIcon(id)}<span class="grow"><span class="nm">${ITEMS[id].name}${RP.includes(k) ? '<span class="rg-grade">특별</span>' : ''}</span><span class="ds">기준 <b>${fmtN(MK.need(V, k))}개</b> · 재고 <b>${fmtN(MK.stock(V, k))}개</b> · ${pct(f, f < 1)}</span><span class="ds">살 수 있는 수 ${fmtN(c)}개 · 가진 수 ${fmtN(count(id))}개${jb && (RP.includes(k) || MK.basic(k)) ? ` · ${window.GoRPGVillageUI.jo(jb, '이', '가')} 대요` : ''}</span></span>${b(1)}${b(10)}</li>`; };
+              const etc = MAT.LIST.map(l => l[0]).filter(k => !RP.includes(k) && !MK.basic(k) && MK.canBuy(V, k) > 0), rowB = k => { const id = 'm_' + k, f = MK.rate(V, k), c = MK.canBuy(V, k), jb = vill.jobOf(k, V), b = n => { const g = MK.quote(V, k, n, true); return `<button type="button" class="rg-mini" data-mbuy="${k}:${n}" ${c >= n && S.gold >= g && !vill.noMat(V) ? '' : 'disabled'}>${n}개<br>${fmtN(g)} G</button>`; }; return `<li class="rg-row">${itemIcon(id)}<span class="grow"><span class="nm">${ITEMS[id].name}${RP.includes(k) ? '<span class="rg-grade">특별</span>' : ''}</span><span class="ds">기준 <b>${fmtN(MK.need(V, k))}개</b> · 재고 <b>${fmtN(MK.stock(V, k))}개</b> · ${pct(f, f < 1)}</span><span class="ds">살 수 있는 수 ${fmtN(c)}개 · 가진 수 ${fmtN(count(id))}개${jb && (RP.includes(k) || MK.basic(k)) ? ` · ${window.GoRPGVillageUI.jo(jb, '이', '가')} 대요` : ''}</span></span>${b(1)}${b(10)}</li>`; };
               h += '<p class="sub">재고가 <b>기준보다 많으면 싸고</b>, <b>적으면 비싸요</b>. 살수록 재고가 줄어 값이 올라요. 마을 일꾼이 날마다 채우고, 모자란 것은 보부상이 다른 마을에서 구해 와요.</p>';
               [['이 마을의 특별한 채집물', RP], ['기본 채집물', VL_BASIC.filter(k => !RP.includes(k))], ['보부상과 모험가가 가져온 것', etc]].forEach(([n, L]) => { if (L.length) h += `<h4>${n}</h4><ul class="rg-list">${L.map(rowB).join('')}</ul>`; });
             }
@@ -8988,6 +9029,7 @@
           const C = (D.REGIONS[G.map.M.region] || {}).castle || {};   // v169 성마다 성지기 · 역사 이야기 (퀘스트는 부산진성 도원수)
           h = C.quest || !C.name ? head('부산진성 · 도원수', '1592년 4월, 임진왜란이 시작된 곳이에요. 마을 이야기는 이장 댁 「부탁」 칸에서 들을 수 있어요.') + npcBox() + '<p style="color:#9AE6FF;margin:8px 0 0">🌙 도요토미 히데요시의 원혼은 바다 건너 <b style="color:#FFD23F">일본 교토</b>에 있어요. 「교토 던전」 입구는 교토 마을 위쪽의 성이에요.</p>' + (C.info ? `<p class="sub" style="margin-top:8px">📜 ${C.info}</p>` : '')
             : head(`${C.name} · ${C.lord}`, `📜 ${C.info}`) + npcBox() + `<p class="sub" style="margin-top:8px">마을 이야기는 이장 댁 <b style="color:#FFD23F">「부탁」</b> 칸에서 들을 수 있어요.</p>`;
+          h += vill.castleHtml(G.map.M);   // 장군이나 왕이 알려 주는 나라 백성 수와 살림
         } else if (k === 'set') {   // v351 설정
           h = head('⚙ 설정', '바꾸면 바로 적용돼요 · 이 기기(브라우저)에 저장돼요');
           const rg = (key, label, min, max, step) => `<label class="rg-setrow"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${SET[key]}" data-set="${key}"><b data-setv="${key}">${setTxt(key)}</b></label>`;
@@ -9064,7 +9106,7 @@
           const av = Hub.user ? Hub.user.avatar : AV.normalize({}), fig = bigFig(av, S.eq, S.hide, figAgain), ex = S.lv >= D.MAX_LV ? 100 : S.exp / D.F.need(S.lv) * 100;
           h = head('스탯', `레벨이 오를 때마다 포인트 ${per}개 · 원하는 스탯에 올려요 · 최대치 없음${petBonus(S) ? ` · 펫 올스탯 +${petBonus(S)}` : ''}`);
           h += `<div class="rg-statui"><div class="rg-statwin"><section class="rg-doll rg-statfig"><div class="rg-fig"><img src="${fig}" alt="내 캐릭터"><span class="lv">Lv.${S.lv}</span><div class="rg-jobln${S.master ? '' : ' no'}"><span>스승</span><b>${S.master || '아직 없음'}</b>${S.master ? `<em>${jobTxt(S)}</em>` : ''}</div></div><b class="nm">${Hub.user ? Hub.user.nickname : '손님'}</b><div class="rg-xp"><i style="width:${ex.toFixed(1)}%"></i></div><small>경험치 ${ex.toFixed(1)}%</small>${rebBox()}${titleBox()}${godAcct() ? `<label class="rg-god"><input type="checkbox" data-god${S.godOff ? '' : ' checked'}> 🛡 무적 (파워복복 전용)</label>` : ''}</section>`;
-          h += `<section class="rg-bag rg-alloc"><div class="rg-sp">남은 포인트 <b>${S.sp}</b></div>${T.keys.map(q => { const full = a[q] >= statMax(S), cap = T.defCap, pF = ST.pdef >= cap, eF = Object.values(ST.edefs).every(v => v >= cap), mx = q === 'dex' && ST.spd >= (T.spdMax || 100) ? '최대 도달' : q === 'res' && pF && eF ? '최대 도달' : q === 'res' && pF ? '물리 방어 최대' : q === 'res' && eF ? '속성 방어 최대' : '';   /* v187 선생님 11/23: 효과가 최대에 닿은 스탯 표시 (민첩 = 이동 속도 +100% · 저항 = 방어 75%) */ return `<div class="rg-st" style="--c:${T[q].color}"><div class="lab"><b>${T[q].name}</b><span>${a[q]}${petBonus(S) ? `<small class="mx"> +펫 ${petBonus(S)}</small>` : ''}</span>${mx ? `<em class="rg-stmax" title="더 올려도 효과가 늘지 않아요 (장비·옵션 포함)">${mx}</em>` : ''}</div><small>${T[q].desc}</small><div class="btns"><button type="button" class="rg-mini" data-addst="${q}:1" ${S.sp < 1 || full ? 'disabled' : ''}>+1</button><button type="button" class="rg-mini ghost" data-addst="${q}:5" ${S.sp < 1 || full ? 'disabled' : ''}>+5</button></div></div>`; }).join('')}<div class="rg-srvact"><button type="button" class="rg-mini ghost" data-streset ${used ? '' : 'disabled'}>포인트 다시 나누기 (무료)</button></div></section>${rankCard()}</div>`;   // v245 오른쪽 = 계급·전적
+          h += `<section class="rg-bag rg-alloc"><div class="rg-sp">남은 포인트 <b>${S.sp}</b></div>${T.keys.map(q => { const full = a[q] >= statMax(S), cap = T.defCap, pF = ST.pdef >= cap, eF = Object.values(ST.edefs).every(v => v >= cap), mx = q === 'dex' && ST.spd >= (T.spdMax || 100) ? '최대 도달' : q === 'res' && pF && eF ? '최대 도달' : q === 'res' && pF ? '물리 방어 최대' : q === 'res' && eF ? '속성 방어 최대' : '';   /* v187 선생님 11/23: 효과가 최대에 닿은 스탯 표시 (민첩 = 이동 속도 +100% · 저항 = 방어 75%) */ return `<div class="rg-st" style="--c:${T[q].color}"><div class="lab"><b>${T[q].name}</b><span>${a[q]}${petBonus(S) ? `<small class="mx"> +펫 ${petBonus(S)}</small>` : ''}</span>${mx ? `<em class="rg-stmax" title="더 올려도 효과가 늘지 않아요 (장비·옵션 포함)">${mx}</em>` : ''}</div><small>${T[q].desc}</small><div class="btns"><button type="button" class="rg-mini" data-addst="${q}:1" ${S.sp < 1 || full ? 'disabled' : ''}>+1</button><button type="button" class="rg-mini ghost" data-addst="${q}:5" ${S.sp < 1 || full ? 'disabled' : ''}>+5</button></div></div>`; }).join('')}<div class="rg-srvact">${used && tab.stAsk ? `<p class="sub"><b>${fmtN(WP.RESET)} G</b>를 내고 나눈 포인트 ${used}개를 모두 돌려받을까요? 필요 스탯이 모자라게 되는 무기는 가방으로 옮겨져요.</p><button type="button" class="rg-mini" data-streset="go" ${S.gold >= WP.RESET ? '' : 'disabled'}>초기화하기</button> <button type="button" class="rg-mini ghost" data-streset="no">그만두기</button>` : `<button type="button" class="rg-mini ghost" data-streset="ask" ${used && S.gold >= WP.RESET ? '' : 'disabled'}>스탯 초기화 (${fmtN(WP.RESET)} G)${used && S.gold < WP.RESET ? ' · 골드 부족' : ''}</button>`}</div></section>${rankCard()}</div>`;   // v245 오른쪽 = 계급·전적
           const OK2 = { atk: 'atkP', mag: 'magP', hp: 'hpP', mp: 'mpP', spd: 'spdP', crit: 'crit', dmg: 'dmg', mpRegen: 'mpReg', pdef: 'pdef' };
           const fm = v => (Math.round(v * 10) / 10).toLocaleString('ko-KR'), sg = v => (v < 0 ? '−' + fm(-v) : '+' + fm(v)), pt = (k2, unit) => { const b = PT.base[k2] || 0, sv = PT.sta[k2] || 0, g = PT.gear[k2] || 0, op = PT.opt[OK2[k2]] || 0; return [b ? `기본 ${fm(b)}${unit}` : '', sv ? `<em class="s">스탯 +${fm(sv)}${unit}</em>` : '', g ? `<em class="g">장비 +${fm(g)}${unit}</em>` : '', op ? `<em class="g">옵션 ${sg(op)}%</em>` : ''].filter(Boolean).join(' · ') || '—'; };
           const rows = [
@@ -9078,11 +9120,11 @@
             ['이동 속도', '+' + fm(ST.spd || 0) + '%', '', pt('spd', '%'), '#9AF0B0'],
             ['물리 방어', fm(ST.pdef) + '%', `몸통 박치기 피해 −${fm(ST.pdef)}% (최대 ${D.STAT.defCap}%)`, pt('pdef', '%'), '#7FE0F0'],
             ['치명타', fm(ST.crit) + '% · ×' + fm(ST.critD), '치명타 확률 · 치명타 피해 배수', pt('crit', '%'), '#FFD23F'],
-            ['스킬 쿨타임', '−' + fm((1 - cdK()) * 100) + '%', '스킬 다시 쓰는 시간 (여러 개면 곱해서 줄어요)', [rebCd() ? `<em class="s">환생 −${fm(rebCd())}%</em>` : '', ST.swordOn ? `<em class="g">검 −${fm(D.STAT.sword.cdCut * 100)}%</em>` : '', ST.setCdCut ? `<em class="g">세트 −${fm(ST.setCdCut)}%</em>` : ''].filter(Boolean).join(' · ') || '—', '#5CF0E0'],   // v305
+            ['스킬 쿨타임', '−' + fm((1 - cdK()) * 100) + '%', '스킬 다시 쓰는 시간 (여러 개면 곱해서 줄어요)', [rebCd() ? `<em class="s">환생 −${fm(rebCd())}%</em>` : '', ST.wCd ? `<em class="g">${WP.TYPE[ST.wt].name} −${fm(ST.wCd * 100)}%</em>` : '', ST.setCdCut ? `<em class="g">세트 −${fm(ST.setCdCut)}%</em>` : ''].filter(Boolean).join(' · ') || '—', '#5CF0E0'],   // v305
             ['골드 · 경험치', `+${fm(ST.goldP || 0)}% · +${fm(ST.expP || 0)}%`, '장비 옵션으로만 올라요', '', '#FFE45C']
           ];
           h += `<div class="rg-detailgrid">${rows.map(([n, v, d2, parts, c2]) => `<div style="--c:${c2}"><span style="color:${c2}">${n}</span><b>${v}</b>${d2 ? `<small>${d2}</small>` : ''}${parts ? `<small class="pt">${parts}</small>` : ''}</div>`).join('')}</div>`;
-          h += `<p class="sub" style="margin:10px 0 0">속성 방어 — 몬스터마다 속성이 있어요(이름 앞 동그라미). 원거리 탄·보스 공격은 그 속성 피해 + 상태 효과(화상·느려짐·기절·저주 …), 속성 방어가 높을수록 피해도 효과도 줄어요 (저항 +${fm(PT.sta.edef || 0)}% 포함, 최대 ${D.STAT.defCap}%)</p><div class="rg-defgrid">${Object.keys(ELEM).map(e => `<div style="--c:${ELEM[e].color}"><span style="color:${ELEM[e].color}">${EL_IC[e] || ''} ${ELEM[e].name}</span><b>${fm(ST.edefs[e])}%</b></div>`).join('')}</div></div>`;
+          h += `<p class="sub" style="margin:10px 0 0">속성 방어 — 몬스터마다 속성이 있어요(이름 앞 동그라미). 원거리 탄·보스 공격은 그 속성 피해 + 상태 효과(화상·느려짐·기절·저주 …), 속성 방어가 높을수록 피해도 효과도 줄어요 (저항 +${fm(PT.sta.edef || 0)}% 포함, 최대 ${D.STAT.defCap}%)</p><div class="rg-defgrid">${Object.keys(ELEM).map(e => `<div style="--c:${ELEM[e].color}"><span style="color:${ELEM[e].color}">${EL_IC[e] || ''} ${ELEM[e].name}</span><b>${fm(ST.edefs[e])}%</b></div>`).join('')}</div>${wpfHtml()}</div>`;
         } else if (k === 'chan') {   // v104 채널 이동
           const L = chList, M = MAPBY[S.map];
           h = head('채널 이동', `${M ? M.name : '이 지도'} · 한 채널에 ${net.opt.chCap || 5}명까지. 같은 채널에 있는 사람끼리만 서로 보여요.`);
@@ -9148,7 +9190,7 @@
         panel.classList.toggle('rg-deco', !!k);   // v146 금테 꾸미기 · v164 가방·스탯 창도 같은 금테 (모든 창 통일)
         panel.classList.toggle('rg-fit', k === 'skill' || k === 'castle' || k === 'wmap' || k === 'side' || k === 'dgtier');   // v169 마법 창: 배운 마법이 적으면 창 높이를 내용에 맞춤 (아래 빈 공간 없앰)
         panel.innerHTML = h;
-        if (k === 'wmap') window.GoRPGSky.mount(panel, { me: S.map, home: S.home, visited: S.visited, sq: S.sq, height: () => panel.parentElement.clientHeight * 0.92 - 118 });   // 창 내용이 들어간 다음에 붙임
+        if (k === 'wmap') window.GoRPGSky.mount(panel, { me: S.map, home: S.home, visited: S.visited, sq: S.sq, height: () => panel.parentElement.clientHeight * 0.92 - 118, world: window.GoRPGGuildUI });   // 창 내용이 들어간 다음에 붙임
         if (k === 'wmap') { const c = panel.querySelector('.rg-wm-c.cur'); if (c) requestAnimationFrame(() => { panel.scrollTop = Math.max(0, c.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 64); moreChk(); }); }   // 던전 지도가 길면 지금 있는 곳이 보이게
         if (k === 'inv' && tab.trashAsk) panel.scrollTop = 0;   // v68 버리기 경고가 보이게
         moreChk(); requestAnimationFrame(moreChk); setTimeout(moreChk, 350);
@@ -9159,6 +9201,7 @@
       const eqKeyFor = (id, want) => { const sl = ITEMS[id].slot; return sl !== 'ring' ? sl : sameRing(id) || (want === 'ring' || want === 'ring2' ? want : !S.eq.ring ? 'ring' : !S.eq.ring2 ? 'ring2' : 'ring'); };
       function equipNow(id, want) {
         const it = ITEMS[id]; if (it && it.slot && (S.reb || 0) < (it.rebReq || 0)) { say(`환생 ${it.rebReq}번부터 낄 수 있어요 (지금 환생 ${S.reb || 0}번)`, 2.6); return false; }   // v358 던전 Lv2·3 전설
+        if (it && it.slot === 'weapon' && S.lv >= it.req && wpLack(it).length) { say(`${wpLack(it).map(([q, n]) => `${D.STAT[q].name} ${n}`).join(', ')}이(가) 필요해요. 스탯 창에서 올려 주세요`, 3); return false; }
         if (!it || !it.slot || S.lv < it.req || !takeItem(id)) return false;
         const k = eqKeyFor(id, want), old = S.eq[k]; if (old) addItem(old, 1);
         S.eq[k] = id; restat(); markDirty(true); if (net) net.retrack(); say(`${it.name} 착용!`, 1.4); return k;
@@ -9404,7 +9447,7 @@
         else if ('matall' in d) {   // 채집물 한꺼번에 팔기
           mkTrade(S.inv.filter(x => MAT.is(x.id)).slice(0, 60).map(x => [x.id.slice(2), x.n]), false); return;
         }
-        else if (d.msell || d.mbuy) { const [k, n] = (d.msell || d.mbuy).split(':'); mkTrade([[k, +n]], !!d.mbuy); return; }
+        else if (d.msell || d.mbuy) { if (d.mbuy && vill.noMat(townM())) { say('상단의 미움을 사서 채집물을 살 수 없어요', 3); return; } const [k, n] = (d.msell || d.mbuy).split(':'); mkTrade([[k, +n]], !!d.mbuy); return; }
         else if ('mkretry' in d) { tab.mkErr = ''; }
         else if ('sellallask' in d) { tab.sellAll = true; tab.sellAsk = null; }
         else if ('sellallno' in d) { tab.sellAll = false; }
@@ -9440,7 +9483,13 @@
         else if (d.warp) { const id = d.warp; if (!count('warp') || id === S.map || !(S.visited || []).includes(id) || vill.gate(id)) return; takeItem('warp'); pane = null; panel.hidden = true; G.paused = false; enter(id, 'door'); markDirty(); return; }   // v223
         else if (d.go) { const id = d.go; if (vill.gate(id)) return; pane = null; panel.hidden = true; G.paused = false; enter(id, MAPBY[id].kind === 'village' ? 'door' : 'L'); return; }
         else if (d.addst) { const [q, n0] = d.addst.split(':'), n = Math.min(+n0, S.sp, statMax(S) - (S.stat[q] || 0)); if (n > 0 && S.stat[q] != null) { S.stat[q] += n; S.sp -= n; const hr = S.hp / ST.hp; restat(); if (q === 'vit') S.hp = Math.round(ST.hp * hr); markDirty(true); } }
-        else if ('streset' in d) { D.STAT.keys.forEach(q => { S.sp += S.stat[q]; S.stat[q] = 0; }); restat(); markDirty(true); say('스탯 포인트를 모두 돌려받았어요. 다시 나눠 주세요', 2.4); }
+        else if (d.streset) {   // 스탯 초기화 (선생님 12/27 20:20 · 50,000 G)
+          if (d.streset !== 'go') { tab.stAsk = d.streset === 'ask'; renderPanel(); return; }
+          const used = D.STAT.keys.reduce((a, q) => a + S.stat[q], 0), wid = S.eq.weapon; if (!used || S.gold < WP.RESET) return;
+          const off = wid && WP.lack(ITEMS[wid], () => petBonus(S)).length; if (off && S.inv.length >= bagMax()) { say('무기를 옮길 빈칸이 없어요. 가방을 한 칸 비워 주세요', 3); return; }
+          S.gold -= WP.RESET; tab.stAsk = false; D.STAT.keys.forEach(q => { S.sp += S.stat[q]; S.stat[q] = 0; }); if (off) { addItem(wid, 1); delete S.eq.weapon; if (net) net.retrack(); }
+          restat(); markDirty(true); say(`스탯 포인트를 모두 돌려받았어요. 다시 나눠 주세요${off ? ' · 무기는 가방으로 옮겼어요' : ''}`, 3);
+        }
         else if (d.trreq) { const pp = net.peers.get(d.trreq); if (!pp) { say('상대가 이 지도에 없어요', 2); closePanel(); return; } G.trade = { with: pp.cid, nick: pp.nick, state: 'wait' }; net.trade({ k: 'req', to: pp.cid }); pane = null; panel.hidden = true; G.paused = false; say(`${pp.nick}님에게 거래 신청을 보냈어요…`, 3); setTimeout(() => { if (G.trade && G.trade.state === 'wait' && G.trade.with === pp.cid) { G.trade = null; say('대답이 없어서 거래 신청을 취소했어요', 2.6); } }, 20000); return; }
         else if (d.tryes) { const pp = net.peers.get(d.tryes); if (!pp) { closePanel(); return; } net.trade({ k: 'yes', to: pp.cid }); startTrade(pp.cid, pp.nick); return; }
         else if (d.trno) { net.trade({ k: 'no', to: d.trno }); pane = null; panel.hidden = true; G.paused = false; return; }

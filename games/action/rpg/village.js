@@ -15,13 +15,14 @@
   const CFG = {
     WORK: 0.06, TAX: 0.1, PTAX: 0.05, HOP: 3, LEG: 25, CARRY: 3000, MARKET: 0.2, FORGE: 0.02,
     BANDIT: 0.1, GUARD: 0.018, INCOME: 420, COST: 1500, GROW: 1.7, KEEP: 0.02, MAXLV: 5,
-    ROB_BAN: 3, ROB_KEEP: 72, BAN: 24, FINE: 5000, STEP: 10
+    BUILD: 0.25, ROB_BAN: 3, ROB_KEEP: 72, BAN: 24, FINE: 5000, STEP: 10
   };
   const H = 3600e3, KEYS = MAT.LIST.map(l => l[0]), KN = {}, PRICE = {}; MAT.LIST.forEach((l, i) => { KN[l[0]] = i; PRICE[l[0]] = l[2]; });
   // 어느 마을 잡화점에서나 파는 기본 채집물 12가지
   const BASIC = ['mugwort', 'herbs', 'jelly', 'vine', 'petal', 'lotus', 'iron', 'stone', 'wood', 'hide', 'cotton', 'salt'];
   const FAC = [['w', '일터', '일꾼이 채집물을 더 많이 가져와요'], ['m', '시장', '보부상이 한 번에 더 많이 날라요'], ['g', '치안', '보부상이 도적을 덜 만나요'], ['f', '대장간', '강화 비용이 싸져요']];
   const VN = {}; KR.VIL.forEach((v, i) => { VN[v.id] = i; });
+  const BUILD = ['stone', 'wood', 'iron'], GU = () => window.GoRPGGuild, FO = () => window.GoRPGFolk;   // 시설을 올릴 때 쓰는 재료
   const size = V => (V.big ? 2 : V.small ? 0.6 : 1);
   /* ---------- 풍년과 흉년: 보통 때의 0.65~1.35배 (사흘·이레 주기 두 물결) ---------- */
   const wave = (vn, kn, t) => { const h = t / H, s = (p, q) => Math.sin(2 * Math.PI * (h / p + q / 360)); return 1 + 0.22 * s(72, (vn * 37 + kn * 101) % 360) + 0.13 * s(175, (vn * 53 + kn * 29) % 360); };
@@ -60,9 +61,9 @@
   /* ---------- 세상 굴리기 (체험 모드·모의 계산). E.off = { 마을: { 채집물: [차이, 적은 때] } } ---------- */
   function engine(E, MK, rnd) {
     rnd = rnd || Math.random;
-    const VS = KR.VIL, vil = id => E.v[id] || (E.v[id] = fresh()), oGet = (v, k, t) => { const a = (E.off[v] || {})[k]; return a ? a[0] * Math.pow(0.5, Math.max(0, t - a[1]) / H / MK.CFG.HALF) : 0; };
+    const VS = KR.VIL, vil = id => E.v[id] || (E.v[id] = fresh()), oGet = (v, k, t) => { const a = (E.off[v] || {})[k]; return a ? MK.fade(a[0], Math.max(0, t - a[1]) / H, MK.need(BY[v], k)) : 0; };
     const oAdd = (v, k, d, t) => { const o = E.off[v] || (E.off[v] = {}); o[k] = [oGet(v, k, t) + d, t]; };
-    const stock = (V, k, t) => Math.max(0, MK.restAt(V, k, t, vil(V.id).w) + oGet(V.id, k, t)), news = (id, a) => { const n = vil(id).news; n.unshift(a); if (n.length > 12) n.length = 12; };
+    const stock = (V, k, t) => Math.max(0, MK.restAt(V, k, t, vil(V.id).w, E.hot && GU() ? GU().around(E.hot, V.id) : 0) + oGet(V.id, k, t)), news = (id, a) => { const n = vil(id).news; n.unshift(a); if (n.length > 12) n.length = 12; };
     function go(V, t) {   // 보부상: 모자란 물건을 골라 떠남
       const L = near(V.id); if (!L.length) return null; const s = vil(V.id);
       const want = KEYS.map(k => ({ k, r: stock(V, k, t) / MK.need(V, k) })).filter(x => x.r < 0.95).sort((a, b) => a.r - (BASIC.includes(a.k) ? 0.15 : 0) - b.r + (BASIC.includes(b.k) ? 0.15 : 0)), ok = [];
@@ -79,17 +80,18 @@
         const p = E.p[V.id] || (E.p[V.id] = { st: 'r', at: t + Math.floor(rnd() * 120) * 6e4 }), s = vil(V.id); if (!s.may) s.may = t + Math.floor(rnd() * 24 * 60) * 6e4;
         if (p.at <= t) {
           if (p.st === 'g') {   // 돌아옴: 도적을 만나거나, 팔아서 이윤을 남김
-            if (rnd() < CFG.BANDIT - CFG.GUARD * s.g) { news(V.id, [t, 'b', p.k, p.n]); s.hurt++; E.stat && (E.stat.bandit++); }
+            if (rnd() < (E.hot && GU() ? GU().pedRisk(Math.max(0, ...GU().route(p.u, V.id).map(x => E.hot[x])), s.g) : CFG.BANDIT - CFG.GUARD * s.g)) { news(V.id, [t, 'b', p.k, p.n]); s.hurt++; E.stat && (E.stat.bandit++); }
             else { const g = Math.round(p.n * PRICE[p.k] * MK.rateAt(V, p.k, stock(V, p.k, t) + p.n / 2)), pr = Math.max(0, g - p.c), tx = Math.round(pr * CFG.TAX); oAdd(V.id, p.k, p.n, t); s.gold += tx; s.tax += tx; news(V.id, [t, 'i', p.k, p.n, p.u, tx]); if (E.stat) { E.stat.trip++; E.stat.profit += pr; } }
             p.st = 'r'; p.at = t + (30 + Math.floor(rnd() * 60)) * 6e4;
           } else { const q = go(V, t); if (q) Object.assign(p, { st: 'g', k: q.k, n: q.n, u: q.u, c: q.c, dep: t, at: t + q.hop * CFG.LEG * 6e4 }); else { p.st = 'r'; p.at = t + 60 * 6e4; } }
         }
         if (s.may <= t) {   // 이장의 하루
-          s.may += 24 * H; if (s.may <= t) s.may = t + 24 * H; const inc = Math.round(CFG.INCOME * size(V) * (0.7 + 0.6 * rnd()) * (1 + 0.08 * s.m)); s.gold += inc; s.tax += inc;
+          s.may += 24 * H; if (s.may <= t) s.may = t + 24 * H; const inc = Math.round(CFG.INCOME * size(V) * (s.pop && FO() ? Math.min(1.4, s.pop / FO().BASE[V.id]) : 1) * (0.7 + 0.6 * rnd()) * (1 + 0.08 * s.m)); s.gold += inc; s.tax += inc; if (FO()) FO().nationTax(E, V, s);
           const up = keep(V, s); if (s.gold >= up) s.gold -= up; else { s.gold = 0; const f = FAC.map(x => x[0]).sort((a, b) => s[b] - s[a])[0]; if (s[f] > 0) { s[f]--; news(V.id, [t, 'd', f, s[f]]); } }
-          const lack = KEYS.filter(k => stock(V, k, t) < 0.7 * MK.need(V, k)).length, f = choose(V, s, lack); if (f && s.gold >= cost(V, s[f])) { s.gold -= cost(V, s[f]); s[f]++; news(V.id, [t, 'u', f, s[f]]); } s.hurt = Math.floor(s.hurt / 2);
+          const lack = KEYS.filter(k => stock(V, k, t) < 0.7 * MK.need(V, k)).length, f = s.hun >= 1 ? null : choose(V, s, lack); if (f && s.gold >= cost(V, s[f])) { s.gold -= cost(V, s[f]); s[f]++; BUILD.forEach(k => oAdd(V.id, k, -Math.round(MK.need(V, k) * CFG.BUILD), t)); news(V.id, [t, 'u', f, s[f]]); } s.hurt = Math.floor(s.hurt / 2);
         }
-      }); E.at = t;
+      }); if (GU()) GU().tick(E, { stock, vil, oAdd }, MK, t, rnd);
+      if (GU() && FO() && FO().hourNo(t) !== E.fd) { E.fd = FO().hourNo(t); FO().step(E, { vil }, t, rnd); } E.at = t;
     }
     return { tick, stock, vil, oGet, oAdd };
   }
@@ -113,7 +115,7 @@
   }
   const saveL = () => { const { off, ...o } = L; wr(LKEY, o); };
   const loc = {
-    get(v) { const E = local(), s = E.vil(v), off = {}; Object.keys(L.off[v] || {}).forEach(k => { const x = Math.round(E.oGet(v, k, Date.now())); if (x) off[k] = x; }); return { off, s: { w: s.w, m: s.m, g: s.g, f: s.f, gold: Math.round(s.gold), tax: Math.round(s.tax) }, news: s.news, ped: L.p[v] || null }; },
+    get(v) { const E = local(), s = E.vil(v), off = {}; Object.keys(L.off[v] || {}).forEach(k => { const x = Math.round(E.oGet(v, k, Date.now())); if (x) off[k] = x; }); return { off, h: L.hot ? GU().around(L.hot, v) : 0, s: { w: s.w, m: s.m, g: s.g, f: s.f, gold: Math.round(s.gold), tax: Math.round(s.tax), pop: Math.round(s.pop || 0), food: Math.round(s.food || 0), hun: s.hun || 0, inf: L.inf && L.inf[v] }, news: s.news, ped: L.p[v] || null }; },
     peds() { local(); const ban = {}, now = Date.now(); Object.keys(L.ban).forEach(v => { if (L.ban[v] > now) ban[v] = L.ban[v]; }); return { p: Object.keys(L.p).filter(v => L.p[v].st === 'g' && L.p[v].at > now).map(v => { const p = L.p[v]; return [v, p.u, p.k, p.n, p.dep, p.at]; }), ban, cnt: Object.fromEntries(Object.entries(L.cnt).filter(([, c]) => now - c[1] < CFG.ROB_KEEP * H).map(([v, c]) => [v, c[0]])) }; },
     rob(v) {
       loc.peds(); const p = L.p[v], now = Date.now(); if (!p || p.st !== 'g' || p.at <= now) return { no: 'gone' };
@@ -133,5 +135,5 @@
   function pedAt(mapId) {
     const now = Date.now(); for (const q of W.p) { const [home, src, k, n, dep, at] = q; if (at <= now) continue; const S = stages(src, home); const i = S.indexOf(mapId); if (i < 0) continue; const x = (now - dep) / (at - dep) * S.length; if (x > i - 0.6 && x < i + 1.6) return { home, src, k, n, at }; } return null;
   }
-  window.GoRPGVillage = { CFG, KEYS, KN, VN, PRICE, BASIC, FAC, facs, noForge, BY, wave, size, near, roads, stages, cost, keep, mind, fresh, engine, get, peds, rob, fine, fineOf, banned, pedAt, tax: (v, g) => { if (!live()) loc.tax(v, g); }, W: () => W, isShared: () => live() && shared };
+  window.GoRPGVillage = { CFG, KEYS, KN, VN, PRICE, BASIC, FAC, facs, noForge, BY, wave, size, near, roads, stages, cost, keep, mind, fresh, engine, get, peds, rob, fine, fineOf, banned, pedAt, tax: (v, g) => { if (!live()) loc.tax(v, g); }, local: () => { const E = local(); return { E: L, vil: E.vil, save: saveL }; }, W: () => W, isShared: () => live() && shared };
 })();
