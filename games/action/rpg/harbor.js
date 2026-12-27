@@ -37,7 +37,7 @@
   /* 물가·나루터·배를 놓음 · edge = 쪽마다 마을이 끝나는 칸 */
   function dock(map, D, gs, edge, o = {}) {
     const { w, h, at, set, pk } = map, P = (x, y, v) => { if (x >= 0 && y >= 0 && x < w && y < h) pk[y * w + x] = v; };
-    map.sea = gs.map((g, i) => ({ side: g.side, e: edge[g.side], n: N[g.side], c0: o.c0 || (g.side === 'u' || g.side === 'd' ? 3.6 : 4.2), kind: RIVER.has(g.to) ? 'river' : 'sea', g, c: (g.a0 + g.a1 + 1) / 2, s: (map.id.charCodeAt(1) || 1) + i * 5 }));
+    map.sea = gs.map((g, i) => ({ side: g.side, e: edge[g.side], n: N[g.side], c0: o.c0 || (g.side === 'u' || g.side === 'd' ? 3.6 : 4.2), kind: RIVER.has(g.to) || g.river ? 'river' : 'sea', g, c: (g.a0 + g.a1 + 1) / 2, s: (map.id.charCodeAt(1) || 1) + i * 5 }));
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!inBand(map, x + 0.5, y + 0.5)) continue; const d = deep(map, x + 0.5, y + 0.5); set(x, y, d > 0 ? 4 : 0); P(x, y, d > 0 ? 9 : 8); }
     map.boats = []; map.dockProps = []; const nat = map.M.nat || 'kr', free = (x, y) => at(x, y) === 0 && pk[y * w + x] === 8;
     map.sea.forEach((q, qi) => {
@@ -49,16 +49,16 @@
       const z = at0(1.25), p = at0(4.1); g.zone = { x: z.x, y: z.y + 2, rx: 34, ry: side ? 34 : 26 }; g.pos = { x: p.x, y: p.y + 6 }; g.boat = q.kind; g.wa0 = g.a0; g.wa1 = g.a1; g.a0 = Math.floor(cc - 1.5); g.a1 = Math.ceil(cc + 0.5);
       if (!g.view) { if (g.side === 'l') map.startL = Object.assign({}, g.pos); else if (g.side === 'r') map.startR = Object.assign({}, g.pos); }
       // 배: 옆쪽 바다 = 다리 위쪽 물에 · 위쪽 바다 = 다리 끝에 · 아래쪽 바다 = 다리 끝 옆에
-      const far = q.kind === 'sea' && len, B = q.kind === 'river' ? (nat === 'kr' ? ['kr_boat3', 182, 100] : nat === 'jp' ? ['kr_boat3', 182, 100] : ['cn_boat2', 210, 86]) : nat === 'jp' ? ['jp_boat', 258, 208] : nat === 'cn' ? ['cn_boat', 286, 220] : map.M.big || ['울릉도', '서귀포', '추자도', '거제'].includes(map.M.name) ? ['kr_boat2', 290, 221] : ['kr_boat1', 206, 200];
+      const far = q.kind === 'sea' && len, B = q.kind === 'river' ? ['kr_boat3', 214] : nat === 'jp' ? ['jp_boat', 288] : nat === 'cn' ? ['cn_boat', 312] : map.M.big || ['울릉도', '서귀포', '추자도', '거제'].includes(map.M.name) ? ['kr_boat2', 344] : ['kr_boat1', 284];
       const flip = q.side === 'l' || (!side && qi % 2 === 1);
-      let bx = side ? (tip - vx * 0.2) * TS + vx * B[1] * 0.12 : q.side === 'u' ? cc * TS : (a + 3) * TS + B[1] / 2 - 10;
-      const by = side ? a * TS + 10 : q.side === 'u' ? tip * TS + 12 : (tip - 0.6) * TS;
+      let bx = side ? (tip - vx * 0.2) * TS + vx * B[1] * 0.12 : q.side === 'u' && q.kind === 'sea' ? cc * TS : (a + 3) * TS + B[1] / 2 - 10;
+      const by = side ? a * TS + 10 : q.side === 'u' ? (q.kind === 'sea' ? tip * TS + 12 : (tip + 2.4) * TS) : (tip - 0.6) * TS;
       bx = Math.max(B[1] / 2 + 2, Math.min(w * TS - B[1] / 2 - 2, bx));
-      map.boats.push({ n: B[0], x: bx, y: by, w: B[1], flip, sy: side ? a * TS + 6 : q.side === 'u' ? tip * TS - 4 : by });
-      if (far && !o.noFar) { const fx = side ? tip + vx * (q.n - len) * 0.62 : c + (c > w / 2 ? -13 : 13), fy = side ? c + (c > h / 2 ? -9 : 10) : q.side === 'u' ? 5.6 : h - 2; if (fx > 3 && fx < w - 3 && fy > 5 && fy < h - 1 && deep(map, fx, fy) > 3) map.boats.push({ n: nat === 'kr' ? 'kr_boat1' : nat === 'jp' ? 'jp_boat' : 'cn_boat', x: fx * TS, y: fy * TS, w: nat === 'kr' ? 130 : 150, flip: !flip, sy: fy * TS }); }
+      map.boats.push({ n: B[0], x: bx, y: by, w: B[1], flip, sy: side ? a * TS + 6 : q.side === 'u' && q.kind === 'sea' ? tip * TS - 4 : by });
+      if (far && !o.noFar) { const fx = side ? tip + vx * (q.n - len) * 0.62 : c + (c > w / 2 ? -13 : 13), fy = side ? c + (c > h / 2 ? -9 : 10) : q.side === 'u' ? 5.6 : h - 2; if (fx > 3 && fx < w - 3 && fy > 5 && fy < h - 1 && deep(map, fx, fy) > 3) map.boats.push({ n: nat === 'kr' ? 'kr_boat0' : nat === 'jp' ? 'jp_boat' : 'cn_boat', x: fx * TS, y: fy * TS, w: nat === 'kr' ? 148 : 176, flip: !flip, sy: fy * TS }); }
       // 나루터 말뚝 · 모래밭의 그물·생선·바구니
       [[len - 0.15, -0.32], [len - 0.15, 3.32], [q.c0 + 0.6, -0.32], [q.c0 + 0.6, 3.32]].forEach(([k, j]) => { const x = side ? q.e + vx * k : a + j, y = side ? a + j : q.e + vy * k; map.dockProps.push(['kr_post', x * TS, y * TS + 12, 22]); });
-      const things = q.kind === 'river' ? [['dc_reed', 74, 2], ['kr_basket', 44, 1], ['dc_reed', 70, 2], ['ys_barrels', 62, 2]] : [['kr_net', 104, 3], ['kr_fish', 104, 3], ['kr_basket', 50, 1], ['ys_barrels', 66, 2], ['kr_basket', 46, 1], ['kr_net', 100, 3], ['ys_anchor', 50, 1]];
+      const things = q.kind === 'river' ? [['dc_reed', 74, 2], ['kr_basket', 60, 2], ['dc_reed', 70, 2], ['kr_gear', 84, 2]] : [['kr_net', 124, 3], ['kr_fish', 112, 3], ['kr_basket', 72, 2], ['kr_gear', 88, 2], ['kr_jars', 88, 2], ['kr_net', 118, 3], ['kr_basket', 66, 2]];
       let n = 0; for (const dk of [-7, 6, -4, 10, -11, 14, -15, 18]) { if (n >= things.length) break; const T = things[n], K = Math.round(c + dk); let x0 = side ? (vx > 0 ? q.e + 1 : q.e - 1 - T[2]) : K, y0 = side ? K : (vy > 0 ? q.e + 1 : q.e - 2); if (o.c0) continue; let ok = true; for (let i = -1; i <= T[2]; i++) if (!free(x0 + i, y0) && !(i < 0 || i >= T[2])) ok = false; if (!ok) continue; for (let i = 0; i < T[2]; i++) set(x0 + i, y0, 10); map.dockProps.push([T[0], (x0 + T[2] / 2) * TS, (y0 + 1) * TS, T[1]]); n++; }
     });
   }
@@ -91,7 +91,7 @@
         if (side) { if (j === a) P(A, B - 1, TS, 4, '#8A5628'); if (j === a + 2) { P(A, B + 28, TS, 5, '#8A5628'); P(A, B + 33, TS, 9, '#4A2C16'); P(A, B + 42, TS, 8, 'rgba(6,30,66,.4)'); if (k % 2) P(A + 12, B + 34, 7, 18, '#5E3A1C'); } } else { if (j === a) P(A - 1, B, 5, TS, '#8A5628'); if (j === a + 2) { P(A + 28, B, 5, TS, '#8A5628'); P(A + 33, B, 7, TS, 'rgba(6,30,66,.35)'); } if (k === hi - 1 && q.side === 'd') { P(A, B + 30, TS, 10, '#4A2C16'); P(A, B + 40, TS, 7, 'rgba(6,30,66,.4)'); } } } });
   }
   function objs(map) {
-    (map.boats || []).forEach(b => map.objs.push({ hb: true, pic: b.n, sea: true, flip: b.flip, dw: b.w, img: { width: b.w, height: 240 }, x: b.x - b.w / 2, y: b.y - 240, sy: b.sy, by: b.y }));
+    (map.boats || []).forEach(b => map.objs.push({ hb: true, pic: b.n, sea: true, flip: b.flip, dw: b.w, img: { width: b.w, height: 290 }, x: b.x - b.w / 2, y: b.y - 290, sy: b.sy, by: b.y }));
     (map.dockProps || []).forEach(([n, cx, by, pw]) => map.objs.push({ hb: true, p79: n, pw, cx, by, img: { width: pw, height: pw * 1.4 }, x: cx - pw / 2, y: by - pw * 1.4, sy: by - 2 }));
   }
   /* 배 타는 동그라미 (마을 나루터 · 배 위 스테이지 갑판): 밟으면 다음 스테이지 */

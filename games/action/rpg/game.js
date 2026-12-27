@@ -3334,7 +3334,7 @@
         (map.dgs || []).forEach(d => { const T = MAPBY[d.to]; if (!T) return; const p = arrivePos(map, d.to); if (p) add(d.to, T.kind === 'village' ? 'door' : { from: map.id }, p.x + 60, p.y + 10); });
       }
       /* 일본·중국으로 나가는 길: 이 레벨이 되거나 이미 가 본 사람만 (낮은 레벨이 의주·부산에서 잘못 나가지 않게) */
-      const natLook = () => (G.map && G.map.nc ? window.GoRPGAsia.LOOK[G.map.M.nat] : null);   // 일본·중국 마을의 창고·가판대
+      const natLook = () => (G.map && (G.map.nc || G.map.kv) && window.GoRPGAsia.LOOK[G.map.M.nat] || null);   // 일본·중국 마을의 창고·가판대
       const natBld = t => { const n = G.map && (G.map.M.nat || (G.map.kv && t !== 'forge' ? 'kr' : '')); return n ? img79(window.GoRPGAsia.LOOK[n].bld + t) : null; };   // 일본·중국 마을의 건물 그림 (아직이면 원래 그림)
       /* 마을 목록을 나라별로: 지금 있는 나라가 먼저 · natHead = 나라가 바뀌는 자리의 제목 */
       const natOf = m => m.nat || 'kr', natSort = hereM => (x, y) => (natOf(x) === natOf(hereM) ? -1 : 0) - (natOf(y) === natOf(hereM) ? -1 : 0) || 'krjpcn'.indexOf(natOf(x)) - 'krjpcn'.indexOf(natOf(y)) || (x === hereM ? -1 : y === hereM ? 1 : 0) || KR.lv0(x) - KR.lv0(y);
@@ -6440,7 +6440,7 @@
         const ok = (x, y, lv) => {   // lv 0 = 뒤쪽 세 칸까지 빈 곳 · 1 = 길 위도 됨 · 2 = 그림이 조금 겹쳐도 됨
           const x0 = x - 58, x1 = x + 58, y0 = y - 118, y1 = y + 14; if (x0 < 40 || x1 > W * TS - 40 || y0 < 40 || y1 > H * TS - 50) return false;
           if (!seen[Math.floor((y - 4) / TS) * W + Math.floor(x / TS)]) return false;
-          for (let xx = x0; xx <= x1; xx += 29) for (const yy of lv < 2 ? [y + 8, y - 4, y - 36, y - 68, y - 98] : [y - 4, y - 36]) { const v = tile(xx, yy); if (v !== 0 && v !== 5 && !(v === 1 && lv > 0)) return false; }
+          for (let xx = x0; xx <= x1; xx += 29) for (const yy of lv < 2 ? [y + 8, y - 4, y - 36, y - 68, y - 98] : [y - 4, y - 36]) { const v = tile(xx, yy); if (v !== 0 && v !== 5 && !(v === 1 && lv > 0) || map.kv && map.pk[Math.floor(yy / TS) * W + Math.floor(xx / TS)] > 11) return false; }   /* 논밭 위에는 서지 않음 */
           if (lv < 2 && map.objs.some(o => o.img && !o.flat && o.x < x1 && o.x + o.img.width > x0 && o.y < y1 && o.y + o.img.height > y0)) return false;
           if (others.some(o => Math.abs(o.x - x) < (o.chest || o.stall ? 122 : 104) && Math.abs(o.y - y) < 124)) return false;
           return !doors.some(d => Math.abs(d[0] - x) < 90 && Math.abs(d[1] - y) < 100) && !(map.way && Math.abs(map.way.x - x) < 130 && Math.abs(map.way.y - y) < 130);

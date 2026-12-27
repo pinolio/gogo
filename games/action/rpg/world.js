@@ -674,7 +674,7 @@
     const avg = (im, a, b, s) => { const [, x] = mk(1, 1); x.imageSmoothingEnabled = true; const [c2, x2] = mk(16, 16); x2.drawImage(im, a, b, s, s, 0, 0, 16, 16); const d = x2.getImageData(0, 0, 16, 16).data, r = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let q = 0; q < 3; q++) r[q] += d[i + q] / 256; return r; };
     return TX.map((n, i) => { const im = img79(n); if (i > 1) return im; const [c, x] = mk(im.naturalWidth, im.naturalHeight), want = avg(art, S[i * 2] * k, S[i * 2 + 1] * k, k * 0.8), have = avg(im, 0, 0, im.naturalWidth); x.drawImage(im, 0, 0); const D2 = x.getImageData(0, 0, c.width, c.height), d = D2.data; for (let p = 0; p < d.length; p += 4) { const g = ((d[p] + d[p + 1] + d[p + 2]) - (have[0] + have[1] + have[2])) / 3 * 0.42; for (let q = 0; q < 3; q++) d[p + q] = want[q] + g * (want[q] / 160 + 0.35); } x.putImageData(D2, 0, 0); return c; });
   }
-  const MARKET = [['kr_pavil', 62, 24, 4, 2, 156], ['dc_jars', 60, 28, 2, 1, 64], ['dc_lantern', 59, 23, 1, 1, 46], ['dc_lantern', 68, 25, 1, 1, 46], ['dc_jangseung', 61, 36, 1, 1, 70], ['dc_hay', 47, 42, 2, 1, 84], ['dc_well', 22, 42, 2, 1, 88], ['dc_hay', 33, 42, 2, 1, 80]];
+  const MARKET = [['kr_pavil2', 62, 24, 4, 2, 166], ['dc_jars', 60, 28, 2, 1, 64], ['dc_lantern', 59, 23, 1, 1, 46], ['dc_lantern', 68, 25, 1, 1, 46], ['dc_jangseung', 61, 36, 1, 1, 70], ['dc_hay', 47, 42, 2, 1, 84], ['kr_well', 22, 42, 2, 1, 96], ['dc_hay', 33, 42, 2, 1, 80]];
   function bigTown(map) {
     const { id, w, h, mid, t: t0 } = map, W = BW, H = BH, t = new Uint8Array(W * H), rnd = seeded('big-' + id), pv = !!map.paintV, FREE = [0, 2, 3, 5];
     if (!(map.gates || []).some(g => g.side === 'd')) { const c = PASS[id] || w >> 1, g = { side: 'd', a0: c - 3, a1: c + 2 }; for (let k = g.a0 + 1; k < g.a1; k++) for (let d = 0; d < 3; d++) if (FREE.includes(map.at(k, h - 1 - d))) map.set(k, h - 1 - d, pv ? 0 : 1); openGate(map, g); map.pass = c; }
@@ -810,7 +810,8 @@
   }
   // 일본·중국의 도시와 마을 (natcity.js)
   function natTown(id) {
-    const M = MAPBY[id], T = { D, TS, mk, shade, seeded, noise2, img79, SOLID, JOB_PROPS, mark: window.GoRPGAsia.markOf, dense: denseCurve, steleSprite, DUNGEON }, B = M.nat ? window.GoRPGNatCity : window.GoRPGKorVil, map = B.make(M, korR(M.region), T);
+    const M = MAPBY[id], T = { D, TS, mk, shade, seeded, noise2, img79, SOLID, JOB_PROPS, mark: window.GoRPGAsia.markOf, dense: denseCurve, steleSprite, DUNGEON }, B = M.nat && (!M.small || window.GoRPGAsia.markOf(M)) ? window.GoRPGNatCity : window.GoRPGKorVil,   /* 도시와 이쓰쿠시마 = natcity.js, 작은 마을 = korvil.js */
+      map = B.make(M, korR(M.region), T);
     map.objs = []; map.ground = B.paint(map, T); map.props.forEach(p => img79(p.n));
     mapCache[id] = map; const ids = Object.keys(mapCache); if (ids.length > MAPKEEP) delete mapCache[ids[0]];
     const big = ids.filter(k => mapCache[k] && (mapCache[k].nc === 'big' || mapCache[k].kv === 'big')); if (big.length > 2) delete mapCache[big[0]];   // 큰 도시 그림은 한 장이 34MB 라 최근 2곳만 (휴대폰 메모리)

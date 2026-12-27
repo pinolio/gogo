@@ -13,12 +13,15 @@
   const LOOK = { 0: L0, 4: { g: 'r0m_ground', tint: 'rgba(110,92,40,.26)', trees: [['jj_pine1', 112], ['jj_pine2', 112], ['dc_cliffpine', 116]], nice: [['jj_maple', 100], ['dc_oak', 104], ['dc_persimmon', 102]], fl: ['#FFB13D', '#FFFFFF', '#E8A0FF'], rock: true },
     5: { g: 'r5m_ground', tint: 'rgba(255,255,255,.12)', trees: [['dc_snowpine', 104], ['dc_snowpine', 116]], nice: [['dc_birch', 98], ['dc_snowpine', 100]], fl: ['#CFE8FF', '#FFFFFF', '#9AD0F5'], snow: true },
     7: { g: 'r0m_ground', tint: 'rgba(120,170,60,.16)', trees: [['jj_cherry1', 116], ['jj_pine1', 110], ['jj_cherry2', 114]], nice: [['jj_cherry1', 112], ['dc_magnolia', 104], ['jj_cherry2', 112]], fl: ['#FFC2D8', '#FF9EC2', '#FFFFFF'] } };
-  const lookOf = M => LOOK[M.region] || L0;
+  // 일본·중국 작은 마을 (asia.js LOOK 의 집·나무·등불을 씀): 벚꽃 고을 · 버드나무 고을
+  const NAT = { jp: { g: 'r0m_ground', tint: 'rgba(96,140,60,.12)', trees: [['jj_pine1', 112], ['jj_cherry1', 114], ['jj_pine2', 110], ['jj_maple', 102]], nice: [['jj_cherry1', 114], ['jj_cherry2', 114], ['jj_maple', 102]], fl: ['#FFC2D8', '#FF9EC2', '#FFFFFF'], side: [['jp_pot', 40, 1], ['dc_hay', 66, 2], ['kr_basket', 60, 2]] },
+    cn: { g: 'r0m_ground', tint: 'rgba(120,130,40,.14)', trees: [['jj_willow', 114], ['jj_pine2', 110], ['dc_oak', 106]], nice: [['dc_ginkgo', 102], ['dc_magnolia', 106], ['jj_willow', 112]], fl: ['#FFC23D', '#FF6A5A', '#FFFFFF'], side: [['cn_pot', 36, 1], ['dc_jars', 62, 2], ['dc_hay', 68, 2]] } };
+  const lookOf = M => NAT[M.nat] || LOOK[M.region] || L0;
   const HUT = [['kr_h1', 172, 5, 3], ['kr_h2', 160, 5, 3], ['kr_h3', 176, 5, 3]], GIWA = [['kr_h4', 168, 5, 3], ['kr_h5', 206, 6, 3], ['kr_h6', 166, 5, 3]];
   const ORDER = { big: [3, 4, 0, 5, 3, 1, 4, 2], mid: [0, 3, 1, 5, 2, 4], small: [0, 1, 2, 3, 0, 2, 1] };
   const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
   // 실제로 바다 옆이지만 뱃길 출구가 없는 고을: 그쪽에 바다와 고깃배만 보임
-  const VIEW = { 속초: 'r', 삼척: 'r', 영덕: 'r', 울진: 'r', 원산: 'r', 강릉: 'r', 고흥: 'd', 제주: 'u' };
+  const VIEW = { 속초: 'r', 삼척: 'r', 영덕: 'r', 울진: 'r', 원산: 'r', 강릉: 'r', 고흥: 'd', 안개나루: 'd', 소금나루: 'd', 얼음나루: 'u', 벳푸: 'r', 도모노우라: 'd', 고치: 'd' }, INLAND = new Set(['안개나루', '소금나루', '얼음나루']);   // INLAND = 강나루
 
   function make(M, R, T) {
     const D = T.D, K = M.big ? 'big' : M.small ? 'small' : 'mid', Z = SIZE[K], w = Z.w, h = Z.h, mid = Z.mid, hs = hash(M.name), rnd = T.seeded('kv2-' + M.id), pick = a => a[Math.floor(rnd() * a.length)];
@@ -30,7 +33,7 @@
     if (M.prev) gs.push({ side: 'l', to: M.prev, a0: mid - 1, a1: mid + 1, legacy: true, back: true }); if (M.next) gs.push({ side: 'r', to: M.next, a0: mid - 1, a1: mid + 1, legacy: true });
     const upX = Math.round(w * (flip ? 0.36 : 0.64)), dnX = Math.round(w * (flip ? 0.6 : 0.4));
     links.forEach(q => { if (q.side === 'l' || q.side === 'r') gs.push({ side: q.side, to: q.to, a0: mid - 1, a1: mid + 1, link: true, town: true }); else { const c = q.side === 'u' ? upX : dnX; gs.push({ side: q.side, to: q.to, a0: c - 1, a1: c + 1, link: true, town: true }); } });
-    map.gates = gs; const has = s => gs.some(g => g.side === s), HB = window.GoRPGHarbor, sea = new Set(HB.sides(D, gs).map(g => g.side)); const vs = VIEW[M.name]; if (vs && !has(vs)) { map.view = { side: vs, to: null, view: true }; sea.add(vs); }
+    map.gates = gs; const has = s => gs.some(g => g.side === s), HB = window.GoRPGHarbor, sea = new Set(HB.sides(D, gs).map(g => g.side)); const vs = VIEW[M.name]; if (vs && !has(vs)) { map.view = { side: vs, to: null, view: true, river: INLAND.has(M.name) }; sea.add(vs); }
     /* ---------- 길: 굽은 큰길 + 아래 골목들 + 잇는 샛길 ---------- */
     const ph = rnd() * 6, amp = K === 'small' ? 1.1 : 1.25, tilt = (rnd() - 0.5) * 2.4, xa = 6 + Math.floor(rnd() * 2), xb = w - 7 - Math.floor(rnd() * 2);
     const ease = x => Math.min(1, Math.min(x, w - x) / 9), base = i => mid + 0.5 + Z.rows[i];
@@ -59,7 +62,7 @@
     // 광장: 창고 · 우물이나 정자 · 잡화상 · 이정표
     const sy = py + 1.1; map.storeAt = [(cx - pr[0] + 1.7) * TS, sy * TS]; map.shopAt = [(cx + pr[0] - 1.7) * TS, sy * TS]; map.fxAt = [cx, py];
     [[map.storeAt, 2.1], [map.shopAt, 2.1]].forEach(([q, r]) => busy.push([q[0] / TS - r, q[1] / TS - 3.4, q[0] / TS + r, q[1] / TS + 0.6]));
-    if (K === 'small') prop('dc_well', cx - 1, Math.round(py) - 1, 2, 1, 86); else prop('kr_pavil', cx - 2, Math.round(py) - 1, 4, 2, 158, { hh: 0.85 });
+    if (K === 'small') prop('kr_well', cx - 1, Math.round(py) - 1, 2, 1, 96); else prop(K === 'big' ? 'kr_pavil2' : 'kr_pavil', cx - 2, Math.round(py) - 1, 4, 2, K === 'big' ? 166 : 160, { hh: 0.85 });
     { const wx = cx + (flip ? -1 : 1) * (pr[0] + 1.2), wy = LY[0](wx) + mw / 2 + 0.9; map.way = { x: wx * TS, y: wy * TS }; set(Math.floor(wx), Math.floor(wy - 0.2), 10); busy.push([wx - 3.1, wy - 5.4, wx + 3.1, wy + 0.4]); }
     const okSpot = (x0, yb, fw, fh, up) => area(x0, yb - fh + 1, x0 + fw - 1, yb) && !hits(x0 - 0.3, yb + 1 - up, x0 + fw + 0.3, yb + 1);
     // 길 i 를 바라보는 자리 찾기: 바라는 x 에서 가까운 곳부터
@@ -75,10 +78,10 @@
     // 하는 일이 있는 작은 마을: 일터 마당
     const JP = K === 'small' && T.JOB_PROPS[M.job]; if (JP) { const s = seat(1, FX(0.2) * w - 5, 10, 2, 3.4, 24) || seat(1, FX(0.2) * w - 5, 7, 2, 3, 30); if (s) { yard(s[0] - 1, s[1] - 2, s[0] + 10, s[1] + 2); JP.slice(0, 3).forEach(([a, pw], i) => { if (area(s[0] + i * 3.5 | 0, s[1], (s[0] + i * 3.5 | 0) + 1, s[1])) prop(a, s[0] + i * 3.5 | 0, s[1] - (i % 2), 2, 1, pw); }); map.jobAt = [s[0] + 5, s[1] + 1.9]; } }
     // 집: 길마다 왼쪽에서 오른쪽으로, 사이는 1~4칸씩 들쭉날쭉
-    let hk = hs % 7; const HP = [...HUT, ...GIWA], rowsOf = [];
+    let hk = hs % 7; const AL = M.nat && window.GoRPGAsia.LOOK[M.nat], HP = AL ? AL.hut : [...HUT, ...GIWA], TH = { jp_v2: 1.02, cn_v3: 1.02 }, rowsOf = [];
     for (let i = 0; i < n; i++) { const row = []; let x = (i ? ends[i - 1][0] : has('l') || sea.has('l') ? 3 : xa) + Math.floor(rnd() * 2) - 1; const xe = (i ? ends[i - 1][1] : has('r') || sea.has('r') ? w - 3 : xb) + 1;
-      while (x < xe) { const H = HP[ORDER[K][hk % ORDER[K].length]], fw = H[2], yb = x + fw < xe + 2 && x > 1 ? top(i, x, x + fw, i ? 2.5 : mw) - (rnd() < 0.3 ? 2 : 1) : -1;
-        if (yb > 4 && okSpot(x, yb, fw, 3, H[1] / TS * 0.72)) { const skip = rnd(); if (skip < (K === 'small' ? 0.12 : 0.08) && row.length) { row.push(['garden', x, yb, fw]); x += fw + 1; continue; } prop(H[0], x, yb - 2, fw, 3, H[1], { house: true, hh: 0.7 }); hk++; yard(x - 1, yb - 1, x + fw, yb + 2); row.push(['house', x, yb, fw]); x += fw + 1 + Math.floor(rnd() * (K === 'big' ? 3 : 4)); } else x++; }
+      while (x < xe) { const H = HP[ORDER[K][hk % ORDER[K].length] % HP.length], fw = H[2], yb = x + fw < xe + 2 && x > 1 ? top(i, x, x + fw, i ? 2.5 : mw) - (rnd() < 0.3 ? 2 : 1) : -1;
+        if (yb > 4 && okSpot(x, yb, fw, 3, H[1] / TS * (AL ? TH[H[0]] || 0.8 : 0.72))) { const skip = rnd(); if (skip < (K === 'small' ? 0.12 : 0.08) && row.length) { row.push(['garden', x, yb, fw]); x += fw + 1; continue; } prop(H[0], x, yb - 2, fw, 3, H[1], { house: true, hh: AL ? TH[H[0]] || 0.8 : 0.7 }); hk++; yard(x - 1, yb - 1, x + fw, yb + 2); row.push(['house', x, yb, fw]); x += fw + 1 + Math.floor(rnd() * (K === 'big' ? 3 : 4)); } else x++; }
       rowsOf.push(row); }
     // 아랫줄 밑(마을 끝): 길 아래쪽 집은 등을 보일 수 없으니 논밭
     const field = (x0, y0, fw, fh, k) => { if (!area(x0, y0, x0 + fw - 1, y0 + fh - 1) || hits(x0, y0, x0 + fw, y0 + fh)) return false; for (let y = y0; y < y0 + fh; y++) for (let x = x0; x < x0 + fw; x++) { P(x, y, k); set(x, y, 0); } map.fields.push({ x: x0, y: y0, w: fw, h: fh, k, c: Math.floor(rnd() * 3) }); return true; };
@@ -89,10 +92,10 @@
     const fence = (x0, y, len) => { if (len < 1 || hits(x0 + 0.4, y - 0.2, x0 + len - 0.4, y + 1)) return; for (let x = x0; x < x0 + len; x++) if (!FREE.has(at(x, y))) return; for (let x = x0; x < x0 + len; x++) set(x, y, 10); map.fences.push({ x: x0, y, n: len }); busy.push([x0, y - 0.3, x0 + len, y + 1]); };
     rowsOf.forEach(r => { for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i], x0 = a[1] + a[3], len = b[1] - x0; if (a[0] !== 'house' || b[0] !== 'house' || len > 4 || Math.abs(a[2] - b[2]) > 2) continue; if (rnd() < 0.85) fence(x0, Math.min(a[2], b[2]) - 1, len); } });
     // 집 옆 살림: 장독·짚더미·평상
-    const small = [['dc_jars', 62, 2], ['dc_hay', 70, 2], ['prop_jars', 60, 2], ['kr_basket', 40, 1]]; map.props.filter(p => p.house).forEach(p => { if (rnd() < 0.55) { const q = pick(small), s = rnd() < 0.5 ? p.x - q[2] : p.x + p.fw, y = p.y + p.fh - 1; if (area(s, y, s + q[2] - 1, y) && !hits(s + 0.1, y, s + q[2] - 0.1, y + 1)) prop(q[0], s, y, q[2], 1, q[1]); } });
+    const small = LK.side || [['dc_jars', 62, 2], ['dc_hay', 70, 2], ['prop_jars', 60, 2], ['kr_basket', 60, 2]]; map.props.filter(p => p.house).forEach(p => { if (rnd() < 0.55) { const q = pick(small), s = rnd() < 0.5 ? p.x - q[2] : p.x + p.fw, y = p.y + p.fh - 1; if (area(s, y, s + q[2] - 1, y) && !hits(s + 0.1, y, s + q[2] - 0.1, y + 1)) prop(q[0], s, y, q[2], 1, q[1]); } });
     // 장승 · 등: 마을 들머리와 광장
-    gs.forEach(g => { if (sea.has(g.side)) return; const c = (g.a0 + g.a1 + 1) / 2; const q = g.side === 'l' ? [3, Math.floor(LY[0](3) - mw / 2 - 1.2)] : g.side === 'r' ? [w - 4, Math.floor(LY[0](w - 4) - mw / 2 - 1.2)] : g.side === 'u' ? [upX + 2, 4] : [dnX + 2, h - 4]; if (area(q[0], q[1], q[0], q[1]) && !hits(q[0], q[1], q[0] + 1, q[1] + 1)) prop('dc_jangseung', q[0], q[1], 1, 1, 60); });
-    [[-1, -0.62], [1, -0.62], [-0.55, 0.86], [0.55, 0.86]].forEach(([a, b]) => { const x = Math.floor(cx + a * (pr[0] - 1.4)), y = Math.floor(py + b * pr[1]); if (at(x, y) === 1 && !hits(x, y, x + 1, y + 1)) prop('dc_lantern', x, y, 1, 1, 42); });
+    gs.forEach(g => { if (sea.has(g.side)) return; const c = (g.a0 + g.a1 + 1) / 2; const q = g.side === 'l' ? [3, Math.floor(LY[0](3) - mw / 2 - 1.2)] : g.side === 'r' ? [w - 4, Math.floor(LY[0](w - 4) - mw / 2 - 1.2)] : g.side === 'u' ? [upX + 2, 4] : [dnX + 2, h - 4]; if (area(q[0], q[1], q[0], q[1]) && !hits(q[0], q[1], q[0] + 1, q[1] + 1)) prop(AL ? AL.lamp[0] : 'dc_jangseung', q[0], q[1], 1, 1, AL ? AL.lamp[1] : 60); });
+    [[-1, -0.62], [1, -0.62], [-0.55, 0.86], [0.55, 0.86]].forEach(([a, b]) => { const x = Math.floor(cx + a * (pr[0] - 1.4)), y = Math.floor(py + b * pr[1]); if (at(x, y) === 1 && !hits(x, y, x + 1, y + 1)) prop(AL ? AL.lamp[0] : 'dc_lantern', x, y, 1, 1, AL ? AL.lamp[1] * 0.9 : 42); });
     /* ---------- 나무: 집·담·길을 덮지 않는 자리에만 ---------- */
     const TALL = { dc_snowpine: 1.75, dc_birch: 1.2 }, canTree = (x, y, S, edge, im) => { const hw = S / TS * 0.42, up = S / TS * (TALL[im] || 0.95); if (!FREE.has(at(x, y)) || pk[y * w + x] > 1 || hits(x + 0.5 - hw, y + 1 - up, x + 0.5 + hw, y + 1.05)) return false; for (let j = 0; j <= Math.ceil(up); j++) for (let i = -1; i <= 1; i++) { const v = at(x + i, y - j); if ((v === 1 || v === 7) && j < Math.max(3, up - 0.5)) return false; const q = pk[(y - j) * w + x + i]; if (q === 12 || q === 13) return false; } for (let j = 0; j <= 1; j++) for (let i = -1; i <= 1; i++) if (at(x + i, y + j) === 1) return false; return true; };
     const tree = (x, y, im, k, edge) => { const S = im[1] * (k || 1) * (0.92 + rnd() * 0.18); if (!canTree(x, y, S, edge, im[0])) return false; set(x, y, 2); map.trees.push([x, y, im[0], S, rnd() < 0.5]); return true; };
@@ -146,11 +149,11 @@
     HB.paint(map, x, T);
     // 그림자와 세우는 것들
     const shade = (a, b, ww, d) => { const g = x.createLinearGradient(0, b - 6, 0, b + d); g.addColorStop(0, 'rgba(20,14,30,.42)'); g.addColorStop(1, 'rgba(20,14,30,0)'); x.fillStyle = g; x.fillRect(a, b - 6, ww, d + 6); }, spot = (cx, by, rx, ry) => { x.fillStyle = 'rgba(20,24,16,.28)'; x.beginPath(); x.ellipse(cx, by, rx, ry, 0, 0, 7); x.fill(); };
-    map.props.forEach(p => { const cx = (p.x + p.fw / 2) * TS, by = (p.y + p.fh) * TS + (p.house ? 0 : 1), hh = p.pw * (p.house ? 0.76 : 1.5), n = p.house && LK.snow ? p.n + 's' : p.n; if (p.house) shade(cx - p.pw * 0.44, by, p.pw * 0.9, 15); else spot(cx, by - 4, p.pw * 0.4, 8); map.objs.push({ p79: n, pw: p.pw, flip: p.flip, cx, by, img: { width: p.pw, height: hh }, x: cx - p.pw / 2, y: by - hh, sy: by - 3 }); if (p.n === 'dc_lantern') map.glows.push({ x: cx, y: by - 30, r: 74, col: '#FFC46A' }); if (p.house) map.glows.push({ x: cx + 20, y: by - 40, r: 70, col: '#FFC46A' }); });
+    map.props.forEach(p => { const cx = (p.x + p.fw / 2) * TS, by = (p.y + p.fh) * TS + (p.house ? 0 : 1), hh = p.pw * (p.house ? (M.nat ? 1.05 : 0.76) : /_lamp$/.test(p.n) ? 2.7 : 1.5), n = p.house && LK.snow ? p.n + 's' : p.n; if (p.house) shade(cx - p.pw * 0.44, by, p.pw * 0.9, 15); else spot(cx, by - 4, p.pw * 0.4, 8); map.objs.push({ p79: n, pw: p.pw, flip: p.flip, cx, by, img: { width: p.pw, height: hh }, x: cx - p.pw / 2, y: by - hh, sy: by - 3 }); if (p.n === 'dc_lantern' || /_lamp$/.test(p.n)) map.glows.push({ x: cx, y: by - 30, r: 74, col: '#FFC46A' }); if (p.house) map.glows.push({ x: cx + 20, y: by - 40, r: 70, col: '#FFC46A' }); });
     map.buildings.forEach(b => { shade(b.x * TS - 6, (b.y + b.h) * TS, b.w * TS + 12, 16); map.objs.push({ img: { width: b.w * TS + 34, height: 200 }, x: b.x * TS - 17, y: (b.y + b.h) * TS - 194, sy: (b.y + b.h) * TS - 1, b }); map.glows.push({ x: (b.door.x + 0.5) * TS, y: (b.y + b.h - 1) * TS, r: 80, col: '#FFD27A' }); });
     { const f = map.forge; spot((f.x + f.w / 2) * TS, (f.y + f.h) * TS, 66, 9); map.objs.push({ img: { width: 150, height: 150 }, x: f.x * TS - 22, y: (f.y + f.h) * TS - 146, sy: (f.y + f.h) * TS - 1, forge: f }); map.glows.push({ x: (f.x + 0.7) * TS, y: (f.y + 1.2) * TS, r: 80, col: '#FF8A3D' }); }
     if (map.station) { const s = map.station; shade(s.x * TS - 10, (s.y + s.h) * TS, s.w * TS + 20, 16); map.objs.push({ station: s, img: { width: s.w * TS + 66, height: 200 }, x: s.x * TS - 33, y: (s.y + s.h) * TS - 194, sy: (s.y + s.h) * TS - 1 }); }
-    map.fences.forEach(f => { const q = wall(f.n, T, LK.snow, map.id + f.x); shade(f.x * TS, (f.y + 1) * TS - 2, f.n * TS, 9); map.objs.push({ img: q, x: f.x * TS, y: (f.y + 1) * TS - 32, sy: (f.y + 1) * TS - 2, wall: true }); });
+    map.fences.forEach(f => { const q = wall(f.n, T, LK.snow, map.id + f.x, M.nat); shade(f.x * TS, (f.y + 1) * TS - 2, f.n * TS, 9); map.objs.push({ img: q, x: f.x * TS, y: (f.y + 1) * TS - 32, sy: (f.y + 1) * TS - 2, wall: true }); });
     map.trees.forEach(([tx, ty, n, S, fl]) => { const bx = tx * TS + 16, by = (ty + 1) * TS - 2; spot(bx + 3, by - 2, S * 0.28, 8); map.objs.push({ jj: 'deco', im: n, dw: S, flip: fl, noSh: true, img: { width: S, height: S * 1.2 }, x: bx - S / 2, y: by - S * 1.2, sy: by, bx, by }); });
     if (map.way) map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y });
     if (map.gStele) { const g = map.gStele, sp = T.steleSprite(); map.objs.push({ sign: true, stele: true, img: sp, x: g.x - sp.width / 2, y: g.y - sp.height + 6, sy: g.y }); }
@@ -164,9 +167,10 @@
   }
   // 돌담: 막돌을 쌓고 위에 기와(눈 고을은 눈)를 얹음
   const wc = {};
-  function wall(n, T, snow, key) {
-    const k = n + (snow ? 's' : '') + (hash(key) % 3); if (wc[k]) return wc[k]; const [c, x] = T.mk(n * TS, 32), r = T.seeded('wall' + k), P = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); }, W = n * TS;
+  function wall(n, T, snow, key, nat) {
+    const k = n + (nat || (snow ? 's' : '')) + (hash(key) % 3); if (wc[k]) return wc[k]; const [c, x] = T.mk(n * TS, 32), r = T.seeded('wall' + k), P = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); }, W = n * TS;
     P(0, 6, W, 26, '#4E3E2C'); for (let j = 0; j < 3; j++) for (let a = -(j % 2) * 7; a < W;) { const q = 10 + Math.floor(r() * 9), col = ['#A8987A', '#94846A', '#B8A88A', '#8C7E68'][Math.floor(r() * 4)], X = Math.max(1, a + 1), E = Math.min(W - 1, a + q); if (E > X) { P(X, 11 + j * 7, E - X, 6, col); P(X, 11 + j * 7, E - X, 2, T.shade(col, 0.24)); } a += q + 1; }
+    if (nat) { P(0, 6, W, 26, nat === 'jp' ? '#8A7A62' : '#7A4632'); if (nat === 'jp') { P(1, 11, W - 2, 13, '#F4EDDC'); P(1, 24, W - 2, 6, '#7A5A3C'); for (let a = 6; a < W; a += 12) P(a, 24, 1, 6, '#4E3622'); } else for (let j = 0; j < 3; j++) for (let a = -(j % 2) * 6; a < W; a += 12) { const X = Math.max(1, a + 1), E = Math.min(W - 1, a + 11); if (E > X) { P(X, 11 + j * 7, E - X, 6, j % 2 ? '#C98A62' : '#BE7E58'); P(X, 11 + j * 7, E - X, 2, '#DDA47C'); } } }
     P(0, 0, W, 11, '#241A14'); for (let a = 0; a < W; a += 8) { P(a + 1, 1, 6, 8, snow ? '#E8F0FA' : '#5A6270'); P(a + 1, 1, 2, 8, snow ? '#FFFFFF' : '#858E9E'); P(a + 1, 8, 6, 2, '#363C48'); } P(0, 0, W, 2, snow ? '#FFFFFF' : '#9AA2B0'); return (wc[k] = c);
   }
   function mini(map, T, LK) { const { w, h, at, pk } = map, [c, x] = T.mk(w, h); for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const v = at(i, y), k = pk[y * w + i]; x.fillStyle = v === 7 ? '#FFD27A' : v === 6 ? '#E0913A' : v === 9 ? '#FF8A3D' : v === 11 ? '#9AE6FF' : k === 9 ? '#3FA0D0' : k === 8 ? '#F0D898' : k === 10 ? '#C08A4E' : k === 13 ? '#7CC8A0' : k === 12 ? '#A87C48' : v === 1 ? '#E6D3A4' : v === 2 ? (LK.snow ? '#9FC0DC' : '#3E7A34') : v === 10 && !k ? (LK.snow ? '#C8D8EC' : '#6FA048') : v === 10 ? '#B88A50' : LK.snow ? '#EEF4FC' : '#86BE5A'; x.fillRect(i, y, 1, 1); } return c; }

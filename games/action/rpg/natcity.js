@@ -20,6 +20,8 @@
       rows: [14, 26], cols: [[4, 12], [15, 21], [32, 39], [42, 50]] }
   };
   const sizeOf = M => (M.big ? 'big' : M.small ? 'small' : 'mid');
+  // 바닷가 도시인데 뱃길 출구가 없는 곳: 그쪽에 바다(광동 광주·상해 = 강)와 고깃배만 보임
+  const VIEW = { 나가사키: 'l', 나하: 'l', 후쿠오카: 'u', 하코다테: 'd', 산해관: 'd', 상해: 'r', 천주: 'd', '광동 광주': 'd' }, RIV = new Set(['상해', '광동 광주']);
   const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
   function make(M, R, T) {
@@ -40,7 +42,9 @@
       else { const y = K === 'big' ? 43 : K === 'mid' ? 33 : 27; G(q.side, q.to, y, { a0: y - 1, a1: y + 1, link: true, town: true }); if (q.side === 'l') road(0, y - 1, 6, y + 1, K === 'small' ? 5 : 1); else road(w - 7, y - 1, w - 1, y + 1, K === 'small' ? 5 : 1); }
     });
     if (map.exitL) road(0, mid - 1, 3, mid + (K === 'small' ? 1 : 2), K === 'small' ? 5 : 2); if (map.exitR) road(w - 4, mid - 1, w - 1, mid + (K === 'small' ? 1 : 2), K === 'small' ? 5 : 2);
-    map.gates = gs; const open = (s, k) => gs.some(g => g.side === s && k >= g.a0 && k <= g.a1);
+    { const s = VIEW[M.name]; if (s && !gs.some(g => g.side === s)) { const c = s === 'u' ? (K === 'big' ? 20 : 18) : cx, v = { side: s, to: null, view: true, river: RIV.has(M.name), a0: s === 'u' ? c - 1 : s === 'd' ? cx - lk - 1 : mid - 1, a1: s === 'u' ? c + 1 : s === 'd' ? cx + lk : mid + 2 }; map.view = v;
+      if (s === 'u') road(c - 1, 0, c + 1, mid, 1); else if (s === 'd') road(cx - lk, h - 4, cx + lk - 1, h - 1, 2); else if (s === 'l') road(0, mid - 1, 3, mid + 2, 2); else road(w - 4, mid - 1, w - 1, mid + 2, 2); } }
+    map.gates = gs; const open = (s, k) => gs.concat(map.view || []).some(g => g.side === s && k >= g.a0 && k <= g.a1);
     // 가장자리: 도시 = 성벽, 작은 마을 = 숲
     if (K !== 'small') { for (let x = 0; x < w; x++) { for (let y = 0; y < 3; y++) if (!open('u', x)) { set(x, y, 10); pk[y * w + x] = 0; } for (const y of [h - 2, h - 1]) if (!open('d', x)) { set(x, y, 10); pk[y * w + x] = 0; } } for (let y = 0; y < h; y++) { for (const x of [0, 1]) if (!open('l', y)) { set(x, y, 10); pk[y * w + x] = 0; } for (const x of [w - 2, w - 1]) if (!open('r', y)) { set(x, y, 10); pk[y * w + x] = 0; } } }
     else { for (let x = 0; x < w; x++) { if (!open('u', x)) set(x, 0, 2); if (!open('d', x)) set(x, h - 1, 2); } for (let y = 0; y < h; y++) { if (!open('l', y)) set(0, y, 2); if (!open('r', y)) set(w - 1, y, 2); } }
@@ -75,7 +79,7 @@
       if (L.side && (K === 'big' || L.side[4] < 11)) { const q = L.side; [cx - q[4] - q[2], cx + q[4]].forEach(x => { const X = K === 'mid' ? x + (x < cx ? 1 : -1) : x; if (area(X, by - q[3] - 1, X + q[2] - 1, by - 2)) prop(q[0], X, by - q[3] - 1, q[2], q[3], q[1], { lm: true }); }); }
       if (L.front) arch(L.front[0], by + 2, L.front[1], 3); }
     if (L && L.sea && K === 'small' && !gs.some(g => g.side === 'u')) { for (let y = 3; y <= 11; y++) for (let x = 19; x <= 34; x++) if (Math.hypot((x - 26.5) / 8, (y - 7) / 4.6) < 1) set(x, y, 4); map.props.push({ n: L.n, x: 24, y: 8, fw: 6, fh: 1, pw: L.pw, label: L.label, lm: true, wet: true }); }
-    if (LK.gate && K !== 'small' && gs.some(g => g.side === 'd')) arch(LK.gate.n, h - 5, K === 'big' ? 268 : 206, lk + 1);
+    if (LK.gate && K !== 'small' && gs.concat(map.view || []).some(g => g.side === 'd')) arch(LK.gate.n, h - 5, K === 'big' ? 268 : 206, lk + 1);
     // 광장 한가운데 연못 · 창고 · 잡화상 · 이정표
     const fy = K === 'big' ? 35 : K === 'mid' ? 25 : 19;
     if (K !== 'small') { const q = LK.pond; prop(q[0], cx - q[2] / 2, fy, q[2], q[3], q[1], { flat: true }); map.fxAt = [cx, fy + 1]; }
@@ -204,7 +208,7 @@
     P(X, Y + H - 4, W, 4, 'rgba(20,14,30,.35)');
   }
   function walls(map, T, x) {
-    const I = map.inner || { x: 0, y: 0, w: map.w, h: map.h }, { w, h } = I, gates = map.gates.map(g => { const o = g.side === 'u' || g.side === 'd' ? I.x : I.y; return { side: g.side, a0: (g.zone ? g.wa0 : g.a0) - o, a1: (g.zone ? g.wa1 : g.a1) - o }; }), jp = map.M.nat === 'jp', W = w * TS, H = h * TS, P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); };
+    const I = map.inner || { x: 0, y: 0, w: map.w, h: map.h }, { w, h } = I, gates = map.gates.concat(map.view || []).map(g => { const o = g.side === 'u' || g.side === 'd' ? I.x : I.y; return { side: g.side, a0: (g.zone ? g.wa0 : g.a0) - o, a1: (g.zone ? g.wa1 : g.a1) - o }; }), jp = map.M.nat === 'jp', W = w * TS, H = h * TS, P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); };
     x.save(); x.translate(I.x * TS, I.y * TS);
     const runs = (s, n) => { const o = []; let a = 0; for (let k = 0; k <= n; k++) if (k === n || gates.some(g => g.side === s && k >= g.a0 && k <= g.a1)) { if (k > a) o.push([a, k - a]); a = k + 1; } return o; };
     runs('u', w).forEach(([a, n]) => { face(x, T, jp, a * TS, 0, n * TS, 3 * TS - 6); const g = x.createLinearGradient(0, 3 * TS - 6, 0, 3 * TS + 18); g.addColorStop(0, 'rgba(20,14,30,.4)'); g.addColorStop(1, 'rgba(20,14,30,0)'); x.fillStyle = g; x.fillRect(a * TS, 3 * TS - 6, n * TS, 24); });
