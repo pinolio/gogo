@@ -260,13 +260,13 @@
   /* 도시 꾸미기 자료 (natcity.js 가 씀): 그림 이름은 img/v79
    *  house 도시의 집 · hut 작은 마을의 집 = [그림, 폭px, 막는 칸 가로, 세로] · pond 광장 연못 · garden 정원 · tree 가로수 · bloom 꽃나무 · lamp 등불 · guard 명소 앞 한 쌍 · pot 화분 · stall 가판대 · shed 창고 · gate 아래 출구의 문 · water 운하가 흐르는 도시 */
   const LOOK = {
-    kr: { bld: 'n_kr_b_' },   // 새로 지은 한반도 마을의 가게 그림 (korvil.js)
+    kr: { bld: 'n_kr_b_', stall: ['n_kr_stall'], shed: 'n_kr_shed' },   // 새로 지은 한반도 마을의 가게 그림 (korvil.js)
     jp: { house: [['4', 178], ['6', 206], ['5', 176], ['4b', 178], ['2', 204], ['6b', 206], ['5b', 176]].map(q => ['n_jp_h' + q[0], q[1], 6, 4]), hut: [['n_jp_h1', 160, 5, 3], ['n_jp_h2', 178, 5, 3], ['n_jp_h3', 164, 5, 3]], bld: 'n_jp_b_',
       pond: ['n_jp_pool', 280, 8, 4], garden: ['n_jp_pool', 216, 6, 3], tree: [['n_t_cherry', 118], ['n_t_pine1', 116], ['n_t_maple', 104], ['n_t_cherry', 118]], bloom: [['n_t_cherry', 124], ['n_t_cherry', 124], ['n_t_pine2', 116]],
       lamp: ['jp_lamp', 42], guard: ['jp_stonelamp', 50], pot: ['jp_pot', 46], stall: ['n_jp_stall', 136, 3, 1], shed: 'n_jp_shed', gate: { n: 'jp_torii2', pw: 1 }, petal: ['#FFC2D8', '#FF9EC2', '#FFFFFF'], water: ['오사카', '에도', '히로시마', '후쿠오카', '나하'] },
     cn: { house: [['4', 200], ['3', 204], ['5', 190], ['6', 212], ['4b', 200], ['5b', 190], ['6b', 212]].map(q => ['n_cn_h' + q[0], q[1], 6, 4]), hut: [['n_cn_h1', 172, 5, 3], ['n_cn_h6', 184, 5, 3], ['n_cn_h3', 172, 5, 3]], bld: 'n_cn_b_',
       pond: ['cn_pool', 280, 8, 4], garden: ['n_cn_pavil', 236, 6, 3], tree: [['n_t_willow', 116], ['n_t_magnolia', 108], ['n_t_pine2', 112], ['n_t_ginkgo', 104]], bloom: [['n_t_magnolia', 116], ['n_t_cherry', 118], ['n_t_willow', 118]],
-      lamp: ['cn_lamp', 62], guard: ['cn_lion2', 58], pot: ['cn_pot', 40], stall: ['n_cn_stall', 128, 3, 1], shed: 'cn_shed', petal: ['#FF6A5A', '#FFC23D', '#FF9EC2'], water: ['소주', '항주', '양주', '남경', '상해', '광동 광주'] }
+      lamp: ['cn_lamp', 62], guard: ['cn_lion2', 58], pot: ['cn_pot', 40], stall: ['n_cn_stall', 128, 3, 1], shed: 'n_cn_shed', petal: ['#FF6A5A', '#FFC23D', '#FF9EC2'], water: ['소주', '항주', '양주', '남경', '상해', '광동 광주'] }
   };
   // 도시마다 한가운데 큰길 위에 서는 명소 [그림, 폭, 이름표] · 없는 도시는 mark 에서 고름
   // 명소 그림: pw 폭, fh 막는 세로 칸, in 그림 양옆 빈칸, side 양옆에 함께 서는 그림 [그림, 폭, 가로 칸, 세로 칸, 가운데에서 떨어진 칸], front 앞에 서는 문

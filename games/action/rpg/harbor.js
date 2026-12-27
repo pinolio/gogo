@@ -92,7 +92,7 @@
   }
   function objs(map) {
     (map.boats || []).forEach(b => map.objs.push({ hb: true, pic: b.n, sea: true, flip: b.flip, dw: b.w, img: { width: b.w, height: 290 }, x: b.x - b.w / 2, y: b.y - 290, sy: b.sy, by: b.y }));
-    (map.dockProps || []).forEach(([n, cx, by, pw]) => map.objs.push({ hb: true, p79: n, pw, cx, by, img: { width: pw, height: pw * 1.4 }, x: cx - pw / 2, y: by - pw * 1.4, sy: by - 2 }));
+    (map.dockProps || []).forEach(([n0, cx, by, pw0]) => { const { n, pw } = window.GoRPGVGround.prop({ n: n0, pw: pw0 }); map.objs.push({ hb: true, p79: n, pw, cx, by, img: { width: pw, height: pw * 1.4 }, x: cx - pw / 2, y: by - pw * 1.4, sy: by - 2 }); });
   }
   /* 배 타는 동그라미 (마을 나루터 · 배 위 스테이지 갑판): 밟으면 다음 스테이지 */
   function draw(c, map, now) {
