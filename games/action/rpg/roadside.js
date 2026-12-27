@@ -54,9 +54,17 @@
     function spawnGob() {
       const p = pick(spots(190, 330)); if (!p) return; const m = X.mk(Object.assign({}, M().mon, { name: '황금 도깨비', rd: 'gob', noKnock: false }), M().rec);
       Object.assign(m, { rd: 'gob', x: p.x, y: p.y, hx: p.x, hy: p.y, noRespawn: true, atk: 0, gold: 0, exp: 0, t: CFG.gob.life, a: Math.random() * 6.28, bit: 8, el: null, face: 1, spr: Object.assign({}, m.spr, { w: 56, h: 62, wait: false }) }); m.max = m.hp = Math.round(F_().monHp(M().rec) * CFG.gob.hp);
-      G.mons.push(m); A.gob = m; st().gob = now0(); coins(p.x, p.y - 30, 24); G.title = { t: 0, text: '황금 도깨비!', sub: '달아나기 전에 잡으면 골드를 쏟아요' }; X.ding();
+      G.mons.push(m); A.gob = m; st().gob = now0(); m.born = performance.now(); ['gr1', 'gr2', 'gr3', 'gr4', 'gr5', 'gr6', 'gd1', 'gd2', 'gd3', 'gd4', 'gd5'].forEach(JS.img || (() => 0)); coins(p.x, p.y - 30, 24); G.title = { t: 0, text: '황금 도깨비!', sub: '달아나기 전에 잡으면 골드를 쏟아요' }; X.ding();
     }
-    function gobGone(m) { m.dead = true; A.gob = null; }
+    /* 도깨비 동작 (12/28 선생님 「황금도깨비 모션 업그레이드」): 달리기 여섯 장 gr1~6 · 킥킥 gd1 · 깡충 gd2 · 빙글 gd3 · 메롱 gd4 · 깜짝 gd5
+     *  멀찍이 달아나면 멈춰서 춤추고 놀림 · 나타날 때 톡 튀어나옴 · 잡으면 동전을 쏟으며 날아감 · 시간이 다 되면 연기 속으로 뿅 */
+    const DANCE = [[1, 2, 1, 2, 1, 2], [2, 3, 2, 3, 2, 3], [1, 4, 4, 4, 1, 4]];
+    function gobGone(m, how) { m.dead = true; A.gob = null; if (m.rd === 'gob') A.out = { x: m.x, y: m.y, f: m.face || 1, t0: performance.now(), how: how || 'puff' }; }
+    function gobPose(m, now) {   // [그림, 위로 뜬 높이, 가로 배율, 세로 배율, 기울기]
+      const T = now / 1000; if (m.ow > 0 || m.stun > 0) return ['gd5', m.ow > 0 ? Math.sin(Math.min(1, m.ow / 0.45) * Math.PI) * 16 : 0, 1, 1, m.stun > 0 ? Math.sin(T * 9) * 0.06 : -0.1];
+      if (m.dz > 0) { const L = DANCE[m.dk || 0], q = (1.8 - m.dz) / 0.3, i = Math.min(5, Math.floor(q)), k = q - Math.floor(q), n = L[i], up = n === 2 ? Math.sin(k * Math.PI) * 13 : Math.abs(Math.sin(k * Math.PI)) * 3, sq = 1 - 0.07 * Math.cos(k * Math.PI * 2); return ['gd' + n, up, 2 - sq, sq, n === 3 ? Math.sin(k * Math.PI) * 0.12 : 0]; }
+      const u = (m.st || 0) / 15, i = Math.floor(u) % 6, k = u % 1; return ['gr' + (i + 1), Math.abs(Math.sin(u / 3 * Math.PI)) * 5, 1, 1 - 0.035 * Math.cos(k * Math.PI * 2), 0.05]; }
+    function gobSpr(c, id, x, y, sx, sy, rot, f, a) { c.save(); c.translate(x, y); c.scale(sx, sy); c.translate(-x, -y); spr(c, id, x, y + 2, 96, f, a, rot); c.restore(); }
 
     /* ---- 길에서 만나는 사람 ---- */
     function spawnNpc(k) {
@@ -78,9 +86,9 @@
 
     const E = {
       A, CFG, spawnGob, spawnNpc, boxes, chestAt, roadSpot,
-      reset() { A.gob = null; A.q = null; A.box = null; A.map = null; },
+      reset() { A.gob = null; A.out = null; A.q = null; A.box = null; A.map = null; },
       tick(dt) {
-        if (A.map !== G.map) { A.map = G.map; A.gob = null; A.q = null; A.box = null; A.look = null; A.stay = 0; A.full = 0; A.roll = 1.6; }
+        if (A.map !== G.map) { A.map = G.map; A.gob = null; A.out = null; A.q = null; A.box = null; A.look = null; A.stay = 0; A.full = 0; A.roll = 1.6; }
         if (!okMap() || G.dead || G.ptDown) return; const r = st();
         // 보물 상자
         if (chMap() && !A.box) { const q = boxes().find(b => b[0] === M().no && b[2] <= Date.now()); if (q && (A.look = (A.look == null ? 0.8 : A.look) - dt) <= 0) { const p = chestAt(q[1]); if (p) { A.box = { q, x: p.x, y: p.y }; X.say('이 사냥터 어딘가에 보물 상자가 있어요!', 3.5); } } }
@@ -109,20 +117,24 @@
         const f = m.hp / m.max; while (m.bit > 0 && f < m.bit / 8 - 0.001) { m.bit--; if (m.hp > 0) { const g = Math.round(F_().monGold(M().rec) * F_().monGoldK * CFG.gob.bit); X.S().gold += g; float(m.x, m.y - 86, `+${g} G`, '#FFD23F'); coins(m.x, m.y - 34, 9); m.ow = 0.45; } }
         if (m.ow > 0) m.ow -= dt; if (m.stun > 0) { m.stun -= dt; return true; } if (m.slow > 0) m.slow -= dt; if (m.curse > 0) m.curse -= dt;
         const d = Math.hypot(m.x - G.px, m.y - G.py), sp = (d < 230 ? 128 : 62) * (m.slow > 0 ? 0.6 : 1) * dt; if ((m.tn = (m.tn || 0) - dt) <= 0) { m.tn = 0.5 + Math.random() * 0.5; if (d < 260) m.a = Math.atan2(m.y - G.py, m.x - G.px) + (Math.random() - 0.5) * 1.5; else m.a += (Math.random() - 0.5) * 2; }
+        if (m.ow > 0 || d < 200) m.dz = 0; else if (m.dz > 0) { m.dz -= dt; m.face = G.px > m.x ? 1 : -1; if (Math.random() < 0.12) coins(m.x + (Math.random() - 0.5) * 40, m.y - 44, 1); return true; } else if ((m.dn = (m.dn == null ? 1.2 : m.dn) - dt) <= 0) { m.dn = 2.6 + Math.random() * 2.4; m.dz = 1.8; m.dk = Math.floor(Math.random() * DANCE.length); }
         const x0 = m.x, y0 = m.y; X.move(m, Math.cos(m.a) * sp, Math.sin(m.a) * sp); if (Math.hypot(m.x - x0, m.y - y0) < sp * 0.35) { m.a += 1.3 + Math.random(); m.tn = 0.35; } if (Math.abs(m.x - x0) > 0.1) m.face = m.x > x0 ? 1 : -1; m.st = (m.st || 0) + Math.hypot(m.x - x0, m.y - y0); return true;
       },
       kill(m) {
         if (m.rd === 'fox') { m.dead = true; m.hp = 0; m.noRespawn = true; coins(m.x, m.y - 26, 8); Fx.burst(m.x, m.y - 26, 10, Fx.pal('earth')); return true; }
-        if (m.rd !== 'gob') return false; if (m.dead) return true; m.hp = 0; gobGone(m); X.quest('gob'); coins(m.x, m.y - 30, 46); Fx.levelUp(m.x, m.y); G.shake = Math.max(G.shake, 7); G.flash = Math.max(G.flash, 0.3); const g = pay({ gold: CFG.gob.gold, exp: 0, pot: 0 }, m.x, m.y - 90); G.title = { t: 0, text: '황금 도깨비를 잡았어요!', sub: `${g.toLocaleString()} G 를 쏟았어요` }; X.ding(); return true;
+        if (m.rd !== 'gob') return false; if (m.dead) return true; m.hp = 0; gobGone(m, 'fly'); X.quest('gob'); coins(m.x, m.y - 30, 46); Fx.levelUp(m.x, m.y); G.shake = Math.max(G.shake, 7); G.flash = Math.max(G.flash, 0.3); const g = pay({ gold: CFG.gob.gold, exp: 0, pot: 0 }, m.x, m.y - 90); G.title = { t: 0, text: '황금 도깨비를 잡았어요!', sub: `${g.toLocaleString()} G 를 쏟았어요` }; X.ding(); return true;
       },
       drawMon(c, m, now) {
-        if (!m.rd) return false; const gob = m.rd === 'gob', h = gob ? 74 : 68, run = gob ? Math.floor((m.st || 0) / 16) % 2 : 0, id = gob ? (m.ow > 0 || m.stun > 0 ? 'gob3' : run ? 'gob2' : 'gob1') : 'fox', f = gob ? m.face : G.px > m.x ? 1 : -1, bob = gob ? Math.abs(Math.sin((m.st || 0) / 11)) * 7 : Math.abs(Math.sin(now / 110 + m.hx + m.x / 20)) * 4;
-        if (gob) { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, m.x, m.y - 34, 52, '#FFD23F', 0.5 + 0.15 * Math.sin(now / 120)); c.restore(); if (Math.random() < 0.25) coins(m.x - m.face * 20, m.y - 30, 1); }
-        if (m.flash > 0) { c.save(); c.filter = 'brightness(1.8)'; } spr(c, id, m.x, m.y - bob, h, f, 1); if (m.flash > 0) c.restore();
+        if (!m.rd) return false; const gob = m.rd === 'gob', h = gob ? 82 : 68, f = gob ? m.face : G.px > m.x ? 1 : -1;
+        if (gob) { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, m.x, m.y - 36, 54, '#FFD23F', 0.42 + 0.13 * Math.sin(now / 160)); c.restore(); if (!(m.dz > 0) && Math.random() < 0.25) coins(m.x - m.face * 20, m.y - 30, 1); }
+        if (m.flash > 0) { c.save(); c.filter = 'brightness(1.8)'; }
+        if (gob) { const [id, up, sx, sy, rot] = gobPose(m, now), b = Math.min(1, (now - (m.born || 0)) / 420), pop = b < 1 ? Math.max(0.05, b * (1 + 0.5 * Math.sin(b * Math.PI))) : 1; gobSpr(c, id, m.x, m.y - up, sx * pop, sy * pop, rot, f, 1); } else spr(c, 'fox', m.x, m.y - Math.abs(Math.sin(now / 110 + m.hx + m.x / 20)) * 4, h, f, 1);
+        if (m.flash > 0) c.restore();
         const w = gob ? 60 : 44, k = Math.max(0, m.hp / m.max), y = m.y - h - 14; c.fillStyle = '#1D2340'; c.fillRect(m.x - w / 2 - 2, y - 2, w + 4, 9); c.fillStyle = gob ? '#FFD23F' : '#FF5A5A'; c.fillRect(m.x - w / 2, y, w * k, 5); tag(c, gob ? `황금 도깨비 ${Math.ceil(m.t)}초` : '여우 도적', m.x, y - 6, gob ? '#FFE98A' : '#FFC9A0', 12); return true;
       },
       list(L, now) {
-        if (!okMap()) return; const ch = A.box;
+        if (!okMap()) return; const ch = A.box, O = A.out;
+        if (O) { const t = Math.max(0, now - O.t0) / 1000, L1 = O.how === 'fly' ? 1.1 : 0.55; if (t > L1) A.out = null; else L.push({ y: O.y, drp: c => { const k = t / L1; if (O.how === 'fly') { gobSpr(c, 'gd5', O.x - O.f * k * 90, O.y - Math.sin(k * Math.PI * 0.8) * 120, 1 - k * 0.3, 1 - k * 0.3, -k * 7, O.f, Math.min(1, (1 - k) * 3)); if (Math.random() < 0.6) coins(O.x - O.f * k * 90, O.y - 40 - Math.sin(k * Math.PI * 0.8) * 120, 2); } else { gobSpr(c, 'gd4', O.x, O.y - k * 26, 1 - k * 0.8, 1 + k * 0.25, 0, O.f, 1 - k); c.save(); c.globalAlpha = (1 - k) * 0.8; c.fillStyle = '#FFF2C4'; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28; c.beginPath(); c.arc(O.x + Math.cos(a) * k * 38, O.y - 32 + Math.sin(a) * k * 26, 13 * (1 - k * 0.5), 0, 7); c.fill(); } c.restore(); } } }); }
         if (ch) L.push({ y: ch.y, drp: c => { if (!ch.open) { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, ch.x, ch.y - 18, 44, '#FFD23F', 0.16 + 0.1 * Math.sin(now / 420)); c.restore(); } chest(c, ch.open, ch.x, ch.y + 10); if (near(ch, 130)) tag(c, ch.open ? '열었어요!' : '보물 상자', ch.x, ch.y - 62, ch.open ? '#BFE8FF' : '#FFE98A'); } });
         const q = A.q; if (!q) return; const nm = NAME[q.k], a = q.st === 'win' || q.st === 'lose' ? Math.min(1, q.t) : 1, who = (id, x, y, h, f, bob) => L.push({ y, drp: c => { spr(c, id, x, y - (bob || 0), h, f, a); } });
         if (q.k === 'merc') { who('cart', q.x + 62, q.y + 4, 62, 1); who('merc', q.x, q.y, 82, q.f); }
