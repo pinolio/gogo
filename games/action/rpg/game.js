@@ -217,7 +217,8 @@
   function fixSave(s) {
     const n = newSave(); if (!s || typeof s !== 'object' || s.v !== SAVE_V) { fixChars(n, {}); return n; }   // v394 새 캐릭도 1칸
     const oldStatV = s.statV;   // 기본값을 채우기 전에 기억 (v44 스탯 바뀜 확인용)
-    Object.keys(n).forEach(k => { if (s[k] === undefined) s[k] = n[k]; });
+    const oldBook = !Array.isArray(s.jk);   // 숙련도 전 저장 (BOOK.fix 가 등급을 숙련도로 한 번 옮김)
+    Object.keys(n).forEach(k => { if (s[k] === undefined) s[k] = n[k]; }); if (oldBook) delete s.jk;
     s.lv = clamp(Math.floor(+s.lv || 1), 1, D.MAX_LV); { const nn = (v, d) => { v = +v; return isFinite(v) && v >= 0 ? Math.min(v, 9e15) : d; }; s.exp = nn(s.exp, 0); s.gold = Math.floor(nn(s.gold, 0)); s.hp = nn(s.hp, 0); s.mp = nn(s.mp, 0); s.play = nn(s.play, 0); s.kills = Math.floor(nn(s.kills, 0));
       ['x', 'y'].forEach(k => { if (s[k] != null && !(typeof s[k] === 'number' && isFinite(s[k]))) s[k] = null; });
       [s.inv, s.store].forEach(L => { if (Array.isArray(L)) L.forEach(x => { if (x && typeof x === 'object') x.n = Math.floor(nn(x.n, 0)); }); }); }   // v397 숫자 자리에 글자·빈 값·끝없는 수가 있으면 바로잡음
@@ -361,7 +362,7 @@
   .rg-jobs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; } .rg-jobs .j1 { grid-row: 1 / 3; align-self: start; } .rg-jbt { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
   .rg-jobs figure { margin: 0; border: 2px solid #5C74C8; border-radius: 10px; overflow: hidden; background: #0E1530; } .rg-jobs figure.on { border-color: #FFD23F; box-shadow: 0 0 12px rgba(255,210,63,.7); }
   .rg-jobs img { display: block; width: 100%; aspect-ratio: 640 / 760; object-fit: cover; } .rg-jobs figcaption { padding: 4px 2px 6px; text-align: center; font-weight: 700; font-size: 13px; line-height: 1.25; word-break: keep-all; } .rg-jobs small { display: block; color: #FFD23F; font-size: 12px; }
-  .rg-jobup { display: flex; gap: 18px; align-items: center; justify-content: center; } .rg-jobup img { height: min(350px, 58vh); border-radius: 14px; border: 3px solid #FFD23F; box-shadow: 0 0 26px rgba(255,210,63,.55); animation: rgJobUp .6s ease-out; } .rg-jobup b { font-family: var(--f-display); font-size: 28px; color: #FFD23F; } .rg-jobup p { margin: 8px 0; color: #FFF4D0; }
+  .rg-jobup { display: flex; gap: 18px; align-items: center; justify-content: center; } .rg-jobup img { height: min(350px, 58vh); border-radius: 14px; border: 3px solid #FFD23F; box-shadow: 0 0 26px rgba(255,210,63,.55); animation: rgJobUp .6s ease-out; } .rg-jobup > div > b { font-family: var(--f-display); font-size: 28px; color: #FFD23F; } .rg-jobup p { margin: 8px 0; color: #FFF4D0; }
   @keyframes rgJobUp { from { transform: scale(.7); filter: brightness(3); opacity: 0; } to { transform: none; filter: none; opacity: 1; } } @media (prefers-reduced-motion: reduce) { .rg-jobup img { animation: none; } }
   .rg-panel.rg-fit { bottom: auto; max-height: 92%; }   /* v169 스킬 창 아래 빈 공간 없앰 (많으면 92% 까지 커지고 스크롤) */
   .rg-panel h3 { font-family: var(--f-display); font-size: 22px; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
@@ -376,6 +377,7 @@
   .ms-row>img{width:52px;height:78px;object-fit:contain;flex:none}.ms-cur{background:#FFD23F;color:#1D2340;border-radius:7px;padding:1px 8px;font-size:12px}
   .ms-dots{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}.ms-dots i{font-style:normal;font-size:12px;font-weight:800;padding:1px 10px;border-radius:99px;border:2px solid #5C6FD0;color:#C9D8FF;background:#10183C}.ms-dots i.on{background:#FFD23F;border-color:#FFD23F;color:#1D2340}.ms-dots i.nx{border-color:#5FE08A;color:#7DFFC4}
   .ms-need{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}.ms-need span{padding:2px 9px;border-radius:99px;border:2px solid #FFB03A;color:#FFE9C0;background:#0E1530;font-size:12.5px}.ms-need span.ok{border-color:#5FE08A;color:#5FE08A}
+  @media(max-width:620px){.rg-jobup{flex-direction:column}.rg-jobup img{height:200px}.rg-jobup>div{width:100%}}
   .ms-top{display:flex;gap:16px;align-items:flex-start;margin:8px 0}.ms-top>img{width:min(190px,34%);border-radius:14px;border:3px solid #FFD23F}.ms-top>div{flex:1;min-width:0}.ms-top p{margin:6px 0;color:#FFF4D0}.ms-top h4{margin:10px 0 4px;color:#FFD23F}
   .rg-list .rg-lockhd { list-style: none; margin: 10px 0 2px; color: #FFB03A; font-weight: 700; font-size: 14px; }
   .rg-help h4 { margin: 12px 0 4px; color: #FFD23F; font-size: 15px; } .rg-help h4:first-child { margin-top: 2px; } .rg-help .ult-rules { gap: 5px; } .rg-help .ult-rules b { color: #FFE27A; }
@@ -6002,7 +6004,7 @@
           + BOOK.REGION.filter(r => r[1] === n).map(([rg, , L]) => `<h4 class="sk-rg">${rg} <small>${L.filter(q => skLearned(q[0])).length}/${L.length}</small></h4><ul class="rg-list">${L.map(([id, t]) => skRow(id, t === town && pane === 'school')).join('')}</ul>`).join('');
       }
       // 스승 여덟 분 (스킬 창) · 한 분의 가르침 (스승 앞에서)
-      const msN = nm => (S.mst && S.mst[nm]) || 0, msSrc = M => { const f = String(M.img).replace(/^v:/, ''), im = img79(f); return im ? im.src : `games/action/rpg/img/v79/${f}.png?v=403`; };
+      const msN = nm => (S.mst && S.mst[nm]) || 0, msSrc = M => { const f = String(M.img).replace(/^v:/, ''), im = img79(f); return im ? im.src : `games/action/rpg/img/v79/${f}.webp?v=1`; };
       const msDots = k => `<span class="ms-dots">${BOOK.LNAME.map((t, i) => `<i class="${i < k ? 'on' : i === k ? 'nx' : ''}">${t}</i>`).join('')}</span>`;
       const msNeed = L => `<div class="ms-need">${L.need.map(x => `<span class="${x.ok ? 'ok' : ''}">${x.ok ? '✔' : '○'} ${x.t}</span>`).join('')}</div>`;
       function msListHtml() {

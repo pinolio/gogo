@@ -214,6 +214,7 @@
   function skIconBg(q) {   // 마법 칸 그림 (없으면 원소 색)
     if (!q) return '';
     if (q.els.length > 1) { const i = FU_ORDER.indexOf(q.els.slice().sort().join('+')); if (i >= 0) return sheetBg('ic_fusion.png', i, 21); }
+    { const bi = ((window.GoRPGBook || {}).NEW || []).findIndex(r => r[0] === q.id); if (bi >= 0) return `url(${RPG_IMG}ic_book.webp?v=1) ${(bi % 20 / 19 * 100).toFixed(3)}% ${Math.floor(bi / 20) * 50}% / 2000% 300% no-repeat`; }
     const i = SK_ORDER.indexOf(q.id); if (i >= 0) return sheetBg('ic_skill.png', i, 30);
     return `radial-gradient(circle at 35% 30%, ${EL[q.els[q.els.length - 1]].c2}, ${EL[q.els[0]].c} 70%)`;
   }
