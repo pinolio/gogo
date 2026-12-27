@@ -10,10 +10,10 @@
   const SIZE = {
     big: { w: 108, h: 78, mid: 30, cx: 54,
       st: [[2, 29, 105, 32, 2], [2, 42, 105, 44, 1], [2, 54, 105, 56, 1], [2, 66, 105, 68, 1], [4, 17, 34, 19, 1], [73, 17, 103, 19, 1],
-        [51, 33, 56, 77, 2], [19, 6, 21, 72, 1], [86, 6, 88, 72, 1], [35, 6, 37, 72, 1], [70, 6, 72, 72, 1], [40, 24, 67, 41, 3]],
+        [51, 33, 56, 77, 2], [19, 17, 21, 68, 1], [86, 17, 88, 68, 1], [35, 17, 37, 68, 1], [70, 17, 72, 68, 1], [40, 24, 67, 41, 3]],
       rows: [16, 28, 41, 53, 65], cols: [[4, 18], [22, 34], [38, 50], [57, 69], [73, 85], [89, 103]] },
     mid: { w: 72, h: 52, mid: 20, cx: 36,
-      st: [[2, 19, 69, 22, 2], [2, 32, 69, 34, 1], [2, 44, 69, 46, 1], [34, 23, 37, 51, 2], [17, 5, 19, 47, 1], [52, 5, 54, 47, 1], [25, 16, 46, 31, 3]],
+      st: [[2, 19, 69, 22, 2], [2, 32, 69, 34, 1], [2, 44, 69, 46, 1], [34, 23, 37, 51, 2], [17, 19, 19, 46, 1], [52, 19, 54, 46, 1], [25, 16, 46, 31, 3]],
       rows: [18, 31, 43], cols: [[4, 16], [20, 33], [38, 51], [55, 67]] },
     small: { w: 54, h: 38, mid: 15, cx: 27,
       st: [[1, 15, 52, 16, 5], [6, 27, 47, 28, 5], [26, 17, 27, 37, 5], [13, 17, 14, 27, 5], [40, 17, 41, 27, 5], [22, 17, 31, 25, 5]],
@@ -119,7 +119,10 @@
     map.startL = { x: 2.5 * TS, y: (mid + 1) * TS }; map.startR = { x: (w - 2.5) * TS, y: (mid + 1) * TS };
     // 사람 자리: [x, y, 누구] (room.js)
     map.folkAt = K === 'big' ? [[46, 31.6, 0], [62, 31.2, 1], [28, 31.6, 2], [80, 31.4, 3], [45, 43.6, 2], [64, 55.6, 0], [30, 55.4, 3], [78, 43.5, 1]] : K === 'mid' ? [[28, 21.6, 0], [48, 21.4, 1], [12, 33.6, 2], [60, 33.4, 3], [30, 45.4, 1]] : [[19, 16.6, 0], [34, 16.4, 1], [30, 28.4, 2]];
-    return map;
+    // 뱃길로 이어지는 쪽 = 바다와 나루터 (harbor.js)
+    const HB = window.GoRPGHarbor, sea = new Set(HB.sides(T.D, gs).map(g => g.side)), edgeOf = (x, y) => (x < 2 && sea.has('l') || x > w - 3 && sea.has('r') || y < 2 && sea.has('u') || y > h - 3 && sea.has('d'));
+    if (K === 'small' && sea.size) { map.trees = map.trees.filter(q => !edgeOf(q[0], q[1])); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (edgeOf(x, y) && [2, 10].includes(at(x, y))) set(x, y, 0); }
+    return HB.grow(map, T.D);
   }
 
   /* ================= 땅 그리기 ================= */
@@ -151,14 +154,14 @@
     map.water = []; map.glows = []; map.objs = [];
     const isR = (a, b) => a < 0 || b < 0 || a >= w || b >= h || at(a, b) === 1 || at(a, b) === 7 || pk[b * w + a] > 0 && pk[b * w + a] !== 7;
     for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const X = i * TS, Y = y * TS, v = at(i, y), k = pk[y * w + i];
-      if (v === 4) { P(X, Y, TS, TS, wat); map.water.push([i, y]); continue; }
+      if (k > 7) continue; if (v === 4) { P(X, Y, TS, TS, wat); map.water.push([i, y]); continue; }
       if (k) P(X, Y, TS, TS, PT[k]); else if (v === 5 || v === 0) for (let q = 0; q < 2; q++) if (rnd() < 0.5) { const a = X + rnd() * 28, b = Y + rnd() * 26; P(a, b, 2, 4, 'rgba(30,80,20,.45)'); P(a + 2, b + 1, 2, 3, 'rgba(190,230,120,.4)'); } }
     // 집 앞 돌 마당 + 집 그림자
     const apron = (a, b, ww, hh) => { P(a, b, ww, hh, PT[K === 'small' ? 5 : 1]); P(a, b, ww, hh, 'rgba(255,250,230,.14)'); P(a, b + hh - 3, ww, 3, 'rgba(70,45,20,.35)'); P(a, b, ww, 2, 'rgba(255,255,255,.35)'); };
     map.props.filter(p => p.ap).forEach(p => apron(p.x * TS - 8, (p.y + p.fh - 1) * TS, p.fw * TS + 16, TS)); map.buildings.forEach(b => apron(b.x * TS - 10, (b.y + b.h - 1) * TS, b.w * TS + 20, TS)); [map.forge, map.station].forEach(b => b && apron(b.x * TS - 16, (b.y + b.h - 1) * TS, b.w * TS + 32, TS));
     // 3) 길 테두리 돌 · 물가 석축
     const cur = jp ? '#B7AB8E' : '#E3D5B5', soft = K === 'small';
-    for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const X = i * TS, Y = y * TS, k = pk[y * w + i], v = at(i, y);
+    for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const X = i * TS, Y = y * TS, k = pk[y * w + i], v = at(i, y); if (k > 7) continue;
       if (k && k < 6) { const e = [!isR(i, y - 1), !isR(i + 1, y), !isR(i, y + 1), !isR(i - 1, y)];
         if (soft) { x.fillStyle = grass ? x.createPattern(grass, 'repeat') : '#6FA548'; e.forEach((on, s) => { if (on) for (let q = 0; q < 32; q += 4) { const d = 2 + Math.floor(rnd() * 4) * 2; if (s === 0) x.fillRect(X + q, Y, 4, d); if (s === 1) x.fillRect(X + 32 - d, Y + q, d, 4); if (s === 2) x.fillRect(X + q, Y + 32 - d, 4, d); if (s === 3) x.fillRect(X, Y + q, d, 4); } }); }
         else { if (e[0]) { P(X, Y, TS, 5, cur); P(X, Y + 5, TS, 2, 'rgba(60,40,20,.35)'); } if (e[2]) { P(X, Y + 26, TS, 6, cur); P(X, Y + 32, TS, 3, 'rgba(30,30,10,.38)'); } if (e[3]) { P(X, Y, 5, TS, cur); P(X + 5, Y, 1, TS, 'rgba(60,40,20,.35)'); } if (e[1]) { P(X + 27, Y, 5, TS, cur); P(X + 32, Y, 3, TS, 'rgba(30,30,10,.28)'); } } }
@@ -169,6 +172,7 @@
     { const nz = T.noise2('nc-' + map.id), [nc, nx] = T.mk(w, h); for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const n = nz(i * 2, y * 2, 5); nx.fillStyle = n < 0.5 ? `rgba(40,20,0,${((0.5 - n) * 0.26).toFixed(3)})` : `rgba(255,250,225,${((n - 0.5) * 0.22).toFixed(3)})`; nx.fillRect(i, y, 1, 1); } x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(nc, 0, 0, W, H); }
     // 꽃
     for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) if (at(i, y) === 5) for (let k = 0; k < 3; k++) { const a = i * TS + 3 + rnd() * 24, b = y * TS + 3 + rnd() * 22, col = LK.petal[Math.floor(rnd() * LK.petal.length)]; P(a + 2, b + 5, 2, 5, '#3E7A2E'); P(a, b + 2, 6, 2, col); P(a + 2, b, 2, 6, col); P(a + 2, b + 2, 2, 2, '#FFE45C'); }
+    window.GoRPGHarbor.paint(map, x, T);
     // 그림자 (오른쪽 아래)
     const shade = (a, b, ww, d) => { const g = x.createLinearGradient(0, b - 6, 0, b + d); g.addColorStop(0, 'rgba(20,14,30,.42)'); g.addColorStop(1, 'rgba(20,14,30,0)'); x.fillStyle = g; x.fillRect(a, b - 6, ww, d + 6); };
     map.props.filter(p => (p.ap || p.lm) && !p.wet).forEach(p => shade(p.x * TS - 4, (p.y + p.fh) * TS, p.fw * TS + 12, 16)); map.buildings.forEach(b => shade(b.x * TS - 6, (b.y + b.h) * TS, b.w * TS + 16, 16));
@@ -184,12 +188,12 @@
     if (map.way) map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y });
     // 출구 빛
     const glow = (cx, cy, rx, ry) => { x.save(); x.translate(cx, cy); x.scale(rx / ry, 1); const g = x.createRadialGradient(0, 0, 0, 0, 0, ry); g.addColorStop(0, 'rgba(255,250,215,.38)'); g.addColorStop(1, 'rgba(255,245,200,0)'); x.fillStyle = g; x.fillRect(-ry, -ry, ry * 2, ry * 2); x.restore(); };
-    map.gates.forEach(g => { const m = (g.a0 + g.a1 + 1) / 2 * TS; if (g.side === 'l') glow(0, m, 130, 90); else if (g.side === 'r') glow(W, m, 130, 90); else glow(m, g.side === 'u' ? 0 : H, 90, 110); });
+    window.GoRPGHarbor.objs(map); map.gates.forEach(g => { if (g.zone) return; const m = (g.a0 + g.a1 + 1) / 2 * TS; if (g.side === 'l') glow(0, m, 130, 90); else if (g.side === 'r') glow(W, m, 130, 90); else glow(m, g.side === 'u' ? 0 : H, 90, 110); });
     map.objs.sort((a, b) => a.sy - b.sy); map.mini = mini(map, T);
     if (need.length && !map.texWait) { map.texWait = true; need.forEach(n => img(n, () => { map.texWait = false; map.ground = paint(map, T); map.gv = (map.gv | 0) + 1; })); }
     return c;
   }
-  function mini(map, T) { const { w, h, at, pk } = map, [c, x] = T.mk(w, h), jp = map.M.nat === 'jp'; for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const v = at(i, y), k = pk[y * w + i]; x.fillStyle = v === 4 ? '#4FB4C8' : v === 7 ? '#FFD27A' : v === 6 ? '#E0913A' : v === 9 ? '#FF8A3D' : v === 11 ? '#9AE6FF' : v === 2 ? '#3E7A34' : k === 4 ? '#FFF6DC' : k ? '#E6D3A4' : v === 10 ? (jp ? '#5E78B0' : '#C2583E') : '#7DB455'; x.fillRect(i, y, 1, 1); } return c; }
+  function mini(map, T) { const { w, h, at, pk } = map, [c, x] = T.mk(w, h), jp = map.M.nat === 'jp'; for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const v = at(i, y), k = pk[y * w + i]; x.fillStyle = k === 8 ? '#F0D898' : k === 10 ? '#C08A4E' : v === 4 ? '#4FB4C8' : v === 7 ? '#FFD27A' : v === 6 ? '#E0913A' : v === 9 ? '#FF8A3D' : v === 11 ? '#9AE6FF' : v === 2 ? '#3E7A34' : k === 4 ? '#FFF6DC' : k ? '#E6D3A4' : v === 10 ? (jp ? '#5E78B0' : '#C2583E') : '#7DB455'; x.fillRect(i, y, 1, 1); } return c; }
 
   /* 성벽: 위 = 벽 앞면(땅 그림) · 양옆 = 위에서 본 벽 · 아래 = 사람 앞을 가리는 벽(objs) */
   function face(x, T, jp, X, Y, W, H) {
@@ -200,12 +204,14 @@
     P(X, Y + H - 4, W, 4, 'rgba(20,14,30,.35)');
   }
   function walls(map, T, x) {
-    const { w, h, gates } = map, jp = map.M.nat === 'jp', W = w * TS, H = h * TS, P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); };
+    const I = map.inner || { x: 0, y: 0, w: map.w, h: map.h }, { w, h } = I, gates = map.gates.map(g => { const o = g.side === 'u' || g.side === 'd' ? I.x : I.y; return { side: g.side, a0: (g.zone ? g.wa0 : g.a0) - o, a1: (g.zone ? g.wa1 : g.a1) - o }; }), jp = map.M.nat === 'jp', W = w * TS, H = h * TS, P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); };
+    x.save(); x.translate(I.x * TS, I.y * TS);
     const runs = (s, n) => { const o = []; let a = 0; for (let k = 0; k <= n; k++) if (k === n || gates.some(g => g.side === s && k >= g.a0 && k <= g.a1)) { if (k > a) o.push([a, k - a]); a = k + 1; } return o; };
     runs('u', w).forEach(([a, n]) => { face(x, T, jp, a * TS, 0, n * TS, 3 * TS - 6); const g = x.createLinearGradient(0, 3 * TS - 6, 0, 3 * TS + 18); g.addColorStop(0, 'rgba(20,14,30,.4)'); g.addColorStop(1, 'rgba(20,14,30,0)'); x.fillStyle = g; x.fillRect(a * TS, 3 * TS - 6, n * TS, 24); });
     ['l', 'r'].forEach(s => runs(s, h).forEach(([a, n]) => { const X = s === 'l' ? 0 : W - 2 * TS, Y = a * TS + (a ? 0 : 0), L = n * TS; if (jp) { P(X, Y, 64, L, '#46597E'); for (let b = 0; b < L; b += 8) { P(X, Y + b, 64, 1, '#2C3A58'); P(X, Y + b + 1, 64, 2, '#7A90B8'); } P(X + 29, Y, 6, L, '#2C3A58'); P(X + 30, Y, 3, L, '#9AB0D4'); } else { P(X, Y, 64, L, '#C9A07A'); for (let b = 0; b < L; b += 16) { P(X + 12, Y + b, 40, 1, '#A07A52'); } for (let b = 0; b < L; b += 32) [X, X + 52].forEach(q => { P(q, Y + b, 12, 21, '#E0B486'); P(q, Y + b + 18, 12, 3, '#8A5C38'); P(q, Y + b + 21, 12, 11, '#A8764E'); }); }
       P(s === 'l' ? X + 60 : X, Y, 4, L, 'rgba(30,18,10,.4)'); if (a + n < h) face(x, T, jp, X, Y + L - 58, 64, 58); }));
-    runs('d', w).forEach(([a, n]) => { const [c, q] = T.mk(n * TS, 84); face(q, T, jp, 0, 0, n * TS, 84); map.objs.push({ img: c, x: a * TS, y: H - 84, sy: H - 40, wall: true }); });
+    runs('d', w).forEach(([a, n]) => { const [c, q] = T.mk(n * TS, 84); face(q, T, jp, 0, 0, n * TS, 84); map.objs.push({ img: c, x: (a + I.x) * TS, y: H - 84 + I.y * TS, sy: H - 40 + I.y * TS, wall: true }); });
+    x.restore();
   }
-  window.GoRPGNatCity = { make, paint, SIZE };
+  window.GoRPGNatCity = { make, paint, SIZE, pat };
 })();

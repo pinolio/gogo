@@ -224,7 +224,7 @@
   const ASIA = window.GoRPGAsia || null; if (ASIA) { TOWNS.push(...ASIA.TOWNS); ROADS.push(...ASIA.ROADS); }
   // 그림이 통째로 그려진 옛 마을에서 갈림길이 나갈 자리 (위·아래 가장자리의 칸)
   const SPOT = { v1: { u: 18 }, v2: { d: 23 }, v3: { d: 23, u: 32 }, v4: { d: 33 }, v6: { d: 21 }, v7: { d: 43 }, v8: { d: 41 }, v5: { d: 27 }, v9: { d: 39 } };
-  const FIX = { '의주|구성': 'u', '평양|성천': 'd', '한양|수원': 'd', '한양|철원': 'u', '충주|상주': 'd', '남원|구례': 'd', '진주|고령': 'd', '통영|여수': 'd', '동래|울산': 'd', ...(ASIA ? ASIA.FIX : {}) };
+  const FIX = { '의주|구성': 'u', '평양|성천': 'd', '한양|수원': 'd', '한양|철원': 'u', '충주|상주': 'd', '남원|구례': 'd', '진주|고령': 'd', '통영|여수': 'd', '여수|통영': 'r', '동래|울산': 'd', ...(ASIA ? ASIA.FIX : {}) };
   const rnd = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return (h >>> 0) / 4294967296; };
 
   /* ---------- 마을 ---------- */

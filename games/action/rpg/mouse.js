@@ -59,6 +59,7 @@
     const npcAt = (x, y) => (G.npcs || []).filter(n => Math.abs(x - n.x) < 24 && y < n.y + 10 && y > n.y - (n.def && n.def.h || 64) * (n.scale || 1) - 6).sort((a, b) => Math.abs(x - a.x) - Math.abs(x - b.x))[0] || null;
     function gateTo(map, x, y) {   // 출구 쪽 가장자리를 눌렀으면 밟을 자리 (아래쪽은 마법 칸에 가려서 조금 넓게)
       if (map.room) return y > (map.exit.y - 0.3) * TS && x > (map.exit.x0 - 0.5) * TS && x < (map.exit.x1 + 1.5) * TS ? { at: 'exit', x: (map.exit.x0 + map.exit.x1 + 1) / 2 * TS, y: map.h * TS - 4 } : null;
+      for (const g of map.gates || []) if (g.zone && Math.hypot(x - g.zone.x, (y - g.zone.y) * 1.3) < 44) return { at: g, x: g.zone.x, y: g.zone.y };   // 배 타는 동그라미
       const w = map.w * TS, h = map.h * TS, L = [[x < 1.5 * TS, 5, y], [x > w - 1.5 * TS, w - 5, y], [y < 1.5 * TS, x, 9], [y > h - 2.6 * TS, x, h - 3]];
       for (const [on, gx, gy] of L) { const g = on && X.gateAt(map, gx, gy); if (!g) continue; const v = g.side === 'l' || g.side === 'r', a = (g.a0 + 0.6) * TS, b = (g.a1 + 0.6) * TS, c = q => Math.max(a, Math.min(b, q)); return { at: g, x: v ? gx : c(gx), y: v ? c(gy) : gy }; }
       return null;
