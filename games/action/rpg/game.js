@@ -9,7 +9,7 @@
  */
 (function () {
   'use strict';
-  const D = window.GoRPGData, AV = window.GoAvatar, Hub = window.GameHub, BGM = window.GoBGM, UQ = window.GoRPGUniq, JS = window.GoRPGJobSkill, RD = window.GoRPGRoad, SD = window.GoRPGSide;
+  const D = window.GoRPGData, AV = window.GoAvatar, Hub = window.GameHub, BGM = window.GoBGM, UQ = window.GoRPGUniq, NG = window.GoRPGNatGear, JS = window.GoRPGJobSkill, RD = window.GoRPGRoad, SD = window.GoRPGSide;
   const CRITC = '#FF4FB0';   // v424 치명타 숫자 색 (선생님 12/24 20:51: 일반은 그대로, 크리티컬만 다른 색 · 어떤 원소 색과도 겹치지 않는 분홍)
   const P = window.__GoRPGParts, CFG = window.GoSettings.get('rpg');
   const { registerCustom, arrivePos, gateAt, dungeonAt, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, clamp, rand, pick, dist, fmtN, W, H, TS, SAVE_V, GAME, MAPBY, getRoom, npcSprite, npcPortrait, villagers } = P;
@@ -6508,6 +6508,8 @@
       }
       const gearBase = V => { const t = Math.min(8, KR.tier(V)); return ['sw', 'st'].concat(WP.shop(V), GEAR_SID.slice(2)).map(s => s + (t + 1) + (V.nat ? 'r' : '')).filter(b => ITEMS[b]); };   // 일본·중국 = 가장 높은 단계의 정예
       const wpHere = V => { const L = WP.shop(V), nm = s => WP.TYPE[s].name; return L.length ? `<p class="rg-wphere"><b>${V.name}의 무기</b> ${L.map(s => `<span>${nm(s)}</span>`).join('')}${WP.WHY[V.name] ? `<small>${WP.WHY[V.name]}</small>` : ''}<small>둘레 사냥터 몬스터도 떨어뜨려요</small></p>` : ''; };
+      const shopBase = V => gearBase(V).concat(NG.shop(V, KR.tier(V)));   // 장비 상인이 파는 것 = 마을 단계 장비 + 조선·중국·일본 갑옷 (natgear.js · 만들기에는 안 나옴)
+      NG.setHere(() => G.map && G.map.M);
       const gearCost = (b, g, V) => Math.max(1, Math.round(ITEMS[b].price * GEAR_MUL[g] * vill.rate(V, 'gear')));
       const potCost = (it, V) => ((it.kind === 'hp' || it.kind === 'mp') && V.kind === 'village' ? Math.max(1, Math.round(it.price * vill.rate(V, 'potion'))) : it.price);   // 체력·마나 포션만 마을 시세
       const rateTag = (V, what) => { vill.need(V); return vill.tag(V, what); }, enhCost = en => Math.max(1, Math.round(ENH.cost(en) * vill.rate(townM(), 'forge')));   // 마을 재고로 정해지는 값 (villageui.js)
@@ -7299,7 +7301,7 @@
             + Object.keys(BOOK.MASTER).map(nm => { const M = BOOK.MASTER[nm]; return `<h4 style="color:${M.col}">${nm} · ${M.way} (${M.town})</h4><p class="sub">${M.why}</p>${jsHtml([...new Set(BOOK.lessons(nm).flat())], '배우는 스킬')}${passHtml([M.cls, M.sub, nm], '스승의 힘')}`; }).join('');
         }
         if (t === 'gear') return H('장비 칸 9개') + ul(['투구, 망토, 갑옷, 벨트, 신발, 무기, 목걸이, 반지 두 개를 입어요.', '반지 두 개는 <b>서로 다른 종류</b>여야 해요.', '장비마다 입을 수 있는 레벨이 달라요. 레벨만 되면 누구나 입을 수 있어요.', '아바타에 보이는 모습이 싫으면 가방에서 <b>장비 안보이기</b>를 눌러요.'])
-          + H('등급과 옵션') + ul([`등급은 ${D.GRADE.map(g => `<b style="color:${g.color}">${g.name}</b>`).join(', ')} 순서로 좋아요.`, '몬스터가 떨어뜨려요. 떨어질 때마다 옵션이 다르고, 기본 능력치도 −5%에서 +5%까지 달라져요.', `<b style="color:#FF86E0">고유 장비</b> ${D.UNIQ.length}개는 저마다 특별한 효과가 있고, 같은 레벨 사냥터에서 드물게 나와요.`, '메뉴의 <b>장비 도감</b>에서 어디에서 무엇이 나오는지 볼 수 있어요.'])
+          + H('등급과 옵션') + ul([`등급은 ${D.GRADE.map(g => `<b style="color:${g.color}">${g.name}</b>`).join(', ')} 순서로 좋아요.`, '몬스터가 떨어뜨려요. 떨어질 때마다 옵션이 다르고, 기본 능력치도 −5%에서 +5%까지 달라져요.', `<b style="color:#FF86E0">고유 장비</b> ${D.UNIQ.length}개는 저마다 특별한 효과가 있고, 같은 레벨 사냥터에서 드물게 나와요.`, `<b style="color:#FFD23F">조선·중국·일본 갑옷과 투구</b> ${NG.SETS.length}벌은 나라마다 모습이 달라요. 그 나라 사냥터에서 나오고, 전설이 아닌 것은 마을 <b>장비 상인</b>도 팔아요.`, '메뉴의 <b>장비 도감</b>에서 어디에서 무엇이 나오는지 볼 수 있어요.'])
           + H('강화') + ul([`+${D.ENH.max}까지 할 수 있고, 1강마다 기본 능력치가 ${D.ENH.per * 100}% 올라요.`, `+${D.ENH.safeTo}까지는 실패하면 한 단계 내려가요. <b style="color:#FF8A8E">+${D.ENH.safeTo + 1}부터는 실패하면 장비가 부서져요.</b>`]) + tbl(['도전', '성공 확률', '골드'], D.ENH.rate.map((p, i) => [`+${i + 1}`, p + '%', fmtN(D.ENH.cost(i))]))
           + H('세트 장비') + '<p class="sub">던전 마지막 보스가 떨어뜨려요. 같은 세트를 2, 3, 5, 7개 입을 때마다 효과가 켜져요. 거래할 수 없어요.</p>' + Object.values(D.SETS).map(x => `<p style="margin:8px 0 2px"><b style="color:${x.color}">${x.name}</b> <small>(${x.boss})</small></p>${ul(x.fx.map(f => `${f.n}개: ${f.txt}`))}`).join('');
         if (t === 'pet') return ul([`이장 댁에서 한 번에 <b>${fmtN(D.PET.price)} G</b>로 뽑아요.`, '가진 펫 <b>모두의 능력</b>이 더해지고, 한 마리를 데리고 다녀요. 바꾸면 10분 뒤에 다시 바꿀 수 있어요.', `같은 펫이 또 나오면 펫 창(${kn('pet')})에서 <b>+${D.PET.max}까지 강화</b>해요.`, `+${D.PET.max}이 된 펫이 또 나오면 <b>영혼석</b>이 돼요. ${D.PET.soul}개를 모으면 그 등급 펫을 골라 갖는 선택 상자를 받아요.`, '어떤 영웅과 전설 펫은 그 던전의 보스를 이겨야 뽑기에 나와요. 펫 창에서 조건을 볼 수 있어요.', '펫은 거래할 수 없어요.'])
@@ -8720,10 +8722,10 @@
           return h;
         }
         if (t === 'uq') {   // 시즌 2 고유 장비 (uniq.js) · 칸마다 나눠 보기
-          const SLS = [...new Set(D.UNIQ.map(id => ITEMS[id].slot))], sel = SLS.includes(tab.dexJ) ? tab.dexJ : '';
-          let h = `<div class="rg-dexchips">${['', ...SLS].map(j => `<button type="button" data-dexj="${j}" aria-pressed="${j === sel}" style="--tc:#FF86E0">${j ? D.SLOT_NAME[j] : `전체 ${D.UNIQ.length}`}</button>`).join('')}</div>`;
+          const SLS = [...new Set(D.UNIQ.map(id => ITEMS[id].slot))], nat = NG.NAT[tab.dexJ] ? tab.dexJ : '', sel = SLS.includes(tab.dexJ) ? tab.dexJ : nat;
+          let h = `<div class="rg-dexchips">${['', ...SLS].map(j => `<button type="button" data-dexj="${j}" aria-pressed="${j === sel}" style="--tc:#FF86E0">${j ? D.SLOT_NAME[j] : `전체 ${D.UNIQ.length}`}</button>`).join('')}${Object.entries(NG.NAT).map(([j, n]) => `<button type="button" data-dexj="${j}" aria-pressed="${j === sel}" style="--tc:#FFD23F">${n} 갑옷</button>`).join('')}</div>`;
           h += `<p class="rg-dexnote"><b style="color:#FF86E0">고유 장비</b> — 장비마다 <b>★ 특별한 효과</b>가 하나씩 있어요 · 같은 레벨 사냥터에서 드물게 떨어져요 · 레벨만 되면 <b>누구나</b> 입을 수 있어요 · ★ 효과는 대전에서는 꺼져요 (능력치가 오르는 효과는 그대로)</p><div class="rg-dexg wide">`;
-          return h + D.UNIQ.filter(id => !sel || ITEMS[id].slot === sel).map(id => dexCard(id, own, `<p class="ds">${ITEMS[id].desc}</p><ul class="rg-opts rg-uq">${UQ.fxTxt(ITEMS[id]).map(x => `<li>★ ${x}</li>`).join('')}</ul>`, '--c:#FF86E0')).join('') + '</div>';
+          return h + D.UNIQ.filter(id => !sel || (nat ? ITEMS[id].nat === nat : ITEMS[id].slot === sel)).map(id => dexCard(id, own, `<p class="ds">${ITEMS[id].desc}</p><ul class="rg-opts rg-uq">${UQ.fxTxt(ITEMS[id]).map(x => `<li>★ ${x}</li>`).join('')}</ul>${ITEMS[id].nat ? `<p class="ds"><b>얻는 곳</b> ${NG.where(ITEMS[id])}</p>` : ''}`, '--c:#FF86E0')).join('') + '</div>';
         }
         // 옵션 목록
         const rows = Object.entries(OPTS).filter(([q, O]) => !O.special).map(([q, O]) => `<tr><td class="nm">${O.name}</td>${[0, 3, 6, 8, 9].map(ti => `<td>${r1(O.max * (0.25 + 0.75 * ti / 9))}%</td>`).join('')}</tr>`).join('');
@@ -8902,7 +8904,7 @@
           const V = townM(), g = Math.min(3, +(tab.gear || 0)), NMS = { atk: '공격력', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '이동 속도' }, L = tab.gearLast, gOut = vill.gearOut(V, g);
           h = head('장비 상인', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox() + rateTag(V, 'gear') + wpHere(V) + tabs('gear', [0, 1, 2, 3].map(i => [String(i), GRADE[i].name]));
           if (L && ITEMS[L]) h += `<div class="rg-sellall"><span>방금 산 장비 <b style="color:${GRADE[ITEMS[L].grade].color}">${ITEMS[L].name}</b> · ${ITEMS[L].op.map(optTxt).join(', ')}</span></div>`;
-          h += `<p class="sub"><b style="color:${GRADE[g].color}">${GRADE[g].name}</b> 장비는 옵션이 ${g + 1}개 붙어요. 어떤 옵션인지는 사면 정해지고, 깎이는 옵션이 붙을 수도 있어요.</p>${gOut.length ? `<div class="rg-sellall"><span>${ITEMS['m_' + gOut[0]].name}${gOut[1] ? `, ${ITEMS['m_' + gOut[1]].name}` : ''} 재고가 모자라 지금은 <b>${GRADE[g].name} 장비가 없어요</b>. 잡화상에 가져다 팔거나 보부상을 기다려 보세요.</span></div>` : ''}<ul class="rg-list">${(gOut.length ? [] : gearBase(V)).map(b => { const it = ITEMS[b], cost = gearCost(b, g, V); return `<li class="rg-row">${itemIcon(b)}<span class="grow"><span class="nm" style="color:${GRADE[g].color}">${it.name}</span><span class="ds">${D.SLOT_NAME[it.slot]} · <b style="color:${S.lv >= it.req ? '#7CF0A0' : '#FF9A8A'}">Lv.${it.req}부터</b> · ${WP.need(it).length ? needTxt(it) + ' · ' : ''}${Object.entries(it.st).map(([q, v]) => `${NMS[q] || q} ${v}`).join(', ')}</span></span><button type="button" class="rg-mini" data-gearbuy="${b}:${g}" ${S.gold >= cost ? '' : 'disabled'}>${fmtN(cost)} G</button></li>`; }).join('')}</ul>`;
+          h += `<p class="sub"><b style="color:${GRADE[g].color}">${GRADE[g].name}</b> 장비는 옵션이 ${g + 1}개 붙어요. 어떤 옵션인지는 사면 정해지고, 깎이는 옵션이 붙을 수도 있어요.</p>${gOut.length ? `<div class="rg-sellall"><span>${ITEMS['m_' + gOut[0]].name}${gOut[1] ? `, ${ITEMS['m_' + gOut[1]].name}` : ''} 재고가 모자라 지금은 <b>${GRADE[g].name} 장비가 없어요</b>. 잡화상에 가져다 팔거나 보부상을 기다려 보세요.</span></div>` : ''}<ul class="rg-list">${(gOut.length ? [] : shopBase(V)).map(b => { const it = ITEMS[b], cost = gearCost(b, g, V); return `${it.nat && !NG.shop(V, KR.tier(V)).indexOf(b) ? '</ul><h4>조선·중국·일본 갑옷과 투구</h4><p class="sub">나라마다 모습이 다르고, 저마다 <b>★ 특별한 효과</b>가 하나씩 있어요.</p><ul class="rg-list">' : ''}<li class="rg-row">${itemIcon(b)}<span class="grow"><span class="nm" style="color:${GRADE[g].color}">${it.name}</span><span class="ds">${D.SLOT_NAME[it.slot]} · <b style="color:${S.lv >= it.req ? '#7CF0A0' : '#FF9A8A'}">Lv.${it.req}부터</b> · ${WP.need(it).length ? needTxt(it) + ' · ' : ''}${Object.entries(it.st).map(([q, v]) => `${NMS[q] || q} ${v}`).join(', ')}</span>${it.uq ? `<span class="ds" style="color:#FFC0F0">★ ${UQ.fxTxt(it).join(' · ')}</span>` : ''}</span><button type="button" class="rg-mini" data-gearbuy="${b}:${g}" ${S.gold >= cost ? '' : 'disabled'}>${fmtN(cost)} G</button></li>`; }).join('')}</ul>`;
         } else if (k === 'shop') {   // v223 잡화상: 원석 · 귀환 주문서
           const MP = D.METEOR.price, sc = ITEMS.scroll;
           h = head('잡화상', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox();
@@ -9360,8 +9362,8 @@
         } else if (d.mkgear) { const [b, g] = d.mkgear.split(':'); makeGear(b, +g);
         } else if (d.gearbuy) {   // 장비 상인에게서 사기
           const [b, g0] = d.gearbuy.split(':'), g = +g0, V = townM(); if (G.trade) { say('거래 중에는 살 수 없어요', 2); return; }
-          if (V.kind !== 'village' || !gearBase(V).includes(b) || !(g >= 0 && g <= 3) || vill.gearOut(V, g).length) return; const cost = gearCost(b, g, V); if (S.gold < cost) return;
-          const u = newUid(); S.gear[u] = { b, en: 0, q: rollQ(), op: rollOpts(Math.min(8, KR.tier(V)), g + 1) }; const id = regGear(u, S.gear[u]);
+          if (V.kind !== 'village' || !shopBase(V).includes(b) || !(g >= 0 && g <= 3) || vill.gearOut(V, g).length) return; const cost = gearCost(b, g, V); if (S.gold < cost) return;
+          const u = newUid(); S.gear[u] = { b, en: 0, q: rollQ(), op: rollOpts(Math.min(8, ITEMS[b].nat ? ITEMS[b].tier : KR.tier(V)), g + 1) }; const id = regGear(u, S.gear[u]);
           if (addItem(id, 1)) { S.gold -= cost; tab.gearLast = id; say(`${ITEMS[id].name}을(를) 샀어요`, 2.2); markDirty(true); } else { delete S.gear[u]; delete ITEMS[id]; }
         } else if ('bagup' in d) {   // v72 가방 늘리기
           const bu = S.bagUp || 0, bc = D.BAG.cost(bu); if (bu >= D.BAG.max || S.gold < bc) return;
