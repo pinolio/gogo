@@ -52,10 +52,10 @@
   const fresh = () => ({ w: 0, m: 0, g: 0, f: 0, gold: 500, tax: 0, may: 0, hurt: 0, news: [] });
   // 이장의 성격: 마을마다 다름 (먼저 올리고 싶어 하는 시설)
   const noForge = V => (V.noForge != null ? V.noForge : !!V.small && V.job !== '대장장이');   // 아주 작은 마을은 대장간이 없음 (대장장이가 사는 마을은 빼고)
-  const MIND = [['w', '부지런한 이장'], ['m', '장사를 좋아하는 이장'], ['g', '엄격한 이장'], ['f', '대장장이 출신 이장']], mind = V => { const m = MIND[(VN[V.id] * 7 + 3) % 4]; return noForge(V) && m[0] === 'f' ? MIND[0] : m; }, facs = V => (noForge(V) ? FAC.slice(0, 3) : FAC);
+  const MIND = [['w', '부지런한 이장'], ['m', '장사를 좋아하는 이장'], ['g', '엄격한 이장'], ['f', '대장장이 출신 이장']], mind = (V, s) => { const m = (s && MIND.find(x => x[0] === s.mi)) || MIND[(VN[V.id] * 7 + 3) % 4]; return noForge(V) && m[0] === 'f' ? MIND[0] : m; }, facs = V => (noForge(V) ? FAC.slice(0, 3) : FAC);
   // 다음에 올릴 시설 고르기: 단계가 낮을수록, 성격에 맞을수록, 도적에게 많이 당했으면 치안을, 모자란 물건이 많으면 일터를 먼저
   function choose(V, s, lack) {
-    let best = null, bs = -1e9; facs(V).forEach(([f]) => { if (s[f] >= CFG.MAXLV) return; const q = -s[f] + (mind(V)[0] === f ? 0.8 : 0) + (f === 'g' ? Math.min(2, s.hurt * 0.5) : 0) + (f === 'w' ? Math.min(1, lack * 0.05) : 0); if (q > bs) { bs = q; best = f; } }); return best;
+    let best = null, bs = -1e9; facs(V).forEach(([f]) => { if (s[f] >= CFG.MAXLV) return; const q = -s[f] + (mind(V, s)[0] === f ? 0.8 : 0) + (f === 'g' ? Math.min(2, s.hurt * 0.5) : 0) + (f === 'w' ? Math.min(1, lack * 0.05) : 0); if (q > bs) { bs = q; best = f; } }); return best;
   }
 
   /* ---------- 세상 굴리기 (체험 모드·모의 계산). E.off = { 마을: { 채집물: [차이, 적은 때] } } ---------- */
@@ -86,12 +86,12 @@
           } else { const q = go(V, t); if (q) Object.assign(p, { st: 'g', k: q.k, n: q.n, u: q.u, c: q.c, dep: t, at: t + q.hop * CFG.LEG * 6e4 }); else { p.st = 'r'; p.at = t + 60 * 6e4; } }
         }
         if (s.may <= t) {   // 이장의 하루
-          s.may += 24 * H; if (s.may <= t) s.may = t + 24 * H; const inc = Math.round(CFG.INCOME * size(V) * (s.pop && FO() ? Math.min(1.4, s.pop / FO().BASE[V.id]) : 1) * (0.7 + 0.6 * rnd()) * (1 + 0.08 * s.m)); s.gold += inc; s.tax += inc; if (FO()) FO().nationTax(E, V, s);
+          s.may += 24 * H; if (s.may <= t) s.may = t + 24 * H; const inc = Math.round(CFG.INCOME * size(V) * (s.pop && FO() ? Math.min(1.4, s.pop / FO().BASE[V.id]) : 1) * (0.7 + 0.6 * rnd()) * (1 + 0.08 * s.m) * (1 + 0.05 * (s.br || 0))); s.gold += inc; s.tax += inc; if (FO()) FO().nationTax(E, V, s, t);
           const up = keep(V, s); if (s.gold >= up) s.gold -= up; else { s.gold = 0; const f = FAC.map(x => x[0]).sort((a, b) => s[b] - s[a])[0]; if (s[f] > 0) { s[f]--; news(V.id, [t, 'd', f, s[f]]); } }
           const lack = KEYS.filter(k => stock(V, k, t) < 0.7 * MK.need(V, k)).length, f = s.hun >= 1 ? null : choose(V, s, lack); if (f && s.gold >= cost(V, s[f])) { s.gold -= cost(V, s[f]); s[f]++; BUILD.forEach(k => oAdd(V.id, k, -Math.round(MK.need(V, k) * CFG.BUILD), t)); news(V.id, [t, 'u', f, s[f]]); } s.hurt = Math.floor(s.hurt / 2);
         }
       }); if (GU()) GU().tick(E, { stock, vil, oAdd }, MK, t, rnd);
-      if (GU() && FO() && FO().hourNo(t) !== E.fd) { E.fd = FO().hourNo(t); FO().step(E, { vil }, t, rnd); } E.at = t;
+      if (GU() && FO() && FO().hourNo(t) !== E.fd) { E.fd = FO().hourNo(t); FO().step(E, { vil, stock, oAdd }, t, rnd); } E.at = t;
     }
     return { tick, stock, vil, oGet, oAdd };
   }
@@ -115,7 +115,7 @@
   }
   const saveL = () => { const { off, ...o } = L; wr(LKEY, o); };
   const loc = {
-    get(v) { const E = local(), s = E.vil(v), off = {}; Object.keys(L.off[v] || {}).forEach(k => { const x = Math.round(E.oGet(v, k, Date.now())); if (x) off[k] = x; }); return { off, h: L.hot ? GU().around(L.hot, v) : 0, s: { w: s.w, m: s.m, g: s.g, f: s.f, gold: Math.round(s.gold), tax: Math.round(s.tax), pop: Math.round(s.pop || 0), food: Math.round(s.food || 0), hun: s.hun || 0, inf: L.inf && L.inf[v] }, news: s.news, ped: L.p[v] || null }; },
+    get(v) { const E = local(), s = E.vil(v), off = {}; Object.keys(L.off[v] || {}).forEach(k => { const x = Math.round(E.oGet(v, k, Date.now())); if (x) off[k] = x; }); return { off, h: L.hot ? GU().around(L.hot, v) : 0, s: { w: s.w, m: s.m, g: s.g, f: s.f, gold: Math.round(s.gold), tax: Math.round(s.tax), pop: Math.round(s.pop || 0), food: Math.round(s.food || 0), hun: s.hun || 0, inf: L.inf && L.inf[v], wa: s.wa || 0, re: s.re || 0, br: s.br || 0, mi: s.mi || null }, news: s.news, ped: L.p[v] || null }; },
     peds() { local(); const ban = {}, now = Date.now(); Object.keys(L.ban).forEach(v => { if (L.ban[v] > now) ban[v] = L.ban[v]; }); return { p: Object.keys(L.p).filter(v => L.p[v].st === 'g' && L.p[v].at > now).map(v => { const p = L.p[v]; return [v, p.u, p.k, p.n, p.dep, p.at]; }), ban, cnt: Object.fromEntries(Object.entries(L.cnt).filter(([, c]) => now - c[1] < CFG.ROB_KEEP * H).map(([v, c]) => [v, c[0]])) }; },
     rob(v) {
       loc.peds(); const p = L.p[v], now = Date.now(); if (!p || p.st !== 'g' || p.at <= now) return { no: 'gone' };

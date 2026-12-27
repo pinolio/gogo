@@ -11,7 +11,7 @@
  * ========================================================= */
 (function () {
   'use strict';
-  const D = window.GoRPGData, KR = D.KOREA, VL = window.GoRPGVillage, BY = VL.BY, H = 3600e3, DAY = 24 * H;
+  const D = window.GoRPGData, KR = D.KOREA, VL = window.GoRPGVillage, BY = VL.BY, H = 3600e3, DAY = 24 * H, KG = () => window.GoRPGKing;
   const CFG = {
     LEG: 25, LOAD: 2500, LOADLV: 1200, UNIT: 50, UNITLV: 25, FAR: 0.18, TOLL: 0.03, VTAX: 0.03, INF: 1500, OWN: 20, CARMAX: 12, CAR: 9000, KEEPCAR: 900, KEEPUP: 150, KEEPV: 90, WEALTH: 0.08, POOR: 6000,
     RISE: 7, RISEW: 6, GUARD: 1.1, HUNT: 65, HUNTG: 900, HUNTD: 30, RAID: 90, RAIDP: 1 / 48, AFTER: 45, HERO: 1 / 3600, HEROUP: 45, KILL: 0.08, BOSS: 12, SUPPLY: 0.12,
@@ -47,15 +47,16 @@
   /* ---------- 세상 굴리기: 10분에 한 번. W = village.js engine 의 { stock, vil, oAdd }, MK = market.js ---------- */
   function tick(E, W, MK, t, rnd) {
     if (!E.g) seed(E, t, rnd);
-    const { stock, vil, oAdd } = W, P = VL.PRICE, news = (g, a) => { const n = E.g[g].news; n.unshift(a); if (n.length > 8) n.length = 8; }, vnews = (v, a) => { const n = vil(v).news; n.unshift(a); if (n.length > 12) n.length = 12; };
+    const { stock, vil, oAdd } = W, esc = KG().on(E, t, 'G').map(o => +o.x), P = VL.PRICE, news = (g, a) => { const n = E.g[g].news; n.unshift(a); if (n.length > 8) n.length = 8; }, vnews = (v, a) => { const n = vil(v).news; n.unshift(a); if (n.length > 12) n.length = 12; };
     const own = {}, cnt = LIST.map(() => 0); KR.VIL.forEach(v => { const o = own[v.id] = ownOf(E.inf[v.id]); if (o >= 0) cnt[o]++; });
     // 요괴 기세
     ROAD.forEach(r => {
-      const A = vil(r.a), B = vil(r.b); E.hot[r.i] = Math.min(100, Math.max(0, E.hot[r.i] + (rise(r.i) - CFG.GUARD * (A.g + B.g)) / 144 + (rnd() < CFG.HERO ? CFG.HEROUP : 0)));   // 가끔 요괴 두목이 길목에 자리를 잡아 크게 오름
+      const A = vil(r.a), B = vil(r.b); E.hot[r.i] = Math.min(100, Math.max(0, E.hot[r.i] + (rise(r.i) - CFG.GUARD * (A.g + B.g) - KG().CFG.WALLHOT * ((A.wa || 0) + (B.wa || 0))) / 144 + (rnd() < CFG.HERO ? CFG.HEROUP : 0)));   // 가끔 요괴 두목이 길목에 자리를 잡아 크게 오름
       if (E.hot[r.i] >= CFG.RAID && rnd() < CFG.RAIDP) {   // 요괴 무리가 마을로 내려옴
-        const v = rnd() < 0.5 ? r.a : r.b, s = vil(v), f = ['w', 'm', 'g', 'f'].sort((x, y) => s[y] - s[x])[0]; E.hot[r.i] = CFG.AFTER; s.hurt += 2; s.gold *= 0.8; if (s[f] > 0) s[f]--; vnews(v, [t, 'y', f, s[f]]); if (E.stat) E.stat.raid = (E.stat.raid || 0) + 1;
+        const v = rnd() < 0.5 ? r.a : r.b, s = vil(v), f = ['w', 'm', 'g', 'f'].sort((x, y) => s[y] - s[x])[0]; E.hot[r.i] = CFG.AFTER; const sf = KG().CFG.SAFE[s.wa || 0], dn = s[f] > 0 && rnd() < sf ? 1 : 0; s.hurt += 2; s.gold *= 1 - 0.2 * sf; s[f] -= dn; vnews(v, [t, 'y', f, s[f], dn]); if (E.stat) E.stat.raid = (E.stat.raid || 0) + 1;
       }
     });
+    KG().tick(E, W, t);   // 왕의 토벌대와 공사 (king.js)
     // 이장의 토벌: 둘레 길이 위험하면 금고를 열어 사람을 보냄
     ROAD.forEach(r => { if (E.hot[r.i] < CFG.HUNT || rnd() > 1 / 24) return; const v = vil(r.a).gold >= vil(r.b).gold ? r.a : r.b, s = vil(v), c = Math.round(CFG.HUNTG * (BY[v].big ? 1.6 : BY[v].small ? 0.7 : 1)); if (s.gold < c) return; s.gold -= c; E.hot[r.i] -= CFG.HUNTD; vnews(v, [t, 'h', v === r.a ? r.b : r.a, c]); if (E.stat) E.stat.hunt = (E.stat.hunt || 0) + 1; });
     E.g.forEach((g, i) => {
@@ -65,7 +66,7 @@
         if (c.st === 'g') {   // 닿음: 도적이나 요괴를 만났으면 일부를 잃고, 남은 것을 팖
           c.at = c.to; c.st = 'r';
           if (c.k) {
-            const h = Math.max(0, ...route(c.src, c.to).map(x => E.hot[x])); if (rnd() < cartRisk(h)) { const lost = Math.ceil(c.n * 0.4); c.n -= lost; news(i, [t, 'b', c.k, lost, c.to]); }
+            const h = Math.max(0, ...route(c.src, c.to).map(x => E.hot[x])); if (rnd() < cartRisk(h) * (esc.includes(i) ? KG().CFG.ESCCUT : 1)) { const lost = Math.ceil(c.n * 0.4); c.n -= lost; news(i, [t, 'b', c.k, lost, c.to]); }
             const V = BY[c.to], rev = c.n * P[c.k] * MK.rateAt(V, c.k, stock(V, c.k, t) + c.n / 2) * c.pm, o = own[c.to], toll = o >= 0 && o !== i ? rev * CFG.TOLL : 0, tx = Math.round(Math.max(0, rev - c.paid) * VL.CFG.TAX);
             oAdd(c.to, c.k, c.n, t); g.cap += rev - toll - tx; if (toll) E.g[o].cap += toll; const s = vil(c.to); s.gold += tx; s.tax += tx; E.inf[c.to][i] += rev / CFG.INF * 8 / (8 + cnt[i]); if (E.stat) { E.stat.cart = (E.stat.cart || 0) + 1; E.stat.cp = (E.stat.cp || 0) + rev - c.paid; }
             if (c.n * P[c.k] > 1200) vnews(c.to, [t, 'c', c.k, c.n, i]); c.k = null;
