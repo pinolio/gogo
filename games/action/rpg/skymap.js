@@ -81,7 +81,7 @@
       const m = BY[V.pick]; if (!m) { note.textContent = done ? `${C.name}${V.sh === 'cn' || V.sh === 'jp' ? '을' : '를'} 모두 돌아보았어요!${askW}` : `${C.name} · 마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}${askW}`; return; }
       if (!vis.has(m.id) && m.big) { note.textContent = `${m.name} (큰 도시) · 아직 가 보지 않았어요 · Lv.${KR.lv0(m)}`; return; }
       if (!vis.has(m.id)) { note.textContent = `아직 가 보지 않은 ${m.kind === 'village' ? '마을' : m.boss ? '보스 스테이지' : '스테이지'} · Lv.${m.kind === 'village' ? KR.lv0(m) : m.rec}`; return; }
-      note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}${m.boss ? ` · 보스 ${m.mon.name}` : ''}`) + ecoTxt(m) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
+      note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (m.noForge ? ' · 대장간 없음' : ' · 대장간 있음') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}${m.boss ? ` · 보스 ${m.mon.name}` : ''}`) + ecoTxt(m) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
     };
     const draw = () => {
       if (!cv.isConnected) return; const z = V.z; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#5B9BC4'; c.fillRect(0, 0, W, H);

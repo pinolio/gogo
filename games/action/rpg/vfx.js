@@ -219,7 +219,15 @@
     '그림자 칼바람': { m: 'windblade', mt: '#A070FF', o: 'darkorb', k: 'shade' },
     '무덤 가시': { m: 'earthrage', mt: '#9A6AD8', o: 'abyss', k: 'shade' },
     '검은 번개': { m: 'thorspear', mt: '#C08AFF', o: 'shadowspear', k: 'shade' },
-    '혼돈의 일격': { m: 'elemental', o: 'cursefog', ot: '#6A2AB0', k: 'shade' }
+    '혼돈의 일격': { m: 'elemental', o: 'cursefog', ot: '#6A2AB0', k: 'shade' },
+    // 같은 원소끼리 (12/27)
+    '거대한 불기둥': { m: 'sunburst', mt: '#FF7A2A', o: 'firering', k: 'lava' },
+    '큰 해일': { m: 'tidal', mt: '#3A9AFF', o: 'waterfall', k: 'drop' },
+    '하늘 칼바람': { m: 'windblade', mt: '#9AF0C8', o: 'stormblade', k: 'feather' },
+    '산울림': { m: 'quake', mt: '#D8A860', o: 'earthrage', k: 'sand' },
+    '벼락 소나기': { m: 'thunderfall', mt: '#FFE45C', o: 'chainbolt', k: 'storm' },
+    '눈부신 빛기둥': { m: 'lightspear', mt: '#FFF0A0', o: 'sunburst', k: 'spark' },
+    '깊은 그림자': { m: 'abyss', mt: '#8A5AE0', o: 'darkorb', k: 'shade' }
   };
   if (window.GoRPGBook) Object.assign(FU, window.GoRPGBook.LOOK);   // 새 지역 스킬 36개 (skillbook.js) 도 같은 방식으로 그림
   /* 그림에 색 입히기 (밝기는 그대로 · 색만 바꿈) */

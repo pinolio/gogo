@@ -23,7 +23,7 @@
     ['four', '계백', '황산벌 네 번의 싸움', 4.0, 45, 8, 0, '#FF8A6A', '적에게 나아가며 네 번 이어서 베어요'],
     ['horse', '광개토대왕', '개마무사 돌격', 2.5, 40, 10, 0, '#8FE8FF', '말을 타고 5초 동안 빠르게 달려요. 부딪힌 적은 한 번에 큰 피해를 받고, 많으면 두 번까지 부딪혀요'],
     ['wave', '을지문덕', '살수의 물살', 14.0, 40, 10, 0, '#5AB8FF', '큰 물결이 앞으로 나아가며 적을 밀어내고 3초 동안 느리게 해요'],
-    ['powder', '최무선', '화약 융합', 0.6, 40, 8, 1, '#FF9A3D', '다음 융합 스킬(기본 스킬끼리)이 같은 자리에서 위력 60%로 한 번 더 터져요'],
+    ['powder', '최무선', '화약 융합', 0.6, 40, 8, 1, '#FF9A3D', '다음 융합 스킬이 같은 자리에서 위력 60%로 한 번 더 터져요 (★ 특별 융합은 빼고)'],
     ['clock', '장영실', '자격루', 0, 60, 8, 1, '#8FD0FF', '8초 동안 기본·융합 스킬을 다시 쓰는 시간이 두 배 빨리 흘러요'],
     ['monks', '사명대사', '의승군', 0.48, 45, 10, 0, '#FFB86A', '승병 셋이 20초 동안 내 앞에서 싸워요. 함께 있는 동안 받는 피해 −15%'],
     ['ambush', '곽재우', '의병 매복', 3.2, 45, 10, 0, '#FF6A6A', '숨어 있던 의병 다섯이 차례로 튀어나와 적을 베어요']
@@ -31,25 +31,24 @@
   const MO = window.GoRPGMore; LIST.push(...MO.LIST);   // 새 스킬 30가지 (moreskill.js · 선생님 12/24 14:22)
   const N = { pulse: 3, triple: 3, pierce: 2, whirl: 4, tri: 3, four: 4, ambush: 5, ...MO.HITS };   // 몇 번 때리는지
   const DEF = {}; LIST.forEach(r => { DEF[r[0]] = { id: r[0], job: r[1], name: r[2], pow: r[3], cd: r[4], mp: r[5], safe: !!r[6], col: r[7], desc: r[8], n: N[r[0]] || 1, lv: r[9] || 0, more: MO.LIST.includes(r) }; });
-  const KEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyH', 'KeyN'], KN = ['A', 'S', 'D', 'H', 'N'];
   const of = j => LIST.filter(r => r[1] === j).map(r => DEF[r[0]]);
-  /* 배운 기술 모두(all)와 쓰는 칸 다섯(mine = A S D H N)
-   *  공통 스킬은 지역의 도술 서원에서, 나머지는 스승의 가르침으로 배움 → S.jk (skillbook.js · 선생님 12/27)
-   *  칸은 스킬 창에서 고름(S.jset) · 고르지 않은 칸은 스승 기술 → 공통 스킬 순서로 저절로 채움 · 융합 재료로 쓰는 기술은 칸에서 빠짐 */
-  const all = S => { const have = new Set(S.jk || []), L = LIST.map(r => DEF[r[0]]).filter(d => have.has(d.id)); return L.filter(d => d.job !== '공통').concat(L.filter(d => d.job === '공통')); };
-  const usedBy = S => { const u = {}; (S.skills || []).forEach(id => { if (String(id).startsWith('fu:js.')) { const f = fuse(...id.slice(3).split('+')); if (f) f.fusion.forEach(q => { u[q] = f.name; }); } }); return u; };
-  const mine = S => { const u = usedBy(S), L = all(S).filter(d => !u['js.' + d.id]), set = Array.isArray(S.jset) ? S.jset : [], out = [0, 1, 2, 3, 4].map(i => { const d = DEF[set[i]]; return d && L.includes(d) && set.indexOf(set[i]) === i ? d : null; }), rest = L.filter(d => !out.includes(d)); return out.map(d => d || rest.shift() || null); };
-  // 칸에 넣기: 다른 칸에 있던 기술이면 자리를 서로 바꿈
-  const setSlot = (S, i, id) => { const cur = mine(S).map(d => (d ? d.id : null)), k = cur.indexOf(id); if (k >= 0) cur[k] = cur[i]; cur[i] = id; S.jset = cur; };
+  /* 배운 스킬 = S.jk (스승의 가르침 · skillbook.js) · 쓰는 칸 = 기본 스킬 칸 1~4 (S.slots 에 'js.<스킬>')
+   *  선생님 12/27 17:34: 공용 스킬 8가지('공통')와 다섯 칸(A S D H N)을 없애고 기본 스킬·융합 스킬만 남김. '공통' 은 예전 저장을 정리하려고 표에만 남아 있음 */
+  const all = S => { const have = new Set(S.jk || []); return LIST.map(r => DEF[r[0]]).filter(d => have.has(d.id) && d.job !== '공통'); };
+  // 융합할 때 쓰는 원소와 세기 (특별 융합이 아닌 짝은 원소 짝 표로 태어남)
+  const ELS = {}; [['fire', 'tri taunt four powder ambush mark vow cannon clones'], ['water', 'icepath ddance wave clock feint gauge'], ['wind', 'blink triple whirl spirit gather crescent'], ['earth', 'iron together horse rise banner sutra cheer'], ['thunder', 'pierce weather parry'], ['light', 'charge swapel star monks shield mirror bdance seven'], ['dark', 'pulse orbs swap']].forEach(([e, L]) => L.split(' ').forEach(id => { ELS[id] = e; }));
+  const base = id => { const d = DEF[String(id).slice(3)]; if (!d || d.job === '공통') return null; const lv = d.job in TIER ? (TIER[d.job] === 1 ? (d.more ? 50 : 30) : 80) : 100; return { id, name: d.name, el: ELS[d.id] || 'light', lv, kind: 'bolt', pow: Math.round((1.2 + lv * 0.036) * 10) / 10, mp: Math.round(6 + lv * 0.35), cd: 4 }; };
+  const view = (() => { const C = {}; return id => { if (C[id]) return C[id]; const b = base(id), d = DEF[String(id).slice(3)]; return b ? (C[id] = { id, jsk: true, name: b.name, desc: d.desc, col: d.col, el: b.el, els: [b.el], lv: b.lv, kind: 'job', pow: d.pow, mp: 0, mpP: d.mp, cd: d.cd }) : null; }; })();
   const num = d => (d.id === 'roll' ? '더해지는 위력 1.6배' : d.id === 'stone' ? '위력 1.3배 (세 적까지)' : d.id === 'taunt' ? '위력 1.2~7.2배' : d.id === 'gather' ? '위력 2.3~6.5배' : d.id === 'crescent' ? '위력 2.4~5.4배' : d.id === 'dice' ? '위력 1.1~6.6배' : d.id === 'rise' ? '위력 2.4배 (두 번까지)' : d.id === 'icepath' ? '위력 0.5초에 0.45배' : d.id === 'mark' ? '위력 1~8배' : d.id === 'vow' ? '기본 공격마다 위력 1.2배' : d.id === 'gauge' ? '위력 4.1~9배' : d.id === 'ddance' ? '위력 모두 7.5배' : d.id === 'clones' ? '위력 0.5배씩 모두 30번' : d.id === 'spirit' ? '위력 1초에 0.8배' : d.id === 'monks' ? '위력 1초에 모두 1.2배' : d.id === 'powder' ? '위력 60%' : !d.pow ? '' : d.id === 'horse' ? '위력 2.5배씩 2번까지' : d.n > 1 ? `위력 ${d.pow}배씩 ${d.n}번` : `위력 ${d.pow}배`);
   const txt = d => [num(d), `${d.cd}초마다`, d.mp ? `마나 ${d.mp}%` : '마나 안 씀'].filter(Boolean).join(' · ');
+  const icon = (() => { const C = {}; return (sk, z) => { const id = sk.id.slice(3), k = id + z; if (C[k]) return C[k]; const im = img(id), c = document.createElement('canvas'); c.width = c.height = z; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#1A2148'; x.fillRect(0, 0, z, z); if (im) { x.drawImage(im, 0, 0, z, z); C[k] = c; } return c; }; })();
   const img = (() => { const C = {}; return id => { const o = C[id] || (C[id] = Object.assign(new Image(), { src: url(id) })); return o.complete && o.naturalWidth ? o : null; }; })();
   const url = id => `games/action/rpg/img/js/${id}.webp?v=430`;
 
   /* 전직 융합 (선생님 12/24 11:28 · 11:45): 전직 기술 둘이 합쳐져 새 기술 하나가 태어남 → 목록과 하는 일은 jobfuse.js
    *  마법 id = 'fu:js.<기술>+js.<기술>' (글자 순서) · 융합 칸 Q W E R · 재료가 된 기술은 따로 못 쓰고 다른 융합에도 못 씀 · 마나 = 두 기술 합의 80% */
   const FU = window.GoRPGJobFuse.LIST;
-  const isJ = id => String(id).startsWith('js.'), TIER = { 기사: 1, 법사: 1, 검사: 2, 창술사: 2, 원소술사: 2, 소환술사: 2 };
+  const isJ = id => String(id).startsWith('js.'), special = (a, b) => isJ(a) && isJ(b) && !!FU[[a, b].map(x => x.slice(3)).sort().join('+')], TIER = { 기사: 1, 법사: 1, 검사: 2, 창술사: 2, 원소술사: 2, 소환술사: 2 };
   const fuse = (() => { const C = {}; return (a, b) => {   // a b = 'js.xx' → 마법 하나의 모습 (data.js skillOf 가 부름)
     const q = [a, b].map(x => String(x).slice(3)).sort(), key = q.join('+'); if (C[key]) return C[key]; const nm = FU[key]; if (!nm || !isJ(a) || !isJ(b)) return null;
     const [name, pow, cd, col, desc] = nm;
@@ -62,7 +61,7 @@
   const fuImg = sk => url('f_' + sk.key.replace('+', '_'));
 
   function engine(X) {
-    const mineT = () => mine(X.S()), PW = id => DEF[id].pow * X.prof(id);   // PW = 숙련도까지 곱한 위력 (쓴 뒤에 나중에 때리는 것)
+    const PW = id => DEF[id].pow * X.prof(id);   // PW = 숙련도까지 곱한 위력 (쓴 뒤에 나중에 때리는 것)
     const { G, hitMon, mDist, Fx, float, later: _l } = X, J = { cd: {}, last: [], K: 1, fu: false };
     const inDuel = () => !!(G.duel && G.duel.st !== 'end');
     const pow = v => Math.max(X.ST().mag, X.ST().atk) * v * J.K   /* 공격력과 마법 공격력 가운데 높은 쪽 (직업이 없어짐) */, withK = (k, fu, f) => { const a = J.K, b = J.fu; J.K = k; J.fu = fu; try { return f(); } finally { J.K = a; J.fu = b; } }, tagF = els => (J.fu ? Object.assign((els || []).slice(), { fu: true }) : els || []);   // J.K = 전직 융합의 위력 곱 · J.fu = 융합 표시 (융합이 안 통하는 장수)
@@ -116,13 +115,12 @@
     // 다른 사람이 쓴 기술: 그림만
     const PEER = { charge: ['wind', 60], iron: ['light', 60], pulse: ['dark', 150], blink: ['water', 40], whirl: ['wind', 130], tri: ['fire', 100], spirit: ['wind', 46], star: ['light', 60], horse: ['wind', 70], wave: ['water', 130], powder: ['fire', 50], clock: ['water', 80], monks: ['light', 60], ambush: ['earth', 90], together: ['light', 70], swapel: ['light', 40] };
 
-    const used = () => usedBy(X.S());
     function can(safe) {   // 지금 전직 기술을 쓸 수 있는지
       if (G.dead || G.ptDown || (G.pst && G.pst.stun > 0)) return false;
-      if (G.pst && (G.pst.fear > 0 || G.pst.charm > 0)) { X.say('공포에 질려 기술을 쓸 수 없어요!', 1.2); return false; }
+      if (G.pst && (G.pst.fear > 0 || G.pst.charm > 0)) { X.say('공포에 질려 스킬을 쓸 수 없어요!', 1.2); return false; }
       if (G.duel) { X.say('대결에서는 이 스킬을 쓸 수 없어요', 1.6); return false; }
       if (G.room && !G.room.train) return false;
-      if (!safe && G.map.M.kind !== 'field' && !G.map.M.train) { X.say('마을에서는 공격 기술을 쓸 수 없어요', 1.6); return false; }
+      if (!safe && G.map.M.kind !== 'field' && !G.map.M.train) { X.say('마을에서는 공격 스킬을 쓸 수 없어요', 1.6); return false; }
       return true;
     }
     Fx.artLoad(); const art = Fx.art;   // v421 그린 효과 그림
@@ -159,10 +157,9 @@
     const peerList = (L, now) => { const P = X.peers(); if (P) P.forEach(p => (p.al || []).forEach(o => { if (o.s) F.sumDraw(o.s, L, now); else if (o.m) o.m.forEach(u => L.push(monkDraw(u))); else { const s = o.e, b = Math.sin(now / 300) * 4; L.push({ y: p.y + 2, drp: c => spr(c, 'u_' + s.el, s.x, s.y + 28 + b, 62, p.face || 1, Math.min(1, s.t * 2)) }); } })); };
     const A = {
       peerAl,
-      J, F, mine: mineT,
-      own: mineT, all: () => all(X.S()), used,   // 융합 재료로 쓰는 기술은 빠져 있음
-      use(i) {
-        const S = X.S(), d = mineT()[i]; if (!d) return false;
+      J, F, all: () => all(X.S()),
+      use(id) {   // id = 스킬 이름 (js. 없이)
+        const S = X.S(), d = DEF[id]; if (!d || !(S.jk || []).includes(id)) return false;
         if (!G.dead && F.reOn('js.' + d.id)) return F.re('js.' + d.id);   // 다시 누르는 기술
         if (!can(d.safe) || (J.cd[d.id] || 0) > 0) return false;
         const mp = Math.round(X.ST().mp * d.mp / 100); if (S.mp < mp) { X.say('마나가 부족해요 (X: 마나 포션)', 1.6); return false; }
@@ -261,5 +258,5 @@
   }
   const spr = (c, id, x, y, h, f, a, rot) => { const im = img(id); if (!im) return; const w = h * im.naturalWidth / im.naturalHeight; c.save(); c.globalAlpha = Math.max(0, a == null ? 1 : a); if (id !== 'u_horse' && !/fire|water|wind|earth|thunder/.test(id)) { c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(x, y, h * 0.26, 5, 0, 0, 7); c.fill(); } c.translate(x, y); if (rot) c.rotate(rot * f); c.scale(f < 0 ? -1 : 1, 1); c.imageSmoothingQuality = 'high'; if (window.GoRPGFx && window.GoRPGFx.outline) { const o = window.GoRPGFx.outline(im, h > 44); c.drawImage(o.cv, -w * o.kx / 2, -h * (1 + (o.ky - 1) / 2), w * o.kx, h * o.ky); } c.drawImage(im, -w / 2, -h, w, h); c.restore(); };
   const hex = (c, x, y, r) => { c.beginPath(); for (let i = 0; i < 6; i++) { const q = i * Math.PI / 3 + 0.52; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(q) * r, y + Math.sin(q) * r); } c.closePath(); c.stroke(); };
-  window.GoRPGJobSkill = { LIST, DEF, KEYS, KN, of, all, mine, setSlot, usedBy, num, txt, url, img, spr, engine, FU, isJ, fuse, fuPrice, fuTxt, fuIcon, fuImg };
+  window.GoRPGJobSkill = { base, view, special, icon, ELS, LIST, DEF, of, all, num, txt, url, img, spr, engine, FU, isJ, fuse, fuPrice, fuTxt, fuIcon, fuImg };
 })();

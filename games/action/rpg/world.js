@@ -881,11 +881,13 @@
       for (let i = 0; i < 95; i++) { const x = 1 + Math.floor(rnd() * (w - 2)), y = 1 + Math.floor(rnd() * (h - 2)); if (at(x, y) === 0 && Math.abs(y - mid) > 2 && !nearDoor(map, x, y)) set(x, y, rnd() < 0.35 ? 2 : 5); }
       // v60 대장간 (마을마다 하나 · 3×2 칸) + 큰길에서 내려오는 작은 길. 대장장이는 대장간 앞에 섬 (game.js)
       const fx0 = VX(R.castle ? 16 : 27), fy0 = VY(14);
+      if (!M.noForge) {   // 아주 작은 마을에는 없음 (선생님 12/27)
       for (let y = fy0 - 1; y <= fy0 + 4; y++) for (let x = fx0 - 2; x <= fx0 + 4; x++) if ([2, 3, 5].includes(at(x, y))) set(x, y, 0);
       for (let y = fy0; y < fy0 + 2; y++) for (let x = fx0; x < fx0 + 3; x++) set(x, y, 9);
       for (let y = mid + 2; y <= fy0 + 3; y++) set(fx0 - 1, y, 1);
       for (let x = fx0 - 1; x <= fx0 + 3; x++) set(x, fy0 + 3, 1);
       map.forge = { x: fx0, y: fy0, w: 3, h: 2 };
+      }
       // v85 역참 (4×2 칸, 오른쪽 아래 · 마지막 마을은 왼쪽 아래) + 역참지기 자리 + 길
       const ysHome = D.YS && M.id === D.YS.home, st = M.kor && !M.big ? null : ysHome ? { x: VX(29) + 3, y: VY(20), w: 6, h: 2, nx: VX(29) + 1.6, path: VX(29) + 2 } : R.castle ? { x: VX(13), y: VY(20), w: 6, h: 2, nx: VX(13) + 6.6, path: VX(13) + 6 } : { x: VX(29), y: VY(20), w: 6, h: 2, nx: VX(29) - 1.4, path: VX(29) - 1 };   // v174 통영: 아래쪽 이순신 던전 입구를 가리지 않게 역참을 오른쪽 아래로   // v158 넓은 마을   // v144 새 그림으로 크게 (예전 4×2, y19)
       if (st) {   // 역참은 큰 도시에만 (선생님 12/26 21:43)

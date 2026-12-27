@@ -3,7 +3,7 @@
  *  ① 새 스킬 58개 (우리나라 11 · 일본 16 · 중국 31 — 닌자 6 · 소림사 5 · 무림 문파·세가 포함) — 기본 마법과 같은 방식(SKILLS)이라 융합·자동 스킬·대전에 그대로 쓰임
  *  ② 지역마다 배우는 스킬 (PLACE) — 레벨 조건 대신 그 마을에 가야 배움
  *  ③ 숙련도 0~20 — 쓰면 오름 · 1마다 피해 +2% (회복·보호막 +1%) · 두 스킬이 모두 20이면 융합
- *  ④ 스승과 제자 (MASTER) — 예전 전직에 있던 위인 여덟 분 · 가르침 네 번
+ *  ④ 스승과 제자 (MASTER) — 예전 전직에 있던 위인 여덟 분 · 가르침 네 번 · 받은 스킬도 기본 스킬이라 1~4 칸에 넣음
  *  저장(캐릭터마다 따로): prof = { 스킬: 쓴 횟수 } · jk = [배운 기술] · master = 지금 스승 · mst = { 스승: 받은 가르침 수 }
  *  마을 이름은 D.MAPS 의 name 그대로 · 새 스킬은 SK 맨 뒤에만 더함
  */
@@ -79,20 +79,22 @@
   const TALE = {}, LOOK = {};
   NEW.forEach(([id, name, el, lv, kind, pow, mp, cd, ex, look, tale]) => { D.SKILLS[id] = Object.assign({ id, name, el, lv, kind, pow, mp, cd, village: 8, price: Math.round(30 + lv * lv * 1.5), nv: 1 }, ex); TALE[id] = tale; LOOK[name] = look; });
 
-  /* ---------- 지역마다 배우는 스킬 ---------- js. = 다섯 칸(A S D H N)에 넣는 기술 */
+  /* ---------- 지역마다 배우는 스킬 ---------- 좋은 기본 스킬은 그 지역에 가야 배움 (공용 스킬 8가지는 12/27 에 없앰) */
+  // 아주 기본 스킬 = 모든 마을에서 배움 (도술 서원 · 서원이 없는 작은 마을은 이장 댁) — 원소마다 하나씩 7개 + 회복 + 보호막 (선생님 12/27 17:34)
+  const COMMON = ['fireball', 'watershot', 'windblade', 'thunderarrow', 'earthsplit', 'lightspear', 'darkorb', 'heal1', 'stonewall'], ALLTOWN = '모든 마을';
   const REGION = [
-    ['평안도', 'kr', [['fireball', '의주'], ['js.roll', '의주'], ['watershot', '안주'], ['heal1', '묘향산'], ['darkorb', '평양'], ['js.stone', '평양'], ['stonewall', '성천'], ['shadowspear', '중강진']]],
-    ['황해도·경기도', 'kr', [['gyeokgu', '개성'], ['js.smoke', '해주'], ['windblade', '강화'], ['firering', '한양'], ['singijeon', '한양'], ['pyeonjeon', '수원']]],
-    ['함경도', 'kr', [['muyeo', '함흥'], ['js.trap', '북청'], ['quake', '회령']]],
-    ['강원도', 'kr', [['thunderarrow', '철원'], ['earthsplit', '원주'], ['js.hook', '원산'], ['tornado', '금강산'], ['tidal', '강릉']]],
-    ['충청도', 'kr', [['taekkyeon', '충주'], ['lightspear', '공주']]],
-    ['전라도', 'kr', [['cursefog', '전주'], ['js.lunch', '전주'], ['pansori', '남원'], ['firerain', '나주'], ['js.fwork', '여수'], ['ganggang', '해남']]],
-    ['경상도', 'kr', [['talchum', '안동'], ['gale', '대구'], ['chainbolt', '진주'], ['holylight', '경주'], ['bonguk', '경주'], ['js.dice', '경주'], ['hakik', '통영'], ['stormblade', '울산'], ['barrier', '동래'], ['sunburst', '부산'], ['thorspear', '부산'], ['abyss', '부산'], ['judgement', '부산'], ['elemental', '부산']]],
+    ['평안도', 'kr', [['shadowspear', '중강진']]],
+    ['황해도·경기도', 'kr', [['gyeokgu', '개성'], ['firering', '한양'], ['singijeon', '한양'], ['pyeonjeon', '수원']]],
+    ['함경도', 'kr', [['muyeo', '함흥'], ['quake', '회령']]],
+    ['강원도', 'kr', [['tornado', '금강산'], ['tidal', '강릉']]],
+    ['충청도', 'kr', [['taekkyeon', '충주']]],
+    ['전라도', 'kr', [['cursefog', '전주'], ['pansori', '남원'], ['firerain', '나주'], ['ganggang', '해남']]],
+    ['경상도', 'kr', [['talchum', '안동'], ['gale', '대구'], ['chainbolt', '진주'], ['holylight', '경주'], ['bonguk', '경주'], ['hakik', '통영'], ['stormblade', '울산'], ['barrier', '동래'], ['sunburst', '부산'], ['thorspear', '부산'], ['abyss', '부산'], ['judgement', '부산'], ['elemental', '부산']]],
     ['제주도·울릉도', 'kr', [['thunderfall', '울릉도'], ['waterfall', '제주'], ['earthrage', '제주'], ['sumbi', '제주']]],
     ['규슈·류큐', 'jp', [['niten', '구마모토'], ['jigen', '가고시마'], ['okite', '나하']]],
     ['세토 바다', 'jp', [['suigun', '마쓰야마']]],
     ['교토 둘레', 'jp', [['hozoin', '나라'], ['shikigami', '교토']]],
-    ['닌자의 고개', 'jp', [['shuriken', '스즈카 고개'], ['katon', '스즈카 고개'], ['suiton', '스즈카 고개'], ['doton', '스즈카 고개'], ['makibishi', '스즈카 고개'], ['bunsin', '스즈카 고개']]],
+    ['닌자의 고개 · 도적 스킬', 'jp', [['shuriken', '스즈카 고개'], ['katon', '스즈카 고개'], ['suiton', '스즈카 고개'], ['doton', '스즈카 고개'], ['makibishi', '스즈카 고개'], ['bunsin', '스즈카 고개']]],
     ['에도 둘레', 'jp', [['fujifire', '시즈오카'], ['hanabi', '에도']]],
     ['일본 북쪽', 'jp', [['iai', '센다이'], ['yukionna', '삿포로']]],
     ['무림 · 소림사', 'cn', [['nahan', '소림사'], ['sorimbong', '소림사'], ['maehwa', '소림사'], ['yeokgeun', '소림사'], ['chwigwon', '소림사']]],
@@ -101,7 +103,7 @@
     ['중국 북쪽', 'cn', [['hyeongui', '북경'], ['dangrang', '등주'], ['taegeuk', '개봉'], ['balhae', '상경성']]],
     ['중국 남쪽', 'cn', [['wonang', '임해'], ['baekhak', '천주'], ['jeokbyeok', '무한'], ['susang', '항주']]]
   ];
-  const PLACE = {}; REGION.forEach(([rg, nat, L]) => L.forEach(([id, town]) => { PLACE[id] = { rg, nat, town }; }));
+  const PLACE = {}; REGION.forEach(([rg, nat, L]) => L.forEach(([id, town]) => { PLACE[id] = { rg, nat, town }; })); COMMON.forEach(id => { PLACE[id] = { rg: ALLTOWN, nat: 'all', town: ALLTOWN }; });
   // 어느 문파·무리의 기술인지 (줄에 작은 이름표로 보임)
   const CLAN = {}; [['소림사', 'nahan sorimbong maehwa yeokgeun chwigwon'], ['무당파', 'mudang mudangwon'], ['화산파', 'hwasan hwasanno'], ['아미파', 'ami'], ['청성파', 'cheongseong'], ['공동파', 'gongdong'], ['형산파', 'hyeongsan'], ['종남파', 'jongnam'], ['무림맹', 'geomgi jeomhyeol'], ['개방', 'gaebang gaebangbap'], ['사천 당가', 'dangga danggadok'], ['남궁 세가', 'namgung'], ['하북 팽가', 'paengga'], ['제갈 세가', 'paljin'], ['닌자', 'shuriken katon suiton doton makibishi bunsin']].forEach(([n, L]) => L.split(' ').forEach(id => { CLAN[id] = n; }));
   /* 스테이지에서 스킬을 가르치는 사람 (마을이 아닌 곳이라 도술 서원 대신 길가에 서 있음) */
@@ -124,7 +126,8 @@
   ].forEach(([t, L]) => L.split(' ').forEach(id => { GATE[id] = t; }));
   const dgBest = s => Object.values((s && s.dgClr) || {}).reduce((a, v) => Math.max(a, Math.floor(+v || 0)), 0);   // 깬 가장 높은 던전 단계
   const gateOk = (s, id) => dgBest(s) >= (GATE[id] || 0);
-  const at = town => Object.keys(PLACE).filter(id => PLACE[id].town === town);
+  const isTown = town => D.MAPS.some(m => m.kind === 'village' && m.name === town);
+  const at = town => Object.keys(PLACE).filter(id => PLACE[id].town === town).concat(isTown(town) ? COMMON : []);
   const mapOf = town => D.MAPS.find(m => m.name === town);
 
   /* ---------- 숙련도 ---------- */
@@ -158,7 +161,7 @@
     if (k === 3) { const h = best(L[2], PMAX); q.push({ t: `비법 스킬 2개 숙련도 ${PMAX} (${Math.min(2, h)}/2)`, ok: h >= 2 }, { t: '환생 1번', ok: (s.reb || 0) >= 1 }); }
     return { k, name: LNAME[k], need: q, get: L[k], ok: q.every(x => x.ok) };
   }
-  /* 지금 스승 → 안쪽 직업 값 (패시브·전용 장비·융합 계산이 읽음) */
+  /* 지금 스승 → 안쪽 직업 값 (스승의 힘을 켜는 데만 씀) */
   function derive(s) {
     const M = MASTER[s.master], k = M ? Math.min(4, (s.mst && +s.mst[s.master]) || 0) : 0;
     s.job = k >= 1 ? M.cls : ''; s.job2 = k >= 3 ? M.sub : ''; s.job3 = k >= 4 ? s.master : '';
@@ -167,18 +170,26 @@
   function fix(s) {
     const J = JSK(), num = v => Math.max(0, Math.min(SUM[PMAX], Math.floor(+v || 0)));
     if (!Array.isArray(s.jk)) {   // 처음 한 번: 레벨로 배웠던 기술은 그대로 가짐 · 등급(색) → 숙련도 (한 등급 = 숙련도 5, 세기가 그대로)
-      s.jk = J.of('공통').filter(d => s.reb > 0 || s.lv >= d.lv).map(d => d.id); s.prof = {}; s.mst = {}; s.master = '';
+      s.jk = []; s.prof = {}; s.mst = {}; s.master = '';
       const g = s.mgGrade && typeof s.mgGrade === 'object' ? s.mgGrade : {}; Object.keys(g).forEach(id => { const n = Math.min(4, Math.max(0, Math.floor(+g[id] || 0))); if (n) s.prof[id] = SUM[n * 5]; });
       if (s.job3 && MASTER[s.job3]) { s.master = s.job3; s.mst[s.job3] = 4; lessons(s.job3).forEach(L => L.forEach(d => { if (!s.jk.includes(d.id)) s.jk.push(d.id); })); }
       if (Array.isArray(s.slotDice) && s.slotDice.some(f => +f > 0)) s._dice = 1;
     }
-    s.jk = [...new Set(s.jk)].filter(id => J.DEF[id]);
-    const p = s.prof && typeof s.prof === 'object' && !Array.isArray(s.prof) ? s.prof : {}; s.prof = {}; Object.keys(p).forEach(id => { const v = num(p[id]); if (v && id.length < 60 && (id.startsWith('js.') ? J.DEF[id.slice(3)] : D.skillOf(id))) s.prof[id] = v; });
+    // 공용 스킬을 없앰 (선생님 12/27 17:34) → 배울 때 드는 골드만큼 한 번 돌려줌 (s._back 을 game.js bookFix 가 골드에 더함)
+    s._back = s.jk.reduce((a, id) => a + (J.DEF[id] && J.DEF[id].job === '공통' ? Math.round(30 + J.DEF[id].lv ** 2 * 1.5) : 0), 0);
+    s.jk = [...new Set(s.jk)].filter(id => J.DEF[id] && J.DEF[id].job !== '공통');
+    // 예전 다섯 칸(A S D H N)의 스킬 → 기본 스킬 칸 1~4 의 빈 칸으로 한 번 옮김
+    if (Array.isArray(s.jset)) {
+      const used = new Set((Array.isArray(s.skills) ? s.skills : []).filter(id => String(id).startsWith('fu:')).flatMap(id => id.slice(3).split('+'))), sl = Array.isArray(s.slots) ? s.slots : (s.slots = []);
+      const L = [...new Set(s.jset.filter(Boolean).concat(s.jk))].filter(id => s.jk.includes(id)).map(id => 'js.' + id).filter(id => !used.has(id) && !sl.includes(id)); for (let i = 0; i < 4; i++) if (!sl[i]) sl[i] = L.shift() || null;
+    }
+    delete s.jset;
+    const p = s.prof && typeof s.prof === 'object' && !Array.isArray(s.prof) ? s.prof : {}; s.prof = {}; Object.keys(p).forEach(id => { const v = num(p[id]); if (v && id.length < 60 && D.skillOf(id)) s.prof[id] = v; });
     const m = s.mst && typeof s.mst === 'object' ? s.mst : {}; s.mst = {}; Object.keys(MASTER).forEach(k => { const v = Math.max(0, Math.min(4, Math.floor(+m[k] || 0))); if (v) s.mst[k] = v; });
     if (!s.mst[s.master]) s.master = '';
     derive(s); return s;
   }
   // 스킬의 우리말 이름 (js. 도)
   const nameOf = id => (id.startsWith('js.') ? (JSK().DEF[id.slice(3)] || {}).name : (D.skillOf(id) || {}).name) || '';
-  window.GoRPGBook = { NEW, TALE, LOOK, REGION, PLACE, CLAN, SAGE, GATE, dgBest, gateOk, at, mapOf, PMAX, SUM, lvOf, prof, step, mul, MASTER, lessons, lessonNeed, label, LNAME, LV, derive, fix, nameOf };
+  window.GoRPGBook = { NEW, TALE, LOOK, REGION, COMMON, ALLTOWN, PLACE, CLAN, SAGE, GATE, dgBest, gateOk, at, mapOf, PMAX, SUM, lvOf, prof, step, mul, MASTER, lessons, lessonNeed, label, LNAME, LV, derive, fix, nameOf };
 })();

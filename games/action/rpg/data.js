@@ -770,7 +770,15 @@
     ['wind', 'dark', '그림자 칼바람', 'bolt', { count: 4, pierce: true }],
     ['earth', 'dark', '무덤 가시', 'rain', { count: 8, radius: 65 }],
     ['thunder', 'dark', '검은 번개', 'beam', { len: 340, w: 46 }],
-    ['light', 'dark', '혼돈의 일격', 'nova', { radius: 180 }]
+    ['light', 'dark', '혼돈의 일격', 'nova', { radius: 180 }],
+    // 같은 원소끼리 7개 (선생님 12/27 17:34: 숙련도 20 스킬끼리는 모두 융합)
+    ['fire', 'fire', '거대한 불기둥', 'pool', { radius: 115, dur: 5 }],
+    ['water', 'water', '큰 해일', 'beam', { len: 360, w: 90 }],
+    ['wind', 'wind', '하늘 칼바람', 'bolt', { count: 6, pierce: true, speed: 1.2 }],
+    ['earth', 'earth', '산울림', 'nova', { radius: 175 }],
+    ['thunder', 'thunder', '벼락 소나기', 'rain', { count: 9, radius: 62 }],
+    ['light', 'light', '눈부신 빛기둥', 'beam', { len: 400, w: 50 }],
+    ['dark', 'dark', '깊은 그림자', 'rain', { count: 8, radius: 68 }]
   ];
   const fusionOf = (e1, e2) => FUSION.find(f => (f[0] === e1 && f[1] === e2) || (f[0] === e2 && f[1] === e1)) || null;
 
@@ -792,7 +800,7 @@
     potion: { name: '약방 아씨 미나', img: 'npc_potion', h: 62, names: ['약방 아씨 미나', '약방 아씨 소연', '약방 아씨 연화', '약방 아씨 해랑', '약방 아씨 단비', '약방 아씨 설아', '약방 아씨 보라', '약방 아씨 은비', '약방 아씨 초롱'], color: '#FF9AA0', av: { skin: 's2', hair: 'h_bun', face: 'f_glasses', top: 't_doctor', bottom: 'b_skirt', shoes: 'sh_red' },
       hello: ['어서 와요! 오늘 끓인 물약이 아주 잘 됐어요.', '사냥 가기 전에 물약은 넉넉히! 쓰러지면 손해예요.', '안 쓰는 물건은 여기서 팔아도 돼요. 값은 좀 깎이지만요.'] },
     school: { name: '서원 도사 루멘', img: 'npc_school', h: 66, names: ['서원 도사 루멘', '서원 도사 청암', '서원 도사 운곡', '서원 도사 해암', '서원 도사 석봉', '서원 도사 설봉', '서원 도사 현무', '서원 도사 운학', '서원 도사 백운'], color: '#D8B8FF', av: { skin: 's1', hair: 'h_long', hat: 'hat_wizard', face: 'f_beard', top: 't_robe', bottom: 'b_ninja', shoes: 'sh_black' },
-      hello: ['스킬은 원소의 대화란다. 두 원소를 섞으면 새 스킬이 태어나지.', '마을마다 가르치는 스킬이 다르단다. 멀리 다녀 보거라.', '많이 써 봐야 손에 익는단다. 숙련도가 20이 되면 두 스킬을 섞을 수 있지.', '같은 원소끼리는 섞이지 않는단다. 서로 다른 것이 만나야 새것이 되지.'] },
+      hello: ['스킬은 원소의 대화란다. 두 원소를 섞으면 새 스킬이 태어나지.', '마을마다 가르치는 스킬이 다르단다. 멀리 다녀 보거라.', '많이 써 봐야 손에 익는단다. 숙련도가 20이 되면 스스로 깨우치게 되지.', '융합은 내가 가르치는 것이 아니란다. 어디에 있든 네 안에서 깨우치는 것이지.'] },
     chief: { name: '이장님', img: 'npc_chief', h: 66, names: ['의주 이장님', '평양 이장님', '한양 이장님', '충주 이장님', '남원 이장님', '진주 이장님', '통영 이장님', '동래 이장님', '부산 이장님'], color: '#9AF0B0', av: { skin: 's3', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
       hello: ['어서 오게! 여기가 자네의 귀환 장소일세.', '가 본 곳이면 어디든 보내 주지. 이동은 무료라네.', '무리하지 말게. 쓰러지면 이 집 앞에서 다시 깨어날 걸세.'] },
     castle: { name: '도원수', img: 'npc_castle', h: 70, color: '#FFE45C', av: { skin: 's1', hair: 'h_curly', hat: 'hat_emperor', face: 'f_beard', top: 't_suit', bottom: 'b_armor', shoes: 'sh_gold', back: 'bk_cape' },
@@ -1916,19 +1924,21 @@
     if (B.poolDur) sk.dur = (sk.dur || 4) + B.poolDur;
     return sk;
   }
+  const fuBase = id => SKILLS[id] || (String(id).startsWith('js.') && window.GoRPGJobSkill ? window.GoRPGJobSkill.base(id) : null);   // 융합 재료 하나의 원소와 세기
   function skillOf(id) {
     if (!id || typeof id !== 'string') return null;   // v397 저장에 이상한 값이 있어도 열리게
     if (SKILLS[id]) return bal(Object.assign({ els: [SKILLS[id].el] }, SKILLS[id]));
+    if (id.startsWith('js.')) { const J = window.GoRPGJobSkill; return J ? J.view(id) : null; }   // 스승의 스킬 (기본 스킬 칸 1~4)
     if (!id.startsWith('fu:')) return null;
-    if (id.startsWith('fu:js.')) { const J = window.GoRPGJobSkill, q = id.slice(3).split('+'); return J && q.length === 2 ? J.fuse(q[0], q[1]) : null; }   // 시즌 2 전직 기술끼리 융합
-    const [a, b] = id.slice(3).split('+'), A = SKILLS[a], B = SKILLS[b]; if (!A || !B) return null;
+    const J = window.GoRPGJobSkill, q = id.slice(3).split('+'), sp = J && q.length === 2 ? J.fuse(q[0], q[1]) : null; if (sp) return sp;   // 스승의 스킬 가운데 어울리는 짝 = 특별 융합 (jobfuse.js)
+    const [a, b] = q, A = fuBase(a), B = fuBase(b); if (!A || !B) return null;
     const rec = fusionOf(A.el, B.el); if (!rec) return null;
     const lv = Math.max(A.lv, B.lv), ap = X => (X.kind === 'heal' || X.kind === 'shield' ? 1.5 + X.lv / 40 : X.pow);
     const kind = rec[3];
     const pow = kind === 'heal' ? Math.min(0.85, 0.35 + lv / 250) : kind === 'shield' ? Math.min(0.7, 0.4 + lv / 400) : Math.round((ap(A) + ap(B)) * 0.85 * 10) / 10;
-    return bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
+    return bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: A.el === B.el ? [A.el] : [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
   }
   /* 선생님 12/26: 시즌 1 레벨을 이어 줌 — 시즌 1 에서 한 번이라도 환생했으면 Lv.100 (환생은 0) · 아니면 시즌 1 레벨 그대로 */
   const s1Lv = c => (+(c && c.reb) > 0 ? MAX_LV : Math.min(MAX_LV, Math.max(1, Math.floor(+(c && c.lv) || 1))));
-  window.GoRPGData = { s1Lv, MILE, ARTL, EQ_KEYS, slotOf, JOBS, SEASON, skillOf, DGT, DBV, RBV, RB3, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { s1Lv, MILE, ARTL, EQ_KEYS, slotOf, JOBS, SEASON, skillOf, fuBase, DGT, DBV, RBV, RB3, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
