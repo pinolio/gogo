@@ -372,6 +372,7 @@
   .mk-prof{display:inline-flex;align-items:center;gap:6px;margin-left:8px;vertical-align:1px;font-size:12px}.mk-prof b{color:#7DFFC4}.mk-prof i{display:inline-block;width:64px;height:9px;border-radius:6px;background:#0A0E24;border:1.5px solid #5C6FD0;overflow:hidden}.mk-prof u{display:block;height:100%;background:#3DDC84}
   .mk-prof.max b,.mk-prof em{color:#FFD23F}.mk-prof.max i{border-color:#FFD23F}.mk-prof.max u{background:#FFD23F}.mk-prof em{font-style:normal;font-weight:800}
   .sk-k{display:inline-block;padding:1px 7px;border-radius:8px;background:#24408A;color:#D8E8FF;font-size:11.5px;font-weight:700}.sk-k.cl{background:#7A2A5A;color:#FFE0F0}.sk-at{flex:none;padding:5px 10px;border-radius:9px;border:2px solid #FFB03A;color:#FFE9C0;background:#3A2A10;font-size:13px;font-weight:700;white-space:nowrap}
+  .sk-k.lv1d{background:#FFD23F;color:#1D2340}.sk-k.lv2d{background:#5BC0FF;color:#1D2340}.sk-k.lv3d{background:#5FE08A;color:#1D2340}.sk-at.lk{border-color:#FF7A8A;color:#FFE0E4;background:#4A1524}
   .sk-tale{color:#FFE9A8}.sk-rg{margin:14px 0 6px;color:#FFD23F;font-size:16px}.sk-rg small{color:#9CE8FF;font-size:13px;margin-left:4px}
   .sk-mats{display:flex;flex-wrap:wrap;gap:5px;margin:3px 0}.sk-mats i{font-style:normal;font-size:12px;font-weight:700;padding:1px 8px;border-radius:8px;border:1.5px solid #FFB03A;color:#FFE9C0}.sk-mats i.ok{border-color:#5FE08A;color:#7DFFC4}
   .ms-row>img{width:52px;height:78px;object-fit:contain;flex:none}.ms-cur{background:#FFD23F;color:#1D2340;border-radius:7px;padding:1px 8px;font-size:12px}
@@ -2538,7 +2539,7 @@
       // v376 파티원 쪽: 던전 보스·장수를 방장이 잡았을 때 = 던전 진행·단계 깸·클리어 보상은 둘 다 (경험치·골드는 'mk' 의 피해량 비례)
       function ptDgKill(q) {
         if (!q || q.ptKilled || !G.map) return; q.ptKilled = true; const M = G.map.M;
-        if (q.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(M), t = dgTierRaw(); if (k) { S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { S.dgClr[k] = t; if (t < 3) say(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`, 3.5); } } }   // 구슬은 파티라 없음
+        if (q.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(M), t = dgTierRaw(); if (k) { S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { const b0 = BOOK.dgBest(S); S.dgClr[k] = t; dgNews(k, t, b0); } } }   // 구슬은 파티라 없음
         if (q.boss || q.def.kind === 'boss') { const bk = q.def.name; if (bk) { const W2 = S.bossWon || (S.bossWon = {}); W2[bk] = Math.max(W2[bk] || 0, q.lvl || 1); } }
         if (M.sx) sasinKill(q);
         if (M.ys) ysKill(q);   // v379
@@ -5353,6 +5354,11 @@
       const DGT = D.DGT;
       const dgKeyOf = M => !M ? null : M.sx ? 'sx' : M.ys ? 'ys' : M.jj ? 'jj' : M.cj ? 'cj' : M.dr ? 'dr' : M.bs ? 'bs' : M.hell && M.gate === 10 && M.stage === 5 ? 'hell' : null;   // 저승은 10-5 만 (선생님 12/15 23:14)
       const dgClr = k => Math.floor(+((S.dgClr || {})[k]) || 0);   // 깬 가장 높은 단계
+      function dgNews(k, t, b0) {   // 단계를 처음 깼을 때 알림: 다음 단계 + 새로 배울 수 있게 된 스킬 수 (b0 = 그 전까지 깬 가장 높은 단계)
+        const n = Object.values(BOOK.GATE).filter(g => g > b0 && g <= t).length, L = [];
+        if (t < 3) L.push(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`); if (n) L.push(`던전 ${t}단계 스킬 ${n}개를 배울 수 있어요!`);
+        if (L.length) say(L.join(' '), 3.5); if (n) setTimeout(() => say(L.join(' '), 5), 3500);   // 보상 알림에 덮이지 않게 한 번 더
+      }
       const dgOpen = (k, t) => (S.reb || 0) >= dgNeed(k, t) && (t === 1 || dgClr(k) >= t - 1);   // 앞 단계를 깨야 다음 단계
       const dgSelOf = k => clamp(Math.floor(+((S.dgSel || {})[k]) || 1), 1, 3);
       const dgTierRaw = () => { const k = dgKeyOf(G.map && G.map.M); return k ? dgSelOf(k) : 0; };
@@ -5712,7 +5718,7 @@
         if (m.def.undying && !m.undyUsed) { m.dead = false; m.hp = 1; m.undyUsed = true; m.inv2 = m.def.undyT || 4; return; }
         if (m.def.egg && !m.eggUsed) { m.dead = false; m.eggUsed = true; m.eggT = 6; m.cast = null; m.slam = null; m.hp = Math.round(m.max * 0.2); float(m.x, m.y - m.spr.h - 30, '알이 되었다! 6초 안에 깨세요', '#FF9A3D', true); return; }   // v173 59 알 부활
         if (m.def.ysBoss && !m.ysPh) { ysNavStart(m); return; }   // v173 불 등으로 한 번에 쓰러져도 먼저 왜선 단계
-        if (m.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(G.map.M), t = dgTierRaw(); if (k) { S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { S.dgClr[k] = t; markDirty(true); if (t < 3) say(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`, 3.5); } } }   // v358 단계 깸 · v360 왜선 단계·알 부활 뒤로 옮김 (진짜로 쓰러졌을 때만)
+        if (m.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(G.map.M), t = dgTierRaw(); if (k) { S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { const b0 = BOOK.dgBest(S); S.dgClr[k] = t; markDirty(true); dgNews(k, t, b0); } } }   // v358 단계 깸 · v360 왜선 단계·알 부활 뒤로 옮김 (진짜로 쓰러졌을 때만)
         if (m.dgRole === 'boss' && dgTierRaw() === 3 && G.bossParty) say('🤝 파티로 깬 Lv3 이라 구슬은 없어요 (구슬은 혼자 깰 때만)', 4);
         else if (m.dgRole === 'boss' && dgTierRaw() === 3) { const k = dgKeyOf(G.map.M); if (k && (k !== 'hell' || G.map.M.gate === 10)) { S.dg3 = S.dg3 || {}; if (!S.dg3[k]) { S.dg3[k] = Date.now(); markDirty(true); setTimeout(() => orbSync(true), 2500); } } }   // v358 Lv3 보스 = 구슬
         m.dead = true; m.respawn = m.boss ? (CFG.bossRespawnSec || 30) : (CFG.respawnSec || 3); S.kills++; quest.kill(m);
@@ -5984,27 +5990,28 @@
       const skDesc = id => (JS.isJ(id) ? `${JS.DEF[id.slice(3)].desc}<br>${JS.txt(JS.DEF[id.slice(3)])}` : describe(skill(id)));
       const skPlace = () => (paneArg && paneArg.place) || townM().name;   // 지금 스킬을 배우는 곳
       function skLearn(id) {
-        const P1 = BOOK.PLACE[id], c = P1 ? skCost(id) : 0; if (!P1 || P1.town !== skPlace() || skLearned(id)) return; if (S.gold < c) { say('골드가 모자라요', 2); return; }
+        const P1 = BOOK.PLACE[id], c = P1 ? skCost(id) : 0; if (!P1 || P1.town !== skPlace() || skLearned(id)) return; if (!BOOK.gateOk(S, id)) { say(`던전 ${BOOK.GATE[id]}단계(Lv${BOOK.GATE[id]})를 먼저 깨야 배울 수 있어요`, 3); return; } if (S.gold < c) { say('골드가 모자라요', 2); return; }
         S.gold -= c; let tip = ' 스킬 창(K)에서 칸에 넣어요';
         if (JS.isJ(id)) S.jk.push(id.slice(3)); else { S.skills.push(id); const free = S.slots.indexOf(null); if (free >= 0) { S.slots[free] = id; tip = ` ${free + 1}번 키로 써 보세요`; } }
         Fx.levelUp(G.px, G.py); say(`「${BOOK.nameOf(id)}」을(를) 배웠어요!${tip}`, 3); markDirty(true);
       }
       // 스킬 한 줄 (배우는 곳 · 이야기) — go = 여기서 바로 배울 수 있음
       function skRow(id, go) {
-        const P1 = BOOK.PLACE[id], has = skLearned(id), c = skCost(id), tale = BOOK.TALE[id];
-        const btn = has ? '<span class="rg-mini on">배움</span>' : go ? `<button type="button" class="rg-mini" data-learn="${id}" ${S.gold >= c ? '' : 'disabled'}>배우기 ${fmtN(c)} G</button>` : `<span class="sk-at">📍 ${P1.town}</span>`;
-        return `<li class="rg-row" style="--c:${skCol(id)}"><img class="rg-sk" src="${skPic(id)}" alt=""><span class="grow"><span class="nm">${BOOK.nameOf(id)}${JS.isJ(id) ? ' <small class="sk-k">기술</small>' : ''}${BOOK.CLAN[id] ? ` <small class="sk-k cl">${BOOK.CLAN[id]}</small>` : ''}${has ? pTag(id) : ''}</span><span class="ds">${skDesc(id)}${tale ? `<br><span class="sk-tale">${tale}</span>` : ''}</span></span>${btn}</li>`;
+        const P1 = BOOK.PLACE[id], has = skLearned(id), c = skCost(id), tale = BOOK.TALE[id], gt = BOOK.GATE[id] || 0, open = BOOK.gateOk(S, id);
+        const btn = has ? '<span class="rg-mini on">배움</span>' : go && !open ? `<span class="sk-at lk">🔒 던전 ${gt}단계</span>` : go ? `<button type="button" class="rg-mini" data-learn="${id}" ${S.gold >= c ? '' : 'disabled'}>배우기 ${fmtN(c)} G</button>` : `<span class="sk-at">📍 ${P1.town}</span>`;
+        return `<li class="rg-row" style="--c:${skCol(id)}"><img class="rg-sk" src="${skPic(id)}" alt=""><span class="grow"><span class="nm">${BOOK.nameOf(id)}${JS.isJ(id) ? ' <small class="sk-k">기술</small>' : ''}${BOOK.CLAN[id] ? ` <small class="sk-k cl">${BOOK.CLAN[id]}</small>` : ''}${has ? pTag(id) : gt && !(go && !open) ? ` <small class="sk-k lv${gt}d">${open ? '✔' : '🔒'} 던전 ${gt}단계</small>` : ''}</span><span class="ds">${skDesc(id)}${tale ? `<br><span class="sk-tale">${tale}</span>` : ''}</span></span>${btn}</li>`;
       }
+      const skGateNote = () => `던전 표시가 있는 스킬은 던전 입구에서 고르는 <b>1·2·3단계(Lv1·Lv2·Lv3)</b> 가운데 그 단계를 깨야 배워요. 일곱 던전 어느 곳이든 괜찮아요. 지금 깬 단계: <b>${BOOK.dgBest(S) ? `${BOOK.dgBest(S)}단계` : '아직 없어요'}</b>`;
       // 이 마을에서 배우는 스킬
       function skHereHtml() {
         const town = skPlace(), L = BOOK.at(town);
-        return L.length ? `<p class="sub"><b style="color:#FFD23F">${town}</b>에서 배우는 스킬 ${L.length}개예요. 쓸수록 숙련도가 올라요.</p><ul class="rg-list">${L.map(id => skRow(id, true)).join('')}</ul>`
+        return L.length ? `<p class="sub"><b style="color:#FFD23F">${town}</b>에서 배우는 스킬 ${L.length}개예요. 쓸수록 숙련도가 올라요.${L.some(id => BOOK.GATE[id]) ? ' ' + skGateNote() : ''}</p><ul class="rg-list">${L.map(id => skRow(id, true)).join('')}</ul>`
           : `<div class="rg-fuse">${town}에서 가르치는 스킬은 없어요. 위의 「지역별 스킬」에서 어느 마을에 가면 배울 수 있는지 찾아보세요.</div>`;
       }
       // 지역별 스킬 (어디에 가면 무엇을 배우는지)
       function skMapHtml() {
         const NAT = [['kr', '우리나라'], ['jp', '일본'], ['cn', '중국']], n = tab.sknat || (NAT.find(q => q[0] === (townM().nat || 'kr')) ? townM().nat || 'kr' : 'kr'), all = Object.keys(BOOK.PLACE), town = skPlace();
-        return `<div class="rg-tabs sk-cls">${NAT.map(([k2, t]) => { const L = all.filter(id => BOOK.PLACE[id].nat === k2); return `<button type="button" data-tab="sknat:${k2}" aria-pressed="${n === k2}">${t} ${L.filter(skLearned).length}/${L.length}</button>`; }).join('')}</div><p class="sub">그 마을의 <b>도술 서원</b>에 가면 골드를 내고 배워요. 소림사와 무림 문파, 닌자의 스킬은 📍에 적힌 스테이지에 서 있는 사람에게 배워요.</p>`
+        return `<div class="rg-tabs sk-cls">${NAT.map(([k2, t]) => { const L = all.filter(id => BOOK.PLACE[id].nat === k2); return `<button type="button" data-tab="sknat:${k2}" aria-pressed="${n === k2}">${t} ${L.filter(skLearned).length}/${L.length}</button>`; }).join('')}</div><p class="sub">그 마을의 <b>도술 서원</b>에 가면 골드를 내고 배워요. 소림사와 무림 문파, 닌자의 스킬은 📍에 적힌 스테이지에 서 있는 사람에게 배워요. ${skGateNote()}</p>`
           + BOOK.REGION.filter(r => r[1] === n).map(([rg, , L]) => `<h4 class="sk-rg">${rg} <small>${L.filter(q => skLearned(q[0])).length}/${L.length}</small></h4><ul class="rg-list">${L.map(([id, t]) => skRow(id, t === town && pane === 'school')).join('')}</ul>`).join('');
       }
       // 스승 여덟 분 (스킬 창) · 한 분의 가르침 (스승 앞에서)
@@ -7237,7 +7244,7 @@
         if (t === 'grow') return H('레벨과 스탯') + ul([`최고 레벨은 <b>${D.MAX_LV}</b>이에요.`, `레벨이 오를 때마다 스탯 포인트 <b>2개</b>를 받아요. 왼쪽 위 얼굴이나 ${kn('st')} 키를 눌러 올려요.`, '스탯 최대치는 없어요. 이동 속도만 +100%까지예요.']) + tbl(['스탯', '1 올리면'], [['힘', '피해 +2%'], ['민첩', '이동 속도 +0.7%'], ['지혜', '마나 회복 +4%'], ['체력', '최대 체력 +2%'], ['저항', '물리 방어 +0.5%, 속성 방어 +0.5%']])
           + H('환생') + ul(['<b>저승 10-5 오도전륜대왕</b>을 이길 때마다 한 번 할 수 있어요.', `환생하면 Lv.1로 돌아가고 <b>스탯 포인트 ${D.REBIRTH.bonus}개</b>를 받아요. 최대 ${D.REBIRTH.max}번이에요.`, `환생 1번마다 스킬을 다시 쓰는 시간이 ${D.REBIRTH.cdCut}% 줄어요.`, '장비, 가방, 골드, 스승, 배운 스킬과 숙련도는 모두 그대로예요.', '환생 횟수가 많으면 더 높은 단계의 던전이 열려요. 스승의 마지막 가르침도 환생을 1번 해야 받아요.'])
           + H('쓰러지면') + ul(['경험치가 조금 줄고 마지막 마을에서 다시 시작해요.', 'Lv.100까지의 사냥터에서는 장비를 잃지 않아요.', '<b>Lv.101 이상인 곳</b>(저승과 던전)에서 쓰러지면 입은 장비와 가방 속 장비가 하나하나 <b>2%</b> 확률로 사라져요. 아끼는 장비는 창고에 넣어 두세요.', '파티원이 10초 동안 곁에 있어 주면 잃는 것 없이 일어나요.']);
-        if (t === 'magic') return H('스킬 배우기') + ul(['처음에는 <b>마법 화살</b>을 쓸 수 있어요.', '스킬은 <b>지역마다 달라요</b>. 그 마을의 <b>도술 서원</b>에 가서 골드를 내고 배워요. 레벨이 낮아도 배울 수 있어요.', '일본과 중국에 가면 닌자, 검술, 권법 같은 그 나라 스킬을 배워요. 중국에서는 소림사, 무당파, 화산파 같은 <b>무림 문파</b>의 무공을, 일본 스즈카 고개에서는 <b>닌자</b>의 재주를 배워요.', `스킬 창(${kn('sk')})의 <b>지역별 스킬</b>에서 어디에 가면 무엇을 배우는지 볼 수 있어요.`, '스킬 창에서 기본 스킬 네 칸, 융합 스킬 네 칸, 기술 다섯 칸에 넣어요. 스킬 세팅은 두 벌을 만들 수 있어요.'])
+        if (t === 'magic') return H('스킬 배우기') + ul(['처음에는 <b>마법 화살</b>을 쓸 수 있어요.', '스킬은 <b>지역마다 달라요</b>. 그 마을의 <b>도술 서원</b>에 가서 골드를 내고 배워요. 레벨이 낮아도 배울 수 있어요.', '좋은 스킬에는 <b>던전 1·2·3단계</b> 표시가 있어요. 던전 입구에서 고르는 Lv1·Lv2·Lv3 가운데 그 단계를 깨야 배워요. 일곱 던전 어느 곳이든 괜찮아요.', '일본과 중국에 가면 닌자, 검술, 권법 같은 그 나라 스킬을 배워요. 중국에서는 소림사, 무당파, 화산파 같은 <b>무림 문파</b>의 무공을, 일본 스즈카 고개에서는 <b>닌자</b>의 재주를 배워요.', `스킬 창(${kn('sk')})의 <b>지역별 스킬</b>에서 어디에 가면 무엇을 배우는지 볼 수 있어요.`, '스킬 창에서 기본 스킬 네 칸, 융합 스킬 네 칸, 기술 다섯 칸에 넣어요. 스킬 세팅은 두 벌을 만들 수 있어요.'])
           + H('숙련도') + ul([`사냥터와 던전에서 <b>몬스터가 가까이 있을 때 스킬을 쓰면</b> 숙련도가 올라요. 최고는 <b>${BOOK.PMAX}</b>이에요.`, '숙련도 1마다 피해가 2% 늘어요. 회복과 보호막은 1%씩 늘어요.', '환생해도 숙련도는 그대로예요.'])
           + H('융합 스킬') + ul([`<b>숙련도 ${BOOK.PMAX}</b>인 스킬 두 개를 도술 서원에서 섞어요. 언제나 성공해요.`, '<b>기본 스킬끼리</b>, 또는 <b>스승에게 배운 기술끼리</b> 섞어요. 기본 스킬은 원소가 서로 달라야 해요.', `태어난 스킬은 <b>융합 스킬 칸</b> ${['fq', 'fw', 'fe', 'fr'].map(kn).join(' ')}에 넣어요. 네 칸 모두 처음부터 열려 있어요.`, '재료로 쓴 스킬은 따로 쓰거나 다른 융합에 또 쓸 수 없어요. 스킬 창에서 <b>융합 풀기</b>를 하면 재료가 돌아오고, 골드는 돌아오지 않아요.'])
           + tbl(['섞는 원소', '태어나는 스킬'], D.FUSION.map(f => [`<b style="color:${ELEM[f[0]].color}">${EN(f[0])}</b> + <b style="color:${ELEM[f[1]].color}">${EN(f[1])}</b>`, `${f[2]} (${KIND_TXT[f[3]]})`]))

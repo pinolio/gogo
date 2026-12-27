@@ -115,6 +115,15 @@
     '형산': { t: '형산파', name: '형산파 검객', color: '#8AD0FF', img: 'sg_hyeong', hello: ['기러기는 이 봉우리에서 쉬었다가 봄이면 돌아간다네.'], nearSay: '기러기의 날갯짓을 본 적이 있는가?' },
     '스즈카 고개': { t: '닌자의 고개', name: '떠돌이 닌자', color: '#A88AFF', img: 'sg_ninja', hello: ['쉿! 나를 알아보다니 눈이 좋군.', '숨고, 살피고, 살아서 돌아가는 것. 그것이 닌자의 길이다.'], nearSay: '쉿! 이쪽이다.' }
   };
+  /* 좋은 스킬은 던전을 깨야 배움 (선생님 12/27 15:58) — 숫자 = 깨야 하는 던전 단계(Lv1·Lv2·Lv3) · 일곱 던전 어느 곳이든 · 여기 없는 스킬은 조건 없음
+   *  깬 단계 = s.dgClr (한 계정의 캐릭터 셋이 함께 씀) · 이미 배운 스킬과 스승의 가르침에는 쓰지 않음 */
+  const GATE = {}; [
+    [1, 'judgement elemental niten okite hozoin yukionna fujifire makibishi katon nahan taegeuk balhae baekhak mudangwon cheongseong gongdong gaebang danggadok'],
+    [2, 'shuriken iai shikigami maehwa sorimbong mudang ami jongnam jeomhyeol paljin hyeongui dangrang wonang jeokbyeok'],
+    [3, 'bunsin hanabi yeokgeun hwasan hwasanno hyeongsan geomgi dangga namgung paengga']
+  ].forEach(([t, L]) => L.split(' ').forEach(id => { GATE[id] = t; }));
+  const dgBest = s => Object.values((s && s.dgClr) || {}).reduce((a, v) => Math.max(a, Math.floor(+v || 0)), 0);   // 깬 가장 높은 던전 단계
+  const gateOk = (s, id) => dgBest(s) >= (GATE[id] || 0);
   const at = town => Object.keys(PLACE).filter(id => PLACE[id].town === town);
   const mapOf = town => D.MAPS.find(m => m.name === town);
 
@@ -171,5 +180,5 @@
   }
   // 스킬의 우리말 이름 (js. 도)
   const nameOf = id => (id.startsWith('js.') ? (JSK().DEF[id.slice(3)] || {}).name : (D.skillOf(id) || {}).name) || '';
-  window.GoRPGBook = { NEW, TALE, LOOK, REGION, PLACE, CLAN, SAGE, at, mapOf, PMAX, SUM, lvOf, prof, step, mul, MASTER, lessons, lessonNeed, label, LNAME, LV, derive, fix, nameOf };
+  window.GoRPGBook = { NEW, TALE, LOOK, REGION, PLACE, CLAN, SAGE, GATE, dgBest, gateOk, at, mapOf, PMAX, SUM, lvOf, prof, step, mul, MASTER, lessons, lessonNeed, label, LNAME, LV, derive, fix, nameOf };
 })();
