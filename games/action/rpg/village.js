@@ -50,7 +50,8 @@
   const keep = (V, s) => Math.round(FAC.reduce((a, [f]) => a + spent(V, s[f]), 0) * CFG.KEEP);   // 하루 돌보는 돈
   const fresh = () => ({ w: 0, m: 0, g: 0, f: 0, gold: 500, tax: 0, may: 0, hurt: 0, news: [] });
   // 이장의 성격: 마을마다 다름 (먼저 올리고 싶어 하는 시설)
-  const MIND = [['w', '부지런한 이장'], ['m', '장사를 좋아하는 이장'], ['g', '엄격한 이장'], ['f', '대장장이 출신 이장']], mind = V => { const m = MIND[(VN[V.id] * 7 + 3) % 4]; return V.small && m[0] === 'f' ? MIND[0] : m; }, facs = V => (V.small ? FAC.slice(0, 3) : FAC);   // 아주 작은 마을은 대장간이 없음
+  const noForge = V => (V.noForge != null ? V.noForge : !!V.small && V.job !== '대장장이');   // 아주 작은 마을은 대장간이 없음 (대장장이가 사는 마을은 빼고)
+  const MIND = [['w', '부지런한 이장'], ['m', '장사를 좋아하는 이장'], ['g', '엄격한 이장'], ['f', '대장장이 출신 이장']], mind = V => { const m = MIND[(VN[V.id] * 7 + 3) % 4]; return noForge(V) && m[0] === 'f' ? MIND[0] : m; }, facs = V => (noForge(V) ? FAC.slice(0, 3) : FAC);
   // 다음에 올릴 시설 고르기: 단계가 낮을수록, 성격에 맞을수록, 도적에게 많이 당했으면 치안을, 모자란 물건이 많으면 일터를 먼저
   function choose(V, s, lack) {
     let best = null, bs = -1e9; facs(V).forEach(([f]) => { if (s[f] >= CFG.MAXLV) return; const q = -s[f] + (mind(V)[0] === f ? 0.8 : 0) + (f === 'g' ? Math.min(2, s.hurt * 0.5) : 0) + (f === 'w' ? Math.min(1, lack * 0.05) : 0); if (q > bs) { bs = q; best = f; } }); return best;
@@ -132,5 +133,5 @@
   function pedAt(mapId) {
     const now = Date.now(); for (const q of W.p) { const [home, src, k, n, dep, at] = q; if (at <= now) continue; const S = stages(src, home); const i = S.indexOf(mapId); if (i < 0) continue; const x = (now - dep) / (at - dep) * S.length; if (x > i - 0.6 && x < i + 1.6) return { home, src, k, n, at }; } return null;
   }
-  window.GoRPGVillage = { CFG, KEYS, KN, VN, PRICE, BASIC, FAC, facs, BY, wave, size, near, roads, stages, cost, keep, mind, fresh, engine, get, peds, rob, fine, fineOf, banned, pedAt, tax: (v, g) => { if (!live()) loc.tax(v, g); }, W: () => W, isShared: () => live() && shared };
+  window.GoRPGVillage = { CFG, KEYS, KN, VN, PRICE, BASIC, FAC, facs, noForge, BY, wave, size, near, roads, stages, cost, keep, mind, fresh, engine, get, peds, rob, fine, fineOf, banned, pedAt, tax: (v, g) => { if (!live()) loc.tax(v, g); }, W: () => W, isShared: () => live() && shared };
 })();
