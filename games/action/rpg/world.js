@@ -1952,7 +1952,7 @@
       const im = new Image(); im.decoding = 'async'; e = V79[n] = { im, ok: false, bad: false, cbs: [] };
       im.onload = () => { e.ok = true; e.cbs.splice(0).forEach(f => { try { f(); } catch (er) { console.warn('[rpg] 그림', er); } }); };
       im.onerror = () => { if (WEBP.has(n) && orPng(im)) return; e.bad = true; e.cbs.length = 0; };
-      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^rb\d(_3[a-z]|[bc]_)|^kr_|^(npc_)?(jp|cn)_?/.test(n) ? '.webp' : '.png') + (/^(kr_|jp_|cn_|npc_(jp|cn))/.test(n) ? '?v=1' : /^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
+      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^rb\d(_3[a-z]|[bc]_)|^kr_|^(npc_)?(jp|cn)_?|^gear_/.test(n) ? '.webp' : '.png') + (/^(kr_|jp_|cn_|npc_(jp|cn))/.test(n) ? '?v=1' : /^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
     }
     if (e.ok) return e.im;
     if (cb && !e.bad) e.cbs.push(cb);
@@ -2311,7 +2311,7 @@
   function itemImg(id) {
     const it = D.ITEMS[id]; if (!it) return '';
     if (it.base) return itemImg(it.base);   // v60 장비 하나하나(g:…) 는 기본 장비 그림을 같이 씀
-    if (it.matImg) return IMG_DIR + 'mat/' + it.matImg + '.webp?v=469';   // 채집물 (materials.js)
+    if (it.matImg) return IMG_DIR + 'mat/' + it.matImg + '.webp?v=471';   // 채집물 (materials.js)
     if (it.kingSword) return IMG_DIR + 'ic4/' + (window.GoRPGKingRoom ? 'king3' : 'king') + '.webp?v=430';
     if (it.slot === 'cape' || it.slot === 'belt' || it.slot === 'neck') return IMG_DIR + 'uq/' + id + '.webp?v=430';   // 시즌 2 망토·허리띠·목걸이 (기본·세트·고유 모두)
     if (it.uq) return IMG_DIR + 'uq/' + id + '.webp?v=430';   // 시즌 2 고유 장비 (uniq.js)
