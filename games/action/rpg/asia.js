@@ -257,14 +257,24 @@
       mon('cn_lion', '성난 돌사자', 'calm', 'earth', 64, 'imp', ['#9AA6B0', '#5E6A74', '#D8E0E6', '#FFD23F']), mon('cn_fox', '아홉 꼬리 흰 여우', 'shoot', 'light', 62, 'gumiho', ['#F0E8E0', '#B8A8A0', '#FFFFFF', '#FF8A3D'])]
   };
   /* ---------- 마을 모습: 집 · 건물 · 장터 물건 · 명소 (world.js 가 씀) ---------- */
+  /* 도시 꾸미기 자료 (natcity.js 가 씀): 그림 이름은 img/v79
+   *  house 도시의 집 · hut 작은 마을의 집 = [그림, 폭px, 막는 칸 가로, 세로] · pond 광장 연못 · garden 정원 · tree 가로수 · bloom 꽃나무 · lamp 등불 · guard 명소 앞 한 쌍 · pot 화분 · stall 가판대 · shed 창고 · gate 아래 출구의 문 · water 운하가 흐르는 도시 */
   const LOOK = {
-    jp: { house: ['jp_h1', 'jp_h2', 'jp_h4', 'jp_h1', 'jp_h3'], bld: 'jp_b_', yard: [['jp_shop', 128, 3, 2], ['prop_jars', 80, 2, 2]], mark: ['jp_torii', 'jp_pagoda'], swap: { dc_jangseung: 'dc_lantern', prop_tent: 'jp_shop' } },
-    cn: { house: ['cn_h1', 'cn_h2', 'cn_h4', 'cn_h1', 'cn_h3'], bld: 'cn_b_', yard: [['cn_lion_lamp', 84, 2, 1], ['prop_cart', 104, 3, 2]], mark: ['cn_gate', 'cn_pagoda'], swap: { dc_jangseung: 'cn_lion_lamp', prop_tent: 'cn_gate' } }
+    jp: { house: [1, 5, 3, 2, 6, 4].map(i => ['jp_s' + i, 184, 6, 4]), hut: [['jp_v1', 164, 5, 3], ['jp_v2', 132, 5, 3], ['jp_v3', 160, 5, 3]], bld: 'jp_b_',
+      pond: ['jp_pool', 280, 8, 4], garden: ['jp_pool', 216, 6, 3], tree: [['jj_cherry1', 118], ['jj_pine1', 116], ['jj_maple', 104], ['jj_cherry2', 118]], bloom: [['jj_cherry1', 124], ['jj_cherry2', 124], ['jj_pine2', 116]],
+      lamp: ['jp_lamp', 42], guard: ['jp_stonelamp', 50], pot: ['jp_pot', 46], stall: ['jp_stall', 104, 3, 1], shed: 'jp_shed', gate: { n: 'jp_torii2', pw: 1 }, petal: ['#FFC2D8', '#FF9EC2', '#FFFFFF'], water: ['오사카', '에도', '히로시마', '후쿠오카', '나하'] },
+    cn: { house: [4, 1, 5, 2, 3, 6].map(i => ['cn_s' + i, 188, 6, 4]), hut: [['cn_v1', 160, 5, 3], ['cn_v2', 160, 5, 3], ['cn_v3', 148, 5, 3]], bld: 'cn_b_',
+      pond: ['cn_pool', 280, 8, 4], garden: ['cn_pavil', 226, 6, 3], tree: [['jj_willow', 116], ['dc_magnolia', 108], ['jj_pine2', 112], ['dc_ginkgo', 104]], bloom: [['dc_magnolia', 116], ['jj_cherry2', 118], ['jj_willow', 118]],
+      lamp: ['cn_lamp', 62], guard: ['cn_lion2', 58], pot: ['cn_pot', 40], stall: ['cn_stall', 104, 3, 1], shed: 'cn_shed', petal: ['#FF6A5A', '#FFC23D', '#FF9EC2'], water: ['소주', '항주', '양주', '남경', '상해', '광동 광주'] }
   };
   // 도시마다 한가운데 큰길 위에 서는 명소 [그림, 폭, 이름표] · 없는 도시는 mark 에서 고름
-  const MARK = { 오사카: ['jp_castle', 214, '오사카성'], 히메지: ['jp_castle', 206, '히메지성'], 구마모토: ['jp_castle', 206, '구마모토성'], 히로시마: ['jp_castle', 206, '히로시마성'], 나고야: ['jp_castle', 210, '나고야성'], 에도: ['jp_castle', 214, '에도성'], 가나자와: ['jp_castle', 200, '가나자와성'], 센다이: ['jp_castle', 200, '센다이성'],
-    이쓰쿠시마: ['jp_torii', 176, '바다 위의 붉은 문'], 교토: ['jp_pagoda', 150, '오층탑'], 나라: ['jp_pagoda', 150, '오층탑'],
-    북경: ['cn_palace', 224, '자금성'], 심양: ['cn_palace', 210, '심양 고궁'], 남경: ['cn_palace', 210, '남경 황궁'], 산해관: ['cn_tower', 190, '천하제일관'], 서안: ['cn_pagoda', 150, '대안탑'], 항주: ['cn_pagoda', 150, '뇌봉탑'], 소주: ['cn_pagoda', 150, '호구탑'] };
+  // 명소 그림: pw 폭, fh 막는 세로 칸, in 그림 양옆 빈칸, side 양옆에 함께 서는 그림 [그림, 폭, 가로 칸, 세로 칸, 가운데에서 떨어진 칸], front 앞에 서는 문
+  const LM = { castle: { n: 'jp_castle2', pw: 700, fh: 9, in: 1, mid: 600 }, tower5: { n: 'jp_tower5', pw: 200, fh: 4, in: 1, side: ['jp_temple', 262, 7, 4, 8] }, shrine: { n: 'jp_temple', pw: 440, fh: 6, in: 1, front: ['jp_torii2', 230] }, torii: { n: 'jp_torii2', pw: 200, fh: 1, sea: 1 },
+    palace: { n: 'cn_palace2', pw: 620, fh: 8, in: 1, side: ['cn_tower7', 128, 3, 3, 12] }, gate: { n: 'cn_citygate', pw: 330, fh: 5, in: 0, side: ['cn_pavil', 220, 6, 3, 10] }, tower7: { n: 'cn_tower7', pw: 230, fh: 4, in: 1, side: ['cn_pavil', 230, 6, 3, 9] } };
+  const MARK = { 오사카: ['castle', '오사카성'], 히메지: ['castle', '히메지성'], 구마모토: ['castle', '구마모토성'], 히로시마: ['castle', '히로시마성'], 나고야: ['castle', '나고야성'], 에도: ['castle', '에도성'], 가나자와: ['castle', '가나자와성'], 센다이: ['castle', '센다이성'],
+    이쓰쿠시마: ['torii', '바다 위의 붉은 문'], 교토: ['tower5', '오층탑'], 나라: ['shrine', '큰 절'],
+    북경: ['palace', '자금성'], 심양: ['palace', '심양 고궁'], 남경: ['palace', '남경 황궁'], 산해관: ['gate', '천하제일관'], 서안: ['tower7', '대안탑'], 항주: ['tower7', '뇌봉탑'], 소주: ['tower7', '호구탑'] };
+  const markOf = M => { const q = MARK[M.name] || (M.small ? null : [(M.nat === 'jp' ? ['shrine', 'tower5'] : ['gate', 'tower7'])[M.name.charCodeAt(0) % 2], '']); return q ? Object.assign({}, LM[q[0]], { label: q[1] }) : null; };
   /* ---------- 사람 ---------- */
   const folk = (img, name, color, lines, h) => ({ name, img, h: h || 64, color, av: { skin: 's2', hair: 'h_topknot', top: 't_vest', bottom: 'b_hanbok_m', shoes: 'sh_black' }, lines });
   const FOLK = {
@@ -286,5 +296,5 @@
   };
   const JOBNAME = { jp: { 상인: '떠돌이 상인', 목동: '말 돌보는 사람', 대장장이: '쇠 다루는 장인' }, cn: { 상인: '차 나르는 상인', 목동: '들판의 말몰이꾼', 대장장이: '쇠 다루는 장인' } };
   const NOSAY = /제주|닷새|온 나라/;   // 조선 이야기가 담긴 말은 두 나라에서 쓰지 않음
-  window.GoRPGAsia = { MON, LOOK, MARK, FOLK, STORY, JOBNAME, NOSAY, TOWNS, ROADS, FIX, GATE_LV, BIG: [...JP.big, ...CN.big], SIGHT: { jp: JP.sight, cn: CN.sight }, NAME: { jp: '일본', cn: '중국' } };
+  window.GoRPGAsia = { MON, LOOK, MARK, markOf, FOLK, STORY, JOBNAME, NOSAY, TOWNS, ROADS, FIX, GATE_LV, BIG: [...JP.big, ...CN.big], SIGHT: { jp: JP.sight, cn: CN.sight }, NAME: { jp: '일본', cn: '중국' } };
 })();

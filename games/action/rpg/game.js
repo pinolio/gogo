@@ -3328,6 +3328,7 @@
         (map.dgs || []).forEach(d => { const T = MAPBY[d.to]; if (!T) return; const p = arrivePos(map, d.to); if (p) add(d.to, T.kind === 'village' ? 'door' : { from: map.id }, p.x + 60, p.y + 10); });
       }
       /* 일본·중국으로 나가는 길: 이 레벨이 되거나 이미 가 본 사람만 (낮은 레벨이 의주·부산에서 잘못 나가지 않게) */
+      const natLook = () => (G.map && G.map.nc ? window.GoRPGAsia.LOOK[G.map.M.nat] : null);   // 일본·중국 마을의 창고·가판대
       const natBld = t => { const n = G.map && G.map.M.nat; return n ? img79(window.GoRPGAsia.LOOK[n].bld + t) : null; };   // 일본·중국 마을의 건물 그림 (아직이면 원래 그림)
       /* 마을 목록을 나라별로: 지금 있는 나라가 먼저 · natHead = 나라가 바뀌는 자리의 제목 */
       const natOf = m => m.nat || 'kr', natSort = hereM => (x, y) => (natOf(x) === natOf(hereM) ? -1 : 0) - (natOf(y) === natOf(hereM) ? -1 : 0) || 'krjpcn'.indexOf(natOf(x)) - 'krjpcn'.indexOf(natOf(y)) || (x === hereM ? -1 : y === hereM ? 1 : 0) || KR.lv0(x) - KR.lv0(y);
@@ -6379,7 +6380,8 @@
       const SHOP_DEF = { name: '잡화상 아저씨', color: '#9AF0B0', av: { skin: 's2', hair: 'h_short', top: 't_hanbok', bottom: 'b_hanbok', shoes: 'sh_black' },
         hello: ['어서 오시오! 하늘에서 떨어진 귀한 원석이 있소.', '귀환 주문서도 있으니 넉넉히 챙겨 가시오.', '원석을 대장간에서 쓰면 강화가 잘 된다오.'], lines: ['잡화상이오! 가까이 오시오.'] };
       //  성이 있는 마을(분수 없음)은 가운데 대장간·대장장이 오른쪽 옆 (대장장이와 겹치지 않게 2.6칸 띄움)
-      const storeNpc = map => { const p = map.paintV && map.paintV.store ? { x: map.paintV.store[0], y: map.paintV.store[1] } : map.fountain ? { x: (map.fx + 4.3) * TS, y: (map.fy + 1.55) * TS } : map.forge ? { x: (map.forge.x + map.forge.w + 3.6) * TS, y: (map.forge.y + map.forge.h + 0.2) * TS } : null;
+      const storeNpc = map => { if (map.storeAt) return [{ key: 'store', def: STORE_DEF, chest: true, x: map.storeAt[0], y: map.storeAt[1], face: 1, ph: 0, smith: true, _placed: 1 }, { key: 'shop', def: SHOP_DEF, shopNpc: true, stall: true, x: map.shopAt[0], y: map.shopAt[1], face: -1, ph: 4, smith: true }];   // 일본·중국 도시: 정해 둔 자리 (natcity.js)
+        const p = map.paintV && map.paintV.store ? { x: map.paintV.store[0], y: map.paintV.store[1] } : map.fountain ? { x: (map.fx + 4.3) * TS, y: (map.fy + 1.55) * TS } : map.forge ? { x: (map.forge.x + map.forge.w + 3.6) * TS, y: (map.forge.y + map.forge.h + 0.2) * TS } : null;
         return p ? [{ key: 'store', def: STORE_DEF, chest: true, x: p.x, y: p.y, face: 1, ph: 0, smith: true }, { key: 'shop', def: SHOP_DEF, shopNpc: true, stall: true, x: p.x + 110, y: p.y, face: -1, ph: 4, smith: true }] : []; };
       /* 상자 자리 정하기 (그릴 때 한 번 · 지도의 그림들이 다 만들어진 뒤)
        *  선생님 11/27 "분수에 조금 가려짐 · 다른 것에 안 가리게, 다른 것도 안 가리게"
@@ -7011,7 +7013,7 @@
           c.restore(); return;
         }
         if (o.sign) { const ri = D.SASIN.rockImg && img79(D.SASIN.rockImg); if (ri) { const ww = 104, hh = ri.naturalHeight * ww / ri.naturalWidth, cx = o.x + o.img.width / 2; c.drawImage(ri, Math.round(cx - ww / 2), Math.round(o.sy - hh + 8), ww, Math.round(hh)); } else c.drawImage(o.img, Math.round(o.x), Math.round(o.y)); return; }   // v151 입구 바위: Gemini 그림(SASIN.rockImg)이 들어오면 그림   // v150 글씨 새긴 바위
-        if (o.p79) { const im = img79(o.p79); if (im) { const hh = im.naturalHeight * o.pw / im.naturalWidth; c.drawImage(im, Math.round(o.cx - o.pw / 2), Math.round(o.by - hh), o.pw, Math.round(hh));
+        if (o.p79) { const im = img79(o.p79); if (im) { const hh = im.naturalHeight * o.pw / im.naturalWidth; if (o.flip) { c.save(); c.translate(Math.round(o.cx), 0); c.scale(-1, 1); c.drawImage(im, -o.pw / 2, Math.round(o.by - hh), o.pw, Math.round(hh)); c.restore(); } else c.drawImage(im, Math.round(o.cx - o.pw / 2), Math.round(o.by - hh), o.pw, Math.round(hh));
           if (o.dr) { if (o.fire || o.smoke) drFireFx(c, o.cx, o.by - hh * (o.smoke ? 0.5 : 0.62), o.pw * 0.8, now, !o.fire); }   // v306 동래성 던전 불·연기
           else if (o.fire) { const fl = 0.7 + 0.3 * Math.sin(performance.now() / 95 + o.cx) * Math.sin(performance.now() / 157); c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, o.cx, o.by - hh * 0.6, o.pw * 0.6, '#FF8A2A', 0.32 * fl); c.restore(); }   // v186 불타는 집: 불빛이 일렁임
           if (o.label) { c.font = '13px "Jua", "Malgun Gothic", sans-serif'; const lw = c.measureText(o.label).width + 20, ly = Math.max(o.by - hh - 2, 16), lx = o.cx; c.fillStyle = 'rgba(10,14,36,.82)'; c.fillRect(lx - lw / 2, ly - 11, lw, 22); c.fillStyle = '#5AD1FF'; c.fillRect(lx - lw / 2, ly + 10, lw, 2); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#9AE6FF'; c.fillText(o.label, lx, ly + 1); } } return; }   // v80 진영 소품   // v169 명소 이름표
@@ -7090,7 +7092,7 @@
       };
       function drawChest(c, n, now) {   // v426 선생님 12/24 "창고가 이질적": 금빛 상자 → 초가지붕 곳간(마을마다 다른 그림 vm_shed_0~8 · 아직 안 왔으면 store_shed)
         if (G.map) storePlace(G.map, n);
-        const ri = G.map && G.map.M.region, im = vmImg('shed', ri, 'store_shed'), dw = 112, dh = im ? Math.round(dw * im.height / im.width) : 96, x = Math.round(n.x - dw / 2), y = Math.round(n.y - dh + 14);
+        const ri = G.map && G.map.M.region, NL = natLook(), im = NL ? img79(NL.shed) : vmImg('shed', ri, 'store_shed'), dw = NL ? 96 : 112, dh = im ? Math.round(dw * im.height / im.width) : 96, x = Math.round(n.x - dw / 2), y = Math.round(n.y - dh + 14);
         if (im) c.drawImage(im, x, y, dw, dh);
         else if (im === null) { c.fillStyle = '#6B4A30'; c.fillRect(x + 14, y + 34, dw - 28, dh - 44); c.fillStyle = '#D9A93F'; c.beginPath(); c.moveTo(x + 4, y + 42); c.lineTo(n.x, y + 4); c.lineTo(x + dw - 4, y + 42); c.fill(); }
         c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
@@ -7099,11 +7101,11 @@
       function drawStall(c, n, now) {   // v223 잡화상: 그림(shop_stall) · 없으면 도트 가판대
         if (G.map) { const st = (G.npcs || []).find(q => q.chest); if (st) storePlace(G.map, st); }
         ['wall', 'floor'].forEach(k => img79(`vm_${k}_${G.map.M.region}`));   // 건물 안 장식을 미리 받아 둠
-        const im = vmImg('stall', G.map.M.region, 'shop_stall'), W = 106, H = 110;   // 선생님 12/25 "잡화상이 너무 커": 140 → 106 (창고 112 와 비슷하게)
+        const NL = natLook(), im = NL ? img79(NL.stall[0]) : vmImg('stall', G.map.M.region, 'shop_stall'), W = 106, H = 110;   // 선생님 12/25 "잡화상이 너무 커": 140 → 106 (창고 112 와 비슷하게)
         c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(n.x, n.y, 47, 8, 0, 0, Math.PI * 2); c.fill();
         let top;
         if (im) { const k = Math.min(W / im.width, H / im.height), dw = im.width * k, dh = im.height * k; top = Math.round(n.y - dh + 6);
-          const who = im !== img79('shop_stall') && img79(G.map.M.region % 2 ? 'gw_grandpa' : 'gw_aunt'); if (who) { const wh = 62, ww = wh * who.width / who.height; c.drawImage(who, Math.round(n.x - ww / 2), Math.round(n.y - 5 - wh + Math.sin(now / 700) * 1.2), ww, wh); }   // 가판대 안에 선 주인 (아래는 판자에 가림)
+          const who = !NL && im !== img79('shop_stall') && img79(G.map.M.region % 2 ? 'gw_grandpa' : 'gw_aunt'); if (who) { const wh = 62, ww = wh * who.width / who.height; c.drawImage(who, Math.round(n.x - ww / 2), Math.round(n.y - 5 - wh + Math.sin(now / 700) * 1.2), ww, wh); }   // 가판대 안에 선 주인 (아래는 판자에 가림)
           c.drawImage(im, Math.round(n.x - dw / 2), top, dw, dh); }
         else if (im === undefined) top = n.y - 104;
         else {
