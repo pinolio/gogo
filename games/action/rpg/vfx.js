@@ -34,7 +34,7 @@
 
   /* ---------- 내 효과 목록 (fx.js 와 같은 방식 · 같은 층에 그림) ---------- */
   const L = [];
-  const add = f => { f.t = f.t || 0; L.push(f); return f; };
+  const add = f => { f.t = f.t || 0; f.sz = Fx.sz; L.push(f); return f; };
   function sprite(c, im, x, y, w, h, o) {   // (x, y) = 그림 가운데 · o: ang 회전 · fx 좌우 뒤집기 · a 투명 · lit 빛 더하기 · ax/ay 기준점(0~1)
     o = o || {}; if (!im || w < 1 || h < 1) return;
     c.save(); c.globalAlpha = clamp(o.a == null ? 1 : o.a, 0, 1); if (o.lit === 2) c.globalCompositeOperation = 'lighter';   /* v421 그림을 더하지 않고 그대로 얹음 (여러 겹이 하얗게 뭉치던 것) */
@@ -185,10 +185,10 @@
     const im = V === 'gale' && (FV ? tintImg('gale', FV.mt) : img('gale')); if (!im) return;
     add({ dur: 0.5, draw(c, k) { const ang = Math.atan2(dy, dx), L2 = len * 1.1, p = Math.min(1, k / 0.35); sprite(c, im, x + dx * L2 * p * 0.5, y + dy * L2 * p * 0.5, L2 * Math.max(0.2, p), H(im, L2) * 0.8, { ang, fy: Math.cos(ang) < 0, a: k > 0.5 ? (1 - k) / 0.5 : 1, lit: true }); } });
   };
-  Fx.updateFx = dt => { O.updateFx(dt); for (let i = L.length - 1; i >= 0; i--) { const f = L[i]; f.t += dt; if (f.onAt && !f.fired && f.t >= f.at) { f.fired = 1; try { f.onAt(); } catch (e) { /* noop */ } } if (f.t >= Math.max(f.dur, f.at || 0)) L.splice(i, 1); } };
+  Fx.updateFx = dt => { O.updateFx(dt); for (let i = L.length - 1; i >= 0; i--) { const f = L[i]; f.t += dt; if (f.onAt && !f.fired && f.t >= f.at) { f.fired = 1; const q = Fx.sz; Fx.sz = f.sz; try { f.onAt(); } catch (e) { /* noop */ } Fx.sz = q; } if (f.t >= Math.max(f.dur, f.at || 0)) L.splice(i, 1); } };
   Fx.drawFx = (ctx, under, now) => {
     O.drawFx(ctx, under, now);
-    for (const f of L) { if (!f.draw || !!f.under !== under || f.t < 0) continue; ctx.save(); try { f.draw(ctx, clamp(f.t / f.dur, 0, 1), now, f); } catch (e) { /* noop */ } ctx.restore(); }
+    for (const f of L) { if (!f.draw || !!f.under !== under || f.t < 0) continue; ctx.save(); if (f.sz) Fx.fit(ctx, f.sz); Fx.inFit = !!f.sz; try { f.draw(ctx, clamp(f.t / f.dur, 0, 1), now, f); } catch (e) { /* noop */ } Fx.inFit = false; ctx.restore(); }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   };
   Fx.vimg = img;   // v424 전직 스킬도 마법 그림을 빌려 씀 (fx.js art 의 '@이름')

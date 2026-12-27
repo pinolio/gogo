@@ -306,7 +306,7 @@
   const VIL = MAPS.filter(m => m.kind === 'village'), dist = (a, b) => Math.hypot((a.geo[0] - b.geo[0]) * 88, (a.geo[1] - b.geo[1]) * 111);
   const tier = m => (m.tier != null ? m.tier : m.region), old = m => /^v\d$/.test(m.id);
   D.KOREA = {
-    ROAD, SIGHT, VIL, GATE_LV: ASIA ? ASIA.GATE_LV : 0, NAT: Object.assign({ kr: '한반도' }, ASIA ? ASIA.NAME : {}), SIGHTS: Object.assign({ kr: SIGHT }, ASIA ? ASIA.SIGHT : {}), BIGS: VIL.filter(m => m.big), NAME, GUK, JEJU, KYO, DGV: [GUK, JEJU, KYO] /* 환생하면 바로 갈 수 있는 던전 마을 */, OPP, tier,
+    ROAD, SIGHT, VIL, GATE_LV: ASIA ? ASIA.GATE_LV : 0, NAT: Object.assign({ kr: '한반도' }, ASIA ? ASIA.NAME : {}), SIGHTS: Object.assign({ kr: SIGHT }, ASIA ? ASIA.SIGHT : {}), BIGS: VIL.filter(m => m.big), STN: VIL.filter(m => !m.small) /* 역참이 있는 곳 = 큰 마을·도시 (아주 작은 마을만 빼고 · 선생님 12/27) */, NAME, GUK, JEJU, KYO, DGV: [GUK, JEJU, KYO] /* 환생하면 바로 갈 수 있는 던전 마을 */, OPP, tier,
     lv0: m => (m.lv0 != null ? m.lv0 : D.LV_RANGE[m.region][0]),
     // 역참 이용료: 옛 마을끼리는 예전 값 그대로 · 새 마을은 70km 를 한 걸음으로 셈
     fee: (a, b) => (old(a) && old(b) ? D.stationFee(a.region, b.region) : a === b ? 0 : Math.max(1, Math.round(dist(a, b) / 70)) * (tier(b) + 1) * D.STATION.feeUnit),

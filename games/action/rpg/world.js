@@ -706,14 +706,14 @@
       for (let y = y0 - (o ? 4 : 1); y <= y0 + fh; y++) for (let x = x0 - 1; x <= x0 + fw; x++) if ((x >= w || y >= h) && x < W - 1 && y < H - 1 && y > 0 && x > 0 && [2, 3].includes(at(x, y))) set(x, y, 0);
       for (let y = y0; y < y0 + fh; y++) for (let x = x0; x < x0 + fw; x++) set(x, y, 10); map.props.push(Object.assign({ n, x: x0, y: y0, fw, fh, pw }, o || {})); return true; };
     MARKET.forEach(q => put(...q));
-    const war = map.M.kor ? null : WAR_VIL[map.M.region], sn = map.M.region === 5 ? 's' : '', pool = ['kr_h4', 'kr_h1', 'kr_h2', 'kr_h6', 'kr_h3', 'kr_h1'];
+    const war = map.M.kor ? null : WAR_VIL[map.M.region], sn = map.M.region === 5 ? 's' : '', pool = ['n_kr_h4', 'n_kr_h1', 'n_kr_h2', 'n_kr_h6', 'n_kr_h3', 'n_kr_h5'];
     const S = []; [[7, [59, 66, 72]], [17, [52, 57, 66, 71]], [27, [52, 57, 69]], [35, [52, 57, 66, 71]], [35, [3, 9, 15, 28, 34, 45]]].forEach(([y, xs]) => xs.forEach(x => S.push([x, y])));   // 모두 아래쪽 골목을 바라보는 줄
-    let k = Math.floor(rnd() * 5); S.forEach(([x, y], i) => { if (x < 10 && map.gates.some(g => g.side === 'l' && MAPBY[g.to] && MAPBY[g.to].ship)) return; if (y > 40 && map.gates.some(g => g.side === 'd' && Math.abs(gateMid(g) - x - 2) < 7)) return; if (i % 6 === 4) { if (FREE.includes(at(x + 1, y + 1))) map.lots.push([x + 2, y + 1.6]); return; } const n = pool[k++ % pool.length], Q = { fw: 5, fh: 2, pw: 162 }; if (!put(n + sn, x, y, Q.fw, Q.fh, Q.pw, { house: true })) map.lots.push([x + 2, y + 1.6]); });
+    let k = Math.floor(rnd() * 5); S.forEach(([x, y], i) => { if (x < 10 && map.gates.some(g => g.side === 'l' && MAPBY[g.to] && MAPBY[g.to].ship)) return; if (y > 40 && map.gates.some(g => g.side === 'd' && Math.abs(gateMid(g) - x - 2) < 7)) return; if (i % 6 === 4) { if (FREE.includes(at(x + 1, y + 1))) map.lots.push([x + 2, y + 1.6]); return; } const n = pool[k++ % pool.length], Q = { fw: 5, fh: 2, pw: 174 }; if (!put(n + sn, x, y, Q.fw, Q.fh, Q.pw, { house: true })) map.lots.push([x + 2, y + 1.6]); });
     map.lots = map.lots.concat([[60.5, 22.5], [67, 22.8], [60.5, 27.5], [66.5, 28.5], [64, 28.8], [23.5, 38.4], [26.8, 38.4]]).filter(([x, y]) => !SOLID[at(Math.floor(x), Math.floor(y))]);
     // 빈 풀밭에 나무·꽃 (길 옆과 빈터는 비움)
     for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { if (x < w + 1 && y < h + 1 || at(x, y) !== 0) continue; let near = false; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ([1, 10].includes(at(x + i, y + j))) near = true; for (let j = 1; j <= 4 && !near; j++) for (let i = -1; i <= 1; i++) if ([10, 6, 7].includes(at(x + i, y - j))) near = true; /* 나무가 집·돌담을 덮지 않게 */ if (map.lots.some(([a, b]) => Math.abs(a - x - 0.5) < 2.5 && Math.abs(b - y - 0.5) < 2)) near = true; const r = rnd(); if (!near && r < 0.07) set(x, y, 2); else if (r < 0.2) set(x, y, 5); }
     // 출구·푯말 옮기기
-    map.ext = true; map.t = t; map.w = W; map.h = H; map.at = at; map.set = set; map.startR = { x: (W - 2.5) * TS, y: (mid + 1) * TS };
+    map.ext = true; map.spread = { a1: [73.5, mid + 2.3], a2: [54.5, 30.9], a3: [46, 39.4], v1: [13, 39.4], gear: [67.6, 27.2], e0: [59.5, 27], y1: [66, 31.2], y3: [54, 22] }; map.t = t; map.w = W; map.h = H; map.at = at; map.set = set; map.startR = { x: (W - 2.5) * TS, y: (mid + 1) * TS };
     if (map.ysSign) map.ysSign.y += (H - h) * TS;
     map.hellAt = [w + 6, 10.6]; harborTown(map); map.props.forEach(p => img79(p.n));   // 걸어가기 전에 미리 받기
     map.roads = pv ? roads : (map.roads || []).concat(roads); map.plazas = pv ? plazas : (map.plazas || []).concat(plazas);
@@ -1979,7 +1979,7 @@
       const im = new Image(); im.decoding = 'async'; e = V79[n] = { im, ok: false, bad: false, cbs: [] };
       im.onload = () => { e.ok = true; e.cbs.splice(0).forEach(f => { try { f(); } catch (er) { console.warn('[rpg] 그림', er); } }); };
       im.onerror = () => { if (WEBP.has(n) && orPng(im)) return; e.bad = true; e.cbs.length = 0; };
-      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^rb\d(_3[a-z]|[bc]_)|^kr_|^sg_|^(npc_)?(jp|cn)_?|^gear_/.test(n) ? '.webp' : '.png') + (/^(kr_|sg_|jp_|cn_|npc_(jp|cn))/.test(n) ? '?v=1' : /^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /^vilv2m?_/.test(n) ? '?v=479' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
+      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^rb\d(_3[a-z]|[bc]_)|^kr_|^n_|^sg_|^(npc_)?(jp|cn)_?|^gear_/.test(n) ? '.webp' : '.png') + (/^(n_|kr_|sg_|jp_|cn_|npc_(jp|cn))/.test(n) ? '?v=1' : /^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /^vilv2m?_/.test(n) ? '?v=479' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
     }
     if (e.ok) return e.im;
     if (cb && !e.bad) e.cbs.push(cb);

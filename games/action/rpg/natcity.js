@@ -68,6 +68,7 @@
     } else if (K === 'mid') {
       bld('chief', 5, 18); bld('potion', 5, 31); bld('school', 55, 18); bld('train', 60, 31);
       map.forge = { x: FX(55, 3), y: 30, w: 3, h: 2 }; block(map.forge.x, 30, 3, 2, 9);
+      const sx = FX(44, 6); map.station = { x: sx, y: 30, w: 6, h: 2, nx: sx - 0.8 }; block(sx, 30, 6, 2, 11);
     } else {
       bld('chief', 4, 14); bld('potion', 15, 14);
       if (!M.noForge) { map.forge = { x: FX(43, 3), y: 25, w: 3, h: 2 }; block(map.forge.x, 25, 3, 2, 9); }
