@@ -6451,6 +6451,22 @@
       }
       // 값 = 기본 장비 값 × 등급 배수 × 그 마을 시세 (region.js) · 옵션 수가 등급을 정함 (gradeOf)
       const GEAR_MUL = [1, 2, 4.5, 12], GEAR_SID = ['sw', 'st', 'hm', 'ar', 'bt', 'cp', 'bl', 'nk', 'rg'], REG = window.GoRPGRegion;
+      /* ---------- 채집물 시장 (market.js) ---------- */
+      const MK = window.GoRPGMarket;
+      function mkLoad(V) {   // 재고 받기 (받은 지 20초가 지나 창이 다시 그려질 때 새로) · 다 받으면 창을 다시 그림
+        if (tab.mkBusy || tab.mkErr) return; tab.mkBusy = 1;
+        MK.load(V).catch(() => { tab.mkErr = '시장 재고를 받지 못했어요'; }).then(() => { tab.mkBusy = 0; if (pane === 'shop' && townM().id === V.id) renderPanel(); });
+      }
+      function mkTrade(list, buy) {   // list = [[채집물, 개수]] · 서버가 재고를 옮긴 뒤에 물건과 골드를 주고받음
+        const V = townM(); if (tab.mkBusy || V.kind !== 'village' || !MK.ready(V)) return; if (G.trade) { say(`거래 중에는 ${buy ? '살' : '팔'} 수 없어요`, 2); return; }
+        list = list.filter(([k, n]) => n > 0 && (buy ? MK.canBuy(V, k) >= n && S.gold >= MK.quote(V, k, n, true) : count('m_' + k) >= n)); if (!list.length) return;
+        if (buy && !count('m_' + list[0][0]) && S.inv.length >= bagMax()) { say(`가방이 가득 찼어요! (${bagMax()}칸)`); return; }
+        tab.mkBusy = 1; tab.matAll = false;
+        MK.trade(V, list, buy).then(res => {
+          let g = 0, n = 0; Object.keys(res).forEach(k => { const q = res[k], id = 'm_' + k; if (!q.n) return; if (buy) { if (S.gold >= q.g && addItem(id, q.n)) { S.gold -= q.g; g += q.g; n += q.n; } else MK.trade(V, [[k, q.n]], false).catch(() => {}); } else { const have = Math.min(q.n, count(id)); if (have === q.n && takeItem(id, q.n)) { S.gold += q.g; g += q.g; n += q.n; } } });
+          if (n) { markDirty(true); say(buy ? `채집물 ${fmtN(n)}개를 ${fmtN(g)} G 에 샀어요` : `채집물 ${fmtN(n)}개를 팔아 ${fmtN(g)} G 받았어요`, 2.4); } else say('재고가 바뀌어 거래하지 못했어요', 2);
+        }).catch(e => say((e && e.message) || '거래하지 못했어요', 2.4)).then(() => { tab.mkBusy = 0; if (pane === 'shop') renderPanel(); });
+      }
       const gearBase = V => { const t = Math.min(8, KR.tier(V)); return GEAR_SID.map(s => s + (t + 1) + (V.nat ? 'r' : '')).filter(b => ITEMS[b]); };   // 일본·중국 = 가장 높은 단계의 정예
       const gearCost = (b, g, V) => Math.max(1, Math.round(ITEMS[b].price * GEAR_MUL[g] * REG.rate(V, 'gear')));
       const potCost = (it, V) => ((it.kind === 'hp' || it.kind === 'mp') && V.kind === 'village' ? Math.max(1, Math.round(it.price * REG.rate(V, 'potion'))) : it.price);   // 체력·마나 포션만 마을 시세
@@ -7197,7 +7213,7 @@
           + H('설정에서 바꿀 수 있는 것') + ul(['메뉴의 <b>설정</b>에서 키 바꾸기, 글자와 단추 크기, 효과 세기, 진동, <b>자동 물약</b>을 정할 수 있어요.', '게임이 끊기면 설정에서 효과를 줄여 보세요.']);
         if (t === 'town') return H('길 찾기') + ul(['마을 가운데 <b>이정표</b>를 보세요. <b>오른쪽 길</b>은 다음 사냥터, <b>왼쪽 길</b>은 앞 사냥터, <b>위와 아래 길</b>은 던전으로 가요.', '사냥터에서는 <b>흙길을 따라가면</b> 위, 아래, 오른쪽 끝에서 다음 지도로 이어져요.', `지도(${kn('map')})를 열면 지금 있는 곳이 보여요. 샛길은 가 본 뒤에 지도에 나타나요.`])
           + H('마을마다 어울리는 레벨') + tbl(['마을', '사냥터 레벨'], D.REGIONS.map((R, i) => [R.name, `Lv.${D.LV_RANGE[i][0]}~${D.LV_RANGE[i][1]}`]))
-          + H('마을에 있는 곳') + ul(['<b>약방</b>: 물약을 사고팔고, 가방을 늘리고, 골드를 사이트 포인트와 바꿔요.', '<b>도술 서원</b>: 마법 배우기, 마법 융합, 스킬 창 강화를 해요. <b>전직관</b> 두 분도 여기 있어요.', '<b>이장 댁</b>: 부탁을 받고, 펫을 뽑아요. <b>가 본 마을과 사냥터로 무료로 이동</b>할 수 있어요.', '<b>대장간</b>: 장비를 강화해요.', `<b>역참</b>: <b>큰 도시</b>에만 있어요. 다른 큰 도시로 한 번에 가요. 그 마을의 시작 레벨이 되어야 하고, 이용료는 거리 × 마을 번호 × ${D.STATION.feeUnit} G 예요.`, `<b>창고</b>: 모든 마을이 같은 창고예요. ${STORE_MAX}칸까지 넣어요.`, '<b>장비 상인</b>: 모든 마을에 있어요. 그 마을 레벨에 맞는 장비를 <b>일반부터 영웅 등급까지</b> 팔아요.', '<b>마을 시세</b>: 둘레에서 <b>물약 재료</b>가 나는 마을은 포션이 10% 싸고, <b>광물</b>이 나는 마을은 장비가 10% 싸요. 나지 않는 마을은 10% 비싸요. 지도에서 마을을 누르면 시세가 보여요.', '<b>잡화상</b>: 여러 가지 도구를 팔고, <b>채집물</b>을 사 줘요. 채집물은 몬스터마다 다르고, 같은 것은 가방 한 칸에 몇 개든 쌓여요.', '<b>훈련장</b>: 허수아비로 피해를 시험해요.', `<b>큰 도시</b>는 ${KR.BIGS.length}곳이에요. 장터 마당과 아랫동네가 있고, Lv.100이 되면 저승차사도 나타나요.`, '<b>작은 마을</b>에는 약방, 이장 댁, 대장간, 창고, 잡화상이 있어요. 샛길 끝에 숨은 마을도 있어요.'])
+          + H('마을에 있는 곳') + ul(['<b>약방</b>: 물약을 사고팔고, 가방을 늘리고, 골드를 사이트 포인트와 바꿔요.', '<b>도술 서원</b>: 마법 배우기, 마법 융합, 스킬 창 강화를 해요. <b>전직관</b> 두 분도 여기 있어요.', '<b>이장 댁</b>: 부탁을 받고, 펫을 뽑아요. <b>가 본 마을과 사냥터로 무료로 이동</b>할 수 있어요.', '<b>대장간</b>: 장비를 강화해요.', `<b>역참</b>: <b>큰 도시</b>에만 있어요. 다른 큰 도시로 한 번에 가요. 그 마을의 시작 레벨이 되어야 하고, 이용료는 거리 × 마을 번호 × ${D.STATION.feeUnit} G 예요.`, `<b>창고</b>: 모든 마을이 같은 창고예요. ${STORE_MAX}칸까지 넣어요.`, '<b>장비 상인</b>: 모든 마을에 있어요. 그 마을 레벨에 맞는 장비를 <b>일반부터 영웅 등급까지</b> 팔아요.', '<b>채집물 시장</b>: 잡화상마다 채집물 <b>기준 개수</b>와 <b>재고</b>가 있어요. 재고가 기준보다 적으면 값이 오르고, 많으면 내려가요. 마을마다 많이 나는 <b>대표 채집물</b>은 살 수도 있어요. 싼 마을에서 사서 비싼 마을에 팔아 보세요.', '<b>마을 시세</b>: 둘레에서 <b>물약 재료</b>가 나는 마을은 포션이 10% 싸고, <b>광물</b>이 나는 마을은 장비가 10% 싸요. 나지 않는 마을은 10% 비싸요. 지도에서 마을을 누르면 시세가 보여요.', '<b>잡화상</b>: 여러 가지 도구를 팔고, <b>채집물</b>을 사 줘요. 채집물은 몬스터마다 다르고, 같은 것은 가방 한 칸에 몇 개든 쌓여요.', '<b>훈련장</b>: 허수아비로 피해를 시험해요.', `<b>큰 도시</b>는 ${KR.BIGS.length}곳이에요. 장터 마당과 아랫동네가 있고, Lv.100이 되면 저승차사도 나타나요.`, '<b>작은 마을</b>에는 약방, 이장 댁, 대장간, 창고, 잡화상이 있어요. 샛길 끝에 숨은 마을도 있어요.'])
           + H('골드와 가방') + ul([`가방은 ${D.BAG.base}칸에서 시작해요. 약방에서 ${D.BAG.step}칸씩 ${D.BAG.max}번 늘릴 수 있어요.`, '골드 <b>100 G는 사이트 포인트 1 P</b>예요. 하루에 방향마다 100 P까지 바꿔요.']);
         if (t === 'grow') return H('레벨과 스탯') + ul([`최고 레벨은 <b>${D.MAX_LV}</b>이에요.`, `레벨이 오를 때마다 스탯 포인트 <b>2개</b>를 받아요. 왼쪽 위 얼굴이나 ${kn('st')} 키를 눌러 올려요.`, '스탯 최대치는 없어요. 이동 속도만 +100%까지예요.']) + tbl(['스탯', '1 올리면'], [['힘', '피해 +2%'], ['민첩', '이동 속도 +0.7%'], ['지혜', '마나 회복 +4%'], ['체력', '최대 체력 +2%'], ['저항', '물리 방어 +0.5%, 속성 방어 +0.5%']])
           + H('환생') + ul(['<b>저승 10-5 오도전륜대왕</b>을 이길 때마다 한 번 할 수 있어요.', `환생하면 Lv.1로 돌아가고 <b>스탯 포인트 ${D.REBIRTH.bonus}개</b>를 받아요. 최대 ${D.REBIRTH.max}번이에요.`, `환생 1번마다 마법을 다시 쓰는 시간이 ${D.REBIRTH.cdCut}% 줄어요.`, '장비, 가방, 골드, 전직은 그대로예요. 마법은 기본 마법만 남아요.', '환생 횟수가 많으면 더 높은 단계의 던전과 전직이 열려요.'])
@@ -8869,11 +8885,24 @@
         } else if (k === 'shop') {   // v223 잡화상: 원석 · 귀환 주문서
           const MP = D.METEOR.price, sc = ITEMS.scroll;
           h = head('잡화상', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox();
-          const mats = S.inv.filter(x => MAT.is(x.id)).sort((a, b) => sellPrice(b.id) * b.n - sellPrice(a.id) * a.n), matSum = mats.reduce((a, x) => a + sellPrice(x.id) * x.n, 0), matN = mats.reduce((a, x) => a + x.n, 0);
-          h += tabs('shop', [['buy', '사기'], ['mat', `채집물 팔기${matN ? ` (${fmtN(matN)}개)` : ''}`]]);
-          if (tab.shop === 'mat') {   // 채집물 팔기 (선생님 12/27)
-            if (mats.length) h += `<div class="rg-sellall">${tab.matAll ? `<b>채집물 ${fmtN(matN)}개를 ${fmtN(matSum)} G 에 모두 팔까요?</b><button type="button" class="rg-mini warn" data-matall>모두 팔기</button><button type="button" class="rg-mini ghost" data-matallno>취소</button>` : `<span>가진 채집물 <b>${fmtN(matN)}개</b> · ${fmtN(matSum)} G</span><button type="button" class="rg-mini" data-matallask>한꺼번에 팔기</button>`}</div>`;
-            h += `<ul class="rg-list">${mats.length ? mats.map(x => { const it = ITEMS[x.id], pr = sellPrice(x.id); return `<li class="rg-row">${itemIcon(x.id)}<span class="grow"><span class="nm">${it.name} ×${fmtN(x.n)}</span><span class="ds">1개 <b class="rg-price">${fmtN(pr)} G</b> · 모두 <b class="rg-price">${fmtN(pr * x.n)} G</b></span></span><button type="button" class="rg-mini" data-sell="${x.id}:1">1개</button>${x.n > 10 ? `<button type="button" class="rg-mini" data-sell="${x.id}:10">10개</button>` : ''}${x.n > 1 ? `<button type="button" class="rg-mini ghost" data-sell="${x.id}:${x.n}">모두</button>` : ''}</li>`; }).join('') : '<li class="rg-row">가진 채집물이 없어요. 사냥터 몬스터를 잡으면 얻을 수 있어요</li>'}</ul>`;
+          const mats = S.inv.filter(x => MAT.is(x.id)).sort((a, b) => sellPrice(b.id) * b.n - sellPrice(a.id) * a.n), matN = mats.reduce((a, x) => a + x.n, 0);
+          h += tabs('shop', [['buy', '도구 사기'], ['mat', `채집물 팔기${matN ? ` (${fmtN(matN)}개)` : ''}`], ['mbuy', '채집물 사기']]);
+          if (tab.shop === 'mat' || tab.shop === 'mbuy') {   // 채집물 시장: 기준과 재고에 따라 값이 바뀜 (market.js · 선생님 12/27 13:41)
+            const V = townM(), key = it => it.id.slice(2), RP = MK.reps(V), buy = tab.shop === 'mbuy';
+            h += `<div class="rg-sellall"><span><b>이 마을 대표 채집물</b> · ${RP.map(k => ITEMS['m_' + k].name).join(', ')}</span></div>`;
+            if (!MK.ready(V) || MK.age() > 20000) mkLoad(V);
+            const pct = (f, good) => { const p = Math.round((f - 1) * 100); return p ? `<b style="color:${good ? '#7CF0A0' : '#FFB36B'}">${p > 0 ? '▲' : '▼'}${Math.abs(p)}%</b>` : '<b>보통 값</b>'; };
+            if (!MK.ready(V)) h += tab.mkErr ? `<div class="rg-sellall"><span>${tab.mkErr}</span><button type="button" class="rg-mini" data-mkretry>다시 받기</button></div>` : '<ul class="rg-list"><li class="rg-row">시장 재고를 보고 있어요…</li></ul>';
+            else if (!buy) {
+              h += '<p class="sub">재고가 <b>기준보다 적으면 비싸게</b>, <b>많으면 싸게</b> 사 줘요. 팔수록 재고가 늘어 값이 내려가고, 시간이 지나면 보통 때로 돌아가요.</p>';
+              const all = mats.reduce((a, x) => a + MK.quote(V, x.id.slice(2), x.n, false), 0);
+              if (mats.length) h += `<div class="rg-sellall">${tab.matAll ? `<b>채집물 ${fmtN(matN)}개를 약 ${fmtN(all)} G 에 모두 팔까요?</b><button type="button" class="rg-mini warn" data-matall>모두 팔기</button><button type="button" class="rg-mini ghost" data-matallno>취소</button>` : `<span>가진 채집물 <b>${fmtN(matN)}개</b> · 모두 팔면 약 ${fmtN(all)} G</span><button type="button" class="rg-mini" data-matallask>한꺼번에 팔기</button>`}</div>`;
+              h += `<ul class="rg-list">${mats.length ? mats.map(x => { const it = ITEMS[x.id], k = key(it), f = MK.rate(V, k), q = n => fmtN(MK.quote(V, k, n, false)); return `<li class="rg-row">${itemIcon(x.id)}<span class="grow"><span class="nm">${it.name} ×${fmtN(x.n)}${RP.includes(k) ? '<span class="rg-grade">대표</span>' : ''}</span><span class="ds">기준 <b>${fmtN(MK.need(V, k))}개</b> · 재고 <b>${fmtN(MK.stock(V, k))}개</b> · ${pct(f, f > 1)}</span><span class="ds">1개 <b class="rg-price">${q(1)} G</b>${x.n > 1 ? ` · 모두 <b class="rg-price">${q(x.n)} G</b>` : ''}</span></span><button type="button" class="rg-mini" data-msell="${k}:1">1개</button>${x.n > 10 ? `<button type="button" class="rg-mini" data-msell="${k}:10">10개</button>` : ''}${x.n > 1 ? `<button type="button" class="rg-mini ghost" data-msell="${k}:${x.n}">모두</button>` : ''}</li>`; }).join('') : '<li class="rg-row">가진 채집물이 없어요. 사냥터 몬스터를 잡으면 얻을 수 있어요</li>'}</ul>`;
+            } else {
+              const L = RP.concat(MAT.LIST.map(l => l[0]).filter(k => !RP.includes(k) && MK.canBuy(V, k) > 0));
+              h += '<p class="sub">재고가 <b>기준보다 많으면 싸고</b>, <b>적으면 비싸요</b>. 살수록 재고가 줄어 값이 올라요. 대표가 아닌 채집물은 누군가 팔고 간 만큼만 살 수 있어요.</p>';
+              h += `<ul class="rg-list">${L.map(k => { const id = 'm_' + k, f = MK.rate(V, k), c = MK.canBuy(V, k), b = n => { const g = MK.quote(V, k, n, true); return `<button type="button" class="rg-mini" data-mbuy="${k}:${n}" ${c >= n && S.gold >= g ? '' : 'disabled'}>${n}개<br>${fmtN(g)} G</button>`; }; return `<li class="rg-row">${itemIcon(id)}<span class="grow"><span class="nm">${ITEMS[id].name}${RP.includes(k) ? '<span class="rg-grade">대표</span>' : ''}</span><span class="ds">기준 <b>${fmtN(MK.need(V, k))}개</b> · 재고 <b>${fmtN(MK.stock(V, k))}개</b> · ${pct(f, f < 1)}</span><span class="ds">살 수 있는 수 ${fmtN(c)}개 · 가진 수 ${fmtN(count(id))}개</span></span>${b(1)}${b(10)}</li>`; }).join('')}</ul>`;
+            }
           } else {
           const row = (id, n, sub) => { const it = ITEMS[id], cost = it.price * n; return `<li class="rg-row"><img class="rg-sk" src="${P.itemImg(id)}" alt=""><span class="grow"><span class="nm">${it.name}${n > 1 ? ' ×' + n : ''} <small style="color:#9AE6FF">가진 것 ${count(id)}개</small></span><span class="ds">${sub}</span></span><button type="button" class="rg-mini" data-buy="${id}:${n}" ${S.gold >= cost ? '' : 'disabled'}>${fmtN(cost)} G</button></li>`; };
           h += `<ul class="rg-list">${row('meteor', 1, `🌠 대장간에서 <b>원석 쓰기</b>를 켜고 강화하면 성공 확률 <b>×1.5</b> (최대 100%) · 한 번 두드릴 때 필요한 개수 <b>+1~5: 1개 · +6~10: 2개 · +11~15: 3개 · +16~20: 4개</b> · 성공해도 실패해도 쓰여요 · 거래 돼요`)}
@@ -9323,10 +9352,10 @@
         else if ('matallask' in d) { tab.matAll = true; }
         else if ('matallno' in d) { tab.matAll = false; }
         else if ('matall' in d) {   // 채집물 한꺼번에 팔기
-          tab.matAll = false; if (G.trade) { say('거래 중에는 팔 수 없어요', 2); return; }
-          let got = 0, n = 0; S.inv.filter(x => MAT.is(x.id)).forEach(x => { const pr = sellPrice(x.id), k = x.n; if (takeItem(x.id, k)) { got += pr * k; n += k; } });
-          if (n) { S.gold += got; markDirty(true); say(`채집물 ${fmtN(n)}개를 팔아 ${fmtN(got)} G 받았어요`, 2.4); }
+          mkTrade(S.inv.filter(x => MAT.is(x.id)).slice(0, 60).map(x => [x.id.slice(2), x.n]), false); return;
         }
+        else if (d.msell || d.mbuy) { const [k, n] = (d.msell || d.mbuy).split(':'); mkTrade([[k, +n]], !!d.mbuy); return; }
+        else if ('mkretry' in d) { tab.mkErr = ''; }
         else if ('sellallask' in d) { tab.sellAll = true; tab.sellAsk = null; }
         else if ('sellallno' in d) { tab.sellAll = false; }
         else if ('sellall' in d) {   // v68 강화 안 한 일반 장비 한꺼번에 팔기
