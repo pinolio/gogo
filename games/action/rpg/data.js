@@ -405,7 +405,7 @@
    *  v60 저항 = 1포인트마다 물리 방어 +0.5% · 속성 방어(불·물·바람·땅·번개·빛·어둠 모두) +0.5% */
   const STAT = {
     keys: ['str', 'dex', 'int', 'vit', 'res'],
-    str: { name: '힘', color: '#FF8A8E', desc: '주는 피해 +2% (기본 공격·마법 모두)', dmg: 2 },
+    str: { name: '힘', color: '#FF8A8E', desc: '주는 피해 +2% (기본 공격·스킬 모두)', dmg: 2 },
     dex: { name: '민첩', color: '#9AF0B0', desc: '이동 속도 +0.7%', spd: 0.7 },   // v131 1% → 0.7% (환생으로 최대치가 늘어 너무 빨라지지 않게)
     int: { name: '지혜', color: '#C8A8FF', desc: '마나 회복 +4%', mpRegen: 4 },
     vit: { name: '체력', color: '#FFB86B', desc: '최대 체력 +2% (기본 체력 기준)', hpPct: 2 },
@@ -484,7 +484,7 @@
    *  여의주 지팡이: ① 마력 +12% 고정 ② 특수 = 마법을 쓸 때 10% 확률로 마나가 줄지 않음(대전 5%) ③ 좋은 옵션 1개 최대치 ④ 무작위
    *  비늘 검: ① 공격력 +12% 고정 ② 특수 = 맞힐 때 10% 확률로 독 3초(보스에도 · 맞힌 피해의 10%씩 0.5초마다) ③ 좋은 옵션 1개 최대치 ④ 무작위 */
   ITEMS.stIm = { id: 'stIm', slot: 'weapon', name: '이무기의 여의주 지팡이', tier: 9, rare: true, legend: true, req: 100, st: Object.assign({}, ...Object.entries(ITEMS.st10.st).map(([k, v]) => ({ [k]: Math.round(v * 1.2) }))), price: ITEMS.st10.price, look: 'staff',
-    noTrade: true, icon79: 'ic_st_im', worn: 'im', imStaff: 10, desc: '승천하지 못한 이무기가 물고 있던 여의주의 지팡이. 마법을 쓸 때 10% 확률로 마나가 줄지 않아요. 이무기를 이기면 10% 확률로(검·지팡이 중 하나).', goodOpts: ['dmg', 'critD', 'crit', 'mpP', 'hpP'], fixOpt: { magP: 12 } };
+    noTrade: true, icon79: 'ic_st_im', worn: 'im', imStaff: 10, desc: '승천하지 못한 이무기가 물고 있던 여의주의 지팡이. 스킬을 쓸 때 10% 확률로 마나가 줄지 않아요. 이무기를 이기면 10% 확률로(검·지팡이 중 하나).', goodOpts: ['dmg', 'critD', 'crit', 'mpP', 'hpP'], fixOpt: { magP: 12 } };
   ITEMS.swIm = { id: 'swIm', slot: 'weapon', name: '이무기 비늘 검', tier: 9, rare: true, legend: true, req: 100, st: Object.assign({}, ...Object.entries(ITEMS.sw10.st).map(([k, v]) => ({ [k]: Math.round(v * 1.2) }))), price: ITEMS.sw10.price, look: 'sword',
     noTrade: true, icon79: 'ic_sw_im', worn: 'im', imSword: 10, desc: '검은 이무기 비늘로 벼린 검. 맞힐 때 10% 확률로 독(3초)이 퍼져요. 이무기를 이기면 10% 확률로(검·지팡이 중 하나).', goodOpts: ['dmg', 'critD', 'crit', 'hpP', 'magP'], fixOpt: { atkP: 12 } };
   /* v302 선생님 12/5: 송상현의 붉은 조복 (두 번째 특별 갑옷) — 고니시 유키나가 10% · 전설 갑옷(ar10)의 1.2배 · 거래 안 됨
@@ -511,7 +511,7 @@
     /* v261 선생님 12/1: 저승 세트 「현자」 = 마법·마나 (저승 10-5 오도전륜대왕 30%)
      *  ① 2개 마나 회복 +30 (mpRegen) ② 3개 마법 재사용 시간 −10% (검 −20% 와 곱함) ③ 5개 10초마다 다음 마법 하나 피해 +50% (평타 빼고 · 대전 +25%) */
     sg: { id: 'sg', name: '현자', color: '#C79BFF', boss: '오도전륜대왕', drop: 0.30, spDrop: 0.10, sageSec: 10,
-      fx: [{ n: 2, key: 'setMpReg', v: 30, txt: '마나 회복 +30%' }, { n: 3, key: 'setCdCut', v: 10, txt: '마법 재사용 시간 −10%' }, { n: 5, key: 'setSage', v: 50, txt: '10초마다 다음 마법 하나의 피해 +50% (평타 제외)' }, { n: 7, key: 'setCdCut', v: 8, txt: '마법 재사용 시간 −8% 더' }],
+      fx: [{ n: 2, key: 'setMpReg', v: 30, txt: '마나 회복 +30%' }, { n: 3, key: 'setCdCut', v: 10, txt: '스킬 재사용 시간 −10%' }, { n: 5, key: 'setSage', v: 50, txt: '10초마다 다음 스킬 하나의 피해 +50% (평타 제외)' }, { n: 7, key: 'setCdCut', v: 8, txt: '스킬 재사용 시간 −8% 더' }],
       pvpHalf: true },
     /* v262 선생님 12/1: 진주성 세트 「촉석루 의병」 = 역전형 (우키타 히데이에 30% · 무한 갑옷은 100% → 10%)
      *  ① 2개 체력 50% 아래일 때 주는 피해 +10 (대전 +5) ② 3개 몬스터를 잡으면 체력 5% 회복 ③ 5개 체력 30% 아래가 되면 5초 동안 받는 피해 −30% · 주는 피해 +20% (60초마다 · 대전 절반) */
@@ -522,7 +522,7 @@
      *  ① 2개 마법을 맞힐 때마다 음표 1개(최대 12 · 0.4초에 하나 · 5초 동안 못 맞히면 1초마다 하나씩 사라짐) · 음표마다 주는 피해 +1% (대전 절반)
      *  ② 3개 음표 6개 이상이면 받는 피해 −10% (대전 절반) ③ 5개 음표 12개 → 「탄금!」 둘레 적 2초 기절 + 큰 피해(공격력·마력 중 큰 쪽 ×3) · 음표 0 (몬스터만) */
     gy: { id: 'gy', name: '열두 줄 가야금', color: '#5AB8FF', boss: '이무기', drop: 0.30, spDrop: 0.10, genDrop: 0.05, noteMax: 12, noteGap: 0.4, noteKeep: 5, noteDr: 10, noteDrAt: 6, tanK: 3, tanR: 230, tanStun: 2,
-      fx: [{ n: 2, key: 'setNote', v: 1, txt: '마법을 맞힐 때마다 음표 1개(최대 12) · 음표마다 주는 피해 +1%' }, { n: 3, key: 'setNoteDr', v: 10, txt: '음표 6개 이상이면 받는 피해 −10%' }, { n: 5, key: 'setTan', v: 1, txt: '음표 12개가 모이면 「탄금!」 — 둘레 적 2초 기절 + 큰 피해 · 음표 0으로' }, { n: 7, key: 'setNote', v: 0.5, txt: '음표마다 주는 피해 +0.5% 더' }],
+      fx: [{ n: 2, key: 'setNote', v: 1, txt: '스킬을 맞힐 때마다 음표 1개(최대 12) · 음표마다 주는 피해 +1%' }, { n: 3, key: 'setNoteDr', v: 10, txt: '음표 6개 이상이면 받는 피해 −10%' }, { n: 5, key: 'setTan', v: 1, txt: '음표 12개가 모이면 「탄금!」 — 둘레 적 2초 기절 + 큰 피해 · 음표 0으로' }, { n: 7, key: 'setNote', v: 0.5, txt: '음표마다 주는 피해 +0.5% 더' }],
       pvpHalf: true },
     /* v302 선생님 12/5: 동래 세트 「동래성 수성(守城)」 = 버티기·반격 (고니시 30% · 장수 넷 5%)
      *  ① 2개 맞을 때 10% 확률로 기왓장 (둘레 적 1초 기절) ② 3개 2초 이상 제자리면 받는 피해 −12% (대전 절반)
@@ -608,7 +608,7 @@
     mpReg: { name: '마나 회복', max: 30 },
     goldP: { name: '골드 획득', max: 30 },
     expP: { name: '경험치 획득', max: 18 },
-    glyph: { name: '글자 방패', max: 10, special: true, txt: v => `마법을 쓸 때 ${v}% 확률로 글자 방패 — 다음 피해 1번을 막음 (대전 절반)` },   // v310 왕인의 천자문 책갑 고정 옵션
+    glyph: { name: '글자 방패', max: 10, special: true, txt: v => `스킬을 쓸 때 ${v}% 확률로 글자 방패 — 다음 피해 1번을 막음 (대전 절반)` },   // v310 왕인의 천자문 책갑 고정 옵션
     psnHeal: { name: '약봉지 꿰뚫기', max: 2, special: true, txt: v => `독에 안 걸림 · 독 구름을 밟으면 0.5초마다 체력 ${v}% 회복` },   // v302 송상현의 붉은 조복 고정 옵션
     undy: { name: '불사', max: 2, special: true, txt: v => `체력이 1이 되면 ${Math.min(2, v)}초 동안 무적 (쿨타임 5분 · 즉사기는 못 막음)` }   // v224 진주성의 무한 갑옷 고정 옵션 (무작위로는 안 붙음)
   };
@@ -792,11 +792,7 @@
     potion: { name: '약방 아씨 미나', img: 'npc_potion', h: 62, names: ['약방 아씨 미나', '약방 아씨 소연', '약방 아씨 연화', '약방 아씨 해랑', '약방 아씨 단비', '약방 아씨 설아', '약방 아씨 보라', '약방 아씨 은비', '약방 아씨 초롱'], color: '#FF9AA0', av: { skin: 's2', hair: 'h_bun', face: 'f_glasses', top: 't_doctor', bottom: 'b_skirt', shoes: 'sh_red' },
       hello: ['어서 와요! 오늘 끓인 물약이 아주 잘 됐어요.', '사냥 가기 전에 물약은 넉넉히! 쓰러지면 손해예요.', '안 쓰는 물건은 여기서 팔아도 돼요. 값은 좀 깎이지만요.'] },
     school: { name: '서원 도사 루멘', img: 'npc_school', h: 66, names: ['서원 도사 루멘', '서원 도사 청암', '서원 도사 운곡', '서원 도사 해암', '서원 도사 석봉', '서원 도사 설봉', '서원 도사 현무', '서원 도사 운학', '서원 도사 백운'], color: '#D8B8FF', av: { skin: 's1', hair: 'h_long', hat: 'hat_wizard', face: 'f_beard', top: 't_robe', bottom: 'b_ninja', shoes: 'sh_black' },
-      hello: ['마법은 원소의 대화란다. 두 원소를 섞으면 새 마법이 태어나지.', '레벨이 오르면 다시 오너라. 더 강한 마법을 가르쳐 주마.', '같은 원소끼리는 섞이지 않는단다. 서로 다른 것이 만나야 새것이 되지.'] },
-    jobk: { name: '기사 전직관', img: 'npc_guard', h: 66, color: '#FF8A5C', av: { skin: 's2', hair: 'h_short', top: 't_armor', bottom: 'b_armor', shoes: 'sh_black' }, nearSay: '기사의 길을 걷겠는가?',
-      hello: ['칼과 창으로 앞에 서는 자, 그가 기사다.', '저승의 마지막 문을 넘은 자만 기사가 될 수 있다.'] },
-    jobm: { name: '법사 전직관', img: 'gw_scholar', h: 66, color: '#8AB4FF', av: { skin: 's1', hair: 'h_long', top: 't_robe', bottom: 'b_ninja', shoes: 'sh_black' }, nearSay: '법사의 길이 궁금한가요?',
-      hello: ['원소와 이야기하는 사람, 그가 법사랍니다.', '저승의 마지막 문을 넘으면 법사가 될 수 있어요.'] },
+      hello: ['스킬은 원소의 대화란다. 두 원소를 섞으면 새 스킬이 태어나지.', '마을마다 가르치는 스킬이 다르단다. 멀리 다녀 보거라.', '많이 써 봐야 손에 익는단다. 숙련도가 20이 되면 두 스킬을 섞을 수 있지.', '같은 원소끼리는 섞이지 않는단다. 서로 다른 것이 만나야 새것이 되지.'] },
     chief: { name: '이장님', img: 'npc_chief', h: 66, names: ['의주 이장님', '평양 이장님', '한양 이장님', '충주 이장님', '남원 이장님', '진주 이장님', '통영 이장님', '동래 이장님', '부산 이장님'], color: '#9AF0B0', av: { skin: 's3', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
       hello: ['어서 오게! 여기가 자네의 귀환 장소일세.', '가 본 곳이면 어디든 보내 주지. 이동은 무료라네.', '무리하지 말게. 쓰러지면 이 집 앞에서 다시 깨어날 걸세.'] },
     castle: { name: '도원수', img: 'npc_castle', h: 70, color: '#FFE45C', av: { skin: 's1', hair: 'h_curly', hat: 'hat_emperor', face: 'f_beard', top: 't_suit', bottom: 'b_armor', shoes: 'sh_gold', back: 'bk_cape' },
@@ -1111,7 +1107,7 @@
         '벽화 속 장군님의 기운이 두려웠던 와키자카 야스하루가 벽화를 <b>아홉 조각</b>으로 쪼갰다 하오. 그러자 <b>요괴왕</b>이 장군님께 졌던 왜장 아홉의 원혼을 불러내 한 조각씩 지키게 했다지. 장군님을 기억하는 마음까지 지우려는 게요.',
         '왜장들은 이 바닷길 곳곳에 진을 치고 있소. 하나를 이길 때마다 조각을 하나씩 되찾을 수 있을 것이오. 되찾은 조각은 그대가 계속 지니게 되오.',
         '조각 아홉을 모두 모으면 남쪽 끝 <b>왜장의 길목</b>으로 가시오. 왜군이 그림만 떼어 내고 버린 <b>빈 벽화 틀</b>이 그곳에 있소. 거기서 조각을 맞춰 주시오.',
-        '왜장들은 저마다 통하지 않는 원소가 둘씩 있다 하오. 그 원소가 섞인 융합 마법도 통하지 않으니, 마법을 잘 골라 가시오.',
+        '왜장들은 저마다 통하지 않는 원소가 둘씩 있다 하오. 그 원소가 섞인 융합 스킬도 통하지 않으니, 스킬을 잘 골라 가시오.',
         '벽화 없이 와키자카에게 덤비는 것은 말리고 싶소. 그놈은 궁지에 몰리면 왜선을 불러 바다째 불바다로 만든다 하오…'] };
     const frame = { name: '빈 벽화 틀', color: '#FFD23F', hello: ['벽화가 걸려 있던 틀이다.'], lines: ['벽화가 떼어진 자리에 못 자국만 남아 있다…'] };   // v180 hello 없으면 말 걸 때 멈췄음
     return { on: true, rows, gens, boss, npc, frame, muralAt: 'ys_v5', only: ['파워복복'], home: 'v7', entry: 'ys_in', top: [2, 0], mural: 'ys_mural', n: GEN.length, genName: GEN.map(g => g[1]), lv: { all: 400, boss: 500 } };
@@ -1222,19 +1218,19 @@
       ['cj_g0', '구미호', 'fire', '#7FD8FF', '천 년 묵은 구미호가 꼬리 아홉 개를 펼쳤다! 우륵의 가야금 줄 세 개를 물고 있다…',
         ['orbit', 'homing', 'boomer', 'charm', 'split', 'foxdash', 'shadowleap', 'tailchain', 'tele', 'drain'],
         { orbit: '여우불 고리', homing: '여우불 셋', boomer: '여우 구슬 던지기', charm: '홀림', split: '아홉 꼬리 분신', foxdash: '혼령 질주', shadowleap: '그림자 도약', tailchain: '꼬리 사슬', tele: '순간이동 할퀴기', drain: '정기 흡수' },
-        { only: ['dark', 'fire'], cut: 0.2, txt: '어둠·불 마법만 통해요' }, '달빛 여우 고개'],
+        { only: ['dark', 'fire'], cut: 0.2, txt: '어둠·불 스킬만 통해요' }, '달빛 여우 고개'],
       ['cj_g1', '도깨비 장군', 'earth', '#FF5A4A', '"씨름 한 판 하자!" 외뿔 도깨비 장군이 방망이를 휘두른다!',
         ['chargeslam', 'bash', 'goblinshield', 'roar', 'charge', 'donut', 'harpoon', 'healer', 'homing', 'leap'],
         { chargeslam: '방망이 모아 내려치기', bash: '금 나와라 뚝딱!', goblinshield: '도깨비 방패', roar: '도깨비 고함', charge: '멈출 수 없는 돌진', donut: '방망이 회전', harpoon: '씨름 메치기', healer: '졸개 나와라 뚝딱!', homing: '도깨비불', leap: '씨름판 뛰어들기' },
-        { basic: true, cut: 0.3, txt: '기본 마법만 통해요 (평타·융합 마법 무효)' }, '도깨비 씨름판'],
+        { basic: true, cut: 0.3, txt: '기본 스킬만 통해요 (평타·융합 스킬 무효)' }, '도깨비 씨름판'],
       ['cj_g2', '불가사리', 'earth', '#C9A878', '쇠를 먹는 괴물 불가사리가 무기고의 칼과 창을 씹어 삼키고 있다!',
         ['tongue', 'volley', 'burrow', 'ironeat', 'headbutt', 'shieldup', 'quake', 'meteor', 'chain', 'spin'],
         { tongue: '쇠혀 채찍', volley: '쇠바늘 뿜기', burrow: '땅굴 여행', ironeat: '쇠 삼키기', headbutt: '가시 공 굴러가기', shieldup: '가시 갑옷', quake: '땅 울리기', meteor: '쇠무더기 떨어뜨리기', chain: '쇳조각 연쇄 폭발', spin: '쇠꼬리 휘두르기' },
-        { fu: true, cut: 0.4, txt: '융합 마법만 통해요 (평타·기본 마법 무효)' }, '무너진 충주 무기고'],
+        { fu: true, cut: 0.4, txt: '융합 스킬만 통해요 (평타·기본 스킬 무효)' }, '무너진 충주 무기고'],
       ['cj_g3', '어둑시니', 'dark', '#9A7AFF', '그믐 동굴의 어둠이 일어선다… 쳐다볼수록 커지는 요괴, 어둑시니!',
         ['tentacle', 'dark', 'cage', 'grave', 'mist', 'mother', 'fearhand', 'crows', 'shadow', 'deathmark'],
         { tentacle: '그림자 손', dark: '칠흑', cage: '어둠의 고리', grave: '그림자 무덤', mist: '슬픈 안개', mother: '어둠 어멈', fearhand: '공포의 손길', crows: '까마귀 떼', shadow: '그림자 분신', deathmark: '시선 표시' },
-        { only: ['fire', 'light'], cut: 0.2, txt: '불·빛 마법만 통해요' }, '그믐 동굴']
+        { only: ['fire', 'light'], cut: 0.2, txt: '불·빛 스킬만 통해요' }, '그믐 동굴']
     ];
     // 엑셀 배치 (열, 행)
     const cells = [
@@ -1310,7 +1306,7 @@
     const ISKN = { wpillar: '물기둥', cage: '휘감기', sweep: '꼬리 휩쓸기', burrow: '잠수!', poison: '독안개', meteor: '번개 부르기', gaze: '석화의 응시', venom: '맹독 폭발', fangs: '독니 연타', tsunami: '대해일', bubble: '물방울 감옥', fishes: '검은 물고기 떼', orbit: '여의주 궤도', breath: '흑룡의 숨결', harpoon: '꼬리 갈고리', riverquake: '강바닥 지진' };
     const boss = { name: '용소의 이무기', img: 'imugi', h: 150, el: 'water', immune: null, light: '#B08AFF', shape: 'golem', colors: { a: '#2A2A3A', b: '#1D2340', c: '#C8A8FF', d: '#B08AFF' }, kind: 'boss',
       say: '시간을 잇던 가야금 줄이 끊기자 용소의 검은 물이 끓어오른다… 용이 되지 못한 천 년의 이무기가 여의주를 물고 일어선다!', skills: ISK, skName: ISKN,
-      noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#B08AFF', cjBoss: true, cjKey: 'cj_boss', cjRule: { only: ['light'], cut: 0.5, txt: '빛 마법만 통해요' },
+      noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#B08AFF', cjBoss: true, cjKey: 'cj_boss', cjRule: { only: ['light'], cut: 0.5, txt: '빛 스킬만 통해요' },
       spdK: 1.4, aspd: 2.25, nb: 6, skCd: [0.9, 1.5], noCC: true, undying: true, undyT: 5,
       frames: { idle: 'imugi', atk1: 'imugi_atk', atk2: 'imugi_atk', cast: 'imugi_cast', cast2: 'imugi_cast', hit: 'imugi_hit', melee: 'imugi_sweep', sweep: 'imugi_sweep', half: 'imugi_half', dive: 'imugi_dive', rise: 'imugi_rise' },
       // v295 v3.1 휘기 (첫 계정 sim3): 그림마다 [머리, 목 뿌리, 꼬리 끝] 자리 (그림 안 비율)
@@ -1469,7 +1465,7 @@
       ['bs_g1', '나베시마 나오시게', 'fire', '#FF6A3D', '가마 속 불길이 치솟는다! 2층 가마 앞에서 나베시마 나오시게가 도자기를 집어 든다!',
         ['meteor', 'bounce', 'fan', 'ring', 'mist', 'bomb', 'volley', 'mines', 'homing', 'chain'],
         { meteor: '가마 불길', bounce: '도자기 폭탄', fan: '부채꼴 불', ring: '불 고리', mist: '가마 연기', bomb: '시간 폭탄', volley: '깨진 조각 비', mines: '불씨 뿌리기', homing: '불붙은 찻잔', chain: '불길 번지기' },
-        { pos: 'kiln', cut: 0.3, txt: '가마 불이 켜진 만큼 받는 피해가 줄어요 (3개 = −90%) · 가마를 먼저 부숴요 (물 마법이면 3배)' }, '2층 · 가마',
+        { pos: 'kiln', cut: 0.3, txt: '가마 불이 켜진 만큼 받는 피해가 줄어요 (3개 = −90%) · 가마를 먼저 부숴요 (물 스킬이면 3배)' }, '2층 · 가마',
         { meteor: 'pillar', bounce: 'bomb', fan: 'ring', ring: 'ring', mist: 'summon', bomb: 'bomb', volley: 'bomb', mines: 'summon', homing: 'bomb', chain: 'pillar' },
         ['bomb', 'pillar', 'ring', 'bomb', ['bomb', 'pillar', 'ring', 'summon']]],
       ['bs_g2', '모리 데루모토', 'wind', '#5AD88A', '깃발 네 개가 바람에 펄럭인다! 3층 깃발 마당에서 모리 데루모토가 3만 군사를 부른다!',
@@ -1583,7 +1579,7 @@
       ['tg2', '시간의 틈 · 무너진 고구려 성벽', 2, [['f50', '시간의 바위 거인'], 'f43', 'f39'] /* v325 선생님 12/13: 사냥터 보스와 이름이 겹치지 않게 */, 1175, '황금 구슬이 떨려요 · 사방에서 즉사기를 모으는 거인 요괴가 있어요'],
       ['tg3', '시간의 틈 · 얼어붙은 바다', 3, ['f52', 'f53', 'f58'], 1200, '바다 구슬이 떨려요 · 무적 껍데기를 두른 철갑 고래 요괴가 있어요'],
       ['tg4', '시간의 틈 · 꺼진 등불의 성', 4, ['f88', 'f24', 'f63'], 1225, '불꽃 구슬이 떨려요 · 어둠을 마시는 그림자가 숨어 있어요'],
-      ['tg5', '시간의 틈 · 물이 거꾸로 흐르는 호수', 5, ['f21', 'f23', 'f15'], 1250, '청록 구슬이 떨려요 · 소리를 삼키는 요괴가 마법을 막아요'],
+      ['tg5', '시간의 틈 · 물이 거꾸로 흐르는 호수', 5, ['f21', 'f23', 'f15'], 1250, '청록 구슬이 떨려요 · 소리를 삼키는 요괴가 스킬을 막아요'],
       ['tg6', '시간의 틈 · 끝없이 무너지는 성', 6, ['f76', ['f80', '시간의 폭풍 거인'], 'f26'] /* v325 */, 1275, '주홍 구슬이 떨려요 · 그림자 요괴 무리가 우두머리를 감싸고 있어요'],
       ['tg7', '시간의 틈 · 되풀이되는 그날의 부두', 7, ['f33', 'f87', 'f9'], 1300, '은빛 구슬이 떨려요 · 천 개의 눈 요괴가 모든 것을 지켜보고 있어요'],
       ['tg8', '시간의 틈 · 요괴왕의 블랙홀', 0, null, 1500, '일곱 구슬이 함께 울려요 · 시간을 삼킨 요괴왕이 기다려요']];
@@ -1591,7 +1587,7 @@
     const BOSSES = [null,
       ['되살아나는 망령 요괴', '쓰러져도 3초 뒤 다시 일어남', '보라 구슬 「명부 봉인」'], ['시간을 부수는 거인 요괴', '동서남북 한쪽에서 즉사기', '황금 구슬 「사방신 방패」'],
       ['시간 먹는 철갑 고래 요괴', '무적 껍데기', '바다 구슬 「거북선 돌격」'], ['어둠을 마시는 그림자 요괴', '캄캄한 맵 · 빛 안에서만 맞음', '불꽃 구슬 「세 등불」'],
-      ['소리를 삼키는 요괴', '마법 못 쓰게 함(침묵)', '청록 구슬 「가야금 소리」'], ['그림자 무리의 왕', '그림자 요괴 20마리가 감싸면 무적', '주홍 구슬 「기왓장 비」'],
+      ['소리를 삼키는 요괴', '스킬 못 쓰게 함(침묵)', '청록 구슬 「가야금 소리」'], ['그림자 무리의 왕', '그림자 요괴 20마리가 감싸면 무적', '주홍 구슬 「기왓장 비」'],
       ['천 개의 눈 요괴', '보이는 동안 내 공격이 되돌려짐', '은빛 구슬 「그림자 숨기」'], ['시간을 삼킨 요괴왕', '3단계 · 블랙홀 · 즉사기 「시간 삼키기」', '일곱 구슬 모두 + 일곱 구슬 합체']];
     /* v324 2차: 맵 보스 7 (선생님 12/12 21:52 능력 추천 확정 · 그림 = Gemini 동작 시트 img/v79/tg_b{n}_{idle|atk|cast|hit|die|rage}.png)
      *  [속성, 색, 레벨, 체력(히데요시 배수), 떠다님, 기술 6, 기술 이름, 분노 기술, 한마디] · 장치·구슬 풀이 = game.js tgDmg·tgBossTick·tgOrbUse */
@@ -1824,7 +1820,7 @@
       subs: [
         { a: 0.4, b: 5.8, text: '열두 줄 가야금 소리가 그치자, 탄금대 아래 <b>용소</b>의 검은 물이 소용돌이치기 시작했다…' },
         { a: 6.2, b: 10.4, who: '용소의 이무기', role: '용이 되지 못한 뱀', col: '#B08AFF', text: '여의주는 내 것이다! 하늘로 오르는 나를 막는 자는 모두 <b>검은 물</b>에 가라앉으리라!' },
-        { a: 10.6, b: 14.9, who: '우륵의 넋', role: '탄금대에서 가야금을 타던 장인', col: '#FFE45C', text: '이무기에게는 <b>빛 마법</b>만 통하오. <b>꼬리 쪽</b>을 노리고, 물이 차오르면 <b>바위</b> 위로, 하늘로 오르면 <b>빛나는 줄</b>을 밟으시오!' }
+        { a: 10.6, b: 14.9, who: '우륵의 넋', role: '탄금대에서 가야금을 타던 장인', col: '#FFE45C', text: '이무기에게는 <b>빛 스킬</b>만 통하오. <b>꼬리 쪽</b>을 노리고, 물이 차오르면 <b>바위</b> 위로, 하늘로 오르면 <b>빛나는 줄</b>을 밟으시오!' }
       ] },
     /* v305 동래성 고니시 등장 (15초 · Gemini 동영상 2편 이음) · 남문 밖 목판 방에 처음 들어갈 때 · 다시 보기는 '영상' 메뉴 */
     { id: 'dr_konishi', name: '동래성 · 고니시 유키나가와 목판', sub: '싸우고 싶으면 싸우고, 아니면 길을 빌려라', src: 'dr_konishi.mp4', thumb: 'dr_konishi_thumb.jpg',

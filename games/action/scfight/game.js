@@ -69,7 +69,6 @@
   /* v399 RPG 와 같은 숫자 쓰기: 마법 숫자는 rpg/data.js skillOf() 에서 바로 읽음(균형을 고치면 Fight 도 저절로 같아짐) · 등급·칸 숫자·검·세트·환생 쿨타임은 카드(v2)에서
    *  예전 카드(v1)는 RPG 저장의 mgGrade·slotDice·reb 로 채움 → RPG 에 다시 들어가지 않아도 등급·주사위·환생 쿨타임은 바로 적용 (검·세트는 RPG 에 한 번 들어가면) */
   const RD = () => window.GoRPGData || {};
-  const GRD = [['흰색', '#FFFFFF'], ['녹색', '#9AF0B0'], ['파랑', '#7FC8FF'], ['보라', '#D8A8FF'], ['노랑', '#FFD23F']];
   const FXMAX = { sw: 1, undy: 2, setDr: 30, setShield: 40, setGust: 60, setSage: 100, setLowDmg: 40, setRally: 60, setNote: 5, setNoteDr: 40, setStand: 40, setEva: 20, setEvaAtk: 80, setMem: 6 };
   const isHS = q => q.kind === 'heal' || q.kind === 'shield';
   const mulOf = q => Math.max(0.1, 1 + (q.g || 0) * (isHS(q) ? 0.05 : 0.1) + (q.m || 0) * 0.1);   // 등급(공격 +10% · 회복·방패 +5%씩) + 칸 숫자(1당 10%)
@@ -83,12 +82,13 @@
     const v2 = fc.v >= 2, R = own && typeof own === 'object' ? own : {};
     const mapSlots = arr => Array.from({ length: 8 }, (_, i) => {
       let o = arr[i]; if (!o || typeof o !== 'object') return null;
-      const live = RD().skillOf && RD().skillOf(String(o.id || '')); const gr = v2 ? o.g : (R.mgGrade || {})[o.id], dv = v2 ? o.m : (Array.isArray(R.slotDice) && R.slotDice[i] ? R.slotDice[i] - 3 : 0); if (live) o = live;
+      const live = RD().skillOf && RD().skillOf(String(o.id || '')); const gr = v2 ? o.g : window.GoRPGBook ? window.GoRPGBook.prof(R, String(o.id || '')) / 5 : 0, dv = v2 ? o.m : (Array.isArray(R.slotDice) && R.slotDice[i] ? R.slotDice[i] - 3 : 0); if (live) o = live;
       const els = (Array.isArray(o.els) ? o.els : [o.el]).filter(e => RMAP[e]).slice(0, 2); if (!els.length) return null;
-      const q = { id: String(o.id || '').slice(0, 40), name: String(o.name || '마법').slice(0, 14), el: els[0], els, lv: Math.round(num(o.lv, 1, 100, 1)), kind: KINDN[o.kind] ? o.kind : 'bolt', pow: num(o.pow, 0, 20, 1), mp: Math.round(num(o.mp, 0, 200, 5)), cd: num(o.cd, 0.3, 60, 1) };
+      const q = { id: String(o.id || '').slice(0, 40), name: String(o.name || '스킬').slice(0, 14), el: els[0], els, lv: Math.round(num(o.lv, 1, 100, 1)), kind: KINDN[o.kind] ? o.kind : 'bolt', pow: num(o.pow, 0, 20, 1), mp: Math.round(num(o.mp, 0, 200, 5)), cd: num(o.cd, 0.3, 60, 1) };
       const LIM = { count: 12, radius: 300, len: 600, w: 120, dur: 12, speed: 3, waves: 5, hits: 5, poolTick: 1 }; Object.keys(LIM).forEach(k => { if (o[k] != null) q[k] = num(o[k], 0, LIM[k], 0); });   // v199 저장이 망가져도 마당 전체를 덮는 마법이 없게 (RPG 가장 큰 값: 둘레 260 · 길이 400 · 너비 80 · 10초 · 9번 · 속도 1.6)
       if (o.pierce) q.pierce = true;
-      q.g = Math.round(num(gr, 0, 4, 0)); q.m = Math.round(num(dv, -2, 3, 0));
+      q.g = num(gr, 0, 4, 0);   // 숙련도 ÷ 5 (12/27 등급 대신)
+       q.m = Math.round(num(dv, -2, 3, 0));
       return q;
     });
     const slots = mapSlots(fc.slots);
@@ -205,7 +205,7 @@
     l3: { kind: 'imugi', name: '여의주 승천', cd: 240, dur: 8, r: 260, pow: 3, spd: 0.1, icon: 'imugi', color: '#3DDCC0', desc: '8초 동안 1초마다 주변 상대에게 불 숨결 (마력 ×3) · 이동 +10%' },
     l4: { kind: 'eye', name: '모든 것을 보는 눈', cd: 240, dur: 10, dmg: 0.1, icon: 'tg_b7_idle', color: '#DDE6F5', desc: '10초 동안 치명타 100% · 주는 피해 +10%' },
     l5: { kind: 'stop', name: '시간 정지', cd: 300, dur: 4, r: 420, dmg: 0.25, icon: 'tg_b8_idle', color: '#FF6AD5', desc: '주변 상대 0.8초 멈춤 · 4초 동안 주는 피해 +25%' },
-    l6: { kind: 'rewind', name: '되감기', cd: 240, dur: 0.5, cdCut: 5, icon: 'pet_fairy', color: '#3DDCC0', desc: '3초 전 체력으로 돌아가고 마법 쿨타임이 모두 5초 줄어요' }
+    l6: { kind: 'rewind', name: '되감기', cd: 240, dur: 0.5, cdCut: 5, icon: 'pet_fairy', color: '#3DDCC0', desc: '3초 전 체력으로 돌아가고 스킬 쿨타임이 모두 5초 줄어요' }
   };
   const petSpOf = rpg => { const p = rpg && Array.isArray(rpg.pets) && rpg.pets.find(q => q && q.u === rpg.petOn); return p && PET_SP[p.id] ? Object.assign({ id: p.id }, PET_SP[p.id]) : null; };
   const SK_ORDER = ['magicarrow', 'fireball', 'watershot', 'heal1', 'darkorb', 'stonewall', 'windblade', 'firering', 'thunderarrow', 'earthsplit', 'tornado', 'lightspear', 'cursefog', 'firerain', 'tidal', 'chainbolt', 'gale', 'holylight', 'thunderfall', 'quake', 'shadowspear', 'stormblade', 'barrier', 'waterfall', 'sunburst', 'thorspear', 'abyss', 'earthrage', 'judgement', 'elemental'];
@@ -214,6 +214,7 @@
   function skIconBg(q) {   // 마법 칸 그림 (없으면 원소 색)
     if (!q) return '';
     if (q.els.length > 1) { const i = FU_ORDER.indexOf(q.els.slice().sort().join('+')); if (i >= 0) return sheetBg('ic_fusion.png', i, 21); }
+    { const bi = ((window.GoRPGBook || {}).NEW || []).findIndex(r => r[0] === q.id); if (bi >= 0) return `url(${RPG_IMG}ic_book.webp?v=1) ${(bi % 20 / 19 * 100).toFixed(3)}% ${Math.floor(bi / 20) * 50}% / 2000% 300% no-repeat`; }
     const i = SK_ORDER.indexOf(q.id); if (i >= 0) return sheetBg('ic_skill.png', i, 30);
     return `radial-gradient(circle at 35% 30%, ${EL[q.els[q.els.length - 1]].c2}, ${EL[q.els[0]].c} 70%)`;
   }
@@ -481,7 +482,7 @@
           : `<div class="sf-room"><div class="grow"><b>온라인 방 만들기</b><small>${Hub.mode === 'online' ? '친구가 아래 방 목록에서 들어와요 · 2:2 는 같은 편끼리 서로 안 맞아요' : '체험 모드: 같은 브라우저의 다른 탭끼리'}</small></div><div class="sf-diff"><button type="button" class="sf-btn" data-make="2">1:1 방</button><button type="button" class="sf-btn" data-make="4">2:2 방</button></div></div>`;
         body.innerHTML = `<div class="sf-lobby">
           <section class="sf-card"><h3>대기방</h3>
-            <div class="sf-me"><canvas width="54" height="54" id="sfMe"></canvas><div><b>${A.esc(nick())}</b><small>skillcom RPG Lv.${LV}${CARD.reb ? ' · 환생 ' + CARD.reb + '회' : ''} · ${S.wins}승 ${S.losses}패</small><small>${CARD.basic ? 'RPG 기록이 없어 Lv.1 기본 카드로 싸워요' : 'RPG 능력치·마법을 그대로 가져와요' + (CARD.at ? ' (' + new Date(CARD.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' 저장)' : '')}</small></div></div>
+            <div class="sf-me"><canvas width="54" height="54" id="sfMe"></canvas><div><b>${A.esc(nick())}</b><small>skillcom RPG Lv.${LV}${CARD.reb ? ' · 환생 ' + CARD.reb + '회' : ''} · ${S.wins}승 ${S.losses}패</small><small>${CARD.basic ? 'RPG 기록이 없어 Lv.1 기본 카드로 싸워요' : 'RPG 능력치·스킬을 그대로 가져와요' + (CARD.at ? ' (' + new Date(CARD.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' 저장)' : '')}</small></div></div>
             <div class="sf-rooms">
               <div class="sf-room cpu"><div class="grow"><b>Skillcom 컴퓨터와 대결</b><small>혼자 연습 · ${cm === 4 ? '2:2 는 내 편 컴퓨터 1명 + 상대 컴퓨터 2명' : '1:1'} · 쉬움 Lv.${Math.max(1, LV - 3)} · 보통 Lv.${LV} · 어려움 Lv.${Math.min(100, LV + 3)}</small>
                 <div class="sf-diff" style="justify-content:flex-start;margin-top:6px"><button type="button" class="sf-btn${cm === 2 ? ' on' : ' ghost'}" data-cpumode="2">1:1</button><button type="button" class="sf-btn${cm === 4 ? ' on' : ' ghost'}" data-cpumode="4">2:2</button></div></div>
@@ -494,14 +495,14 @@
             </div>
           </section>
           <section class="sf-card"><h3>내 대결 카드</h3>
-            ${CARD.basic ? `<p class="sf-note">skillcom RPG 를 아직 안 해서 <b>Lv.1 기본 카드</b>(마법 화살 · 파이어볼)로 싸워요. <a href="#rpg">RPG 에서 키우면</a> 레벨·장비·마법이 그대로 들어와요!</p>` : ''}
+            ${CARD.basic ? `<p class="sf-note">skillcom RPG 를 아직 안 해서 <b>Lv.1 기본 카드</b>(마법 화살 · 파이어볼)로 싸워요. <a href="#rpg">RPG 에서 키우면</a> 레벨·장비·스킬이 그대로 들어와요!</p>` : ''}
             <div class="sf-stgrid">${[['공격', ST.atk], ['마력', ST.mag], ['방어', ST.def], ['체력', ST.hp], ['마나', ST.mp], ['이동', '+' + Math.round(ST.spd) + '%'], ['치명타', Math.round(ST.crit) + '%'], ['물리 방어', Math.round(ST.pdef) + '%']].map(([n, v]) => `<div><small>${n}</small><b>${v}</b></div>`).join('')}</div>
-            ${charHtml()}<h3>마법 8칸 <small style="font-size:12px;color:#BFD6FF;font-family:inherit">RPG 마법 창 그대로</small></h3>
-            <div class="sf-slots">${CARD.slots.map((q, i) => q ? `<div class="sf-slot" style="--c:${EL[RMAP[q.els[0]]].c}"><span class="k">${SLOTK[i]}</span><i class="ic" style="background:${skIconBg(q)}"></i><b>${A.esc(q.name)}</b><small>${q.els.map(e => RNAME[e]).join('+')} · ${KINDN[q.kind]}</small><small>마나 ${q.mp} · ${Math.round(q.cd * cdK * 10) / 10}초</small>${q.g || q.m ? `<small class="gd">${q.g ? `<em style="background:${GRD[q.g][1]}">${GRD[q.g][0]} +${q.g * (isHS(q) ? 5 : 10)}%</em>` : ''}${q.m ? `<em style="background:${q.m > 0 ? '#FFD23F' : '#FF9A9E'}">칸 ${q.m > 0 ? '+' : '−'}${Math.abs(q.m) * 10}%</em>` : ''}</small>` : ''}</div>` : `<div class="sf-slot empty"><span class="k">${SLOTK[i]}</span><b>빈칸</b><small>${i < 4 ? '기본 마법' : '융합 마법'}</small></div>`).join('')}</div>
+            ${charHtml()}<h3>스킬 8칸 <small style="font-size:12px;color:#BFD6FF;font-family:inherit">RPG 스킬 창 그대로</small></h3>
+            <div class="sf-slots">${CARD.slots.map((q, i) => q ? `<div class="sf-slot" style="--c:${EL[RMAP[q.els[0]]].c}"><span class="k">${SLOTK[i]}</span><i class="ic" style="background:${skIconBg(q)}"></i><b>${A.esc(q.name)}</b><small>${q.els.map(e => RNAME[e]).join('+')} · ${KINDN[q.kind]}</small><small>마나 ${q.mp} · ${Math.round(q.cd * cdK * 10) / 10}초</small>${q.g || q.m ? `<small class="gd">${q.g ? `<em style="background:${q.g >= 4 ? '#FFD23F' : '#7DFFC4'}">숙련도 ${Math.round(q.g * 5)} +${Math.round(q.g * (isHS(q) ? 5 : 10))}%</em>` : ''}${q.m ? `<em style="background:${q.m > 0 ? '#FFD23F' : '#FF9A9E'}">칸 ${q.m > 0 ? '+' : '−'}${Math.abs(q.m) * 10}%</em>` : ''}</small>` : ''}</div>` : `<div class="sf-slot empty"><span class="k">${SLOTK[i]}</span><b>빈칸</b><small>${i < 4 ? '기본 스킬' : '융합 스킬'}</small></div>`).join('')}</div>
             <div class="sf-pots"><div class="hp"><i class="ic" style="background:${potBg('hp')}"></i><span><b>F</b> 체력 물약 × 3<br><small style="color:#BFD6FF">판마다 3개 · 가방은 안 줄어요</small></span></div><div class="mp"><i class="ic" style="background:${potBg('mp')}"></i><span><b>G</b> 마나 물약 × 3<br><small style="color:#BFD6FF">판마다 3개 · 가방은 안 줄어요</small></span></div></div>${fxHtml()}${PSP ? `<div class="sf-petsp"><img src="${RPG_IMG}v79/${PSP.icon}.png?v=403" alt=""><span><b>T</b> 펫 특수 능력 · <b style="color:${PSP.color}">${PSP.name}</b><br><small>${PSP.desc}${PSP.no ? '' : ` · 쿨타임 ${PSP.cd / 60}분`}</small></span></div>` : ''}
             <h3>조작</h3>
-            <div class="sf-touch sub" style="color:#DDE3FF;font-size:13px;line-height:1.7">왼쪽 화면 끌기 = 이동<br>오른쪽 화면 끌기 = 둘러보기<br>마법 버튼 = 가까운 상대에게 자동으로 겨눠서 쏘기<br>기본 공격 버튼은 누르고 있으면 계속 나가요</div><div class="sf-keys sf-mouse"><kbd>S Z X C</kbd><span>앞 · 왼쪽 · 뒤 · 오른쪽 (방향키도 돼요)</span><kbd>1 2 3 4</kbd><span>기본 마법</span><kbd>Q W E R</kbd><span>융합 마법</span><kbd>마우스 왼쪽</kbd><span>기본 공격 (마법 화살)</span><kbd>마우스</kbd><span>둘러보기 (처음 누르면 고정 · Esc 풀기)</span><kbd>F · G</kbd><span>체력 · 마나 물약</span><kbd>Space</kbd><span>대시 (3초마다)</span><kbd>T</kbd><span>펫 특수 능력</span><kbd>Y</kbd><span>마법 세팅 1 ↔ 2</span><kbd>B</kbd><span>1인칭 ↔ 3인칭</span><kbd>P</kbd><span>잠깐 멈춤 · 그만하기</span></div>
-            <p class="sub" style="margin:10px 0 0">피해는 RPG 결투와 같은 계산(마력 × 위력 − 상대 방어 · 속성 방어 · 치명타)이고, 마법 등급·칸 숫자·쿨타임 감소도 그대로 들어가요. 레벨이 상대보다 높으면 1당 피해·체력 −1% (최대 −50%) · 회복·방패 마법은 RPG 의 절반</p>
+            <div class="sf-touch sub" style="color:#DDE3FF;font-size:13px;line-height:1.7">왼쪽 화면 끌기 = 이동<br>오른쪽 화면 끌기 = 둘러보기<br>스킬 버튼 = 가까운 상대에게 자동으로 겨눠서 쏘기<br>기본 공격 버튼은 누르고 있으면 계속 나가요</div><div class="sf-keys sf-mouse"><kbd>S Z X C</kbd><span>앞 · 왼쪽 · 뒤 · 오른쪽 (방향키도 돼요)</span><kbd>1 2 3 4</kbd><span>기본 스킬</span><kbd>Q W E R</kbd><span>융합 스킬</span><kbd>마우스 왼쪽</kbd><span>기본 공격 (마법 화살)</span><kbd>마우스</kbd><span>둘러보기 (처음 누르면 고정 · Esc 풀기)</span><kbd>F · G</kbd><span>체력 · 마나 물약</span><kbd>Space</kbd><span>대시 (3초마다)</span><kbd>T</kbd><span>펫 특수 능력</span><kbd>Y</kbd><span>스킬 세팅 1 ↔ 2</span><kbd>B</kbd><span>1인칭 ↔ 3인칭</span><kbd>P</kbd><span>잠깐 멈춤 · 그만하기</span></div>
+            <p class="sub" style="margin:10px 0 0">피해는 RPG 결투와 같은 계산(마력 × 위력 − 상대 방어 · 속성 방어 · 치명타)이고, 숙련도·쿨타임 감소도 그대로 들어가요. 레벨이 상대보다 높으면 1당 피해·체력 −1% (최대 −50%) · 회복·방패 스킬은 RPG 의 절반</p>
           </section></div>
           <div class="panel" style="margin-top:14px"><h3>랭킹 (승리 수)</h3><ol class="rank" id="sfRank"><li class="empty">불러오는 중…</li></ol></div>`;
         const cv = body.querySelector('#sfMe'); if (cv) { const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; const pt = () => { if (!cv.isConnected) return; x.clearRect(0, 0, cv.width, cv.height); AV.draw(x, av, 0, 0, 3, { crop: 'bust', onBody: pt }); }; pt(); }
@@ -510,7 +511,7 @@
       // v192 6단계: RPG 보스 도전 칸 — RPG 에서 이긴 보스만 · 누르면 바로 1:1
       function fxHtml() {   // v399 대결에 들어가는 검·세트·쿨타임
         const X = CARD.fx || {}, L = [], c = Math.round((1 - (X.cdK || 1)) * 100);
-        if (c > 0) L.push(`마법 쿨타임 −${c}%`); if (X.sw) L.push('검 받는 피해 −15%'); if (X.undy) L.push('무한 갑옷 한 판에 한 번');
+        if (c > 0) L.push(`스킬 쿨타임 −${c}%`); if (X.sw) L.push('검 받는 피해 −15%'); if (X.undy) L.push('무한 갑옷 한 판에 한 번');
         const has = (...k) => k.some(q => X[q]); [['청룡 수호', has('setDr', 'setShield')], ['바람 사냥꾼', has('setGust')], ['현자', has('setSage')], ['촉석루 의병', has('setLowDmg', 'setRally')], ['열두 줄 가야금', has('setNote', 'setNoteDr')], ['동래성 수성', has('setStand')], ['흑의장군', has('setEva', 'setEvaAtk', 'setMem')]].forEach(([n, on]) => { if (on) L.push(`세트 「${n}」`); });
         return L.length ? `<div class="sf-fx">${L.map(t => `<b>${t}</b>`).join('')}<small>세트 효과는 RPG 결투처럼 절반이에요</small></div>` : '';
       }
@@ -689,8 +690,8 @@
           <button type="button" class="sf-btn ghost sf-full" id="sfFull" aria-label="화면 크게 보기"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
           <div class="sf-joy" id="sfJoy"><i></i></div>
           <div class="sf-hudpot"><button type="button" class="hp ico" id="sfPotH" style="background:${potBg('hp')}"><b class="kk">F</b><span class="n">3</span></button><button type="button" class="mp ico" id="sfPotM" style="background:${potBg('mp')}"><b class="kk">G</b><span class="n">3</span></button><button type="button" class="dash" id="sfDash">대시</button>${PSP ? `<button type="button" class="pet ico" id="sfPet" title="${PSP.name} (T)" style="background-image:url('${RPG_IMG}v79/${PSP.icon}.png')"><b class="kk">T</b></button>` : ''}</div>
-          <div class="sf-nums">${CARD.slots2 ? `<button type="button" class="sf-set" id="sfSet" title="마법 세팅 바꾸기 (Y)"><b class="kk">Y</b><span>⇄</span><em>세팅 ${CARD.setNo}</em></button>` : ''}${CARD.slots.map((q, i) => `<button type="button" class="sf-num sm ico" data-slot="${i}"${q ? ` style="background:${skIconBg(q)}"` : ' style="display:none"'}><b class="kk">${SLOTK[i]}</b><small>${q ? A.esc(q.name) : ''}</small></button>`).join('')}<button type="button" class="sf-num sm ico basic" data-basic="1" style="background:${skIconBg(ARROW)}"><b class="kk">🖱</b><small>기본 공격</small></button></div>
-        </div></div><p class="small" style="text-align:center;margin-top:8px">${modeName(opt.size)} 대결 <span class="sf-mouse">· 화면을 한 번 누르면 마우스로 둘러봐요 (Esc 로 풀기) · S Z X C 이동 · 1~4 QWER 마법 · 마우스 왼쪽 기본 공격 · F G 물약 · Space 대시 · B 시점 · P 멈춤${PSP ? ' · T 펫 특수 능력' : ''}${CARD.slots2 ? ' · Y 마법 세팅 바꾸기' : ''}</span><span class="sf-touch">· 왼쪽을 끌면 이동 · 오른쪽을 끌면 둘러보기 · 마법 버튼을 누르면 가까운 상대에게 날아가요</span>${opt.size === 4 ? ' · 같은 편(파란 이름)은 안 맞아요' : ''}</p>`;
+          <div class="sf-nums">${CARD.slots2 ? `<button type="button" class="sf-set" id="sfSet" title="스킬 세팅 바꾸기 (Y)"><b class="kk">Y</b><span>⇄</span><em>세팅 ${CARD.setNo}</em></button>` : ''}${CARD.slots.map((q, i) => `<button type="button" class="sf-num sm ico" data-slot="${i}"${q ? ` style="background:${skIconBg(q)}"` : ' style="display:none"'}><b class="kk">${SLOTK[i]}</b><small>${q ? A.esc(q.name) : ''}</small></button>`).join('')}<button type="button" class="sf-num sm ico basic" data-basic="1" style="background:${skIconBg(ARROW)}"><b class="kk">🖱</b><small>기본 공격</small></button></div>
+        </div></div><p class="small" style="text-align:center;margin-top:8px">${modeName(opt.size)} 대결 <span class="sf-mouse">· 화면을 한 번 누르면 마우스로 둘러봐요 (Esc 로 풀기) · S Z X C 이동 · 1~4 QWER 스킬 · 마우스 왼쪽 기본 공격 · F G 물약 · Space 대시 · B 시점 · P 멈춤${PSP ? ' · T 펫 특수 능력' : ''}${CARD.slots2 ? ' · Y 스킬 세팅 바꾸기' : ''}</span><span class="sf-touch">· 왼쪽을 끌면 이동 · 오른쪽을 끌면 둘러보기 · 스킬 버튼을 누르면 가까운 상대에게 날아가요</span>${opt.size === 4 ? ' · 같은 편(파란 이름)은 안 맞아요' : ''}</p>`;
         const stage = body.querySelector('#sfStage'), cv = body.querySelector('#sfCv'), $h = id => body.querySelector('#' + id);
         const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
         renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.shadowMap.enabled = true;
@@ -1115,11 +1116,11 @@
         function swapSet() {
           if (SETS.length < 2) { flash('RPG 스킬 창에서 세팅 2번을 만들면 Y 로 바꿀 수 있어요', 1.6); return; }
           if (B.setCd > 0) { flash('세팅 바꾸기 ' + Math.ceil(B.setCd) + '초 뒤에', 0.7); return; }
-          B.setI = 1 - B.setI; B.setCd = 3; SLOTSP = SETS[B.setI].map(q => q && slotSpell(q, CARD.fx && CARD.fx.cdK)); paintNums(); flash('마법 세팅 ' + (B.setI + 1), 0.8);
+          B.setI = 1 - B.setI; B.setCd = 3; SLOTSP = SETS[B.setI].map(q => q && slotSpell(q, CARD.fx && CARD.fx.cdK)); paintNums(); flash('스킬 세팅 ' + (B.setI + 1), 0.8);
         }
         function castSlot(i) {
           if (B.over || !B.started || me.dead) return false; const sp = SLOTSP[i]; if (!sp) return false;
-          if (me.stun > 0) { flash('기절해서 마법을 못 써요', 0.5); return false; }
+          if (me.stun > 0) { flash('기절해서 스킬을 못 써요', 0.5); return false; }
           const cd = me.cds[spKey(sp, i)] || 0; if (cd > 0) { flash(sp.name + ' ' + cd.toFixed(1) + '초 뒤에', 0.7); return false; }
           return cast(me, sp, null, false, spKey(sp, i));   // 조준 = myAim()
         }

@@ -108,7 +108,7 @@
       let tg = good[0];
       if (R.aim) { tg = X.nearest(420); if (!tg || !good.includes(tg)) return false; if (R.line && !tg.boss && !clear(tg)) return false; }
       if (R.move && !safeMove(tg, R.len || 240)) return false;
-      if (S.mp - cost < T.mp * a.mp / 100) { if (!mpSaid) { mpSaid = 1; X.say(`마나가 ${a.mp}% 아래라 자동 스킬이 쉬어요 (마법 창에서 바꿀 수 있어요)`, 3); } return false; }
+      if (S.mp - cost < T.mp * a.mp / 100) { if (!mpSaid) { mpSaid = 1; X.say(`마나가 ${a.mp}% 아래라 자동 스킬이 쉬어요 (스킬 창에서 바꿀 수 있어요)`, 3); } return false; }
       return true;
     }
     // 왜 쉬는지 ('' = 일하는 중)
