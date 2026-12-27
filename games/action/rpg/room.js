@@ -333,6 +333,11 @@
       const k = map.M.name.charCodeAt(0), st = AS.STORY[map.M.name], J = map.jobAt && D.JOBFOLK[map.M.job], jd = J && Object.assign({}, J, { name: AS.JOBNAME[map.M.nat][map.M.job] || map.M.job, img: nat[1].img, lines: J.lines.filter(t => !AS.NOSAY.test(t)) });
       const L = map.folkAt.map(([x, y, q], i) => walk('v' + i, i === 1 && st ? st : nat[(k + q) % 4], x, y, i, i === 1 && st ? 20 : 0)); if (jd) L.push(walk('job', jd, map.jobAt[0], map.jobAt[1], 1, 26)); return L;
     }
+    if (map.kv) {   // 새로 지은 한반도 마을 (korvil.js): 정해 둔 자리
+      const L = map.folkAt.map(([x, y, q], i) => walk('v' + i, D.npcDef(V[(r + q) % V.length], (r + (q > 1 ? q + 1 : 0)) % 9), x, y, i)); (map.army || []).filter(q => D.ARMY[q.k]).forEach((q, i) => L.push(Object.assign(walk('a' + i, D.ARMY[q.k], q.x, q.y, i, q.range), { spd: q.spd })));
+      if (map.guriAt) D.GURI.folk.filter((d0, i) => i !== 4).forEach((d0, i) => L.push(walk('g' + i, d0, map.guriAt[0] + (i % 3 - 1) * 2.2, map.guriAt[1] + Math.floor(i / 3) * 1.4, i, 18)));
+      if (map.jobAt && D.JOBFOLK[map.M.job]) L.push(walk('job', D.JOBFOLK[map.M.job], map.jobAt[0], map.jobAt[1], 1, 26)); return L;
+    }
     const spots = [[P.VXf(15), map.mid + 1.75], [P.VXf(24.5), map.mid + 1.6]];   // v158 넓은 마을   // 큰길 위 (좌우로만 천천히 걸음)
     const folk = [a, b].map((d0, i) => ({ key: 'v' + i, def: D.npcDef(d0, r), x: spots[i][0] * TS, y: spots[i][1] * TS, hx: spots[i][0] * TS, hy: spots[i][1] * TS, face: i ? -1 : 1, ph: i * 3, wt: 1 + i, vx: 0, vy: 0, walker: true }));
     // v80 조선 병사·다친 병사·군의관 (world.js armyCamp 가 정한 자리 · 그림은 data.js ARMY)

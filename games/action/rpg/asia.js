@@ -260,6 +260,7 @@
   /* 도시 꾸미기 자료 (natcity.js 가 씀): 그림 이름은 img/v79
    *  house 도시의 집 · hut 작은 마을의 집 = [그림, 폭px, 막는 칸 가로, 세로] · pond 광장 연못 · garden 정원 · tree 가로수 · bloom 꽃나무 · lamp 등불 · guard 명소 앞 한 쌍 · pot 화분 · stall 가판대 · shed 창고 · gate 아래 출구의 문 · water 운하가 흐르는 도시 */
   const LOOK = {
+    kr: { bld: 'kr_b_' },   // 새로 지은 한반도 마을의 가게 그림 (korvil.js)
     jp: { house: [1, 5, 3, 2, 6, 4].map(i => ['jp_s' + i, 184, 6, 4]), hut: [['jp_v1', 164, 5, 3], ['jp_v2', 132, 5, 3], ['jp_v3', 160, 5, 3]], bld: 'jp_b_',
       pond: ['jp_pool', 280, 8, 4], garden: ['jp_pool', 216, 6, 3], tree: [['jj_cherry1', 118], ['jj_pine1', 116], ['jj_maple', 104], ['jj_cherry2', 118]], bloom: [['jj_cherry1', 124], ['jj_cherry2', 124], ['jj_pine2', 116]],
       lamp: ['jp_lamp', 42], guard: ['jp_stonelamp', 50], pot: ['jp_pot', 46], stall: ['jp_stall', 104, 3, 1], shed: 'jp_shed', gate: { n: 'jp_torii2', pw: 1 }, petal: ['#FFC2D8', '#FF9EC2', '#FFFFFF'], water: ['오사카', '에도', '히로시마', '후쿠오카', '나하'] },
