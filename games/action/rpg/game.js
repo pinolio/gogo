@@ -5772,7 +5772,7 @@
           if (t === 8 && k >= 7) roll(0.003, ['g', true, false, 9]);
           roll(0.10, () => (Math.random() < 0.6 ? 'hp' : 'mp') + (t + 1));
         }
-        if (!m.dummy) MAT.drop(m.def.name, m.boss, roll);   // 채집물 (materials.js)
+        if (!m.dummy) MAT.drop(m.def.name, m.boss, roll, M);   // 채집물 (materials.js)
         const swP = SX.on && SX.swordSx && M.sx && M.sx !== 'king' ? (m.boss ? SX.swordRate.boss : SX.swordRate.mob) : 0; if (PS && Math.random() < swP) mateD.push('swKing');   // v411 파티원도 따로 굴림
         if (S.reb >= 1 && Math.random() < swP) { const u = newUid(); S.gear[u] = { b: 'swKing', en: 0, q: rollQ(), op: rollOpts(8, optCount(false, m.boss, false)) }; drops.push(regGear(u, S.gear[u])); }   // v150 왕을 죽인 검
         const gotD = []; drops.forEach((id, i) => { const it = ITEMS[id]; if (addItem(id, 1) && gotD.push(id)) setTimeout(() => float(m.x, m.y - m.spr.h - 34 - i * 14, '획득: ' + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : ''), it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });

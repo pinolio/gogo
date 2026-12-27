@@ -42,11 +42,18 @@
     const a = fix(r[1]); let b = fix(r[2]); if (a === b) b = 'dust';
     return (memo[name] = ['m_' + a, 'm_' + b]);
   }
-  // 떨어뜨리기: roll(확률, id) 는 game.js 가 줌 (파티면 번갈아 나눔)
-  function drop(name, boss, roll) {
-    const [a, b] = of(name);
+  /* 그 스테이지에서 그 몬스터가 주는 것 (선생님 12/27 13:08 '지역특성에 맞게'): 첫째 = 몬스터의 것, 둘째 = 그 지역 특산 (region.js)
+   *  물약 재료는 들판·숲·강에서만, 광물은 산·동굴·화산·싸움터에서만 나옴 → 맞지 않으면 그 지역 특산으로 바꿈. 던전과 저승은 몬스터의 것 그대로 */
+  function at(name, M) {
+    const [a, b] = of(name), R = window.GoRPGRegion, sp = R && M ? R.matsOf(M) : []; if (!sp.length) return [a, b];
+    const c = R.catOf(a.slice(2)), A = c && c !== R.TR[R.traitOf(M)].cat ? 'm_' + sp[0] : a;
+    return [A, 'm_' + (A === 'm_' + sp[0] ? sp[1] : sp[0])];
+  }
+  // 떨어뜨리기: roll(확률, id) 는 game.js 가 줌 (파티면 번갈아 나눔) · M = 지금 맵
+  function drop(name, boss, roll, M) {
+    const [a, b] = at(name, M), own = of(name)[1]; if (own === 'm_foxbead' && b !== own) roll(boss ? 1 : RARE_P.foxbead, own);   // 여우 구슬은 어디서나 드물게
     if (boss) { for (let i = 0; i < BOSS.main; i++) roll(1, a); for (let i = 0; i < (RARE_P[b.slice(2)] ? 1 : BOSS.sub); i++) roll(1, b); for (let i = 0; i < BOSS.core; i++) roll(1, 'm_core'); return; }
     roll(RATE.main, a); roll(RARE_P[b.slice(2)] || RATE.sub, b);
   }
-  window.GoRPGMat = { LIST, RULE, RATE, BOSS, of, drop, is: id => !!(ITEMS[id] && ITEMS[id].kind === 'mat') };
+  window.GoRPGMat = { LIST, RULE, RATE, BOSS, of, at, drop, is: id => !!(ITEMS[id] && ITEMS[id].kind === 'mat') };
 })();
