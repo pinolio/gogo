@@ -118,10 +118,10 @@
    *  지금 캐릭(s.ch)의 값은 늘 맨 위(s.lv 등)에 있음 → 기존 코드 그대로 · s.chars[s.ch] 는 저장할 때 맞춤(고르기 창 표시용) */
   const CH_MAX = 3;
   const CH_SKILL = true;   // 스킬(배운 스킬·칸·숙련도·스승)도 캐릭마다 따로 (같이 쓰려면 false)
-  const CH_KEYS = ['lv', 'exp', 'reb', 'rebReady', 'stat', 'statV', 'sp', 'job', 'job2', 'job3', 'jq', 'jbN', 'auto', 'petOn', 'eq', 'map', 'x', 'y', 'home', 'hp', 'mp', 'sq'].concat(CH_SKILL ? ['skills', 'slots', 'fslots', 'alt', 'setNo', 'prof', 'jk', 'master', 'mst'] : []);
+  const CH_KEYS = ['lv', 'exp', 'reb', 'rebReady', 'stat', 'statV', 'sp', 'job', 'job2', 'job3', 'jq', 'jbN', 'auto', 'petOn', 'eq', 'map', 'x', 'y', 'home', 'hp', 'mp', 'sq'].concat(CH_SKILL ? ['skills', 'slots', 'fslots', 'alt', 'setNo', 'pf', 'jk', 'master', 'mst'] : []);
   const AUTO = window.GoRPGAuto;   // 자동 스킬 (autoskill.js)
   const chSnap = s => { const o = {}; CH_KEYS.forEach(k => { o[k] = s[k] === undefined ? null : JSON.parse(JSON.stringify(s[k])); }); return o; };
-  const chNew = () => ({ cid: 'c' + newUid(), made: Date.now(), lv: 1, exp: 0, reb: 0, rebReady: false, stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, auto: AUTO.norm(), job: '', job2: '', job3: '', jq: {}, jbN: 0, sq: {}, petOn: '', eq: {}, map: 'v1', x: null, y: null, home: 'v1', hp: 0, mp: 0, skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, prof: {}, jk: [], master: '', mst: {} });
+  const chNew = () => ({ cid: 'c' + newUid(), made: Date.now(), lv: 1, exp: 0, reb: 0, rebReady: false, stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, auto: AUTO.norm(), job: '', job2: '', job3: '', jq: {}, jbN: 0, sq: {}, petOn: '', eq: {}, map: 'v1', x: null, y: null, home: 'v1', hp: 0, mp: 0, skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, pf: {}, jk: [], master: '', mst: {} });
   function chSync(s) { const c = s.chars && s.chars[s.ch]; if (c) Object.assign(c, chSnap(s)); }
   function fixChars(s, seenG) {
     let L = (Array.isArray(s.chars) ? s.chars : []).filter(c => c && typeof c === 'object').slice(0, CH_MAX);
@@ -145,7 +145,7 @@
   function newSave() {
     const s = { v: SAVE_V, lv: 1, exp: 0, gold: 50, hp: 0, mp: 0, map: 'v1', x: null, y: null, home: 'v1',
       inv: [{ id: 'hp1', n: 5 }, { id: 'mp1', n: 3 }, { id: 'scroll', n: 1 }], store: [], eq: {}, gear: {}, hide: false,
-      stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, auto: AUTO.norm(), skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0, job: '', job2: '', job3: '', jq: {}, jbN: 0, prof: {}, jk: [], master: '', mst: {}, season: D.SEASON.no };   // v394 직업·전직 (아직 비어 있음 · 캐릭마다 따로)
+      stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, auto: AUTO.norm(), skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0, job: '', job2: '', job3: '', jq: {}, jbN: 0, pf: {}, jk: [], master: '', mst: {}, season: D.SEASON.no };   // v394 직업·전직 (아직 비어 있음 · 캐릭마다 따로)
     s.pets = []; s.petOn = ''; s.petOpen = { hero: 0, legend: 0 }; s.petCd = {}; s.petSoul = [0, 0, 0, 0, 0]; s.petBox = [0, 0, 0, 0, 0];   // v312 펫 영혼석·선택 상자 · v213 petCd = 전설 펫 특수 능력 다시 쓸 수 있는 때(ms)
     s.sasin = { cr: 0, jj: 0, bh: 0, hm: 0 }; s.sasinAll = 0; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0]; s.ysMural = 0; s.ysAll = 0; s.jjg = [0, 0, 0]; s.jjl = [0, 0, 0]; s.cjg = [0, 0, 0, 0]; s.drg = [0, 0, 0, 0]; s.drGate = [0, 0, 0, 0]; s.bsg = [0, 0, 0, 0]; s.bsQuiet = [0, 0, 0, 0]; s.orbAt = {};   /* v301 동래성 장수·지킨 문·구슬 */   /* v269 탄금대 용소: 이긴 요괴 장군 */   /* v224 진주성 던전: 이긴 왜장 · 켠 등불 */   // v172 이순신 장군님 던전: 벽화 조각 9 · 벽화 완성 · 왜장 회합을 깸
       // v150 사신의 땅: 이긴 사방신(불) · 사방신 모두 방을 깸   // v149 펫: [{u, id, en}] · 데리고 다니는 펫 u · 열린 등급
@@ -6061,7 +6061,7 @@
       const msNpcs = M => (M.kind === 'village' ? Object.keys(BOOK.MASTER).filter(nm => BOOK.MASTER[nm].town === M.name).map(nm => { const T = BOOK.MASTER[nm]; return mNpc('master', { name: `스승 ${nm}`, color: T.col, img: String(T.img).replace(/^v:/, ''), h: 72, hello: [T.call], nearSay: T.call, lines: [T.call] }, { master: nm }); }) : BOOK.SAGE[M.name] ? [mNpc('sage', Object.assign({ h: 66 }, BOOK.SAGE[M.name], { lines: [BOOK.SAGE[M.name].nearSay] }))] : []);
       const skPrice = id => { const s = skill(id); return !s ? 0 : s.fusion ? fusePrice(s.fusion[0], s.fusion[1]) : s.price || 0; };
       function fuDrop(ids) {   // 융합 스킬을 없앰 → 재료를 다시 쓸 수 있음
-        const f = a => a.map(id => (ids.includes(id) ? null : id)); S.skills = S.skills.filter(id => !ids.includes(id)); S.slots = f(S.slots); S.fslots = f(S.fslots); S.alt = { s: f(S.alt.s), f: f(S.alt.f) }; ids.forEach(id => { delete S.prof[id]; });
+        const f = a => a.map(id => (ids.includes(id) ? null : id)); S.skills = S.skills.filter(id => !ids.includes(id)); S.slots = f(S.slots); S.fslots = f(S.fslots); S.alt = { s: f(S.alt.s), f: f(S.alt.f) }; ids.forEach(id => { delete S.pf[id]; });
       }
       // 스승의 힘(패시브) 목록 (uniq.js PASS)
       const passHtml = (js, t) => { const L = js.flatMap(j => UQ.passTxt(j).map(x => `<li>★ <b>${x.n}</b> ${x.t}</li>`)); return L.length ? `<div style="margin:6px 0;text-align:left"><b style="color:#FF86E0;font-size:13px">${t}</b><ul class="rg-opts rg-uq">${L.join('')}</ul></div>` : ''; };
@@ -6079,7 +6079,7 @@
           h += `<div class="fu-res" style="--c:${pCol(r)}">${bigSk(pk[0])}<i>+</i>${bigSk(pk[1])}<i>=</i><span class="fu-new"><img class="rg-sk" src="${Fx.iconURL(r)}" alt=""><b>${r.name}</b>${sp ? '<small class="fu-sp">★ 특별 융합</small>' : ''}</span><div class="ds">${describe(r)}</div><p>재료 두 스킬은 <b>따로 쓸 수 없게</b> 돼요. 스킬 창에서 「융합 풀기」를 하면 돌아와요.${has ? ' <b style="color:#FFD23F">이름이 같은 융합 스킬을 이미 가지고 있어요.</b>' : ''}</p><button type="button" class="btn btn-primary" data-fuse="${pk.join('+')}" ${S.gold >= pr ? '' : 'disabled'}>${S.gold >= pr ? '깨우치기' : '골드 부족'} · ${fmtN(pr)} G</button><button type="button" class="rg-mini ghost" data-fpick="">다시 고르기</button></div>`;
         } else h += `<div class="rg-fuse">${R.length < 2 ? `숙련도 ${PM}인 스킬이 ${R.length ? '하나 있어요. 하나만 더 있으면' : '아직 없어요. 두 개가 되면'} 융합할 수 있어요.` : pk.length ? `「${BOOK.nameOf(pk[0])}」과(와) 섞을 스킬을 하나 더 골라 주세요.${R.some(q => JS.special(pk[0], q)) ? ' ★는 특별 융합이 태어나는 짝이에요.' : ''}` : '아래에서 섞을 스킬 두 개를 골라 주세요.'}</div>`;
         if (R.length) h += `<h4 class="sk-rg">융합할 수 있는 스킬 <small>${R.length}개</small></h4><div class="fu-grid">${R.map(id => `<button type="button" data-fpick="${id}" aria-pressed="${pk.includes(id)}"><img class="rg-sk" src="${skPic(id)}" alt="">${pk.length === 1 && JS.special(pk[0], id) ? '<em>★</em>' : ''}<b>${BOOK.nameOf(id)}</b>${elN(id)}</button>`).join('')}</div>`;
-        const N = skBase().filter(id => !fuU[id] && profOf(id) < PM).sort((a, b) => (+(S.prof || {})[b] || 0) - (+(S.prof || {})[a] || 0)).slice(0, 6);
+        const N = skBase().filter(id => !fuU[id] && profOf(id) < PM).sort((a, b) => (+(S.pf || {})[b] || 0) - (+(S.pf || {})[a] || 0)).slice(0, 6);
         if (N.length) h += `<h4 class="sk-rg">숙련도 ${PM}에 가까운 스킬</h4><div class="sk-com">${N.map(id => `<span><img class="rg-sk" src="${skPic(id)}" alt="">${BOOK.nameOf(id)}${pTag(id)}</span>`).join('')}</div>`;
         return h + `<h4 class="sk-rg">원소 짝 결과표</h4><div class="fu-tbl">${D.FUSION.map(f => `<span><b style="color:${ELEM[f[0]].color}">${ELEM[f[0]].name}</b>+<b style="color:${ELEM[f[1]].color}">${ELEM[f[1]].name}</b> ${f[2]}</span>`).join('')}</div><p class="sub">스승에게 배운 스킬끼리는 어울리는 짝 ${Object.keys(JS.FU).length}가지에서 <b class="fu-sp">★ 특별 융합</b>이 태어나요.</p>`;
       }
@@ -6113,7 +6113,7 @@
       function profUp(id) {
         if (!S || !G.map || G.duel || G.map.M.train || G.map.M.kind !== 'field' || G.room) return; const nw = performance.now(); if (nw - (profAt[id] || -1e9) < 1500) return;
         if (!G.mons.some(m => !m.dead && !m.pvp && !m.hidden && mDist(m, G.px, G.py - 24) < 420)) return; profAt[id] = nw;
-        const a = profOf(id); if (a >= BOOK.PMAX) return; S.prof = S.prof || {}; S.prof[id] = (S.prof[id] || 0) + 1; const b = profOf(id), nm = BOOK.nameOf(id); markDirty(); if (b === a) return;
+        const a = profOf(id); if (a >= BOOK.PMAX) return; S.pf = S.pf || {}; S.pf[id] = (S.pf[id] || 0) + BOOK.ptOf(skill(id)); const b = profOf(id), nm = BOOK.nameOf(id); markDirty(); if (b === a) return;
         float(G.px, G.py - 104, `${nm} 숙련도 ${b}`, '#7DFFC4', b % 5 === 0);
         if (b >= BOOK.PMAX) { G.flash = Math.max(G.flash || 0, 0.2); Fx.levelUp(G.px, G.py); say(String(id).startsWith('fu:') ? `「${nm}」 숙련도 ${b}! 융합 스킬을 끝까지 익혔어요` : (fuReady().length > 1 ? `「${nm}」 숙련도 ${b}! 이제 스킬 창(${keyName(SET.keys.sk || 'KeyK')})의 「융합」에서 새 스킬을 깨우칠 수 있어요` : `「${nm}」 숙련도 ${b}! 하나만 더 ${b}이 되면 융합 스킬을 깨우칠 수 있어요`), 4.5); markDirty(true); }
       }
