@@ -125,14 +125,14 @@
     Object.keys(LINKS).forEach(k => { delete LINKS[k]; });
     Object.keys(mapCache).forEach(k => { delete mapCache[k]; });
     const list = [];
-    (rows || []).concat(D.SASIN && D.SASIN.on ? D.SASIN.rows : [], D.YS && D.YS.on ? D.YS.rows : [], D.JJ && D.JJ.on ? D.JJ.rows : [], D.CJ && D.CJ.on ? D.CJ.rows : [], D.DR && D.DR.on ? D.DR.rows : [], D.BS && D.BS.on ? D.BS.rows : [], D.TG && D.TG.on ? D.TG.rows : []).forEach(r => {   // v321 최종 던전 「시간의 틈」 (관리자만)
+    (rows || []).concat(D.SASIN && D.SASIN.on ? D.SASIN.rows : [], D.YS && D.YS.on ? D.YS.rows : [], D.JJ && D.JJ.on ? D.JJ.rows : [], D.CJ && D.CJ.on ? D.CJ.rows : [], D.DR && D.DR.on ? D.DR.rows : [], D.BS && D.BS.on ? D.BS.rows : [], D.TG && D.TG.on ? D.TG.rows : [], ...D.ND_KEYS.map(k => D.ND[k].rows)).forEach(r => {   // v321 최종 던전 「시간의 틈」 (관리자만)
         // v269 탄금대 용소 (관리자만)   // v224 진주성 던전 (pub:false = 관리자만)   // v172 이순신 장군님 던전(관리자만 · pub:false)   // v150 숨은 던전 '사신의 땅' 20장은 늘 함께 등록
       const d = r && r.data, w = d && +d.w, h = d && +d.h;
       if (!d || !(w >= 20 && w <= 80 && h >= 14 && h <= 60) || !Array.isArray(d.t) || d.t.length !== w * h) return;
       if (!/^[a-z0-9_-]{2,40}$/.test(r.id) || MAPBY[r.id]) return;   // 게임에 원래 있는 맵 아이디(f1·v1…)는 덮어쓰지 않음
       // v182 선생님 11/23 11:33: 이순신 장군님 던전 공개 (예전 v174: 관리자 '파워복복'만)
       if (!d.pub && !admin) return;
-      const mo = d.mons || {}, region = clamp(Math.floor(+d.region || 0), 0, D.REGIONS.length - 1), LV = v => clamp(Math.floor(+v || 1), 1, d.tg ? 1500 : d.bs ? 1100 : d.dr ? 1000 : d.cj ? 800 : d.jj ? 700 : d.ys ? 520 : d.sx ? 400 : D.MAX_LV);   /* v150 사신의 땅 Lv.150 */
+      const mo = d.mons || {}, region = clamp(Math.floor(+d.region || 0), 0, D.REGIONS.length - 1), LV = v => clamp(Math.floor(+v || 1), 1, d.tg ? 1500 : d.bs ? 1100 : d.dr ? 1000 : d.nk ? D.ND[d.nk].lv.boss : d.cj ? 800 : d.jj ? 700 : d.ys ? 520 : d.sx ? 400 : D.MAX_LV);   /* v150 사신의 땅 Lv.150 */
       let list = [], boss = null, bossLv = 1;
       if (Array.isArray(mo.list)) {   // v143 몬스터마다 레벨·마릿수 (합쳐서 30마리까지) · v325 e.name = 이 맵에서만 다른 이름
         let left = 30;
@@ -152,6 +152,7 @@
       if (d.sx) { M.sx = d.sx; M.solo = !!d.solo; M.tex = d.tex; M.rec = M.lvMin = +d.rec || M.rec; }
       if (d.ys) { M.ys = d.ys; M.yi = d.yi; M.solo = true; M.rec = M.lvMin = +d.rec || M.rec; }
       if (d.cj) { M.cj = d.cj; M.ci = d.ci; M.solo = true; M.rec = M.lvMin = +d.rec || M.rec; }   // v269 탄금대 용소 (혼자)
+      if (d.nk) { M.nk = d.nk; M.nd = d.nd; M.ni = d.ni; M.solo = true; M.rec = M.lvMin = +d.rec || M.rec; }   // 새 던전 (newdg.js)
       if (d.dr) { M.dr = d.dr; M.di = d.di; M.solo = true; M.rec = M.lvMin = +d.rec || M.rec; }   // v301 동래성 던전 (혼자 · 관리자만)
       if (d.tg) { M.tg = d.tg; M.ti = d.ti; M.orb = d.orb; M.solo = true; M.rec = M.lvMin = +d.rec || M.rec; }   // v321 최종 던전 「시간의 틈」 (혼자 · 관리자만)
       if (d.bs) { M.bs = d.bs; M.bi = d.bi; M.solo = true; M.rec = M.lvMin = +d.rec || M.rec; }   // v309 부산 반격의 시간 던전 (혼자 · 관리자만)
@@ -1934,7 +1935,7 @@
   const RIMG = {}, IMG_DIR = 'games/action/rpg/img/';
   const IMG_LIST = ['bld_potion', 'bld_school', 'bld_chief', 'bld_castle', 'bld_forge', 'bld_station', 'bld_fountain', 'bld_train', 'fx_enh_ok', 'fx_enh_break', 'ic_leg_sw', 'ic_leg_ar', 'ic_sw', 'ic_st', 'ic_hm', 'ic_ar', 'ic_rg', 'ic_bt', 'ic_pot', 'ic2_sw', 'ic2_st', 'ic2_hm', 'ic2_ar', 'ic2_rg', 'ic2_bt', 'ic2_pot', 'ic3_sw', 'ic3_st', 'ic3_bt', 'ic3_btb', 'ic3_btf', 'ic_hm_b', 'ic_hm_s', 'ic_ar_b', 'ic_ar_s', 'ic_bt_b', 'ic_bt_s'].concat([0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap(i => ['boss_r' + i, 'mon_r' + i, 'obj_r' + i + '_1', 'obj_r' + i + '_2']));
   /* v428 큰 그림은 같은 이름의 .webp 를 먼저 받음 (139장 50MB → 약 13MB · 원래 PNG 는 그대로 두어 못 받으면 PNG 로) */
-  const WEBP = new Set(('arena_h2 arena_h4 arena_h10 arena_h3 duel_arena arena_h8 arena_h5 arena_h9 arena_h6 arena_h1 arena_h7 arena_sx_bh arena_sx_hm arena_sx_jj arena_cj_g2 arena_sx_cr arena_cj_g0 room_potion room_castle room_school arena_cj_boss arena_sx_all room_chief arena_sx_king cj_g2_cast cj_g2_hit arena_cj_g1 arena_cj_g3 cj_g3_cast cj_g2_walk2 bld_busan vm_mon_r1_6 cj_g2_atk cj_g2_walk1 bld_jinju cj_g2 imugi_sweep bld_tongyeong bld_namwon cj_g1_cast imugi_cast cj_g0_walk2 bld_pyongyang bld_hanyang imugi_rise cj_g0_walk3 cj_g3_walk1 cj_g3_atk cj_g0_walk1 cj_g0_cast cj_g0_atk cj_g0 sx_yo_atk sx_yo_cast imugi_atk cj_g3_walk4 cj_g3_walk2 cj_g0_hit imugi_dive sx_yo_hit cj_g1_walk3 sx_yo_idle sx_bh_walk2 cj_g1_walk4 cj_g1_atk cj_g1 sx_bh_walk1 cj_g1_walk1 imugi_hit cj_g3 cj_g3_hit cj_g1_walk2 imugi cj_g3_walk3 cj_g1_hit sx_hm_cast sx_hm_walk1 cj_g0_walk4 sx_hm_atk sx_hm_hit sx_hm_walk2 imugi_half tg_b3_atk sx_yo_vcast12 tg_b2_die sx_yo_vcast11 sx_yo_vcast8 tg_b3_rage tg_b3_die sx_yo_vcast9 sx_yo_vcast10 sx_yo_vatk7 sx_yo_vatk6 store_shed sx_yo_vatk8 sx_yo_vcast6 sx_yo_vcast5 sx_king_down vh_fire').split(' '));
+  const WEBP = new Set(('arena_h2 arena_h4 arena_h10 arena_h3 duel_arena arena_h8 arena_h5 arena_h9 arena_h6 arena_h1 arena_h7 arena_bt_g0 arena_bt_g1 arena_bt_g2 arena_bt_g3 arena_bt_boss arena_sx_bh arena_sx_hm arena_sx_jj arena_cj_g2 arena_sx_cr arena_cj_g0 room_potion room_castle room_school arena_cj_boss arena_sx_all room_chief arena_sx_king cj_g2_cast cj_g2_hit arena_cj_g1 arena_cj_g3 cj_g3_cast cj_g2_walk2 bld_busan vm_mon_r1_6 cj_g2_atk cj_g2_walk1 bld_jinju cj_g2 imugi_sweep bld_tongyeong bld_namwon cj_g1_cast imugi_cast cj_g0_walk2 bld_pyongyang bld_hanyang imugi_rise cj_g0_walk3 cj_g3_walk1 cj_g3_atk cj_g0_walk1 cj_g0_cast cj_g0_atk cj_g0 sx_yo_atk sx_yo_cast imugi_atk cj_g3_walk4 cj_g3_walk2 cj_g0_hit imugi_dive sx_yo_hit cj_g1_walk3 sx_yo_idle sx_bh_walk2 cj_g1_walk4 cj_g1_atk cj_g1 sx_bh_walk1 cj_g1_walk1 imugi_hit cj_g3 cj_g3_hit cj_g1_walk2 imugi cj_g3_walk3 cj_g1_hit sx_hm_cast sx_hm_walk1 cj_g0_walk4 sx_hm_atk sx_hm_hit sx_hm_walk2 imugi_half tg_b3_atk sx_yo_vcast12 tg_b2_die sx_yo_vcast11 sx_yo_vcast8 tg_b3_rage tg_b3_die sx_yo_vcast9 sx_yo_vcast10 sx_yo_vatk7 sx_yo_vatk6 store_shed sx_yo_vatk8 sx_yo_vcast6 sx_yo_vcast5 sx_king_down vh_fire').split(' '));
   const WEBP0 = /^(ic_(sw|st|hm|ar|rg|bt|pot)(_[bs])?|bld_forge)$/;
   const orPng = im => { if (/\.webp\?/.test(im.src) && !im._png) { im._png = 1; im.src = im.src.replace('.webp?', '.png?'); return true; } return false; };
   let imgPromise = null;
@@ -1989,7 +1990,7 @@
    *  던전(저승·시간의 틈·진주성·부산·동래·사신·이순신)과 그림 지도는 그대로 */
   const MOOD_R = ['sun', 'dusk', 'night', 'dusk', 'sun', 'night', 'night', 'sun', 'dusk'];
   function moodOf(M) {
-    if (!M || (M.kind !== 'village' && M.kind !== 'field') || M.hell || M.tg || M.jj || M.bs || M.dr || M.cj || M.sx || M.ys || M.tex || M.ship || (M.def && M.def.art)) return null;
+    if (!M || (M.kind !== 'village' && M.kind !== 'field') || M.hell || M.tg || M.jj || M.bs || M.dr || M.cj || M.nk || M.sx || M.ys || M.tex || M.ship || (M.def && M.def.art)) return null;
     return riverOf(M) ? 'sun' : MOOD_R[M.region] || null;
   }
   function texOf(map) {
