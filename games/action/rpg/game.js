@@ -652,6 +652,7 @@
   .rg-statui .rg-defgrid { grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
   .rg-statui .rg-defgrid div { border: 2px solid var(--c); border-radius: 6px; background: linear-gradient(180deg, #141F3C, #0E1530); padding: 5px 6px; box-shadow: 0 0 0 2px #0A0E24; font-size: 13px; font-weight: 700; }
   .rg-statui .rg-defgrid b { font-size: 18px; }
+  .sk-wp { color: #FFD98A; } .sk-wp.on { color: #7DFFC4; }
   .rg-wpf { margin-top: 14px; } .rg-wpf h4 { margin: 0 0 4px; color: #FFD23F; font-size: 17px; } .rg-wpf p b { color: #FFE9A0; }
   .rg-wpf .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 7px; }
   .rg-wpf .g > div { display: flex; align-items: center; gap: 8px; padding: 6px 9px 6px 6px; border: 2px solid #34508C; border-radius: 7px; background: linear-gradient(180deg, #141F3C, #0E1530); box-shadow: 0 0 0 2px #0A0E24; }
@@ -6011,7 +6012,7 @@
       const jobImg = n => `games/action/rpg/img/job/${JB.img[n]}.webp?v=430`;   // 그 스승의 제자가 된 모습
       const skLearned = id => skHas(S, id), skCost = id => SKILLS[id].price;
       const skPic = id => Fx.iconURL(skill(id)), skCol = id => (skill(id).jsk ? skill(id).col : (ELEM[skill(id).els[0]] || {}).color || '#C9A24A');
-      const skDesc = id => describe(skill(id));
+      const skDesc = id => describe(skill(id)) + (WP.TAG[id] ? `<br><b class="sk-wp${ST && ST.wt === WP.TAG[id] ? ' on' : ''}">어울리는 무기: ${WP.TYPE[WP.TAG[id]].name} (피해 +${Math.round((WP.MATCH - 1) * 100)}%)</b>` : '');
       const skPlace = () => (paneArg && paneArg.place) || townM().name;   // 지금 스킬을 배우는 곳
       function skLearn(id) {
         const P1 = BOOK.PLACE[id], c = P1 ? skCost(id) : 0; if (!P1 || !BOOK.at(skPlace()).includes(id) || skLearned(id)) return; if (!BOOK.gateOk(S, id)) { say(`던전 ${BOOK.GATE[id]}단계(Lv${BOOK.GATE[id]})를 먼저 깨야 배울 수 있어요`, 3); return; } if (S.gold < c) { say('골드가 모자라요', 2); return; }

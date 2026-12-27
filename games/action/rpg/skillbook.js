@@ -211,7 +211,7 @@
       const L = [...new Set(s.jset.filter(Boolean).concat(s.jk))].filter(id => s.jk.includes(id)).map(id => 'js.' + id).filter(id => !used.has(id) && !sl.includes(id)); for (let i = 0; i < 4; i++) if (!sl[i]) sl[i] = L.shift() || null;
     }
     delete s.jset;
-    const ob = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : null), now = ob(s.pf), p = now || ob(s.prof) || {}; s.pf = {}; Object.keys(p).forEach(id => { const v = num(now ? p[id] : fromOld(p[id])); if (v && id.length < 60 && D.skillOf(id)) s.pf[id] = v; }); delete s.prof;
+    const ob = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : null), old = ob(s.prof), now = ob(s.pf) && (!old || Object.keys(s.pf).length) ? s.pf : null, p = now || old || {}; s.pf = {}; Object.keys(p).forEach(id => { const v = num(now ? p[id] : fromOld(p[id])); if (v && id.length < 60 && D.skillOf(id)) s.pf[id] = v; }); delete s.prof;
     const m = s.mst && typeof s.mst === 'object' ? s.mst : {}; s.mst = {}; Object.keys(MASTER).forEach(k => { const v = Math.max(0, Math.min(4, Math.floor(+m[k] || 0))); if (v) s.mst[k] = v; });
     if (!s.mst[s.master]) s.master = '';
     derive(s); return s;
