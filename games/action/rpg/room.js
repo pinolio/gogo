@@ -329,11 +329,12 @@
     const AS = window.GoRPGAsia, nat = map.M.nat && AS.FOLK[map.M.nat], walk = (key, def, x, y, i, range) => ({ key, def, x: x * TS, y: y * TS, hx: x * TS, hy: y * TS, face: i % 2 ? -1 : 1, ph: i * 2, wt: 1 + i * 0.6, vx: 0, vy: 0, walker: true, ...(range ? { range, spd: 18 } : {}) });
     if (nat) {   // 일본·중국 마을 사람 (asia.js FOLK·STORY)
       const k = map.M.name.charCodeAt(0), st = AS.STORY[map.M.name], J = map.jobAt && D.JOBFOLK[map.M.job], jd = J && Object.assign({}, J, { name: AS.JOBNAME[map.M.nat][map.M.job] || map.M.job, img: nat[1].img, lines: J.lines.filter(t => !AS.NOSAY.test(t)) });
-      const L = map.folkAt.map(([x, y, q], i) => walk('v' + i, i === 1 && st ? st : nat[(k + q) % 4], x, y, i, i === 1 && st ? 20 : 0)); if (jd) L.push(walk('job', jd, map.jobAt[0], map.jobAt[1], 1, 26)); return L;
+      const L = map.folkAt.map(([x, y, q], i) => walk('v' + i, i === 1 && st ? st : nat[(k + q) % 4], x, y, i, i === 1 && st ? 20 : 0)); if (jd) L.push(walk('job', jd, map.jobAt[0], map.jobAt[1], 1, 26));
+      if (map.bsAt) D.BSFOLK.folk.forEach((d0, i) => L.push(walk('b' + i, d0, map.bsAt[i][0], map.bsAt[i][1], i, d0.range))); return L;   // 교토 던전 힌트 (뱃사공·선비)
     }
     if (map.kv) {   // 새로 지은 한반도 마을 (korvil.js): 정해 둔 자리
       const L = map.folkAt.map(([x, y, q], i) => walk('v' + i, D.npcDef(V[(r + q) % V.length], (r + (q > 1 ? q + 1 : 0)) % 9), x, y, i)); (map.army || []).filter(q => D.ARMY[q.k]).forEach((q, i) => L.push(Object.assign(walk('a' + i, D.ARMY[q.k], q.x, q.y, i, q.range), { spd: q.spd })));
-      if (map.guriAt) D.GURI.folk.filter((d0, i) => i !== 4).forEach((d0, i) => L.push(walk('g' + i, d0, map.guriAt[0] + (i % 3 - 1) * 2.2, map.guriAt[1] + Math.floor(i / 3) * 1.4, i, 18)));
+      if (map.guriAt) D.GURI.folk.forEach((d0, i) => L.push(walk('g' + i, d0, map.guriAt[i][0], map.guriAt[i][1], i, 18)));
       if (map.jobAt && D.JOBFOLK[map.M.job]) L.push(walk('job', D.JOBFOLK[map.M.job], map.jobAt[0], map.jobAt[1], 1, 26)); return L;
     }
     const spots = [[P.VXf(15), map.mid + 1.75], [P.VXf(24.5), map.mid + 1.6]];   // v158 넓은 마을   // 큰길 위 (좌우로만 천천히 걸음)
@@ -341,23 +342,16 @@
     // v80 조선 병사·다친 병사·군의관 (world.js armyCamp 가 정한 자리 · 그림은 data.js ARMY)
     const army = (map.army || []).filter(q => D.ARMY && D.ARMY[q.k]).map((q, i) => ({ key: 'a' + i, def: D.ARMY[q.k], x: q.x * TS, y: q.y * TS, hx: q.x * TS, hy: q.y * TS,
       face: i % 2 ? -1 : 1, ph: i * 1.7, wt: 0.5 + i * 0.4, vx: 0, vy: 0, range: q.range || 0, spd: q.spd, still: !!q.still, walker: !q.still, guard: !!q.still }));
-    // v149 구리마을: 광개토대왕 이야기하는 사람 6명 (data.js GURI)
-    const gu = D.GURI && (map.M.id === 'v2' || map.M.id === D.GURI.home) ? D.GURI.folk.filter((d0, i) => map.M.id === 'v2' || i !== 4).map((d0, i) => ({ key: 'g' + i, def: d0, x: P.VXf(d0.at[0]) * TS, y: P.VYf(d0.at[1]) * TS, hx: P.VXf(d0.at[0]) * TS, hy: P.VYf(d0.at[1]) * TS,   /* v158 넓은 마을 */
-      face: i % 2 ? -1 : 1, ph: i * 1.3, wt: 0.8 + i * 0.5, vx: 0, vy: 0, range: d0.range, spd: 22, walker: true })) : [];
     // v174 통영: 이순신 장군 이야기하는 사람 4명 (data.js YSFOLK · 넓은 마을 칸 그대로)
     const ysf = D.YSFOLK && map.M.id === D.YSFOLK.village ? D.YSFOLK.folk.map((d0, i) => ({ key: 'y' + i, def: d0, x: d0.at[0] * TS, y: d0.at[1] * TS, hx: d0.at[0] * TS, hy: d0.at[1] * TS,
       face: i % 2 ? -1 : 1, ph: i * 1.1, wt: 0.9 + i * 0.4, vx: 0, vy: 0, range: d0.range, spd: 22, walker: true })) : [];
     // v304 동래 마을: 동래성 힌트 할머니 (data.js DRFOLK)
     const drf = D.DRFOLK && map.M.id === D.DRFOLK.village ? D.DRFOLK.folk.map((d0, i) => ({ key: 'd' + i, def: d0, x: d0.at[0] * TS, y: d0.at[1] * TS, hx: d0.at[0] * TS, hy: d0.at[1] * TS,
       face: 1, ph: i * 1.1, wt: 0.9 + i * 0.4, vx: 0, vy: 0, range: d0.range, spd: 18, walker: true })) : [];
-    // v317 부산 마을: 부산왜성 잠입 힌트 어부·훈장 (data.js BSFOLK · 부산왜성이 열린 사람만)
-    const H0 = window.GameHub, BS0 = D.BS, bsOk = !!BS0 && (Date.now() >= BS0.openAt || !!(H0 && H0.user && BS0.only.includes(H0.user.nickname)));
-    const bsf = bsOk && D.BSFOLK && map.M.id === D.BSFOLK.village ? D.BSFOLK.folk.map((d0, i) => ({ key: 'b' + i, def: d0, x: d0.at[0] * TS, y: d0.at[1] * TS, hx: d0.at[0] * TS, hy: d0.at[1] * TS,
-      face: i % 2 ? -1 : 1, ph: i * 1.2, wt: 0.9 + i * 0.4, vx: 0, vy: 0, range: d0.range, spd: 18, walker: true })) : [];
     // 큰 도시의 새 동네(장터 마당·아랫길)를 다니는 사람들 · 작은 마을에서 그 마을의 일을 하는 사람 (korea.js JOBFOLK)
     const ext = map.ext ? [[60, 26.6, 2], [36, 39.4, 3], [57, map.mid + 1.75, 4]].map(([x, y, k], i) => ({ key: 'e' + i, def: D.npcDef(V[(r + k) % V.length], (r + 3 + i) % 9), x: x * TS, y: y * TS, hx: x * TS, hy: y * TS, face: i % 2 ? -1 : 1, ph: i * 2, wt: 1 + i * 0.6, vx: 0, vy: 0, walker: true })) : [];
     const jb = map.jobAt && D.JOBFOLK[map.M.job] ? [{ key: 'job', def: D.JOBFOLK[map.M.job], x: map.jobAt[0] * TS, y: map.jobAt[1] * TS, hx: map.jobAt[0] * TS, hy: map.jobAt[1] * TS, face: -1, ph: 1, wt: 1, vx: 0, vy: 0, range: 26, spd: 18, walker: true }] : [];
-    return folk.concat(army, gu, ysf, drf, bsf, ext, jb);
+    return folk.concat(army, ysf, drf, ext, jb);
   }
 
   Object.assign(P, { getRoom, npcSprite, npcPortrait, villagers, ROOM_W: RW, ROOM_H: RH });

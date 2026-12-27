@@ -25,7 +25,7 @@
   const REGIONS = [
     { name: '의주', short: '의주', ground: ['#7CC66A', '#6DB85C'], path: '#D8C08A', block: 'tree', block2: 'rock', deco: ['#FFE45C', '#FF8AB0', '#FFFFFF'], water: '#4FA8E8', sky: '#BFE6FB',
       fields: ['보리밭 들판', '토끼 언덕', '민들레 둑길', '개울 빨래터', '버섯 솔숲', '숯막 터', '이끼 굴 어귀', '장승 고개', '돌다리 밑', '큰 슬라임 둥지'] },
-    { name: '평양', short: '평양', castle: { img: 'bld_pyongyang', name: '평양성', A: [335, 534], B: [482, 597], u: [-126, 67], iw: 940, ih: 700, lord: '평양성 수문장', hello: ['대동문을 지키는 수문장이오. 평양은 옛 고구려의 도읍이었소.', '1593년 정월에 되찾은 성이오. 그런데 시간이 조각나 성 밖은 아직 그날의 싸움터라오.'], info: '고구려의 옛 도읍이에요. 임진왜란 때 왜군에게 빼앗겼다가 1593년 1월 조선과 명나라 연합군이 되찾았어요. 대동문은 평양성 동쪽의 큰 문이에요.' }, ground: ['#4E9E58', '#438F4D'], path: '#B99A66', block: 'pine', block2: 'rock', deco: ['#B8F28A', '#FFD23F', '#9AE6FF'], water: '#3A8FD0', sky: '#A9DCC0',
+    { name: '평양', short: '평양', castle: { img: 'bld_pyongyang', name: '평양성', A: [335, 534], B: [482, 597], u: [-126, 67], iw: 940, ih: 700, lord: '평양성 수문장', hello: ['대동문을 지키는 수문장이오. 평양은 옛 고구려의 도읍이었소.', '광개토대왕의 비석과 던전을 찾으시오? 더 북쪽, 국내성으로 가시오.', '1593년 정월에 되찾은 성이오. 그런데 시간이 조각나 성 밖은 아직 그날의 싸움터라오.'], info: '고구려의 옛 도읍이에요. 임진왜란 때 왜군에게 빼앗겼다가 1593년 1월 조선과 명나라 연합군이 되찾았어요. 대동문은 평양성 동쪽의 큰 문이에요.' }, ground: ['#4E9E58', '#438F4D'], path: '#B99A66', block: 'pine', block2: 'rock', deco: ['#B8F28A', '#FFD23F', '#9AE6FF'], water: '#3A8FD0', sky: '#A9DCC0',
       fields: ['대숲 입구', '덩굴 오솔길', '반딧불 연못', '부엉이 고목', '여우 골짜기', '사냥꾼 움막', '쓰러진 고목', '왜군 척후 진지', '서낭당 터', '숲의 수호자'] },
     { name: '한양', short: '한양', castle: { img: 'bld_hanyang', name: '한양 도성', A: [330, 542], B: [487, 588], u: [-126, 67], iw: 940, ih: 695, lord: '도성 수문장', hello: ['여기는 조선의 도읍 한양이오. 숭례문을 지나면 도성 안이오.', '스무 날 만에 빼앗긴 도성을 이듬해 4월에야 되찾았소. 그런데 시간이 조각나 성 밖은 다시 2월의 싸움터가 되었소.'], info: '조선의 수도예요. 숭례문(남대문)은 도성의 남쪽 큰 문이에요. 임진왜란 때 왜군이 부산에 올라온 지 약 20일 만에 한양을 빼앗겼고, 이듬해인 1593년 4월에 되찾았어요.' }, ground: ['#5E7A4A', '#55703F'], path: '#8A7A55', block: 'deadtree', block2: 'mossrock', deco: ['#C8E08A', '#9AD8C0', '#E8D8FF'], water: '#4A7A6A', sky: '#B8C8B0',
       fields: ['젖은 갈대밭', '개구리 연못', '썩은 나무다리', '도깨비불 늪', '안개 낀 수렁', '무당집 터', '거머리 웅덩이', '뿌리 동굴', '버려진 나루터', '늪의 여왕 둥지'] },
@@ -572,7 +572,7 @@
   [['sw', 'weapon', '장검', { look: 'sword' }], ['st', 'weapon', '지휘봉', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '목화'], ['rg', 'ring', '가락지']].forEach(([k, slot, nm, ex]) => {   // v310 흑의장군 6부위 · v317 입은 모습
     const B = ITEMS[k + '10'];
     ITEMS[k + 'BK'] = Object.assign({ id: k + 'BK', slot, name: '흑의장군 ' + nm, tier: 9, rare: true, legend: true, set: 'bk', req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true,
-      icon79: 'set_bk_' + k, desc: '부산진성을 끝까지 지킨 정발 장군의 검은 옷과 금빛 테 장비 (전설 세트). 도요토미 히데요시를 이기면 30% · 왜성의 장수 넷을 이기면 5% 확률로 하나.' }, k !== 'rg' ? { worn: 'bk' } : {}, ex || {});   // v317 입은 모습 (투구 hw/hmbk · 무기·목화 v79/bk3_* · 갑옷 avatar.js rpgk)
+      icon79: 'set_bk_' + k, desc: '부산진성을 끝까지 지킨 정발 장군의 검은 옷과 금빛 테 장비 (전설 세트). 도요토미 히데요시를 이기면 30% · 교토 던전의 장수 넷을 이기면 5% 확률로 하나.' }, k !== 'rg' ? { worn: 'bk' } : {}, ex || {});   // v317 입은 모습 (투구 hw/hmbk · 무기·목화 v79/bk3_* · 갑옷 avatar.js rpgk)
   });
 
   /* 시즌 2 선생님 12/24: 세트마다 망토·허리띠·목걸이를 더함 (모두 9부위 · 무기는 둘 중 하나라 최대 8개) · 7개를 끼면 네 번째 효과 (SETS fx n: 7) */
@@ -1451,7 +1451,7 @@
     return { on: true, rows, gens, GEN, boss, SOULS, WALL, GATE, ROOFS, PH, SHELTER, doomT: 4, doomAt: 0.2, only: ['파워복복'], openAt: 0 /* v308 12/11 공개 */, minReb: 15, home: 'v8', entry: 'dr_in', hub: 'dr_hub', mk: 'dr_mk', bossMap: 'dr_boss', name: '동래성', lv: { gen: 650, boss: 950 } };
   })();
   /* ─────────────────────────────────────────────────────────────────────────────
-   * v309 선생님 12/11 "부산 던전 시작하자": 부산 「부산왜성 잠입」 1차 (구슬 7 · 관리자 '파워복복'만 · openAt Infinity)
+   * v309 선생님 12/11 "부산 던전 시작하자": 「교토 던전」 (예전 「부산왜성 잠입」 · 선생님 12/27 교토로 옮김) 1차 (구슬 7 · 관리자 '파워복복'만 · openAt Infinity)
    *  12/11 선생님: 「반격의 탑」(구슬 반격·반격 게이지)은 최종 보스(시간을 삼킨 요괴왕) 던전에 아껴 둠 → 부산 = ⭐ 잠입 (보초 시야 피하기 · 보급 창고·명령 게시판 불태우기 · 들키면 경보 · 뒤에서 치면 기습)
    *  시안 = gogo-work 부산던전_시안_v2.md · 올라가는 탑(왜성 4층 + 천수각) · 들어가는 곳 = 부산 마을(v9) 부산진성 도원수
    *  환생 20번 + 구슬 6개 · 길 Lv.700 · 장수 넷 Lv.800 (방 안 물건을 먼저 푸는 풀이형) · 도요토미 히데요시의 원혼 Lv.1,100 (3단계)
@@ -1490,8 +1490,8 @@
         ['scroll', 'brush', 'seal', 'tele', ['scroll', 'brush', 'seal', 'tele']]]
     ];
     const cells = [
-      ['bs_in', 2, 7, '부산포 바닷가 · 왜선이 닿는 곳', 'path'], ['bs_hub', 2, 6, '부산진성 터 · 정발의 넋', 'hub'],
-      ['bs_dd', 1, 6, '다대포 · 윤흥신의 넋', 'path'], ['bs_wi', 3, 6, '옛 뱃길 · 왕인 박사의 넋', 'path'], ['bs_wall', 2, 5, '왜성 대문 · 돌성벽 비탈', 'path'],
+      ['bs_in', 2, 7, '가모강 나루 · 숨어드는 곳', 'path'], ['bs_hub', 2, 6, '가모강 둑 · 정발의 넋', 'hub'],
+      ['bs_dd', 1, 6, '가모강 들판 · 윤흥신의 넋', 'path'], ['bs_wi', 3, 6, '옛 글방 터 · 왕인 박사의 넋', 'path'], ['bs_wall', 2, 5, '교토 성 대문 · 돌성벽 비탈', 'path'],
       ['bs_g0', 2, 4, GEN[0][8], 'floor', 0], ['bs_g1', 2, 3, GEN[1][8], 'floor', 1], ['bs_g2', 2, 2, GEN[2][8], 'floor', 2], ['bs_g3', 2, 1, GEN[3][8], 'floor', 3],
       ['bs_boss', 2, 0, '천수각 꼭대기 · 도요토미 히데요시', 'boss']];
     const LINKS = [['bs_in', 'bs_hub'], ['bs_hub', 'bs_dd'], ['bs_hub', 'bs_wi'], ['bs_hub', 'bs_wall'], ['bs_wall', 'bs_g0'], ['bs_g0', 'bs_g1'], ['bs_g1', 'bs_g2'], ['bs_g2', 'bs_g3'], ['bs_g3', 'bs_boss']];
@@ -1536,7 +1536,7 @@
     }
     const rows = cells.map(([id, cx, cy, name, kind, gi]) => {
       const ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(id, to)) ex[sd] = to; });
-      if (id === 'bs_in') ex.d = 'v9';   // 맨 아래 → 부산 마을
+      if (id === 'bs_in') ex.d = 'v9';   // 맨 아래 → 마을 (korea.js 가 교토로 바꿈)
       const P = PATH[id], mons = P ? { list: P.mob.map((f, i) => Array.isArray(f) ? { f: f[0], name: f[1], lv: P.lv, n: [8, 6, 5][i] } : { f, lv: P.lv, n: [8, 6, 5][i] }) } : {};
       return { id, name, pos: [cx, cy], kind, data: { w: W2, h: H2, region: 8, t: grid(id, ex, kind), exits: ex, mons, pub: true /* v319 선생님 12/12 공개 */, noBack: id === 'bs_in', bs: kind, bi: gi,
         rec: P ? P.lv : kind === 'boss' ? 1100 : kind === 'floor' ? 800 : 700 } };
@@ -1557,7 +1557,7 @@
     // 도요토미 히데요시의 원혼 (3단계 · 받는 피해 늘 −30% · 들키지 않고 지난 층마다 체력 −10%)
     const PH = [['fan', 'volley', 'meteor', 'ice', 'homing', 'phalanx'], ['clones', 'gaze', 'web', 'tentacle', 'barrage', 'orbit'], ['laser', 'charge3', 'donut', 'spiral', 'clones', 'barrage']];
     const BSKN = { fan: '피의 일섬', volley: '검붉은 불화살', meteor: '불타는 기왓장 비', ice: '저주의 결계', homing: '원혼 불꽃', phalanx: '다이묘 호출', clones: '쓰러진 왜장들의 그림자', gaze: '악귀의 눈', web: '검은 연기 그물', tentacle: '원혼 손',
-      barrage: '왜선 포격', orbit: '검붉은 불꽃 회전', laser: '악귀 가면 광선', charge3: '되풀이되는 그날', donut: '검붉은 원혼 폭주', spiral: '천 개의 칼날' };   // v317 선생님 12/11: 금빛·표주박(신격화) 빼고 악귀 가면 검붉은 갑옷으로
+      barrage: '원혼 포격', orbit: '검붉은 불꽃 회전', laser: '악귀 가면 광선', charge3: '되풀이되는 그날', donut: '검붉은 원혼 폭주', spiral: '천 개의 칼날' };   // v317 선생님 12/11: 금빛·표주박(신격화) 빼고 악귀 가면 검붉은 갑옷으로
     const boss = { name: '도요토미 히데요시의 원혼', img: 'bs_boss_idle1', h: 172, el: 'dark', immune: null, light: '#FF3A2A', shape: 'golem', colors: { a: '#B0202A', b: '#1D1018', c: '#FFFFFF', d: '#FF3A2A' }, kind: 'boss',
       say: '천수각 꼭대기, 악귀 가면 속 붉은 눈이 번뜩인다… "쥐새끼처럼 여기까지 숨어들었느냐? 이 천수각에서는 숨을 곳이 없다!"', skills: PH[0], skName: BSKN,
       noKnock: true, hard: true, bh: 300, aura: true, baseCol: '#FF3A2A', bsK: true, bsBoss: true, bsRule: { pos: 'all', cut: 0.3, txt: '받는 피해 늘 −30%' },
@@ -1569,11 +1569,11 @@
           hit: MV('boss', seq('hit', 2)), down: MV('boss', seq('die', 2)), fan: MV('boss', seq('vfan', 10)), gourd: MV('boss', seq('vgourd', 10)), coin: MV('boss', seq('vcoin', 10)), stop: MV('boss', seq('stop', 4)), phase: MV('boss', seq('phase', 4)), clone: MV('boss', seq('clone', 4)) } } };
     // 넋 (돕는 분 · 싸우지 않음): 정발 = 부산진성 터 · 윤흥신 = 다대포 · 왕인 = 옛 뱃길
     const SOULS = {
-      bs_hub: { name: '정발의 넋', role: '부산진 첨사', col: '#9AE6FF', anim: MV('soul0', ['float1', 'float2', 'float3', 'float4', 'bow1', 'bow2', 'bow3', 'bow4']), say: '정면으로는 저 왜성을 넘을 수 없소. 보초의 눈(노란 부채꼴)을 피해 몰래 올라가, 층마다 보급 창고와 명령 게시판을 불태우시오!' },
-      bs_dd: { name: '윤흥신의 넋', role: '다대포 첨사', col: '#5AB8F5', anim: MV('soul1', ['float1', 'float2', 'float3', 'float4', 'wave1', 'wave2', 'wave3', 'wave4']), say: `다대포는 첫날 왜군을 물리쳤다오. 이 바닷가의 왜군 ${DD.need}명을 물리쳐 주면 그 기세를 나눠 주겠소.` },
-      bs_wi: { name: '왕인 박사의 넋', role: '백제 학자', col: '#FFE45C', anim: MV('soul2', ['float1', 'float2', 'float3', 'float4', 'book1', 'book2', 'book3', 'book4']), say: '일본 옛 책에도 내가 글을 전했다 적혀 있거늘, 그 이웃이 칼을 들다니… 바닷가에 흩어진 천자문 글자 여덟 자를 모아 오면 붓을 빌려주겠네.' }
+      bs_hub: { name: '정발의 넋', role: '부산진 첨사', col: '#9AE6FF', anim: MV('soul0', ['float1', 'float2', 'float3', 'float4', 'bow1', 'bow2', 'bow3', 'bow4']), say: '나는 부산진성에서 쓰러진 정발이오. 전쟁을 명령한 자를 쫓아 바다를 건너왔소. 정면으로는 저 성을 넘을 수 없으니, 보초의 눈(노란 부채꼴)을 피해 몰래 올라가, 층마다 보급 창고와 명령 게시판을 불태우시오!' },
+      bs_dd: { name: '윤흥신의 넋', role: '다대포 첨사', col: '#5AB8F5', anim: MV('soul1', ['float1', 'float2', 'float3', 'float4', 'wave1', 'wave2', 'wave3', 'wave4']), say: `나는 다대포를 지키던 윤흥신이라오. 다대포는 첫날 왜군을 물리쳤다오. 이 들판의 왜군 ${DD.need}명을 물리쳐 주면 그 기세를 나눠 주겠소.` },
+      bs_wi: { name: '왕인 박사의 넋', role: '백제 학자', col: '#FFE45C', anim: MV('soul2', ['float1', 'float2', 'float3', 'float4', 'book1', 'book2', 'book3', 'book4']), say: '일본 옛 책에도 내가 글을 전했다 적혀 있거늘, 그 이웃이 칼을 들다니… 글방 터에 흩어진 천자문 글자 여덟 자를 모아 오면 붓을 빌려주겠네.' }
     };
-    return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, SNEAK, LETTERS, only: ['파워복복'], openAt: 0 /* v319 선생님 12/12 10:58 "부산성 바로 공개" */, minReb: 20, needOrbs: 6, minEn: 12 /* 12/11 선생님: 히데요시는 무기 +12강 이상만 피해 */, hitCap: 0.6 /* v325 선생님 12/13: 천수각에서 한 번에 받는 피해 ≤ 최대 체력 60% (두 방에 쓰러짐) */, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '부산왜성 잠입', lv: { path: 700, gen: 800, boss: 1100 } };
+    return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, SNEAK, LETTERS, only: ['파워복복'], openAt: 0 /* v319 선생님 12/12 10:58 "부산성 바로 공개" */, minReb: 20, needOrbs: 6, minEn: 12 /* 12/11 선생님: 히데요시는 무기 +12강 이상만 피해 */, hitCap: 0.6 /* v325 선생님 12/13: 천수각에서 한 번에 받는 피해 ≤ 최대 체력 60% (두 방에 쓰러짐) */, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '교토 던전', lv: { path: 700, gen: 800, boss: 1100 } };
   })();
   /* v321 선생님 12/12: 최종 던전 「시간의 틈」 — 시간을 삼킨 요괴왕 (gogo-work 최종던전_시안_v1.md · 1차 = 입구 화이트홀 · 9칸 틀 · 장영실 · 관리자만)
    *  입구: 구슬 7개로 흑암지옥 10-5 오도전륜대왕을 이기면 맵 가운데 화이트홀 → tg0 (장영실) → tg1~tg7 (구슬 맵 · 맵 보스는 2차) → tg8 (요괴왕 · 3차)
@@ -1627,7 +1627,7 @@
       return t;
     }
     const rows = CELLS.map(([id, name, orb, mob, lv], i) => {
-      const ex = {}; if (i < CELLS.length - 1) ex.u = CELLS[i + 1][0]; ex.d = i ? CELLS[i - 1][0] : 'v9';   // 위 = 다음 칸 · 아래 = 앞 칸 (tg0 아래 = 부산 마을로 나감)
+      const ex = {}; if (i < CELLS.length - 1) ex.u = CELLS[i + 1][0]; ex.d = i ? CELLS[i - 1][0] : 'v3';   // 위 = 다음 칸 · 아래 = 앞 칸 (tg0 아래 = 한양으로 나감 · 선생님 12/27 자격루가 있던 한양으로)
       const kind = i === 0 ? 'npc' : i === CELLS.length - 1 ? 'boss' : 'orb';
       return { id, name, pos: [0, CELLS.length - 1 - i], kind, data: { w: W2, h: H2, region: 8, t: grid(id, ex, kind !== 'orb'), exits: ex, mons: mob ? { list: mob.map((f, k) => Array.isArray(f) ? { f: f[0], name: f[1], lv, n: [9, 7, 6][k] } : { f, lv, n: [9, 7, 6][k] }) } : {},
         pub: true /* v329 선생님 12/14 11:40 "모든 던전 다 오픈 · 플레이하면서 하나씩 수정" (예전 false = 관리자만) */, noBack: i === 0, tg: kind, ti: i, orb, rec: lv } };
@@ -1659,7 +1659,7 @@
      *  pow = 마법 공격력(ST.mag) × pow · r = 범위(px) · 보스에게 기절은 1초만 · 명부 봉인 즉시 처치는 보스 아닌 몬스터만 */
     const AW = { cd: 60, seal: { r: 260, cut: 0.3, pow: 6 }, shield: { t: 6, cut: 0.5 }, ship: { r: 300, pow: 15 }, lamp: { t: 10, heal: 0.03, dmg: 0.3 }, song: { heal: 0.25, mp: 0.25 }, tile: { r: 320, pow: 4, stun: 3, bossStun: 1 }, hide: { t: 4, dmg: 0.5 },
       desc: ['', '주변 몬스터 중 체력 30% 이하는 바로 봉인(보스 빼고) · 나머지는 어둠 피해', '6초 동안 받는 피해 −50%', '주변 넓게 물·불 큰 피해', '10초 동안 주는 피해 +30% · 체력 초당 3% 회복', '침묵·기절·저주를 풀고 체력·마나 25% 회복', '주변 몬스터 3초 기절(보스 1초) + 땅 피해', '4초 동안 받는 피해 0 · 주는 피해 +50%'] };
-    return { AW, on: true, rows, CELLS, BOSSES, gens, GLV, NPC, K, orbCd: 20, eliteP: 0.1, only: ['파워복복'], openAt: 0 /* v329 선생님 12/14 11:40 모두 공개 (예전 2100년 = 관리자만) */, needOrbs: 7, entry: 'tg0', bossMap: 'tg8', gate: 'h10-5', home: 'v9', name: '시간의 틈', lv: { path: 1150, gen: 1200, boss: 1500 } };
+    return { AW, on: true, rows, CELLS, BOSSES, gens, GLV, NPC, K, orbCd: 20, eliteP: 0.1, only: ['파워복복'], openAt: 0 /* v329 선생님 12/14 11:40 모두 공개 (예전 2100년 = 관리자만) */, needOrbs: 7, entry: 'tg0', bossMap: 'tg8', gate: 'h10-5', home: 'v3', name: '시간의 틈', lv: { path: 1150, gen: 1200, boss: 1500 } };
   })();
   // v131 환생: 저승 10-5(오도전륜대왕)를 깨면 할 수 있음 · Lv.1 로 돌아가고 환생마다 스탯 포인트 +20 · 장비·가방·골드는 그대로 · 마법은 기본 마법만 · 스탯마다 최대치 +10 · 최대 10번 · 10-5를 깰 때마다 한 번
   /* v238 선생님 11/29: 12월 4일(금) 오후 1시 = 진주성 던전 모두에게 공개 + 환생 최대 10 → 20회 (그 전에는 10회 · 관리자 '파워복복'만 진주성)
@@ -1682,20 +1682,20 @@
           jj: { name: '진주성 던전', mob: [210, 236], gen: [400, 400], boss: 600, bx: 0.4, img: 'jj_boss', bossName: '우키타 히데이에' },
           cj: { name: '탄금대 용소', mob: [300, 350], gen: [500, 500], boss: 800, bx: 0.6, img: 'imugi', bossName: '용소의 이무기' },
           dr: { name: '동래성 던전', mob: [600, 640], gen: [650, 650], boss: 950, bx: 0.8, img: 'dr_boss_idle1', bossName: '고니시 유키나가' },
-          bs: { name: '부산왜성 잠입', mob: [700, 720], gen: [800, 800], boss: 1100, bx: 1, img: 'bs_boss_idle1', bossName: '도요토미 히데요시의 원혼' },
+          bs: { name: '교토 던전', mob: [700, 720], gen: [800, 800], boss: 1100, bx: 1, img: 'bs_boss_idle1', bossName: '도요토미 히데요시의 원혼' },
           hell: { name: '저승 10-5 오도전륜대왕', img: 'hell10_king', bossName: '오도전륜대왕' } },
     guard: { name: '던전 지킴이', img: 'sx_npc', h: 70, color: '#FFD23F', nearSay: '말을 걸면 던전 단계를 고를 수 있어요', lines: ['단계를 골라 들어가거라.'], hello: ['어느 단계로 들어가겠느냐? 앞 단계를 공략해야 다음 단계가 열린다.'] },
     doomAt: [0.5, 0.2], doomT: 4, doomR: 95   // 죽음의 표식: 체력 50%·20% · 4초 시전(보스 무적) · 빛 동그라미(반지름) 안에 있으면 삶
   };
   const REBIRTH = { cap: 20, get max() { return Date.now() >= OPEN_1204 ? 20 : 10; }, bonus: 20, statUp: 10, openAt: OPEN_1204, cdCut: 0.5, cdCap: 20 };   /* v305 선생님 12/10: 환생 1번마다 마법 쿨타임 −0.5% (지금 20번 = −10% · 환생이 늘어나도 환생 몫은 최대 −20%) · 검·세트 감소와 곱함 */   // v131 환생마다 스탯 최대치 +10 (50 → 60 → … → 150)
 
-  /* v149 구리마을(마을 2, 옛 대숲 마을) — 광개토대왕 이야기를 하는 마을 사람 6명 + 광개토대왕비
+  /* 국내성 (예전 평양에서 옮김 · 선생님 12/27) — 광개토대왕 이야기를 하는 마을 사람 6명 + 광개토대왕비 · 자리는 korvil.js 가 정함
    *  그림: 선생님이 주시면 img/v79/gw_kid1·gw_kid2·gw_kid3·gw_grandpa·gw_aunt·gw_scholar·gw_stele.png 로 넣으면 저절로 바뀜
    *  (그림이 없으면 사람 = av 아바타, 비석 = 코드로 그린 돌비석) · at = [칸 x, 칸 y] · range = 좌우로 걷는 폭(px, 0 = 가만히)
    *  할아버지 말(18살·39살) = 숨은 던전 단서 (18번 사냥터 입구 · 39번 사냥터 왕을 죽인 검) */
-  const GURI = {   // v169 평양(마을 2)이 성 마을이 되어 비석·사람 자리를 왼쪽으로 옮김 (성은 오른쪽 아래)
+  const GURI = {
     region: 1,
-    stele: { tx: 11, ty: 12, img: 'gw_stele', name: '광개토대왕비', text: '국강상광개토경평안호태왕… 18세에 왕위에 올라 영락이라 부르니, 그 은혜가 하늘에 닿고 위엄이 사해에 떨쳤다. (진짜 비석은 압록강 건너 집안에 있어요. 시간이 조각나며 이곳에 비쳐 보인답니다.)' },
+    stele: { tx: 11, ty: 12, img: 'gw_stele', name: '광개토대왕비', text: '국강상광개토경평안호태왕… 18세에 왕위에 올라 영락이라 부르니, 그 은혜가 하늘에 닿고 위엄이 사해에 떨쳤다. (진짜 비석은 지금도 옛 국내성 자리인 중국 지안에 서 있어요. 높이가 6.4m쯤 돼요.)' },
     folk: [
       { name: '꼬마 돌쇠', img: 'gw_kid1', h: 50, at: [3.5, 12.6], range: 40, color: '#9AE6FF', av: { skin: 's2', hair: 'h_short', top: 't_pe', bottom: 'b_shorts', shoes: 'sh_red' },
         lines: ['할아버지가 그러는데, 옛날옛날에 땅을 엄청 넓힌 임금님이 있었대!'] },
@@ -1704,9 +1704,9 @@
       { name: '꼬마 범이', img: 'gw_kid3', h: 50, at: [9.6, 13.4], range: 0, color: '#9AF0B0', av: { skin: 's3', hair: 'h_spiky', top: 't_vest', bottom: 'b_shorts', shoes: 'sh_black' },
         lines: ['저 큰 비석 봤어? 글씨가 빼곡해서 하나도 못 읽겠어…'] },
       { name: '이야기꾼 할아버지', img: 'gw_grandpa', h: 62, at: [13.6, 12.7], range: 0, color: '#FFE45C', av: { skin: 's3', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
-        lines: ['광개토대왕께서는 18살에 임금이 되셨단다. 대왕의 던전은 고구려의 옛 서울 국내성에 있지.'] },   // v188 선생님 11/23: 39살 이야기 뺌
+        lines: ['광개토대왕께서는 18살에 임금이 되셨단다. 대왕의 던전은 바로 여기, 고구려의 옛 서울 국내성에 있지. 마을 위쪽 돌문을 찾아보게.'] },   // v188 선생님 11/23: 39살 이야기 뺌
       { name: '빨래터 아주머니', img: 'gw_aunt', h: 62, at: [15.6, 12.9], range: 30, color: '#FF9AA0', av: { skin: 's2', hair: 'h_bun', top: 't_hanbok', bottom: 'b_hanbok', shoes: 'sh_black' },
-        lines: ['압록강 건너에 있던 큰 돌비석이 어느 날 여기 비쳐 보이지 뭐예요. 참 신기하지요?'] },
+        lines: ['압록강에서 빨래하고 오는 길이면 늘 저 비석을 올려다봐요. 어른 키의 네 배나 된답니다!'] },
       { name: '글 읽는 선비', img: 'gw_scholar', h: 64, at: [20.2, 12.6], range: 30, color: '#D8B8FF', av: { skin: 's1', hair: 'h_topknot', hat: 'hat_gat', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
         lines: ['대왕께서 돌아가신 뒤 아드님 장수왕께서 그 업적을 비석에 새기셨다네.'] }
     ]
@@ -1733,14 +1733,14 @@
         lines: ['밤마다 성 쪽에서 북소리가 들려… 4월 열닷새, 그날이 끝나지 않은 게야.', '우리 부사 나리는 붉은 조복을 입고 끝까지 성을 지키셨다지…', '성 위쪽 길은 함부로 가지 마시게. 왜군 깃발이 아직도 펄럭인다네.'] }
     ]
   };
-  /* v317 부산 마을(v9) — 부산왜성 잠입 힌트 (어부 · 훈장) · 부산왜성이 열린 사람에게만 보임 (room.js) */
+  /* v317 교토 — 교토 던전 힌트 (뱃사공 · 선비) · 자리는 natcity.js 의 bsAt (선생님 12/27 부산에서 교토로) */
   const BSFOLK = {
-    village: 'v9',
+    village: 'v9',   // korea.js 가 교토로 바꿈
     folk: [
-      { name: '부산포 어부', h: 60, at: [34.5, 28.0], range: 14, color: '#5AD1FF', av: { skin: 's3', hair: 'h_topknot', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
-        lines: ['밤바다에 나가면 왜성 망루에서 등불이 빙글빙글 돌아… 그 노란 불빛에 비치면 금세 들킨다네.', '보초들은 늘 같은 길만 오가더군. 지나가는 걸 지켜보다가 등 뒤로 살금살금 가면 돼.', '들키면 그 층 왜군을 다 쓰러뜨려야 위로 올라갈 수 있다더군. 쓰러지면 바닷가부터 다시 시작이고!'] },
-      { name: '서당 훈장', h: 62, at: [20.5, 25.5], range: 10, color: '#FFE45C', av: { skin: 's2', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
-        lines: ['왕인 박사가 천자문을 전했다는 이야기가 일본 옛 책에 전해 온단다. 옛 뱃길에 그 글자 여덟 자가 흩어졌다는구나. 다 모으면 붓이 되어 명령서를 꺾는다지.', '층마다 보급 창고와 명령 게시판을 불태우면 왜장의 힘이 줄어든다. 싸우기 전에 꼭 태우거라.', '꼭대기의 원혼은 +12강 이상 무기가 아니면 털끝 하나 다치지 않는다. 대장간부터 들르거라.'] }
+      { name: '가모강 뱃사공', img: 'npc_vil2', h: 64, at: [0, 0], range: 14, color: '#5AD1FF', av: { skin: 's3', hair: 'h_topknot', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
+        lines: ['밤에 강에 나가면 성 망루에서 등불이 빙글빙글 돌아… 그 노란 불빛에 비치면 금세 들킨다네.', '보초들은 늘 같은 길만 오가더군. 지나가는 걸 지켜보다가 등 뒤로 살금살금 가면 돼.', '들키면 그 층 왜군을 다 쓰러뜨려야 위로 올라갈 수 있다더군. 쓰러지면 나루부터 다시 시작이고!'] },
+      { name: '조선에서 온 선비', img: 'gw_scholar', h: 64, at: [0, 0], range: 10, color: '#FFE45C', av: { skin: 's2', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
+        lines: ['히데요시는 조선에 온 적이 없단다. 일본에 앉아 전쟁을 명령했지. 그 욕심이 원혼이 되어 저 성에 남았구나.', '왕인 박사가 천자문을 전했다는 이야기가 일본 옛 책에 전해 온단다. 성 옆 옛 글방 터에 그 글자 여덟 자가 흩어졌다는구나. 다 모으면 붓이 되어 명령서를 꺾는다지.', '층마다 보급 창고와 명령 게시판을 불태우면 왜장의 힘이 줄어든다. 싸우기 전에 꼭 태우거라.', '꼭대기의 원혼은 +12강 이상 무기가 아니면 털끝 하나 다치지 않는다. 대장간부터 들르거라.'] }
     ]
   };
   /* v176 타이틀 (선생님 11/22) — 스탯 창 환생 칸 아래에서 고르면 게임 중 이름 위에 보임 (다른 사람 화면에도)
@@ -1754,14 +1754,14 @@
     { id: 'ys1', name: '처음으로 이순신과 함께한 자', color: '#FF9AE0', how: '이번 시즌에 가장 먼저 이순신 장군님 던전을 깨면' },
     { id: 'jj', name: '진주성 던전을 토벌한 자', color: '#FF6B6B', how: '진주성 던전에서 우키타 히데이에를 이기면' },   /* v232 선생님 11/29 */
     { id: 'jj1', name: '최초로 진주성 던전을 토벌한 자', color: '#C9A0FF', how: '이번 시즌에 가장 먼저 진주성 던전을 깨면' },
-    { id: 'bs', name: '일곱 구슬의 주인', color: '#E8C547', how: '부산왜성 잠입에서 도요토미 히데요시를 이기면 (단계는 상관없어요)' },   /* v310 선생님 12/8 ⑥ */
+    { id: 'bs', name: '일곱 구슬의 주인', color: '#E8C547', how: '교토 던전에서 도요토미 히데요시를 이기면 (단계는 상관없어요)' },   /* v310 선생님 12/8 ⑥ */
     { id: 'tg', name: '시간을 되돌린 자', color: '#7DFFC4', how: '시간의 틈에서 시간을 삼킨 요괴왕을 이기면' },   /* v328 선생님 12/12 최종 던전 보상 */
     { id: 'pal', name: '팔도의 은인', color: '#FFC76B', how: '마을 이야기 9개를 모두 끝내면 (이장 댁 「부탁」)' },   /* 시즌 2 (12/24 선생님) */
     { id: 'tg1', name: '최초로 시간을 되돌린 자', color: '#FFB3F0', how: '이번 시즌에 가장 먼저 시간을 삼킨 요괴왕을 이기면' },
     { id: 'hl1', name: '최초로 명부를 되찾은 자', color: '#C9B0FF', how: '이번 시즌에 가장 먼저 저승 10-5 오도전륜대왕을 이기면' },   /* 시즌 2 (12/23 선생님): 던전마다 최초 · 파티로 함께 깨면 두 사람 모두 */
     { id: 'cj1', name: '최초로 용소의 이무기를 잠재운 자', color: '#7DE0FF', how: '이번 시즌에 가장 먼저 탄금대 용소의 이무기를 이기면' },
     { id: 'dr1', name: '최초로 동래성을 되찾은 자', color: '#FF8A7A', how: '이번 시즌에 가장 먼저 동래성 던전의 고니시 유키나가를 이기면' },
-    { id: 'bs1', name: '최초로 일곱 번째 구슬을 얻은 자', color: '#FFE08A', how: '이번 시즌에 가장 먼저 부산왜성의 도요토미 히데요시를 이기면' }
+    { id: 'bs1', name: '최초로 일곱 번째 구슬을 얻은 자', color: '#FFE08A', how: '이번 시즌에 가장 먼저 교토 던전의 도요토미 히데요시를 이기면' }
   ];
   /* v245 선생님 11/30 계급 대전 (포트리스 계급처럼) — 점수(포인트)는 서버 표 rpg_rank (supabase/rpg_rank_v245.sql)
    *  해골 0 · 동별 100 · 은별 250 · 금별 450 · 동메달 700 · 은메달 1000 · 금메달 1400 · 은왕관 = 금메달 중 2·3위 · 금왕관 = 1위
@@ -1846,19 +1846,19 @@
         { a: 7.2, b: 10.0, who: '송상현의 넋', role: '동래부사', col: '#FF7A6B', text: '이 성을 지킨 이들을 <b>오래 기억</b>해 주시오. 3단계를 혼자 이기면 <b>주홍 구슬</b>을 맡기겠소.' }
       ] },
     /* v314 부산왜성 히데요시 등장 (10초 · Gemini) · 천수각에 처음 들어갈 때 · v315 잠입판으로 바꿈 */
-    { id: 'bs_intro', name: '부산왜성 · 천수각에 숨어들다', sub: '폭풍우 속 지붕을 건너 · 붉은 눈의 원혼과 마주치다', src: 'bs_sneak.mp4', thumb: 'bs_sneak_thumb.jpg',   // v315 선생님 12/11: 잠입 장면으로 바꿈 · 보스를 신격화하지 않음
+    { id: 'bs_intro', name: '교토 던전 · 천수각에 숨어들다', sub: '폭풍우 속 지붕을 건너 · 붉은 눈의 원혼과 마주치다', src: 'bs_sneak.mp4', thumb: 'bs_sneak_thumb.jpg',   // v315 선생님 12/11: 잠입 장면으로 바꿈 · 보스를 신격화하지 않음
       subs: [
-        { a: 0.3, b: 3.3, text: '폭풍우 치는 밤의 부산왜성. 번개가 칠 때마다 숨을 죽이고, <b>보초</b>의 등 뒤 지붕을 건넜다…' },
+        { a: 0.3, b: 3.3, text: '폭풍우 치는 밤의 교토. 번개가 칠 때마다 숨을 죽이고, <b>보초</b>의 등 뒤 지붕을 건넜다…' },
         { a: 3.4, b: 5.4, text: '맨 꼭대기 <b>천수각</b>. 문틈으로 붉은 빛이 새어 나온다.' },
-        { a: 5.5, b: 7.6, who: '도요토미 히데요시의 원혼', role: '전쟁을 일으킨 자', col: '#FF5A4A', text: '쥐새끼처럼 숨어들었구나… 조선 땅은 영원히 내 것이다!' },
+        { a: 5.5, b: 7.6, who: '도요토미 히데요시의 원혼', role: '전쟁을 명령한 자', col: '#FF5A4A', text: '쥐새끼처럼 숨어들었구나… 조선 땅은 영원히 내 것이다!' },
         { a: 7.7, b: 10.0, who: '정발의 넋', role: '부산진 첨사', col: '#9AE6FF', text: '헛된 욕심이 만든 원혼이오! 무기가 <b>+12강</b> 이상이어야 저 갑옷을 벨 수 있소!' }
       ] },
     /* v314 부산왜성 승리 (히데요시를 이긴 뒤 · 처음 한 번) */
-    { id: 'bs_win', name: '부산왜성 · 일곱 번째 은빛 구슬', sub: '히데요시를 이긴 뒤 · 부산포에 아침이 오다', src: 'bs_win.mp4', thumb: 'bs_win_thumb.jpg',   // v322 선생님 12/12: 같은 화풍 승리 영상 10초 (악귀 장수가 검은 연기로 흩어짐 → 새벽 · 판옥선·거북선)
+    { id: 'bs_win', name: '교토 던전 · 일곱 번째 은빛 구슬', sub: '히데요시를 이긴 뒤 · 바다 건너 부산포에 아침이 오다', src: 'bs_win.mp4', thumb: 'bs_win_thumb.jpg',   // v322 선생님 12/12: 같은 화풍 승리 영상 10초 (악귀 장수가 검은 연기로 흩어짐 → 새벽 · 판옥선·거북선)
       subs: [
         { a: 0.2, b: 3.0, text: '검붉은 갑옷이 금 가더니, 왜장은 <b>검은 연기</b>가 되어 흩어졌다…' },
-        { a: 3.1, b: 5.5, text: '왜성을 덮던 먹구름이 걷히고, 불타던 성에 고요가 찾아왔다.' },
-        { a: 5.6, b: 7.7, text: '아침 해가 뜨고, <b>판옥선과 거북선</b>이 부산포로 들어왔다. 끝나지 않던 그날이 드디어 끝났다.' },
+        { a: 3.1, b: 5.5, text: '교토를 덮던 먹구름이 걷히고, 불타던 성에 고요가 찾아왔다.' },
+        { a: 5.6, b: 7.7, text: '바다 건너 부산포에도 아침 해가 뜨고, <b>판옥선과 거북선</b>이 돌아왔다. 끝나지 않던 그날이 드디어 끝났다.' },
         { a: 7.8, b: 10.0, who: '정발의 넋', role: '부산진 첨사', col: '#9AE6FF', text: '고맙소! 3단계를 혼자 이기면 일곱 번째 <b>은빛 구슬</b>을 그대에게 맡기겠소.' }
       ] },
     /* v325 선생님 12/12 23:16 「마지막 최종 보스까지 잡으면 영상 · 다시 현실로 돌아가는 영상 멋지게」 — 시간을 삼킨 요괴왕을 이긴 뒤 (처음 · 다시 이겨도 나옴)
