@@ -91,7 +91,7 @@
           const lack = KEYS.filter(k => stock(V, k, t) < 0.7 * MK.need(V, k)).length, f = s.hun >= 1 ? null : choose(V, s, lack); if (f && s.gold >= cost(V, s[f])) { s.gold -= cost(V, s[f]); s[f]++; BUILD.forEach(k => oAdd(V.id, k, -Math.round(MK.need(V, k) * CFG.BUILD), t)); news(V.id, [t, 'u', f, s[f]]); } s.hurt = Math.floor(s.hurt / 2);
         }
       }); if (GU()) GU().tick(E, { stock, vil, oAdd }, MK, t, rnd);
-      if (GU() && FO() && FO().dayNo(t) !== E.fd) { E.fd = FO().dayNo(t); FO().step(E, { vil }, t, rnd); } E.at = t;
+      if (GU() && FO() && FO().hourNo(t) !== E.fd) { E.fd = FO().hourNo(t); FO().step(E, { vil }, t, rnd); } E.at = t;
     }
     return { tick, stock, vil, oGet, oAdd };
   }
