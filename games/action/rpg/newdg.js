@@ -270,4 +270,43 @@
     sp: { id: 'nkHareu', base: 'nk10', name: '돌하르방 목걸이', desc: '분홍 끈에 단 작은 돌하르방. 지니고 있으면 든든해요. 오백장군 돌거인을 이기면 10% 확률로.', good: ['dmg', 'hpP', 'atkP', 'magP', 'critD'], fix: { critD: 25 } },
     titles: [{ id: 'hn', name: '한라산을 깨운 자', color: '#FFB5D0', how: '한라산 영실 던전에서 오백장군 돌거인을 이기면' }, { id: 'hn1', name: '최초로 한라산을 깨운 자', color: '#FFE0EC', how: '이번 시즌에 가장 먼저 오백장군 돌거인을 이기면' }]
   });
+
+  // ── 오에산 (교토 옆 후시미) ──
+  add({
+    k: 'oe', name: '오에산 도깨비 던전', home: '후시미', region: 1, icon: '👹', color: '#FF6A5A', img: 'oe_boss_1', bx: 0.6, lv: { mob: [300, 350], gen: 500, boss: 800 },
+    key: { name: '오니 가면', gate: '쇠 대문', open: '쇠 대문이 열렸다! 북쪽 오니의 궁전으로', col: '#FF6A5A' },
+    txt: { hub: ['서쪽 이바라키 · 동쪽 붉은 오니', '서쪽 푸른 오니 · 동쪽 땅거미'], bossSub: '호리병을 기울이면 불이 쏟아져요',
+      win: '오니의 우두머리 슈텐도지를 물리쳤다! 오에산에 아침이 왔다!', done: '쇠 궁전이 조용해졌어요. 오니 넷을 이기고 가면을 모으면 또 도전할 수 있어요', first: '슈텐도지를 처음으로 이겼어요!' },
+    rooms: { in: '오에산 가는 길', h1: '비 내리는 갈림길', r0: '무너진 성문 길', g0: '한밤의 성문 터', r1: '붉은 바위 골짜기', g1: '붉은 오니의 터', r2: '단풍 산길', h2: '쇠 대문 앞', r3: '물안개 계곡길', g2: '푸른 폭포', r4: '거미줄 숲길', g3: '땅거미 동굴', boss: '오니의 쇠 궁전' },
+    path: {
+      in: { lv: 300, mob: ['k218', 'k219', 'k225'], tree: 9, rock: 4, pond: 2 }, r0: { lv: 320, mob: ['k225', 'k291', 'k218'], tree: 6, rock: 6, pond: 3 }, r1: { lv: 320, mob: ['k226', 'k218', 'k291'], tree: 2, rock: 11, pond: 1 },
+      r2: { lv: 335, mob: ['k219', 'k226', 'k225'], tree: 12, rock: 4, pond: 1 }, r3: { lv: 350, mob: ['k225', 'k219', 'k226'], tree: 6, rock: 5, pond: 6 }, r4: { lv: 350, mob: ['k291', 'k226', 'k219'], tree: 13, rock: 4, pond: 1 }
+    },
+    art: { g0: { img: 'arena_oe_g0', el: [20, 14.2, 14.2, 7.6] }, g1: { img: 'arena_oe_g1', mood: 'dust', el: [20.8, 15.2, 13.6, 7.8] }, g2: { img: 'arena_oe_g2', el: [19, 15.8, 14, 8.2] }, g3: { img: 'arena_oe_g3', el: [20.4, 14.8, 14.2, 8.4] }, boss: { img: 'arena_oe_boss', el: [20, 14.6, 15, 7.3] } },
+    gens: [
+      Object.assign(sheet('oe_g0', 275), { name: '한 팔 오니 이바라키', el: 'dark', light: '#C89AFF', baseCol: '#C89AFF', colors: { a: '#4A2A6A', b: '#1E1230', c: '#FFFFFF', d: '#FF5A6A' }, say: '"내 팔을 벤 자가 여기 또 있느냐…" 성문 위에서 흰 머리 오니가 내려왔다!',
+        skills: ['blades', 'shadowleap', 'charge3', 'cross', 'hook', 'tele', 'spin', 'fan', 'split', 'homing'], skName: { blades: '보랏빛 검기', shadowleap: '등 뒤 베기', charge3: '세 번 베기', cross: '십자 베기', hook: '도깨비 손', tele: '빗속으로 사라지기', spin: '칼 돌리기', fan: '손톱 부채', split: '그림자 분신', homing: '따라오는 도깨비불' },
+        cjRule: { only: ['light', 'fire'], cut: 0.2, txt: '빛·불 스킬만 통해요' } }),
+      Object.assign(sheet('oe_g1', 295), { name: '붉은 오니', el: 'fire', light: '#FF7A4A', baseCol: '#FF7A4A', colors: { a: '#C8322A', b: '#5A1414', c: '#FFE6B0', d: '#FFB04A' }, say: '쿵! 쇠 방망이가 땅을 찍었다. 금빛 뿔의 붉은 오니가 크게 웃는다!',
+        skills: ['slam', 'chargeslam', 'quake', 'spin', 'charge', 'breath', 'leap', 'meteor', 'ring', 'roar'], skName: { slam: '쇠 방망이', chargeslam: '크게 내려치기', quake: '땅 울리기', spin: '방망이 돌리기', charge: '붉은 돌진', breath: '불 뿜기', leap: '뛰어 찍기', meteor: '불돌 비', ring: '불꽃 고리', roar: '오니의 고함' },
+        cjRule: { only: ['water', 'wind'], cut: 0.2, txt: '물·바람 스킬만 통해요' } }),
+      Object.assign(sheet('oe_g2', 295), { name: '푸른 오니', el: 'water', light: '#7FC8FF', baseCol: '#7FC8FF', colors: { a: '#2A5AA8', b: '#142A5A', c: '#FFFFFF', d: '#7FD8FF' }, say: '폭포가 둘로 갈라졌다. 쇠사슬을 감은 푸른 오니가 물을 휘감으며 걸어 나온다!',
+        skills: ['hook', 'tsunami', 'whirl', 'chain', 'wpillar', 'boomer', 'donut', 'ice', 'spiral', 'slam'], skName: { hook: '쇠사슬 갈고리', tsunami: '폭포 물결', whirl: '물 휘감기', chain: '사슬 번개', wpillar: '물기둥', boomer: '사슬 던지기', donut: '사슬 고리', ice: '차가운 물바닥', spiral: '물방울 회오리', slam: '푸른 주먹' },
+        cjRule: { only: ['thunder', 'earth'], cut: 0.2, txt: '번개·땅 스킬만 통해요' } }),
+      Object.assign(sheet('oe_g3', 270), { name: '땅거미', el: 'earth', light: '#FFE08A', baseCol: '#FFE08A', colors: { a: '#5A3A20', b: '#241610', c: '#FFFFFF', d: '#FFB04A' }, say: '은빛 거미줄이 천장에서 내려온다. 오니 가면을 쓴 커다란 땅거미가 다리를 폈다!',
+        skills: ['cage', 'mines', 'poison', 'leap', 'summon', 'fan', 'burrow', 'homing', 'spiral', 'swamp'], skName: { cage: '거미줄 감옥', mines: '거미알 함정', poison: '독 안개', leap: '천장에서 덮치기', summon: '새끼 거미 부르기', fan: '거미줄 부채', burrow: '땅속으로', homing: '따라오는 실뭉치', spiral: '은실 회오리', swamp: '끈끈한 거미줄' },
+        cjRule: { basic: true, cut: 0.3, txt: '기본 스킬만 통해요 (평타·융합 스킬 무효)' } })
+    ],
+    boss: Object.assign(sheet('oe_boss', 335), { name: '슈텐도지', el: 'fire', light: '#FF5A3A', baseCol: '#FF5A3A', colors: { a: '#B8241E', b: '#3A0E14', c: '#FFE0A0', d: '#FF8A3A' },
+      say: '"오에산의 주인은 나다! 어디 한번 놀아 볼까!" 붉은 머리의 오니 우두머리 슈텐도지가 큰 호리병을 어깨에 메고 일어섰다!',
+      skills: ['breath', 'slam', 'charge', 'spin', 'meteor', 'summon', 'blades', 'chargeslam', 'homing', 'leap', 'quake', 'orbit', 'cross', 'roar', 'bomb', 'ring'],
+      skName: { breath: '호리병 불길', slam: '오니 주먹', charge: '붉은 돌진', spin: '큰 칼 돌리기', meteor: '불돌 비', summon: '작은 오니 부르기', blades: '검은 검기', chargeslam: '큰 칼 내려치기', homing: '따라오는 도깨비불', leap: '궁전 뛰어넘기', quake: '오에산 흔들기', orbit: '도깨비불 고리', cross: '십자 불꽃', roar: '우두머리의 고함', bomb: '불 호리병 던지기', ring: '불꽃 고리' },
+      phase2: { at: 0.6, skills: ['breath', 'bomb', 'chargeslam', 'meteor', 'spin', 'summon', 'charge', 'orbit', 'homing', 'blades', 'quake', 'cross'], say: '슈텐도지의 뿔에 불이 붙었다! 호리병 불길과 큰 칼이 잦아져요' },
+      cjRule: { only: ['water', 'light'], cut: 0.5, txt: '물·빛 스킬만 통해요' }, spdK: 1.6 }),
+    set: { id: 'on', name: '오니 우두머리', color: '#FF6A5A',
+      fx: [{ n: 2, key: 'setSpd', v: 6, txt: '이동 속도 +6%' }, { n: 3, key: 'setLowDmg', v: 12, txt: '체력 50% 아래일 때 주는 피해 +12%' }, { n: 5, key: 'setTail', v: 15, txt: '기세 — 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15%' }, { n: 7, key: 'setLowDmg', v: 10, txt: '체력 50% 아래일 때 주는 피해 +10% 더' }] },
+    setDesc: '붉은 옻칠과 검은 쇠, 금빛 뿔로 만든 오니의 장비 (전설 세트). 슈텐도지를 이기면 30% · 오니 넷을 이기면 5% 확률로 하나.', worn: 'dr',
+    sp: { id: 'nkGourd', base: 'nk10', name: '금 호리병 목걸이', desc: '슈텐도지가 아끼던 호리병을 작게 본떴어요. 흔들면 찰랑 소리가 나요. 슈텐도지를 이기면 10% 확률로.', good: ['dmg', 'atkP', 'magP', 'critD', 'mpP'], fix: { critD: 25 } },
+    titles: [{ id: 'oe', name: '오에산의 새 주인', color: '#FF6A5A', how: '오에산 도깨비 던전에서 슈텐도지를 이기면' }, { id: 'oe1', name: '최초의 오에산 새 주인', color: '#FFD0C8', how: '이번 시즌에 가장 먼저 슈텐도지를 이기면' }]
+  });
 })();
