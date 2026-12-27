@@ -231,4 +231,43 @@
     sp: { id: 'nkSeal', base: 'nk10', name: '황제의 옥새 목걸이', desc: '금빛 용이 손잡이가 된 흰 옥 도장. 천하를 하나로 묶은 황제의 것이라고 해요. 깨어난 진시황을 이기면 10% 확률로.', good: ['dmg', 'magP', 'atkP', 'critD', 'hpP'], fix: { critD: 25 } },
     titles: [{ id: 'xa', name: '황릉을 잠재운 자', color: '#B98CFF', how: '진시황릉 던전에서 깨어난 진시황을 이기면' }, { id: 'xa1', name: '최초로 황릉을 잠재운 자', color: '#E6D4FF', how: '이번 시즌에 가장 먼저 깨어난 진시황을 이기면' }]
   });
+
+  // ── 한라산 영실 (제주 서귀포) ──
+  add({
+    k: 'hn', name: '한라산 영실 던전', home: '서귀포', region: 0, icon: '🗿', color: '#FFB5D0', img: 'hn_boss_1', bx: 0.4, lv: { mob: [210, 236], gen: 400, boss: 600 },
+    key: { name: '정낭 나무', gate: '영실 돌문', open: '영실 돌문이 열렸다! 북쪽 오백장군 바위로', col: '#FFB5D0' },
+    txt: { hub: ['서쪽 돌하르방 수호신 · 동쪽 영등할망', '서쪽 김녕굴 큰 뱀 · 동쪽 흰 사슴'], bossSub: '큰 바위 칼을 들면 옆으로 피하세요',
+      win: '오백장군이 다시 바위로 돌아갔다! 영실에 철쭉이 활짝 피었다!', done: '영실 골짜기에 안개가 걷혔어요. 지키는 넷을 만나고 정낭 나무를 모으면 또 도전할 수 있어요', first: '오백장군 돌거인을 처음으로 이겼어요!' },
+    rooms: { in: '한라산 들머리', h1: '정낭이 있는 갈림길', r0: '귤밭 돌담길', g0: '돌하르방 마당', r1: '억새 바닷길', g1: '주상절리 벼랑', r2: '삼나무 숲길', h2: '영실 돌문 앞', r3: '용암 굴길', g2: '김녕굴 깊은 곳', r4: '구름 산길', g3: '백록담', boss: '영실 오백장군 바위' },
+    path: {
+      in: { lv: 210, mob: ['k83', 'k164', 'k163'], tree: 8, rock: 5, pond: 1 }, r0: { lv: 218, mob: ['k83', 'k163', 'k65'], tree: 9, rock: 6, pond: 0 }, r1: { lv: 218, mob: ['k162', 'k65', 'k164'], tree: 3, rock: 7, pond: 5 },
+      r2: { lv: 226, mob: ['k163', 'k83', 'k162'], tree: 13, rock: 4, pond: 1 }, r3: { lv: 236, mob: ['f82', 'k163', 's82_1_1'], tree: 0, rock: 12, pond: 1 }, r4: { lv: 236, mob: ['f87', 'f77', 's87_1_1'], tree: 6, rock: 6, pond: 3 }
+    },
+    art: { g0: { img: 'arena_hn_g0', el: [19.6, 15.2, 13.6, 7.6] }, g1: { img: 'arena_hn_g1', el: [20.4, 15.6, 13.2, 7] }, g2: { img: 'arena_hn_g2', el: [20, 17.2, 13, 6.4] }, g3: { img: 'arena_hn_g3', el: [20.2, 16.2, 14, 8.6], blk: [[22, 6, 31, 11]] }, boss: { img: 'arena_hn_boss', mood: 'dust', el: [20, 15.2, 13.4, 6.4] } },
+    gens: [
+      Object.assign(sheet('hn_g0', 300), { name: '돌하르방 수호신', el: 'earth', light: '#FF9A4A', baseCol: '#FF9A4A', colors: { a: '#4A4A54', b: '#24242C', c: '#FFE0B0', d: '#FF9A4A' }, say: '"혼저 옵서… 힘부터 보여 줍서!" 마을을 지키던 돌하르방이 쿵쿵 걸어 나왔다!',
+        skills: ['slam', 'quake', 'chargeslam', 'boomer', 'ring', 'meteor', 'leap', 'donut', 'mines', 'gaze'], skName: { slam: '돌주먹', quake: '쿵쿵 걸음', chargeslam: '두 손 내려치기', boomer: '돌 모자 던지기', ring: '용암 빛 고리', meteor: '현무암 비', leap: '뛰어 찍기', donut: '돌담 두르기', mines: '용암 구덩이', gaze: '부리부리한 눈' },
+        cjRule: { only: ['water', 'wind'], cut: 0.2, txt: '물·바람 스킬만 통해요' } }),
+      Object.assign(sheet('hn_g1', 280), { name: '영등할망', el: 'wind', light: '#A8E8FF', baseCol: '#A8E8FF', colors: { a: '#DFF4FF', b: '#3A6A9A', c: '#FFFFFF', d: '#7FD8FF' }, say: '2월이면 찾아오는 바람 할머니, 영등할망! "내 바람을 견디면 바닷길을 열어 주마!"',
+        skills: ['windwall', 'whirl', 'spiral', 'tsunami', 'fan', 'tele', 'homing', 'ring', 'wpillar', 'cross'], skName: { windwall: '영등 바람', whirl: '돌개바람', spiral: '회오리 물방울', tsunami: '바닷물결', fan: '바람 부채', tele: '바람 타고 가기', homing: '따라오는 바람', ring: '물결 고리', wpillar: '용오름', cross: '십자 바람' },
+        cjRule: { only: ['earth', 'fire'], cut: 0.2, txt: '땅·불 스킬만 통해요' } }),
+      Object.assign(sheet('hn_g2', 290), { name: '김녕굴 큰 뱀', el: 'dark', light: '#FFA23D', baseCol: '#FFA23D', colors: { a: '#5A4024', b: '#2A1C14', c: '#FFE0A0', d: '#FF8A2A' }, say: '스르륵… 깊은 굴 안에서 주황색 눈 두 개가 켜졌다. 큰 뱀이 똬리를 풀었다!',
+        skills: ['poison', 'burrow', 'tailchain', 'breath', 'hook', 'swamp', 'charge', 'spiral', 'whirl', 'fan'], skName: { poison: '독 안개', burrow: '땅속으로', tailchain: '꼬리 후리기', breath: '뱀의 숨', hook: '휘감아 끌기', swamp: '독 늪', charge: '달려들기', spiral: '비늘 회오리', whirl: '똬리 틀기', fan: '독침 부채' },
+        cjRule: { only: ['light', 'thunder'], cut: 0.2, txt: '빛·번개 스킬만 통해요' } }),
+      Object.assign(sheet('hn_g3', 290), { name: '백록담 흰 사슴', el: 'light', light: '#FFD0E4', baseCol: '#FFD0E4', colors: { a: '#FFFFFF', b: '#C8A0B4', c: '#FFFFFF', d: '#FF9AC4' }, say: '구름 사이로 흰 사슴이 내려왔다. 뿔에 핀 철쭉이 환하게 빛난다!',
+        skills: ['charge', 'leap', 'orbit', 'homing', 'laser', 'spiral', 'ring', 'charge3', 'mist', 'tele'], skName: { charge: '뿔 돌진', leap: '구름 뛰기', orbit: '맴도는 꽃잎', homing: '따라오는 꽃빛', laser: '뿔의 빛', spiral: '철쭉 회오리', ring: '꽃잎 고리', charge3: '세 번 들이받기', mist: '산안개', tele: '구름 속으로' },
+        cjRule: { fu: true, cut: 0.4, txt: '융합 스킬만 통해요 (평타·기본 스킬 무효)' } })
+    ],
+    boss: Object.assign(sheet('hn_boss', 345), { name: '오백장군 돌거인', el: 'earth', light: '#FFC46A', baseCol: '#FFC46A', colors: { a: '#8A7460', b: '#3E3228', c: '#FFF2C8', d: '#FF9AC4' },
+      say: '안개가 걷히자 늘어선 바위들이 하나로 모였다. "우리는… 설문대할망의 오백 아들이다!" 오백장군 돌거인이 일어섰다!',
+      skills: ['slam', 'quake', 'meteor', 'summon', 'chargeslam', 'blades', 'boomer', 'sweep', 'leap', 'mines', 'ring', 'charge', 'shieldup', 'cross', 'barrage', 'roar'],
+      skName: { slam: '바위 주먹', quake: '한라산 흔들기', meteor: '오백 바위 비', summon: '아우들 부르기', chargeslam: '바위 칼 내려치기', blades: '바위 검기', boomer: '바위 던지기', sweep: '바위 칼 휩쓸기', leap: '산 뛰어넘기', mines: '돌기둥 솟기', ring: '철쭉 고리', charge: '바위 돌진', shieldup: '돌 갑옷 두르기', cross: '십자 바위', barrage: '돌화살 쏟기', roar: '오백 아들의 함성' },
+      phase2: { at: 0.6, skills: ['meteor', 'quake', 'chargeslam', 'summon', 'sweep', 'barrage', 'mines', 'leap', 'blades', 'boomer', 'cross', 'roar'], say: '오백 아들이 한목소리로 외친다! 바위 비와 큰 칼이 잦아져요' },
+      cjRule: { only: ['water', 'fire'], cut: 0.5, txt: '물·불 스킬만 통해요' }, spdK: 1.5 }),
+    set: { id: 'hs', name: '한라 장군', color: '#FFB5D0',
+      fx: [{ n: 2, key: 'setDr', v: 7, txt: '받는 피해 −7%' }, { n: 3, key: 'setStand', v: 12, txt: '2초 이상 제자리에 서 있으면 받는 피해 −12%' }, { n: 5, key: 'setKillHeal', v: 5, txt: '몬스터를 잡으면 체력 5% 회복' }, { n: 7, key: 'setLowDmg', v: 12, txt: '체력 50% 아래일 때 주는 피해 +12%' }] },
+    setDesc: '검은 현무암에 철쭉이 핀 한라산 장군의 장비 (전설 세트). 오백장군 돌거인을 이기면 30% · 지키는 넷을 이기면 5% 확률로 하나.', worn: 'gy',
+    sp: { id: 'nkHareu', base: 'nk10', name: '돌하르방 목걸이', desc: '분홍 끈에 단 작은 돌하르방. 지니고 있으면 든든해요. 오백장군 돌거인을 이기면 10% 확률로.', good: ['dmg', 'hpP', 'atkP', 'magP', 'critD'], fix: { critD: 25 } },
+    titles: [{ id: 'hn', name: '한라산을 깨운 자', color: '#FFB5D0', how: '한라산 영실 던전에서 오백장군 돌거인을 이기면' }, { id: 'hn1', name: '최초로 한라산을 깨운 자', color: '#FFE0EC', how: '이번 시즌에 가장 먼저 오백장군 돌거인을 이기면' }]
+  });
 })();

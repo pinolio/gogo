@@ -3245,7 +3245,7 @@
         else if (k === 'ring') { const n = Math.round(((bg ? (rage ? 24 : 16) : (rage ? 18 : 12)) + (H ? 6 : 0)) * HK(m, 'shot')); for (let i = 0; i < n; i++) bossShot(m, a0 + i / n * Math.PI * 2, H ? 230 : 190, 0.7); m.cast = { k, t: 0 }; }
         else if (k === 'fan') { const n = (bg ? (rage ? 9 : 7) : (rage ? 7 : 5)) + (H ? 2 : 0); for (const o of fanA(n, H ? 0.17 : 0.2, m)) bossShot(m, a0 + o, H ? 300 : 250, 0.8); m.cast = { k, t: 0 }; }
         else if (k === 'summon') {
-          const g = D.HELL.gates[(G.map.M.gate || 1) - 1];
+          const M0 = G.map.M, near = M0.nk && MAPBY[M0.nk + '_' + (M0.nd === 'gen' ? ['r0', 'r1', 'r3', 'r4'][M0.ni] : 'r2')], g = near && near.monList && near.monList.length > 1 ? { mob: near.monList[0].mon, mob2: near.monList[1].mon } : D.HELL.gates[(M0.gate || 1) - 1];   // 새 던전은 그 길의 몬스터를 부름 (저승 망령 아님)
           if (G.mons.filter(x => !x.dead && !x.boss).length < 8) for (let i = 0; i < 3; i++) { const x = makeMon(i === 2 && g.mob2 ? g.mob2 : g.mob, m.lvl - 3); x.noRespawn = true; x.x = m.x + rand(-70, 70); x.y = m.y + rand(-40, 40); x.aggro = true; G.mons.push(x); Fx.death(x.x, x.y - 20, x.def.colors, false); }
           m.cast = { k, t: 0 };
         }
