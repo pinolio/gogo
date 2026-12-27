@@ -1,20 +1,20 @@
 /* =========================================================
  * skillcom RPG — 스스로 살아가는 마을 2단계: 주민 · 식량 · 계절 · 나라 살림 (선생님 2026-12-27)
  *  「농업·수산업·수렵 기능도, 사람들이 굶는지 아닌지도 판단해서 인구수를 파악」 「마을이 힘들면 왕이 나서서 도와주기도」 「세 나라가 한쪽이 우세하지 않게」
- *  「이장이나 왕은 세금으로 무엇을 할지」 → 이장 = 곡식 사기 · 토벌 · 시설 / 왕 = 토벌대 · 구휼
+ *  「이장이나 왕은 세금으로 무엇을 할지」 → 이장 = 곡식 사기 · 토벌 · 시설 / 왕 = 구휼 · 명령(king.js)
  *  guild.js 다음에 부를 것
  *
- *  실제 6시간 = 게임 하루(선생님 12/27) · 한 해 360일(실제 90일) · 봄부터 석 달씩. step 은 실제 1시간마다: 주민과 구휼은 하루에 한 번, 토벌대와 공사는 하루에 여섯 번까지
+ *  실제 6시간 = 게임 하루(선생님 12/27) · 한 해 360일(실제 90일) · 봄부터 석 달씩. step 은 실제 1시간마다 부르지만 주민·구휼·왕의 명령은 게임 하루에 한 번
  *  식량(섬): 100명이 하루에 1섬. 농사는 가을, 고기잡이는 여름, 사냥은 겨울에 많이 남. 창고에는 STORE 날치까지
  *  굶으면 주민이 이웃 마을로 이사하고(죽는 이야기는 넣지 않음), 넉넉하면 조금씩 늘어남
  *  ※ CFG 숫자를 고치면 gogo-work 작업도구/rpg_guild_v2_body.sql 도 같이 고칠 것 (두 곳이 같은 셈법)
  * ========================================================= */
 (function () {
   'use strict';
-  const D = window.GoRPGData, KR = D.KOREA, VL = window.GoRPGVillage, R = window.GoRPGRegion, GU = window.GoRPGGuild, BY = VL.BY, VS = KR.VIL, H = 3600e3;
+  const D = window.GoRPGData, KR = D.KOREA, VL = window.GoRPGVillage, R = window.GoRPGRegion, GU = window.GoRPGGuild, BY = VL.BY, VS = KR.VIL, H = 3600e3, KG = () => window.GoRPGKing;
   const CFG = {
     FERT: 0.84, STORE: 120, GROW: 0.002, ROOM: 1.5, LEAVE: 0.012, MOVE: 0.7, FULL: 1.7, LOW: 15, SELL: 45, BUY: 20, PRICE: 30, SPEND: 0.5,
-    NTAX: 0.2, AID: 3, AIDDAY: 15, AIDKEEP: 40, ARMY: 62, ARMYN: 2, ARMYG: 1500, ARMYD: 30, RESERVE: 2500, WORKS: 12000, COURT: 0.004, GAP: 1.1, CHEAP: 0.7, DEAR: 1.15, HOTCUT: 0.25
+    NTAX: 0.2, AID: 3, AIDDAY: 15, AIDKEEP: 40, RESERVE: 2500, COURT: 0.004, GAP: 1.1, CHEAP: 0.7, DEAR: 1.15, HOTCUT: 0.25
   };
   const NAT = [['kr', '조선', '왕'], ['jp', '일본', '왕'], ['cn', '명나라', '황제']], CAPITAL = { 한양: 'kr', 교토: 'jp', 북경: 'cn' }, natOf = V => (V.nat === 'jp' ? 1 : V.nat === 'cn' ? 2 : 0);
   /* ---------- 달력 ---------- */
@@ -36,7 +36,7 @@
   }
   const eat = s => s.pop / 100, days = s => s.food / Math.max(0.01, eat(s));
   // 오늘 나는 먹을 것 [농사, 고기잡이, 사냥]
-  const crop = (V, s, h, hot) => { const n = ((h % 360) + 360) % 360, k = BASE[V.id] / 100 * Math.pow(s.pop / BASE[V.id], 0.6) * harvest(VL.VN[V.id], natOf(V), h) * (1 - CFG.HOTCUT * Math.max(0, (hot - 50) / 50)) * (1 + 0.04 * s.w); return FOOD[V.id].map((f, j) => f * YEAR[j](n) * k); };
+  const crop = (V, s, h, hot) => { const n = ((h % 360) + 360) % 360, k = BASE[V.id] / 100 * Math.pow(s.pop / BASE[V.id], 0.6) * harvest(VL.VN[V.id], natOf(V), h) * (1 - CFG.HOTCUT * Math.max(0, (hot - 50) / 50)) * (1 + 0.04 * s.w), re = 1 + 0.05 * (s.re || 0); return FOOD[V.id].map((f, j) => f * YEAR[j](n) * k * (j ? 1 : re)); };
   const MOOD = [['굶주림', '먹을 것이 없어 이웃 마을로 떠나는 사람이 있어요', '#FF6B6B'], ['빠듯함', '하루 두 끼를 죽으로 때워요', '#FF9F45'], ['보통', '세 끼는 거르지 않아요', '#FFD23F'], ['넉넉함', '창고에 곡식이 쌓여 있어요', '#7CF0A0']], moodOf = s => (s.hun >= 1 ? 0 : days(s) < 12 ? 1 : days(s) < 50 ? 2 : 3);
   // 주민이 하는 일 (보여 주기): 일하는 사람은 100명 가운데 58명
   function jobs(V, s) { const F = FOOD[V.id], f = F[0] + F[1] + F[2], w = s.pop * 0.58, r = 0.7 - 0.12 * (V.big ? 1 : 0), o = [['농부', r * F[0] / f], ['어부', r * F[1] / f], ['사냥꾼', r * F[2] / f], ['채집꾼과 광부', 0.12 + 0.01 * s.w], ['장사꾼', 0.07 + 0.01 * s.m], ['장인', 0.06 + 0.01 * s.f], ['포졸', 0.03 + 0.01 * s.g]], z = o.reduce((a, x) => a + x[1], 0); return o.map(([n, x]) => [n, Math.round(w * x / z)]).filter(x => x[1] > 0); }
@@ -66,24 +66,19 @@
       s.pop = Math.max(BASE[V.id] * 0.3, s.pop);
     });
     E.day = h;
-    // 왕: 굶는 마을 돕기 → 가장 위험한 길에 토벌대. 약한 나라는 싸게, 센 나라는 비싸게
+    // 왕: 굶는 마을 돕기 → 그날의 명령. 약한 나라는 싸게, 센 나라는 비싸게
     const P = power(E, vil), hi = Math.max(...P.map(a => a.score)), lo = Math.min(...P.map(a => a.score));
     E.n.forEach((K, i) => {
       const k = hi / lo > CFG.GAP ? (P[i].score === lo ? CFG.CHEAP : P[i].score === hi ? CFG.DEAR : 1) : 1, need = !nd ? [] : VS.filter(V => natOf(V) === i && vil(V.id).hun >= 1).sort((a, b) => vil(b.id).hun - vil(a.id).hun).slice(0, CFG.AID);
       need.forEach(V => {
         const s = vil(V.id), from = (mine) => { let b = null, bd = CFG.AIDKEEP + 10; VS.forEach(U => { if ((natOf(U) === i) !== mine) return; const d = days(vil(U.id)); if (d > bd) { bd = d; b = U; } }); return b; }, U = from(true) || from(false); if (!U) return; const S = vil(U.id), pr = CFG.PRICE * k;
-        const n = Math.floor(Math.min(eat(s) * CFG.AIDDAY, S.food - eat(S) * CFG.AIDKEEP, K.gold / pr)); if (n < 1) return; K.gold -= n * pr; S.gold += n * pr; S.food -= n; s.food += n; s.hun = Math.max(0, s.hun - 1); K.aid++; vnews(V.id, [t, 'k', n, U.id]); nnews(i, [t, 'k', V.id, n, U.id]); if (E.stat) E.stat.aid = (E.stat.aid || 0) + 1;
+        const n = Math.floor(Math.min(eat(s) * CFG.AIDDAY, S.food - eat(S) * CFG.AIDKEEP, K.gold / pr)); if (n < 1) return; K.gold -= n * pr; if (K.sp) K.sp[1] += n * pr; S.gold += n * pr; S.food -= n; s.food += n; s.hun = Math.max(0, s.hun - 1); K.aid++; vnews(V.id, [t, 'k', n, U.id]); nnews(i, [t, 'k', V.id, n, U.id]); if (E.stat) E.stat.aid = (E.stat.aid || 0) + 1;
       });
-      const c = Math.round(CFG.ARMYG * k);
-      GU.ROAD.filter(r => natOf(BY[r.a]) === i && E.hot[r.i] >= CFG.ARMY).sort((a, b) => E.hot[b.i] - E.hot[a.i]).slice(0, CFG.ARMYN).forEach(L => { if (K.gold < c + (P[i].hun ? CFG.RESERVE : 0)) return; K.gold -= c; E.hot[L.i] -= CFG.ARMYD; K.army++; nnews(i, [t, 'a', L.a, L.b]); vnews(L.a, [t, 'A', L.b]); if (E.stat) E.stat.army = (E.stat.army || 0) + 1; });
-      if (K.gold >= CFG.WORKS) {   // 넉넉하면 시설이 가장 낮은 마을의 공사를 도움
-        let b = null, bl = 99; VS.forEach(V => { if (natOf(V) !== i) return; const s = vil(V.id), l = VL.facs(V).reduce((a, [f]) => a + s[f], 0) / VL.facs(V).length + s.hun; if (l < bl) { bl = l; b = V; } });
-        const s = vil(b.id), f = VL.facs(b).map(x => x[0]).sort((x, y) => s[x] - s[y])[0], g = Math.round(VL.cost(b, s[f]) * k); if (s[f] < VL.CFG.MAXLV && K.gold >= g + CFG.RESERVE) { K.gold -= g; s[f]++; K.work = (K.work || 0) + 1; nnews(i, [t, 'w', b.id, f, s[f]]); vnews(b.id, [t, 'K', f, s[f]]); if (E.stat) E.stat.work = (E.stat.work || 0) + 1; }
-      }
-      K.gold -= K.gold * CFG.COURT;   // 궁궐 살림
+      if (nd) KG().rule(E, W, t, rnd, i, k, P[i]);   // 왕의 명령 (king.js): 토벌령 · 공사 · 재료 보내기 · 잔치
+      { const c = K.gold * CFG.COURT, e = (K.fe || 0) * CFG.COURT * 2; K.gold -= c; K.fe = (K.fe || 0) - e; if (K.sp) K.sp[3] += c + e; }   // 궁궐 살림
     });
   }
   // 이장이 하루 결산 때 나라에 내는 세금: 지난 결산 뒤 걷은 세금의 20%
-  function nationTax(E, V, s) { if (!E.n) return; const x = Math.min(s.gold, Math.round(Math.max(0, s.tax - (s.tx0 || 0)) * CFG.NTAX)); s.gold -= x; s.tx0 = s.tax; E.n[natOf(V)].gold += x; }
+  function nationTax(E, V, s, t) { if (!E.n) return; if (KG().on(E, t, 'X').some(o => o.a === V.id)) { s.tx0 = s.tax; return; } const x = Math.min(s.gold, Math.round(Math.max(0, s.tax - (s.tx0 || 0)) * CFG.NTAX)); s.gold -= x; s.tx0 = s.tax; const K = E.n[natOf(V)], f = Math.round(x * KG().CFG.FUND); K.gold += x - 2 * f; K.wk = (K.wk || 0) + f; K.fe = (K.fe || 0) + f; }   // 10%는 큰 공사, 10%는 수도와 잔치 몫으로 따로 모음
   window.GoRPGFolk = { CFG, NAT, CAPITAL, natOf, SEASON, HD, hourNo, dayNo, cal, BASE, FOOD, YEAR, harvest, eat, days, crop, moodOf, MOOD, jobs, start, power, step, nationTax };
 })();
