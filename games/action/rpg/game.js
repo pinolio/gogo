@@ -147,7 +147,7 @@
   function newSave() {
     const s = { v: SAVE_V, lv: 1, exp: 0, gold: 50, hp: 0, mp: 0, map: 'v1', x: null, y: null, home: 'v1',
       inv: [{ id: 'hp1', n: 5 }, { id: 'mp1', n: 3 }, { id: 'scroll', n: 1 }], store: [], eq: {}, gear: {}, hide: false,
-      stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, auto: AUTO.norm(), skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0, job: '', job2: '', job3: '', jq: {}, jbN: 0, pf: {}, wpf: {}, pfV: BOOK.PV, jk: [], master: '', mst: {}, season: D.SEASON.no };   // v394 직업·전직 (아직 비어 있음 · 캐릭마다 따로)
+      stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, auto: AUTO.norm(), skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0, job: '', job2: '', job3: '', jq: {}, jbN: 0, pf: {}, wpf: {}, pfV: BOOK.PV, jk: [], master: '', mst: {}, season: D.SEASON.no, bagS: D.SEASON.no };   // v394 직업·전직 (아직 비어 있음 · 캐릭마다 따로)
     s.pets = []; s.petOn = ''; s.petOpen = { hero: 0, legend: 0 }; s.petCd = {}; s.petSoul = [0, 0, 0, 0, 0]; s.petBox = [0, 0, 0, 0, 0];   // v312 펫 영혼석·선택 상자 · v213 petCd = 전설 펫 특수 능력 다시 쓸 수 있는 때(ms)
     s.sasin = { cr: 0, jj: 0, bh: 0, hm: 0 }; s.sasinAll = 0; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0]; s.ysMural = 0; s.ysAll = 0; s.jjg = [0, 0, 0]; s.jjl = [0, 0, 0]; s.cjg = [0, 0, 0, 0]; s.drg = [0, 0, 0, 0]; s.drGate = [0, 0, 0, 0]; s.bsg = [0, 0, 0, 0]; s.bsQuiet = [0, 0, 0, 0]; D.ND_KEYS.forEach(k => { s[k + 'g'] = [0, 0, 0, 0]; }); s.orbAt = {};   /* v301 동래성 장수·지킨 문·구슬 */   /* v269 탄금대 용소: 이긴 요괴 장군 */   /* v224 진주성 던전: 이긴 왜장 · 켠 등불 */   // v172 이순신 장군님 던전: 벽화 조각 9 · 벽화 완성 · 왜장 회합을 깸
       // v150 사신의 땅: 이긴 사방신(불) · 사방신 모두 방을 깸   // v149 펫: [{u, id, en}] · 데리고 다니는 펫 u · 열린 등급
@@ -181,7 +181,8 @@
     bookFix(s, s);
     const q = s.jq && typeof s.jq === 'object' ? s.jq : {}; s.jq = {}; JB.dgs.forEach(k => { const v = clamp(Math.floor(+q[k] || 0), 0, 3); if (v) s.jq[k] = v; }); s.jbN = Math.max(0, Math.floor(+s.jbN || 0));
   }
-  /* 베타 시즌 2 시작 (12/23 선생님): 환생·스탯·마법·던전 기록은 처음으로 · 레벨은 시즌 1 것을 이어 줌 (12/26 선생님, D.s1Lv) · 장비·골드·펫·가방·창고는 그대로 · 타이틀도 처음으로 (12/23 22:31 선생님)
+  /* 베타 시즌 2 시작 (12/23 선생님): 환생·스탯·마법·던전 기록은 처음으로 · 레벨은 시즌 1 것을 이어 줌 (12/26 선생님, D.s1Lv) · 타이틀도 처음으로 (12/23 22:31 선생님)
+   *  12/28 선생님: 시즌이 바뀔 때마다 가방·창고·입은 장비도 처음으로(bagWipe) · 골드·펫·가방 칸 수는 그대로 · 환생을 한 번이라도 했으면 Lv.100, 안 했으면 레벨 그대로
    *  처치 수(kills)는 줄이지 않음 → 옛 화면의 덮어쓰기 막기(Store.push)가 그대로 통함 */
   const S1_LEGEND = [['l1', s => (s.petOpen && s.petOpen.legend) || s.kingAt], ['l2', s => (s.petOpen && s.petOpen.ysY) || s.ysAt], ['l3', s => s.cjAt || s.cjWin], ['l4', s => s.tgEnd], ['l5', s => (+s.tgKWin || 0) >= 3]];
   const S1_WIPE = ['sasin', 'sasinAll', 'ysp', 'ysMural', 'ysAll', 'ysAt', 'ysBest', 'ysWin', 'jjg', 'jjl', 'jjAt', 'jjBest', 'jjWin', 'cjg', 'cjAt', 'cjBest', 'cjWin', 'cjFound', 'drg', 'drGate', 'drAt', 'drBest', 'drWin', 'bsg', 'bsQuiet', 'bsAt', 'bsBest', 'bsWin',
@@ -196,16 +197,21 @@
     const keep = L.map(c => { const lv = D.s1Lv(c); return { lv, exp: lv < D.MAX_LV ? clamp(Math.floor(+c.exp || 0), 0, D.F.need(lv) - 1) : 0, sp: (lv - 1) * (CFG.statPerLevel || 2) }; });
     s.s1.to = keep[ch].lv;
     if (!pets.length) { const b = Array.isArray(s.petBox) ? s.petBox : []; s.petBox = [0, 1, 2, 3, 4].map(i => (+b[i] || 0) + (i === 2 ? 1 : 0)); }   // 고를 전설 펫이 없으면 희귀 선택 상자 1개
-    // 입던 장비는 창고로 (환생해야 입는 것이 섞여 있음) (넘치면 가방). 가방에는 새 장비를 주울 빈칸 15개를 남김 (못 입는 장비부터 창고로)
-    s.inv = Array.isArray(s.inv) ? s.inv : []; s.store = Array.isArray(s.store) ? s.store : [];
-    const has = {}, room = D.BAG.base + D.BAG.step * Math.min(D.BAG.max, +s.bagUp || 0), cap = STORE_MAX + 95; s.inv.concat(s.store).forEach(x => { if (x) has[x.id] = 1; });
-    L.forEach(c => Object.values(c.eq && typeof c.eq === 'object' ? c.eq : {}).forEach(id => { if (typeof id !== 'string' || (id.startsWith('g:') && has[id])) return; has[id] = 1; (s.store.length < cap ? s.store : s.inv).push({ id, n: 1 }); }));
-    const wearLv = x => { const g = x && typeof x.id === 'string' && x.id.startsWith('g:') && s.gear && s.gear[x.id.slice(2)], B = g && D.ITEMS[g.b]; return B ? +B.req || 1 : 0; };
-    for (let i = s.inv.length - 1; i >= 0 && s.inv.length > room - 15 && s.store.length < cap; i--) if (wearLv(s.inv[i]) > 1) s.store.push(s.inv.splice(i, 1)[0]);
     s.chars = L.map((c, i) => Object.assign(chNew(), { cid: c.cid, made: c.made, petOn: c.petOn || '' }, keep[i])); s.ch = ch;
     CH_KEYS.forEach(k => { s[k] = JSON.parse(JSON.stringify(s.chars[ch][k])); });
     S1_WIPE.forEach(k => { delete s[k]; }); delete s._reb; s.season = D.SEASON.no;
-    return s;
+    return bagWipe(s);
+  }
+  /* 가방·창고·모든 캐릭터의 입은 장비를 비우고 새 모험가 물건만 줌. bagS = 비운 시즌 (한 시즌에 한 번) */
+  function bagWipe(s) {
+    s.inv = newSave().inv; s.store = []; s.gear = {}; s.eq = {}; delete s.tool;
+    (Array.isArray(s.chars) ? s.chars : []).forEach(c => { if (c && typeof c === 'object') c.eq = {}; });
+    s.bagS = D.SEASON.no; return s;
+  }
+  /* 12/28 전에 시즌 1 물건을 가진 채 시즌 2 로 넘어온 사람: 들어올 때 한 번 비움 (시즌 2 에 새로 시작한 사람은 s1 이 없어 그대로) */
+  function bagLate(s) {
+    if (!s || typeof s !== 'object' || s.v !== SAVE_V || !s.s1 || typeof s.s1 !== 'object' || (+s.bagS || 0) >= D.SEASON.no) return s;
+    s.s1.seen = 0; return bagWipe(s);   // 안내 창을 다시 한 번
   }
   /* 12/24~12/26 에 이미 시즌 2 를 Lv.1 부터 시작한 사람: 시즌 1 레벨을 한 번 돌려줌 (s.s1.back)
    *  지금 레벨이 더 높거나 시즌 2 에서 환생했으면 그대로 둠 · 시즌 1 부터 있던 캐릭터(made 0)에게만 */
@@ -336,7 +342,7 @@
       const sn = o => +(o && o.season) || 1;   // 시즌이 새것인 쪽이 먼저
       if (srv && (!s || sn(srv) > sn(s) || (sn(srv) === sn(s) && (kk(srv) > kk(s) || (kk(srv) === kk(s) && (srv.savedAt || 0) > (s.savedAt || 0)))))) s = srv;
       if (!s && uid) { const g = this.local(null); if (g && g.lv > 1) s = g; }   // 손님으로 하던 기록을 로그인 계정으로 이어서
-      return fixSave(s1Back(seasonReset(s)));
+      return fixSave(bagLate(seasonReset(s1Back(s))));
     }
   };
 
@@ -6172,7 +6178,7 @@
       function s1Html() {
         const A = S.s1 || { pets: [], box: 0 }; let h = head(`${D.SEASON.name} 시작!`, A.to ? `시즌 1 레벨을 이어서 <b style="color:#FFD23F">Lv.${A.to}</b>부터 해요` : '새 모험이 시작됐어요');
         h += '<p class="rg-fuse">방학이라 <b>긴급 점검</b>을 하면서 시즌 2를 일찍 열었어요. 미리 알려 주지 못해 미안해요. 다음에는 꼭 미리 알려 줄게요!</p>';
-        h += `<ul class="rg-list"><li class="rg-row"><span class="grow"><span class="nm">시즌 1에서 가져온 레벨</span><span class="ds" style="color:#FFF4D0">시즌 1 레벨 그대로 · 한 번이라도 환생했던 사람은 모두 Lv.100 (스탯 포인트도 받았어요. 왼쪽 위 얼굴을 눌러 나눠 주세요)</span></span></li><li class="rg-row"><span class="grow"><span class="nm">처음으로 돌아간 것</span><span class="ds" style="color:#FFF4D0">환생 · 스탯 · 스킬 · 던전 기록 · 타이틀</span></span></li><li class="rg-row"><span class="grow"><span class="nm">그대로 남은 것</span><span class="ds" style="color:#FFF4D0">장비 · 골드 · 펫 · 가방 · 창고 (입던 장비는 마을 창고에 있어요. 가방에 빈칸이 없던 사람은 못 입는 장비도 창고로 옮겨 두었어요)</span></span></li></ul>`;
+        h += `<ul class="rg-list"><li class="rg-row"><span class="grow"><span class="nm">시즌 1에서 가져온 레벨</span><span class="ds" style="color:#FFF4D0">시즌 1 레벨 그대로 · 한 번이라도 환생했던 사람은 모두 Lv.100 (스탯 포인트도 받았어요. 왼쪽 위 얼굴을 눌러 나눠 주세요)</span></span></li><li class="rg-row"><span class="grow"><span class="nm">처음으로 돌아간 것</span><span class="ds" style="color:#FFF4D0">환생 · 스탯 · 스킬 · 던전 기록 · 타이틀 · 입은 장비 · 가방 · 창고</span></span></li><li class="rg-row"><span class="grow"><span class="nm">그대로 남은 것</span><span class="ds" style="color:#FFF4D0">골드 · 펫 · 늘린 가방 칸 수</span></span></li></ul>`;
         if (A.box) h += `<h4 style="margin:10px 0 4px;color:#FFD23F">시즌 1 보상 · 전설 펫 1마리를 골라 주세요</h4><div style="display:flex;flex-wrap:wrap;gap:8px">${A.pets.map(id => { const u = petUrl(id); return `<button type="button" class="rg-mini" data-s1pet="${id}" style="padding:8px 12px;${tab.s1Sel === id ? 'outline:3px solid #5FE08A' : ''}">${u ? `<img src="${u}" alt="" style="height:56px;display:block;margin:0 auto 4px">` : ''}${PETBY[id].name}</button>`; }).join('')}</div>${tab.s1Sel ? `<p style="margin:8px 0"><b>${PETBY[tab.s1Sel].name}</b>을(를) 받을까요? 한 번만 고를 수 있어요. <button type="button" class="rg-mini" data-s1ok>받기</button></p>` : '<p class="sub" style="color:#FFF4D0">나중에 고르려면 창을 닫아요. 이장 댁 펫 창에서 다시 열 수 있어요.</p>'}`;
         else if (!A.pets.length) h += '<p class="rg-fuse">시즌 1 보상으로 <b>희귀 펫 선택 상자 1개</b>를 받았어요! 이장 댁 펫 창에서 열 수 있어요.</p>';
         return h;
@@ -7375,7 +7381,7 @@
         if (t === 'gear') return H('장비 칸 9개') + ul(['투구, 망토, 갑옷, 벨트, 신발, 무기, 목걸이, 반지 두 개를 입어요.', '반지 두 개는 <b>서로 다른 종류</b>여야 해요.', '장비마다 입을 수 있는 레벨이 달라요. 레벨만 되면 누구나 입을 수 있어요.', '아바타에 보이는 모습이 싫으면 가방에서 <b>장비 안보이기</b>를 눌러요.'])
           + H('등급과 옵션') + ul([`등급은 ${D.GRADE.map(g => `<b style="color:${g.color}">${g.name}</b>`).join(', ')} 순서로 좋아요.`, '몬스터가 떨어뜨려요. 떨어질 때마다 옵션이 다르고, 기본 능력치도 −5%에서 +5%까지 달라져요.', `<b style="color:#FF86E0">고유 장비</b> ${D.UNIQ.length}개는 저마다 특별한 효과가 있고, 같은 레벨 사냥터에서 드물게 나와요.`, `<b style="color:#FFD23F">조선·중국·일본 갑옷과 투구</b> ${NG.SETS.length}벌은 나라마다 모습이 달라요. 그 나라 사냥터에서 나오고, 전설이 아닌 것은 마을 <b>장비 상인</b>도 팔아요.`, '메뉴의 <b>장비 도감</b>에서 어디에서 무엇이 나오는지 볼 수 있어요.'])
           + H('강화') + ul([`+${D.ENH.max}까지 할 수 있고, 1강마다 기본 능력치가 ${D.ENH.per * 100}% 올라요.`, '실패해도 장비는 <b>없어지지 않고 그대로</b>예요. 대신 <b>실패 경험치</b>가 쌓여요.', '실패 경험치가 <b>100%</b>가 되면 다음 강화는 무조건 성공해요. 성공하면 0%부터 다시 모아요.']) + tbl(['도전', '성공 확률', '실패 경험치', '골드'], D.ENH.rate.map((p, i) => [`+${i + 1}`, p + '%', p >= 100 ? '필요 없음' : `+${D.ENH.fx[i]}%`, fmtN(D.ENH.cost(i))]))
-          + H('강화 전승') + ul(['대장간의 <b>강화 전승</b>에서 한 장비의 강화를 <b>같은 자리</b>의 다른 장비로 옮겨요. 무기는 종류가 달라도 돼요.', '레벨 장비, 환생 10번 장비, 환생 20번 장비 순서로 한 단계 위로 옮기면 2, 두 단계 위로 옮기면 4가 줄어요.', '예: +15 검은 레벨 100 활에 옮기면 +15, 환생 10번 검이면 +13, 환생 20번 검이면 +11이 돼요.', '강화를 넘겨준 장비는 +0이 돼요.'])
+          + H('강화 전승') + ul(['대장간의 <b>강화 전승</b>에서 한 장비의 강화를 <b>같은 자리</b>의 다른 장비로 옮겨요. 무기는 종류가 달라도 돼요.', '레벨 장비, 환생 10번 장비, 환생 20번 장비 순서로 한 단계 위로 옮기면 2, 두 단계 위로 옮기면 4가 줄어요.', '예: +15 검은 레벨 100 활에 옮기면 +15, 환생 10번 검이면 +13, 환생 20번 검이면 +11이 돼요.', '강화를 넘겨준 장비는 +0이 돼요.', '전승 골드는 넘겨줄 장비를 그 단계까지 강화하는 골드의 절반이에요. 예: +10은 ' + fmtN(Math.round(enhSpent(10) * D.ENH.passFee)) + ' G, +15는 ' + fmtN(Math.round(enhSpent(15) * D.ENH.passFee)) + ' G'])
           + H('세트 장비') + '<p class="sub">던전 마지막 보스가 떨어뜨려요. 같은 세트를 2, 3, 5, 7개 입을 때마다 효과가 켜져요. 거래할 수 없어요.</p>' + Object.values(D.SETS).map(x => `<p style="margin:8px 0 2px"><b style="color:${x.color}">${x.name}</b> <small>(${x.boss})</small></p>${ul(x.fx.map(f => `${f.n}개: ${f.txt}`))}`).join('');
         if (t === 'pet') return ul([`이장 댁에서 한 번에 <b>${fmtN(D.PET.price)} G</b>로 뽑아요.`, '가진 펫 <b>모두의 능력</b>이 더해지고, 한 마리를 데리고 다녀요. 바꾸면 10분 뒤에 다시 바꿀 수 있어요.', `같은 펫이 또 나오면 펫 창(${kn('pet')})에서 <b>+${D.PET.max}까지 강화</b>해요.`, `+${D.PET.max}이 된 펫이 또 나오면 <b>영혼석</b>이 돼요. ${D.PET.soul}개를 모으면 그 등급 펫을 골라 갖는 선택 상자를 받아요.`, '어떤 영웅과 전설 펫은 그 던전의 보스를 이겨야 뽑기에 나와요. 펫 창에서 조건을 볼 수 있어요.', '펫은 거래할 수 없어요.'])
           + H(`특수 능력 (${kn('sp')} 키, 영웅과 전설 펫)`) + tbl(['펫', '능력', '다시 쓰기'], [['광개토대왕', '사방신의 수호: 5초 동안 불, 물, 땅, 번개를 막아요', '3분'], ['이순신', '필사즉생: 2초 동안 다치지 않아요', '5분'], ['청룡, 주작, 백호, 현무', '3초 동안 번개, 불, 땅, 물을 막아요', '3분'], ['거북선', '0.5초 동안 다치지 않아요', '5분']]) + '<p class="sub">요괴 펫의 능력은 펫 창에 적혀 있어요.</p>';
@@ -7392,7 +7398,7 @@
           + H('계급 대전') + ul([`메뉴의 계급 대전에서 비슷한 점수의 상대를 찾아요. <b>Lv.${D.RANK.minLv}</b>부터 점수가 걸려요.`, `같은 상대와는 하루 ${D.RANK.perDay}판까지예요. 물약은 2개까지 써요.`, '져도 장비와 경험치는 그대로예요.', '스승의 스킬과 고유 장비의 특별한 효과는 대전에서 꺼져요. 세트 효과는 절반이에요.']) + tbl(['계급', '점수'], D.RANK.tiers.slice(0, 7).map(x => [`<b style="color:${x.col}">${x.name}</b>`, x.min]).concat([['은왕관', '금메달 가운데 2위와 3위'], ['금왕관', '금메달 가운데 1위']]))
           + H('서버와 채널') + ul(['같은 서버에 있어야 서로 보여요. 메뉴의 <b>서버</b>에서 바꿔요.', '사람이 많으면 같은 지도도 채널로 나뉘어요. 친구가 안 보이면 채널을 맞춰 보세요.']);
         return H('자주 묻는 것') + ul(['<b>저장은 어떻게 하나요?</b> 로그인하면 저절로 저장돼요. 끝내기 전에 메뉴에서 한 번 더 저장하면 더 안전해요.', '<b>캐릭터를 더 만들 수 있나요?</b> 3명까지예요. 닉네임, 가방, 창고, 골드, 펫은 함께 쓰고 레벨, 환생, 스킬, 스승, 던전 기록은 따로예요.', '<b>골드는 어떻게 모으나요?</b> 사냥하고, 안 쓰는 장비를 약방에서 팔고, 보물 상자와 황금 도깨비를 찾아보세요.', '<b>몬스터가 너무 세요.</b> 스탯 포인트를 올리고, 장비를 강화하고, 약점 속성 스킬을 써 보세요. 물약도 넉넉히 챙겨요.', '<b>길을 잃었어요.</b> ' + kn('rc') + ' 키나 귀환 주문서로 마을에 갈 수 있어요.', '<b>융합에 쓴 스킬은 어떻게 되나요?</b> 없어지지 않아요. 기본 스킬 칸에 그대로 넣어 쓸 수 있어요.', '<b>화면이 느려요.</b> 설정에서 효과를 줄이고, 다른 창을 닫아 보세요.'])
-          + H('베타 시즌 2') + ul(['시즌 2에서는 레벨, 환생, 스탯, 스킬, 던전 기록, 타이틀, 랭킹이 처음으로 돌아갔어요.', '장비, 골드, 펫, 창고는 그대로예요. 레벨이 모자라 못 입는 장비는 창고나 가방에 있어요.']);
+          + H('베타 시즌 2') + ul(['시즌 2에서는 환생, 스탯, 스킬, 던전 기록, 타이틀, 랭킹, 입은 장비, 가방, 창고가 처음으로 돌아갔어요.', '골드, 펫, 늘린 가방 칸 수는 그대로예요.', '시즌이 바뀔 때 환생을 한 번이라도 했으면 Lv.100으로, 안 했으면 레벨 그대로 시작해요.']);
       }
       function guideHtml() {
         const reb = S.reb || 0, hell = S.hell || 0;
@@ -8922,7 +8928,7 @@
           if (!RUN && !mine.some(x => x.id === tab.fgSel)) tab.fgSel = (mine.find(x => (ITEMS[x.id].en || 0) < ENH.max) || mine[0] || {}).id || null;
           const FT = RUN ? '' : tabs('forge', [['enh', '장비 강화'], ['pass', '강화 전승'], ['make', '장비 만들기']]), mkOn = !RUN && tab.forge === 'make';
           if (mkOn) h = head('대장간 · 장비 만들기', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox() + FT + rateTag(townM(), 'gear') + makeGearHtml();
-          else if (!RUN && tab.forge === 'pass') h = head('대장간 · 강화 전승', '한 장비의 강화를 <b>같은 자리</b>의 다른 장비로 옮겨요. 골드는 들지 않아요') + npcBox() + FT + passUpHtml(mine);
+          else if (!RUN && tab.forge === 'pass') h = head('대장간 · 강화 전승', '한 장비의 강화를 <b>같은 자리</b>의 다른 장비로 옮겨요. 넘겨줄 장비 강화 골드의 절반이 들어요') + `<span class="rg-gold">${fmtN(S.gold)} G</span>` + npcBox() + FT + passUpHtml(mine);
           else {
           h = head('대장간 · 장비 강화', `<span class="rg-gold">${fmtN(S.gold)} G</span> · +0 → +${ENH.max} · 1강마다 기본 능력치 +${Math.round(ENH.per * 100)}% · <b style="color:#9AF0B0">실패해도 장비는 그대로예요</b> · <b style="color:#FFD23F">실패 경험치가 100%가 되면 무조건 성공해요</b>`) + npcBox() + FT + rateTag(townM(), 'forge');
           h += `<div class="rg-forge${RUN ? ' running' : ''}"><ul class="rg-list"><li class="rg-forgeh">🛡 내 장비 고르기</li>${mine.length ? mine.map(x => { const it = ITEMS[x.id], en = it.en || 0, full = en >= ENH.max; return `<li class="rg-row${tab.fgSel === x.id ? ' sel' : ''}">${itemIcon(x.id)}<span class="grow"><span class="nm" style="color:${GRADE[it.grade || 0].color}">${it.name}${qTag(it)}${x.worn ? ' <small style="color:#9AF0B0">입는 중</small>' : ''}</span><span class="ds">${full ? '최고 강화!' : `+${en}→+${en + 1} · 성공 ${enhNow(it, !!tab.fgMet)}%${it.fx ? ` · 실패 경험치 ${it.fx}%` : ''} · ${fmtN(enhCost(en))} G`}</span></span><button type="button" class="rg-mini${tab.fgSel === x.id ? ' on' : ' ghost'}" data-fgsel="${x.id}">고르기</button></li>`; }).join('') : '<li class="rg-row">강화할 장비가 없어요. 사냥터에서 장비를 얻어 오세요!</li>'}</ul>`;
@@ -9231,21 +9237,23 @@
       /* 강화 전승: a 의 강화를 b 로 (같은 자리 · 급이 오르면 한 급마다 −2 · a 는 +0) */
       const passSlot = (a, b) => !!(a && b && a.uid && b.uid && a.uid !== b.uid && a.slot === b.slot && S.gear[a.uid] && S.gear[b.uid]);
       const passOk = (a, b) => passSlot(a, b) && ENH.pass(a, b) > (b.en || 0);
+      const passCost = a => Math.round(enhSpent(a.en) * ENH.passFee);   // 전승 골드 = 넘겨줄 장비의 강화 투자금 × 1/2 (12/28 선생님)
       const passRank = it => ['레벨 장비', '환생 10 장비', '환생 20 장비'][ENH.rank(it)];
       function passUpHtml(mine) {
         const L = mine.map(x => Object.assign({ it: ITEMS[x.id] }, x)), A = L.filter(x => (x.it.en || 0) > 0); if (!A.some(x => x.id === tab.psA)) tab.psA = null;
         const a = tab.psA && ITEMS[tab.psA], B = a ? L.filter(x => passSlot(a, x.it)) : []; if (!B.some(x => x.id === tab.psB)) tab.psB = null; const b = tab.psB && ITEMS[tab.psB];
         const row = (x, k, ds, off) => `<li class="rg-row${tab[k] === x.id ? ' sel' : ''}">${itemIcon(x.id)}<span class="grow"><span class="nm" style="color:${GRADE[x.it.grade || 0].color}">${x.it.name}${x.worn ? ' <small style="color:#9AF0B0">입는 중</small>' : ''}</span><span class="ds">${ds}</span></span><button type="button" class="rg-mini${tab[k] === x.id ? ' on' : ' ghost'}" data-${k.toLowerCase()}="${x.id}" ${off ? 'disabled' : ''}>${off ? '안 돼요' : '고르기'}</button></li>`;
-        let h = `<div class="rg-forge pass"><ul class="rg-list"><li class="rg-forgeh">① 강화를 넘겨줄 장비</li>${A.length ? A.map(x => row(x, 'psA', `${D.SLOT_NAME[x.it.slot]} · Lv.${x.it.req} · ${passRank(x.it)}`)).join('') : '<li class="rg-row">강화한 장비가 아직 없어요.</li>'}</ul>`;
+        let h = `<div class="rg-forge pass"><ul class="rg-list"><li class="rg-forgeh">① 강화를 넘겨줄 장비</li>${A.length ? A.map(x => row(x, 'psA', `${D.SLOT_NAME[x.it.slot]} · Lv.${x.it.req} · ${passRank(x.it)} · 전승 골드 <b style="color:#FFD23F">${fmtN(passCost(x.it))} G</b>`)).join('') : '<li class="rg-row">강화한 장비가 아직 없어요.</li>'}</ul>`;
         h += `<ul class="rg-list"><li class="rg-forgeh">② 강화를 받을 장비</li>${!a ? '<li class="rg-row">먼저 왼쪽에서 넘겨줄 장비를 골라요.</li>' : B.length ? B.map(x => { const n = ENH.pass(a, x.it), ok = passOk(a, x.it); return row(x, 'psB', `Lv.${x.it.req} · ${passRank(x.it)} · ${ok ? `<b style="color:#9AF0B0">+${x.it.en || 0} → +${n}</b>` : `옮기면 +${n}이라 지금(+${x.it.en || 0})보다 높지 않아요`}`, !ok); }).join('') : `<li class="rg-row">같은 자리(${D.SLOT_NAME[a.slot]})의 다른 장비가 없어요.</li>`}</ul></div>`;
-        if (b && passOk(a, b)) { const n = ENH.pass(a, b), low = (a.en || 0) - n;
-          h += `<div class="rg-passup">${itemIcon(tab.psA)}<span><b>${a.name}</b><small>→ +0이 돼요</small></span><i>➜</i>${itemIcon(tab.psB)}<span><b>${b.name}</b><small style="color:#9AF0B0">→ +${n}${low ? ` (급이 올라 −${low})` : ''}</small></span></div>` + (tab.psAsk ? `<div class="warnbox">강화를 정말 옮길까요? <b>${a.name}</b>은(는) +0이 되고 되돌릴 수 없어요.${a.fx ? ' 모은 실패 경험치도 사라져요.' : ''}</div><div class="two"><button type="button" class="go warn" data-psdo>예, 옮겨요</button><button type="button" class="go" style="background:#2A325E;color:#FFFFFF" data-psno>아니요</button></div>` : '<button type="button" class="go" data-psask>강화 전승하기</button>'); }
-        return h + '<p class="sub">레벨 장비 → 환생 10 장비 → 환생 20 장비로 한 단계 올라갈 때마다 강화가 2씩 줄어요. 같은 급이나 아래 급으로 옮기면 그대로예요.</p>';
+        if (b && passOk(a, b)) { const n = ENH.pass(a, b), low = (a.en || 0) - n, fee = passCost(a), poor = S.gold < fee;
+          h += `<div class="rg-passup">${itemIcon(tab.psA)}<span><b>${a.name}</b><small>→ +0이 돼요</small></span><i>➜</i>${itemIcon(tab.psB)}<span><b>${b.name}</b><small style="color:#9AF0B0">→ +${n}${low ? ` (급이 올라 −${low})` : ''}</small></span></div><div class="rg-anvil" style="min-height:0">` + `<p class="sub">전승 골드 <b style="color:#FFD23F">${fmtN(fee)} G</b> · 지금 가진 골드 ${fmtN(S.gold)} G</p>` + (poor ? `<button type="button" class="go" disabled>골드가 ${fmtN(fee - S.gold)} G 모자라요</button>` : tab.psAsk ? `<div class="warnbox"><b>${fmtN(fee)} G</b>를 내고 강화를 정말 옮길까요? <b>${a.name}</b>은(는) +0이 되고 되돌릴 수 없어요.${a.fx ? ' 모은 실패 경험치도 사라져요.' : ''}</div><div class="two"><button type="button" class="go warn" data-psdo>예, 옮겨요</button><button type="button" class="go" style="background:#2A325E;color:#FFFFFF" data-psno>아니요</button></div>` : '<button type="button" class="go" data-psask>강화 전승하기</button>') + '</div>'; }
+        return h + '<p class="sub">레벨 장비 → 환생 10 장비 → 환생 20 장비로 한 단계 올라갈 때마다 강화가 2씩 줄어요. 같은 급이나 아래 급으로 옮기면 그대로예요. 전승 골드는 넘겨줄 장비를 그 단계까지 강화하는 골드의 절반이에요.</p>';
       }
       function passUp() {
         const a = ITEMS[tab.psA], b = ITEMS[tab.psB]; if (G.trade) { say('거래 중에는 옮길 수 없어요', 2); return; }
         if (!passOk(a, b) || ![a, b].every(x => count(x.id) || Object.values(S.eq).includes(x.id))) return;
-        const n = ENH.pass(a, b), ga = S.gear[a.uid], gb = S.gear[b.uid]; gb.en = n; delete gb.fx; ga.en = 0; delete ga.fx; regGear(a.uid, ga); regGear(b.uid, gb); tab.psAsk = 0; tab.psA = tab.psB = null;
+        const fee = passCost(a); if (S.gold < fee) { say(`골드가 모자라요 (${fmtN(fee)} G)`, 2); return; }
+        S.gold -= fee; const n = ENH.pass(a, b), ga = S.gear[a.uid], gb = S.gear[b.uid]; gb.en = n; delete gb.fx; ga.en = 0; delete ga.fx; regGear(a.uid, ga); regGear(b.uid, gb); tab.psAsk = 0; tab.psA = tab.psB = null;
         restat(); if (net) net.retrack(); markDirty(true); save(true); G.flash = 0.2; Fx.levelUp(G.px, G.py); say(`강화를 옮겼어요! 「${ITEMS[b.id].name}」`, 3);
       }
       /* 목표 단계까지: ① +ENH.quick 까지는 그림 없이 한 번에 ② 그다음부터는 한 번씩 그림과 함께 (실패해도 이어서) · [멈추기]·골드 부족이면 끝 · once = 한 번만 */
