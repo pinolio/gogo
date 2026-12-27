@@ -265,13 +265,13 @@
       pond: ['n_jp_pool', 280, 8, 4], garden: ['n_jp_pool', 216, 6, 3], tree: [['jj_cherry1', 118], ['jj_pine1', 116], ['jj_maple', 104], ['jj_cherry2', 118]], bloom: [['jj_cherry1', 124], ['jj_cherry2', 124], ['jj_pine2', 116]],
       lamp: ['jp_lamp', 42], guard: ['jp_stonelamp', 50], pot: ['jp_pot', 46], stall: ['n_jp_stall', 136, 3, 1], shed: 'n_jp_shed', gate: { n: 'jp_torii2', pw: 1 }, petal: ['#FFC2D8', '#FF9EC2', '#FFFFFF'], water: ['오사카', '에도', '히로시마', '후쿠오카', '나하'] },
     cn: { house: [['4', 200], ['3', 204], ['5', 190], ['6', 212], ['4b', 200], ['5b', 190], ['6b', 212]].map(q => ['n_cn_h' + q[0], q[1], 6, 4]), hut: [['n_cn_h1', 172, 5, 3], ['n_cn_h6', 184, 5, 3], ['n_cn_h3', 172, 5, 3]], bld: 'n_cn_b_',
-      pond: ['cn_pool', 280, 8, 4], garden: ['cn_pavil', 226, 6, 3], tree: [['jj_willow', 116], ['dc_magnolia', 108], ['jj_pine2', 112], ['dc_ginkgo', 104]], bloom: [['dc_magnolia', 116], ['jj_cherry2', 118], ['jj_willow', 118]],
-      lamp: ['cn_lamp', 62], guard: ['cn_lion2', 58], pot: ['cn_pot', 40], stall: ['cn_stall', 104, 3, 1], shed: 'cn_shed', petal: ['#FF6A5A', '#FFC23D', '#FF9EC2'], water: ['소주', '항주', '양주', '남경', '상해', '광동 광주'] }
+      pond: ['cn_pool', 280, 8, 4], garden: ['n_cn_pavil', 236, 6, 3], tree: [['jj_willow', 116], ['dc_magnolia', 108], ['jj_pine2', 112], ['dc_ginkgo', 104]], bloom: [['dc_magnolia', 116], ['jj_cherry2', 118], ['jj_willow', 118]],
+      lamp: ['cn_lamp', 62], guard: ['cn_lion2', 58], pot: ['cn_pot', 40], stall: ['n_cn_stall', 128, 3, 1], shed: 'cn_shed', petal: ['#FF6A5A', '#FFC23D', '#FF9EC2'], water: ['소주', '항주', '양주', '남경', '상해', '광동 광주'] }
   };
   // 도시마다 한가운데 큰길 위에 서는 명소 [그림, 폭, 이름표] · 없는 도시는 mark 에서 고름
   // 명소 그림: pw 폭, fh 막는 세로 칸, in 그림 양옆 빈칸, side 양옆에 함께 서는 그림 [그림, 폭, 가로 칸, 세로 칸, 가운데에서 떨어진 칸], front 앞에 서는 문
   const LM = { castle: { n: 'n_jp_castle', pw: 500, fh: 9, in: 1, mid: 420 }, tower5: { n: 'n_jp_tower5', pw: 206, fh: 4, in: 1, side: ['n_jp_temple', 262, 7, 4, 8] }, shrine: { n: 'n_jp_temple', pw: 440, fh: 6, in: 1, front: ['jp_torii2', 230] }, torii: { n: 'jp_torii2', pw: 200, fh: 1, sea: 1 },
-    palace: { n: 'cn_palace2', pw: 620, fh: 8, in: 1, side: ['cn_tower7', 128, 3, 3, 12] }, gate: { n: 'cn_citygate', pw: 330, fh: 5, in: 0, side: ['cn_pavil', 220, 6, 3, 10] }, tower7: { n: 'cn_tower7', pw: 230, fh: 4, in: 1, side: ['cn_pavil', 230, 6, 3, 9] } };
+    palace: { n: 'n_cn_palace', pw: 640, fh: 8, in: 1, side: ['n_cn_tower7', 128, 3, 3, 12] }, gate: { n: 'n_cn_citygate', pw: 480, fh: 5, in: 1, side: ['n_cn_pavil', 220, 6, 3, 10] }, tower7: { n: 'n_cn_tower7', pw: 216, fh: 4, in: 1, side: ['n_cn_pavil', 230, 6, 3, 9] } };
   const MARK = { 오사카: ['castle', '오사카성'], 히메지: ['castle', '히메지성'], 구마모토: ['castle', '구마모토성'], 히로시마: ['castle', '히로시마성'], 나고야: ['castle', '나고야성'], 에도: ['castle', '에도성'], 가나자와: ['castle', '가나자와성'], 센다이: ['castle', '센다이성'],
     이쓰쿠시마: ['torii', '바다 위의 붉은 문'], 교토: ['tower5', '오층탑'], 나라: ['shrine', '큰 절'],
     북경: ['palace', '자금성'], 심양: ['palace', '심양 고궁'], 남경: ['palace', '남경 황궁'], 산해관: ['gate', '천하제일관'], 서안: ['tower7', '대안탑'], 항주: ['tower7', '뇌봉탑'], 소주: ['tower7', '호구탑'] };
