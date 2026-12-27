@@ -85,7 +85,7 @@
       if (!r.k) { X.say('짐이 이미 비어 있어요', 3); return; }
       const got = X.item('m_' + r.k, r.n); X.float(G.px, G.py - 80, got ? `${nm(r.k)} +${F(r.n)}` : '가방이 가득 찼어요', '#FFE45C', true); X.dirty();
       if (r.ban) { G.title = { t: 0, text: `${V.name} 출입 금지`, sub: `보부상을 ${r.cnt}번 공격해 이장이 문을 막았어요` }; }
-      X.say(r.ban ? `${V.name} 이장이 ${left(r.ban)} 동안 출입을 막았어요` : `${nm(r.k)} ${F(r.n)}개를 빼앗았어요 · ${V.name} 이장의 경고 ${r.cnt}/${VL.CFG.ROB_BAN}`, 4.5);
+      X.say(r.ban ? `${V.name} 이장이 ${left(r.ban)} 동안 출입을 막았어요` : `${got ? `${nm(r.k)} ${F(r.n)}개를 빼앗았어요` : '가방이 가득 차서 짐을 챙기지 못했어요'} · ${V.name} 이장의 경고 ${r.cnt}/${VL.CFG.ROB_BAN}`, 4.5);
     }
     const kill = m => { if (m.rd !== 'ped') return gu.kill(m); if (!m.dead) { m.dead = true; m.hp = 0; m.noRespawn = true; X.Fx.burst(m.x, m.y - 30, 18, X.Fx.pal('earth')); robbed(m); } return true; };
     function drawMon(c, m, now) {

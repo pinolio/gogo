@@ -6099,7 +6099,7 @@
         const btn = has ? '<span class="rg-mini on">배움</span>' : go && !open ? `<span class="sk-at lk">🔒 던전 ${gt}단계</span>` : go ? `<button type="button" class="rg-mini" data-learn="${id}" ${S.gold >= c ? '' : 'disabled'}>배우기 ${fmtN(c)} G</button>` : `<span class="sk-at">📍 ${P1.town}</span>`;
         return `<li class="rg-row" style="--c:${skCol(id)}"><img class="rg-sk" src="${skPic(id)}" alt=""><span class="grow"><span class="nm">${BOOK.nameOf(id)}${BOOK.CLAN[id] ? ` <small class="sk-k cl">${BOOK.CLAN[id]}</small>` : ''}${has ? pTag(id) : gt && !(go && !open) ? ` <small class="sk-k lv${gt}d">${open ? '✔' : '🔒'} 던전 ${gt}단계</small>` : ''}</span><span class="ds">${skDesc(id)}${tale ? `<br><span class="sk-tale">${tale}</span>` : ''}</span></span>${btn}</li>`;
       }
-      const skGateNote = () => `던전 표시가 있는 스킬은 던전 입구에서 고르는 <b>1·2·3단계(Lv1·Lv2·Lv3)</b> 가운데 그 단계를 깨야 배워요. 일곱 던전 어느 곳이든 괜찮아요. 지금 깬 단계: <b>${BOOK.dgBest(S) ? `${BOOK.dgBest(S)}단계` : '아직 없어요'}</b>`;
+      const skGateNote = () => `던전 표시가 있는 스킬은 던전 입구에서 고르는 <b>1·2·3단계(Lv1·Lv2·Lv3)</b> 가운데 그 단계를 깨야 배워요. 단계가 있는 던전이면 어느 곳이든 괜찮아요. 지금 깬 단계: <b>${BOOK.dgBest(S) ? `${BOOK.dgBest(S)}단계` : '아직 없어요'}</b>`;
       // 이 마을에서 배우는 스킬
       function skHereHtml() {
         const town = skPlace(), L = BOOK.at(town), own = L.filter(id => !BOOK.COMMON.includes(id)), com = L.filter(id => BOOK.COMMON.includes(id)), ul = A => `<ul class="rg-list">${A.map(id => skRow(id, true)).join('')}</ul>`;
@@ -7378,7 +7378,7 @@
           + H('무기') + ul([`무기는 <b>${WP.SIDS.length}종류</b>예요. 검과 지팡이는 어디서나 팔고, 나머지는 <b>그 무기와 관련된 고을</b>의 장비 상인이 팔아요. 그 고을 둘레 몬스터도 떨어뜨려요.`, `무기마다 <b>숙련도</b>가 0부터 ${BOOK.PMAX}까지 있어요. 스탯 창 맨 아래에서 볼 수 있어요.`, `무기와 <b>어울리는 스킬</b>은 피해가 ${Math.round((WP.MATCH - 1) * 100)}% 늘어요.`]) + tbl(['무기', '특징', '필요 스탯', '파는 고을'], WP.SIDS.map(k => [WP.TYPE[k].name, WP.TYPE[k].tip, D.STAT[WP.TYPE[k].need[0]].name, WP.townsOf(k).slice(0, 5).join(', ') || '모든 고을']))
           + H('환생') + ul(['<b>저승 10-5 오도전륜대왕</b>을 이길 때마다 한 번 할 수 있어요.', `환생하면 Lv.1로 돌아가고 <b>스탯 포인트 ${D.REBIRTH.bonus}개</b>를 받아요. 최대 ${D.REBIRTH.max}번이에요.`, `환생 1번마다 스킬을 다시 쓰는 시간이 ${D.REBIRTH.cdCut}% 줄어요.`, '장비, 가방, 골드, 스승, 배운 스킬과 숙련도는 모두 그대로예요.', '환생 횟수가 많으면 더 높은 단계의 던전이 열려요. 스승의 마지막 가르침도 환생을 1번 해야 받아요.'])
           + H('쓰러지면') + ul(['경험치가 조금 줄고 마지막 마을에서 다시 시작해요.', 'Lv.100까지의 사냥터에서는 장비를 잃지 않아요.', '<b>Lv.101 이상인 곳</b>(저승과 던전)에서 쓰러지면 입은 장비와 가방 속 장비가 하나하나 <b>2%</b> 확률로 사라져요. 아끼는 장비는 창고에 넣어 두세요.', '파티원이 10초 동안 곁에 있어 주면 잃는 것 없이 일어나요.']);
-        if (t === 'magic') return H('스킬 배우기') + ul(['처음에는 <b>마법 화살</b>을 쓸 수 있어요.', `<b>아주 기본 스킬 ${BOOK.COMMON.length}가지</b>는 어느 마을에서나 배워요. 도술 서원에서 골드를 내고 배우고, 서원이 없는 작은 마을에서는 이장 댁에서 배워요.`, '<b>좋은 스킬은 지역마다 달라요</b>. 그 지역의 도술 서원에 가야 배울 수 있어요. 레벨이 낮아도 배울 수 있어요.', '좋은 스킬에는 <b>던전 1·2·3단계</b> 표시가 있어요. 던전 입구에서 고르는 Lv1·Lv2·Lv3 가운데 그 단계를 깨야 배워요. 일곱 던전 어느 곳이든 괜찮아요.', '일본과 중국에 가면 그 나라 스킬을 배워요. 중국에서는 소림사, 무당파, 화산파 같은 <b>무림 문파</b>의 무공을, 일본 스즈카 고개에서는 <b>닌자의 도적 스킬</b>을 배워요.', `스킬 창(${kn('sk')})의 <b>지역별 스킬</b>에서 어디에 가면 무엇을 배우는지 볼 수 있어요.`, '스킬은 <b>기본 스킬</b>과 <b>융합 스킬</b> 두 가지예요. 스킬 창에서 기본 스킬 네 칸, 융합 스킬 네 칸에 넣어요. 스킬 세팅은 두 벌을 만들 수 있어요.'])
+        if (t === 'magic') return H('스킬 배우기') + ul(['처음에는 <b>마법 화살</b>을 쓸 수 있어요.', `<b>아주 기본 스킬 ${BOOK.COMMON.length}가지</b>는 어느 마을에서나 배워요. 도술 서원에서 골드를 내고 배우고, 서원이 없는 작은 마을에서는 이장 댁에서 배워요.`, '<b>좋은 스킬은 지역마다 달라요</b>. 그 지역의 도술 서원에 가야 배울 수 있어요. 레벨이 낮아도 배울 수 있어요.', '좋은 스킬에는 <b>던전 1·2·3단계</b> 표시가 있어요. 던전 입구에서 고르는 Lv1·Lv2·Lv3 가운데 그 단계를 깨야 배워요. 단계가 있는 던전이면 어느 곳이든 괜찮아요.', '일본과 중국에 가면 그 나라 스킬을 배워요. 중국에서는 소림사, 무당파, 화산파 같은 <b>무림 문파</b>의 무공을, 일본 스즈카 고개에서는 <b>닌자의 도적 스킬</b>을 배워요.', `스킬 창(${kn('sk')})의 <b>지역별 스킬</b>에서 어디에 가면 무엇을 배우는지 볼 수 있어요.`, '스킬은 <b>기본 스킬</b>과 <b>융합 스킬</b> 두 가지예요. 스킬 창에서 기본 스킬 네 칸, 융합 스킬 네 칸에 넣어요. 스킬 세팅은 두 벌을 만들 수 있어요.'])
           + H('숙련도') + ul([`사냥터와 던전에서 <b>몬스터가 가까이 있을 때 스킬을 쓰면</b> 숙련도가 올라요. 최고는 <b>${BOOK.PMAX}</b>이에요.`, '다시 쓰는 시간이 긴 스킬은 한 번 쓸 때 더 많이 올라요. 오를수록 다음 숙련도까지 더 오래 걸려요.', '숙련도 1마다 피해가 2% 늘고, 20을 넘으면 1%씩 늘어요. 회복과 보호막은 그 절반이에요.', '환생해도 숙련도는 그대로예요.'])
           + H('융합 스킬') + ul([`<b>숙련도 ${BOOK.PMAX}</b>인 스킬 두 개가 있으면 스스로 깨우쳐요. 스킬 창(${kn('sk')})의 <b>융합</b>에서 <b>언제 어디서든</b> 할 수 있고, 언제나 성공해요.`, '숙련도를 끝까지 올린 기본 스킬이면 <b>어떤 것끼리든</b> 섞을 수 있어요. 지역 스킬, 스승의 스킬, 같은 원소끼리도 돼요.', `스승의 스킬 가운데 어울리는 짝 ${Object.keys(JS.FU).length}가지에서는 <b>★ 특별 융합</b>이 태어나요.`, `태어난 스킬은 <b>융합 스킬 칸</b> ${['fq', 'fw', 'fe', 'fr'].map(kn).join(' ')}에 넣어요. 네 칸 모두 처음부터 열려 있어요.`, '재료로 쓴 스킬은 <b>없어지지 않아요</b>. 기본 스킬 칸에 그대로 넣고, 다른 융합에도 또 쓸 수 있어요.'])
           + tbl(['섞는 원소', '태어나는 스킬'], D.FUSION.map(f => [`<b style="color:${ELEM[f[0]].color}">${EN(f[0])}</b> + <b style="color:${ELEM[f[1]].color}">${EN(f[1])}</b>`, `${f[2]} (${KIND_TXT[f[3]]})`]))
@@ -7413,7 +7413,7 @@
       }
       function guideHtml() {
         const reb = S.reb || 0, hell = S.hell || 0;
-        const done = [S.lv >= D.MAX_LV || reb > 0 || hell > 0, reb > 0 || hell >= 50, !!S.kingAt, !!S.ysAt, !!(S.jjAt && S.cjWin && S.drAt && S.bsAt)];
+        const done = [S.lv >= D.MAX_LV || reb > 0 || hell > 0, reb > 0 || hell >= 50, !!S.kingAt, !!S.ysAt, !!(S.jjAt && S.cjWin && S.drAt && S.bsAt), D.ND_KEYS.every(k => S[k + 'At'])];
         const cur = done.indexOf(false);
         const vil = D.REGIONS.map((R, i) => `<span class="gd-v${MAPBY[S.map] && !MAPBY[S.map].kor && MAPBY[S.map].region === i && !MAPBY[S.map].hell ? ' here' : ''}"><b>${R.name}</b><small>Lv.${D.LV_RANGE[i][0]}~${D.LV_RANGE[i][1]}</small></span>`).join('<i>→</i>');
         const step = (n, ic, title, sub, body) => `<section class="gd-step${done[n] ? ' done' : ''}${cur === n ? ' now' : ''}"><div class="gd-no">${done[n] ? '✔' : n + 1}</div><div class="gd-body"><h4>${ic} ${title}${cur === n ? ' <em>지금 여기!</em>' : ''}</h4><small>${sub}</small>${body}</div></section>`;
@@ -7423,7 +7423,8 @@
           ${step(1, '🔥', '지옥도 — 저승 열 관문', 'Lv.100 이상', `<p>Lv.100 이 되면 <b>큰 도시마다</b> <b>저승차사 강림</b>이 나타나요. 지옥 열 관문(관문마다 5단계)의 대왕들을 차례로 이겨요.</p><p class="gd-tip">💡 마지막 <b>10-5 오도전륜대왕</b>을 이기면 <b>환생</b>(스탯 포인트 +20) · 저승에서 쓰러지면 장비를 잃을 수 있으니 조심!</p>`)}
           ${step(2, '🏯', '광개토대왕 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>할아버지의 이야기를 잘 들으세요.</b></p>`)}
           ${step(3, '⚓', '이순신 장군님 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>벽화를 찾아보세요.</b></p>`)}
-          ${step(4, '🐉', '남은 던전 네 곳', '환생 1번부터', '<p><b>진주성 던전</b>(진주), <b>탄금대 용소</b>(충주), <b>동래성 던전</b>(동래), <b>교토 던전</b>(일본 교토)이 기다려요. 단계를 올릴수록 더 좋은 장비가 나와요.</p><p class="gd-tip">💡 던전 지킴이에게 말을 걸어 Lv1부터 골라요. 친구와 파티로 깨도 인정돼요.</p>')}
+          ${step(4, '🐉', '던전 네 곳 더', '환생 1번부터', '<p><b>진주성 던전</b>(진주), <b>탄금대 용소</b>(충주), <b>동래성 던전</b>(동래), <b>교토 던전</b>(일본 교토)이 기다려요. 단계를 올릴수록 더 좋은 장비가 나와요.</p><p class="gd-tip">💡 던전 지킴이에게 말을 걸어 Lv1부터 골라요. 친구와 파티로 깨도 인정돼요.</p>')}
+          ${step(5, '🏔', `세 나라의 새 던전 ${D.ND_KEYS.length}곳`, '환생 1번부터', `<p>${D.ND_KEYS.map(k => `<b>${D.ND[k].name}</b>(${MAPBY[D.ND[k].home].name})`).join(', ')}이 열려 있어요. 장수 넷을 이기면 보스의 문이 열려요.</p><p class="gd-tip">💡 어느 던전이든 단계를 깨면 그 단계의 <b>좋은 스킬</b>을 배울 수 있어요.</p>`)}
         </div>`;
       }
       // v213 사방신의 수호 = 작은 사방신 넷이 둘레를 돎 · 필사즉생 = 금빛 보호막 + 빛살
