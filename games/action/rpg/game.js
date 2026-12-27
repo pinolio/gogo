@@ -976,6 +976,11 @@
   .rg-grid.trashing .rg-cell:not(.empty) { cursor: pointer; outline: 2px dashed #FF5A5F; outline-offset: -3px; }
   .rg-grid.trashing .rg-cell.tsel { outline: 3px solid #FF5A5F; outline-offset: 0; background: radial-gradient(circle at 35% 30%, #6A2A40, #3A1020 75%); }
   .rg-cell .tck { position: absolute; left: 2px; top: 1px; font-size: 13px; color: #FFFFFF; background: #FF5A5F; border-radius: 4px; padding: 0 3px; line-height: 1.3; border: 1px solid #0A0E24; }
+  .rg-tabs .rg-brkb { background: #14523A; color: #B8FFD4; border-color: #3DDC84; } .rg-tabs .rg-brkb.on { margin-left: auto; } .rg-bktt { color: #FFE45C; font-size: 16px; align-self: center; }
+  .rg-bkck { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 4px 8px; margin: 0 0 8px; } .rg-bkck .rg-check { margin: 0; } .rg-bkck .rg-check.none { opacity: .55; } .rg-bkck small { color: #C8D4FF; }
+  .rg-bkbar { position: sticky; top: 0; z-index: 3; } .rg-bkbar .hi { display: block; color: #FFD23F; } .rg-bkbar .rg-mats { margin-top: 4px; }
+  .rg-bkgrid .rg-cell.bsel { outline: 3px solid #3DDC84; outline-offset: 0; background: radial-gradient(circle at 35% 30%, #1E6A4A, #0E3A28 75%); } .rg-bkgrid .rg-cell.bsel .tck { background: #14803F; }
+  .rg-best { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 8px; } .rg-best small { flex: 1; min-width: 200px; color: #C8D4FF; font-size: 12px; line-height: 1.45; } .rg-best .up { color: #7CF0A0; } .rg-best .dn { color: #FF9A8A; }
   .rg-trashbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; } .rg-trashbar span { margin-right: auto; }
   .rg-tslist { display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow-y: auto; margin: 6px 0; justify-content: center; }
   .rg-tslist .it { display: grid; justify-items: center; width: 74px; font-size: 11px; line-height: 1.2; text-align: center; } .rg-tslist .it em { font-style: normal; }
@@ -2559,7 +2564,7 @@
         }
         const drops = [];
         (Array.isArray(m.d) ? m.d : []).slice(0, 20).forEach(sp => { const id = ptDropMake(sp); if (id) drops.push(id); });
-        const gotD = []; drops.forEach((id, i) => { const it = ITEMS[id]; if (addItem(id, 1) && gotD.push(id) && q) setTimeout(() => float(q.x, q.y - q.spr.h - 34 - i * 14, '획득: ' + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : '') + ' (파티)', it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
+        const gotD = []; drops.forEach((id, i) => { const it = ITEMS[id], gt = bulk.loot(id); if (gt === 'got') gotD.push(id); if (gt && q) setTimeout(() => float(q.x, q.y - q.spr.h - 34 - i * 14, (gt === 'brk' ? '분해: ' : '획득: ') + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : '') + ' (파티)', it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
         if (gotD.some(id => ITEMS[id].uq && !ITEMS[id].legend)) { G.title = { t: 0, text: '고유 장비!', sub: gotD.map(id => ITEMS[id]).find(it => it.uq).name }; G.flash = 0.3; Fx.levelUp(G.px, G.py); }
         if (gotD.some(id => ITEMS[id].legend)) { G.title = { t: 0, text: '전설 장비!', sub: gotD.map(id => ITEMS[id]).find(it => it.legend).name }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
         if (gotD.some(id => ITEMS[id].slot)) say('파티 몫으로 장비를 얻었어요! 가방(I)에서 옵션을 보고 입어 보세요');
@@ -5850,7 +5855,7 @@
         if (!m.dummy) MAT.drop(m.def.name, m.boss, roll, M);   // 채집물 (materials.js)
         const swP = SX.on && SX.swordSx && M.sx && M.sx !== 'king' ? (m.boss ? SX.swordRate.boss : SX.swordRate.mob) : 0; if (PS && Math.random() < swP) mateD.push('swKing');   // v411 파티원도 따로 굴림
         if (S.reb >= 1 && Math.random() < swP) { const u = newUid(); S.gear[u] = { b: 'swKing', en: 0, q: rollQ(), op: rollOpts(8, optCount(false, m.boss, false)) }; drops.push(regGear(u, S.gear[u])); }   // v150 왕을 죽인 검
-        const gotD = []; drops.forEach((id, i) => { const it = ITEMS[id]; if (addItem(id, 1) && gotD.push(id)) setTimeout(() => float(m.x, m.y - m.spr.h - 34 - i * 14, '획득: ' + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : ''), it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
+        const gotD = []; drops.forEach((id, i) => { const it = ITEMS[id], gt = bulk.loot(id); if (gt === 'got') gotD.push(id); if (gt) setTimeout(() => float(m.x, m.y - m.spr.h - 34 - i * 14, (gt === 'brk' ? '분해: ' : '획득: ') + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : ''), it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
         if (gotD.some(id => ITEMS[id].uq && !ITEMS[id].legend)) { G.title = { t: 0, text: '고유 장비!', sub: gotD.map(id => ITEMS[id]).find(it => it.uq).name }; G.flash = 0.3; Fx.levelUp(G.px, G.py); }
         if (gotD.some(id => ITEMS[id].legend)) { G.title = { t: 0, text: '전설 장비!', sub: gotD.map(id => ITEMS[id]).find(it => it.legend).name }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
         if (gotD.some(id => ITEMS[id].slot)) say('장비를 얻었어요! 가방(I)에서 옵션을 보고 입어 보세요');
@@ -5977,6 +5982,10 @@
       // 살아가는 마을: 일꾼 · 보부상 · 이장의 세금 (village.js · villageui.js · 선생님 12/27)
       const vill = window.GoRPGVillageUI.engine({ G, TS, S: () => S, Fx, float, say: (a, s) => say(a, s), solid: (m, x, y) => solidAt(m, x, y), gearPlace: m => gearPlace(m), roadSpot: (a, b) => road.roadSpot(a, b), sync: () => !!(G.party && ptMate() && ptSameMap()), mk: (d, l) => makeMon(d, l), item: (id, n) => addItem(id, n), dirty: () => markDirty(true),
         drawArmy: (c, n, now) => drawArmy(c, n, now), head: (a, b) => head(a, b), icon: id => itemIcon(id), open: (k, a) => openPanel(k, a), close: () => closePanel(), go: (id, how) => enter(id, how || 'door'), block: to => natBlock(to) || sxBlock(to), load: V => mkLoad(V), redraw: L => { if (L.includes(pane)) renderPanel(); } });
+      // 최고 장비로 입기 · 일괄 판매 · 일괄 분해 · 자동 분해 (bulk.js · 선생님 12/28)
+      const bulk = window.GoRPGBulk.engine({ G, S: () => S, stats: () => stats(), tab: () => tab, count: id => count(id), takeItem: (id, n) => takeItem(id, n), addItem: (id, n) => addItem(id, n), bagMax: () => bagMax(), sellPrice, gearKind, setOf, say: (a, b) => say(a, b), dirty: v => markDirty(v), fmt: n => fmtN(n), img: id => P.itemImg(id),
+        fit: it => S.lv >= it.req && (S.reb || 0) >= (it.rebReq || 0) && !wpLack(it).length, apply: () => { restat(); markDirty(true); if (net) net.retrack(); },
+        mk: { ready: () => MK.ready(townM()), load: () => mkLoad(townM()), busy: () => !!tab.mkBusy, quote: (k, n) => MK.quote(townM(), k, n, false), sell: (L, pre) => mkTrade(L, false, pre) } });
       // 시즌 2 촌장 부탁: 오늘의 부탁 · 마을 이야기 (quest.js)
       /* v441 그 레벨에 바로 입을 수 있는 장비 (정예 먼저 · 한 단계 안에서도 입는 레벨이 달라서 맞는 것이 나올 때까지 고르고, 없으면 아래 단계 · 그래도 없으면 보통 장비) */
       function fitGear(lv, nt) {
@@ -6569,15 +6578,15 @@
         if (tab.mkBusy || tab.mkErr) return; tab.mkBusy = 1;
         MK.load(V).catch(() => { tab.mkErr = '시장 재고를 받지 못했어요'; }).then(() => { tab.mkBusy = 0; if (['shop', 'potion', 'gear', 'forge', 'chief'].includes(pane) && !tab.fgRun && townM().id === V.id) renderPanel(); });
       }
-      function mkTrade(list, buy) {   // list = [[채집물, 개수]] · 서버가 재고를 옮긴 뒤에 물건과 골드를 주고받음
+      function mkTrade(list, buy, pre) {   // list = [[채집물, 개수]] · pre = 일괄 판매에서 먼저 판 장비 { n, g } · 서버가 재고를 옮긴 뒤에 물건과 골드를 주고받음
         const V = townM(); if (tab.mkBusy || V.kind !== 'village' || !MK.ready(V)) return; if (G.trade) { say(`거래 중에는 ${buy ? '살' : '팔'} 수 없어요`, 2); return; }
         list = list.filter(([k, n]) => n > 0 && (buy ? MK.canBuy(V, k) >= n && S.gold >= MK.quote(V, k, n, true) : count('m_' + k) >= n)); if (!list.length) return;
         if (buy && !count('m_' + list[0][0]) && S.inv.length >= bagMax()) { say(`가방이 가득 찼어요! (${bagMax()}칸)`); return; }
         tab.mkBusy = 1; tab.matAll = false;
         MK.trade(V, list, buy).then(res => {
           let g = 0, n = 0; Object.keys(res).forEach(k => { const q = res[k], id = 'm_' + k; if (!q.n) return; if (buy) { if (S.gold >= q.g && addItem(id, q.n)) { S.gold -= q.g; g += q.g; n += q.n; } else MK.trade(V, [[k, q.n]], false).catch(() => {}); } else { const have = Math.min(q.n, count(id)); if (have === q.n && takeItem(id, q.n)) { S.gold += q.g; g += q.g; n += q.n; } } });
-          if (n) { markDirty(true); say(buy ? `채집물 ${fmtN(n)}개를 ${fmtN(g)} G 에 샀어요` : `채집물 ${fmtN(n)}개를 팔아 ${fmtN(g)} G 받았어요`, 2.4); } else say('재고가 바뀌어 거래하지 못했어요', 2);
-        }).catch(e => say((e && e.message) || '거래하지 못했어요', 2.4)).then(() => { tab.mkBusy = 0; if (pane === 'shop') renderPanel(); });
+          if (n) { markDirty(true); say(buy ? `채집물 ${fmtN(n)}개를 ${fmtN(g)} G 에 샀어요` : pre && pre.n ? `장비 ${pre.n}개와 채집물 ${fmtN(n)}개를 팔아 ${fmtN(g + pre.g)} G 받았어요` : `채집물 ${fmtN(n)}개를 팔아 ${fmtN(g)} G 받았어요`, 2.4); } else say('재고가 바뀌어 거래하지 못했어요', 2);
+        }).catch(e => say((e && e.message) || '거래하지 못했어요', 2.4)).then(() => { tab.mkBusy = 0; if (['shop', 'potion', 'gear'].includes(pane)) renderPanel(); });
       }
       const gearBase = V => { const t = Math.min(8, KR.tier(V)); return ['sw', 'st'].concat(WP.shop(V), GEAR_SID.slice(2)).map(s => s + (t + 1) + (V.nat ? 'r' : '')).filter(b => ITEMS[b]); };   // 일본·중국 = 가장 높은 단계의 정예
       const wpHere = V => { const L = WP.shop(V), nm = s => WP.TYPE[s].name; return L.length ? `<p class="rg-wphere"><b>${V.name}의 무기</b> ${L.map(s => `<span>${nm(s)}</span>`).join('')}${WP.WHY[V.name] ? `<small>${WP.WHY[V.name]}</small>` : ''}<small>둘레 사냥터 몬스터도 떨어뜨려요</small></p>` : ''; };
@@ -8557,7 +8566,7 @@
         if (G.duel && kind !== 'help') { say('결투 중에는 창을 열 수 없어요', 2); return; }   // v143
         if (G.dead && pane === 'dead' && kind !== 'dead') return;   // v397 쓰러짐 창을 다른 창이 덮으면 되살아날 단추가 없어 멈추던 것
         pane = kind; paneArg = arg || null; G.grab = null; G.keys = {}; G.btnDown = {}; G.joy = null;
-        tab.jobAsk = null; tab.ttOpen = false; tab.trash = false; tab.trashAsk = null; tab.trashSel = []; tab.sellAsk = null; tab.sellAll = false; tab.matAll = false; tab.ysPz = null;   // v68 창을 새로 열면 버리기·팔기 확인은 꺼짐
+        bulk.reset(); tab.brk = false; tab.jobAsk = null; tab.ttOpen = false; tab.trash = false; tab.trashAsk = null; tab.trashSel = []; tab.sellAsk = null; tab.matAll = false; tab.ysPz = null;   // v68 창을 새로 열면 버리기·팔기 확인은 꺼짐
         G.paused = !(net && net.joined && kind !== 'help');   // 온라인이면 창을 열어도 세상은 계속 (다른 사람이 계속 움직임)
         if (kind === 'rank') { G.rkTop = null; rankTopLoad(); G.rkReq = false; rankLoad(); }   // v245
         if (kind === 'chan') { chList = null; loadChans(); clearInterval(srvTimer); srvTimer = setInterval(() => { if (pane === 'chan') loadChans(); else clearInterval(srvTimer); }, 4000); }
@@ -8825,14 +8834,16 @@
           const soft = c => /^#(F|E)[0-9A-F](F|E)[0-9A-F](F|E)[0-9A-F]$/i.test(c) ? '#8FD3FF' : c;   // v242 흰색에 가까운 테두리·빛 → 하늘색 (선생님 '하얀 부분이 많다')
           const tierStyle = it => it && it.slot ? (legKind(it) === 'set' ? '--c:#3DE0D0;--g:#7FF5E6' : legKind(it) === 'uq' ? '--c:#FF86E0;--g:#FFC0F0' : legKind(it) === 'sp' ? '--c:#FF8A3D;--g:#FFB070' : `--c:${soft(D.TIER[it.tier].color)};--g:${soft(D.TIER[it.tier].gem)}`) : '--c:#5A64A0;--g:#8FD3FF';   // v252 세트 청록 · 특별 주황
           const slotBtn = sl => { const id = S.eq[sl], it = ITEMS[id]; return `<button type="button" class="rg-eqs${sel === 'eq:' + sl ? ' sel' : ''}${it && it.rare ? ' rare' : ''}${it ? '' : ' empty'}" data-pick="eq:${sl}" style="grid-area:${sl};${tierStyle(it)}">${it ? `<img src="${P.itemImg(id)}" alt="">` : `<img class="ph" src="${P.itemImg(Object.keys(ITEMS).find(q => ITEMS[q].slot === D.slotOf(sl) && !ITEMS[q].tier && !ITEMS[q].rare))}" alt="">`}<small>${D.SLOT_NAME[sl]}</small></button>`; };
-          h += `<div class="rg-inv"><section class="rg-doll"><div class="rg-dollgrid">${D.EQ_KEYS.map(slotBtn).join('')}<div class="rg-fig"><img src="${fig}" alt="내 캐릭터"><span class="lv">Lv.${S.lv}</span></div></div>`;
+          if (tab.brk) h += `<div class="rg-tabs"><b class="rg-bktt">⚒ 일괄 분해</b><button type="button" class="rg-brkb on" data-brkopen>가방으로 돌아가기</button></div>${bulk.html('brk')}`;
+          else {
+          h += bulk.bestHtml() + `<div class="rg-inv"><section class="rg-doll"><div class="rg-dollgrid">${D.EQ_KEYS.map(slotBtn).join('')}<div class="rg-fig"><img src="${fig}" alt="내 캐릭터"><span class="lv">Lv.${S.lv}</span></div></div>`;
           h += `<div class="rg-statgrid">${[['공격', ST.atk, '#FF8A8E'], ['마력', ST.mag, '#C8A8FF'], ['방어', ST.def, '#9AE6FF'], ['체력', ST.hp, '#FF7A7E'], ['마나', ST.mp, '#7FA0FF'], ['속도', '+' + ST.spd + '%', '#9AF0B0'], ['물리 방어', ST.pdef + '%', '#7FE0F0'], ['속성 방어', edefTxt(), '#7FE0F0'], ['치명', ST.crit + '%', '#FFD23F']].map(([a2, v, c2]) => `<div><span style="color:${c2}">${a2}</span><b>${v}</b></div>`).join('')}</div>`;
           h += `<label class="rg-check"><input type="checkbox" data-hide ${S.hide ? 'checked' : ''}> 장비 안보이기 <small style="color:#AEB7E0">(그림만 숨김)</small></label></section>`;
           const list = S.inv.filter(x => f === 'all' || (f === 'gear' ? !!ITEMS[x.id].slot : f === 'mat' ? MAT.is(x.id) : !ITEMS[x.id].slot && !MAT.is(x.id)));
           const cells = list.map(x => { const it = ITEMS[x.id], ok = !it.slot || (S.lv >= it.req && (S.reb || 0) >= (it.rebReq || 0) && !wpLack(it).length); const tsel = tab.trash && (tab.trashSel || []).includes(x.id); return `<button type="button" class="rg-cell${sel === x.id && !tab.trash ? ' sel' : ''}${tsel ? ' tsel' : ''}${it.rare ? ' rare' : ''}${ok ? '' : ' off'}" data-pick="${x.id}" style="${tierStyle(it)}" title="${it.name}${qTxt(it)}"><img src="${P.itemImg(x.id)}" alt="${it.name}">${x.n > 1 ? `<span class="n">${x.n}</span>` : ''}${it.en ? `<span class="en">+${it.en}</span>` : ''}${x.id === (S.tool || 'firework') && TOOL_K.includes(it.kind) ? '<span class="tb" title="B 칸에 들어 있어요">B</span>' : ''}${it.grade ? `<span class="gd" style="--gd:${GRADE[it.grade].color}"></span>` : ''}${ok ? '' : `<span class="lk">${S.lv < it.req ? 'Lv.' + it.req : (S.reb || 0) < (it.rebReq || 0) ? '환생' + it.rebReq : lackTxt(it).replace(' 필요', '')}</span>`}${tsel ? '<span class="tck">✔</span>' : ''}</button>`; });
           const pad = f === 'all' ? bagMax() - list.length : f === 'mat' ? (6 - list.length % 6) % 6 + (list.length ? 0 : 6) : (8 - list.length % 8) % 8 + (list.length ? 0 : 8);
           for (let i = 0; i < pad; i++) cells.push('<span class="rg-cell empty"></span>');
-          h += `<section class="rg-bag"><div class="rg-tabs">${[['all', '전체'], ['gear', '장비'], ['use', '물약·물건'], ['mat', '채집물']].map(([k2, n]) => `<button type="button" data-filt="${k2}" aria-pressed="${f === k2}">${n}</button>`).join('')}<button type="button" class="rg-trash${tab.trash ? ' on' : ''}" data-trash aria-pressed="${!!tab.trash}" title="쓰레기통: 누른 뒤 버릴 물건을 누르세요">🗑 ${tab.trash ? '버리기 켜짐 (끄기)' : '쓰레기통'}</button></div>${tab.trash ? (() => { const ts = (tab.trashSel || []).filter(q => count(q)); return `<div class="rg-trashtip">버릴 물건을 <b>여러 개</b> 눌러 고르세요 (다시 누르면 빼기 · 묶음은 통째로). 입고 있는 장비는 버릴 수 없어요.<div class="rg-trashbar"><span>고른 것 <b>${ts.length}</b>칸</span><button type="button" class="rg-mini" data-tsall>보이는 것 모두 고르기</button><button type="button" class="rg-mini ghost" data-tsnone ${ts.length ? '' : 'disabled'}>모두 빼기</button><button type="button" class="rg-mini warn" data-tsgo ${ts.length ? '' : 'disabled'}>🗑 고른 ${ts.length}칸 버리기</button></div></div>`; })() : ''}<div class="rg-grid${f === 'mat' ? ' mt' : ''}${tab.trash ? ' trashing' : ''}">${cells.join('')}</div>`;
+          h += `<section class="rg-bag"><div class="rg-tabs">${[['all', '전체'], ['gear', '장비'], ['use', '물약·물건'], ['mat', '채집물']].map(([k2, n]) => `<button type="button" data-filt="${k2}" aria-pressed="${f === k2}">${n}</button>`).join('')}<button type="button" class="rg-brkb" data-brkopen title="장비와 채집물을 한꺼번에 분해해요">⚒ 일괄 분해</button><button type="button" class="rg-trash${tab.trash ? ' on' : ''}" data-trash aria-pressed="${!!tab.trash}" title="쓰레기통: 누른 뒤 버릴 물건을 누르세요">🗑 ${tab.trash ? '버리기 켜짐 (끄기)' : '쓰레기통'}</button></div>${tab.trash ? (() => { const ts = (tab.trashSel || []).filter(q => count(q)); return `<div class="rg-trashtip">버릴 물건을 <b>여러 개</b> 눌러 고르세요 (다시 누르면 빼기 · 묶음은 통째로). 입고 있는 장비는 버릴 수 없어요.<div class="rg-trashbar"><span>고른 것 <b>${ts.length}</b>칸</span><button type="button" class="rg-mini" data-tsall>보이는 것 모두 고르기</button><button type="button" class="rg-mini ghost" data-tsnone ${ts.length ? '' : 'disabled'}>모두 빼기</button><button type="button" class="rg-mini warn" data-tsgo ${ts.length ? '' : 'disabled'}>🗑 고른 ${ts.length}칸 버리기</button></div></div>`; })() : ''}<div class="rg-grid${f === 'mat' ? ' mt' : ''}${tab.trash ? ' trashing' : ''}">${cells.join('')}</div>`;
           // 고른 물건 자세히
           let it = null, id = null, worn = false, wk = '';
           if (sel && sel.startsWith('eq:')) { wk = sel.slice(3); id = S.eq[wk]; worn = true; } else if (sel && count(sel)) id = sel;
@@ -8845,6 +8856,7 @@
             h += `<div class="rg-detail">${itemIcon(id)}<div class="grow"><b class="nm${it.rare ? ' rare' : ''}"${LK ? ` style="color:${LK.color}"` : it.grade != null ? ` style="color:${GRADE[it.grade].color}"` : ''}>${it.name}${qTag(it)}${LK ? `<span class="rg-grade rg-lk-${legKind(it)}">${LK.name}</span>` : it.grade != null ? `<span class="rg-grade">${GRADE[it.grade].name}</span>` : ''}${worn ? ' <small>입는 중</small>' : ''}</b><span class="ds">${it.slot ? `${D.SLOT_NAME[it.slot]} · ${it.rare && !it.legend ? '정예 · ' : ''}Lv.${it.req} 이상${it.rebReq ? ` · 환생 ${it.rebReq}번 이상` : ''}${needTxt(it) ? ' · ' + needTxt(it) : ''} · 강화 +${it.en || 0}/${ENH.max}${cur ? (two ? ' · 지금: ① ' + cur.name + ' ② ' + ITEMS[S.eq.ring2].name : sameRing(id) ? ' · 같은 반지는 하나만 낄 수 있어요 (지금 것과 바꿔요)' : ' · 지금: ' + cur.name) : ''}${it.noTrade ? ' · 거래 안 됨' : ''}` : it.desc + ' · 가진 수 ' + count(id)}</span>${it.slot ? `<span class="rg-itdesc">${itemBlurb(it)}</span>` : ''}${cmp ? `<div class="cmp">${cmp}</div>` : ''}${optList(it)}</div>${btn}</div>`;
           } else h += `<div class="rg-detail hint">칸을 누르면 자세히 보여요. 필요 없는 물건은 <b>🗑 쓰레기통</b>을 누른 뒤 고르면 버릴 수 있어요. 장비는 <b>입기</b>, 물약은 <b>쓰기</b>. 사냥터 몬스터가 장비를 떨어뜨려요 (보스는 꼭!)</div>`;
           h += '</section></div>';
+          }
           const tsq = tab.trashMulti ? (tab.trashSel || []).filter(q => count(q)) : null;   // v204 여러 개 버리기 경고
           if (tsq && tsq.length) { const tot = tsq.reduce((a, q) => a + (ITEMS[q].slot ? sellPrice(q) * count(q) : 0), 0), hi = tsq.filter(q => ITEMS[q].legend || ITEMS[q].rare || (ITEMS[q].grade || 0) >= 2 || (ITEMS[q].en || 0) >= 5);
             h += `<div class="rg-warnbg"><div class="rg-warn" role="alertdialog" aria-label="여러 아이템 버리기 경고"><b class="t">⚠ ${tsq.length}칸을 정말 버릴까요?</b><div class="rg-tslist">${tsq.map(q => { const it = ITEMS[q], gd = it.slot && it.grade != null ? GRADE[it.grade] : null; return `<span class="it${hi.includes(q) ? ' hi' : ''}">${itemIcon(q)}<em${gd ? ` style="color:${gd.color}"` : ''}>${it.name}${count(q) > 1 ? ' ×' + count(q) : ''}${it.en ? ' +' + it.en : ''}</em></span>`; }).join('')}</div>${hi.length ? `<p class="hi">⚠ 귀한 물건(정예·전설·높은 등급·+5 이상)이 <b>${hi.length}개</b> 들어 있어요!</p>` : ''}<p>버린 물건은 <b>사라지고 되돌릴 수 없어요.</b>${tot ? ` 약방에 팔면 모두 <b class="rg-price">${fmtN(tot)} G</b> 를 받을 수 있어요.` : ''}</p><div class="btns"><button type="button" class="rg-mini warn" data-tsdo>${tsq.length}칸 모두 버리기</button><button type="button" class="rg-mini" data-tsno>취소</button></div></div></div>`; }
@@ -8871,21 +8883,20 @@
           }
         } else if (k === 'potion') {
           const ri = shopR(), t = tab.potion || 'buy';
-          h = head('약방', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 이 마을은 체력·마나 포션을 ${D.POTIONS.filter(p => p.kind === 'hp' && p.open <= ri).length}종류씩 팔아요`) + npcBox() + (t === 'buy' && townM().kind === 'village' ? rateTag(townM(), 'potion') : '') + tabs('potion', [['buy', '사기'], ['make', '만들기'], ['sell', '팔기'], ['xchg', '💱 포인트 교환']]);   // v145 골드 ↔ 사이트 포인트
+          h = head('약방', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 이 마을은 체력·마나 포션을 ${D.POTIONS.filter(p => p.kind === 'hp' && p.open <= ri).length}종류씩 팔아요`) + npcBox() + (t === 'buy' && townM().kind === 'village' ? rateTag(townM(), 'potion') : '') + tabs('potion', [['buy', '사기'], ['make', '만들기'], ['sell', '팔기'], ['bulk', '일괄 판매'], ['xchg', '💱 포인트 교환']]);   // v145 골드 ↔ 사이트 포인트
           if (t === 'xchg') h += xchgHtml();
+          if (t === 'bulk') h += bulk.html('sell');
           if (t === 'make') h += `<p class="sub">사냥터에서 모은 채집물로 물약을 만들어요. 한 번에 <b>${CR.POT_N}개</b>가 나오고 골드는 들지 않아요. 모자란 채집물은 잡화상에서 살 수 있어요.</p><ul class="rg-list">${D.POTIONS.filter(p => p.open <= ri && CR.potion(p.id)).map(p => { const L = CR.potion(p.id), c = Math.min(10, CR.times(L, count)); return `<li class="rg-row">${itemIcon(p.id)}<span class="grow"><span class="nm">${p.name} ×${CR.POT_N} <small style="color:#9AE6FF;white-space:nowrap">가진 수 ${count(p.id)}</small></span><span class="ds">${p.desc}</span>${matLine(L)}</span><button type="button" class="rg-mini" data-mkpot="${p.id}:1" ${c ? '' : 'disabled'}>${c ? '만들기' : '재료 부족'}</button>${c > 1 ? `<button type="button" class="rg-mini ghost" data-mkpot="${p.id}:${c}">${c}번</button>` : ''}</li>`; }).join('')}</ul>`;
           if (t === 'buy') { const bu = S.bagUp || 0, bc = D.BAG.cost(bu); h += `<div class="rg-bagup"><span class="ic">🎒</span><span class="grow"><b>가방 늘리기 +${D.BAG.step}칸</b><small>지금 ${bagMax()}칸 → ${bu < D.BAG.max ? bagMax() + D.BAG.step : bagMax()}칸 · 최대 ${D.BAG.base + D.BAG.step * D.BAG.max}칸 (${bu}/${D.BAG.max}번)</small></span>${bu >= D.BAG.max ? '<span class="rg-mini on">최대</span>' : `<button type="button" class="rg-mini" data-bagup ${S.gold >= bc ? '' : 'disabled'}>${fmtN(bc)} G</button>`}</div>`; }
           if (t === 'buy') h += `<ul class="rg-list">${D.POTIONS.filter(p => p.open <= ri).map(p => `<li class="rg-row">${itemIcon(p.id)}<span class="grow"><span class="nm">${p.name} <small style="color:#AEB7E0">가진 수 ${count(p.id)}</small></span><span class="ds">${p.desc} · ${fmtN(potCost(p, townM()))} G</span></span>${(o => (o.length ? `<b style="color:#FFB36B;font-size:12px;text-align:right">${o[0] === '@' ? '상단이 막아<br>팔지 않아요' : `다 팔렸어요<br>${o.map(k => ITEMS['m_' + k].name).join(', ')} 모자람`}</b>` : `<button type="button" class="rg-mini" data-buy="${p.id}:1" ${S.gold >= potCost(p, townM()) ? '' : 'disabled'}>1개</button><button type="button" class="rg-mini" data-buy="${p.id}:10" ${S.gold >= potCost(p, townM()) * 10 ? '' : 'disabled'}>10개</button>`))(vill.potOut(townM(), p.id))}</li>`).join('')}</ul>`;
           else if (t === 'sell') {   // v68 팔기: 장비는 등급·레벨·강화로 값이 정해짐. 희귀 이상·강화한 장비는 한 번 더 묻기
             const gear = S.inv.filter(x => ITEMS[x.id].slot).sort((a, b) => sellPrice(b.id) - sellPrice(a.id)), etc = S.inv.filter(x => !ITEMS[x.id].slot && !MAT.is(x.id));
-            const plain = gear.filter(x => !ITEMS[x.id].en && (ITEMS[x.id].grade || 0) === 0), plainSum = plain.reduce((t, x) => t + sellPrice(x.id) * x.n, 0);
             const ask = tab.sellAsk && count(tab.sellAsk) ? tab.sellAsk : null;
             const row = x => { const it = ITEMS[x.id], pr = sellPrice(x.id), gd = it.slot && it.grade != null ? GRADE[it.grade] : null, careful = it.slot && (it.en || (it.grade || 0) >= 2);
               return `<li class="rg-row${ask === x.id ? ' ask' : ''}">${itemIcon(x.id)}<span class="grow"><span class="nm"${gd ? ` style="color:${gd.color}"` : ''}>${it.name}${x.n > 1 ? ' ×' + x.n : ''}${qTag(it)}${gd ? `<span class="rg-grade">${gd.name}</span>` : ''}</span><span class="ds">${it.slot ? `${D.SLOT_NAME[it.slot]} · Lv.${it.req}${it.en ? ' · +' + it.en + ' 강화' : ''}${it.op && it.op.length ? ' · 옵션 ' + it.op.length + '개' : ''} · ` : ''}<b class="rg-price">${fmtN(pr)} G</b>${x.n > 1 ? ' (1개)' : ''}</span></span>${ask === x.id
                 ? `<button type="button" class="rg-mini warn" data-sell="${x.id}:1">정말 팔기</button><button type="button" class="rg-mini ghost" data-sellno>취소</button>`
                 : careful ? `<button type="button" class="rg-mini" data-sellask="${x.id}">팔기</button>` : `<button type="button" class="rg-mini" data-sell="${x.id}:1">${x.n > 1 ? '1개' : '팔기'}</button>${x.n > 1 ? `<button type="button" class="rg-mini ghost" data-sell="${x.id}:${x.n}">모두</button>` : ''}`}</li>`; };
-            h += `<p class="sub">장비 값 = (10 + 착용 레벨 × 3) × 등급 (일반 ×1 · 고급 ×1.5 · 희귀 ×2.2 · 영웅 ×3.2 · 전설 ×5) + 강화에 쓴 골드의 30%. 포션·주문서는 산 값의 40%. 입고 있는 장비는 팔 수 없어요. <b>채집물은 잡화상</b>에서 팔아요.</p>`;
-            if (plain.length) h += `<div class="rg-sellall">${tab.sellAll ? `<b>강화 안 한 일반 장비 ${plain.length}개를 ${fmtN(plainSum)} G 에 모두 팔까요?</b><button type="button" class="rg-mini warn" data-sellall>모두 팔기</button><button type="button" class="rg-mini ghost" data-sellallno>취소</button>` : `<span>강화 안 한 <b>일반</b> 장비 ${plain.length}개 · ${fmtN(plainSum)} G</span><button type="button" class="rg-mini" data-sellallask>한꺼번에 팔기</button>`}</div>`;
+            h += `<p class="sub">장비 값 = (10 + 착용 레벨 × 3) × 등급 (일반 ×1 · 고급 ×1.5 · 희귀 ×2.2 · 영웅 ×3.2 · 전설 ×5) + 강화에 쓴 골드의 30%. 포션·주문서는 산 값의 40%. 입고 있는 장비는 팔 수 없어요. 여러 개는 <b>일괄 판매</b>에서 한 번에 팔 수 있어요.</p>`;
             h += `<ul class="rg-list">${gear.length + etc.length ? gear.concat(etc).map(row).join('') : '<li class="rg-row">팔 물건이 없어요. 사냥터 몬스터가 장비를 떨어뜨려요</li>'}</ul>`;
           }
         } else if (k === 'school') {
@@ -8976,16 +8987,20 @@
           h = head('마을 이동 주문서', `가진 주문서 <b>${count('warp')}</b>장 · 가 본 마을 중 한 곳을 고르세요 (주문서 1장을 써요)`);
           h += '<div class="rg-tabs" style="flex-wrap:wrap;gap:8px">' + KR.VIL.slice().sort(natSort(townM())).map(V => { const vid = V.id; if (!(S.visited || []).includes(vid)) return ''; const here = vid === S.map; return `<button type="button" class="rg-mini${here ? ' ghost' : ''}" data-warp="${vid}" ${here || !count('warp') ? 'disabled' : ''}>${V.name}${here ? ' (여기)' : ''}</button>`; }).join('') + '</div>';
         } else if (k === 'gear') {   // 장비 상인: 그 마을 단계의 장비를 등급별로
-          const V = townM(), g = Math.min(3, +(tab.gear || 0)), NMS = { atk: '공격력', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '이동 속도' }, L = tab.gearLast, gOut = vill.gearOut(V, g);
-          h = head('장비 상인', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox() + rateTag(V, 'gear') + wpHere(V) + tabs('gear', [0, 1, 2, 3].map(i => [String(i), GRADE[i].name]));
+          const V = townM(), bk = tab.gear === 'bulk', g = bk ? 0 : Math.min(3, +(tab.gear || 0)), NMS = { atk: '공격력', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '이동 속도' }, L = tab.gearLast, gOut = vill.gearOut(V, g);
+          h = head('장비 상인', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox() + rateTag(V, 'gear') + wpHere(V) + tabs('gear', [0, 1, 2, 3].map(i => [String(i), GRADE[i].name]).concat([['bulk', '일괄 판매']]));
+          if (bk) h += bulk.html('sell');
+          else {
           if (L && ITEMS[L]) h += `<div class="rg-sellall"><span>방금 산 장비 <b style="color:${GRADE[ITEMS[L].grade].color}">${ITEMS[L].name}</b> · ${ITEMS[L].op.map(optTxt).join(', ')}</span></div>`;
           h += `<p class="sub"><b style="color:${GRADE[g].color}">${GRADE[g].name}</b> 장비는 옵션이 ${g + 1}개 붙어요. 어떤 옵션인지는 사면 정해지고, 깎이는 옵션이 붙을 수도 있어요.</p>${gOut[0] === '@' ? '<div class="rg-sellall"><span>마차를 여러 번 습격해 <b>장비를 팔지 않아요</b>. 배상금을 내거나 72시간을 기다려 보세요.</span></div>' : gOut.length ? `<div class="rg-sellall"><span>${ITEMS['m_' + gOut[0]].name}${gOut[1] ? `, ${ITEMS['m_' + gOut[1]].name}` : ''} 재고가 모자라 지금은 <b>${GRADE[g].name} 장비가 없어요</b>. 잡화상에 가져다 팔거나 보부상을 기다려 보세요.</span></div>` : ''}<ul class="rg-list">${(gOut.length ? [] : shopBase(V)).map(b => { const it = ITEMS[b], cost = gearCost(b, g, V); return `${it.nat && !NG.shop(V, KR.tier(V)).indexOf(b) ? '</ul><h4>조선·중국·일본 갑옷과 투구</h4><p class="sub">나라마다 모습이 다르고, 저마다 <b>★ 특별한 효과</b>가 하나씩 있어요.</p><ul class="rg-list">' : ''}<li class="rg-row">${itemIcon(b)}<span class="grow"><span class="nm" style="color:${GRADE[g].color}">${it.name}</span><span class="ds">${D.SLOT_NAME[it.slot]} · <b style="color:${S.lv >= it.req ? '#7CF0A0' : '#FF9A8A'}">Lv.${it.req}부터</b> · ${WP.need(it).length ? needTxt(it) + ' · ' : ''}${Object.entries(it.st).map(([q, v]) => `${NMS[q] || q} ${v}`).join(', ')}</span>${it.uq ? `<span class="ds" style="color:#FFC0F0">★ ${UQ.fxTxt(it).join(' · ')}</span>` : ''}</span><button type="button" class="rg-mini" data-gearbuy="${b}:${g}" ${S.gold >= cost ? '' : 'disabled'}>${fmtN(cost)} G</button></li>`; }).join('')}</ul>`;
+          }
         } else if (k === 'shop') {   // v223 잡화상: 원석 · 귀환 주문서
           const MP = D.METEOR.price, sc = ITEMS.scroll;
           h = head('잡화상', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox();
           const mats = S.inv.filter(x => MAT.is(x.id)).sort((a, b) => sellPrice(b.id) * b.n - sellPrice(a.id) * a.n), matN = mats.reduce((a, x) => a + x.n, 0);
-          h += tabs('shop', [['buy', '도구 사기'], ['mat', `채집물 팔기${matN ? ` (${fmtN(matN)}개)` : ''}`], ['mbuy', '채집물 사기']]);
-          if (tab.shop === 'mat' || tab.shop === 'mbuy') {   // 채집물 시장: 기준과 재고에 따라 값이 바뀜 (market.js · 선생님 12/27 13:41)
+          h += tabs('shop', [['buy', '도구 사기'], ['mat', `채집물 팔기${matN ? ` (${fmtN(matN)}개)` : ''}`], ['mbuy', '채집물 사기'], ['bulk', '일괄 판매']]);
+          if (tab.shop === 'bulk') h += bulk.html('sell');
+          else if (tab.shop === 'mat' || tab.shop === 'mbuy') {   // 채집물 시장: 기준과 재고에 따라 값이 바뀜 (market.js · 선생님 12/27 13:41)
             const V = townM(), key = it => it.id.slice(2), RP = MK.reps(V), buy = tab.shop === 'mbuy';
             if (buy) h += vill.why(V);
             if (!buy) h += `<div class="rg-sellall"><span><b>이 마을 특별 채집물</b> · ${RP.map(k => ITEMS['m_' + k].name).join(', ')}</span></div>`;
@@ -9042,6 +9057,7 @@
           const ck = (key, label, on) => `<label class="rg-check"><input type="checkbox" data-setck="${key}" ${on ? 'checked' : ''}> ${label}</label>`;
           h += '<div class="rg-set">'
             + `<section><h4>⚔ 전투</h4>${rg('hpAuto', '자동 체력 물약', 0, 100, 5)}${rg('mpAuto', '자동 마나 물약', 0, 100, 5)}<p class="tip">체력(마나)이 정한 % 아래로 떨어지면 가방의 포션을 1초에 한 번 저절로 마셔요 · 0% = 끔 · 대전 중엔 안 마셔요</p>${sel('dmgNum', '피해 숫자', [['all', '모두 보기'], ['hurt', '내가 받은 피해만'], ['off', '끄기']])}${ck('getTxt', '「획득: 물건」 글자 보기', SET.getTxt)}${ck('critSh', '크리티컬 진동 (화면이 흔들려요)', SET.critSh)}${ck('critFx', '크리티컬 효과 (분홍 번쩍임과 큰 글자)', SET.critFx)}</section>`
+            + bulk.setHtml()
             + `<section><h4>🖥 화면</h4>${rg('bri', '밝기', 50, 150, 5)}${rg('sat', '채도', 0, 200, 5)}${rg('con', '대비', 50, 150, 5)}${rg('txt', '창 글자 크기', 100, 140, 10)}${ck('shake', '화면 흔들림', SET.shake)}<p class="tip">채도 0% = 흑백 · 어두운 던전이 안 보이면 밝기를 올려 보세요</p></section>`
             + `<section><h4>✨ 효과·이름표</h4>${rg('fxK', '효과 양', 20, 100, 10)}${sel('autoFx', '렉 자동 줄이기', [['on', '켜기'], ['off', '끄기']])}${sel('bossCut', '보스 등장 장면', [['on', '보기'], ['off', '끄기']])}${sel('peerFx', '다른 사람 스킬', [['all', '모두 보기'], ['low', '마법진만'], ['off', '끄기']])}${sel('names', '이름표', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('cb', '색약 보정', [['off', '끄기'], ['p', '적록 색약 (1형)'], ['d', '적록 색약 (2형)'], ['t', '청황 색약']])}<p class="tip">컴퓨터가 느리면 「효과 양」을 줄여 보세요 · 색약 보정은 빨강·초록을 더 잘 구별되게 화면 색을 바꿔요</p></section>`
             + `<section><h4>🔊 소리·채팅</h4>${ck('bgm', '음악 켜기', !BGM.isMuted())}${ck('sfx', '효과음 켜기', !SND.muted)}${ck('chat', '채팅 창 보기', SET.chat)}${rg('bgmV', '음악 크기', 0, 100, 5)}${rg('sfxV', '효과음 크기', 0, 100, 5)}</section>`
@@ -9342,6 +9358,7 @@
       panel.addEventListener('change', e => {
         const t = e.target;
         if (t.matches('[data-trgold]')) { const T = G.trade; if (!T || tradeLocked()) { if (T) t.value = T.mine.gold; return; } T.mine.gold = clamp(Math.floor(+t.value || 0), 0, Math.min(S.gold, 1e9));   /* v397 받는 쪽 한도(10억)와 같게 */ sendOffer(); renderPanel(); return; }
+        if (bulk.change({ el: t })) { renderPanel(); return; }
         if (t.matches('[data-setsel]')) { SET[t.dataset.setsel] = t.value; setSave(); setApply(); return; }   // v351
         if (t.matches('[data-setck]')) { const k = t.dataset.setck; if (k === 'bgm') { if (t.checked === BGM.isMuted()) { BGM.toggleMute(); syncBgm(); } } else if (k === 'sfx') { if (t.checked === SND.muted) sfxToggle(); } else { SET[k] = t.checked; setSave(); setApply(); } return; }   // v351
         if (t.matches('[data-god]')) { S.godOff = !t.checked; markDirty(true); say(t.checked ? '무적을 켰어요 (피해를 받지 않아요)' : '무적을 껐어요 (밸런스 시험용)', 2.5); return; }   // v176
@@ -9365,7 +9382,7 @@
           renderPanel(); const o = panel.querySelector('[data-ttopen]'); if (o) { o.focus({ preventScroll: true }); if (tab.ttOpen) o.parentNode.scrollIntoView({ block: 'center' }); } return;
         }
         if (d.keypick) { G.keyPick = G.keyPick === d.keypick ? null : d.keypick; b.blur(); renderPanel(); return; }   // v351 키 바꾸기
-        if ('setreset' in d) { Object.assign(SET, SETD, { keys: {} }); G.keyPick = null; setSave(); setApply(); renderPanel(); say('설정을 처음대로 되돌렸어요', 2); return; }   // v351
+        if ('setreset' in d) { bulk.off(); Object.assign(SET, SETD, { keys: {} }); G.keyPick = null; setSave(); setApply(); renderPanel(); say('설정을 처음대로 되돌렸어요', 2); return; }   // v351
         if ('ptleave' in d) { ptLeave(); renderPanel(); return; }
         if ('ptkick' in d) { ptKick(); return; }
         if ('ptacc' in d || 'ptden' in d) { const a = paneArg; pane = null; panel.hidden = true; G.paused = false; if (a) ptAnswer(a, 'ptacc' in d); return; }
@@ -9387,7 +9404,7 @@
         if ('rkbno' in d) { closePanel(); return; }
         if (d.dexj != null) { tab.dexJ = d.dexj; renderPanel(); return; }   // 시즌 2 도감 고유 장비: 직업 고르기
         if (d.dext != null) { tab.dexT = +d.dext; renderPanel(); return; }   // v264 도감 단계
-        if (d.tab) { const [k, v] = d.tab.split(':'); tab[k] = v; if (k === 'potion' && v === 'xchg') xchgLoad(); renderPanel(); return; }
+        if (d.tab) { const [k, v] = d.tab.split(':'); tab[k] = v; tab.bulk = null; if (k === 'potion' && v === 'xchg') xchgLoad(); renderPanel(); return; }
         if ('yss' in d) { ysSlide(+d.yss); renderPanel(); return; }   // v172 벽화 퍼즐
         if (d.stput || d.stget) { storeMove(d.stput ? 'put' : 'get', d.stput || d.stget); renderPanel(); return; }   // v222 창고
         if ('yspz' in d) { tab.ysPz = d.yspz === '1' && pane === 'ysmural' && ysHave() >= 9 && !S.ysMural ? { b: ysShuffle(), moves: 0 } : null; renderPanel(); return; }
@@ -9407,6 +9424,8 @@
         if (d.petpick) { const [g, id] = d.petpick.split(':'); petBoxOpen(+g, id); renderPanel(); return; }
         if (d.xdir) { const inp = panel.querySelector('#rg-xn-' + d.xdir); xchgDo(d.xdir, inp ? inp.value : 0); return; }   // v145 골드 ↔ 포인트 (왼쪽 g2p · 오른쪽 p2g)
         if (d.xset) { const [xd2, q] = d.xset.split(':'), inp = panel.querySelector('#rg-xn-' + xd2); if (inp) { inp.value = q; xchgCalc(xd2); } return; }
+        if ('brkopen' in d) { tab.brk = !tab.brk; tab.bulk = null; tab.trash = false; tab.trashSel = []; renderPanel(); return; }
+        if (bulk.click(d)) { renderPanel(); return; }
         if ('trash' in d) { tab.trash = !tab.trash; tab.trashAsk = null; tab.trashSel = []; tab.trashMulti = false; renderPanel(); return; }
         // v204 선생님 11/24: 여러 개 골라 한 번에 버리기
         if ('tsall' in d) { const f = tab.invF || 'all'; tab.trashSel = S.inv.filter(x => f === 'all' || (f === 'gear' ? !!ITEMS[x.id].slot : f === 'mat' ? MAT.is(x.id) : !ITEMS[x.id].slot && !MAT.is(x.id))).map(x => x.id); renderPanel(); return; }
@@ -9462,7 +9481,7 @@
         } else if ('bagup' in d) {   // v72 가방 늘리기
           const bu = S.bagUp || 0, bc = D.BAG.cost(bu); if (bu >= D.BAG.max || S.gold < bc) return;
           S.gold -= bc; S.bagUp = bu + 1; say(`가방이 ${bagMax()}칸이 됐어요!`, 2.4); markDirty(true);
-        } else if (d.sellask) { tab.sellAsk = d.sellask; tab.sellAll = false; }
+        } else if (d.sellask) { tab.sellAsk = d.sellask; }
         else if ('sellno' in d) { tab.sellAsk = null; }
         else if ('matallask' in d) { tab.matAll = true; }
         else if ('matallno' in d) { tab.matAll = false; }
@@ -9471,13 +9490,7 @@
         }
         else if (d.msell || d.mbuy) { if (d.mbuy && vill.noMat(townM())) { say('상단의 미움을 사서 채집물을 살 수 없어요', 3); return; } const [k, n] = (d.msell || d.mbuy).split(':'); mkTrade([[k, +n]], !!d.mbuy); return; }
         else if ('mkretry' in d) { tab.mkErr = ''; }
-        else if ('sellallask' in d) { tab.sellAll = true; tab.sellAsk = null; }
-        else if ('sellallno' in d) { tab.sellAll = false; }
-        else if ('sellall' in d) {   // v68 강화 안 한 일반 장비 한꺼번에 팔기
-          if (G.trade) { say('거래 중에는 팔 수 없어요', 2); return; }
-          let got = 0, n = 0; S.inv.filter(x => ITEMS[x.id].slot && !ITEMS[x.id].en && (ITEMS[x.id].grade || 0) === 0).forEach(x => { const pr = sellPrice(x.id), k = x.n; if (takeItem(x.id, k)) { got += pr * k; n += k; } });
-          tab.sellAll = false; if (n) { S.gold += got; markDirty(true); say(`장비 ${n}개를 팔아 ${fmtN(got)} G 받았어요`, 2.4); }
-        } else if (d.sell) {
+        else if (d.sell) {
           if (G.trade) { say('거래 중에는 팔 수 없어요', 2); return; }
           const cut = d.sell.lastIndexOf(':'), id = d.sell.slice(0, cut), n = d.sell.slice(cut + 1), pr = sellPrice(id);   // 장비 id 'g:번호' 에도 ':' 가 있어 마지막 ':' 로 나눔
           if (pr > 0 && takeItem(id, +n)) { S.gold += pr * +n; markDirty(true); say(`${fmtN(pr * +n)} G 받았어요`, 1.6); } tab.sellAsk = null;
@@ -9914,7 +9927,7 @@
         loadRank();
         loadFirsts();
         if (Hub.user) Hub.myBest(GAME).then(b => { if ((b || 0) < rankScore()) submitRank(); }).catch(() => {});
-        window.__rpg = { vill, auto, mouse, TB, solid: (m, x, y) => solidAt(m, x, y), uq, js, quest, road, openSpawns: m => openSpawns(m), fixSave, party: { start: (dg, q) => ptStart(dg, q), leave: () => ptLeave(), kick: () => ptKick(), P: () => G.party, joinSrv: v => joinServer(v), hold: (k, l) => ptGateHold(k, l), sync: () => ptSync() }, mgMul: (id, slot) => mgMul(id, slot, skill(id)), enter: (id, h) => enter(id, h || 'L'), openPanel: (k, a) => openPanel(k, a), dgAsk: (to, how) => dgAsk(to, how, true), MAPBY: () => MAPBY, dgTier: () => dgTier(), gdoom: (m, dt) => gdoomTick(m, dt), orbs: () => ORBS.map(o => [o.n, o.has()]), tgOrbs: () => tgOrbs(), SET, setApply: () => setApply(), petRoll: () => petRoll(), plockOk: k => plockOk(k), sfx: { SND, sfxHit, sfxCast, sfxBoom, sfxToggle, sndChain }, hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: (id, k) => equipNow(id, k), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankForfeit: () => rankForfeit(), onDuel: (m, p) => onDuel(m, p), duelTick: dt => duelTick(dt), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petSoulize: () => petSoulize(S), petBoxOpen, fixSave, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
+        window.__rpg = { bulk, vill, auto, mouse, TB, solid: (m, x, y) => solidAt(m, x, y), uq, js, quest, road, openSpawns: m => openSpawns(m), fixSave, party: { start: (dg, q) => ptStart(dg, q), leave: () => ptLeave(), kick: () => ptKick(), P: () => G.party, joinSrv: v => joinServer(v), hold: (k, l) => ptGateHold(k, l), sync: () => ptSync() }, mgMul: (id, slot) => mgMul(id, slot, skill(id)), enter: (id, h) => enter(id, h || 'L'), openPanel: (k, a) => openPanel(k, a), dgAsk: (to, how) => dgAsk(to, how, true), MAPBY: () => MAPBY, dgTier: () => dgTier(), gdoom: (m, dt) => gdoomTick(m, dt), orbs: () => ORBS.map(o => [o.n, o.has()]), tgOrbs: () => tgOrbs(), SET, setApply: () => setApply(), petRoll: () => petRoll(), plockOk: k => plockOk(k), sfx: { SND, sfxHit, sfxCast, sfxBoom, sfxToggle, sndChain }, hitMon: (m, b, e) => hitMon(m, b, e), playMovie: (id, o) => playMovie(id, o), jjKill: m => jjKill(m), uiDmg: p => uiDmg(p), equipNow: (id, k) => equipNow(id, k), makeSetGear: sk => makeSetGear(sk), imugiDrop: () => imugiDrop(), gyTan: () => gyTan(), ysKill: m => ysKill(m), hellKingDrop: () => hellKingDrop(), sageMul: sk => sageMul(sk), cdK: () => cdK(), killMon: m => killMon(m), windSpd: () => windSpd(), addItem: (id, n) => addItem(id, n || 1), sasinKill: m => sasinKill(m), useItem: id => useItem(id), doRecall: () => doRecall(), die: () => die(), count: id => count(id), rankStart: () => rankStart(), rankForfeit: () => rankForfeit(), onDuel: (m, p) => onDuel(m, p), duelTick: dt => duelTick(dt), rankStop: () => rankStop(), rankLoad: () => { G.rkReq = false; return rankLoad(); }, duelLose: w => duelLose(w), restat: () => restat(), mDist: (m, x, y) => mDist(m, x, y), maskCells: m => maskCells(m), mkMon: (def, lv, b) => makeMon(def, lv, b), D, cam: () => cam, usePetSp: () => usePetSp(), petSp: () => petSp(), petSpLeft: id => petSpLeft(id), pane: () => pane, bsk: (m, k) => newSkill(m, k, Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x)), sxBlock: t => sxBlock(t), godsDone: () => godsDone(), roomKey: () => roomKey(), kingSwordOn: () => kingSwordOn(), petDraw, petEnh, petRates, petRoll, petSoulize: () => petSoulize(S), petBoxOpen, fixSave, petBonus: () => petBonus(S), stats: () => stats(), hitMon: (m, b, e, o) => hitMon(m, b, e, o), hitPlayer: (a, b, c2, d) => hitPlayer(a, b, c2, d), pStatus: (a, b, c2) => pStatus(a, b, c2), stationGo, rig, rigKind, rollOpts, optCount, step: dt => update(dt), drawNow: () => draw(performance.now()), usePotion, basicAttack, net: () => net, S: () => S, G: () => G, ST: () => ST, enter, enterRoom, leaveRoom, cast, gainExp, save, openPanel, closePanel, skill, addItem, renderPanel: () => renderPanel(), killMon, hitPlayer, enhance, cleanOffer, restat, pane: () => pane, sellPrice, enhStart, enhOnce, tab: () => tab, gearSt: (b, q, en) => gearSt(ITEMS[b], q, en), validGear, mkGear: (b, en, op, q) => { const u = newUid(); S.gear[u] = { b, en: en || 0, op: op || [] }; if (q) S.gear[u].q = q; const id = regGear(u, S.gear[u]); addItem(id, 1); return id; } };   // 점검(테스트)용
       })();
       raf = requestAnimationFrame(loop);
       // v248 BGM 은 시작 화면에서 START 를 누를 때 (ttStart)
