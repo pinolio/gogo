@@ -1,5 +1,6 @@
 /* 세상 지도: 한반도 · 일본 · 중국 · 세 나라 모두 (선생님 12/26). M 키·작은 지도를 누르면 열림
- *  보이는 것 = 내가 지나간 스테이지와 마을 · 거기에 이어진 길 · 큰 도시(안 가 본 곳도) 뿐. 구름은 없음 (선생님 12/27 13:03)
+ *  보이는 것 = 내가 지나간 스테이지와 마을 · 거기에 이어진 길 · 큰 도시(안 가 본 곳도). 구름은 없음 (선생님 12/27 13:03)
+ *  산·강·바다·섬 이름 = mapname.js (선생님 12/27 13:13) · 독도는 늘 보임
  *  바탕 그림 = img/sky/korea.webp (실제 지형 높이 자료로 만든 우리나라 땅 · 폭 2100) · 마을·스테이지의 자리 = korea.js · asia.js 의 geo [경도, 위도]
  *  샛길은 가 본 뒤에 그 스테이지 옆의 작은 점으로 보임 */
 (function () {
@@ -20,7 +21,14 @@
   const IM = {}; let onload = () => {};
   const img = src => { const o = IM[src] || (IM[src] = Object.assign(new Image(), { onload: () => onload(), src: src })); return o.complete && o.naturalWidth ? o : null; };
   /* 장 하나의 자료: 그 나라의 마을·스테이지 자리와 길 · 다른 나라로 나가는 길은 양쪽 장에 모두 보임 */
-  const BUILT = {};
+  const BUILT = {}, NMS = window.GoRPGNames;
+  // 이 장에 적을 이름 (세 나라 장 = 큰 이름만, 같은 이름은 한 번)
+  function names(sh, S) {
+    const out = [], seen = new Set(); (sh === 'all' ? ['kr', 'jp', 'cn'] : [sh]).forEach(k => Object.entries(NMS.NAMES[k]).forEach(([kind, L]) => L.forEach(([n, lo, la, big]) => {
+      if (sh === 'all' && !big || seen.has(kind + n)) return; const p = S.q(lo, la); if (p[0] < 8 || p[1] < 8 || p[0] > S.iw - 8 || p[1] > S.ih - 8) return; seen.add(kind + n); out.push({ n, kind, p, big: !!big, dok: n === '독도' });
+    })));
+    const o = { isle: 1, sea: 2, land: 3, mount: 4, river: 5, lake: 6 }; return out.sort((a, b) => b.dok - a.dok || b.big - a.big || o[a.kind] - o[b.kind]);
+  }
   function sheet(sh) {
     if (BUILT[sh]) return BUILT[sh];
     const S = SHEET[sh], Q = S.q, POS = {}, mine = m => sh === 'all' || natOf(m) === sh;
@@ -33,7 +41,7 @@
     const EDGE = []; KR.ROAD.forEach(r => { const L = [r.a, ...r.st, r.b].filter(id => id && POS[id]); for (let i = 1; i < L.length; i++) EDGE.push([L[i - 1], L[i], r.main]); }); if (POS.f83 && POS.f85) EDGE.push(['f83', 'f85', false]);
     // 샛길 끝의 숨은 마을: 부모 스테이지와 마을 사이에 샛길 칸을 줄지어 놓음 · 샛길을 걸어 본 뒤에만 보임
     KR.VIL.filter(v => v.sideOf && POS[v.id]).forEach(v => { const pid = 'f' + v.sideOf.split('-')[0], L = D.MAPS.filter(m => m.sid && m.sid.startsWith(v.sideOf + '-')), p = POS[pid], q = POS[v.id]; if (!p || !L.length) return; L.forEach((m, i) => { const t = (i + 1) / (L.length + 1); POS[m.id] = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; }); const C = [pid, ...L.map(m => m.id), v.id]; for (let i = 1; i < C.length; i++) EDGE.push([C[i - 1], C[i], false, true]); });
-    return (BUILT[sh] = { sh, name: S.name, IW: S.iw, IH: S.ih, BASE: 'games/action/rpg/img/sky/' + S.src, POS, ALL, EDGE, VIL, VN: VIL.length, SN: ALL.length - VIL.length });
+    return (BUILT[sh] = { sh, name: S.name, IW: S.iw, IH: S.ih, BASE: 'games/action/rpg/img/sky/' + S.src, POS, ALL, EDGE, VIL, VN: VIL.length, SN: ALL.length - VIL.length, NM: names(sh, S), RV: ((NMS.RIVER[sh]) || []).map(L => { const o = []; for (let i = 0; i < L.length; i += 2) o.push(Q(L[i], L[i + 1])); return o; }) });
   }
   // 던전 자리
   const DG = { [KR.GUK]: '광개토대왕 던전', v4: '탄금대 던전', v6: '진주성 던전', v7: '이순신 장군님 던전', v8: '동래성 던전', v9: '부산왜성 던전' };
@@ -49,7 +57,7 @@
     // 나라 단추: 가 본 나라가 둘이 되면 보임 · 처음 열면 지금 있는 나라
     const been = ['kr', 'jp', 'cn'].filter(n => n === 'kr' || KR.VIL.concat(D.MAPS.filter(m => m.nat)).some(m => m.nat === n && vis.has(m.id))), TABS = been.length > 1 ? [...been, 'all'] : [];
     if (V.x == null || V.me !== o.me) V.sh = natOf(BY[here || o.home] || {});
-    const C = sheet(V.sh), { POS, ALL, EDGE, VN, SN, IW, IH, BASE } = C, nb = R.querySelector('.rg-skysh'); nb.innerHTML = TABS.map(n => `<button type="button" class="rg-mini${n === V.sh ? ' on' : ''}" data-sh="${n}">${SHEET[n].name}</button>`).join('');
+    const C = sheet(V.sh), { POS, ALL, EDGE, VN, SN, NM, RV, IW, IH, BASE } = C, nb = R.querySelector('.rg-skysh'); nb.innerHTML = TABS.map(n => `<button type="button" class="rg-mini${n === V.sh ? ' on' : ''}" data-sh="${n}">${SHEET[n].name}</button>`).join('');
     const me = POS[here] ? here : '', dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, cv.clientWidth), H = (h => { note.textContent = '한반도 · 마을 00/00 · 스테이지 000/000 · 들어준 부탁 00/00'; cv.style.height = h + 'px'; return Math.max(150, h - Math.max(0, panel.scrollHeight - panel.clientHeight)); })(Math.round(o.height() - 2)), c = cv.getContext('2d');
     cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const Z0 = Math.min(W / IW, H / IH), Z1 = 2.6, clampZ = z => Math.max(Z0, Math.min(Z1, z)), P = id => { const p = POS[id]; return [(p[0] - V.x) * V.z + W / 2, (p[1] - V.y) * V.z + H / 2]; };
@@ -67,11 +75,13 @@
     const seenV = C.VIL.filter(v => vis.has(v.id)).length, seenS = ALL.filter(id => stage(BY[id]) && vis.has(id)).length, done = seenV + seenS >= ALL.length;
     const sq = o.sq || {}, ask = m => (vis.has(m.id) ? SD.at(m) : null), askN = SD.ROUTES.filter(R => sq[R.key]).length, askW = V.sh === 'kr' ? ` · 들어준 부탁 ${askN}/${SD.ROUTES.length}` : '';   // 부탁하는 사람이 있는 곳 (가 본 곳만)
     const askTxt = m => { const R = ask(m); return !R ? '' : ` · ${sq[R.key] ? '✔ 들어준 부탁' : '❗ 부탁'}: ${R.name} (${SD.rwTxt(R.rw, D.ELEM)})`; };
+    // 마을 = 시세, 스테이지 = 지역 특산 (region.js)
+    const ecoTxt = m => { const G = window.GoRPGRegion, up = r => (r < 1 ? '쌈' : '비쌈'); if (m.kind === 'village') return ` · 포션 ${up(G.rate(m, 'potion'))} · 장비 ${up(G.rate(m, 'gear'))}`; const L = G.matsOf(m); return L.length ? ` · ${G.TR[G.traitOf(m)].name} · 특산 ${L.map(k => D.ITEMS['m_' + k].name).join(', ')}` : ''; };
     const say = () => {
       const m = BY[V.pick]; if (!m) { note.textContent = done ? `${C.name}${V.sh === 'cn' || V.sh === 'jp' ? '을' : '를'} 모두 돌아보았어요!${askW}` : `${C.name} · 마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}${askW}`; return; }
       if (!vis.has(m.id) && m.big) { note.textContent = `${m.name} (큰 도시) · 아직 가 보지 않았어요 · Lv.${KR.lv0(m)}`; return; }
       if (!vis.has(m.id)) { note.textContent = `아직 가 보지 않은 ${m.kind === 'village' ? '마을' : m.boss ? '보스 스테이지' : '스테이지'} · Lv.${m.kind === 'village' ? KR.lv0(m) : m.rec}`; return; }
-      note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}${m.boss ? ` · 보스 ${m.mon.name}` : ''}`) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
+      note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}${m.boss ? ` · 보스 ${m.mon.name}` : ''}`) + ecoTxt(m) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
     };
     const draw = () => {
       if (!cv.isConnected) return; const z = V.z; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#5B9BC4'; c.fillRect(0, 0, W, H);
@@ -79,6 +89,8 @@
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
       // 그림 옆이 비면 가장자리를 부드럽게
       if (x0 > 0) [[x0, 1], [x0 + IW * z, -1]].forEach(([x, k]) => { const g = c.createLinearGradient(x - k, 0, x + k * 46, 0), rgb = '91,155,196'; g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(k > 0 ? x - 1 : x - 46, 0, 47, H); });
+      // 강 줄기 (한반도·일본)
+      if (RV.length) { c.lineCap = 'round'; const T = p => [(p[0] - V.x) * z + W / 2, (p[1] - V.y) * z + H / 2]; [[Math.max(1.8, 5 * z), 'rgba(29,80,140,.55)'], [Math.max(1.1, 3.4 * z), '#63C3F2']].forEach(([lw, col]) => { c.lineWidth = lw; c.strokeStyle = col; RV.forEach(L => { c.beginPath(); L.forEach((p, i) => { const q = T(p); if (!i) c.moveTo(q[0], q[1]); else if (i === L.length - 1) c.lineTo(q[0], q[1]); else { const n = T(L[i + 1]); c.quadraticCurveTo(q[0], q[1], (q[0] + n[0]) / 2, (q[1] + n[1]) / 2); } }); c.stroke(); }); }); }
       // 길: 지난 길은 굵은 선, 다음 길은 점선
       const w = Math.max(2.2, Math.min(6, 4.2 * z)), far = z < 0.34, dot = Math.max(far ? 1.7 : 2.6, Math.min(8, 6.5 * z)), sea = id => BY[id] && BY[id].ship; c.lineCap = 'round';
       EDGE.forEach(([a, b2, main, sub]) => { const A = vis.has(a), B = vis.has(b2); if (!A && !B || sub && !(A && (B || BY[b2].kind === 'village'))) return; const p = P(a), q = P(b2); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); if (A && B) { c.setLineDash([]); c.lineWidth = w + (z < 0.34 ? 1.6 : 2.5); c.strokeStyle = '#1D2340'; c.stroke(); c.lineWidth = w; c.strokeStyle = sea(a) || sea(b2) ? '#8FE3FF' : sub ? '#C78BFF' : main ? '#FFD23F' : '#FF9F45'; c.stroke(); } else { c.setLineDash([w * 1.4, w * 2.2]); c.lineWidth = w; c.strokeStyle = '#2F6BD8'; c.stroke(); } }); c.setLineDash([]);
@@ -99,12 +111,23 @@
       // 부탁 표시: 빨간 느낌표 = 아직 안 들어준 부탁 · 초록 체크 = 들어준 부탁
       Object.keys(POS).forEach(id => { const m = BY[id], R = ask(m); if (!R || (z < (m.sid ? 0.8 : 0.45) && id !== V.pick)) return; const p = P(id); if (!on(p)) return; const dn = !!sq[R.key], x = p[0] + dot * 0.9, y = p[1] - dot * 0.9 - 3, r = m.sid ? 5 : 6.5; c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = dn ? '#2EB872' : '#FF3B4E'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#FFFFFF'; c.stroke(); c.font = `${Math.round(r * 1.7)}px ${F}`; c.fillStyle = '#FFFFFF'; c.fillText(dn ? '✓' : '!', x, y + 0.5); });
       const sc = t => (t[0] === me ? 0 : t[0] === V.pick ? 1 : t[1].big ? (t[4] ? 2 : 3) : t[5] ? 4 : 5); tags.sort((a, b2) => sc(a) - sc(b2));
-      tags.forEach(([id, m, p, r, been, vil]) => {
+      const tagOf = ([id, m, p, r, been, vil]) => {
         if (id === me) { c.lineWidth = 3.5; c.strokeStyle = '#FF2F45'; c.beginPath(); c.arc(p[0], p[1], r + 5, 0, 7); c.stroke(); label(`나 · ${m.name}`, p, r + 6, 15, '#FF2F45', '#FFFFFF', true); return; }
         if (!been && m.big) { label(m.name, p, r, z > 0.6 ? 14 : 12, '#E3F1FF', '#1D4FB8'); return; }
         if (!been) { label(`${m.boss ? '보스 ' : ''}Lv.${vil ? KR.lv0(m) : m.rec}`, p, r, 11, m.boss ? '#D63A2A' : '#2F6BD8', '#FFFFFF'); return; }
         if (vil) { if ((m.small && z < 0.55 || far && !m.big) && id !== V.pick) return; label(m.name + (DG[id] && z > 0.75 ? ` · ${DG[id]}` : ''), p, r, (z > 0.6 ? 15 : 12) - (m.small ? 2 : 0), m.small ? '#FFF1B8' : '#FFD23F', '#1D2340'); } else if (z > 0.75 || id === V.pick) label((m.boss ? '보스 · ' : '') + (z > 1.1 || id === V.pick ? `${title(m)} Lv.${m.rec}` : title(m)), p, r, 12, m.boss ? '#D63A2A' : '#1D2340', m.boss ? '#FFFFFF' : '#FFF6C2');
+      };
+      /* 산·강·바다·섬 이름: 큰 도시 다음에 자리를 잡고, 겹치면 적지 않음 (독도만은 꼭) · 산 = 초록 세모, 섬 = 점, 강·바다 = 테두리 글씨 */
+      const TXT = { sea: ['#E6F7FF', '#1B5E96', 15], isle: ['#FFFFFF', '#1D2340', 12], land: ['#FFF6C2', '#4A3A12', 14], river: ['#D9F3FF', '#175C9A', 12], lake: ['#D9F3FF', '#175C9A', 11] };
+      const word = (t, p, dy, kind, k) => { const [col, line, s0] = TXT[kind], fs = s0 + k; c.font = `${fs}px ${F}`; const gap = kind === 'sea' ? fs * 0.5 : 0, tw = c.measureText(t).width + gap * (t.length - 1), L = dy ? [[0, dy + fs / 2], [0, -dy - fs / 2], [dy + tw / 2 + 2, 0], [-dy - tw / 2 - 2, 0]] : [[0, 0], [0, fs * 1.3], [0, -fs * 1.3], ...(kind === 'sea' ? [[-tw * 0.7, 0], [tw * 0.7, 0], [0, fs * 2.8], [0, -fs * 2.8], [-tw * 0.7, fs * 2.8], [tw * 0.7, -fs * 2.8]] : [])]; const q = L.find(([a, b2]) => !hit([p[0] + a - tw / 2 - 2, p[1] + b2 - fs / 2, p[0] + a + tw / 2 + 2, p[1] + b2 + fs / 2])); if (!q) return false; const x = p[0] + q[0], y = p[1] + q[1]; box.push([x - tw / 2 - 2, y - fs / 2, x + tw / 2 + 2, y + fs / 2]); c.lineWidth = 3.5; c.strokeStyle = line; c.fillStyle = col; let cx = x - tw / 2; (gap ? [...t] : [t]).forEach(ch => { const w1 = c.measureText(ch).width; c.strokeText(ch, cx + w1 / 2, y); c.fillText(ch, cx + w1 / 2, y); cx += w1 + gap; }); return true; };
+      const drawNames = () => NM.forEach(N => {
+        if (!N.big && z < 0.42 || N.kind === 'lake' && z < 0.42) return; const p = [(N.p[0] - V.x) * z + W / 2, (N.p[1] - V.y) * z + H / 2]; if (!on(p)) return; const k = z > 0.6 ? 2 : 0;
+        if (N.dok) { c.beginPath(); c.arc(p[0], p[1], 4.5, 0, 7); c.fillStyle = '#4FBF5A'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#1D2340'; c.stroke(); label(N.n, p, 6, 13 + k, '#FFFFFF', '#C8102E', true); return; }
+        if (N.kind === 'mount') { const q = N.big ? 7 : 6; if (hit([p[0] - q, p[1] - q, p[0] + q, p[1] + q])) return; c.beginPath(); c.moveTo(p[0], p[1] - q); c.lineTo(p[0] + q, p[1] + q * 0.7); c.lineTo(p[0] - q, p[1] + q * 0.7); c.closePath(); c.fillStyle = '#2E7D4F'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#FFFFFF'; c.stroke(); box.push([p[0] - q, p[1] - q, p[0] + q, p[1] + q]); label(N.n, p, q, 11 + k, '#1F6B3E', '#F4FFE9'); return; }
+        if (N.kind === 'isle') { if (!word(N.n, p, 5, 'isle', k)) return; c.beginPath(); c.arc(p[0], p[1], 3, 0, 7); c.fillStyle = '#4FBF5A'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#1D2340'; c.stroke(); return; }
+        word(N.n, p, 0, N.kind, k);
       });
+      const cut = tags.findIndex(t => sc(t) > 3), k0 = cut < 0 ? tags.length : cut; tags.slice(0, k0).forEach(tagOf); drawNames(); tags.slice(k0).forEach(tagOf);
       ['me', 'been', 'all'].forEach(k => btn[k].classList.toggle('on', V.mode === k)); cv.style.cursor = 'grab'; say();
     };
     onload = draw; draw(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);

@@ -19,10 +19,15 @@
     ['scale', '단단한 비늘', 48, '이무기와 용, 도마뱀'], ['crystal', '수정 조각', 45, '수정 몬스터'], ['ice', '녹지 않는 얼음', 38, '눈과 얼음 몬스터'], ['lava', '뜨거운 용암석', 45, '용암과 불 몬스터'],
     ['iron', '쇳조각', 8, '왜군과 해적'], ['powder', '화약 가루', 16, '조총을 든 왜군과 해적'], ['cloth', '질긴 천 조각', 11, '왜군과 해적'], ['pearl', '바다 진주', 32, '물귀신과 바다 몬스터'],
     ['soul', '원혼의 조각', 88, '저승의 망령과 원혼'], ['clay', '흙 인형 조각', 88, '깨어난 병마용'], ['paper', '부적 종이', 84, '강시와 우산 도깨비'], ['shell', '단단한 등딱지', 72, '갓파와 집게왕'],
-    ['foxbead', '여우 구슬', 240, '구미호와 여우 요괴 (아주 드물게)'], ['core', '요괴의 정수', 160, '보스']
+    ['foxbead', '여우 구슬', 240, '구미호와 여우 요괴 (아주 드물게)'], ['core', '요괴의 정수', 160, '보스'],
+    // 12/27 13:13 선생님 "채집물 종류 더 만들어주고": 그 지역에서만 나는 특산 24가지 (어디서 나는지 = region.js)
+    ['mugwort', '쑥', 7, '들판'], ['herbs', '약초 다발', 12, '숲과 들판'], ['bamboo', '죽순', 11, '숲'], ['lotus', '연잎', 10, '강과 늪'], ['tea', '찻잎', 18, '차밭과 강가'], ['honey', '산꿀', 60, '들판 (드물게)'], ['ginseng', '산삼', 150, '숲 (드물게)'],
+    ['copper', '구리 광석', 15, '바위산과 광산'], ['silver', '은 광석', 38, '광산과 싸움터'], ['gold', '금덩이', 150, '광산 (드물게)'], ['sulfur', '유황', 24, '화산'], ['obsidian', '흑요석', 80, '화산 (드물게)'], ['jade', '옥 원석', 90, '바위산 (드물게)'],
+    ['coral', '산호 가지', 80, '바다 (드물게)'], ['conch', '소라 껍데기', 12, '바다'], ['salt', '소금', 10, '바다'], ['seaweed', '미역', 8, '바다'], ['snowflower', '눈꽃 결정', 80, '눈밭 (드물게)'],
+    ['glass', '사막 유리', 70, '모래땅 (드물게)'], ['celadon', '청자 조각', 85, '옛터와 무덤 (드물게)'], ['coin', '옛 동전', 24, '옛터와 싸움터'], ['resin', '송진', 13, '숲과 눈밭'], ['cotton', '목화솜', 9, '들판'], ['silk', '비단실', 32, '일본과 중국의 고을']
   ];
   const RARE_P = { foxbead: 0.03 }, RATE = { main: 0.4, sub: 0.12 }, BOSS = { main: 3, sub: 2, core: 1 };
-  LIST.forEach(([k, name, sell, who]) => { ITEMS['m_' + k] = { id: 'm_' + k, name, kind: 'mat', slot: null, stack: true, price: sell, sell, tier: 0, matImg: k, desc: `${who}에게서 얻는 채집물 · 잡화상에 1개 ${sell} G 에 팔 수 있어요` }; });
+  LIST.forEach(([k, name, sell, who], i) => { ITEMS['m_' + k] = { id: 'm_' + k, name, kind: 'mat', slot: null, stack: true, price: sell, sell, tier: 0, matImg: k, desc: `${i < 30 ? who + '에게서 얻는' : who + '에서 나는'} 채집물 · 잡화상에 1개 ${sell} G 에 팔 수 있어요` }; });
 
   const PRE = [[/수정/, 'crystal'], [/눈|얼음|고드름|서리|빙하|설산/, 'ice'], [/바다|산호|파도|물|갯벌|안개/, 'pearl'], [/용암|불|마그마|화산|온천/, 'lava'], [/벚꽃|꽃/, 'petal'], [/모래|자갈|바위/, 'stone']];
   const RULE = [
@@ -42,7 +47,7 @@
     const a = fix(r[1]); let b = fix(r[2]); if (a === b) b = 'dust';
     return (memo[name] = ['m_' + a, 'm_' + b]);
   }
-  /* 그 스테이지에서 그 몬스터가 주는 것 (선생님 12/27 13:08 '지역특성에 맞게'): 첫째 = 몬스터의 것, 둘째 = 그 지역 특산 (region.js)
+  /* 그 스테이지에서 그 몬스터가 주는 것 (선생님 12/27 13:08 '지역특성에 맞게'): 첫째 = 몬스터의 것, 둘째 = 그 지역 특산, 가끔 = 그 지역의 귀한 것 (region.js)
    *  물약 재료는 들판·숲·강에서만, 광물은 산·동굴·화산·싸움터에서만 나옴 → 맞지 않으면 그 지역 특산으로 바꿈. 던전과 저승은 몬스터의 것 그대로 */
   function at(name, M) {
     const [a, b] = of(name), R = window.GoRPGRegion, sp = R && M ? R.matsOf(M) : []; if (!sp.length) return [a, b];
@@ -51,6 +56,7 @@
   }
   // 떨어뜨리기: roll(확률, id) 는 game.js 가 줌 (파티면 번갈아 나눔) · M = 지금 맵
   function drop(name, boss, roll, M) {
+    const R = window.GoRPGRegion, rare = R && M && R.rareOf(M); if (rare) roll(boss ? 1 : 0.015, 'm_' + rare);
     const [a, b] = at(name, M), own = of(name)[1]; if (own === 'm_foxbead' && b !== own) roll(boss ? 1 : RARE_P.foxbead, own);   // 여우 구슬은 어디서나 드물게
     if (boss) { for (let i = 0; i < BOSS.main; i++) roll(1, a); for (let i = 0; i < (RARE_P[b.slice(2)] ? 1 : BOSS.sub); i++) roll(1, b); for (let i = 0; i < BOSS.core; i++) roll(1, 'm_core'); return; }
     roll(RATE.main, a); roll(RARE_P[b.slice(2)] || RATE.sub, b);
