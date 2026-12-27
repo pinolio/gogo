@@ -1,0 +1,52 @@
+/* =========================================================
+ * skillcom RPG — 채집물 (선생님 2026-12-27)
+ *  몬스터가 자기 특성에 맞는 재료를 떨어뜨림 → 가방 한 칸에 몇 개든 겹쳐 쌓임 → 잡화상에서 팖
+ *  나중에 이 채집물로 물약과 장비를 만들 예정 (id 'm_…' 는 저장에 들어가므로 바꾸거나 지우지 말 것)
+ *
+ *  LIST  : [id, 이름, 파는 값(G), 누가 떨어뜨리나]  · 그림 = img/mat/<id>.webp
+ *  RULE  : [몬스터 이름 찾기, 흔한 채집물, 드문 채집물]  · 위에서부터 먼저 맞는 줄을 씀
+ *           '*' = 이름 앞말(수정·눈·용암·모래…)에 맞는 것 (PRE), 없으면 뒤에 적은 것
+ *  RATE  : 떨어지는 확률 (보통 몬스터) · BOSS : 보스가 주는 개수
+ * ========================================================= */
+(function () {
+  'use strict';
+  const D = window.GoRPGData, ITEMS = D.ITEMS;
+  const LIST = [
+    ['jelly', '끈끈한 젤리', 8, '슬라임'], ['mush', '버섯 갓', 8, '버섯 몬스터'], ['petal', '향기로운 꽃잎', 10, '꽃 몬스터'], ['vine', '질긴 덩굴', 14, '덩굴 몬스터'],
+    ['hide', '짐승 가죽', 16, '늑대와 산양 같은 짐승'], ['fang', '날카로운 송곳니', 30, '사나운 짐승과 박쥐'], ['bat', '박쥐 날개', 16, '박쥐'], ['feather', '윤기 나는 깃털', 36, '독수리와 텐구'],
+    ['fox', '여우 털', 40, '구미호와 여우 요괴'], ['wood', '단단한 나무토막', 20, '장승과 나무 골렘'], ['horn', '도깨비 뿔', 34, '도깨비와 오니'], ['stone', '단단한 돌조각', 26, '골렘과 돌사자'],
+    ['dust', '정령 가루', 28, '정령과 도깨비불'], ['bone', '오래된 뼈', 36, '해골과 미라'], ['sting', '독침', 38, '전갈과 거머리'], ['web', '거미줄', 34, '거미'],
+    ['scale', '단단한 비늘', 60, '이무기와 용, 도마뱀'], ['crystal', '수정 조각', 56, '수정 몬스터'], ['ice', '녹지 않는 얼음', 48, '눈과 얼음 몬스터'], ['lava', '뜨거운 용암석', 56, '용암과 불 몬스터'],
+    ['iron', '쇳조각', 10, '왜군과 해적'], ['powder', '화약 가루', 20, '조총을 든 왜군과 해적'], ['cloth', '질긴 천 조각', 14, '왜군과 해적'], ['pearl', '바다 진주', 40, '물귀신과 바다 몬스터'],
+    ['soul', '원혼의 조각', 110, '저승의 망령과 원혼'], ['clay', '흙 인형 조각', 110, '깨어난 병마용'], ['paper', '부적 종이', 105, '강시와 우산 도깨비'], ['shell', '단단한 등딱지', 90, '갓파와 집게왕'],
+    ['foxbead', '여우 구슬', 300, '구미호와 여우 요괴 (아주 드물게)'], ['core', '요괴의 정수', 200, '보스']
+  ];
+  const RARE_P = { foxbead: 0.03 }, RATE = { main: 0.4, sub: 0.12 }, BOSS = { main: 3, sub: 2, core: 1 };
+  LIST.forEach(([k, name, sell, who]) => { ITEMS['m_' + k] = { id: 'm_' + k, name, kind: 'mat', slot: null, stack: true, price: sell, sell, tier: 0, matImg: k, desc: `${who}에게서 얻는 채집물 · 잡화상에 1개 ${sell} G 에 팔 수 있어요` }; });
+
+  const PRE = [[/수정/, 'crystal'], [/눈|얼음|고드름|서리|빙하|설산/, 'ice'], [/바다|산호|파도|물|갯벌|안개/, 'pearl'], [/용암|불|마그마|화산|온천/, 'lava'], [/벚꽃|꽃/, 'petal'], [/모래|자갈|바위/, 'stone']];
+  const RULE = [
+    [/병마용/, 'clay', 'iron'], [/강시/, 'paper', 'cloth'], [/우산/, 'paper', 'wood'], [/갓파|집게|현무/, 'shell', 'pearl'], [/텐구/, 'feather', 'horn'], [/돌사자/, 'stone', 'fang'],
+    [/도깨비불/, 'dust', '*lava'], [/도깨비|오니/, 'horn', '*cloth'], [/여우|구미호/, 'fox', 'foxbead'],
+    [/망령|원혼|옥졸|판관/, 'soul', 'cloth'], [/슬라임|온천/, 'jelly', '*vine'], [/버섯/, 'mush', 'petal'],
+    [/장승|고목|뿌리|숲의 수호/, 'wood', 'vine'], [/골렘|거인|돌기둥|수정왕/, '*stone', 'stone'], [/정령|유령/, 'dust', '*petal'],
+    [/꽃/, 'petal', 'vine'], [/덩굴/, 'vine', 'petal'], [/전갈|거머리|독사/, 'sting', '*stone'], [/거미/, 'web', 'sting'], [/박쥐/, 'bat', 'fang'],
+    [/독수리|그리핀|까마귀|주작/, 'feather', 'fang'], [/이무기|도마뱀|청룡|새끼 용|자수정 용/, 'scale', '*fang'], [/늑대|들개|들쥐|산양|호랑이|백호/, 'hide', 'fang'],
+    [/물귀신|고래/, 'pearl', 'cloth'], [/해골|미라|무덤/, 'bone', 'cloth'], [/조총|총잡이/, 'iron', 'powder'], [/대왕$/, 'soul', 'cloth'], [/요괴|불가사리|어둑시니|그림자|검은/, 'horn', 'dust']
+  ];
+  const memo = {};
+  // 몬스터 이름 → [흔한 것, 드문 것] (사람 모습의 왜군·해적·왜장은 쇳조각과 천)
+  function of(name) {
+    name = String(name || ''); if (memo[name]) return memo[name];
+    const pre = d => { const p = PRE.find(q => q[0].test(name.replace(/반딧불|구름바다/, ''))); return p ? p[1] : d; }, fix = v => (v[0] === '*' ? pre(v.slice(1)) : v), r = RULE.find(q => q[0].test(name)) || [0, 'iron', 'cloth'];
+    const a = fix(r[1]); let b = fix(r[2]); if (a === b) b = 'dust';
+    return (memo[name] = ['m_' + a, 'm_' + b]);
+  }
+  // 떨어뜨리기: roll(확률, id) 는 game.js 가 줌 (파티면 번갈아 나눔)
+  function drop(name, boss, roll) {
+    const [a, b] = of(name);
+    if (boss) { for (let i = 0; i < BOSS.main; i++) roll(1, a); for (let i = 0; i < (RARE_P[b.slice(2)] ? 1 : BOSS.sub); i++) roll(1, b); for (let i = 0; i < BOSS.core; i++) roll(1, 'm_core'); return; }
+    roll(RATE.main, a); roll(RARE_P[b.slice(2)] || RATE.sub, b);
+  }
+  window.GoRPGMat = { LIST, RULE, RATE, BOSS, of, drop, is: id => !!(ITEMS[id] && ITEMS[id].kind === 'mat') };
+})();

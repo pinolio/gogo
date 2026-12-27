@@ -645,16 +645,19 @@
   });
 
   /* ---------------- 소모품 (포션 가게) ---------------- */
-  // 마을 n 의 포션 가게는 1 ~ n 단계 포션을 팜
+  /* 선생님 2026-12-27: 체력·마나 포션을 9종류씩에서 5종류씩으로 (남긴 것 = 1·3·5·7·9번째, 이름·회복량·값 그대로)
+   *  · open = 파는 마을 등급(0부터) · 없앤 포션(hp2·4·6·8, mp 도)은 한 단계 좋은 것으로 바뀜 (to — 가방·창고·떨어지는 물건 모두) */
   const POTIONS = [];
   // 단계 t: 그 지역 중간 레벨 최대 체력의 약 35% · 최대 마나의 약 40% 회복
   const HPN = ['빨간', '주황', '진홍', '장미', '루비', '핏빛', '보랏빛', '천사의', '불사조'], MPN = ['파란', '하늘', '청록', '남색', '사파이어', '별빛', '은하', '구름의', '마나의'];
   for (let t = 0; t < 9; t++) {
     const mid = t < 8 ? t * 10 + 5 : 90, hp = Math.round((80 + mid * 22) * 0.35 / 10) * 10, mp = Math.round((40 + mid * 9) * 0.4 / 10) * 10, price = Math.round(hp / 6);
-    POTIONS.push({ id: 'hp' + (t + 1), name: HPN[t] + ' 포션', kind: 'hp', amount: hp, price, tier: t, desc: `체력 ${hp} 회복` });
-    POTIONS.push({ id: 'mp' + (t + 1), name: MPN[t] + ' 포션', kind: 'mp', amount: mp, price: Math.round(price * 1.2), tier: t, desc: `마나 ${mp} 회복` });
+    const two = [{ id: 'hp' + (t + 1), name: HPN[t] + ' 포션', kind: 'hp', amount: hp, price, tier: t, desc: `체력 ${hp} 회복` },
+      { id: 'mp' + (t + 1), name: MPN[t] + ' 포션', kind: 'mp', amount: mp, price: Math.round(price * 1.2), tier: t, desc: `마나 ${mp} 회복` }];
+    if (t % 2) two.forEach(p => { ITEMS[p.id] = Object.assign({ slot: null, stack: true, to: p.kind + (t + 2) }, p); });
+    else two.forEach(p => POTIONS.push(Object.assign({ open: Math.max(0, t - 1) }, p)));
   }
-  POTIONS.push({ id: 'scroll', name: '귀환 주문서', kind: 'scroll', price: 15, tier: 0, desc: '마지막으로 들른 마을의 이장 댁 앞으로 돌아가요' });
+  POTIONS.push({ id: 'scroll', name: '귀환 주문서', kind: 'scroll', price: 15, tier: 0, open: 0, desc: '마지막으로 들른 마을의 이장 댁 앞으로 돌아가요' });
   POTIONS.forEach(p => { ITEMS[p.id] = Object.assign({ slot: null, stack: true }, p); });
   /* v223 선생님 11/27: 우주에서 떨어진 원석 — 대장간에서 500만 G · 장비 강화 1번 두드릴 때 성공 확률 ×1.5 (최대 100%) · 1회용(성공·실패 모두 쓰임)
    *  목표 단계마다 필요한 개수: +1~+5 = 1개 · +6~+10 = 2개 · +11~+15 = 3개 · +16~+20 = 4개 · 펫 강화에는 안 씀 · 거래 됨

@@ -2298,6 +2298,7 @@
   function itemImg(id) {
     const it = D.ITEMS[id]; if (!it) return '';
     if (it.base) return itemImg(it.base);   // v60 장비 하나하나(g:…) 는 기본 장비 그림을 같이 씀
+    if (it.matImg) return IMG_DIR + 'mat/' + it.matImg + '.webp?v=469';   // 채집물 (materials.js)
     if (it.kingSword) return IMG_DIR + 'ic4/' + (window.GoRPGKingRoom ? 'king3' : 'king') + '.webp?v=430';
     if (it.slot === 'cape' || it.slot === 'belt' || it.slot === 'neck') return IMG_DIR + 'uq/' + id + '.webp?v=430';   // 시즌 2 망토·허리띠·목걸이 (기본·세트·고유 모두)
     if (it.uq) return IMG_DIR + 'uq/' + id + '.webp?v=430';   // 시즌 2 고유 장비 (uniq.js)
