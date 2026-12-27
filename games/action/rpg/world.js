@@ -1966,9 +1966,10 @@
       e.im.addEventListener('load', done); e.im.addEventListener('error', () => setTimeout(() => { if (e.bad) done(); }, 0));
     }
   };
+  const NATW = /^[kcj][1-4]$/;   // 조선·중국·일본 갑옷(natgear.js)은 입은 그림이 avatar/gear 에만 있음
   const warm = n => { if (preWarmed) { warmQ.push(n); pump(); } else WARM.push(n); };   // 다른 파일(room.js)도 미리 받을 그림을 여기 맡김
   function preWarm() { if (preWarmed) return; preWarmed = true;
-    Object.values(D.ITEMS).forEach(it => { if (it.icon79) warmQ.push(it.icon79); if (it.worn) (it.slot === 'weapon' ? [it.look === 'staff' ? '3_st' : '3_sw'] : it.slot === 'boots' ? ['3_bt', '3_btb', '3_btf'] : []).forEach(q => warmQ.push(it.worn + q)); }); /* v272 부위에 맞는 그림만 (투구·갑옷·반지는 입은 그림이 없어 404 나던 것) */   // v252 세트·특별 장비 그림 미리
+    Object.values(D.ITEMS).forEach(it => { if (it.icon79) warmQ.push(it.icon79); if (it.worn && !NATW.test(it.worn)) (it.slot === 'weapon' ? [it.look === 'staff' ? '3_st' : '3_sw'] : it.slot === 'boots' ? ['3_bt', '3_btb', '3_btf'] : []).forEach(q => warmQ.push(it.worn + q)); }); /* v272 부위에 맞는 그림만 (투구·갑옷·반지는 입은 그림이 없어 404 나던 것) */   // v252 세트·특별 장비 그림 미리
     D.REGIONS.forEach(R => { if (R.castle && R.castle.img) warmQ.push(R.castle.img); }); LANDMARKS.forEach(a => a.forEach(L => warmQ.push(L.n)));   // v169 성·명소 그림
     warmQ.push(...WARM.splice(0));
   }
@@ -2074,7 +2075,7 @@
   const kingWp = wp => !!(wp && (wp.kingSword || (D.ITEMS[wp.base] || {}).kingSword));
   const kingKey = () => (window.GoRPGKingRoom ? 'K' : 'k') + (img79('ic_sw_holyh') ? 1 : 0) + (img79('ic_sw_kingp') ? 1 : 0);
   /* v252 전설(세트) 입은 모습: 기본 장비의 worn = 'cr' 이면 img/v79/cr3_sw·st(손에 든 무기) · cr3_bt(옆)·btb(뒤)·btf(앞) 한 칸 그림 */
-  const wornOf = it => it && (it.worn || (D.ITEMS[it.base] || {}).worn);
+  const wornOf = it => { const w = it && (it.worn || (D.ITEMS[it.base] || {}).worn); return NATW.test(w || '') ? '' : w; };
   const wornBoots = (it, view, side) => { const w = wornOf(it); if (!w) return null; const nm = w + '3_' + (view === 'b' ? 'btb' : side ? 'bt' : 'btf'), im = img79(nm); return im ? { nm, im } : null; };
   const wornKey = eq => { const w = eq && eq.weapon && wornOf(D.ITEMS[eq.weapon]), b = eq && eq.boots && wornOf(D.ITEMS[eq.boots]); return (w ? w + (img79(w + '3_sw') ? 1 : 0) + (img79(w + '3_st') ? 1 : 0) : '') + '/' + (b ? b + (img79(b + '3_bt') ? 1 : 0) + (img79(b + '3_btb') ? 1 : 0) + (img79(b + '3_btf') ? 1 : 0) : ''); };
   function wpPick(wp) {
@@ -2199,7 +2200,7 @@
    *  part: 옆모습 걷기용으로 'noArm'(팔 뺀 몸) · 'arm'(가까운 팔 + 무기) 따로 */
   let blankC = null; const blankSp = k => { if (!blankC) blankC = mk(GW * k, GH * k)[0]; return blankC; };
   function dirSprite(av, eq, hide, view, part) {
-    const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? (D.ITEMS[eq.helmet].worn || nOfIt(D.ITEMS[eq.helmet])) : -1, hwI = hwN !== -1 ? hwImg(hwN) : null;
+    const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? (wornOf(D.ITEMS[eq.helmet]) || nOfIt(D.ITEMS[eq.helmet])) : -1, hwI = hwN !== -1 ? hwImg(hwN) : null;
     const bodyI = bodyOf(av, view, eq, hide, !!hwI);   // v272 투구 그림이 있으면 머리를 깎음
     if (!bodyI) return blankSp(view === 's' ? 2 : 2);   // v120 몸 그림을 받는 중이면 잠깐 빈 그림 (도트 안 씀)
     const key = JSON.stringify([av, hide ? {} : eq, view, part || '', !!bodyI, !!hwI, kingKey(), wornKey(hide ? null : eq), !!imgOk('ic3_sw'), !!imgOk('ic3_st'), !!imgOk('ic3_bt'), !!imgOk('ic3_btb'), !!imgOk('ic3_btf'), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_hm_b'), !!imgOk('ic_hm_s'), !!imgOk('ic_ar_b'), !!imgOk('ic_ar_s'), !!imgOk('ic_bt_b'), !!imgOk('ic_bt_s'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
@@ -2274,7 +2275,7 @@
   }
   function avatarSprite0(av, eq, hide, frame, view, part) {
     if (view === 'b' || view === 's') return dirSprite(av, eq, hide, view, part);
-    const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? (D.ITEMS[eq.helmet].worn || nOfIt(D.ITEMS[eq.helmet])) : -1, hwI = hwN !== -1 ? hwImg(hwN) : null;
+    const hwN = !hide && eq && eq.helmet && D.ITEMS[eq.helmet] ? (wornOf(D.ITEMS[eq.helmet]) || nOfIt(D.ITEMS[eq.helmet])) : -1, hwI = hwN !== -1 ? hwImg(hwN) : null;
     const bodyI = bodyOf(av, 'f', eq, hide, !!hwI);   // v272
     if (!bodyI) return blankSp(2);   // v120
     const key = JSON.stringify([av, hide ? {} : eq, frame, part || '', !!bodyI, !!hwI, kingKey(), wornKey(hide ? null : eq), !!imgOk('ic3_sw'), !!imgOk('ic3_st'), !!imgOk('ic3_bt'), !!imgOk('ic3_btb'), !!imgOk('ic3_btf'), !!imgOk('ic_sw'), !!imgOk('ic_st'), !!imgOk('ic_hm'), !!imgOk('ic_ar'), !!imgOk('ic_bt')]);
@@ -2340,6 +2341,7 @@
     if (it.matImg) return IMG_DIR + 'mat/' + it.matImg + '.webp?v=471';   // 채집물 (materials.js)
     if (it.kingSword) return IMG_DIR + 'ic4/' + (window.GoRPGKingRoom ? 'king3' : 'king') + '.webp?v=430';
     if (it.slot === 'cape' || it.slot === 'belt' || it.slot === 'neck') return IMG_DIR + 'uq/' + id + '.webp?v=430';   // 시즌 2 망토·허리띠·목걸이 (기본·세트·고유 모두)
+    if (it.art) return IMG_DIR + 'uq/' + it.art + '.webp?v=480';   // 조선·중국·일본 갑옷 (natgear.js · 명장의 것은 같은 그림)
     if (it.uq) return IMG_DIR + 'uq/' + id + '.webp?v=430';   // 시즌 2 고유 장비 (uniq.js)
     if (IC4.has(id)) return IMG_DIR + 'ic4/' + id + '.webp?v=407';   // v407 새 아바타 느낌의 아이템 그림 (192px · 아이템마다 한 장)
     if (it.icon79 || (D.ITEMS[it.base] || {}).icon79) {   // v151 따로 그린 아이콘 (광개토대왕의 반지 ic_rg_king · Gemini) — 그림이 있을 때만
