@@ -802,6 +802,7 @@
     const M = MAPBY[id], T = { D, TS, mk, shade, seeded, noise2, img79, SOLID, JOB_PROPS, mark: window.GoRPGAsia.markOf }, map = window.GoRPGNatCity.make(M, korR(M.region), T);
     map.objs = []; map.ground = window.GoRPGNatCity.paint(map, T); map.props.forEach(p => img79(p.n));
     mapCache[id] = map; const ids = Object.keys(mapCache); if (ids.length > MAPKEEP) delete mapCache[ids[0]];
+    const big = ids.filter(k => mapCache[k] && mapCache[k].nc === 'big'); if (big.length > 2) delete mapCache[big[0]];   // 큰 도시 그림은 한 장이 34MB 라 최근 2곳만 (휴대폰 메모리)
     return map;
   }
   function getMap(id) {

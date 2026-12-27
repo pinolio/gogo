@@ -68,19 +68,26 @@
       bld('chief', 4, 14); bld('potion', 15, 14);
       map.forge = { x: FX(43, 3), y: 25, w: 3, h: 2 }; block(map.forge.x, 25, 3, 2, 9);
     }
-    if (L) { const by = K === 'big' ? 23 : K === 'mid' ? 15 : 14, fw = Math.round(L.pw / TS) - (L.in || 0) * 2, x0 = Math.round(cx - fw / 2); if (K !== 'small') { for (let y = by - L.fh; y <= by; y++) for (let x = x0 - 1; x <= x0 + fw; x++) if (at(x, y) === 1 && y < by) { set(x, y, 0); pk[y * w + x] = 0; } prop(L.n, x0, by - L.fh + 1, fw, L.fh, L.pw, { label: L.label, lm: true }); road(cx - 3, by + 1, cx + 2, mid - 1, 4); } }
+    const by = K === 'big' ? 23 : 15;   // 명소 바닥 줄
+    const arch = (n, yb, pw, half) => { [-half - 1, half].forEach(d => set(cx + d, yb, 10)); map.props.push({ n, x: cx - half - 1, y: yb, fw: half * 2 + 2, fh: 1, pw, thru: true }); };   // 밑으로 지나가는 문
+    if (L && K !== 'small') { const pw = (K === 'mid' && L.mid) || L.pw, fw = Math.round(pw / TS) - (L.in || 0) * 2, x0 = Math.round(cx - fw / 2);
+      for (let y = by - L.fh; y < by; y++) for (let x = x0 - 1; x <= x0 + fw; x++) if (at(x, y) === 1) { set(x, y, 0); pk[y * w + x] = 0; } prop(L.n, x0, by - L.fh + 1, fw, L.fh, pw, { label: L.label, lm: true }); road(cx - 3, by + 1, cx + 2, mid - 2, 4);
+      if (L.side && (K === 'big' || L.side[4] < 11)) { const q = L.side; [cx - q[4] - q[2], cx + q[4]].forEach(x => { const X = K === 'mid' ? x + (x < cx ? 1 : -1) : x; if (area(X, by - q[3] - 1, X + q[2] - 1, by - 2)) prop(q[0], X, by - q[3] - 1, q[2], q[3], q[1], { lm: true }); }); }
+      if (L.front) arch(L.front[0], by + 2, L.front[1], 3); }
+    if (L && L.sea && K === 'small' && !gs.some(g => g.side === 'u')) { for (let y = 3; y <= 11; y++) for (let x = 19; x <= 34; x++) if (Math.hypot((x - 26.5) / 8, (y - 7) / 4.6) < 1) set(x, y, 4); map.props.push({ n: L.n, x: 24, y: 8, fw: 6, fh: 1, pw: L.pw, label: L.label, lm: true, wet: true }); }
+    if (LK.gate && K !== 'small' && gs.some(g => g.side === 'd')) arch(LK.gate.n, h - 5, K === 'big' ? 268 : 206, lk + 1);
     // 광장 한가운데 연못 · 창고 · 잡화상 · 이정표
-    const fy = K === 'big' ? 36 : K === 'mid' ? 26 : 19;
+    const fy = K === 'big' ? 35 : K === 'mid' ? 25 : 19;
     if (K !== 'small') { const q = LK.pond; prop(q[0], cx - q[2] / 2, fy, q[2], q[3], q[1], { flat: true }); map.fxAt = [cx, fy + 1]; }
     else { map.fx = null; prop('dc_well', FX(28, 2), 19, 2, 1, 84); }
     const sd = K === 'big' ? 10.5 : K === 'mid' ? 8 : 7, sy = K === 'big' ? 39.4 : K === 'mid' ? 29 : 20.6;
-    map.storeAt = [(cx - sd) * TS, sy * TS]; map.shopAt = [(cx + sd) * TS, sy * TS]; map.way = { x: (cx + (K === 'big' ? 9 : K === 'mid' ? 7.5 : 0)) * TS, y: (K === 'big' ? 27.6 : K === 'mid' ? 18.2 : 25.6) * TS };
+    map.storeAt = [(cx - sd) * TS, sy * TS]; map.shopAt = [(cx + sd) * TS, sy * TS]; map.way = { x: (cx + (K === 'big' ? 9 : K === 'mid' ? 8 : 0)) * TS, y: (K === 'big' ? 27.6 : K === 'mid' ? 24.4 : 25.6) * TS };
     set(Math.floor(map.way.x / TS), Math.floor((map.way.y - 6) / TS), 10);
     // 비워 둘 곳 (창고·잡화상·이정표 그림이 나무에 가리지 않게)
     const keep = [map.storeAt, map.shopAt].map(([x, y]) => [x / TS - 3.4, y / TS - 4.5, x / TS + 3.4, y / TS + 4]).concat([[map.way.x / TS - 4, map.way.y / TS - 6, map.way.x / TS + 4, map.way.y / TS + 3.2]]), kept = (x, y) => keep.some(q => x + 0.5 > q[0] && x + 0.5 < q[2] && y + 0.5 > q[1] && y + 0.5 < q[3]);
     if (K === 'small' && M.job) { const JP = T.JOB_PROPS[M.job]; if (JP) { const jx = FX(29, 11); for (let i = 0; i < Math.min(3, JP.length); i++) prop(JP[i][0], jx + i * 4, 12, 2, 1, JP[i][1]); map.jobAt = [jx + 5, 13.8]; used.push([jx - 1, 7, jx + 12, 14]); } }
     // 집: 구역마다 길을 보고 줄지어 섬 · 몇 구역은 정원
-    const pool = (K === 'small' ? LK.hut : LK.house), nPark = K === 'big' ? 4 : K === 'mid' ? 2 : 0; let hk = hs % pool.length; const cells = [];
+    const pool = (K === 'small' ? LK.hut : LK.house), nPark = K === 'big' ? 4 : K === 'mid' ? 1 : 0; let hk = hs % pool.length; const cells = [];
     Z.rows.forEach((yb, r) => Z.cols.forEach(([a, b], c) => cells.push([yb, a, b, r, c])));
     const parkable = cells.filter(([yb, a, b, r]) => r > (K === 'big' ? 1 : 0) && area(a, yb - 3, b, yb)); const parks = new Set(); for (let i = 0; i < nPark && parkable.length; i++) parks.add(parkable.splice(Math.floor(rnd() * parkable.length), 1)[0]);
     cells.forEach(cell => { const [yb, a, b, r0, c0] = cell; if (L && K !== 'small' && yb < mid && b > cx - 17 && a < cx + 17 && (K === 'big' || a > 16 && b < 56) && (K === 'big' ? r0 === 0 : true)) return; if (parks.has(cell)) return park(a, b, yb);
@@ -95,8 +102,13 @@
     if (K !== 'small') { Z.st.filter(s => s[2] - s[0] > 20 && s[4] < 3).forEach(([x0, , x1, y1], i) => { const y = y1 + 1; for (let x = x0 + 2, n = 0; x < x1; x += 4, n++) { if (!FREE.has(at(x, y)) || at(x, y - 1) !== 1) continue; if (n % 2) lamp(x, y); else tree(x, y, LK.tree[(i + hs) % LK.tree.length], 0.78); } });
       for (let y = Z.st[2][3] + 2; y < h - 4; y += 4) [cx - lk - (K === 'big' ? 2 : 1), cx + lk + (K === 'big' ? 1 : 0)].forEach(x => FREE.has(at(x, y)) && lamp(x, y)); }
     if (K !== 'small') { const A = Z.st[Z.st.length - 1]; [[A[0], A[1] + 1], [A[2], A[1] + 1], [A[0], A[3] - 1], [A[2], A[3] - 1], [cx - 6, fy - 1], [cx + 5, fy - 1], [cx - 6, fy + 4], [cx + 5, fy + 4]].forEach(([x, y]) => { if (at(x, y) === 1) lamp(x, y); }); }
+    if (K !== 'small') { const s = LK.stall, A = Z.st[Z.st.length - 1], put = (x, y) => { if ([0, 1, 2].every(i => at(x + i, y) === 1 && !kept(x + i, y))) prop(s[0], x, y, s[2], s[3], s[1], { stall: 1 }); };
+      (K === 'big' ? [[A[0] + 1, 25], [A[0] + 5, 25], [A[2] - 3, 25], [A[0] + 1, 40], [A[2] - 3, 40]] : [[A[0] + 1, 30], [A[2] - 3, 30]]).forEach(([x, y]) => put(x, y));
+      const pot = (x, y) => { if ((at(x, y) === 0 || at(x, y) === 5 || at(x, y) === 1) && !kept(x, y)) { set(x, y, 10); map.props.push({ n: LK.pot[0], x, y, fw: 1, fh: 1, pw: LK.pot[1] }); } };
+      map.props.filter(p => p.house).forEach((p, i) => { if (i % 2 === 0) pot(p.x + p.fw, p.y + p.fh - 1); }); [cx - 8, cx - 6, cx + 5, cx + 7].forEach(x => { if (at(x, by + 1) === 1) pot(x, by + 1); });
+      for (let y = Z.st[2][3] + 4; y < h - 6; y += 4) [cx - lk - (K === 'big' ? 2 : 1), cx + lk + (K === 'big' ? 1 : 0)].forEach(x => FREE.has(at(x, y)) && pot(x, y)); }
     function lamp(x, y) { if (kept(x, y)) return; set(x, y, 10); map.lamps.push([x, y]); }
-    if (L && K !== 'small') { const by = K === 'big' ? 23 : 15, s = LK.guard, d = K === 'big' ? 4 : 4; if (s) [cx - d - 1, cx + d].forEach((x, i) => { set(x, by + 2, 10); map.props.push({ n: s[0], x, y: by + 2, fw: 1, fh: 1, pw: s[1], flip: !!i }); }); }
+    if (L && K !== 'small') { const s = LK.guard, d = L.front ? 5 : 4; if (s) [cx - d - 1, cx + d].forEach((x, i) => { set(x, by + 2, 10); map.props.push({ n: s[0], x, y: by + 2, fw: 1, fh: 1, pw: s[1], flip: !!i }); }); }
     if (K !== 'small') cells.forEach(([yb, a, b]) => { const hs2 = [...map.props.filter(p => p.house), ...map.buildings, map.forge, map.station].filter(p => p && p.x >= a - 1 && p.x <= b && p.y <= yb && p.y > yb - 6); if (hs2.length) for (let y = yb - 3; y <= yb; y++) for (let x = a; x <= b; x++) if (!pk[y * w + x]) { pk[y * w + x] = 7; if (at(x, y) === 5) set(x, y, 0); } });
     // 빈 땅: 뒷마당 나무와 꽃
     for (let y = 4; y < h - 3; y++) for (let x = 2; x < w - 2; x++) { if (at(x, y) !== 0 || pk[y * w + x]) continue; let near = false; for (let j = -1; j <= 1 && !near; j++) for (let i = -1; i <= 1; i++) if ([1, 7, 4].includes(at(x + i, y + j)) || at(x + i, y + j) === 2) near = true; const r = rnd(); if (!near && r < (K === 'small' ? 0.07 : 0.11)) tree(x, y, LK.tree[Math.floor(rnd() * LK.tree.length)], K === 'small' ? 1.05 : 0.95); else if (r < 0.3) set(x, y, 5); }
@@ -106,7 +118,7 @@
     for (let i = 0; i < w * h; i++) if (!seen[i] && !T.SOLID[t[i]]) t[i] = 10;
     map.startL = { x: 2.5 * TS, y: (mid + 1) * TS }; map.startR = { x: (w - 2.5) * TS, y: (mid + 1) * TS };
     // 사람 자리: [x, y, 누구] (room.js)
-    map.folkAt = K === 'big' ? [[46, 31.6, 0], [62, 31.2, 1], [28, 31.6, 2], [80, 31.4, 3], [45, 43.6, 2], [64, 55.6, 0], [30, 55.4, 3], [78, 43.5, 1]] : K === 'mid' ? [[28, 21.6, 0], [44, 21.4, 1], [12, 33.6, 2], [60, 33.4, 3], [30, 45.4, 1]] : [[19, 16.6, 0], [34, 16.4, 1], [30, 28.4, 2]];
+    map.folkAt = K === 'big' ? [[46, 31.6, 0], [62, 31.2, 1], [28, 31.6, 2], [80, 31.4, 3], [45, 43.6, 2], [64, 55.6, 0], [30, 55.4, 3], [78, 43.5, 1]] : K === 'mid' ? [[28, 21.6, 0], [48, 21.4, 1], [12, 33.6, 2], [60, 33.4, 3], [30, 45.4, 1]] : [[19, 16.6, 0], [34, 16.4, 1], [30, 28.4, 2]];
     return map;
   }
 
@@ -159,14 +171,14 @@
     for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) if (at(i, y) === 5) for (let k = 0; k < 3; k++) { const a = i * TS + 3 + rnd() * 24, b = y * TS + 3 + rnd() * 22, col = LK.petal[Math.floor(rnd() * LK.petal.length)]; P(a + 2, b + 5, 2, 5, '#3E7A2E'); P(a, b + 2, 6, 2, col); P(a + 2, b, 2, 6, col); P(a + 2, b + 2, 2, 2, '#FFE45C'); }
     // 그림자 (오른쪽 아래)
     const shade = (a, b, ww, d) => { const g = x.createLinearGradient(0, b - 6, 0, b + d); g.addColorStop(0, 'rgba(20,14,30,.42)'); g.addColorStop(1, 'rgba(20,14,30,0)'); x.fillStyle = g; x.fillRect(a, b - 6, ww, d + 6); };
-    map.props.filter(p => p.ap || p.lm).forEach(p => shade(p.x * TS - 4, (p.y + p.fh) * TS, p.fw * TS + 12, 16)); map.buildings.forEach(b => shade(b.x * TS - 6, (b.y + b.h) * TS, b.w * TS + 16, 16));
+    map.props.filter(p => (p.ap || p.lm) && !p.wet).forEach(p => shade(p.x * TS - 4, (p.y + p.fh) * TS, p.fw * TS + 12, 16)); map.buildings.forEach(b => shade(b.x * TS - 6, (b.y + b.h) * TS, b.w * TS + 16, 16));
     // 5) 성벽
     if (K !== 'small') walls(map, T, x);
     // 6) 세우는 것들
     map.buildings.forEach(b => { map.objs.push({ img: { width: b.w * TS + 34, height: 220 }, x: b.x * TS - 17, y: (b.y + b.h) * TS - 214, sy: (b.y + b.h) * TS - 1, b }); map.glows.push({ x: (b.door.x + 0.5) * TS, y: (b.y + b.h - 1) * TS, r: 80, col: '#FFD27A' }); });
     if (map.forge) { const f = map.forge; map.objs.push({ img: { width: 150, height: 150 }, x: f.x * TS - 22, y: (f.y + f.h) * TS - 146, sy: (f.y + f.h) * TS - 1, forge: f }); map.glows.push({ x: (f.x + 0.7) * TS, y: (f.y + 1.2) * TS, r: 80, col: '#FF8A3D' }); }
     if (map.station) { const s = map.station; map.objs.push({ station: s, img: { width: s.w * TS + 66, height: 220 }, x: s.x * TS - 33, y: (s.y + s.h) * TS - 214, sy: (s.y + s.h) * TS - 1 }); }
-    map.props.forEach(p => { const cx = (p.x + p.fw / 2) * TS, by = (p.y + p.fh) * TS + 2, hh = p.pw * (p.house ? 1.05 : 1.5); map.objs.push({ p79: p.n, pw: p.pw, flip: p.flip, cx, by, img: { width: p.pw, height: hh }, x: cx - p.pw / 2, y: by - hh, sy: by - 3, label: p.label }); if (p.house && !soft) map.glows.push({ x: cx, y: by - 40, r: 90, col: '#FFC46A' }); });
+    map.props.forEach(p => { const cx = (p.x + p.fw / 2) * TS, by = (p.y + p.fh) * TS + 2, hh = p.pw * (p.house ? 1.12 : p.pw > 400 ? 0.8 : 2.2); map.objs.push({ p79: p.n, pw: p.pw, flip: p.flip, cx, by, img: { width: p.pw, height: hh }, x: cx - p.pw / 2, y: by - hh, sy: by - 3, label: p.label }); if (p.house && !soft) map.glows.push({ x: cx, y: by - 40, r: 90, col: '#FFC46A' }); });
     map.trees.forEach(([tx, ty, im, S, fl]) => { const bx = tx * TS + 16, by = (ty + 1) * TS - 2; x.fillStyle = 'rgba(20,30,10,.26)'; x.beginPath(); x.ellipse(bx + 3, by - 2, S * 0.26, 7, 0, 0, 7); x.fill(); map.objs.push({ jj: 'deco', im, dw: S, flip: fl, noSh: true, img: { width: S, height: S * 1.2 }, x: bx - S / 2, y: by - S * 1.2, sy: by, bx, by }); });
     map.lamps.forEach(([tx, ty]) => { const L = LK.lamp, cx = tx * TS + 16, by = (ty + 1) * TS - 2; x.fillStyle = 'rgba(20,14,30,.3)'; x.beginPath(); x.ellipse(cx, by - 2, 13, 5, 0, 0, 7); x.fill(); map.objs.push({ p79: L[0], pw: L[1], cx, by, img: { width: L[1], height: 110 }, x: cx - L[1] / 2, y: by - 110, sy: by - 1 }); map.glows.push({ x: cx, y: by - 62, r: 74, col: '#FFB45A' }); });
     if (map.way) map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y });
