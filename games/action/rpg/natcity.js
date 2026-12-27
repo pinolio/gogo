@@ -120,6 +120,18 @@
     // 빈 땅: 뒷마당 나무와 꽃
     for (let y = 4; y < h - 3; y++) for (let x = 2; x < w - 2; x++) { if (at(x, y) !== 0 || pk[y * w + x]) continue; let near = false; for (let j = -1; j <= 1 && !near; j++) for (let i = -1; i <= 1; i++) if ([1, 7, 4].includes(at(x + i, y + j)) || at(x + i, y + j) === 2) near = true; const r = rnd(); if (!near && r < (K === 'small' ? 0.07 : 0.11)) tree(x, y, LK.tree[Math.floor(rnd() * LK.tree.length)], K === 'small' ? 1.05 : 0.95); else if (r < 0.3) set(x, y, 5); }
     if (K === 'small') { const L2 = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y) === 2 && !map.trees.some(q => q[0] === x && q[1] === y)) L2.push([x, y]); L2.forEach(([x, y], i) => { if ((x + y) % 2 === 0) map.trees.push([x, y, ...LK.tree[(x * 7 + y * 3) % LK.tree.length], !!(i % 2)]); }); }
+    // 새 던전 입구 (newdg.js): 길에 가까운 빈 풀밭에 동굴을 세우고 길까지 흙길을 냄
+    const nk = T.D.ND_KEYS.find(k => T.D.ND[k].home === M.id);
+    if (nk) { const DG = T.DUNGEON.dg_cave, dw = DG.t[0].length, dh = DG.t.length, free = (x, y) => x > 1 && y > 2 && x < w - 2 && y < h - 2 && (FREE.has(at(x, y)) || at(x, y) === 2) && at(x, y) !== 1 && !kept(x, y) && !used.some(u => x >= u[0] && x <= u[2] && y >= u[1] && y <= u[3]); let best = null;
+      for (let y0 = 3; y0 < h - dh - 4; y0++) for (let x0 = 2; x0 < w - dw - 2; x0++) {
+        let ok = true; for (let y = y0; y < y0 + dh + 1 && ok; y++) for (let x = x0; x < x0 + dw; x++) if (!free(x, y)) { ok = false; break; } if (!ok) continue;
+        let n = 1; const row = y => [2, 3, 4].map(i => at(x0 + i, y)); while (n < 7 && !row(y0 + dh + n).every(v => v === 1) && [2, 3, 4].every(i => free(x0 + i, y0 + dh + n))) n++; if (!row(y0 + dh + n).every(v => v === 1)) continue;
+        const d = Math.hypot(x0 + dw / 2 - cx, (y0 + dh - mid) * 1.4) + n * 2; if (!best || d < best[0]) best = [d, x0, y0, n]; }
+      if (best) { const [, x0, y0, n] = best, out = (x, y) => x < x0 - 1 || x > x0 + dw || y < y0 || y > y0 + dh + n; map.trees = map.trees.filter(q => out(q[0], q[1])); map.lamps = map.lamps.filter(q => out(q[0], q[1]));
+        for (let y = y0; y < y0 + dh + n; y++) for (let x = x0; x < x0 + dw; x++) if (at(x, y) === 2) set(x, y, 0);
+        for (let y = y0 + dh; y < y0 + dh + n; y++) for (let x = x0 + 2; x < x0 + 5; x++) { set(x, y, 1); pk[y * w + x] = 5; }
+        DG.t.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') set(x0 + i, y0 + j, ch === 'D' ? 13 : 10); }));
+        map.dgs.push({ k: 'dg_cave', x: x0, y: y0, to: T.D.ND[nk].entry }); map.props.push({ n: 'dg_cave', x: x0, y: y0, fw: dw, fh: dh, pw: DG.w, label: T.D.ND[nk].name, lm: true, glow: T.D.ND[nk].color }); } }
     // 다닐 수 없는 풀밭은 막음
     const seen = new Uint8Array(w * h), q = [[cx, mid]]; seen[mid * w + cx] = 1; while (q.length) { const [x, y] = q.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= w || Y >= h || seen[Y * w + X] || T.SOLID[at(X, Y)]) return; seen[Y * w + X] = 1; q.push([X, Y]); }); }
     for (let i = 0; i < w * h; i++) if (!seen[i] && !T.SOLID[t[i]]) t[i] = 10;

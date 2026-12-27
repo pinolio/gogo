@@ -7,7 +7,7 @@
   'use strict';
   const D = window.GoRPGData, ITEMS = D.ITEMS, NAME = D.KOREA.NAME, W2 = 40, H2 = 28;
   const KEYS = [];
-  D.ND = {}; Object.defineProperty(D, 'ND_KEYS', { value: KEYS });
+  D.ND = {}; Object.defineProperty(D, 'ND_KEYS', { value: KEYS }); D.ND_IMG = []; D.ORB_MOVE = [];   // ND_IMG = webp 로 넣은 그림 이름 (world.js WEBP)
 
   // 칸 자리 [이름표, 열, 행, 종류, 번호] · 이어진 곳은 LINK
   const CELL = [['in', 3, 5, 'path'], ['h1', 3, 4, 'hub', 0], ['r0', 2, 4, 'path'], ['g0', 1, 4, 'gen', 0], ['r1', 4, 4, 'path'], ['g1', 5, 4, 'gen', 1], ['r2', 3, 3, 'path'],
@@ -19,8 +19,9 @@
   function grid(id, ex, kind, art, P) {
     const r = seeded('nd-' + id), t = new Array(W2 * H2).fill(0), cx = W2 >> 1, cy = H2 >> 1, room = kind !== 'path';
     const get = (x, y) => (x < 0 || y < 0 || x >= W2 || y >= H2 ? 2 : t[y * W2 + x]), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W2 && y < H2) t[y * W2 + x] = v; };
-    if (art) {   // 그림 방 = 그림 속 둥근 터(가로 17·세로 10.5칸)와 나가는 길만 걸음, blk 는 그림 속 물건 자리
-      for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (((x + 0.5 - cx) / 17) ** 2 + ((y + 0.5 - cy) / 10.5) ** 2 > 1) set(x, y, 2);
+    if (art) {   // 그림 방 = 그림 속 둥근 터(el = 가운데 x·y, 가로·세로 반지름, 칸)와 나가는 길만 걸음, blk 는 그림 속 물건 자리
+      const el = art.el || [cx, cy, 17, 10.5];
+      for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (((x + 0.5 - el[0]) / el[2]) ** 2 + ((y + 0.5 - el[1]) / el[3]) ** 2 > 1) set(x, y, 2);
       (art.blk || []).forEach(([x0, y0, x1, y1]) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, 2); });
       Object.keys(ex).forEach(sd => { for (let k = 0; k < (sd === 'l' || sd === 'r' ? cx : cy); k++) for (let j = -2; j < 2; j++) sd === 'u' ? set(cx + j, k, 1) : sd === 'd' ? set(cx + j, H2 - 1 - k, 1) : sd === 'l' ? set(k, cy + j, 1) : set(W2 - 1 - k, cy + j, 1); });
       return t;
@@ -41,6 +42,9 @@
     return t;
   }
 
+  // 자세 6장(1 서기 · 2 걷기 · 3 준비 · 4 치기 · 5 마법 · 6 맞음) 그림 장수 (gogo-work 작업도구/새던전/sheet.py). bh = 팔을 든 자세까지 든 칸의 높이
+  const sheet = (nm, bh) => { const f = i => nm + '_' + i; return { sheet: nm, img: f(1), bh, frames: { idle: f(1), walk: [f(2), f(1)], atk1: f(3), atk2: f(4), melee: f(4), cast: f(5), cast2: f(5), hit: f(6), down: f(6) } }; };
+
   function add(q) {
     const k = q.k, home = NAME[q.home].id, lv = { mob: q.lv.mob, gen: q.lv.gen, boss: q.lv.boss }, at = {}; CELL.forEach(c => { at[c[1] + ',' + c[2]] = c[0]; });
     const rows = CELL.map(([nm, cx, cy, kind, i]) => {
@@ -53,7 +57,9 @@
     const gens = q.gens.map((g, i) => Object.assign({ immune: null, shape: 'golem', kind: 'boss', noKnock: true, hard: true, bh: 260, aura: true, spdK: 1.4, aspd: 2, nb: 3, skCd: [1.1, 1.8], ndGen: i, ndK: k, cjKey: k + '_g' + i }, g));
     const boss = Object.assign({ immune: null, shape: 'golem', kind: 'boss', noKnock: true, hard: true, noCC: true, bh: 300, aura: true, spdK: 1.5, aspd: 2.25, nb: 6, skCd: [0.9, 1.5], ndBoss: true, ndK: k, cjKey: k + '_boss' }, q.boss);
     D.DGT.dg[k] = { name: q.name, mob: lv.mob, gen: [lv.gen, lv.gen], boss: lv.boss, bx: q.bx, img: q.img, bossName: boss.name };
-    D.ND[k] = { k, on: true, name: q.name, home, homeName: q.home, rows, gens, boss, lv, entry: k + '_in', hub2: k + '_h2', bossMap: k + '_boss', key: q.key, txt: q.txt, set: q.set.id, sp: q.sp.id, icon: q.icon, color: q.color, pos: q.pos };
+    D.ND[k] = { k, on: true, name: q.name, home, homeName: q.home, rows, gens, boss, lv, entry: k + '_in', hub2: k + '_h2', bossMap: k + '_boss', key: q.key, txt: q.txt, set: q.set.id, sp: q.sp.id, icon: q.icon, color: q.color, orb: q.orb };
+    if (q.orb) D.ORB_MOVE.push([q.orb.n, q.orb.from]);   // [구슬 번호, 전에 주던 던전] · 순서를 바꾸지 말 것 (S.orbV = 옮긴 수)
+    CELL.forEach(c => { if (q.art[c[0]] && q.art[c[0]].img) D.ND_IMG.push(q.art[c[0]].img); }); gens.concat(boss).forEach(g => { if (g.sheet) for (let i = 1; i <= 6; i++) D.ND_IMG.push(g.sheet + '_' + i); });
     KEYS.push(k); if (!D.KOREA.DGV.includes(home)) D.KOREA.DGV.push(home);
     // 세트 9부위 (data.js SETS 와 같은 모양) + 특별 장비 1개
     const S = D.SETS[q.set.id] = Object.assign({ boss: boss.name, drop: 0.30, spDrop: 0.10, genDrop: 0.05, pvpHalf: true }, q.set), U = q.set.id.toUpperCase();
@@ -106,5 +112,45 @@
     setDesc: '백두산을 지키는 산군의 줄무늬를 새긴 장비 (전설 세트). 백두산 호랑이를 이기면 30% · 수호 요괴 넷을 이기면 5% 확률로 하나.', worn: 'bk',
     sp: { id: 'nkBell', base: 'nk10', name: '산신령의 방울 목걸이', desc: '흔들면 산이 대답한다는 산신령의 방울. 백두산 호랑이를 이기면 10% 확률로.', good: ['dmg', 'atkP', 'magP', 'critD', 'hpP'], fix: { crit: 10 } },
     titles: [{ id: 'bt', name: '산군을 잠재운 자', color: '#FFB45C', how: '백두산 천지 던전에서 백두산 호랑이를 이기면' }, { id: 'bt1', name: '최초로 산군을 잠재운 자', color: '#FF8A3D', how: '이번 시즌에 가장 먼저 백두산 호랑이를 이기면' }]
+  });
+
+  /* ───── 나스 살생석 던전 (닛코 · 구미호 타마모노마에) ─────
+   *  전설: 아홉 꼬리 여우가 궁녀 타마모노마에로 둔갑했다가 나스 들판에서 돌(살생석)이 됨. 이 게임에서는 조각난 시간 때문에 돌이 깨져 다시 깨어남 · 구슬 5(청록) */
+  add({
+    k: 'ns', name: '나스 살생석 던전', home: '닛코', region: 1, icon: '🦊', color: '#5CF0DC', img: 'ns_boss_1', bx: 0.6, lv: { mob: [300, 350], gen: 500, boss: 800 }, orb: { n: 5, from: 'cj' },
+    key: { name: '금줄 조각', gate: '여우문', open: '여우문이 열렸다! 북쪽 달빛 궁궐로', col: '#5CF0DC' },
+    txt: { hub: ['서쪽 살생석 거인 · 동쪽 까마귀 텐구 대장', '서쪽 여우불 무사 · 동쪽 눈여인'], bossSub: '홀리지 않게 거울 빛을 피하세요',
+      win: '구미호가 다시 돌 속에 잠들었다!', done: '깨진 살생석이 다시 하나로 붙었어요. 지키는 요괴 넷을 이기고 금줄 조각을 모으면 또 도전할 수 있어요', first: '타마모노마에를 처음으로 잠재웠어요!' },
+    rooms: { in: '나스 고원 어귀', h1: '깨진 살생석 앞', r0: '유황 연기 골짜기', g0: '살생석 벌판', r1: '삼나무 산길', g1: '텐구의 신사 터', r2: '천 마리 지장보살 길', h2: '여우문 앞', r3: '억새 들길', g2: '여우불 들판', r4: '눈 내리는 온천길', g3: '눈여인의 온천', boss: '달빛 여우 궁궐' },
+    path: {
+      in: { lv: 300, mob: ['k251', 'k250', 'k249'], tree: 7, rock: 5, pond: 1 }, r0: { lv: 320, mob: ['k251', 'k218', 'k247'], tree: 2, rock: 10, pond: 3 }, r1: { lv: 320, mob: ['k250', 'k226', 'k219'], tree: 12, rock: 3, pond: 1 },
+      r2: { lv: 335, mob: ['k219', 'k251', 'k252'], tree: 7, rock: 6, pond: 2 }, r3: { lv: 350, mob: ['k313', 'k250', 'k251'], tree: 8, rock: 3, pond: 3 }, r4: { lv: 350, mob: ['k284', 'k252', 'k313'], tree: 6, rock: 6, pond: 5 }
+    },
+    art: { g0: { img: 'arena_ns_g0', mood: 'dust', el: [20, 15.5, 16, 9.5], blk: [[0, 4, 9, 11]] }, g1: { img: 'arena_ns_g1', el: [20, 15.5, 15, 9.5] }, g2: { img: 'arena_ns_g2', el: [20, 14.5, 15.5, 9] }, g3: { img: 'arena_ns_g3', mood: 'snow', el: [20, 14, 15, 8.5] }, boss: { img: 'arena_ns_boss', el: [20, 16.2, 17, 7.5] } },
+    gens: [
+      Object.assign(sheet('ns_g0', 310), { name: '살생석 거인', el: 'dark', light: '#B070FF', baseCol: '#B070FF', colors: { a: '#5A5460', b: '#2A2432', c: '#E0C0FF', d: '#B070FF' }, say: '쩌저적! 깨진 살생석 조각이 금줄을 감은 채 일어섰다. 보랏빛 독 안개를 조심하자!',
+        skills: ['slam', 'poison', 'mines', 'quake', 'chargeslam', 'swamp', 'donut', 'meteor', 'ring', 'boomer'], skName: { slam: '돌주먹', poison: '독 안개', mines: '유황 구덩이', quake: '들판 흔들기', chargeslam: '두 손 내려치기', swamp: '독 늪', donut: '금줄 고리', meteor: '유황 돌비', ring: '보랏빛 파편', boomer: '돌 던지기' },
+        cjRule: { only: ['light', 'fire'], cut: 0.2, txt: '빛·불 스킬만 통해요' } }),
+      Object.assign(sheet('ns_g1', 275), { name: '까마귀 텐구 대장', el: 'wind', light: '#FFD23F', baseCol: '#FFD23F', colors: { a: '#2A2A34', b: '#14141C', c: '#FFFFFF', d: '#FF5A4A' }, say: '삼나무 꼭대기에서 검은 깃털이 쏟아진다! 텐구 대장이 고리 지팡이를 흔들었다!',
+        skills: ['windwall', 'crows', 'leap', 'blades', 'spiral', 'charge', 'boomer', 'fan', 'cross', 'tele'], skName: { windwall: '큰 부채 바람', crows: '까마귀 떼', leap: '하늘에서 내리꽂기', blades: '깃털 칼날', spiral: '회오리 깃털', charge: '날아 덮치기', boomer: '지팡이 던지기', fan: '깃털 부채', cross: '십자 바람', tele: '깃털 속으로 사라지기' },
+        cjRule: { only: ['thunder', 'earth'], cut: 0.2, txt: '번개·땅 스킬만 통해요' } }),
+      Object.assign(sheet('ns_g2', 260), { name: '여우불 무사', el: 'fire', light: '#7FD8FF', baseCol: '#7FD8FF', colors: { a: '#2A4A8A', b: '#16224A', c: '#FFFFFF', d: '#7FD8FF' }, say: '억새밭에 푸른 불이 하나둘 켜진다… 여우 가면을 쓴 무사가 칼을 뽑았다!',
+        skills: ['blades', 'orbit', 'homing', 'foxdash', 'charge3', 'shadowleap', 'cross', 'chain', 'split', 'fan'], skName: { blades: '푸른 검기', orbit: '여우불 고리', homing: '따라오는 여우불', foxdash: '혼령 질주', charge3: '세 번 베기', shadowleap: '등 뒤 베기', cross: '십자 베기', chain: '여우불 연쇄', split: '불꽃 분신', fan: '불꽃 부채' },
+        cjRule: { basic: true, cut: 0.3, txt: '기본 스킬만 통해요 (평타·융합 스킬 무효)' } }),
+      Object.assign(sheet('ns_g3', 270), { name: '눈여인', el: 'water', light: '#BFE8FF', baseCol: '#BFE8FF', colors: { a: '#DFF4FF', b: '#3A5A8A', c: '#FFFFFF', d: '#9ADCFF' }, say: '온천 김이 하얗게 얼어붙는다. 눈보라 속에서 눈여인이 부채를 펼쳤다…',
+        skills: ['ice', 'mist', 'fan', 'spiral', 'orb', 'cage', 'tele', 'ring', 'whirl', 'cross'], skName: { ice: '빙판 깔기', mist: '하얀 입김', fan: '얼음 부채', spiral: '눈꽃 소용돌이', orb: '서리 구슬', cage: '얼음 감옥', tele: '눈보라 속으로', ring: '고드름 고리', whirl: '눈보라', cross: '십자 고드름' },
+        cjRule: { fu: true, cut: 0.4, txt: '융합 스킬만 통해요 (평타·기본 스킬 무효)' } })
+    ],
+    boss: Object.assign(sheet('ns_boss', 330), { name: '타마모노마에', el: 'fire', light: '#5CF0DC', baseCol: '#5CF0DC', colors: { a: '#FFD98A', b: '#6A3A9A', c: '#FFFFFF', d: '#5CF0DC' },
+      say: '"천 년 만에 보는 달이로구나…" 황금빛 꼬리 아홉 개가 달을 가렸다. 구미호 타마모노마에가 깨어났다!',
+      skills: ['orbit', 'homing', 'charm', 'foxdash', 'split', 'tailchain', 'laser', 'tele', 'drain', 'spiral', 'meteor', 'shadowleap', 'boomer', 'cross', 'mist', 'ring'],
+      skName: { orbit: '아홉 여우불', homing: '따라오는 여우불', charm: '홀리는 눈빛', foxdash: '혼령 질주', split: '아홉 분신', tailchain: '꼬리 사슬', laser: '거울 빛줄기', tele: '달빛 속으로', drain: '정기 흡수', spiral: '꽃잎 소용돌이', meteor: '여우불 비', shadowleap: '그림자 도약', boomer: '거울 던지기', cross: '십자 여우불', mist: '살생석 안개', ring: '꼬리 불꽃' },
+      phase2: { at: 0.6, skills: ['tailchain', 'laser', 'homing', 'split', 'charm', 'foxdash', 'meteor', 'spiral', 'tele', 'drain', 'orbit', 'cross'], say: '타마모노마에가 아홉 꼬리를 활짝 폈다! 분신과 거울 빛이 잦아져요' },
+      cjRule: { only: ['dark', 'thunder'], cut: 0.5, txt: '어둠·번개 스킬만 통해요' }, spdK: 1.6 }),
+    set: { id: 'fx', name: '여우 달빛', color: '#5CF0DC',
+      fx: [{ n: 2, key: 'setEva', v: 5, txt: '공격을 5% 확률로 피함' }, { n: 3, key: 'setSage', v: 40, txt: '여우불 — 10초마다 다음 스킬 하나의 피해 +40% (평타 제외)' }, { n: 5, key: 'setCdCut', v: 10, txt: '스킬 재사용 시간 −10%' }, { n: 7, key: 'setSage', v: 25, txt: '여우불의 피해 +25% 더' }] },
+    setDesc: '아홉 꼬리 여우의 금빛 털과 푸른 여우불을 두른 장비 (전설 세트). 타마모노마에를 이기면 30% · 지키는 요괴 넷을 이기면 5% 확률로 하나.', worn: 'wh',
+    sp: { id: 'nkMirror', base: 'nk10', name: '여우 거울 목걸이', desc: '타마모노마에가 들고 있던 청동 거울. 둔갑을 비추어 낸다고 해요. 타마모노마에를 이기면 10% 확률로.', good: ['dmg', 'magP', 'atkP', 'critD', 'mpP'], fix: { critD: 25 } },
+    titles: [{ id: 'ns', name: '여우불을 끈 자', color: '#5CF0DC', how: '나스 살생석 던전에서 타마모노마에를 이기면' }, { id: 'ns1', name: '최초로 여우불을 끈 자', color: '#B8FFF4', how: '이번 시즌에 가장 먼저 타마모노마에를 이기면' }]
   });
 })();

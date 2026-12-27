@@ -283,7 +283,8 @@
     { const g = Array.isArray(s.bsg) ? s.bsg : []; s.bsg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.bsWin = +s.bsWin || 0; s.bsAt = +s.bsAt || 0; s.bsBest = +s.bsBest || 0; const qq = Array.isArray(s.bsQuiet) ? s.bsQuiet : []; s.bsQuiet = [0, 1, 2, 3].map(i => qq[i] ? 1 : 0); }   // v309 부산왜성 잠입 던전
     { const g = Array.isArray(s.drg) ? s.drg : [], q = Array.isArray(s.drGate) ? s.drGate : []; s.drg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); s.drGate = [0, 1, 2, 3].map(i => q[i] ? 1 : 0); s.drWin = +s.drWin || 0; s.drAt = +s.drAt || 0; s.drBest = +s.drBest || 0; if (!s.orbAt || typeof s.orbAt !== 'object') s.orbAt = {};
     if (!s.dgSel || typeof s.dgSel !== 'object') s.dgSel = {}; if (!s.dg3 || typeof s.dg3 !== 'object') s.dg3 = {}; if (!s.dgClr || typeof s.dgClr !== 'object') s.dgClr = {};   // v358 던전 단계 고른 것 · Lv3 깬 때
-    if (!s.orbReset) { s.orbAt = {}; s.orbReset = 1; } }   // v358 선생님 12/15: 이미 나간 색깔 구슬 회수 (한 번만) · 구슬은 이제 각 던전 Lv3 을 깨야 받음 ·   // v301 동래성 · 구슬
+    if (!s.orbReset) { s.orbAt = {}; s.orbReset = 1; }
+    for (s.orbV = Math.max(0, Math.floor(+s.orbV || 0)); s.orbV < D.ORB_MOVE.length; s.orbV++) { const [n, old] = D.ORB_MOVE[s.orbV]; if (s.dg3[old] && !s.orbAt[n]) s.orbAt[n] = s.dg3[old]; } }   /* 선생님 12/27 구슬 얻는 던전이 바뀜: 바뀌기 전에 깬 사람은 그 구슬을 그대로 가짐 */   // v358 선생님 12/15: 이미 나간 색깔 구슬 회수 (한 번만) · 구슬은 이제 각 던전 Lv3 을 깨야 받음 ·   // v301 동래성 · 구슬
     { const g = Array.isArray(s.cjg) ? s.cjg : []; s.cjg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); if (!s.cjFound || typeof s.cjFound !== 'object') s.cjFound = {}; D.ND_KEYS.forEach(k => { const a = Array.isArray(s[k + 'g']) ? s[k + 'g'] : []; s[k + 'g'] = [0, 1, 2, 3].map(i => a[i] ? 1 : 0); }); }   // v269 탄금대 용소 · v270 찾은 약점
     { const g = Array.isArray(s.jjg) ? s.jjg : [], l = Array.isArray(s.jjl) ? s.jjl : []; s.jjg = [0, 1, 2].map(i => g[i] ? 1 : 0); s.jjl = [0, 1, 2].map(i => l[i] ? 1 : 0); s.jjWin = +s.jjWin || 0; s.jjAt = +s.jjAt || 0; s.undyAt = +s.undyAt || 0; }   // v224
     s.title = (D.TITLES || []).some(t => t.id === s.title) ? s.title : '';   // v176 고른 타이틀
@@ -2609,7 +2610,7 @@
         if (pm) h += ptLead() ? ptBig('data-dgparty', '🤝 파티원과 함께 들어가기', '#5FE08A', `${pm.nick}님과 함께 · 파티원도 조건이 맞아야 해요`, !t) + ptBig('data-dgsolo', '🙋 혼자 들어가기', '#FFD23F', '파티에서 나와 혼자', !t)
           : `<div class="rg-fuse" style="flex:1">👑 방장(${pm.nick})이 단계를 고르고 입장을 누르면 함께 들어가요</div>` + ptBig('data-dgsolo', '🙋 혼자 들어가기', '#FFD23F', '파티에서 나와 혼자', !t);
         else { const inDg = ptDgMap(G.map && G.map.M), no = !t || inDg || !!P;   // 던전 안(저승 10-4 → 10-5)·역참에서는 혼자만
-          h += ptBig('data-dgsolo', '🙋 혼자 들어가기', '#FFD23F', '지금 바로 · 구슬·최단 기록 됨', !t);
+          h += ptBig('data-dgsolo', '🙋 혼자 들어가기', '#FFD23F', '지금 바로 · ' + (orbOfDg(dk) ? `Lv3 을 깨면 ${orbOfDg(dk).name} · ` : '') + '최단 기록 됨', !t);
           if (!A.fee && !inDg) h += ptBig('data-ptquick', '⚡ 빠른 매칭', '#FFB45C', t ? `Lv${t} 에 함께 갈 사람을 저절로 찾아 바로 입장` : '먼저 단계를 골라요', no) + ptBig('data-dgrec', '🤝 파티 모집하기', '#5FE08A', t ? `Lv${t} 신청을 받아 보고 함께 입장` : '먼저 단계를 골라요', no); }
         h += '</div>';
         if (!pm && !A.fee && !ptDgMap(G.map && G.map.M)) h += ptListHtml(dk) + PT_NOTE;
@@ -4435,7 +4436,9 @@
         { n: 4, name: '불꽃 구슬', where: '진주성 던전 Lv3', who: '김시민', col: '#FF5A2A', has: () => !!(S.dg3 || {}).jj },
         { n: 5, name: '청록 구슬', where: '탄금대 용소 Lv3', who: '우륵', col: '#3DDCC0', has: () => !!(S.dg3 || {}).cj },
         { n: 6, name: '주홍 구슬', where: '동래성 Lv3', who: '송상현', col: '#FF6A3D', has: () => !!(S.dg3 || {}).dr },
-        { n: 7, name: '은빛 구슬', where: '교토 던전 Lv3', who: '정발', col: '#DDE6F5', has: () => !!(S.dg3 || {}).bs }]   // v358 선생님 12/15: 구슬 = 각 던전 Lv3 (저승은 10-5 Lv3) 을 깨야 받음;
+        { n: 7, name: '은빛 구슬', where: '교토 던전 Lv3', who: '정발', col: '#DDE6F5', has: () => !!(S.dg3 || {}).bs }];   // v358 선생님 12/15: 구슬 = 각 던전 Lv3 (저승은 10-5 Lv3) 을 깨야 받음
+      D.ND_KEYS.forEach(k => { const N = D.ND[k]; if (N.orb) Object.assign(ORBS[N.orb.n - 1], { where: N.name + ' Lv3', who: ndJo(N.boss.name, '을', '를') + ' 이김', has: () => !!(S.dg3 || {})[k], k }); });   // 선생님 12/27 조선 3 · 일본 2 · 명나라 2
+      const orbOfDg = k => ORBS.find(o => (o.k || { 1: 'hell', 2: 'sx', 3: 'ys', 4: 'jj', 5: 'cj', 6: 'dr', 7: 'bs' }[o.n]) === k);
       /* v311 선생님 12/11: 역참(마을 이동) 창에서 마을 이름 아래에 그 마을의 던전 표시 (아이콘 + 이름) */
       const DGMAP = [
         { v: KR.GUK, ic: '👑', name: '광개토대왕 던전', col: '#FFD23F' },
@@ -5518,7 +5521,7 @@
       }
       function uiRallyCheck() {
         if (!ST.setRally || G.dead || S.hp <= 0 || S.hp >= ST.hp * 0.3 || G.rallyT > 0) return;
-        const SS = D.SETS.ui || {}; if (Date.now() < (G.rallyAt || 0) + (SS.rallyCd || 60) * 1000) return;
+        const SS = Object.keys(ST.setN || {}).filter(k => ST.setN[k] >= 5).map(k => D.SETS[k]).find(q => q && q.rallyName) || D.SETS.ui || {}; if (Date.now() < (G.rallyAt || 0) + (SS.rallyCd || 60) * 1000) return;
         G.rallyAt = Date.now(); G.rallyT = SS.rallySec || 5;
         G.title = { t: 0, text: SS.rallyName || '의병의 함성!', sub: `${G.rallyT}초 동안 받는 피해 −${SS.rallyDr || 30}% · 주는 피해 +${ST.setRally}%` }; G.shake = Math.max(G.shake, 6);
         Fx.burst(G.px, G.py - 30, 18, Fx.pal('fire'));
