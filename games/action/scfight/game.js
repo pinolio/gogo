@@ -511,7 +511,7 @@
       // v192 6단계: RPG 보스 도전 칸 — RPG 에서 이긴 보스만 · 누르면 바로 1:1
       function fxHtml() {   // v399 대결에 들어가는 검·세트·쿨타임
         const X = CARD.fx || {}, L = [], c = Math.round((1 - (X.cdK || 1)) * 100);
-        if (c > 0) L.push(`스킬 쿨타임 −${c}%`); if (X.sw) L.push('검 받는 피해 −15%'); if (X.undy) L.push('무한 갑옷 한 판에 한 번');
+        if (c > 0) L.push(`스킬 쿨타임 −${c}%`); if (X.sw) L.push('검 받는 피해 −15%'); else if (X.wd) L.push(`${X.wn || '무기'} 받는 피해 −${X.wd}%`); if (X.undy) L.push('무한 갑옷 한 판에 한 번');
         const has = (...k) => k.some(q => X[q]); [['청룡 수호', has('setDr', 'setShield')], ['바람 사냥꾼', has('setGust')], ['현자', has('setSage')], ['촉석루 의병', has('setLowDmg', 'setRally')], ['열두 줄 가야금', has('setNote', 'setNoteDr')], ['동래성 수성', has('setStand')], ['흑의장군', has('setEva', 'setEvaAtk', 'setMem')]].forEach(([n, on]) => { if (on) L.push(`세트 「${n}」`); });
         return L.length ? `<div class="sf-fx">${L.map(t => `<b>${t}</b>`).join('')}<small>세트 효과는 RPG 결투처럼 절반이에요</small></div>` : '';
       }
@@ -1018,7 +1018,7 @@
           if (T.shieldT > 0) dmg *= 1 - (T.shieldPow || 0);
           if (C.els.includes('earth')) dmg *= 1.15;   // 땅 = 큰 피해
           if (T.curse > 0) dmg *= 1.15;   // 저주 걸린 몸
-          if (X.sw) dmg *= 0.85; if (X.setDr) dmg *= 1 - X.setDr / 200; if (T.rallyT > 0) dmg *= 0.85; if (X.setNoteDr && T.notes >= 6) dmg *= 1 - X.setNoteDr / 200; if (X.setStand && T.still >= 2) dmg *= 1 - X.setStand / 200;   // v399 검·청룡·의병·가야금·동래성
+          if (X.sw) dmg *= 0.85; else if (X.wd) dmg *= 1 - clamp(+X.wd || 0, 0, 20) / 100; if (X.setDr) dmg *= 1 - X.setDr / 200; if (T.rallyT > 0) dmg *= 0.85; if (X.setNoteDr && T.notes >= 6) dmg *= 1 - X.setNoteDr / 200; if (X.setStand && T.still >= 2) dmg *= 1 - X.setStand / 200;   // v399 검·청룡·의병·가야금·동래성
           if (petOn(T, 'wall')) dmg *= 1 - PSP.cut;
           if (C.gust && !(C.gusted || (C.gusted = {}))[T.id]) { C.gusted[T.id] = 1; const gd = Math.max(0, (C.gust - F.def * 0.5) * (1 - (F.edefs.wind || 0) / 100)); if (gd > 0) { dmg += gd; burst(new THREE.Vector3(T.x, T.y + 1, T.z), 'wind', 8); } }   // 바람 사냥꾼 돌풍
           [T.petSh, T.setSh].forEach(h => { if (h && h.hp > 0) { const ab = Math.min(h.hp, dmg * 0.5); h.hp -= ab; dmg -= ab; } });   // 철갑 껍데기 · 청룡의 보호막

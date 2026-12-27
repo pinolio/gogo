@@ -17,6 +17,8 @@
   // 망토 색 (시즌 2 망토 아이템 · 선생님 12/24): 0~9 = 가죽…전설 · 10~18 = 정예 · 세트 · 고유(uq45…)
   const CLK = { 0: ['#8F5F38', '#D8B080'], 1: ['#B8743C', '#F0C890'], 2: ['#5E7A34', '#CFE86A'], 3: ['#8E9AB8', '#E8EEFA'], 4: ['#4A5064', '#FF9A3D'], 5: ['#6FC4E8', '#F4FDFF'], 6: ['#6E46B8', '#C8F0FF'], 10: ['#4E3A34', '#B09A78'], 11: ['#A0562C', '#FFD23F'], 12: ['#3E6A3A', '#9FE060'], 13: ['#6A7488', '#F0D060'], 14: ['#343A4C', '#FF7A30'], 15: ['#CFE8F8', '#FFFFFF'], uq45: ['#C8A050', '#7A5A24'], uq46: ['#F0F4FF', '#8AC8F0'], uq47: ['#3E6FD0', '#FFE080'], uk15: ['#E08A2C', '#3A2418'], um15: ['#3A2F8A', '#FFE45C'], up10: ['#C8302C', '#FFD23F'], ue11: ['#4A2C20', '#FFA040'], uc10: ['#24464C', '#B8F0E0'], 7: ['#EDEFF6', '#D9B050'], 8: ['#5A2424', '#FF8A30'], 9: ['#D9A93A', '#B8242E'], 16: ['#4A2A9A', '#F0C050'], 17: ['#F4EFE2', '#E6BE60'], 18: ['#5A1016', '#FF7A30'], cr: ['#1F4FA8', '#F0C860'], wh: ['#E4EEF8', '#D8B050'], dr: ['#8A1A22', '#F0C060'], bk: ['#1C2036', '#D8A850'], arJJ: ['#7A1420', '#F0C050'], sg: ['#3E1F86', '#F0B840'], ui: ['#EFE2C0', '#C8283A'], gy: ['#7FB8E6', '#F4FAFF'], arSH: ['#8E2A1E', '#F0C060'] };
   const GLW = { 5: '#7FD8FF', 6: '#B070FF', 7: '#FFF0B0', 8: '#FF6A20', 9: '#FFD040', 14: '#40D0FF', 15: '#60E0FF', 16: '#B060FF', 17: '#FFE080', 18: '#FF5020', cr: '#40B0FF', wh: '#70FFC0', sg: '#A070FF', ui: '#FF6060', gy: '#70C8FF', dr: '#FF6040', bk: '#FFC060', im: '#FFC860', king: '#FFD060' };
+  // 손에 든 모습: len 길이 · gf 잡는 자리(위에서) · long 세워 듦 · two 두 손 · along 팔 방향 · flip 날을 앞으로
+  const HANDW = { bw: { len: 64, gf: 0.5, flip: 1, long: 1, noTr: 1 }, sp: { len: 104, gf: 0.58, long: 1 }, ax: { len: 64, gf: 0.8, flip: 1 }, dg: { len: 49, gf: 0.8 }, gn: { len: 66, gf: 0.7, noTr: 1 }, bo: { len: 98, gf: 0.55, long: 1 }, db: { im: 'sw', len: 56, gf: 0.84, two: 1 }, md: { len: 104, gf: 0.62, long: 1 }, pg: { len: 82, gf: 0.72, long: 1 }, sr: { len: 27, gf: 0.5, noTr: 1 }, fs: { len: 24, gf: 0.62, two: 1, along: 1, noTr: 1 }, ks: { len: 62, gf: 0.62, flip: 1 }, fn: { len: 34, gf: 0.86 } };
   function look(av0, eq, hide) { const p0 = pend, r = look0(av0, eq, hide); r.pend = pend !== p0; return r; }
   function look0(av0, eq, hide) {
     const n = AV.normalize(av0), sk = AV.byId[n.skin], L = { g: n.g, hair: n.hair || 'h_short', top: n.top || 't_basic', bottom: n.bottom || 'b_jeans', skin: (sk && sk.color) || '#F9D3B0', hat: n.hat, face: n.face, back: n.back };
@@ -30,7 +32,10 @@
       const cp = I[eq.cape]; if (cp) { const ck = CLK[cp.base || cp.id] || CLK[cp.set] || CLK[cp.legend ? 9 : cp.rare ? 10 + cp.tier : cp.tier]; gear.cloak = { c: ck[0], t: ck[1] }; L.back = null; }   // 망토를 두르면 상점 등 장식(날개·가방) 대신 망토가 보임
       if (b && P) { const F = P.fig, one = v => F.wornBoots(b, v === 's' ? 's' : v, v === 's'), nm = { s: 'ic3_bt', f: 'ic3_btf', b: 'ic3_btb' }, n0 = F.nOfIt(b); gear.bt = {}; ['s', 'f', 'b'].forEach(v => { const o = one(v), im = o ? o.im : P.imgOk(nm[v]); if (im) gear.bt[v] = { im, b: F.swBox(im, o ? 0 : n0, o ? o.nm : nm[v]) }; }); if (b.id !== 'btYi') { const u = w(b) || n0, bn = { s: 'bt', f: 'btf', b: 'btb' }; ['s', 'f', 'b'].forEach(v => { const e = gi(bn[v] + u); if (e) gear.bt[v] = { im: e.im, b: gbox(e) }; }); } if (!gear.bt.s) delete gear.bt; }
       if (h && P && P.fig.hwImg) { const n0 = w(h) || P.fig.nOfIt(h), im = P.fig.hwImg(n0); const e2 = gi('hm' + n0); if (im || e2) gear.hm = { im: e2 ? e2.im : im, k: e2 ? 2 / 3 : 1, n: n0, fit: P.fig.HW_FIT[n0], open: ['sg', 'gy', 'jr'].includes(n0) }; const hv = gi('hv_' + n0); if (hv) gear.hm = Object.assign(gear.hm || { im: hv.im, k: 1, n: n0 }, { hv: hv.im }); }   // hv = 머리에 맞춰 다섯 방향을 따로 그린 투구 (선생님 12/24)
-      if (s && P) { const k = P.fig.wpPick(s); if (k.im) { const bx = P.fig.swBox(k.im, k.one ? 0 : P.fig.nOfIt(s), k.nm), st = s.look === 'staff'; gear.wp = { im: k.im, b: bx, len: st ? 74 : 60, gf: st ? 0.62 : 0.84, staff: st }; const W = bx.w * gear.wp.len / bx.h; if (W > 40) gear.wp.len *= 40 / W;
+      const wk = s && P && window.GoRPGWeapon && window.GoRPGWeapon.typeOf(s), WH = wk && HANDW[wk];
+      if (WH) {   // 활·창·도끼… 새 무기 13종류 (weapons.js · 그림 avatar/gear/<종류><번호>.webp) · 쌍검은 검을 두 손에
+        const n1 = P.fig.nOfIt(s), e4 = gi((WH.im || wk) + n1); if (e4) { const b4 = gbox(e4), gc = GLW[n1]; gear.wp = { im: e4.im, b: b4, len: WH.len, gf: WH.gf, staff: !!WH.long, pole: 1, two: WH.two, along: WH.along, flip: WH.flip, noTr: WH.noTr, tc: gc || '#BFE6FF' }; if (gc) { gear.wp.glow = gc; gear.wp.ga = 0.55; } }
+      } else if (s && P) { const k = P.fig.wpPick(s); if (k.im) { const bx = P.fig.swBox(k.im, k.one ? 0 : P.fig.nOfIt(s), k.nm), st = s.look === 'staff'; gear.wp = { im: k.im, b: bx, len: st ? 74 : 60, gf: st ? 0.62 : 0.84, staff: st }; const W = bx.w * gear.wp.len / bx.h; if (W > 40) gear.wp.len *= 40 / W;
           const kd = st ? 'st' : 'sw', k1 = k.one ? (/king|holy/.test(k.nm) ? k.nm.replace('ic_', '').replace('_', '') : w(s) ? kd + w(s) : null) : kd + P.fig.nOfIt(s), e3 = (s.uq && gi(s.base || s.id)) || (k1 && gi(k1)); if (e3) { const b3 = gbox(e3); gear.wp.im = e3.im; gear.wp.b = b3; gear.wp.len = (st ? 78 : 66); const W3 = b3.w * gear.wp.len / b3.h; if (W3 > 44) gear.wp.len *= 44 / W3; }
           const gc = /holy/.test(k.nm) ? '#BDE8FF' : /king/.test(k.nm) ? null : GLW[w(s) || P.fig.nOfIt(s)]; if (gc) { gear.wp.glow = gc; gear.wp.ga = 0.62; } gear.wp.tc = gc || '#BFE6FF'; } }
     }
@@ -68,13 +73,38 @@
     [0.42, M({ bl: { p: st ? 24 : 40, o: st ? 14 : 8 }, lean: 6, arms: [st ? { a: 78, o: 30, e: 6 } : { a: 84, o: 9, e: 3 }, { a: 78, o: 11, e: 5 }], legs: [{ h: -16, o: 5, k: 8, t: -4 }, { h: 20, o: 5, k: 22, t: 0 }], lag: -1.4 })],
     [0.78, M({ bl: { p: st ? 20 : 38, o: st ? 14 : 8 }, lean: 5, arms: [st ? { a: 76, o: 30, e: 8 } : { a: 82, o: 9, e: 5 }, { a: 75, o: 11, e: 7 }], legs: [{ h: -15, o: 5, k: 8, t: -4 }, { h: 18, o: 5, k: 20, t: 0 }], lag: -0.6 })],
     [1, R0P(st)]]);
+  // 활: 활 든 팔을 뻗고 시위를 당겼다 놓음 · 총: 두 손으로 겨누고 쏘며 밀림 · 던지기 · 주먹(오른손, 왼손)
+  const LG = [{ h: -16, o: 5, k: 8, t: -4 }, { h: 20, o: 5, k: 20, t: 0 }], up = { p: 2, o: 2 }, fw = { p: 88, o: 2, v: 0.4 };
+  const bowP = (t, st) => seqP(t, [[0, R0P(st)],
+    [0.2, M({ bl: up, lean: -2, twist: -10, arms: [{ a: 88, o: 6, e: 2 }, { a: 74, o: 2, e: 40 }], legs: LG, lag: 0.6 })],
+    [0.5, M({ bl: up, lean: -5, twist: -18, arms: [{ a: 90, o: 6, e: 0 }, { a: 58, o: 26, e: 112 }], legs: LG, lag: 1 })],
+    [0.58, M({ bl: { p: 8, o: 2 }, lean: 3, twist: -14, arms: [{ a: 88, o: 6, e: 0 }, { a: 40, o: 42, e: 84 }], legs: LG, lag: -1 })],
+    [0.8, M({ bl: { p: 10, o: 2 }, lean: 1, twist: -10, arms: [{ a: 86, o: 6, e: 2 }, { a: 30, o: 34, e: 70 }], legs: LG, lag: -0.4 })],
+    [1, R0P(st)]]);
+  const gunP = (t, st) => seqP(t, [[0, R0P(st)],
+    [0.18, M({ bl: fw, lean: 5, arms: [{ a: 70, o: 6, e: 26 }, { a: 78, o: -8, e: 8 }], legs: LG, lag: 0 })],
+    [0.34, M({ bl: { p: 62, o: 2, v: 0.4 }, lean: -8, arms: [{ a: 78, o: 8, e: 44 }, { a: 88, o: -6, e: 26 }], legs: LG, lag: 1.6 })],
+    [0.72, M({ bl: fw, lean: 3, arms: [{ a: 70, o: 6, e: 28 }, { a: 78, o: -8, e: 10 }], legs: LG, lag: 0 })],
+    [1, R0P(st)]]);
+  const throwP = (t, st) => seqP(t, [[0, R0P(st)],
+    [0.24, M({ bl: { p: -20, o: 10 }, lean: -5, twist: -22, arms: [{ a: 140, o: 14, e: 70 }, { a: 48, o: 14, e: 24 }], legs: LG, lag: 1 })],
+    [0.46, M({ bl: { p: 96, o: 0 }, lean: 12, twist: 24, arms: [{ a: 80, o: 0, e: 2 }, { a: -24, o: 18, e: 30 }], legs: LG, lag: -2 })],
+    [0.72, M({ bl: { p: 100, o: 0 }, lean: 9, twist: 18, arms: [{ a: 66, o: 0, e: 6 }, { a: -18, o: 18, e: 30 }], legs: LG, lag: -1 })],
+    [1, R0P(st)]]);
+  const G0 = { a: 34, o: 10, e: 112 }, G1 = { a: 88, o: 0, e: 0 }, punch = (t, st) => seqP(t, [[0, R0P(st)],
+    [0.14, M({ lean: 2, twist: -20, arms: [{ a: -6, o: 12, e: 120 }, G0], legs: LG, lag: 0.6 })],
+    [0.32, M({ lean: 14, twist: 26, arms: [G1, G0], legs: LG, lag: -2 })],
+    [0.5, M({ lean: 8, twist: 6, arms: [G0, { a: -6, o: 12, e: 120 }], legs: LG, lag: 0 })],
+    [0.68, M({ lean: 14, twist: -26, arms: [G0, G1], legs: LG, lag: -2 })],
+    [1, R0P(st)]]);
+  const NEWP = { b: bowP, g: gunP, t: throwP, p: punch };
   const nzz = a => Math.atan2(Math.sin(a), Math.cos(a));
   // o = 캐릭터(걸음 wph·wamp · 방향) → 자세
   function poseOf(o, now, act, gear, seed, id12, bl) {
     const st = gear && gear.wp && gear.wp.staff, A = Math.min(1, o.wamp || 0), idle = G.idle(id12 != null ? id12 / 12 * 2 * PI / 2.1 : now / 1000 + (seed || 0)); if (id12 != null) idle.blink = bl ? 1 : 0; idle.bl = RB(st); if (st) { const q = SA(); q.a += (idle.arms[0].a - 2) * 0.4; idle.arms[0] = q; }
     let p = idle; if (A > 0.02) { const w = G.walk(o.wph || 0, 1.42); w.bl = st ? { p: 19, o: 13 } : { p: 74, o: 30 }; w.lean = 7; if (gear && gear.wp) { if (st) { const q = SA(); q.a += (w.arms[0].a - 6) * 0.18; w.arms[0] = q; } else w.arms[0].a = 6 + (w.arms[0].a - 6) * 0.5; } p = A > 0.98 ? w : G.blend(idle, w, sm(A)); }
-    if (act) { const q = act.k === 's' && gear && gear.wp && !st ? stab(act.t, st) : act.k === 'a' && gear && gear.wp ? swing(act.t, st) : act.k === 'a' ? cast(act.t, st) : cast(act.t, st); const e = sm(Math.min(act.t, 1 - act.t) / 0.12);
-      if (A > 0.3) { const m = G.blend(p, Object.assign({}, q, { legs: p.legs }), e); p = m; } else p = G.blend(p, q, e); }
+    if (act) { const q = NEWP[act.k] && gear && gear.wp ? NEWP[act.k](act.t, st) : act.k === 's' && gear && gear.wp && (!st || gear.wp.pole) ? stab(act.t, st) : act.k === 'a' && gear && gear.wp ? swing(act.t, st) : act.k === 'a' ? cast(act.t, st) : cast(act.t, st); const e = sm(Math.min(act.t, 1 - act.t) / 0.12);
+      if (A > 0.3) { const m = G.blend(p, Object.assign({}, q, { legs: p.legs }), e); p = m; } else p = G.blend(p, q, e); if (gear && gear.wp && gear.wp.pole && act.k !== 'a' && act.k !== 'c') p.nf = 1; }
     return p;
   }
   function yawOf(o, now, tgt) { const dt = Math.min(0.1, (now - (o._yt || now)) / 1000); o._yt = now; if (o._yaw == null) o._yaw = tgt; o._yaw += nzz(tgt - o._yaw) * (1 - Math.exp(-dt * 13)); return o._yaw; }
@@ -85,7 +115,7 @@
   function frame(R0, kL, kP, mk, yaw, s, o) {   // s = 화면 점/칸 · o._lf = 바로 전 장면(새 장면을 그릴 틈이 없으면 잠깐 대신)
     const q = st(s), d = U.dirOf(yaw), key = kL + '|' + kP + '|' + d + '|' + q; let f = FC.get(key); if (f) { FC.delete(key); FC.set(key, f); if (o) o._lf = f; return f; }
     const now = performance.now(); if (now - budT > 12) { budT = now; budN = 0; } if (o && o._lf && o._lf.kL === kL && !o._lf.dead && (budN > 7 || (slow > 9 && now - lastR < (o._act ? 32 : 60)))) return o._lf;   // 느린 기기: 새 장면은 0.06초에 한 장만
-    const c = document.createElement('canvas'); c.width = Math.ceil(FW * q); c.height = Math.ceil(FH * q); const x = c.getContext('2d'); x.setTransform(q, 0, 0, q, c.width / 2, (FH - FY) * q); const p0 = mk(); if (R0.gear.wp && p0.sx) slant(p0, d * PI / 4); if (p0.bl && p0.bl.v) { const k = Math.max(0, Math.cos(d * PI / 2)) * p0.bl.v / 0.62; p0.bl = Object.assign({}, p0.bl, { o: p0.bl.o + 30 * k }); p0.arms[0].o += 22 * k; } if (R0.gear.wp && R0.gear.wp.staff) staffFwd(p0, d * PI / 4); const J = U.draw(x, R0.L, p0, d * PI / 4, { gear: R0.gear, now }); const dt = performance.now() - now; budN += dt; ms += dt; cnt++; lastR = performance.now(); slow += (dt - slow) * 0.2;
+    const c = document.createElement('canvas'); c.width = Math.ceil(FW * q); c.height = Math.ceil(FH * q); const x = c.getContext('2d'); x.setTransform(q, 0, 0, q, c.width / 2, (FH - FY) * q); const p0 = mk(); if (R0.gear.wp && p0.sx) slant(p0, d * PI / 4); if (p0.bl && p0.bl.v) { const k = Math.max(0, Math.cos(d * PI / 2)) * p0.bl.v / 0.62; p0.bl = Object.assign({}, p0.bl, { o: p0.bl.o + 30 * k }); p0.arms[0].o += 22 * k; } if (R0.gear.wp && R0.gear.wp.staff && !p0.nf) staffFwd(p0, d * PI / 4); const J = U.draw(x, R0.L, p0, d * PI / 4, { gear: R0.gear, now }); const dt = performance.now() - now; budN += dt; ms += dt; cnt++; lastR = performance.now(); slow += (dt - slow) * 0.2;
     f = { c, kL, J, pend: J.pend || R0.pend, ok: J.ok }; if (!f.pend) { FC.set(key, f); px += c.width * c.height; while (px > CAP && FC.size > 8) { const [k0, v] = FC.entries().next().value; FC.delete(k0); px -= v.c.width * v.c.height + (v.sp || 0); v.c.width = 1; v.c.height = 1; v.dead = 1; } } else if (o && o._lf && !J.ok && !o._lf.dead) return o._lf; if (o && J.ok && !f.pend) o._lf = f; return f;
   }
   // v404 옆에서 보면 지팡이 머리가 얼굴을 가리던 것: 옆을 볼수록 손을 앞으로 내밀고 지팡이를 앞으로 기울임
@@ -123,7 +153,7 @@
     const R0 = lookC(f.av, f.eq, f.hide), s = h * 27.4 / 29 / 112, yaw = yawOf(o, now, act && o._aim != null ? o._aim : tgtOf(o, npc)) + (act && o._spin || 0), rev = act && o._aim != null && (o.fx || o.fy) && Math.cos(o._aim - Math.atan2(o.fx || 0, o.fy || 0)) < -0.3, [kp, mk] = poseKey(rev ? { wph: -(o.wph || 0), wamp: o.wamp } : o, now, act, R0.gear, o.ph || 0);
     c.save(); c.translate(x, y); c.scale(s, s); const sc = scOf(c), F = frame(R0, keyL(R0), kp, mk, yaw, sc, o), J = F.J; if (act && act.k === 's') { const u = act.t, q = 7 * (u < 0.26 ? -0.35 * sm(u / 0.26) : u < 0.44 ? -0.35 + 1.35 * sm((u - 0.26) / 0.18) : u < 0.66 ? 1 : 1 - sm((u - 0.66) / 0.34)); c.translate(Math.sin(yaw) * q, Math.cos(yaw) * q * 0.6); }   // 찌를 때 몸도 한 걸음 앞으로
     if (!npc && !F.pend) warm(R0, sc); blit(c, F);
-    if (act && act.k === 'a' && J.tip && act.t > 0.26 && act.t < 0.85) { const Q = o._tr || (o._tr = []), z0 = Q[Q.length - 1]; if (act.t < 0.64 && (!z0 || z0[1] !== J.tip)) Q.push([J.grip, J.tip]); if (Q.length > 5) Q.shift();
+    if (act && act.k === 'a' && J.tip && !R0.gear.wp.noTr && act.t > 0.26 && act.t < 0.85) { const Q = o._tr || (o._tr = []), z0 = Q[Q.length - 1]; if (act.t < 0.64 && (!z0 || z0[1] !== J.tip)) Q.push([J.grip, J.tip]); if (Q.length > 5) Q.shift();
       if (Q.length > 2) {   // v404 칼자국: 꺾인 선 대신 둥근 띠로 (점 사이를 곡선으로 이음)
         const E = Q.map(q => [[q[0][0] + (q[1][0] - q[0][0]) * 0.45, q[0][1] + (q[1][1] - q[0][1]) * 0.45], q[1]]), N = E.length, at = (i, j, u) => { const g = k => E[Math.max(0, Math.min(N - 1, k))][j], p = [g(i - 1), g(i), g(i + 1), g(i + 2)]; return [0, 1].map(d => 0.5 * (2 * p[1][d] + (p[2][d] - p[0][d]) * u + (2 * p[0][d] - 5 * p[1][d] + 4 * p[2][d] - p[3][d]) * u * u + (3 * p[1][d] - p[0][d] - 3 * p[2][d] + p[3][d]) * u * u * u)); };
         const K = 7, T = [], B = []; for (let i = 0; i < N - 1; i++) for (let k = 0; k < K; k++) { T.push(at(i, 1, k / K)); B.push(at(i, 0, k / K)); } T.push(E[N - 1][1]); B.push(E[N - 1][0]); const fade = Math.max(0, 1 - (act.t - 0.26) / 0.6);

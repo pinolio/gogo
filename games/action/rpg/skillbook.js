@@ -1,6 +1,6 @@
 /*
  * skillcom RPG — 스킬책 (선생님 2026-12-27 14:45)
- *  ① 새 스킬 58개 (우리나라 11 · 일본 16 · 중국 31 — 닌자 6 · 소림사 5 · 무림 문파·세가 포함) — 기본 마법과 같은 방식(SKILLS)이라 융합·자동 스킬·대전에 그대로 쓰임
+ *  ① 새 스킬 76개 (우리나라 22 · 일본 19 · 중국 35 — 닌자 6 · 소림사 5 · 무림 문파·세가 포함) — 기본 마법과 같은 방식(SKILLS)이라 융합·자동 스킬·대전에 그대로 쓰임
  *  ② 지역마다 배우는 스킬 (PLACE) — 레벨 조건 대신 그 마을에 가야 배움
  *  ③ 숙련도 0~20 — 쓰면 오름 · 1마다 피해 +2% (회복·보호막 +1%) · 두 스킬이 모두 20이면 융합
  *  ④ 스승과 제자 (MASTER) — 예전 전직에 있던 위인 여덟 분 · 가르침 네 번 · 받은 스킬도 기본 스킬이라 1~4 칸에 넣음
@@ -74,7 +74,26 @@
     ['paljin', '팔진도', 'earth', 96, 'pool', 5.1, 46, 8.5, { radius: 135, dur: 6 }, { m: 'quake', mt: '#7AE0C8', o: 'sunburst', ot: '#D0FFF0', k: 'sand' }, '제갈량이 돌을 쌓아 만들었다고 전하는 여덟 갈래 진법이에요.'],
     ['geomgi', '검의 기운', 'wind', 97, 'bolt', 7.6, 34, 1.9, { pierce: true, speed: 1.5 }, { m: 'windblade', mt: '#9AF0FF', o: 'lightspear', ot: '#FFFFFF', k: 'spark' }, '칼날 밖으로 뻗어 나가는 무림 고수의 푸른 기운(검기)이에요.'],
     ['jeomhyeol', '혈도 짚기', 'thunder', 94, 'bolt', 6.8, 30, 1.7, { speed: 1.9 }, { m: 'thunderarrow', mt: '#FFE45C', o: 'magicarrow', ot: '#FFFFFF', k: 'spark' }, '손끝으로 몸의 한 점을 짚어 꼼짝 못 하게 하는 무협 이야기의 기술이에요.'],
-    ['susang', '물 위를 달리기', 'water', 93, 'dash', 3.5, 32, 5, { len: 310 }, { m: 'gale', mt: '#7AE8F0', o: 'watershot', ot: '#E0FFFF', k: 'drop' }, '서호의 물결을 밟고 달리는 가벼운 걸음이에요.']
+    ['susang', '물 위를 달리기', 'water', 93, 'dash', 3.5, 32, 5, { len: 310 }, { m: 'gale', mt: '#7AE8F0', o: 'watershot', ot: '#E0FFFF', k: 'drop' }, '서호의 물결을 밟고 달리는 가벼운 걸음이에요.'],
+    // 무기에 맞는 스킬 18개 (선생님 12/27 20:18 · 어울리는 무기 표는 weapons.js TAG)
+    ['jangchang', '장창 찌르기', 'wind', 14, 'beam', 2.0, 10, 3.5, { len: 250, w: 36 }, { m: 'lightspear', mt: '#C8F0E0', o: 'windblade', ot: '#FFFFFF', k: 'spark' }, '『무예도보통지』 첫머리에 실린 긴 창 기술이에요. 나라의 북쪽 문 의주에서 배워요.'],
+    ['bongdol', '봉 돌려 치기', 'earth', 16, 'nova', 2.0, 12, 4, { radius: 118 }, { m: 'tornado', mt: '#FFE0A0', o: 'earthsplit', ot: '#FFF6D8', k: 'sand' }, '묘향산 스님들이 나라를 지키려고 익힌 봉이에요. 서산대사가 이 산에 머물렀어요.'],
+    ['subak', '수박 치기', 'earth', 22, 'bolt', 1.45, 14, 1.9, { count: 3, pierce: true, speed: 1.2 }, { m: 'quake', mt: '#FFC27A', o: 'fireball', ot: '#FFE0A0', k: 'sand' }, '고려 무사들이 겨루던 맨손 무술 「수박」이에요. 고려의 서울 개성에서 배워요.'],
+    ['woldo', '월도 반달 베기', 'wind', 30, 'beam', 2.7, 16, 4, { len: 250, w: 74 }, { m: 'tidal', mt: '#9AF0C8', o: 'windblade', ot: '#E8FFF4', k: 'feather' }, '수원 화성을 지킨 장용영 군사들의 월도예요. 『무예도보통지』에 실려 있어요.'],
+    ['cheoldo', '나무꾼의 내리찍기', 'earth', 30, 'nova', 2.7, 16, 4.5, { radius: 122 }, { m: 'quake', mt: '#FFB36B', o: 'earthsplit', ot: '#FFE0A8', k: 'sand' }, '철이 나던 고장 철원의 나무꾼이 통나무를 한 번에 쪼개던 힘이에요.'],
+    ['hapjuk', '합죽선 바람', 'wind', 41, 'beam', 2.9, 18, 4, { len: 270, w: 76 }, { m: 'gale', mt: '#E8FFF4', o: 'tornado', ot: '#B8F0D0', k: 'feather' }, '대나무 겉껍질을 맞붙여 만든 전주의 이름난 부채 합죽선이에요.'],
+    ['pyeongon', '편곤 내려치기', 'thunder', 40, 'nova', 2.9, 18, 4.8, { radius: 132 }, { m: 'thunderfall', mt: '#FFE45C', o: 'quake', ot: '#FFF6B0', k: 'spark' }, '함경도 기병이 말 위에서 휘두르던 쇠도리깨 편곤이에요.'],
+    ['jumong', '주몽의 화살', 'light', 48, 'bolt', 2.3, 20, 1.9, { count: 3, pierce: true, speed: 1.6 }, { m: 'magicarrow', mt: '#FFE27A', o: 'lightspear', ot: '#FFFFFF', k: 'spark' }, '활을 잘 쏘는 사람이라는 뜻의 이름을 가진 고구려 첫 임금 주몽의 화살이에요.'],
+    ['jinjugm', '진주 칼춤', 'fire', 52, 'nova', 3.1, 22, 5, { radius: 152 }, { m: 'stormblade', mt: '#FF9A7A', o: 'fireball', ot: '#FFD9A0', k: 'ember' }, '두 칼을 돌리며 추는 진주 검무예요. 오늘날 국가무형유산이에요.'],
+    ['chongtong', '승자총통', 'fire', 62, 'bolt', 5.0, 24, 1.9, { pierce: true, speed: 1.9 }, { m: 'fireball', mt: '#FFB04A', o: 'thunderarrow', ot: '#FFE45C', k: 'ember' }, '손에 들고 쏘던 조선의 작은 총통이에요. 삼도수군통제영이 있던 통영에서 배워요.'],
+    ['jangdo', '은장도 번개손', 'thunder', 66, 'bolt', 2.2, 26, 2.1, { count: 4, pierce: true, speed: 1.6 }, { m: 'thunderarrow', mt: '#E8F0FF', o: 'windblade', ot: '#FFE45C', k: 'spark' }, '울산 병영 마을은 은장도를 만드는 장인으로 이름났어요.'],
+    ['kagasr', '달밤의 표창', 'dark', 92, 'bolt', 3.0, 34, 2.4, { count: 5, pierce: true, speed: 1.4 }, { m: 'stormblade', mt: '#B89AFF', o: 'darkorb', ot: '#E0D0FF', k: 'shade' }, '비밀 계단과 함정이 많아 「닌자 절」이라 불리는 절이 있는 가나자와의 기술이에요.'],
+    ['kusari', '사슬낫 휘감기', 'dark', 93, 'nova', 4.6, 38, 6.5, { radius: 188 }, { m: 'tornado', mt: '#A88AE8', o: 'stormblade', ot: '#D8C8FF', k: 'shade' }, '낫에 긴 사슬과 추를 단 무기예요. 이가 고을 가까운 이세에서 배워요.'],
+    ['tanega', '다네가시마 철포', 'thunder', 94, 'bolt', 7.3, 32, 1.9, { pierce: true, speed: 2 }, { m: 'thunderarrow', mt: '#8AC8FF', o: 'fireball', ot: '#FFE0A0', k: 'spark' }, '1543년 가고시마 앞바다 다네가시마섬에 처음 들어온 총이에요.'],
+    ['yangga', '양가창', 'light', 95, 'beam', 5.0, 42, 5.6, { len: 400, w: 50 }, { m: 'lightspear', mt: '#FFD98A', o: 'fireball', ot: '#FF7A6A', k: 'feather' }, '송나라를 지킨 양씨 집안의 창이에요. 배꽃처럼 흩날린다고 노래했어요.'],
+    ['cheongryong', '청룡언월도', 'wind', 97, 'beam', 5.3, 46, 6.2, { len: 340, w: 92 }, { m: 'tidal', mt: '#5AE0A0', o: 'stormblade', ot: '#D8FFE8', k: 'steam' }, '『삼국지연의』에서 관우가 쓰는 큰 칼이에요. 관우가 지키던 형주에서 배워요.'],
+    ['heukpung', '검은 회오리 쌍도끼', 'earth', 95, 'nova', 4.8, 40, 6.8, { radius: 192 }, { m: 'tornado', mt: '#D8A870', o: 'quake', ot: '#FFE0B0', k: 'sand' }, '『수호전』의 호걸 이규가 쓰는 두 자루 도끼예요. 양산박은 제남에서 멀지 않아요.'],
+    ['gisa', '말 타고 쏘기', 'wind', 94, 'rain', 4.5, 46, 8, { count: 9, radius: 82 }, { m: 'windblade', mt: '#9AF0B0', o: 'thunderarrow', ot: '#E8FFD8', k: 'feather' }, '초원의 기병처럼 달리는 말 위에서 쏘는 활이에요. 초원과 맞닿은 대동에서 배워요.']
   ];
   const TALE = {}, LOOK = {};
   NEW.forEach(([id, name, el, lv, kind, pow, mp, cd, ex, look, tale]) => { D.SKILLS[id] = Object.assign({ id, name, el, lv, kind, pow, mp, cd, village: 8, price: Math.round(30 + lv * lv * 1.5), nv: 1 }, ex); TALE[id] = tale; LOOK[name] = look; });
@@ -83,24 +102,24 @@
   // 아주 기본 스킬 = 모든 마을에서 배움 (도술 서원 · 서원이 없는 작은 마을은 이장 댁) — 원소마다 하나씩 7개 + 회복 + 보호막 (선생님 12/27 17:34)
   const COMMON = ['fireball', 'watershot', 'windblade', 'thunderarrow', 'earthsplit', 'lightspear', 'darkorb', 'heal1', 'stonewall'], ALLTOWN = '모든 마을';
   const REGION = [
-    ['평안도', 'kr', [['shadowspear', '중강진']]],
-    ['황해도·경기도', 'kr', [['gyeokgu', '개성'], ['firering', '한양'], ['singijeon', '한양'], ['pyeonjeon', '수원']]],
-    ['함경도', 'kr', [['muyeo', '함흥'], ['quake', '회령']]],
-    ['강원도', 'kr', [['tornado', '금강산'], ['tidal', '강릉']]],
+    ['평안도', 'kr', [['shadowspear', '중강진'], ['jangchang', '의주'], ['bongdol', '묘향산'], ['jumong', '국내성']]],
+    ['황해도·경기도', 'kr', [['gyeokgu', '개성'], ['firering', '한양'], ['singijeon', '한양'], ['pyeonjeon', '수원'], ['subak', '개성'], ['woldo', '수원']]],
+    ['함경도', 'kr', [['muyeo', '함흥'], ['quake', '회령'], ['pyeongon', '길주']]],
+    ['강원도', 'kr', [['tornado', '금강산'], ['tidal', '강릉'], ['cheoldo', '철원']]],
     ['충청도', 'kr', [['taekkyeon', '충주']]],
-    ['전라도', 'kr', [['cursefog', '전주'], ['pansori', '남원'], ['firerain', '나주'], ['ganggang', '해남']]],
-    ['경상도', 'kr', [['talchum', '안동'], ['gale', '대구'], ['chainbolt', '진주'], ['holylight', '경주'], ['bonguk', '경주'], ['hakik', '통영'], ['stormblade', '울산'], ['barrier', '동래'], ['sunburst', '부산'], ['thorspear', '부산'], ['abyss', '부산'], ['judgement', '부산'], ['elemental', '부산']]],
+    ['전라도', 'kr', [['cursefog', '전주'], ['pansori', '남원'], ['firerain', '나주'], ['ganggang', '해남'], ['hapjuk', '전주']]],
+    ['경상도', 'kr', [['talchum', '안동'], ['gale', '대구'], ['chainbolt', '진주'], ['holylight', '경주'], ['bonguk', '경주'], ['hakik', '통영'], ['stormblade', '울산'], ['barrier', '동래'], ['sunburst', '부산'], ['thorspear', '부산'], ['abyss', '부산'], ['judgement', '부산'], ['elemental', '부산'], ['jinjugm', '진주'], ['chongtong', '통영'], ['jangdo', '울산']]],
     ['제주도·울릉도', 'kr', [['thunderfall', '울릉도'], ['waterfall', '제주'], ['earthrage', '제주'], ['sumbi', '제주']]],
-    ['규슈·류큐', 'jp', [['niten', '구마모토'], ['jigen', '가고시마'], ['okite', '나하']]],
+    ['규슈·류큐', 'jp', [['niten', '구마모토'], ['jigen', '가고시마'], ['okite', '나하'], ['tanega', '가고시마']]],
     ['세토 바다', 'jp', [['suigun', '마쓰야마']]],
-    ['교토 둘레', 'jp', [['hozoin', '나라'], ['shikigami', '교토']]],
+    ['교토 둘레', 'jp', [['hozoin', '나라'], ['shikigami', '교토'], ['kusari', '이세'], ['kagasr', '가나자와']]],
     ['닌자의 고개 · 도적 스킬', 'jp', [['shuriken', '스즈카 고개'], ['katon', '스즈카 고개'], ['suiton', '스즈카 고개'], ['doton', '스즈카 고개'], ['makibishi', '스즈카 고개'], ['bunsin', '스즈카 고개']]],
     ['에도 둘레', 'jp', [['fujifire', '시즈오카'], ['hanabi', '에도']]],
     ['일본 북쪽', 'jp', [['iai', '센다이'], ['yukionna', '삿포로']]],
     ['무림 · 소림사', 'cn', [['nahan', '소림사'], ['sorimbong', '소림사'], ['maehwa', '소림사'], ['yeokgeun', '소림사'], ['chwigwon', '소림사']]],
     ['무림 · 이름난 문파', 'cn', [['mudang', '융중 초가집'], ['mudangwon', '융중 초가집'], ['hwasan', '화산 벼랑길'], ['hwasanno', '화산 벼랑길'], ['ami', '낙산 큰 부처'], ['cheongseong', '청성산'], ['gongdong', '공동산'], ['hyeongsan', '형산'], ['jongnam', '서안']]],
-    ['무림 · 세가와 개방', 'cn', [['geomgi', '낙양'], ['jeomhyeol', '낙양'], ['gaebang', '개봉'], ['gaebangbap', '개봉'], ['dangga', '성도'], ['danggadok', '성도'], ['namgung', '휘주'], ['paengga', '북경'], ['paljin', '형주']]],
-    ['중국 북쪽', 'cn', [['hyeongui', '북경'], ['dangrang', '등주'], ['taegeuk', '개봉'], ['balhae', '상경성']]],
+    ['무림 · 세가와 개방', 'cn', [['geomgi', '낙양'], ['jeomhyeol', '낙양'], ['gaebang', '개봉'], ['gaebangbap', '개봉'], ['dangga', '성도'], ['danggadok', '성도'], ['namgung', '휘주'], ['paengga', '북경'], ['paljin', '형주'], ['yangga', '개봉'], ['cheongryong', '형주']]],
+    ['중국 북쪽', 'cn', [['hyeongui', '북경'], ['dangrang', '등주'], ['taegeuk', '개봉'], ['balhae', '상경성'], ['heukpung', '제남'], ['gisa', '대동']]],
     ['중국 남쪽', 'cn', [['wonang', '임해'], ['baekhak', '천주'], ['jeokbyeok', '무한'], ['susang', '항주']]]
   ];
   const PLACE = {}; REGION.forEach(([rg, nat, L]) => L.forEach(([id, town]) => { PLACE[id] = { rg, nat, town }; })); COMMON.forEach(id => { PLACE[id] = { rg: ALLTOWN, nat: 'all', town: ALLTOWN }; });
@@ -120,9 +139,9 @@
   /* 좋은 스킬은 던전을 깨야 배움 (선생님 12/27 15:58) — 숫자 = 깨야 하는 던전 단계(Lv1·Lv2·Lv3) · 일곱 던전 어느 곳이든 · 여기 없는 스킬은 조건 없음
    *  깬 단계 = s.dgClr (한 계정의 캐릭터 셋이 함께 씀) · 이미 배운 스킬과 스승의 가르침에는 쓰지 않음 */
   const GATE = {}; [
-    [1, 'judgement elemental niten okite hozoin yukionna fujifire makibishi katon nahan taegeuk balhae baekhak mudangwon cheongseong gongdong gaebang danggadok'],
-    [2, 'shuriken iai shikigami maehwa sorimbong mudang ami jongnam jeomhyeol paljin hyeongui dangrang wonang jeokbyeok'],
-    [3, 'bunsin hanabi yeokgeun hwasan hwasanno hyeongsan geomgi dangga namgung paengga']
+    [1, 'judgement elemental niten okite hozoin yukionna fujifire makibishi katon nahan taegeuk balhae baekhak mudangwon cheongseong gongdong gaebang danggadok kagasr kusari tanega gisa'],
+    [2, 'shuriken iai shikigami maehwa sorimbong mudang ami jongnam jeomhyeol paljin hyeongui dangrang wonang jeokbyeok yangga heukpung'],
+    [3, 'bunsin hanabi yeokgeun hwasan hwasanno hyeongsan geomgi dangga namgung paengga cheongryong']
   ].forEach(([t, L]) => L.split(' ').forEach(id => { GATE[id] = t; }));
   const dgBest = s => Object.values((s && s.dgClr) || {}).reduce((a, v) => Math.max(a, Math.floor(+v || 0)), 0);   // 깬 가장 높은 던전 단계
   const gateOk = (s, id) => dgBest(s) >= (GATE[id] || 0);
@@ -143,7 +162,7 @@
   const fromOld = c => { c = Math.max(0, +c || 0); let n = 0; while (n < PMAX && c >= OLD[n + 1]) n++; return n >= PMAX ? SUM[PMAX] : Math.floor(SUM[n] + (c - OLD[n]) / (OLD[n + 1] - OLD[n]) * needOf(n + 1)); };
   const cnt = (s, id) => (!s ? 0 : s.pf ? +s.pf[id] || 0 : s.prof ? fromOld(s.prof[id]) : 0);
   const prof = (s, id) => lvOf(cnt(s, id));
-  const step = (s, id) => { const c = cnt(s, id), n = lvOf(c); return n >= PMAX ? { n, have: 1, need: 1 } : { n, have: c - SUM[n], need: needOf(n + 1) }; };
+  const stepOf = c => { const n = lvOf(c); return n >= PMAX ? { n, have: 1, need: 1 } : { n, have: c - SUM[n], need: needOf(n + 1) }; }, step = (s, id) => stepOf(cnt(s, id));
   const mul = (n, soft) => 1 + n * (soft ? 0.01 : 0.02);
 
   /* ---------- 스승 ---------- cls·sub = 예전 직업 이름 (안쪽 계산에만 씀 · 화면에는 way) */
@@ -199,5 +218,5 @@
   }
   // 스킬의 우리말 이름 (js. 도)
   const nameOf = id => (id.startsWith('js.') ? (JSK().DEF[id.slice(3)] || {}).name : (D.skillOf(id) || {}).name) || '';
-  window.GoRPGBook = { NEW, TALE, LOOK, REGION, COMMON, ALLTOWN, PLACE, CLAN, SAGE, GATE, dgBest, gateOk, at, mapOf, PMAX, SUM, ptOf, lvOf, prof, step, mul, MASTER, lessons, lessonNeed, label, LNAME, LV, derive, fix, nameOf };
+  window.GoRPGBook = { NEW, TALE, LOOK, REGION, COMMON, ALLTOWN, PLACE, CLAN, SAGE, GATE, dgBest, gateOk, at, mapOf, PMAX, SUM, ptOf, lvOf, prof, step, stepOf, mul, MASTER, lessons, lessonNeed, label, LNAME, LV, derive, fix, nameOf };
 })();
