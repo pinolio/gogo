@@ -46,7 +46,7 @@
   // 던전 자리
   const DG = { [KR.GUK]: '광개토대왕 던전', v4: '탄금대 던전', v6: '진주성 던전', v7: '이순신 장군님 던전', v8: '동래성 던전', v9: '부산왜성 던전' };
 
-  const html = () => '<div class="rg-sky"><div class="rg-skybar"><button type="button" class="rg-mini" data-sky="me">내 위치</button><button type="button" class="rg-mini" data-sky="been">지나온 곳</button><button type="button" class="rg-mini" data-sky="all">전체</button><button type="button" class="rg-mini" data-sky="in" aria-label="크게">＋</button><button type="button" class="rg-mini" data-sky="out" aria-label="작게">－</button><div class="rg-skysh"></div><span></span></div><canvas class="rg-skyv" aria-label="세상 지도"></canvas></div>';
+  const html = () => '<div class="rg-sky"><div class="rg-skybar"><button type="button" class="rg-mini" data-sky="me">내 위치</button><button type="button" class="rg-mini" data-sky="been">지나온 곳</button><button type="button" class="rg-mini" data-sky="all">전체</button><button type="button" class="rg-mini" data-sky="in" aria-label="크게">＋</button><button type="button" class="rg-mini" data-sky="out" aria-label="작게">－</button><button type="button" class="rg-mini" data-sky="safe">길 안전</button><div class="rg-skysh"></div><span></span></div><canvas class="rg-skyv" aria-label="세상 지도"></canvas></div>';
   const title = m => (m.kind === 'village' ? m.name : m.sid ? `샛길 ${m.sid} ${m.name}` : m.kor ? m.name : `${m.no}. ${m.name}`);
 
   /* panel 안에 지도를 붙임. o = { me: 지금 맵 id, visited, height: () => 쓸 수 있는 높이(px) } */
@@ -78,11 +78,15 @@
     // 마을 = 특별한 채집물, 스테이지 = 지역 특산 (region.js)
     const ecoTxt = m => { const G = window.GoRPGRegion; if (m.kind === 'village') return ` · 특별한 채집물 ${window.GoRPGMarket.reps(m).map(q => D.ITEMS['m_' + q].name).join(', ')}`; const L = G.matsOf(m); return L.length ? ` · ${G.TR[G.traitOf(m)].name} · 특산 ${L.map(k => D.ITEMS['m_' + k].name).join(', ')}` : ''; };
     const say = () => {
-      const m = BY[V.pick]; if (!m) { note.textContent = done ? `${C.name}${V.sh === 'cn' || V.sh === 'jp' ? '을' : '를'} 모두 돌아보았어요!${askW}` : `${C.name} · 마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}${askW}`; return; }
+      const m = BY[V.pick]; if (V.safe && WD) { const h = m ? WD.hotAt(m.id) : null; if (h != null) { note.textContent = `${title(m)} · 이 길의 요괴 기세 ${h} (${WD.hotOf(h)[1]})`; return; } if (!m) { note.textContent = WD.W().hot ? '초록 평온 · 노랑 술렁임 · 주황 위험 · 빨강 습격' : '길 소식을 받고 있어요…'; return; } }
+      if (!m) { note.textContent = done ? `${C.name}${V.sh === 'cn' || V.sh === 'jp' ? '을' : '를'} 모두 돌아보았어요!${askW}` : `${C.name} · 마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}${askW}`; return; }
       if (!vis.has(m.id) && m.big) { note.textContent = `${m.name} (큰 도시) · 아직 가 보지 않았어요 · Lv.${KR.lv0(m)}`; return; }
       if (!vis.has(m.id)) { note.textContent = `아직 가 보지 않은 ${m.kind === 'village' ? '마을' : m.boss ? '보스 스테이지' : '스테이지'} · Lv.${m.kind === 'village' ? KR.lv0(m) : m.rec}`; return; }
       note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (m.noForge ? ' · 대장간 없음' : ' · 대장간 있음') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}${m.boss ? ` · 보스 ${m.mon.name}` : ''}`) + ecoTxt(m) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
     };
+    // 길 안전: 요괴 기세에 따라 길 색을 바꾸고 달리는 상단 마차를 보여 줌 (guildui.js)
+    const WD = o.world, hotCol = (a, b) => { const h = WD.hotAt(a) != null ? WD.hotAt(a) : WD.hotAt(b); return h == null ? '#8FE3FF' : WD.hotOf(h)[2]; };
+    const carts = () => { const VL = window.GoRPGVillage, GL = window.GoRPGGuild.LIST, now = Date.now(); (WD.W().car || []).forEach(([, g, src, to, , , dep, arr]) => { if (arr <= now) return; const S = [src, ...VL.stages(src, to), to].filter(id => POS[id]); if (S.length < 2) return; const x = Math.min(0.999, Math.max(0, (now - dep) / (arr - dep))) * (S.length - 1), i = Math.floor(x); if (!vis.has(S[i]) && !vis.has(S[i + 1])) return; const p = P(S[i]), q = P(S[i + 1]), f = x - i, X = p[0] + (q[0] - p[0]) * f, Y = p[1] + (q[1] - p[1]) * f, r = V.z < 0.34 ? 4 : 7; c.beginPath(); c.roundRect(X - r * 1.3, Y - r, r * 2.6, r * 1.5, 2); c.fillStyle = GL[g].color; c.fill(); c.lineWidth = 2; c.strokeStyle = '#1D2340'; c.stroke(); [-0.7, 0.7].forEach(k => { c.beginPath(); c.arc(X + k * r, Y + r * 0.7, r * 0.42, 0, 7); c.fillStyle = '#FFFFFF'; c.fill(); c.stroke(); }); }); };
     const draw = () => {
       if (!cv.isConnected) return; const z = V.z; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#5B9BC4'; c.fillRect(0, 0, W, H);
       const x0 = (0 - V.x) * z + W / 2, y0 = (0 - V.y) * z + H / 2, b = img(BASE); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; if (b) c.drawImage(b, x0, y0, IW * z, IH * z);
@@ -93,7 +97,8 @@
       if (RV.length) { c.lineCap = 'round'; const T = p => [(p[0] - V.x) * z + W / 2, (p[1] - V.y) * z + H / 2]; [[Math.max(1.8, 5 * z), 'rgba(29,80,140,.55)'], [Math.max(1.1, 3.4 * z), '#63C3F2']].forEach(([lw, col]) => { c.lineWidth = lw; c.strokeStyle = col; RV.forEach(L => { c.beginPath(); L.forEach((p, i) => { const q = T(p); if (!i) c.moveTo(q[0], q[1]); else if (i === L.length - 1) c.lineTo(q[0], q[1]); else { const n = T(L[i + 1]); c.quadraticCurveTo(q[0], q[1], (q[0] + n[0]) / 2, (q[1] + n[1]) / 2); } }); c.stroke(); }); }); }
       // 길: 지난 길은 굵은 선, 다음 길은 점선
       const w = Math.max(2.2, Math.min(6, 4.2 * z)), far = z < 0.34, dot = Math.max(far ? 1.7 : 2.6, Math.min(8, 6.5 * z)), sea = id => BY[id] && BY[id].ship; c.lineCap = 'round';
-      EDGE.forEach(([a, b2, main, sub]) => { const A = vis.has(a), B = vis.has(b2); if (!A && !B || sub && !(A && (B || BY[b2].kind === 'village'))) return; const p = P(a), q = P(b2); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); if (A && B) { c.setLineDash([]); c.lineWidth = w + (z < 0.34 ? 1.6 : 2.5); c.strokeStyle = '#1D2340'; c.stroke(); c.lineWidth = w; c.strokeStyle = sea(a) || sea(b2) ? '#8FE3FF' : sub ? '#C78BFF' : main ? '#FFD23F' : '#FF9F45'; c.stroke(); } else { c.setLineDash([w * 1.4, w * 2.2]); c.lineWidth = w; c.strokeStyle = '#2F6BD8'; c.stroke(); } }); c.setLineDash([]);
+      EDGE.forEach(([a, b2, main, sub]) => { const A = vis.has(a), B = vis.has(b2); if (!A && !B || sub && !(A && (B || BY[b2].kind === 'village'))) return; const p = P(a), q = P(b2); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); if (A && B) { c.setLineDash([]); c.lineWidth = w + (z < 0.34 ? 1.6 : 2.5); c.strokeStyle = '#1D2340'; c.stroke(); c.lineWidth = w; c.strokeStyle = V.safe && WD && WD.W().hot ? hotCol(a, b2) : sea(a) || sea(b2) ? '#8FE3FF' : sub ? '#C78BFF' : main ? '#FFD23F' : '#FF9F45'; c.stroke(); } else { c.setLineDash([w * 1.4, w * 2.2]); c.lineWidth = w; c.strokeStyle = '#2F6BD8'; c.stroke(); } }); c.setLineDash([]);
+      if (V.safe && WD) carts();
       const box = [], hit = r => r[0] < 0 || r[1] < 0 || r[2] > W || r[3] > H || box.some(k => r[0] < k[2] && r[2] > k[0] && r[1] < k[3] && r[3] > k[1]);
       // 이름표: 겹치면 아래·위·옆 가운데 빈 자리에, 자리가 없으면 안 적음
       const label = (t, p, r, s, bg, col, must) => { c.font = `${s}px ${F}`; const tw = c.measureText(t).width + s * 0.8, th = s * 1.4, L = [[0, r + th / 2 + 1], [0, -r - th / 2 - 1], [r + tw / 2 + 2, 0], [-r - tw / 2 - 2, 0]]; let k = L.find(([dx, dy]) => !hit([p[0] + dx - tw / 2, p[1] + dy - th / 2, p[0] + dx + tw / 2, p[1] + dy + th / 2])); if (!k) { if (!must) return; k = L[0]; } const x = p[0] + k[0], y = p[1] + k[1]; box.push([x - tw / 2, y - th / 2, x + tw / 2, y + th / 2]); c.fillStyle = bg; c.beginPath(); c.roundRect(x - tw / 2, y - th / 2, tw, th, th / 2); c.fill(); c.fillStyle = col; c.fillText(t, x, y + 0.5); };
@@ -128,7 +133,7 @@
         word(N.n, p, 0, N.kind, k);
       });
       const cut = tags.findIndex(t => sc(t) > 3), k0 = cut < 0 ? tags.length : cut; tags.slice(0, k0).forEach(tagOf); drawNames(); tags.slice(k0).forEach(tagOf);
-      ['me', 'been', 'all'].forEach(k => btn[k].classList.toggle('on', V.mode === k)); cv.style.cursor = 'grab'; say();
+      ['me', 'been', 'all'].forEach(k => btn[k].classList.toggle('on', V.mode === k)); btn.safe.classList.toggle('on', !!V.safe); cv.style.cursor = 'grab'; say();
     };
     onload = draw; draw(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
     // 창 크기가 바뀌면(휴대폰 돌리기 등) 새 크기로 다시 붙임
@@ -147,7 +152,7 @@
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, p[0], p[1]); }, { passive: false });
     nb.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { window.removeEventListener('resize', re); V.sh = b.dataset.sh; V.pick = ''; V.me = o.me; const n = R.cloneNode(true); R.replaceWith(n); V.go = 1; mount(panel, o); }));
-    ['me', 'been', 'all'].forEach(k => btn[k].addEventListener('click', () => { if (k === 'me' && !me && here) { const n = R.cloneNode(true); window.removeEventListener('resize', re); R.replaceWith(n); V.x = null; mount(panel, o); return; } V.pick = ''; view(k); draw(); })); btn.in.addEventListener('click', () => zoom(1.35, W / 2, H / 2)); btn.out.addEventListener('click', () => zoom(1 / 1.35, W / 2, H / 2));
+    ['me', 'been', 'all'].forEach(k => btn[k].addEventListener('click', () => { if (k === 'me' && !me && here) { const n = R.cloneNode(true); window.removeEventListener('resize', re); R.replaceWith(n); V.x = null; mount(panel, o); return; } V.pick = ''; view(k); draw(); })); btn.safe.hidden = !WD; btn.safe.addEventListener('click', () => { V.safe = !V.safe; draw(); if (V.safe) WD.load().then(() => draw()); }); if (V.safe && WD) WD.load().then(() => draw()); btn.in.addEventListener('click', () => zoom(1.35, W / 2, H / 2)); btn.out.addEventListener('click', () => zoom(1 / 1.35, W / 2, H / 2));
   }
   window.GoRPGSky = { sheet, html, mount, reset: () => { V.x = null; } };
 })();

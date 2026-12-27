@@ -61,12 +61,14 @@
       const V = VL.BY[p.home], def = defOf(PED, V, ['먼 길을 가는 중이오. 비켜 주시오.']); def.name = `${V.name} ${def.name}`; def.nearSay = `${jo(nm(p.k), '을', '를')} 지고 ${ro(V.name)} 가는 길이오`;
       G.npcs.push({ key: 'ped', def, smith: true, ped: p, x: at.x, y: at.y, face: 1, ph: 1, h: 60 });
     }
+    const row = (ic, a, b, c) => `<li class="rg-row">${ic}<span class="grow"><span class="nm">${a}</span><span class="ds">${b}</span></span>${c || ''}</li>`;
+    const gu = window.GoRPGGuildUI.engine(X, { okField, row });   // 상단 마차 · 요괴 기세 · 주민과 나라 (guildui.js)
     function enter(M) {
-      const id = ++run, map = G.map; stay = 0; if (M.kind === 'village') { MK.stale(); const go = () => { if (id !== run || G.map !== map || !G.npcs.length) return; if (!map.objs) { setTimeout(go, 300); return; } X.gearPlace(map); place(map, folkDefs(M, MK.state(M))); }; MK.load(M).catch(() => {}).then(go); VL.peds().catch(() => {}); return; }
+      gu.enter(M); const id = ++run, map = G.map; stay = 0; if (M.kind === 'village') { MK.stale(); const go = () => { if (id !== run || G.map !== map || !G.npcs.length) return; if (!map.objs) { setTimeout(go, 300); return; } X.gearPlace(map); place(map, folkDefs(M, MK.state(M))); }; MK.load(M).catch(() => {}).then(go); VL.peds().catch(() => {}); return; }
       if (M.kind === 'field') VL.peds().then(() => { if (id === run && G.map === map) meet(VL.pedAt(M.id)); }).catch(() => {});
     }
     function tick(dt) {
-      if (!okField()) return; if ((stay += dt) > 60) { stay = 0; const map = G.map; VL.peds().then(() => { if (G.map === map) meet(VL.pedAt(map.M.id)); }).catch(() => {}); }
+      gu.tick(dt); if (!okField()) return; if ((stay += dt) > 60) { stay = 0; const map = G.map; VL.peds().then(() => { if (G.map === map) meet(VL.pedAt(map.M.id)); }).catch(() => {}); }
       const n = G.npcs.find(q => q.key === 'ped'); if (n && n.ped.at <= Date.now()) G.npcs = G.npcs.filter(q => q !== n);
       const m = G.mons.find(q => q.rd === 'ped' && !q.dead); if (m && (m.t -= dt) <= 0) { m.dead = true; m.noRespawn = true; X.say('보부상이 짐을 지고 달아났어요', 3); }
     }
@@ -82,13 +84,12 @@
       if (r.ban) { G.title = { t: 0, text: `${V.name} 출입 금지`, sub: `보부상을 ${r.cnt}번 공격해 이장이 문을 막았어요` }; }
       X.say(r.ban ? `${V.name} 이장이 ${left(r.ban)} 동안 출입을 막았어요` : `${nm(r.k)} ${F(r.n)}개를 빼앗았어요 · ${V.name} 이장의 경고 ${r.cnt}/${VL.CFG.ROB_BAN}`, 4.5);
     }
-    const kill = m => { if (m.rd !== 'ped') return false; if (!m.dead) { m.dead = true; m.hp = 0; m.noRespawn = true; X.Fx.burst(m.x, m.y - 30, 18, X.Fx.pal('earth')); robbed(m); } return true; };
+    const kill = m => { if (m.rd !== 'ped') return gu.kill(m); if (!m.dead) { m.dead = true; m.hp = 0; m.noRespawn = true; X.Fx.burst(m.x, m.y - 30, 18, X.Fx.pal('earth')); robbed(m); } return true; };
     function drawMon(c, m, now) {
-      if (m.rd !== 'ped') return false; m.nd.x = m.x; m.nd.y = m.y; m.nd.face = G.px > m.x ? 1 : -1; m.nd.moving = m.aggro; m.nd.walk = now / 1000; if (m.flash > 0) { c.save(); c.filter = 'brightness(1.8)'; } X.drawArmy(c, m.nd, now); if (m.flash > 0) c.restore();
+      if (m.rd !== 'ped') return gu.drawMon(c, m, now); m.nd.x = m.x; m.nd.y = m.y; m.nd.face = G.px > m.x ? 1 : -1; m.nd.moving = m.aggro; m.nd.walk = now / 1000; if (m.flash > 0) { c.save(); c.filter = 'brightness(1.8)'; } X.drawArmy(c, m.nd, now); if (m.flash > 0) c.restore();
       const y = m.y - 92, k = Math.max(0, m.hp / m.max); c.fillStyle = '#1D2340'; c.fillRect(m.x - 28, y, 56, 9); c.fillStyle = '#FF5A5A'; c.fillRect(m.x - 26, y + 2, 52 * k, 5); return true;
     }
     /* ---------- 창 ---------- */
-    const row = (ic, a, b, c) => `<li class="rg-row">${ic}<span class="grow"><span class="nm">${a}</span><span class="ds">${b}</span></span>${c || ''}</li>`;
     function pedHtml() {
       const n = G.npcs.find(q => q.key === 'ped'); if (!n) return X.head('보부상', '이미 떠났어요'); const p = n.ped, V = VL.BY[p.home], W = VL.W(), cnt = W.cnt[p.home] || 0;
       return X.head(n.def.name, `${vName(p.src)}에서 물건을 구해 ${ro(V.name)} 가는 길`) + `<ul class="rg-list">${row(X.icon('m_' + p.k), `${nm(p.k)} ×${F(p.n)}`, `${V.name}에 모자란 물건 · 보통 값 ${F(p.n * VL.PRICE[p.k])} G · 닿을 때까지 ${left(p.at)}`)}</ul>
@@ -109,8 +110,8 @@
       const ef = { w: l => `채집물 재고 +${Math.round(C.WORK * 100 * l)}%`, m: l => `보부상의 짐 +${Math.round(C.MARKET * 100 * l)}%`, g: l => `도적을 만날 확률 ${Math.round((C.BANDIT - C.GUARD * l) * 100)}%`, f: l => `강화 비용 −${Math.round(C.FORGE * 100 * l)}%` };
       const lack = VL.KEYS.map(k => [k, MK.stock(V, k) / MK.need(V, k)]).filter(x => x[1] < 0.8).sort((a, b) => a[1] - b[1]).slice(0, 4), p = st.ped;
       let h = `<div class="rg-sellall"><span>이 마을은 <b>${VL.mind(V)[1]}</b>이 돌봐요 · 금고 <b>${F(s.gold)} G</b> · 지금까지 걷은 세금 ${F(s.tax)} G</span></div>
-        <p class="sub">이장은 장터와 보부상, 물건을 사고파는 모두에게서 세금을 걷어요. 하루에 한 번 시설을 돌보고, 돈이 모이면 하나를 올려요. 잡화점에서 많이 사고팔수록 마을이 빨리 자라요.</p>`;
-      h += `<ul class="rg-list">${VL.facs(V).map(([f, n, d]) => row(`<b style="flex:none;width:44px;text-align:center;font-size:20px;color:#FFD23F">${s[f]}</b>`, `${n} ${s[f]}단계 <small style="color:#9AE6FF;white-space:nowrap">${ef[f](s[f])}</small>`, `${d} · ${s[f] < C.MAXLV ? `다음 단계 ${F(VL.cost(V, s[f]))} G` : '가장 높은 단계'}`)).join('')}</ul>`;
+        <p class="sub">이장은 장터와 보부상, 상단, 물건을 사고파는 모두에게서 세금을 걷어요. 그 돈으로 곡식을 사고, 요괴를 토벌하고, 시설을 올려요. 20%는 나라에 내요.</p>`;
+      h += gu.popHtml(V) + `<h4>시설</h4><ul class="rg-list">${VL.facs(V).map(([f, n, d]) => row(`<b style="flex:none;width:44px;text-align:center;font-size:20px;color:#FFD23F">${s[f]}</b>`, `${n} ${s[f]}단계 <small style="color:#9AE6FF;white-space:nowrap">${ef[f](s[f])}</small>`, `${d} · ${s[f] < C.MAXLV ? `다음 단계 ${F(VL.cost(V, s[f]))} G` : '가장 높은 단계'}`)).join('')}</ul>`;
       h += `<h4>모자란 물건</h4><p class="sub">${lack.length ? lack.map(([k, r]) => `<b style="color:#FFB36B">${nm(k)}</b> ${Math.round(r * 100)}%`).join(' · ') + ' (기준과 견준 재고). 가져다 팔면 비싸게 사 줘요.' : '모자란 물건이 없어요. 물건 값이 안정됐어요.'}</p>`;
       h += `<h4>보부상</h4><p class="sub">${p && p.st === 'g' && p.at > Date.now() ? `${vName(p.u)}에서 <b>${nm(p.k)} ${F(p.n)}개</b>를 지고 오는 중 · ${left(p.at)} 뒤에 닿아요` : VL.near(V.id).length ? '마을에서 다음 길을 준비하고 있어요' : '작은 마을이라 보부상이 따로 없어요'}</p>`;
       const N = (st.news || []).filter(q => NEWS[q[1]]).slice(0, 8); return h + `<h4>마을 소식</h4><ul class="rg-list">${N.length ? N.map(q => { const [a, b] = NEWS[q[1]](q); return `<li class="rg-row"><span class="grow"><span class="nm">${a}</span><span class="ds">${ago(q[0])}${b ? ` · ${b}` : ''}</span></span></li>`; }).join('') : '<li class="rg-row">아직 소식이 없어요</li>'}</ul>`;
@@ -119,24 +120,25 @@
       if ('pedhit' in d) { X.close(); attack(); return true; }
       if (d.banfine) { const id = d.banfine, g = VL.fineOf(id); if (busy || !g || S().gold < g) return true; busy = true; VL.fine(id).then(r => { const n = r.g || 0; S().gold = Math.max(0, S().gold - n); X.dirty(); X.close(); X.go(id); X.say(`벌금 ${F(n)} G를 내고 들어왔어요`, 3); }).catch(e => X.say((e && e.message) || '벌금을 내지 못했어요', 3)).then(() => { busy = false; }); return true; }
       if (d.banpass) { const [v, to] = d.banpass.split('|'); X.close(); X.go(to, { from: v }); return true; }
-      return false;
+      return gu.click(d);
     }
+    Object.assign(NEWS, gu.FN);
     /* ---------- 마을 재고로 정해지는 값 ---------- */
     const tierL = V => CR.GEAR[Math.min(8, KR.tier(V))], potL = ri => D.POTIONS.filter(p => p.open <= ri && CR.potion(p.id)).flatMap(p => CR.potion(p.id).map(x => x[0])), gearL = V => { const T = tierL(V); return [T.main, T.main, T.sub].concat(Object.values(CR.SLOT)); }, forgeL = V => { const T = tierL(V); return ['iron', 'stone', T.main, T.sub]; };
     // 장비 재료는 어느 마을에서나 조금씩 모자란 편이라 1.12 를 곱해 가운데 값이 보통 값이 되게 함
-    const on = V => V.kind === 'village' && MK.ready(V), rate = (V, w) => (on(V) ? MK.byStock((w === 'gear' ? 1.12 : 1) * MK.plenty(V, w === 'potion' ? potL(Math.min(8, KR.tier(V))) : w === 'gear' ? gearL(V) : forgeL(V)), 0.8, 1.3) * (w === 'forge' ? 1 - VL.CFG.FORGE * MK.state(V).s.f : 1) : 1);
+    const on = V => V.kind === 'village' && MK.ready(V), rate0 = (V, w) => (on(V) ? MK.byStock((w === 'gear' ? 1.12 : 1) * MK.plenty(V, w === 'potion' ? potL(Math.min(8, KR.tier(V))) : w === 'gear' ? gearL(V) : forgeL(V)), 0.8, 1.3) * (w === 'forge' ? 1 - VL.CFG.FORGE * MK.state(V).s.f : 1) : 1), rate = (V, w) => rate0(V, w) * (V.kind === 'village' ? gu.mul(V) : 1);
     const low = (V, L, m) => (on(V) ? L.filter((k, i) => L.indexOf(k) === i && MK.stock(V, k) / MK.need(V, k) < m) : []);
-    const potOut = (V, id) => (/^(hp|mp)[1-3]$/.test(id) || !CR.potion(id) ? [] : low(V, CR.potion(id).map(x => x[0]), 0.5));   // 작은 물약은 늘 팔고, 좋은 물약은 재료가 절반도 없으면 다 팔림
-    const gearOut = (V, g) => (g < 2 ? [] : low(V, [tierL(V).main, tierL(V).sub], g === 2 ? 0.6 : 0.8));   // 희귀는 60%, 영웅은 80% 넘게 재료가 있어야 만들어 둠
+    const potOut = (V, id) => (/^(hp|mp)[1-3]$/.test(id) || !CR.potion(id) ? [] : gu.noShop(V) ? ['@'] : low(V, CR.potion(id).map(x => x[0]), 0.5));   // 작은 물약은 늘 팔고, 좋은 물약은 재료가 절반도 없으면 다 팔림
+    const gearOut = (V, g) => (gu.noShop(V) ? ['@'] : g < 2 ? [] : low(V, [tierL(V).main, tierL(V).sub], g === 2 ? 0.6 : 0.8));   // 희귀는 60%, 영웅은 80% 넘게 재료가 있어야 만들어 둠
     function tag(V, w) {
-      if (!on(V)) return '<p class="sub">마을 재고를 보고 있어요…</p>'; const r = rate(V, w), p = Math.round((r - 1) * 100), N = { potion: ['포션 값', potL(Math.min(8, KR.tier(V)))], gear: ['장비 값', gearL(V)], forge: ['강화 비용', forgeL(V)] }[w], L = N[1].filter((k, i) => N[1].indexOf(k) === i).sort((a, b) => MK.stock(V, a) / MK.need(V, a) - MK.stock(V, b) / MK.need(V, b)), k = p > 0 ? L[0] : L[L.length - 1];
-      return `<p class="sub"><b style="color:${p > 0 ? '#FFB36B' : '#7CF0A0'}">${N[0]}이 ${p ? `보통보다 ${Math.abs(p)}% ${p > 0 ? '비싸요' : '싸요'}` : '보통이에요'}</b> · ${p ? `재료인 ${jo(nm(k), '이', '가')} 잡화점에 ${p > 0 ? '모자라요' : '넉넉해요'}` : '재료가 알맞게 있어요'}${w === 'forge' && MK.state(V).s.f ? ` · 대장간 ${MK.state(V).s.f}단계 −${Math.round(VL.CFG.FORGE * 100 * MK.state(V).s.f)}%` : ''}</p>`;
+      if (!on(V)) return '<p class="sub">마을 재고를 보고 있어요…</p>'; const r = rate0(V, w), p = Math.round((r - 1) * 100), N = { potion: ['포션 값', potL(Math.min(8, KR.tier(V)))], gear: ['장비 값', gearL(V)], forge: ['강화 비용', forgeL(V)] }[w], L = N[1].filter((k, i) => N[1].indexOf(k) === i).sort((a, b) => MK.stock(V, a) / MK.need(V, a) - MK.stock(V, b) / MK.need(V, b)), k = p > 0 ? L[0] : L[L.length - 1];
+      return `<p class="sub"><b style="color:${p > 0 ? '#FFB36B' : '#7CF0A0'}">${N[0]}이 ${p ? `보통보다 ${Math.abs(p)}% ${p > 0 ? '비싸요' : '싸요'}` : '보통이에요'}</b> · ${p ? `재료인 ${jo(nm(k), '이', '가')} 잡화점에 ${p > 0 ? '모자라요' : '넉넉해요'}` : '재료가 알맞게 있어요'}${w === 'forge' && MK.state(V).s.f ? ` · 대장간 ${MK.state(V).s.f}단계 −${Math.round(VL.CFG.FORGE * 100 * MK.state(V).s.f)}%` : ''}</p>` + gu.why(V);
     }
     const need = V => { if (V.kind === 'village' && (!MK.ready(V) || MK.age() > 20000)) X.load(V); };
     // 막힌 마을이면 창을 띄우고 true. pass = 길로 걸어온 때 (둘레 길로 지나갈 수 있음)
     function gate(id, pass) { if (!VL.banned(id)) return false; X.open('ban', { id, pass: !!pass }); return true; }
     const town = id => { if (!VL.banned(id)) return id; const e = VL.near(id).find(q => S().visited.includes(q[0]) && !VL.banned(q[0])); return e ? e[0] : ['v1', 'v2', 'v3'].find(v => VL.BY[v] && !VL.banned(v)) || id; };
-    return { enter, tick, kill, drawMon, attack, meet, pedHtml, banHtml, chiefHtml, click, rate, tag, need, gate, town, potOut, gearOut, folkDefs, jobOf: (k, V) => JOB[JOBOF[k]] && JOB[JOBOF[k]].name[natI(V)] };
+    return { gu, hunted: gu.hunted, cartHtml: gu.cartHtml, worldHtml: gu.worldHtml, castleHtml: gu.castleHtml, noMat: V => V.kind === 'village' && gu.noMat(V), why: gu.why, enter, tick, kill, drawMon, attack, meet, pedHtml, banHtml, chiefHtml, click, rate, tag, need, gate, town, potOut, gearOut, folkDefs, jobOf: (k, V) => JOB[JOBOF[k]] && JOB[JOBOF[k]].name[natI(V)] };
   }
   window.GoRPGVillageUI = { JOB, JOBOF, engine, jo };
 })();
