@@ -81,7 +81,7 @@
     },
     art: { g0: { img: 'arena_bt_g0', mood: 'fire', blk: [[0, 4, 9, 7], [30, 4, 39, 7]] }, g1: { img: 'arena_bt_g1', mood: 'dust' }, g2: { img: 'arena_bt_g2', blk: [[0, 4, 8, 7], [31, 4, 39, 7]] }, g3: { img: 'arena_bt_g3', mood: 'snow', blk: [[0, 4, 10, 7], [33, 5, 39, 12]] }, boss: { img: 'arena_bt_boss', mood: 'snow' } },
     gens: [
-      { name: '용암 바위 거인', ri: 4, skin: 'c', el: 'fire', light: '#FF7A3A', baseCol: '#FF7A3A', colors: { a: '#8A3A2A', b: '#3A1A1A', c: '#FFD0A0', d: '#FF7A3A' }, say: '식은 줄 알았던 용암이 다시 끓는다… 바위 거인이 방울을 움켜쥐고 일어섰다!',
+      { name: '용암 바위 거인', ri: 4, skin: '', el: 'fire', light: '#FF7A3A', baseCol: '#FF7A3A', colors: { a: '#8A3A2A', b: '#3A1A1A', c: '#FFD0A0', d: '#FF7A3A' }, say: '식은 줄 알았던 용암이 다시 끓는다… 바위 거인이 방울을 움켜쥐고 일어섰다!',
         skills: ['slam', 'meteor', 'mines', 'quake', 'chain', 'chargeslam', 'donut', 'ring', 'boomer', 'leap'], skName: { slam: '바위 주먹', meteor: '화산 돌비', mines: '용암 웅덩이', quake: '산 울리기', chain: '이어지는 분화', chargeslam: '두 손 내려치기', donut: '불 고리', ring: '불티 뿌리기', boomer: '돌덩이 되던지기', leap: '벼랑 뛰어내리기' },
         cjRule: { only: ['water', 'wind'], cut: 0.2, txt: '물·바람 스킬만 통해요' } },
       { name: '벼락 봉우리 거인', ri: 7, skin: '', el: 'thunder', light: '#FFE45C', baseCol: '#FFE45C', colors: { a: '#5A6AB0', b: '#1D2340', c: '#FFF3B0', d: '#FFE45C' }, say: '우르릉! 백두산 봉우리에 사는 거인이 먹구름을 불러 모은다!',

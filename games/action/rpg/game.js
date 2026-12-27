@@ -3726,16 +3726,17 @@
       /* ═══════════════ 새 던전 (newdg.js D.ND · 선생님 12/27) ═══════════════
        *  S[키+'g'][4] = 이번 판에 이긴 장수 → 넷 다 모으면 가운데 2 의 북쪽 문이 열림 · 보스를 이기면 다시 0
        *  약점(cjRule)·분위기(cjMood)·죽음의 표식·단계 레벨은 예전 던전과 같은 코드 */
+      const ndJo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 44032; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };   // 받침에 맞는 토씨
       const ndN = k => (S[k + 'g'] || []).filter(Boolean).length;
       function ndBlock(to) {
         const T = MAPBY[to]; if (!T || T.nd !== 'boss') return ''; if (G.map && G.map.M.nk && ptSync() === 'guest') return '';   // 파티: 방장 기록대로
-        const N = D.ND[T.nk], n = ndN(T.nk); return n < 4 ? `${N.key.gate}이 닫혀 있어요 · 장수 넷을 이기고 ${N.key.name}을 모아야 열려요 (지금 ${n}/4)` : '';
+        const N = D.ND[T.nk], n = ndN(T.nk); return n < 4 ? `${ndJo(N.key.gate, '이', '가')} 닫혀 있어요 · 장수 넷을 이기고 ${ndJo(N.key.name, '을', '를')} 모아야 열려요 (지금 ${n}/4)` : '';
       }
       function spawnNd(M) {
         const N = D.ND[M.nk], n = ndN(M.nk), cx = G.map.w * TS / 2, cy = (G.map.h >> 1) * TS;
         if (M.nd === 'hub') { G.title = { t: 0, text: M.name, sub: n >= 4 ? `${N.key.open} 가세요` : `${N.key.name} ${n}/4 · ${N.txt.hub[M.ni]}` }; return; }
         if (M.nd === 'gen') {
-          const g = N.gens[M.ni]; if (S[M.nk + 'g'][M.ni]) { say(`${g.name}은(는) 이미 이겼어요 · ${N.key.name}을 되찾았어요`, 3.5); return; }
+          const g = N.gens[M.ni]; if (S[M.nk + 'g'][M.ni]) { say(`${ndJo(g.name, '은', '는')} 이미 이겼어요 · ${ndJo(N.key.name, '을', '를')} 되찾았어요`, 3.5); return; }
           const m = makeMon(g, M.rec, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy + 60; G.mons.push(m);
           G.title = { t: 0, text: `${g.name} (Lv.${dgLv(M.rec)})`, sub: `${cjHint(g)} · 받는 피해 −${Math.round(g.cjRule.cut * 100)}%` }; G.shake = 6; say(g.say, 5); return;
         }
@@ -3749,13 +3750,13 @@
         if (boss && roll < SS.spDrop) { const base = ITEMS[N.sp], fix = Object.entries(base.fixOpt), good = pick(base.goodOpts), rest = rollOpts(9, 6).filter(o => o[0] !== good && !(o[0] in base.fixOpt)).slice(0, 2), u = newUid();
           S.gear[u] = { b: N.sp, en: 0, q: rollQ(), op: fix.concat([[good, OPTS[good].max]], rest) }; id = regGear(u, S.gear[u]); }
         else if (roll < (boss ? SS.spDrop + SS.drop : SS.genDrop)) id = makeSetGear(N.set);
-        if (!id) return ''; const got = giveGear(id); return `${ITEMS[id].name.replace(/^\+\d+ /, '')}을(를) 얻었다!${got === 'store' ? ' (가방이 가득 차서 창고로)' : ''}`;
+        if (!id) return ''; const got = giveGear(id); return `${ndJo(ITEMS[id].name.replace(/^\+\d+ /, ''), '을', '를')} 얻었다!${got === 'store' ? ' (가방이 가득 차서 창고로)' : ''}`;
       }
       function ndKill(m) {
         const d = m.def, k = d.ndK, N = D.ND[k]; if (!N) return;
         if (d.ndGen != null) {
           if (S[k + 'g'][d.ndGen]) return; S[k + 'g'][d.ndGen] = 1; const n = ndN(k), got = ndDrop(k, false);
-          G.title = { t: 0, text: `${d.name}을(를) 이겼다!`, sub: `${N.key.name}을 되찾았다 (${n}/4)${n >= 4 ? ' · ' + N.key.open : ''}${got ? ' · ' + got : ''}` }; G.flash = 0.45; save(true); return;
+          G.title = { t: 0, text: `${ndJo(d.name, '을', '를')} 이겼다!`, sub: `${ndJo(N.key.name, '을', '를')} 되찾았다 (${n}/4)${n >= 4 ? ' · ' + N.key.open : ''}${got ? ' · ' + got : ''}` }; G.flash = 0.45; save(true); return;
         }
         if (!d.ndBoss) return;
         const got = ndDrop(k, true), t = bossTimeRec(k), SS = D.SETS[N.set]; S[k + 'g'] = [0, 0, 0, 0]; S[k + 'Win'] = (S[k + 'Win'] || 0) + 1;
