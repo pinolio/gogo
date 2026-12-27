@@ -15,7 +15,7 @@
   const CFG = {
     WORK: 0.06, TAX: 0.1, PTAX: 0.05, HOP: 3, LEG: 25, CARRY: 3000, MARKET: 0.2, FORGE: 0.02,
     BANDIT: 0.1, GUARD: 0.018, INCOME: 420, COST: 1500, GROW: 1.7, KEEP: 0.02, MAXLV: 5,
-    ROB_DAY: 5, ROB_BAN: 3, ROB_KEEP: 72, BAN: 24, FINE: 5000, STEP: 10
+    ROB_BAN: 3, ROB_KEEP: 72, BAN: 24, FINE: 5000, STEP: 10
   };
   const H = 3600e3, KEYS = MAT.LIST.map(l => l[0]), KN = {}, PRICE = {}; MAT.LIST.forEach((l, i) => { KN[l[0]] = i; PRICE[l[0]] = l[2]; });
   // 어느 마을 잡화점에서나 파는 기본 채집물 12가지
@@ -97,7 +97,7 @@
   /* ---------- 서버 또는 이 기기 ---------- */
   const Hub = () => window.GameHub, live = () => { const h = Hub(); return !!(h && h.mode === 'online' && h._sb && h.user); };
   const LKEY = 'gogogogo.rpg.world', MKEY = 'gogogogo.rpg.market';
-  let shared = true, L = null, W = { at: 0, p: [], ban: {}, cnt: {}, left: CFG.ROB_DAY };   // W = 길 위의 보부상과 나의 출입 금지
+  let shared = true, L = null, W = { at: 0, p: [], ban: {}, cnt: {} };   // W = 길 위의 보부상과 나의 출입 금지
   const noFn = e => /rpg_vill|rpg_ped|rpg_fine|schema cache|does not exist/i.test((e && e.message) || '');
   const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }, wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* noop */ } };
   async function call(fn, arg, back) {
@@ -107,25 +107,25 @@
     return data || {};
   }
   function local() {   // 이 기기 안의 세상: 지난 시간만큼 굴림 (많아야 12시간)
-    const MK = window.GoRPGMarket, now = Date.now(), step = CFG.STEP * 6e4; if (!L) { L = rd(LKEY); if (!L.v) L = { at: 0, v: {}, p: {}, ban: {}, cnt: {}, day: '', used: 0 }; }
+    const MK = window.GoRPGMarket, now = Date.now(), step = CFG.STEP * 6e4; if (!L) { L = rd(LKEY); if (!L.v) L = { at: 0, v: {}, p: {}, ban: {}, cnt: {} }; }
     L.off = rd(MKEY); const E = engine(L, MK); let t = Math.max(L.at || 0, now - 72 * step); if (t > now) t = now; let n = 0; while (t + step <= now) { t += step; E.tick(t); n++; }
     if (n) { wr(MKEY, L.off); const { off, ...o } = L; wr(LKEY, o); } return E;
   }
-  const saveL = () => { const { off, ...o } = L; wr(LKEY, o); }, today = () => new Date(Date.now() + 9 * H).toISOString().slice(0, 10);
+  const saveL = () => { const { off, ...o } = L; wr(LKEY, o); };
   const loc = {
     get(v) { const E = local(), s = E.vil(v), off = {}; Object.keys(L.off[v] || {}).forEach(k => { const x = Math.round(E.oGet(v, k, Date.now())); if (x) off[k] = x; }); return { off, s: { w: s.w, m: s.m, g: s.g, f: s.f, gold: Math.round(s.gold), tax: Math.round(s.tax) }, news: s.news, ped: L.p[v] || null }; },
-    peds() { local(); if (L.day !== today()) { L.day = today(); L.used = 0; } const ban = {}, now = Date.now(); Object.keys(L.ban).forEach(v => { if (L.ban[v] > now) ban[v] = L.ban[v]; }); return { p: Object.keys(L.p).filter(v => L.p[v].st === 'g' && L.p[v].at > now).map(v => { const p = L.p[v]; return [v, p.u, p.k, p.n, p.dep, p.at]; }), ban, cnt: Object.fromEntries(Object.entries(L.cnt).filter(([, c]) => now - c[1] < CFG.ROB_KEEP * H).map(([v, c]) => [v, c[0]])), left: CFG.ROB_DAY - L.used }; },
+    peds() { local(); const ban = {}, now = Date.now(); Object.keys(L.ban).forEach(v => { if (L.ban[v] > now) ban[v] = L.ban[v]; }); return { p: Object.keys(L.p).filter(v => L.p[v].st === 'g' && L.p[v].at > now).map(v => { const p = L.p[v]; return [v, p.u, p.k, p.n, p.dep, p.at]; }), ban, cnt: Object.fromEntries(Object.entries(L.cnt).filter(([, c]) => now - c[1] < CFG.ROB_KEEP * H).map(([v, c]) => [v, c[0]])) }; },
     rob(v) {
-      loc.peds(); const p = L.p[v], now = Date.now(); if (L.used >= CFG.ROB_DAY) return { no: 'day' }; if (!p || p.st !== 'g' || p.at <= now) return { no: 'gone' };
-      const c = L.cnt[v], n = (c && now - c[1] < CFG.ROB_KEEP * H ? c[0] : 0) + 1, r = { k: p.k, n: p.n, cnt: n }; L.used++; L.cnt[v] = [n, now]; if (n >= CFG.ROB_BAN) { L.ban[v] = now + CFG.BAN * H; r.ban = L.ban[v]; }
+      loc.peds(); const p = L.p[v], now = Date.now(); if (!p || p.st !== 'g' || p.at <= now) return { no: 'gone' };
+      const c = L.cnt[v], n = (c && now - c[1] < CFG.ROB_KEEP * H ? c[0] : 0) + 1, r = { k: p.k, n: p.n, cnt: n }; L.cnt[v] = [n, now]; if (n >= CFG.ROB_BAN) { L.ban[v] = now + CFG.BAN * H; r.ban = L.ban[v]; }
       const s = L.v[v]; s.hurt++; s.news.unshift([now, 'r', p.k, p.n]); s.news.length = Math.min(12, s.news.length); p.st = 'r'; p.at = now + 3 * H; saveL(); return r;
     },
     fine(v) { loc.peds(); const g = fineOf(v); if (!g) return { g: 0 }; const s = L.v[v]; s.gold += g; s.tax += g; s.news.unshift([Date.now(), 'x', g]); s.news.length = Math.min(12, s.news.length); delete L.ban[v]; delete L.cnt[v]; saveL(); return { g }; },
     tax(v, g) { const s = local().vil(v); s.gold += g; s.tax += g; saveL(); }
   };
   const get = V => call('rpg_vill_get', { p_v: V.id }, () => (live() ? null : loc.get(V.id)));   // 온라인인데 함수가 없으면 null → 예전 시장 함수로
-  async function peds(force) { if (!force && Date.now() - W.at < 120e3) return W; const r = await call('rpg_peds', {}, () => (live() ? { p: [], ban: {}, cnt: {}, left: 0 } : loc.peds())); W = Object.assign({ p: [], ban: {}, cnt: {}, left: 0 }, r, { at: Date.now() }); return W; }
-  async function rob(v) { const r = await call('rpg_ped_rob', { p_v: v }, () => loc.rob(v)); if (r.k) { W.p = W.p.filter(q => q[0] !== v); W.cnt[v] = r.cnt; W.left--; if (r.ban) W.ban[v] = r.ban; } return r; }
+  async function peds(force) { if (!force && Date.now() - W.at < 120e3) return W; const r = await call('rpg_peds', {}, () => (live() ? { p: [], ban: {}, cnt: {} } : loc.peds())); W = Object.assign({ p: [], ban: {}, cnt: {} }, r, { at: Date.now() }); return W; }
+  async function rob(v) { const r = await call('rpg_ped_rob', { p_v: v }, () => loc.rob(v)); if (r.k) { W.p = W.p.filter(q => q[0] !== v); W.cnt[v] = r.cnt; if (r.ban) W.ban[v] = r.ban; } return r; }
   async function fine(v) { const r = await call('rpg_fine', { p_v: v }, () => loc.fine(v)); delete W.ban[v]; delete W.cnt[v]; return r; }
   const fineOf = v => ((W.ban[v] || (L && L.ban[v]) || 0) > Date.now() ? CFG.FINE * Math.max(CFG.ROB_BAN, W.cnt[v] || 0) : 0);
   const banned = v => (W.ban[v] || 0) > Date.now();

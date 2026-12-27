@@ -77,7 +77,7 @@
     }
     async function robbed(m) {
       const p = m.ped, V = VL.BY[p.home]; let r; try { r = await VL.rob(p.home); } catch (e) { X.say((e && e.message) || '짐을 빼앗지 못했어요', 3); return; }
-      if (r.no === 'day') { X.say(`오늘은 더 습격할 수 없어요 (하루 ${VL.CFG.ROB_DAY}번)`, 3.5); return; } if (!r.k) { X.say('짐이 이미 비어 있어요', 3); return; }
+      if (!r.k) { X.say('짐이 이미 비어 있어요', 3); return; }
       const got = X.item('m_' + r.k, r.n); X.float(G.px, G.py - 80, got ? `${nm(r.k)} +${F(r.n)}` : '가방이 가득 찼어요', '#FFE45C', true); X.dirty();
       if (r.ban) { G.title = { t: 0, text: `${V.name} 출입 금지`, sub: `보부상을 ${r.cnt}번 공격해 이장이 문을 막았어요` }; }
       X.say(r.ban ? `${V.name} 이장이 ${left(r.ban)} 동안 출입을 막았어요` : `${nm(r.k)} ${F(r.n)}개를 빼앗았어요 · ${V.name} 이장의 경고 ${r.cnt}/${VL.CFG.ROB_BAN}`, 4.5);
@@ -90,11 +90,11 @@
     /* ---------- 창 ---------- */
     const row = (ic, a, b, c) => `<li class="rg-row">${ic}<span class="grow"><span class="nm">${a}</span><span class="ds">${b}</span></span>${c || ''}</li>`;
     function pedHtml() {
-      const n = G.npcs.find(q => q.key === 'ped'); if (!n) return X.head('보부상', '이미 떠났어요'); const p = n.ped, V = VL.BY[p.home], W = VL.W(), cnt = W.cnt[p.home] || 0, no = W.left <= 0;
+      const n = G.npcs.find(q => q.key === 'ped'); if (!n) return X.head('보부상', '이미 떠났어요'); const p = n.ped, V = VL.BY[p.home], W = VL.W(), cnt = W.cnt[p.home] || 0;
       return X.head(n.def.name, `${vName(p.src)}에서 물건을 구해 ${ro(V.name)} 가는 길`) + `<ul class="rg-list">${row(X.icon('m_' + p.k), `${nm(p.k)} ×${F(p.n)}`, `${V.name}에 모자란 물건 · 보통 값 ${F(p.n * VL.PRICE[p.k])} G · 닿을 때까지 ${left(p.at)}`)}</ul>
         <p class="sub">공격해서 이기면 짐을 얻어요. 하지만 같은 마을의 보부상을 <b>${VL.CFG.ROB_BAN}번</b> 공격하면 그 마을 이장이 <b>${VL.CFG.BAN}시간 동안 출입을 막아요</b>.</p>
-        <p class="sub"><b style="color:${cnt ? '#FFB36B' : '#7CF0A0'}">${V.name} 이장의 경고 ${cnt}/${VL.CFG.ROB_BAN}</b> · 오늘 남은 습격 ${Math.max(0, W.left)}번</p>
-        <div class="rg-tabs" style="gap:10px;margin-top:12px"><button type="button" class="rg-mini warn" style="min-width:120px;padding:10px 16px;font-size:15px" data-pedhit ${no ? 'disabled' : ''}>${no ? '오늘은 끝' : '공격'}</button><button type="button" class="rg-mini ghost" style="min-width:120px;padding:10px 16px;font-size:15px" data-x>취소</button></div>`;
+        <p class="sub"><b style="color:${cnt ? '#FFB36B' : '#7CF0A0'}">${V.name} 이장의 경고 ${cnt}/${VL.CFG.ROB_BAN}</b></p>
+        <div class="rg-tabs" style="gap:10px;margin-top:12px"><button type="button" class="rg-mini warn" style="min-width:120px;padding:10px 16px;font-size:15px" data-pedhit>공격</button><button type="button" class="rg-mini ghost" style="min-width:120px;padding:10px 16px;font-size:15px" data-x>취소</button></div>`;
     }
     function banHtml(a) {
       const V = VL.BY[a.id], g = VL.fineOf(a.id), out = a.pass ? Object.values(VL.roads()[a.id] || {}).map(r => r[0]).filter(id => id && id !== S().map && !X.block(id)) : [];
