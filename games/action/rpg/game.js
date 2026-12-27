@@ -147,7 +147,7 @@
   function newSave() {
     const s = { v: SAVE_V, lv: 1, exp: 0, gold: 50, hp: 0, mp: 0, map: 'v1', x: null, y: null, home: 'v1',
       inv: [{ id: 'hp1', n: 5 }, { id: 'mp1', n: 3 }, { id: 'scroll', n: 1 }], store: [], eq: {}, gear: {}, hide: false,
-      stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, auto: AUTO.norm(), skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0, job: '', job2: '', job3: '', jq: {}, jbN: 0, pf: {}, wpf: {}, pfV: BOOK.PV, jk: [], master: '', mst: {}, season: D.SEASON.no };   // v394 직업·전직 (아직 비어 있음 · 캐릭마다 따로)
+      stat: { str: 0, dex: 0, int: 0, vit: 0, res: 0 }, statV: 2, sp: 0, auto: AUTO.norm(), skills: ['magicarrow'], slots: ['magicarrow', null, null, null], fslots: [null, null, null, null], alt: { s: [null, null, null, null], f: [null, null, null, null] }, setNo: 1, visited: ['v1'], play: 0, kills: 0, bosses: {}, help: false, savedAt: 0, reb: 0, rebReady: false, toonSeen: [], dpsBest: 0, job: '', job2: '', job3: '', jq: {}, jbN: 0, pf: {}, wpf: {}, pfV: BOOK.PV, jk: [], master: '', mst: {}, season: D.SEASON.no, bagS: D.SEASON.no };   // v394 직업·전직 (아직 비어 있음 · 캐릭마다 따로)
     s.pets = []; s.petOn = ''; s.petOpen = { hero: 0, legend: 0 }; s.petCd = {}; s.petSoul = [0, 0, 0, 0, 0]; s.petBox = [0, 0, 0, 0, 0];   // v312 펫 영혼석·선택 상자 · v213 petCd = 전설 펫 특수 능력 다시 쓸 수 있는 때(ms)
     s.sasin = { cr: 0, jj: 0, bh: 0, hm: 0 }; s.sasinAll = 0; s.ysp = [0, 0, 0, 0, 0, 0, 0, 0, 0]; s.ysMural = 0; s.ysAll = 0; s.jjg = [0, 0, 0]; s.jjl = [0, 0, 0]; s.cjg = [0, 0, 0, 0]; s.drg = [0, 0, 0, 0]; s.drGate = [0, 0, 0, 0]; s.bsg = [0, 0, 0, 0]; s.bsQuiet = [0, 0, 0, 0]; D.ND_KEYS.forEach(k => { s[k + 'g'] = [0, 0, 0, 0]; }); s.orbAt = {};   /* v301 동래성 장수·지킨 문·구슬 */   /* v269 탄금대 용소: 이긴 요괴 장군 */   /* v224 진주성 던전: 이긴 왜장 · 켠 등불 */   // v172 이순신 장군님 던전: 벽화 조각 9 · 벽화 완성 · 왜장 회합을 깸
       // v150 사신의 땅: 이긴 사방신(불) · 사방신 모두 방을 깸   // v149 펫: [{u, id, en}] · 데리고 다니는 펫 u · 열린 등급
@@ -181,7 +181,8 @@
     bookFix(s, s);
     const q = s.jq && typeof s.jq === 'object' ? s.jq : {}; s.jq = {}; JB.dgs.forEach(k => { const v = clamp(Math.floor(+q[k] || 0), 0, 3); if (v) s.jq[k] = v; }); s.jbN = Math.max(0, Math.floor(+s.jbN || 0));
   }
-  /* 베타 시즌 2 시작 (12/23 선생님): 환생·스탯·마법·던전 기록은 처음으로 · 레벨은 시즌 1 것을 이어 줌 (12/26 선생님, D.s1Lv) · 장비·골드·펫·가방·창고는 그대로 · 타이틀도 처음으로 (12/23 22:31 선생님)
+  /* 베타 시즌 2 시작 (12/23 선생님): 환생·스탯·마법·던전 기록은 처음으로 · 레벨은 시즌 1 것을 이어 줌 (12/26 선생님, D.s1Lv) · 타이틀도 처음으로 (12/23 22:31 선생님)
+   *  12/28 선생님: 시즌이 바뀔 때마다 가방·창고·입은 장비도 처음으로(bagWipe) · 골드·펫·가방 칸 수는 그대로 · 환생을 한 번이라도 했으면 Lv.100, 안 했으면 레벨 그대로
    *  처치 수(kills)는 줄이지 않음 → 옛 화면의 덮어쓰기 막기(Store.push)가 그대로 통함 */
   const S1_LEGEND = [['l1', s => (s.petOpen && s.petOpen.legend) || s.kingAt], ['l2', s => (s.petOpen && s.petOpen.ysY) || s.ysAt], ['l3', s => s.cjAt || s.cjWin], ['l4', s => s.tgEnd], ['l5', s => (+s.tgKWin || 0) >= 3]];
   const S1_WIPE = ['sasin', 'sasinAll', 'ysp', 'ysMural', 'ysAll', 'ysAt', 'ysBest', 'ysWin', 'jjg', 'jjl', 'jjAt', 'jjBest', 'jjWin', 'cjg', 'cjAt', 'cjBest', 'cjWin', 'cjFound', 'drg', 'drGate', 'drAt', 'drBest', 'drWin', 'bsg', 'bsQuiet', 'bsAt', 'bsBest', 'bsWin',
@@ -196,16 +197,21 @@
     const keep = L.map(c => { const lv = D.s1Lv(c); return { lv, exp: lv < D.MAX_LV ? clamp(Math.floor(+c.exp || 0), 0, D.F.need(lv) - 1) : 0, sp: (lv - 1) * (CFG.statPerLevel || 2) }; });
     s.s1.to = keep[ch].lv;
     if (!pets.length) { const b = Array.isArray(s.petBox) ? s.petBox : []; s.petBox = [0, 1, 2, 3, 4].map(i => (+b[i] || 0) + (i === 2 ? 1 : 0)); }   // 고를 전설 펫이 없으면 희귀 선택 상자 1개
-    // 입던 장비는 창고로 (환생해야 입는 것이 섞여 있음) (넘치면 가방). 가방에는 새 장비를 주울 빈칸 15개를 남김 (못 입는 장비부터 창고로)
-    s.inv = Array.isArray(s.inv) ? s.inv : []; s.store = Array.isArray(s.store) ? s.store : [];
-    const has = {}, room = D.BAG.base + D.BAG.step * Math.min(D.BAG.max, +s.bagUp || 0), cap = STORE_MAX + 95; s.inv.concat(s.store).forEach(x => { if (x) has[x.id] = 1; });
-    L.forEach(c => Object.values(c.eq && typeof c.eq === 'object' ? c.eq : {}).forEach(id => { if (typeof id !== 'string' || (id.startsWith('g:') && has[id])) return; has[id] = 1; (s.store.length < cap ? s.store : s.inv).push({ id, n: 1 }); }));
-    const wearLv = x => { const g = x && typeof x.id === 'string' && x.id.startsWith('g:') && s.gear && s.gear[x.id.slice(2)], B = g && D.ITEMS[g.b]; return B ? +B.req || 1 : 0; };
-    for (let i = s.inv.length - 1; i >= 0 && s.inv.length > room - 15 && s.store.length < cap; i--) if (wearLv(s.inv[i]) > 1) s.store.push(s.inv.splice(i, 1)[0]);
     s.chars = L.map((c, i) => Object.assign(chNew(), { cid: c.cid, made: c.made, petOn: c.petOn || '' }, keep[i])); s.ch = ch;
     CH_KEYS.forEach(k => { s[k] = JSON.parse(JSON.stringify(s.chars[ch][k])); });
     S1_WIPE.forEach(k => { delete s[k]; }); delete s._reb; s.season = D.SEASON.no;
-    return s;
+    return bagWipe(s);
+  }
+  /* 가방·창고·모든 캐릭터의 입은 장비를 비우고 새 모험가 물건만 줌. bagS = 비운 시즌 (한 시즌에 한 번) */
+  function bagWipe(s) {
+    s.inv = newSave().inv; s.store = []; s.gear = {}; s.eq = {}; delete s.tool;
+    (Array.isArray(s.chars) ? s.chars : []).forEach(c => { if (c && typeof c === 'object') c.eq = {}; });
+    s.bagS = D.SEASON.no; return s;
+  }
+  /* 12/28 전에 시즌 1 물건을 가진 채 시즌 2 로 넘어온 사람: 들어올 때 한 번 비움 (시즌 2 에 새로 시작한 사람은 s1 이 없어 그대로) */
+  function bagLate(s) {
+    if (!s || typeof s !== 'object' || s.v !== SAVE_V || !s.s1 || typeof s.s1 !== 'object' || (+s.bagS || 0) >= D.SEASON.no) return s;
+    s.s1.seen = 0; return bagWipe(s);   // 안내 창을 다시 한 번
   }
   /* 12/24~12/26 에 이미 시즌 2 를 Lv.1 부터 시작한 사람: 시즌 1 레벨을 한 번 돌려줌 (s.s1.back)
    *  지금 레벨이 더 높거나 시즌 2 에서 환생했으면 그대로 둠 · 시즌 1 부터 있던 캐릭터(made 0)에게만 */
@@ -336,7 +342,7 @@
       const sn = o => +(o && o.season) || 1;   // 시즌이 새것인 쪽이 먼저
       if (srv && (!s || sn(srv) > sn(s) || (sn(srv) === sn(s) && (kk(srv) > kk(s) || (kk(srv) === kk(s) && (srv.savedAt || 0) > (s.savedAt || 0)))))) s = srv;
       if (!s && uid) { const g = this.local(null); if (g && g.lv > 1) s = g; }   // 손님으로 하던 기록을 로그인 계정으로 이어서
-      return fixSave(s1Back(seasonReset(s)));
+      return fixSave(bagLate(seasonReset(s1Back(s))));
     }
   };
 
@@ -6172,7 +6178,7 @@
       function s1Html() {
         const A = S.s1 || { pets: [], box: 0 }; let h = head(`${D.SEASON.name} 시작!`, A.to ? `시즌 1 레벨을 이어서 <b style="color:#FFD23F">Lv.${A.to}</b>부터 해요` : '새 모험이 시작됐어요');
         h += '<p class="rg-fuse">방학이라 <b>긴급 점검</b>을 하면서 시즌 2를 일찍 열었어요. 미리 알려 주지 못해 미안해요. 다음에는 꼭 미리 알려 줄게요!</p>';
-        h += `<ul class="rg-list"><li class="rg-row"><span class="grow"><span class="nm">시즌 1에서 가져온 레벨</span><span class="ds" style="color:#FFF4D0">시즌 1 레벨 그대로 · 한 번이라도 환생했던 사람은 모두 Lv.100 (스탯 포인트도 받았어요. 왼쪽 위 얼굴을 눌러 나눠 주세요)</span></span></li><li class="rg-row"><span class="grow"><span class="nm">처음으로 돌아간 것</span><span class="ds" style="color:#FFF4D0">환생 · 스탯 · 스킬 · 던전 기록 · 타이틀</span></span></li><li class="rg-row"><span class="grow"><span class="nm">그대로 남은 것</span><span class="ds" style="color:#FFF4D0">장비 · 골드 · 펫 · 가방 · 창고 (입던 장비는 마을 창고에 있어요. 가방에 빈칸이 없던 사람은 못 입는 장비도 창고로 옮겨 두었어요)</span></span></li></ul>`;
+        h += `<ul class="rg-list"><li class="rg-row"><span class="grow"><span class="nm">시즌 1에서 가져온 레벨</span><span class="ds" style="color:#FFF4D0">시즌 1 레벨 그대로 · 한 번이라도 환생했던 사람은 모두 Lv.100 (스탯 포인트도 받았어요. 왼쪽 위 얼굴을 눌러 나눠 주세요)</span></span></li><li class="rg-row"><span class="grow"><span class="nm">처음으로 돌아간 것</span><span class="ds" style="color:#FFF4D0">환생 · 스탯 · 스킬 · 던전 기록 · 타이틀 · 입은 장비 · 가방 · 창고</span></span></li><li class="rg-row"><span class="grow"><span class="nm">그대로 남은 것</span><span class="ds" style="color:#FFF4D0">골드 · 펫 · 늘린 가방 칸 수</span></span></li></ul>`;
         if (A.box) h += `<h4 style="margin:10px 0 4px;color:#FFD23F">시즌 1 보상 · 전설 펫 1마리를 골라 주세요</h4><div style="display:flex;flex-wrap:wrap;gap:8px">${A.pets.map(id => { const u = petUrl(id); return `<button type="button" class="rg-mini" data-s1pet="${id}" style="padding:8px 12px;${tab.s1Sel === id ? 'outline:3px solid #5FE08A' : ''}">${u ? `<img src="${u}" alt="" style="height:56px;display:block;margin:0 auto 4px">` : ''}${PETBY[id].name}</button>`; }).join('')}</div>${tab.s1Sel ? `<p style="margin:8px 0"><b>${PETBY[tab.s1Sel].name}</b>을(를) 받을까요? 한 번만 고를 수 있어요. <button type="button" class="rg-mini" data-s1ok>받기</button></p>` : '<p class="sub" style="color:#FFF4D0">나중에 고르려면 창을 닫아요. 이장 댁 펫 창에서 다시 열 수 있어요.</p>'}`;
         else if (!A.pets.length) h += '<p class="rg-fuse">시즌 1 보상으로 <b>희귀 펫 선택 상자 1개</b>를 받았어요! 이장 댁 펫 창에서 열 수 있어요.</p>';
         return h;
@@ -7392,7 +7398,7 @@
           + H('계급 대전') + ul([`메뉴의 계급 대전에서 비슷한 점수의 상대를 찾아요. <b>Lv.${D.RANK.minLv}</b>부터 점수가 걸려요.`, `같은 상대와는 하루 ${D.RANK.perDay}판까지예요. 물약은 2개까지 써요.`, '져도 장비와 경험치는 그대로예요.', '스승의 스킬과 고유 장비의 특별한 효과는 대전에서 꺼져요. 세트 효과는 절반이에요.']) + tbl(['계급', '점수'], D.RANK.tiers.slice(0, 7).map(x => [`<b style="color:${x.col}">${x.name}</b>`, x.min]).concat([['은왕관', '금메달 가운데 2위와 3위'], ['금왕관', '금메달 가운데 1위']]))
           + H('서버와 채널') + ul(['같은 서버에 있어야 서로 보여요. 메뉴의 <b>서버</b>에서 바꿔요.', '사람이 많으면 같은 지도도 채널로 나뉘어요. 친구가 안 보이면 채널을 맞춰 보세요.']);
         return H('자주 묻는 것') + ul(['<b>저장은 어떻게 하나요?</b> 로그인하면 저절로 저장돼요. 끝내기 전에 메뉴에서 한 번 더 저장하면 더 안전해요.', '<b>캐릭터를 더 만들 수 있나요?</b> 3명까지예요. 닉네임, 가방, 창고, 골드, 펫은 함께 쓰고 레벨, 환생, 스킬, 스승, 던전 기록은 따로예요.', '<b>골드는 어떻게 모으나요?</b> 사냥하고, 안 쓰는 장비를 약방에서 팔고, 보물 상자와 황금 도깨비를 찾아보세요.', '<b>몬스터가 너무 세요.</b> 스탯 포인트를 올리고, 장비를 강화하고, 약점 속성 스킬을 써 보세요. 물약도 넉넉히 챙겨요.', '<b>길을 잃었어요.</b> ' + kn('rc') + ' 키나 귀환 주문서로 마을에 갈 수 있어요.', '<b>융합에 쓴 스킬은 어떻게 되나요?</b> 없어지지 않아요. 기본 스킬 칸에 그대로 넣어 쓸 수 있어요.', '<b>화면이 느려요.</b> 설정에서 효과를 줄이고, 다른 창을 닫아 보세요.'])
-          + H('베타 시즌 2') + ul(['시즌 2에서는 레벨, 환생, 스탯, 스킬, 던전 기록, 타이틀, 랭킹이 처음으로 돌아갔어요.', '장비, 골드, 펫, 창고는 그대로예요. 레벨이 모자라 못 입는 장비는 창고나 가방에 있어요.']);
+          + H('베타 시즌 2') + ul(['시즌 2에서는 환생, 스탯, 스킬, 던전 기록, 타이틀, 랭킹, 입은 장비, 가방, 창고가 처음으로 돌아갔어요.', '골드, 펫, 늘린 가방 칸 수는 그대로예요.', '시즌이 바뀔 때 환생을 한 번이라도 했으면 Lv.100으로, 안 했으면 레벨 그대로 시작해요.']);
       }
       function guideHtml() {
         const reb = S.reb || 0, hell = S.hell || 0;
