@@ -55,7 +55,7 @@
     return (artT[k] = cv);
   }
   function art(c, id, x, y, w, o) {
-    o = o || {}; const a = o.a == null ? 1 : o.a; if (a <= 0.01) return true; const im = artImg(id, o.col); if (!im) return false;
+    o = o || {}; const a = o.a == null ? 1 : o.a; if (a <= 0.01) return true; const im = artImg(id, o.col); if (!im) return false; if (Fx.K < 1 && !Fx.inFit && !Fx.mon) { w *= Fx.K; if (o.h) o = Object.assign({}, o, { h: o.h * Fx.K }); }
     const h = o.h || w * (im.naturalHeight || im.height) / (im.naturalWidth || im.width);
     c.save(); c.globalCompositeOperation = o.add ? 'lighter' : 'source-over'; c.globalAlpha = Math.min(1, a); c.translate(x, y); if (o.sy) c.scale(1, o.sy); if (o.rot) c.rotate(o.rot); if (o.fx || o.fy) c.scale(o.fx ? -1 : 1, o.fy ? -1 : 1);
     if (OL[id] && !o.add) { const q = outline(im, true); c.globalAlpha = Math.min(1, a) * OL[id]; c.drawImage(q.cv, -w * q.kx / 2, -h * q.ky / 2, w * q.kx, h * q.ky); c.globalAlpha = Math.min(1, a); }
@@ -102,7 +102,8 @@
   const parts = [];        // 세계 좌표
   const MAX = 550;   // v174 렉 줄이기 (1400 → 700) · v185 700 → 550
   // o: { x, y, vx, vy, life, size, color, g(중력), drag, shape: 'sq'|'glow'|'spark'|'ring'|'star'|'rock'|'leaf'|'coin'|'drop', grow, add(빛남), spin, target }
-  function emit(o) { if (parts.length >= (Fx.fxK != null && Fx.fxK < 1 ? Math.max(120, Math.round(MAX * Fx.fxK)) : MAX)) parts.shift(); o.t = 0; o.life = o.life || 0.6; o.size = o.size || 4; o.drag = o.drag == null ? 1.5 : o.drag; o.rot = o.rot || Math.random() * TAU; parts.push(o); return o; }
+  function emit(o) { const z = Fx.sz; if (z) { o.x = z.x + (o.x - z.x) * z.k; o.y = z.y + (o.y - z.y) * z.k; o.vx = (o.vx || 0) * z.k; o.vy = (o.vy || 0) * z.k; o.g = (o.g || 0) * z.k; o.size = (o.size || 4) * Math.sqrt(z.k); }   // 스킬 크기 줄이기 (skillsize.js)
+    if (parts.length >= (Fx.fxK != null && Fx.fxK < 1 ? Math.max(120, Math.round(MAX * Fx.fxK)) : MAX)) parts.shift(); o.t = 0; o.life = o.life || 0.6; o.size = o.size || 4; o.drag = o.drag == null ? 1.5 : o.drag; o.rot = o.rot || Math.random() * TAU; parts.push(o); return o; }
   function burst(x, y, n, P, opt) {
     opt = opt || {};
     if (Fx.fxK != null && Fx.fxK < 1) n = Math.floor(n * Fx.fxK + Math.random());   // v351 설정 「효과 양」
@@ -147,12 +148,12 @@
 
   /* ================= 효과 (모양이 있는 것) ================= */
   const fxs = [];   // { t, dur, draw(ctx, k, now), update(dt), under(바닥에 그림) }
-  const add = f => { f.t = f.t || 0; fxs.push(f); return f; };
-  function updateFx(dt) { for (let i = fxs.length - 1; i >= 0; i--) { const f = fxs[i]; f.t += dt; if (f.update) f.update(dt, f); if (f.t >= f.dur) fxs.splice(i, 1); } }
+  const add = f => { f.t = f.t || 0; f.sz = Fx.sz; fxs.push(f); return f; };
+  function updateFx(dt) { for (let i = fxs.length - 1; i >= 0; i--) { const f = fxs[i]; f.t += dt; if (f.update) { const q = Fx.sz; Fx.sz = f.sz; f.update(dt, f); Fx.sz = q; } if (f.t >= f.dur) fxs.splice(i, 1); } }
   function drawFx(ctx, under, now) {
     for (const f of fxs) {
       if (!!f.under !== under || f.t < 0) continue;
-      ctx.save(); f.draw(ctx, clamp(f.t / f.dur, 0, 1), now, f); ctx.restore();
+      ctx.save(); if (f.sz) Fx.fit(ctx, f.sz); Fx.inFit = !!f.sz; f.draw(ctx, clamp(f.t / f.dur, 0, 1), now, f); Fx.inFit = false; ctx.restore();
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
@@ -1104,6 +1105,6 @@
   function reset() { parts.length = 0; fxs.length = 0; amb.length = 0; }
 
   const Fx = { weapon, art, artLoad, crit, slashX, lance, ghost, outline, PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, stab, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
-    ambient, drawAmbient, ambDark: r => ((AMB[r] || AMB[0]).dark || 0) >= 0.5 /* v333 진짜 어두운 곳(수정 동굴)만 */, icon, iconURL, reset, use, shotHit, shieldCast, dash, SFX, onBoom: null, count: () => parts.length + fxs.length };
+    ambient, drawAmbient, ambDark: r => ((AMB[r] || AMB[0]).dark || 0) >= 0.5 /* v333 진짜 어두운 곳(수정 동굴)만 */, icon, iconURL, reset, use, shotHit, shieldCast, dash, SFX, onBoom: null, K: 1, sz: null, inFit: false, count: () => parts.length + fxs.length };
   window.GoRPGFx = Fx;
 })();

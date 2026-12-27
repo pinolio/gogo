@@ -2,7 +2,7 @@
  * skillcom RPG — 스킬책 (선생님 2026-12-27 14:45)
  *  ① 새 스킬 76개 (우리나라 22 · 일본 19 · 중국 35 — 닌자 6 · 소림사 5 · 무림 문파·세가 포함) — 기본 마법과 같은 방식(SKILLS)이라 융합·자동 스킬·대전에 그대로 쓰임
  *  ② 지역마다 배우는 스킬 (PLACE) — 레벨 조건 대신 그 마을에 가야 배움
- *  ③ 숙련도 0~20 — 쓰면 오름 · 1마다 피해 +2% (회복·보호막 +1%) · 두 스킬이 모두 20이면 융합
+ *  ③ 숙련도 0~50 — 쓰면 오름 · 20까지 1마다 피해 +2%, 그 뒤로 +1% (회복·보호막은 절반) · 두 스킬이 모두 50이면 융합 (재료 스킬은 그대로 남음)
  *  ④ 스승과 제자 (MASTER) — 예전 전직에 있던 위인 여덟 분 · 가르침 네 번 · 받은 스킬도 기본 스킬이라 1~4 칸에 넣음
  *  저장(캐릭터마다 따로): prof = { 스킬: 쓴 횟수 } · jk = [배운 기술] · master = 지금 스승 · mst = { 스승: 받은 가르침 수 }
  *  마을 이름은 D.MAPS 의 name 그대로 · 새 스킬은 SK 맨 뒤에만 더함
@@ -153,17 +153,22 @@
   /* 선생님 12/27 20:13: 「올리기 조금 어렵게, 캐릭터 레벨 100 찍는 느낌으로」
      숙련도 1 = 캐릭터 레벨 5 만큼. 레벨 1~100 에서 잡아야 하는 몬스터 수(3,724마리)의 모양을 그대로 씀 → SUM[n] = 숙련도 n 까지 모을 숙련 점수
      한 번 쓰면 그 스킬의 다시 쓰는 시간(초)만큼 점수를 받음(ptOf) → 짧은 스킬도 긴 스킬도 비슷한 시간이 걸림 */
-  const PMAX = 20, SUM = [0, 21, 58, 104, 166, 251, 378, 552, 736, 930, 1134, 1348, 1572, 1806, 2050, 2304, 2568, 2842, 3126, 3420, 3724];
+  /* 12/28 선생님: 최고 50, 오르기 더 어렵게. SUM[n] = 30,000 × (n/50)^1.6 → 20 까지는 예전의 약 1.9배, 50 까지 30,000점
+     예전 표(SUM20)로 모은 점수는 bump 가 숙련도 숫자를 그대로 두고 새 표로 옮김 (저장의 pfV = 2 면 옮긴 것) */
+  const PMAX = 50, PV = 2, MREQ = 20, SUM = Array.from({ length: PMAX + 1 }, (_, n) => Math.round(30000 * (n / PMAX) ** 1.6));   // MREQ = 스승의 비법·전수 조건
+  const SUM20 = [0, 21, 58, 104, 166, 251, 378, 552, 736, 930, 1134, 1348, 1572, 1806, 2050, 2304, 2568, 2842, 3126, 3420, 3724];
+  const bump = c => { c = Math.max(0, +c || 0); let n = 0; while (n < 20 && c >= SUM20[n + 1]) n++; return n >= 20 ? SUM[20] : Math.ceil(SUM[n] + (c - SUM20[n]) / (SUM20[n + 1] - SUM20[n]) * (SUM[n + 1] - SUM[n])); };
   const needOf = n => SUM[n] - SUM[n - 1];
   const ptOf = sk => Math.max(2, Math.min(60, Math.round((sk && +sk.cd) || 1) + 1));
   const lvOf = c => { let n = 0; while (n < PMAX && (+c || 0) >= SUM[n + 1]) n++; return n; };
   /* v477 까지는 s.prof = 쓴 횟수(270번이 20). 지금은 s.pf = 숙련 점수. 숙련도 숫자와 막대 길이는 그대로 옮김 */
-  const OLD = [0]; for (let n = 1; n <= PMAX; n++) OLD[n] = OLD[n - 1] + 3 + n;
-  const fromOld = c => { c = Math.max(0, +c || 0); let n = 0; while (n < PMAX && c >= OLD[n + 1]) n++; return n >= PMAX ? SUM[PMAX] : Math.floor(SUM[n] + (c - OLD[n]) / (OLD[n + 1] - OLD[n]) * needOf(n + 1)); };
+  const OLD = [0]; for (let n = 1; n <= 20; n++) OLD[n] = OLD[n - 1] + 3 + n;
+  const fromOld = c => { c = Math.max(0, +c || 0); let n = 0; while (n < 20 && c >= OLD[n + 1]) n++; return n >= 20 ? SUM[20] : Math.floor(SUM[n] + (c - OLD[n]) / (OLD[n + 1] - OLD[n]) * needOf(n + 1)); };
   const cnt = (s, id) => (!s ? 0 : s.pf ? +s.pf[id] || 0 : s.prof ? fromOld(s.prof[id]) : 0);
   const prof = (s, id) => lvOf(cnt(s, id));
   const stepOf = c => { const n = lvOf(c); return n >= PMAX ? { n, have: 1, need: 1 } : { n, have: c - SUM[n], need: needOf(n + 1) }; }, step = (s, id) => stepOf(cnt(s, id));
-  const mul = (n, soft) => 1 + n * (soft ? 0.01 : 0.02);
+  const eff = n => Math.min(n, 20) + Math.max(0, n - 20) / 2;   // 20 을 넘으면 1마다 붙는 힘이 절반
+  const mul = (n, soft) => 1 + eff(n) * (soft ? 0.01 : 0.02);
 
   /* ---------- 스승 ---------- cls·sub = 예전 직업 이름 (안쪽 계산에만 씀 · 화면에는 way) */
   const MASTER = {
@@ -184,8 +189,8 @@
   function lessonNeed(s, name) {   // 다음 가르침과 조건 (모두 받았으면 null)
     const k = Math.min(4, (s.mst && +s.mst[name]) || 0); if (k >= 4) return null; const L = lessons(name), best = (A, n) => A.filter(d => prof(s, 'js.' + d.id) >= n).length, q = [{ t: `레벨 ${LV[k]}`, ok: s.lv >= LV[k] || (s.reb || 0) > 0 }];
     if (k === 1) q.push({ t: `「${L[0].map(d => d.name).join('」, 「')}」 숙련도 10`, ok: best(L[0], 10) >= L[0].length });
-    if (k === 2) { const A = L[0].concat(L[1]), h = best(A, PMAX); q.push({ t: `배운 스킬 2개 숙련도 ${PMAX} (${Math.min(2, h)}/2)`, ok: h >= 2 }); }
-    if (k === 3) { const h = best(L[2], PMAX); q.push({ t: `비법 스킬 2개 숙련도 ${PMAX} (${Math.min(2, h)}/2)`, ok: h >= 2 }, { t: '환생 1번', ok: (s.reb || 0) >= 1 }); }
+    if (k === 2) { const A = L[0].concat(L[1]), h = best(A, MREQ); q.push({ t: `배운 스킬 2개 숙련도 ${MREQ} (${Math.min(2, h)}/2)`, ok: h >= 2 }); }
+    if (k === 3) { const h = best(L[2], MREQ); q.push({ t: `비법 스킬 2개 숙련도 ${MREQ} (${Math.min(2, h)}/2)`, ok: h >= 2 }, { t: '환생 1번', ok: (s.reb || 0) >= 1 }); }
     return { k, name: LNAME[k], need: q, get: L[k], ok: q.every(x => x.ok) };
   }
   /* 지금 스승 → 안쪽 직업 값 (스승의 힘을 켜는 데만 씀) */
@@ -197,7 +202,7 @@
   function fix(s) {
     const J = JSK(), num = v => Math.max(0, Math.min(SUM[PMAX], Math.floor(+v || 0)));
     if (!Array.isArray(s.jk)) {   // 처음 한 번: 레벨로 배웠던 기술은 그대로 가짐 · 등급(색) → 숙련도 (한 등급 = 숙련도 5, 세기가 그대로)
-      s.jk = []; s.pf = {}; delete s.prof; s.mst = {}; s.master = '';
+      s.jk = []; s.pf = {}; s.pfV = PV; delete s.prof; s.mst = {}; s.master = '';
       const g = s.mgGrade && typeof s.mgGrade === 'object' ? s.mgGrade : {}; Object.keys(g).forEach(id => { const n = Math.min(4, Math.max(0, Math.floor(+g[id] || 0))); if (n) s.pf[id] = SUM[n * 5]; });
       if (s.job3 && MASTER[s.job3]) { s.master = s.job3; s.mst[s.job3] = 4; lessons(s.job3).forEach(L => L.forEach(d => { if (!s.jk.includes(d.id)) s.jk.push(d.id); })); }
       if (Array.isArray(s.slotDice) && s.slotDice.some(f => +f > 0)) s._dice = 1;
@@ -207,16 +212,16 @@
     s.jk = [...new Set(s.jk)].filter(id => J.DEF[id] && J.DEF[id].job !== '공통');
     // 예전 다섯 칸(A S D H N)의 스킬 → 기본 스킬 칸 1~4 의 빈 칸으로 한 번 옮김
     if (Array.isArray(s.jset)) {
-      const used = new Set((Array.isArray(s.skills) ? s.skills : []).filter(id => String(id).startsWith('fu:')).flatMap(id => id.slice(3).split('+'))), sl = Array.isArray(s.slots) ? s.slots : (s.slots = []);
-      const L = [...new Set(s.jset.filter(Boolean).concat(s.jk))].filter(id => s.jk.includes(id)).map(id => 'js.' + id).filter(id => !used.has(id) && !sl.includes(id)); for (let i = 0; i < 4; i++) if (!sl[i]) sl[i] = L.shift() || null;
+      const sl = Array.isArray(s.slots) ? s.slots : (s.slots = []);
+      const L = [...new Set(s.jset.filter(Boolean).concat(s.jk))].filter(id => s.jk.includes(id)).map(id => 'js.' + id).filter(id => !sl.includes(id)); for (let i = 0; i < 4; i++) if (!sl[i]) sl[i] = L.shift() || null;
     }
     delete s.jset;
-    const ob = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : null), old = ob(s.prof), now = ob(s.pf) && (!old || Object.keys(s.pf).length) ? s.pf : null, p = now || old || {}; s.pf = {}; Object.keys(p).forEach(id => { const v = num(now ? p[id] : fromOld(p[id])); if (v && id.length < 60 && D.skillOf(id)) s.pf[id] = v; }); delete s.prof;
+    const ob = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : null), old = ob(s.prof), now = ob(s.pf) && (!old || Object.keys(s.pf).length) ? s.pf : null, p = now || old || {}; s.pf = {}; Object.keys(p).forEach(id => { const v = num(!now ? fromOld(p[id]) : s.pfV === PV ? p[id] : bump(p[id])); if (v && id.length < 60 && D.skillOf(id)) s.pf[id] = v; }); delete s.prof;
     const m = s.mst && typeof s.mst === 'object' ? s.mst : {}; s.mst = {}; Object.keys(MASTER).forEach(k => { const v = Math.max(0, Math.min(4, Math.floor(+m[k] || 0))); if (v) s.mst[k] = v; });
     if (!s.mst[s.master]) s.master = '';
     derive(s); return s;
   }
   // 스킬의 우리말 이름 (js. 도)
   const nameOf = id => (id.startsWith('js.') ? (JSK().DEF[id.slice(3)] || {}).name : (D.skillOf(id) || {}).name) || '';
-  window.GoRPGBook = { NEW, TALE, LOOK, REGION, COMMON, ALLTOWN, PLACE, CLAN, SAGE, GATE, dgBest, gateOk, at, mapOf, PMAX, SUM, ptOf, lvOf, prof, step, stepOf, mul, MASTER, lessons, lessonNeed, label, LNAME, LV, derive, fix, nameOf };
+  window.GoRPGBook = { NEW, TALE, LOOK, REGION, COMMON, ALLTOWN, PLACE, CLAN, SAGE, GATE, dgBest, gateOk, at, mapOf, PMAX, PV, MREQ, SUM, bump, eff, ptOf, lvOf, prof, step, stepOf, mul, MASTER, lessons, lessonNeed, label, LNAME, LV, derive, fix, nameOf };
 })();

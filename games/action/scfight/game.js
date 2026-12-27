@@ -82,12 +82,12 @@
     const v2 = fc.v >= 2, R = own && typeof own === 'object' ? own : {};
     const mapSlots = arr => Array.from({ length: 8 }, (_, i) => {
       let o = arr[i]; if (!o || typeof o !== 'object') return null;
-      const live = RD().skillOf && RD().skillOf(String(o.id || '')); const gr = v2 ? o.g : window.GoRPGBook ? window.GoRPGBook.prof(R, String(o.id || '')) / 5 : 0, dv = v2 ? o.m : (Array.isArray(R.slotDice) && R.slotDice[i] ? R.slotDice[i] - 3 : 0); if (live) o = live;
+      const live = RD().skillOf && RD().skillOf(String(o.id || '')); const gr = v2 ? o.g : window.GoRPGBook ? window.GoRPGBook.eff(window.GoRPGBook.prof(R, String(o.id || ''))) / 5 : 0, dv = v2 ? o.m : (Array.isArray(R.slotDice) && R.slotDice[i] ? R.slotDice[i] - 3 : 0); if (live) o = live;
       const els = (Array.isArray(o.els) ? o.els : [o.el]).filter(e => RMAP[e]).slice(0, 2); if (!els.length) return null;
       const q = { id: String(o.id || '').slice(0, 40), name: String(o.name || '스킬').slice(0, 14), el: els[0], els, lv: Math.round(num(o.lv, 1, 100, 1)), kind: KINDN[o.kind] ? o.kind : 'bolt', pow: num(o.pow, 0, 20, 1), mp: Math.round(num(o.mp, 0, 200, 5)), cd: num(o.cd, 0.3, 60, 1) };
       const LIM = { count: 12, radius: 300, len: 600, w: 120, dur: 12, speed: 3, waves: 5, hits: 5, poolTick: 1 }; Object.keys(LIM).forEach(k => { if (o[k] != null) q[k] = num(o[k], 0, LIM[k], 0); });   // v199 저장이 망가져도 마당 전체를 덮는 마법이 없게 (RPG 가장 큰 값: 둘레 260 · 길이 400 · 너비 80 · 10초 · 9번 · 속도 1.6)
       if (o.pierce) q.pierce = true;
-      q.g = num(gr, 0, 4, 0);   // 숙련도 ÷ 5 (12/27 등급 대신)
+      q.g = num(gr, 0, 7, 0);   // 숙련도 ÷ 5 (12/27 등급 대신)
        q.m = Math.round(num(dv, -2, 3, 0));
       return q;
     });

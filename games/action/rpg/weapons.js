@@ -6,7 +6,7 @@
  *          sw 검 · st 마법 지팡이는 예전 그대로이고(data.js) 나머지 13가지를 여기서 ITEMS 에 더함
  *  TOWN  : 그 무기와 관련된 고을 → 장비 상인·대장간이 팔고, 가까운 사냥터 몬스터가 떨어뜨림
  *  TAG   : 스킬마다 어울리는 무기 → 그 무기를 쥐고 쓰면 피해 +15%
- *  숙련도: 저장 S.wpf = { 종류: 점수 } (캐릭터마다 따로) · 표는 스킬 숙련도와 같은 것(skillbook.js SUM, 0~20)
+ *  숙련도: 저장 S.wpf = { 종류: 점수 } (캐릭터마다 따로) · 표는 스킬 숙련도와 같은 것(skillbook.js SUM, 0~50)
  *  필요한 스탯은 장비를 「입을 때」만 봄 → 이미 입고 있는 무기는 그대로 쓸 수 있음
  *  ※ 새 종류는 두 글자 이름으로 더하고 그림을 img/ic4/<이름><단계>[r].webp · avatar/gear/<이름><0~18>.webp 로 넣을 것
  * ========================================================= */
@@ -90,9 +90,10 @@
   const lack = (it, val) => need(it).filter(([k, n]) => val(k) < n);
 
   /* ---------- 숙련도 ---------- */
-  const lv = (s, sid) => BOOK.lvOf((s.wpf || {})[sid] || 0), RATE = { skill: 0.005, basic: 0.03 };   // 1마다 공격력·마력 +0.5% · 기본 공격 피해 +3%
-  const PT = 1;   // 적이 가까이 있을 때 때리거나 스킬을 쓰면 1.5초마다 1점 (숙련도 20 = 3,724점 ≈ 사냥 2시간 남짓)
-  const fix = o => { const r = {}; if (o && typeof o === 'object') SIDS.forEach(s => { const v = Math.floor(+o[s] || 0); if (v > 0) r[s] = Math.min(v, BOOK.SUM[BOOK.PMAX]); }); return r; };
+  const lv = (s, sid) => BOOK.lvOf((s.wpf || {})[sid] || 0), RATE = { skill: 0.005, basic: 0.03 };   // 1마다 공격력·마력 +0.5% · 기본 공격 피해 +3% (20 을 넘으면 절반씩, BOOK.eff)
+  const PT = 1;   // 적이 가까이 있을 때 때리거나 스킬을 쓰면 1.5초마다 1점 (숙련도 20 = 약 6,900점, 50 = 30,000점)
+  const fix = (o, v2) => { const r = {};   // v2 = 새 표로 옮긴 저장
+    if (o && typeof o === 'object') SIDS.forEach(s => { const v = Math.floor((v2 ? +o[s] : BOOK.bump(o[s])) || 0); if (v > 0) r[s] = Math.min(v, BOOK.SUM[BOOK.PMAX]); }); return r; };
 
   /* ---------- 스킬과 무기 ---------- */
   const TAG = {}; Object.entries({
