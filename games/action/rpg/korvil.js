@@ -74,7 +74,7 @@
     if (K === 'big') { bld('chief', 0, 0.3); bld('school', 0, 0.8); bld('potion', 0, 0.12); bld('train', 1, 0.82); } else if (K === 'mid') { bld('chief', 0, 0.26); bld('school', 0, 0.82); bld('potion', 1, 0.24); bld('train', 1, 0.84); } else { bld('chief', 0, 0.22); bld('potion', 0, 0.78); }
     if (!M.noForge) { const s = seat(1, FX(K === 'small' ? 0.76 : 0.66) * w - 1.5, 5, 2, 4.4, 30); map.forge = { x: s[0], y: s[1] - 1, w: 3, h: 2 }; block(s[0], s[1] - 1, 3, 2, 9); busy.push([s[0] - 0.8, s[1] - 3.6, s[0] + 5, s[1] + 1]); yard(s[0] - 1, s[1], s[0] + 5, s[1] + 2); }
     if (K === 'big') { const s = seat(1, FX(0.14) * w - 3, 7, 2, 5.4, 30); map.station = { x: s[0] + 1, y: s[1] - 1, w: 6, h: 2, nx: s[0] + 0.1 }; block(s[0] + 1, s[1] - 1, 6, 2, 11); busy.push([s[0] - 1, s[1] - 4.4, s[0] + 8, s[1] + 1]); yard(s[0] - 1, s[1], s[0] + 8, s[1] + 2); const hx = xa + (w - xa * 2) * FX(0.62); map.hellAt = [hx, LY[2](hx) - 0.2]; }
-    if (D.GURI && M.id === D.GURI.home) { const g0 = D.GURI.stele, gx = Math.round(cx + (flip ? -1 : 1) * 13), gy = Math.floor(LY[0](gx) + mw / 2 + 3); block(gx, gy, 2, 1, 3); map.gStele = { tx: gx, ty: gy, x: (gx + 1) * TS, y: (gy + 1) * TS, text: g0.text.replace(/ \(진짜.*$/, ''), name: g0.name, img: g0.img }; busy.push([gx - 1, gy - 5, gx + 3, gy + 1.3]); yard(gx - 2, gy - 1, gx + 3, gy + 2); map.guriAt = [gx + 1, gy + 2.4]; }
+    if (D.GURI && M.id === D.GURI.home) { const g0 = D.GURI.stele, gx = Math.round(cx + (flip ? -1 : 1) * 13), gy = Math.floor(LY[0](gx) + mw / 2 + 3); block(gx, gy, 2, 1, 3); map.gStele = { tx: gx, ty: gy, x: (gx + 1) * TS, y: (gy + 1) * TS, text: g0.text, name: g0.name, img: g0.img }; busy.push([gx - 1, gy - 5, gx + 3, gy + 1.3]); yard(gx - 2, gy - 1, gx + 3, gy + 2); }
     // 하는 일이 있는 작은 마을: 일터 마당
     const JP = K === 'small' && T.JOB_PROPS[M.job]; if (JP) { const s = seat(1, FX(0.2) * w - 5, 10, 2, 3.4, 24) || seat(1, FX(0.2) * w - 5, 7, 2, 3, 30); if (s) { yard(s[0] - 1, s[1] - 2, s[0] + 10, s[1] + 2); JP.slice(0, 3).forEach(([a, pw], i) => { if (area(s[0] + i * 3.5 | 0, s[1], (s[0] + i * 3.5 | 0) + 1, s[1])) prop(a, s[0] + i * 3.5 | 0, s[1] - (i % 2), 2, 1, pw); }); map.jobAt = [s[0] + 5, s[1] + 1.9]; } }
     // 집: 길마다 왼쪽에서 오른쪽으로, 사이는 1~4칸씩 들쭉날쭉
@@ -120,7 +120,10 @@
     HB.grow(map, D);
     // 못 가는 빈칸은 막음
     { const { w: W, h: H, at: A, set: S, t: tt } = map, seen = new Uint8Array(W * H), q = [[Math.floor(map.fxAt[0]), Math.floor(map.fxAt[1] + pr[1] - 1)]]; seen[q[0][1] * W + q[0][0]] = 1; while (q.length) { const [x, y] = q.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= W || Y >= H || seen[Y * W + X] || T.SOLID[A(X, Y)]) return; seen[Y * W + X] = 1; q.push([X, Y]); }); } for (let i = 0; i < W * H; i++) if (!seen[i] && !T.SOLID[tt[i]]) tt[i] = 10;
-      for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) if (seen[y * W + x] && map.pk[y * W + x] === 1 && (x * 7 + y * 13) % 11 === 0) map.lots.push([x + 0.5, y + 0.6]); }
+      for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) if (seen[y * W + x] && map.pk[y * W + x] === 1 && (x * 7 + y * 13) % 11 === 0) map.lots.push([x + 0.5, y + 0.6]);
+      // 광개토대왕 이야기를 하는 여섯 사람: 비석 둘레에 넉넉히 떨어져 섬 (말풍선이 겹치지 않게) · 창고·대장간·길목 사람과도 떨어짐
+      if (map.gStele) { const g = map.gStele, used = [map.storeAt, map.shopAt].map(q => [q[0] / TS, q[1] / TS]).concat(map.folkAt); if (map.forge) used.push([map.forge.x + 4, map.forge.y + 2.5]); if (map.station) used.push([map.station.nx, map.station.y + 2.5]);
+        map.guriAt = [[-4, 0.5], [-1, 3], [0, 6.5], [6, 0.5], [-7, 4], [8, 5]].map(([dx, dy]) => { let best = null, bd = 1e9; for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { if (!seen[y * W + x] || T.SOLID[A(x + 1, y)] || T.SOLID[A(x - 1, y)] || used.some(q => Math.abs(q[0] - x - 0.5) < 3.2 && Math.abs(q[1] - y - 0.6) < 2.2)) continue; const d = Math.hypot(x - g.tx - 1 - dx, y - g.ty - dy); if (d < bd) { bd = d; best = [x + 0.5, y + 0.6]; } } used.push(best); return best; }); } }
     return map;
   }
 

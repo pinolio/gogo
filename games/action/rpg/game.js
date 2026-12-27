@@ -258,7 +258,7 @@
       s.alt = { s: [0, 1, 2, 3].map(i => (skHas(s, as[i]) && !fuU[as[i]] && !String(as[i]).startsWith('fu:') ? as[i] : null)), f: [0, 1, 2, 3].map(i => (s.skills.includes(af[i]) && String(af[i]).startsWith('fu:') ? af[i] : null)) };
       s.setNo = s.setNo === 2 ? 2 : 1; }
     oldF.forEach(id => { if (s.skills.includes(id) && !s.fslots.includes(id)) { const j = s.fslots.indexOf(null); if (j >= 0) s.fslots[j] = id; } });
-    s.visited = arr(s.visited).filter(id => MAPBY[id]); if (!s.visited.includes('v1')) s.visited.unshift('v1'); if (D.KOREA && (s.reb > 0 || s.lv >= D.MAX_LV)) [D.KOREA.GUK, D.KOREA.JEJU].forEach(id => { if (!s.visited.includes(id)) s.visited.push(id); });   // 던전이 국내성·제주로 옮겨 감 → 이미 다니던 사람은 바로 갈 수 있게
+    s.visited = arr(s.visited).filter(id => MAPBY[id]); if (!s.visited.includes('v1')) s.visited.unshift('v1'); if (D.KOREA && (s.reb > 0 || s.lv >= D.MAX_LV)) D.KOREA.DGV.forEach(id => { if (!s.visited.includes(id)) s.visited.push(id); });   // 던전이 국내성·제주·교토로 옮겨 감 → 이미 다니던 사람은 바로 갈 수 있게
     // v44 스탯 4가지(v60 저항 더해 5가지) · 레벨당 2포인트 · 스탯마다 최대 50. v43(힘·민첩·지혜, 레벨당 3) 저장은 한 번 모두 돌려받아 다시 나눔
     const st = s.stat && typeof s.stat === 'object' && oldStatV === 2 ? s.stat : {}; if (oldStatV !== 2) { s.statV = 2; if (s.lv > 1) s.statReset = true; }
     s.reb = clamp(Math.floor(+s.reb || 0), 0, D.REBIRTH.cap);
@@ -4083,10 +4083,10 @@
         if (!addItem(gid, 1)) { S.store.push({ id: gid, n: 1 }); return nm + '을(를) 얻었다! (가방이 가득 차서 창고로)'; }
         return nm + '을(를) 얻었다!';
       }
-      /* ═══════════════ v309 부산 「부산왜성 잠입」 1차 (12/11 선생님 컨셉 = 잠입) (구슬 7 · 관리자만) — 시안 gogo-work 부산던전_시안_v2.md ═══════════════
+      /* ═══════════════ 「교토 던전」 (예전 v309 부산 「부산왜성 잠입」 · 선생님 12/27 교토로 옮김) 1차 (12/11 선생님 컨셉 = 잠입) (구슬 7 · 관리자만) — 시안 gogo-work 부산던전_시안_v2.md ═══════════════
        *  S.bsg[4] = 이번 판에 이긴 층 장수 (아래층을 이겨야 위층 · 넷 다 → 천수각 · 히데요시를 이기면 다시 0) · S.bsAt = 처음 이긴 때 (일곱 번째 구슬)
        *  층 풀이: 1층 호랑이(재우기) · 2층 가마 불 3개 · 3층 깃발 4개 · 4층 날아다니는 명령서
-       *  숨은 칸: G.bsDD = 다대포에서 물리친 왜군 (25 → G.bsDrum 공격 +10%) · G.bsLetGot = 주운 천자문 글자 (8 → G.bsBrush 이시다 −60% → −30%) */
+       *  숨은 칸: G.bsDD = 강가 들판에서 물리친 왜군 (25 → G.bsDrum 공격 +10%) · G.bsLetGot = 주운 천자문 글자 (8 → G.bsBrush 이시다 −60% → −30%) */
       const BS = D.BS, bsStr = () => (S.bsg || []).filter(Boolean).length;
       const bsOpen = () => !!BS && ((Hub.user && BS.only.includes(Hub.user.nickname)) || Date.now() >= BS.openAt);
       const bsOrbs = () => { const A = S.orbAt || {}; return ORBS.filter(o => o.n <= 6 && (A[o.n] || o.has())).length; };
@@ -4096,8 +4096,8 @@
       function bsBlock(to) {
         const T = MAPBY[to]; if (!T || !T.bs) return '';
         if (G.map && G.map.M.bs && ptSync() === 'guest') return '';   // v380 파티: 방장 기록대로
-        if (!bsOpen()) return '부산왜성 잠입 던전은 아직 준비 중이에요';
-        if ((S.reb || 0) < 1) return `부산왜성 잠입 던전은 환생 1번부터 들어갈 수 있어요 (지금 환생 ${S.reb || 0}번)`;   // v358 단계(Lv1 환생 1) · 구슬 조건 없앰 (던전 순서 없음)
+        if (!bsOpen()) return '교토 던전은 아직 준비 중이에요';
+        if ((S.reb || 0) < 1) return `교토 던전은 환생 1번부터 들어갈 수 있어요 (지금 환생 ${S.reb || 0}번)`;   // v358 단계(Lv1 환생 1) · 구슬 조건 없앰 (던전 순서 없음)
         if (G.bsPend && G.map && G.map.M.id === G.bsPend.id && (T.bs === 'floor' || T.bs === 'boss')) return `들켰기 때문에 이 층의 왜군 ${bsLeft()}명을 모두 물리쳐야 위층으로 올라갈 수 있어요`;
         if (T.bs === 'floor' && T.bi > 0 && !S.bsg[T.bi - 1]) return `${BS.GEN[T.bi - 1][8]}의 ${BS.gens[T.bi - 1].name}을(를) 이겨야 위층으로 올라갈 수 있어요`;
         if (T.bs === 'boss' && bsStr() < 4) return `네 층의 장수를 모두 이겨야 천수각이 열려요 (지금 ${bsStr()}/4)`;
@@ -4105,7 +4105,7 @@
       }
       function spawnBs(M) {
         const k = M.bs, { cx, cy } = bsCenter();
-        if (k === 'hub') { const n = bsStr(); G.title = { t: 0, text: M.name, sub: n >= 4 ? '네 층을 모두 이겼다! 탑 꼭대기 천수각으로 올라가요' : `이긴 층 ${n}/4 · 위 = 왜성 대문(탑) · 왼쪽 다대포 · 오른쪽 옛 뱃길` }; bsSoulSay(M.id); return; }
+        if (k === 'hub') { const n = bsStr(); G.title = { t: 0, text: M.name, sub: n >= 4 ? '네 층을 모두 이겼다! 탑 꼭대기 천수각으로 올라가요' : `이긴 층 ${n}/4 · 위 = 성 대문(탑) · 왼쪽 강가 들판 · 오른쪽 옛 글방 터` }; bsSoulSay(M.id); return; }
         if (k === 'floor') { const i = M.bi, g = BS.gens[i];
           if (S.bsg[i]) { say(`${g.name}은(는) 이미 이겼어요 · 위층으로 올라가요 (${bsStr()}/4)`, 3.5); return; }
           G.bsAlarm = null; G.bsPend = null; bsSneakSetup(i); bsGenSpawn(i);
@@ -4127,7 +4127,7 @@
         const { cx, cy } = bsCenter(), lv = SN.lv;
         SN.burn.forEach(([k, dx, dy]) => { const o = bsObj(k, cx + dx * TS, cy + dy * TS, { lvl: dgMobLv(lv), max: D.F.monHp(dgMobLv(lv)) * 40 }); o.bsBurnT = true; });
         SN.route.slice(0, SN.guards[i]).forEach((R, j) => { const Fm = MAPBY[j % 2 ? 'f36' : 'f81']; if (!Fm || !Fm.mon) return;
-          const m = makeMon(Object.assign({}, Fm.mon, { name: '왜성 보초' }), lv); const pts = R.map(([x, y]) => [(x + 0.5) * TS, (y + 0.5) * TS]);
+          const m = makeMon(Object.assign({}, Fm.mon, { name: '교토 성 보초' }), lv); const pts = R.map(([x, y]) => [(x + 0.5) * TS, (y + 0.5) * TS]);
           m.x = m.hx = pts[0][0]; m.y = m.hy = pts[0][1]; m.noRespawn = true; m.bsGuard = { pts, i: 1, face: 0, sus: 0, wait: 0.5 + j * 0.3 }; G.mons.push(m); });
       }
       function bsAlarmOn(src) {
@@ -4135,7 +4135,7 @@
         if (G.bsAlarm && G.bsAlarm.t > 0) return; const M = G.map.M; G.bsAlarm = { t: SN.alarm }; (G.bsSpot = G.bsSpot || {})[M.id] = 1;
         G.mons.forEach(q => { if (q.bsGuard) { q.bsGuard.alert = true; q.aggro = true; } });
         if (src) float(src.x, src.y - src.spr.h - 30, '!! 침입자다 !!', '#FF4A3A', true);
-        const Fm = MAPBY['f81']; if (Fm && Fm.mon) for (let k = 0; k < SN.reinf; k++) { const q = makeMon(Object.assign({}, Fm.mon, { name: '왜성 증원병' }), SN.lv); const a = k / SN.reinf * 6.28, x = G.px + Math.cos(a) * 300, y = G.py + Math.sin(a) * 200;
+        const Fm = MAPBY['f81']; if (Fm && Fm.mon) for (let k = 0; k < SN.reinf; k++) { const q = makeMon(Object.assign({}, Fm.mon, { name: '교토 성 증원병' }), SN.lv); const a = k / SN.reinf * 6.28, x = G.px + Math.cos(a) * 300, y = G.py + Math.sin(a) * 200;
           q.x = q.hx = canStand(G.map, x, y) ? x : (G.map.w >> 1) * TS; q.y = q.hy = canStand(G.map, x, y) ? y : 4 * TS; q.noRespawn = true; q.aggro = true; q.bsMin = true; G.mons.push(q); Fx.nova(q.x, q.y - 20, 50, ['fire', 'dark']); }
         G.title = { t: 0, text: '🚨 경보! 들켰다!', sub: `보초가 북을 울린다! 증원 ${SN.reinf}명 · 장수가 깨어남 · 이 층은 기습을 못 해요` }; G.shake = 10; G.flash = 0.25;
         const g = G.mons.find(q => q.def.bsGen != null && !q.dead && q.bsWait); if (g) bsWake(g, false);
@@ -4239,7 +4239,7 @@
         const k = m.hp / m.max, now = performance.now();
         if (!m.bsPh) { m.bsPh = 1; m.skl = BS.PH[0].slice(); }
         if (m.bsPh === 1 && k <= 0.6) { m.bsPh = 2; m.skl = BS.PH[1].slice(); m.cast = null; G.shake = 10; G.flash = 0.3; m._hold = { k: 'phase', until: now + 900 };
-          G.title = { t: 0, text: '2단계 · 원혼', sub: '검붉은 갑옷 틈으로 원혼의 연기가 피어오른다! 시간 멈춤 · 원혼 손 · 왜선 포격' }; say('히데요시의 원혼: "쓰러진 장수들아, 다시 일어나라!"', 4); }
+          G.title = { t: 0, text: '2단계 · 원혼', sub: '검붉은 갑옷 틈으로 원혼의 연기가 피어오른다! 시간 멈춤 · 원혼 손 · 원혼 포격' }; say('히데요시의 원혼: "쓰러진 장수들아, 다시 일어나라!"', 4); }
         if (m.bsPh === 2 && k <= 0.3) { m.bsPh = 3; m.skl = BS.PH[2].slice(); m.cast = null; G.shake = 12; G.flash = 0.35; m._hold = { k: 'phase', until: now + 900 };
           G.title = { t: 0, text: '3단계 · 끝나지 않는 전쟁', sub: '보라 구슬이 원혼의 가슴에 박혔다! 검붉은 분신 · 원혼 폭주' }; say('정발의 넋: "끝까지 버티시오! 반격의 때가 왔소!"', 4); }
         if (!m.bsLast && k <= 0.1) { m.bsLast = true; m.spd *= 1.4; m.skl = ['charge3', 'donut', 'laser', 'charge3']; float(m.x, m.y - m.spr.h - 40, '최후의 발악!', '#FF4A3A', true); G.shake = 10; }
@@ -4250,7 +4250,7 @@
         if (G.bsPend && G.bsPend.id === M.id && !m.bsObj && !d.bsK) { const left = bsLeft(m); if (!left) { const p = G.bsPend; G.bsPend = null; G.bsAlarm = null; bsFloorWin(p.i, p.name, false); return; } if (left <= 5 || left % 5 === 0) float(G.px, G.py - 90, `남은 왜군 ${left}명`, '#FF9A3D', true); }
         if (M.id === 'bs_dd' && !G.bsDrum && !m.bsObj && !d.bsK) { G.bsDD = (G.bsDD || 0) + 1;
           if (G.bsDD >= BS.DD.need) { G.bsDrum = true; G.title = { t: 0, text: '다대포의 북소리!', sub: '윤흥신의 넋이 기세를 나눠 주었다 · 이 던전에서 공격 +10%' }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
-          else if (G.bsDD % 5 === 0) float(G.px, G.py - 90, `다대포 왜군 ${G.bsDD}/${BS.DD.need}`, '#5AB8F5', true); }
+          else if (G.bsDD % 5 === 0) float(G.px, G.py - 90, `왜군 ${G.bsDD}/${BS.DD.need}`, '#5AB8F5', true); }
         if (m.bsObj === 'supply' || m.bsObj === 'board') { const B = G.bsBurn || (G.bsBurn = {}); B[M.id] = (B[M.id] || 0) + 1; Fx.nova(m.x, m.y - 30, 130, ['fire', 'fire']); G.shake = 5;
           float(m.x, m.y - 110, `${m.bsObj === 'supply' ? '보급 창고' : '명령 게시판'}를 불태웠다! 장수 체력 −${Math.round(SN.burnCut * 100)}% (${B[M.id]}/2)`, '#FF9A3D', true); return; }
         if (m.bsGuard) return;
@@ -4282,7 +4282,7 @@
           playMovie('bs_win', { first: true, once: true }).then(() => { G.paused = false; if (!(G.map && G.map.M.bs === 'boss') || !toonEl) { setTimeout(bsOut, 1500); return; }
             showToon([   // v432 실제 역사 한 장 (우키타와 같은 방식)
               { kind: 'nar2', bg: '../../vid/bs_win_thumb.jpg?v=248', col: '#FFD23F', small: '역사 이야기', big: '실제 도요토미 히데요시', text: '실제 도요토미 히데요시는 조선에 온 적이 없다. 일본 <b>나고야</b>에서 전쟁을 지휘했고, 1598년 <b>후시미성</b>에서 병으로 죽었다. 그 뒤 왜군이 물러가며 전쟁이 끝났다.', wait: 4200 }
-            ], { title: '🥷 전쟁의 첫날이 끝났다!', go: '확인', auto: 6000, done: bsOut }); }); }, 6000);
+            ], { title: '🥷 되풀이되던 전쟁이 끝났다!', go: '확인', auto: 6000, done: bsOut }); }); }, 6000);
       }
       let bsSoulT = {};
       const bsSoulLine = (id, s) => id === 'bs_dd' && G.bsDrum ? '다대포의 북소리가 그대와 함께하리다!' : id === 'bs_wi' && G.bsBrush ? '그 붓이면 이시다의 명령서도 글로 덮을 수 있을 걸세.' : id === BS.hub && bsStr() >= 4 ? '네 장수를 모두 꺾었구려! 천수각의 원혼을 물리쳐 주시오!' : s.say;
@@ -4331,7 +4331,7 @@
       // 화면 위 알림 줄: 층 풀이 · 숨은 칸 부탁
       function drawBsHud(c, now) {
         const M = G.map.M; let t = '', col = '#FFD23F';
-        if (M.id === 'bs_dd' && !G.bsDrum) { t = `🥁 다대포 왜군 ${G.bsDD || 0} / ${BS.DD.need}명 물리치기 → 공격 +10%`; col = '#5AB8F5'; }
+        if (M.id === 'bs_dd' && !G.bsDrum) { t = `🥁 왜군 ${G.bsDD || 0} / ${BS.DD.need}명 물리치기 → 공격 +10%`; col = '#5AB8F5'; }
         else if (M.id === 'bs_wi' && !G.bsBrush) { t = `🖌 천자문 글자 ${Object.keys(G.bsLetGot || {}).length} / 8 줍기 → 천자문 붓`; col = '#FFE45C'; }
         else if (M.bs === 'floor' && G.bsPend && G.bsPend.id === M.id) { t = `🚨 들켰다! 남은 왜군 ${bsLeft()}명 · 모두 물리쳐야 이 층을 이겨요`; col = '#FF5A5F'; }
         else if (M.bs === 'floor' && G.bsAlarm && G.bsAlarm.t > 0) { t = `🚨 경보! ${Math.ceil(G.bsAlarm.t)}초 · 증원이 몰려와요`; col = '#FF5A5F'; }
@@ -4350,16 +4350,6 @@
         c.fillStyle = 'rgba(10,14,36,.85)'; rr(c, x, y, w, h, 10); c.fill(); c.strokeStyle = col; c.lineWidth = 2; rr(c, x, y, w, h, 10); c.stroke();
         c.fillStyle = '#FFF4D0'; c.textAlign = 'left'; c.textBaseline = 'middle'; ln.forEach((q, k) => c.fillText(q, x + 12, y + 16 + k * 20)); c.restore();
       }
-      function bsCastleHtml() {
-        const why = bsBlock(BS.entry);
-        return `<div style="text-align:center;margin-top:10px;border:2px solid #FFD23F;border-radius:12px;padding:12px;background:rgba(10,14,36,.6)">
-          <b style="font-size:18px;color:#FFD23F">🥷 부산왜성 잠입</b>
-          <p style="color:#FFF4D0;margin:6px 0">"히데요시는 조선에 온 적도 없건만, 요괴왕이 그 욕심을 원혼으로 불러내 전쟁의 첫날을 지키게 했소. 그대라면 해낼 수 있소. 왜군이 쌓은 부산왜성에 몰래 숨어들어, 보급과 명령을 불태우고 천수각의 원혼을 물리치시오."</p>
-          <p style="color:#9AE6FF;margin:4px 0">들어가는 조건: 환생 1번 (Lv2 = 환생 10번 · Lv3 = 환생 20번) · 지금 환생 ${S.reb || 0}번 · 이긴 층 ${bsStr()}/4</p>
-          <p style="color:#FFE45C;margin:4px 0">⚠ 마지막 보스 히데요시는 <b>무기 +${BS.minEn}강 이상</b>이어야 피해가 들어가요 (지금 무기 +${bsWpnEn()})</p>
-          ${why ? `<p style="color:#FF8A8E;margin:6px 0">${why}</p>` : '<button type="button" class="btn btn-primary" data-bsgo="1">🥷 부산왜성으로 숨어들기</button>'}
-          ${Date.now() < BS.openAt ? '<p style="color:#FFE45C;margin:8px 0 0;font-size:13px">🔒 시험 중 (관리자만)</p>' : ''}</div>`;
-      }
       /* 구슬 창 (7칸) — 이미 깬 던전은 열자마자 구슬을 받음 (S.orbAt[n] = 받은 때) */
       const ORBS = [
         { n: 1, name: '보라 구슬', where: '저승 10-5 Lv3', who: '오도전륜대왕을 이김', col: '#B36BFF', has: () => !!(S.dg3 || {}).hell },
@@ -4368,15 +4358,15 @@
         { n: 4, name: '불꽃 구슬', where: '진주성 던전 Lv3', who: '김시민', col: '#FF5A2A', has: () => !!(S.dg3 || {}).jj },
         { n: 5, name: '청록 구슬', where: '탄금대 용소 Lv3', who: '우륵', col: '#3DDCC0', has: () => !!(S.dg3 || {}).cj },
         { n: 6, name: '주홍 구슬', where: '동래성 Lv3', who: '송상현', col: '#FF6A3D', has: () => !!(S.dg3 || {}).dr },
-        { n: 7, name: '은빛 구슬', where: '부산왜성 잠입 Lv3', who: '정발', col: '#DDE6F5', has: () => !!(S.dg3 || {}).bs }]   // v358 선생님 12/15: 구슬 = 각 던전 Lv3 (저승은 10-5 Lv3) 을 깨야 받음;
-      /* v311 선생님 12/11: 역참(마을 이동) 창에서 마을 이름 아래에 그 마을의 던전 표시 (아이콘 + 이름) · 부산왜성 잠입은 열린 사람(지금은 관리자)만 */
+        { n: 7, name: '은빛 구슬', where: '교토 던전 Lv3', who: '정발', col: '#DDE6F5', has: () => !!(S.dg3 || {}).bs }]   // v358 선생님 12/15: 구슬 = 각 던전 Lv3 (저승은 10-5 Lv3) 을 깨야 받음;
+      /* v311 선생님 12/11: 역참(마을 이동) 창에서 마을 이름 아래에 그 마을의 던전 표시 (아이콘 + 이름) */
       const DGMAP = [
         { v: KR.GUK, ic: '👑', name: '광개토대왕 던전', col: '#FFD23F' },
         { v: 'v4', ic: '🐉', name: '탄금대 용소 (이무기)', col: '#3DDCC0' },
         { v: 'v6', ic: '🔥', name: '진주성 던전', col: '#FF8A5A' },
         { v: 'v7', ic: '⚓', name: '이순신 장군님 던전', col: '#5AB8F5' },
         { v: 'v8', ic: '🛡', name: '동래성 던전', col: '#FF8A6A' },
-        { v: 'v9', ic: '🌙', name: '부산왜성 잠입', col: '#DDE6F5', ok: () => bsOpen(), adm: () => Date.now() < BS.openAt }];
+        { v: KR.KYO, ic: '🌙', name: '교토 던전', col: '#DDE6F5', ok: () => bsOpen(), adm: () => Date.now() < BS.openAt }];
       const dgOf = vi => DGMAP.filter(d => d.v === vi && (!d.ok || d.ok()));
       const dgTags = vi => { const L = dgOf(vi); return L.length ? `<span class="rg-dgtags">${L.map(d => `<span class="rg-dgtag" style="--c:${d.col}"><i>${d.ic}</i>${d.name}${d.adm && d.adm() ? ' <small>관리자만</small>' : ''}</span>`).join('')}</span>` : ''; };
       /* v321 선생님 12/12: 최종 던전 「시간의 틈」 1차 (관리자만) — 구슬 7개로 10-5 오도전륜대왕을 이기면 맵 가운데 화이트홀 · tg0 장영실 이야기 · 쓰러지면 tg0
@@ -4505,21 +4495,21 @@
         if (m.tgElite) { G.tgOrbCd = Math.max(0, (G.tgOrbCd || 0) - 5); float(m.x, m.y - 60, '구슬 쿨타임 −5초', '#FFE45C', true); }
         const i = m.def.tgBoss; if (!i) return;
         if (m.def.tgShadow) { tgShadowKill(m); return; }   // v327 요괴왕 방의 그림자
-        if (i === 8) { if (G.tgK) { G.tgK.done = true; const ms = Date.now() - G.tgK.t0; S.tgKBest = Math.min(S.tgKBest || Infinity, ms); if (!(Hub.isAdmin && Hub.isAdmin())) S.tgBest = Math.min(S.tgBest || Infinity, ms); G.tgSpd = null; G.tgTop = null; S.tgKWin = (S.tgKWin || 0) + 1;   /* v328 랭킹: tgBest = 관리자 빼고 최단 (recPairHtml 'tg') */ } tgEnding(m); return; }   // v325 요괴왕 → 엔딩 영상 → 부산진성
+        if (i === 8) { if (G.tgK) { G.tgK.done = true; const ms = Date.now() - G.tgK.t0; S.tgKBest = Math.min(S.tgKBest || Infinity, ms); if (!(Hub.isAdmin && Hub.isAdmin())) S.tgBest = Math.min(S.tgBest || Infinity, ms); G.tgSpd = null; G.tgTop = null; S.tgKWin = (S.tgKWin || 0) + 1;   /* v328 랭킹: tgBest = 관리자 빼고 최단 (recPairHtml 'tg') */ } tgEnding(m); return; }   // v325 요괴왕 → 엔딩 영상 → 한양
         tgB()[i] = 1; markDirty(true); G.tgFall = { x: m.x, y: m.y, im: m.def.frames.down, t: 0 }; G.tgLamp = 0; G.tgHide = 0;
         G.mons.forEach(q => { if (q.tgMin && !q.dead) { q.dead = true; Fx.death(q.x, q.y - 20, q.def.colors, false); } });
         setTimeout(() => { if (!G.map || G.map.M.ti !== i) return; G.title = { t: 0, text: `${m.def.name}을(를) 물리쳤다!`, sub: i < 7 ? '시대의 조각에 색이 돌아왔어요 · 위쪽 다음 조각이 열렸어요' : '일곱 조각을 모두 되찾았어요! 위쪽 요괴왕의 블랙홀이 열렸어요' }; G.flash = 0.6; Fx.nova(tgCx(), tgBy(), 260, [m.el, 'light']); }, 900);
       }
       /* v325 선생님 12/12 23:16 「마지막 최종 보스까지 잡으면 영상 넣자 · 다시 현실로 돌아가는 영상 · 다시 접속하면 부산성에서 시작」
        *  요괴왕을 쓰러뜨리면 → 4초 뒤 영상 tg_end (요괴왕이 일곱 구슬 빛에 부서짐 → 자격루가 다시 돎 → 빛의 터널 → 박물관으로 돌아옴)
-       *  → 영상이 끝나면(건너뛰어도) 부산진성 앞 · 영상 중에 창을 닫아도 S.tgBack 으로 다음 접속 때 부산진성 앞에서 시작 */
+       *  → 영상이 끝나면(건너뛰어도) 한양 앞 · 영상 중에 창을 닫아도 S.tgBack 으로 다음 접속 때 한양 앞에서 시작 */
       function castleFront(id) {
         const map = getMap(id), b = map && map.buildings && map.buildings.find(x => x.type === 'castle');
         return b ? { x: (b.door.x + 0.5) * TS, y: (b.door.y + 1.9) * TS } : null;
       }
       function tgGoHome() {
         S.tgBack = 0; const p = castleFront(TG.home); enter(TG.home, p || 'door', true);
-        G.title = { t: 0, text: '부산진성', sub: '현실로 돌아갔다가… 다시 이 땅에 섰다' }; markDirty(true);
+        G.title = { t: 0, text: '한양', sub: '현실로 돌아갔다가… 다시 이 땅에 섰다' }; markDirty(true);
       }
       function tgEnding(m) {
         if (G.tgEndRun) return; G.tgEndRun = true;
@@ -5305,7 +5295,7 @@
         if (!S.rebReady || (S.reb || 0) >= D.REBIRTH.max) return;
         S.reb = (S.reb || 0) + 1; S.rebReady = false; S.lv = 1; S.exp = 0;
         D.STAT.keys.forEach(q => { S.stat[q] = 0; }); S.sp = S.reb * D.REBIRTH.bonus + SD.sp(S);
-        S.home = 'v1'; restat(); S.hp = ST.hp; S.mp = ST.mp;
+        S.home = 'v1'; KR.DGV.forEach(id => { if (!S.visited.includes(id)) S.visited.push(id); }); restat(); S.hp = ST.hp; S.mp = ST.mp;   // 환생하면 던전이 열리므로 던전 마을로 바로 갈 수 있게
         pane = null; panel.hidden = true; G.paused = false;
         enter('v1', 'door');
         G.title = { t: 0, text: `${S.reb}번째 환생!`, sub: `Lv.1 · 스탯 포인트 ${S.sp}개를 받았어요 (스탯 창에서 나눠 주세요)` }; G.flash = 0.5; Fx.levelUp(G.px, G.py);
@@ -7281,7 +7271,7 @@
           + H('세트 장비') + '<p class="sub">던전 마지막 보스가 떨어뜨려요. 같은 세트를 2, 3, 5, 7개 입을 때마다 효과가 켜져요. 거래할 수 없어요.</p>' + Object.values(D.SETS).map(x => `<p style="margin:8px 0 2px"><b style="color:${x.color}">${x.name}</b> <small>(${x.boss})</small></p>${ul(x.fx.map(f => `${f.n}개: ${f.txt}`))}`).join('');
         if (t === 'pet') return ul([`이장 댁에서 한 번에 <b>${fmtN(D.PET.price)} G</b>로 뽑아요.`, '가진 펫 <b>모두의 능력</b>이 더해지고, 한 마리를 데리고 다녀요. 바꾸면 10분 뒤에 다시 바꿀 수 있어요.', `같은 펫이 또 나오면 펫 창(${kn('pet')})에서 <b>+${D.PET.max}까지 강화</b>해요.`, `+${D.PET.max}이 된 펫이 또 나오면 <b>영혼석</b>이 돼요. ${D.PET.soul}개를 모으면 그 등급 펫을 골라 갖는 선택 상자를 받아요.`, '어떤 영웅과 전설 펫은 그 던전의 보스를 이겨야 뽑기에 나와요. 펫 창에서 조건을 볼 수 있어요.', '펫은 거래할 수 없어요.'])
           + H(`특수 능력 (${kn('sp')} 키, 영웅과 전설 펫)`) + tbl(['펫', '능력', '다시 쓰기'], [['광개토대왕', '사방신의 수호: 5초 동안 불, 물, 땅, 번개를 막아요', '3분'], ['이순신', '필사즉생: 2초 동안 다치지 않아요', '5분'], ['청룡, 주작, 백호, 현무', '3초 동안 번개, 불, 땅, 물을 막아요', '3분'], ['거북선', '0.5초 동안 다치지 않아요', '5분']]) + '<p class="sub">요괴 펫의 능력은 펫 창에 적혀 있어요.</p>';
-        if (t === 'dg') { const T = DGT.t, vn = k => { const m = { sx: KR.GUK, ys: 'v7', jj: 'v6', cj: 'v4', dr: 'v8', bs: 'v9' }[k]; return m ? MAPBY[m].name : '큰 도시'; }; return H('일곱 던전') + tbl(['던전', '마을', '마지막 보스'], JB.dgs.map(k => [DG[k].name, vn(k), DG[k].bossName]))
+        if (t === 'dg') { const T = DGT.t, vn = k => { const m = { sx: KR.GUK, ys: 'v7', jj: 'v6', cj: 'v4', dr: 'v8', bs: KR.KYO }[k]; return m ? MAPBY[m].name : '큰 도시'; }; return H('일곱 던전') + tbl(['던전', '마을', '마지막 보스'], JB.dgs.map(k => [DG[k].name, vn(k), DG[k].bossName]))
           + H('던전 단계') + tbl(['단계', '던전 여섯 곳', '저승', '보스 레벨'], [1, 2, 3].map(n => [`Lv${n}`, `환생 ${T[n].reb}번부터`, DGT.hellReb[n - 1] ? `환생 ${DGT.hellReb[n - 1]}번부터` : 'Lv.100부터', `${T[n].boss[0]}~${T[n].boss[1]}`])) + ul(['던전 입구의 <b>던전 지킴이</b>에게 말을 걸어 단계를 골라요. 앞 단계를 깨야 다음 단계가 열려요.', '단계가 높을수록 보스가 강하고 좋은 장비가 나와요.', '보스가 <b>죽음의 표식</b>을 쓰면 4초 안에 빛 동그라미 안으로 들어가세요.', '숨은 길이 있는 던전은 마을 사람들의 이야기를 잘 들어 보세요.'])
           + H('저승') + ul(['Lv.100이 되면 큰 도시마다 <b>저승차사 강림</b>이 나타나요. 약방이 있는 큰길을 따라 오른쪽으로 가세요.', '관문 10개에 다섯 단계씩 있어요. 1-1부터 10-5까지 차례로 깨요.'])
           + H('일곱 구슬과 시간의 틈') + ul(['던전마다 <b>Lv3을 혼자</b> 깨면 구슬을 하나 받아요. 파티로 깨면 구슬은 없어요.', '일곱 구슬을 모두 모으면 마지막 던전 <b>시간의 틈</b>에 갈 수 있어요. 여기는 혼자 들어가요.', '각 던전을 이번 시즌에 가장 먼저 깬 사람은 <b>최초</b> 타이틀을 받아요.']); }
@@ -7308,7 +7298,7 @@
           ${step(1, '🔥', '지옥도 — 저승 열 관문', 'Lv.100 이상', `<p>Lv.100 이 되면 <b>큰 도시마다</b> <b>저승차사 강림</b>이 나타나요. 지옥 열 관문(관문마다 5단계)의 대왕들을 차례로 이겨요.</p><p class="gd-tip">💡 마지막 <b>10-5 오도전륜대왕</b>을 이기면 <b>환생</b>(스탯 포인트 +20) · 저승에서 쓰러지면 장비를 잃을 수 있으니 조심!</p>`)}
           ${step(2, '🏯', '광개토대왕 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>할아버지의 이야기를 잘 들으세요.</b></p>`)}
           ${step(3, '⚓', '이순신 장군님 던전', '숨은 던전', `<p class="gd-hint">🔎 힌트: <b>벽화를 찾아보세요.</b></p>`)}
-          ${step(4, '🐉', '남은 던전 네 곳', '환생 1번부터', '<p><b>진주성 던전</b>(진주), <b>탄금대 용소</b>(충주), <b>동래성 던전</b>(동래), <b>부산왜성 잠입</b>(부산)이 기다려요. 단계를 올릴수록 더 좋은 장비가 나와요.</p><p class="gd-tip">💡 던전 지킴이에게 말을 걸어 Lv1부터 골라요. 친구와 파티로 깨도 인정돼요.</p>')}
+          ${step(4, '🐉', '남은 던전 네 곳', '환생 1번부터', '<p><b>진주성 던전</b>(진주), <b>탄금대 용소</b>(충주), <b>동래성 던전</b>(동래), <b>교토 던전</b>(일본 교토)이 기다려요. 단계를 올릴수록 더 좋은 장비가 나와요.</p><p class="gd-tip">💡 던전 지킴이에게 말을 걸어 Lv1부터 골라요. 친구와 파티로 깨도 인정돼요.</p>')}
         </div>`;
       }
       // v213 사방신의 수호 = 작은 사방신 넷이 둘레를 돎 · 필사즉생 = 금빛 보호막 + 빛살
@@ -8539,7 +8529,7 @@
         const dungeon = (title, sub, rows, extra, hide) => {
           const all = rows.concat(extra || []), cols = Math.max(...all.map(r => r.pos[0])) + 1, nr = Math.max(...all.map(r => r.pos[1])) + 1;
           // v190 선생님 11/23: 보스·장수를 이긴 방은 큰 지도에 ✖ (이순신 던전의 숨은 칸도 이기면 보임)
-          const kill = r => { const k = r.kind, d = r.data || {}; if (M.jj) return k === 'gen' ? !!(S.jjg && S.jjg[d.ji]) : k === 'shrine' ? !!(S.jjl && S.jjl[d.ji]) : false; if (M.sx) return SX.gods.includes(k) ? !!S.sasin[k] : k === 'all' ? !!S.sasinAll : k === 'king' ? !!S.kingAt : false;
+          const kill = r => { const k = r.kind, d = r.data || {}; if (k === 'hell') return r.pos[1] * 5 + r.pos[0] < (S.hell || 0); if (M.jj) return k === 'gen' ? !!(S.jjg && S.jjg[d.ji]) : k === 'shrine' ? !!(S.jjl && S.jjl[d.ji]) : false; if (M.sx) return SX.gods.includes(k) ? !!S.sasin[k] : k === 'all' ? !!S.sasinAll : k === 'king' ? !!S.kingAt : false;
             return k === 'gen' ? !!(S.ysp && S.ysp[d.yi]) : k === 'all' ? !!S.ysAll : k === 'boss' ? !!S.ysAt : false; };
           const show = all.filter(r => !(hide && hide(r)) || r.id === cur || kill(r));   // v172 이순신 던전: 장수·회합·본진 칸은 지도에 아예 안 그림 (지금 그 방에 있을 때만 📍 · v190 이긴 방은 ✖ 로 보임)
           return head(title, sub) + `<div class="rg-wm-grid${nr > 9 ? ' tall' : ''}" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${nr},minmax(${nr > 9 ? 30 : 44}px,auto))">${show.map(r => { const x = kill(r), hid = hide && hide(r) && !x; return `<div class="rg-wm-c ${cls(r.id)}${x ? ' kill' : ''}" style="grid-column:${r.pos[0] + 1};grid-row:${r.pos[1] + 1}"${x ? ` title="${r.kind === 'king' || r.kind === 'boss' ? '이긴 적 있음 (다시 도전할 수 있어요)' : '이긴 곳'}"` : ''}>${r.id === cur ? '📍' + (hid ? '' : '<br>') : ''}${hid ? '' : r.name}</div>`; }).join('')}</div>`
@@ -8549,9 +8539,10 @@
         if (M.jj && D.JJ) return dungeon('🗺 진주성 던전', '가운데 촉석루 앞 마당에서 세 갈래 (북 김시민 · 서 황진 · 동 논개) · 왜장을 이기면 사당이 열려요 · 등불 셋 = 블랙홀', D.JJ.rows.filter(r => r.kind !== 'boss'), [{ id: 'v6', name: '진주', pos: D.JJ.top }]);
         if (M.ys && D.YS) return dungeon('🗺 이순신 장군님 던전', '어귀에서 한 바퀴 돌며 왜장 아홉을 만나요 (한산 → 명량 → 노량) · 가운데 길 = 벽화 → 회합 → 본진', D.YS.rows, [{ id: 'v7', name: '통영', pos: [D.YS.top[0], D.YS.top[1]] }]);   // v190 고리 길: 장수 칸도 처음부터 보임 (선생님 11/23 '지도가 너무 복잡하다')
         // v426 던전 네 곳도 그 던전 지도 (보스 방은 가 보기 전에는 숨김)
-        const more = [['cj', D.CJ, '충주 탄금대 던전'], ['dr', D.DR, '동래성 던전'], ['bs', D.BS, '부산왜성 던전'], ['tg', D.TG, '시간의 틈']].find(q => M[q[0]] && q[1] && (q[1].rows || []).length && q[1].rows.every(r => r.pos));
+        const more = [['cj', D.CJ, '충주 탄금대 던전'], ['dr', D.DR, '동래성 던전'], ['bs', D.BS, '교토 던전'], ['tg', D.TG, '시간의 틈']].find(q => M[q[0]] && q[1] && (q[1].rows || []).length && q[1].rows.every(r => r.pos));
         if (more) return dungeon('🗺 ' + more[2], '이 던전 안의 지도예요', more[1].rows, [], r => r.kind === 'boss' && !vis.has(r.id));
-        const where = M.hell ? '지금은 저승에 있어요. ' : M.custom ? '지금은 특별 지역에 있어요. ' : '';
+        if (M.hell) return dungeon('🗺 저승 열 관문', `지금 ${M.gate}-${M.stage} · ${D.HELL.gates[M.gate - 1].hell}`, D.HELL.gates.flatMap(g => g.stageName.map((n, i) => ({ id: `h${g.no}-${i + 1}`, name: `${g.no}-${i + 1} ${n}`, pos: [i, g.no - 1], kind: 'hell' }))));   // 던전 안에서는 그 던전 지도 (선생님 12/27)
+        const where = M.custom ? '지금은 특별 지역에 있어요. ' : '';
         return head('지도', where) + window.GoRPGSky.html();   // v426 하늘에서 본 지도 (skymap.js · 선생님 12/24 23:19)
       }
       const setTxt = k => (k === 'hpAuto' || k === 'mpAuto') ? (SET[k] ? SET[k] + '% 아래' : '끔') : SET[k] + '%';   // v351
@@ -8932,7 +8923,7 @@
           h = petPaneHtml();
         } else if (k === 'castle') {
           const C = (D.REGIONS[G.map.M.region] || {}).castle || {};   // v169 성마다 성지기 · 역사 이야기 (퀘스트는 부산진성 도원수)
-          h = C.quest || !C.name ? (bsOpen() ? head('부산진성 · 도원수', '1592년 4월, 임진왜란이 시작된 곳 · 부산왜성 잠입') + npcBox() + bsCastleHtml() : head('부산진성 · 도원수', '마을 이야기는 이장 댁 「부탁」 칸에서 들을 수 있어요.') + npcBox()) + (C.info ? `<p class="sub" style="margin-top:8px">📜 ${C.info}</p>` : '')
+          h = C.quest || !C.name ? head('부산진성 · 도원수', '1592년 4월, 임진왜란이 시작된 곳이에요. 마을 이야기는 이장 댁 「부탁」 칸에서 들을 수 있어요.') + npcBox() + '<p style="color:#9AE6FF;margin:8px 0 0">🌙 도요토미 히데요시의 원혼은 바다 건너 <b style="color:#FFD23F">일본 교토</b>에 있어요. 「교토 던전」 입구는 교토 마을 위쪽의 성이에요.</p>' + (C.info ? `<p class="sub" style="margin-top:8px">📜 ${C.info}</p>` : '')
             : head(`${C.name} · ${C.lord}`, `📜 ${C.info}`) + npcBox() + `<p class="sub" style="margin-top:8px">마을 이야기는 이장 댁 <b style="color:#FFD23F">「부탁」</b> 칸에서 들을 수 있어요.</p>`;
           h += vill.castleHtml(G.map.M);   // 장군이나 왕이 알려 주는 나라 백성 수와 살림
         } else if (k === 'set') {   // v351 설정
@@ -9059,7 +9050,7 @@
             h += `<p class="sub">${rows.length === 1 ? `서버 하나에 모두 모여요 · 같은 지도에서는 ${net.opt.chCap || 5}명씩 채널로 나뉘어 서로 보여요.` : `한 서버에 ${cap}명까지 · 서버 ${rows.length}개.`} 몬스터와 떨어진 물건은 각자 따로예요. ${L.demo ? '(체험 모드: 같은 브라우저의 다른 탭끼리만 연결돼요)' : ''}</p>`;
           }
         } else if (k === 'dead') {
-          h = `<h3>쓰러졌어요…</h3><p class="sub">${paneArg.loss > 0 ? `경험치를 ${fmtN(paneArg.loss)} 잃었어요. (레벨은 그대로)` : '잃은 경험치는 없어요.'}<br>${paneArg.bs ? '🥷 부산왜성 잠입 실패! 바닷가(입구)에서 처음부터 다시 숨어들어요. 이긴 층 기록은 0/4 로 돌아가요.' : (() => { /* v318 던전에서 쓰러지면 실제로 가는 곳 이름으로 */ const M0 = G.map && G.map.M, to = M0 && M0.tg ? TG.entry : M0 && M0.sx ? SX.home : M0 && M0.ys ? YS.home : M0 && M0.jj ? JJ.home : S.home, T = MAPBY[to]; return to === S.home ? `마지막으로 들른 마을(${T.name})의 이장 댁 앞에서 다시 시작해요.` : `${T ? T.name : '마을'}에서 다시 시작해요.`; })()}</p><button type="button" class="btn btn-primary" data-revive>${paneArg.bs ? '부산포 바닷가에서 다시 시작' : '마을에서 다시 시작'}</button>`;
+          h = `<h3>쓰러졌어요…</h3><p class="sub">${paneArg.loss > 0 ? `경험치를 ${fmtN(paneArg.loss)} 잃었어요. (레벨은 그대로)` : '잃은 경험치는 없어요.'}<br>${paneArg.bs ? '🥷 교토 던전 잠입 실패! 가모강 나루(입구)에서 처음부터 다시 숨어들어요. 이긴 층 기록은 0/4 로 돌아가요.' : (() => { /* v318 던전에서 쓰러지면 실제로 가는 곳 이름으로 */ const M0 = G.map && G.map.M, to = M0 && M0.tg ? TG.entry : M0 && M0.sx ? SX.home : M0 && M0.ys ? YS.home : M0 && M0.jj ? JJ.home : S.home, T = MAPBY[to]; return to === S.home ? `마지막으로 들른 마을(${T.name})의 이장 댁 앞에서 다시 시작해요.` : `${T ? T.name : '마을'}에서 다시 시작해요.`; })()}</p><button type="button" class="btn btn-primary" data-revive>${paneArg.bs ? '가모강 나루에서 다시 시작' : '마을에서 다시 시작'}</button>`;
           // v145 증발한 장비 (부활 버튼 바로 아래 · 그림과 함께)
           const gone = paneArg.gone || [];
           if (!paneArg.risk) h += `<p class="rg-vanish-note">💚 ${G.map && G.map.M.nat ? "일본·중국의" : "권장 Lv.100까지의"} 사냥터에서는 쓰러져도 장비가 사라지지 않아요.</p>`;
@@ -9075,7 +9066,7 @@
             h += '<div style="margin-top:14px">' + recPairHtml('dr', '#FF8A8A', '', '고니시를 가장 빨리 이긴 용사 10명', `<div class="rg-king10" style="border-color:#FF8A8A"><b class="tt" style="color:#FF8A8A">🏯 동래성 던전을 먼저 깬 용사 10명</b>${!K ? '<p class="sub">불러오는 중…</p>' : !K.length ? '<p class="sub">아직 아무도 고니시를 이기지 못했어요. 첫 번째 용사가 되어 보세요!</p>' : `<ol>${K.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small>${fmt(r.value)}</small></li>`).join('')}</ol>`}</div>`, fmt, esc2) + '</div>';
             if (bsOpen()) {   // v317 부산왜성 랭킹 (관리자 시험은 기록 안 됨 · 공개 전에는 열린 사람만 봄)
               const KB = G.bsTop; if (!KB && !G.bsTopReq && Hub.extraTopN) { G.bsTopReq = 1; Hub.extraTopN(GAME, 'bs', 10).then(r => { G.bsTop = r || []; G.bsTopReq = 0; if (pane === 'orb') renderPanel(); }).catch(() => { G.bsTop = []; G.bsTopReq = 0; if (pane === 'orb') renderPanel(); }); }
-              h += '<div style="margin-top:14px">' + recPairHtml('bs', '#E8C547', '', '히데요시를 가장 빨리 이긴 용사 10명', `<div class="rg-king10" style="border-color:#E8C547"><b class="tt" style="color:#E8C547">🥷 부산왜성 잠입을 먼저 깬 용사 10명</b>${!KB ? '<p class="sub">불러오는 중…</p>' : !KB.length ? '<p class="sub">아직 아무도 히데요시를 이기지 못했어요. 첫 번째 용사가 되어 보세요!</p>' : `<ol>${KB.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small>${fmt(r.value)}</small></li>`).join('')}</ol>`}</div>`, fmt, esc2) + '</div>';
+              h += '<div style="margin-top:14px">' + recPairHtml('bs', '#E8C547', '', '히데요시를 가장 빨리 이긴 용사 10명', `<div class="rg-king10" style="border-color:#E8C547"><b class="tt" style="color:#E8C547">🥷 교토 던전을 먼저 깬 용사 10명</b>${!KB ? '<p class="sub">불러오는 중…</p>' : !KB.length ? '<p class="sub">아직 아무도 히데요시를 이기지 못했어요. 첫 번째 용사가 되어 보세요!</p>' : `<ol>${KB.map((r, i) => `<li${Hub.user && r.user_id === Hub.user.id ? ' class="me"' : ''}><span class="no">${i + 1}</span><b>${esc2(r.nickname)}</b><small>${fmt(r.value)}</small></li>`).join('')}</ol>`}</div>`, fmt, esc2) + '</div>';
             }
             if (S.tgEnd || (Hub.isAdmin && Hub.isAdmin())) {   // v328 시간의 틈 요괴왕 랭킹 (관리자 시험은 기록 안 됨 · 공개 전에는 이긴 사람·관리자만 봄)
               const KT = G.tgTop; if (!KT && !G.tgTopReq && Hub.extraTopN) { G.tgTopReq = 1; Hub.extraTopN(GAME, 'tg', 10).then(r => { G.tgTop = r || []; G.tgTopReq = 0; if (pane === 'orb') renderPanel(); }).catch(() => { G.tgTop = []; G.tgTopReq = 0; if (pane === 'orb') renderPanel(); }); }
@@ -9096,6 +9087,7 @@
         panel.classList.toggle('rg-fit', k === 'skill' || k === 'castle' || k === 'wmap' || k === 'side' || k === 'dgtier');   // v169 마법 창: 배운 마법이 적으면 창 높이를 내용에 맞춤 (아래 빈 공간 없앰)
         panel.innerHTML = h;
         if (k === 'wmap') window.GoRPGSky.mount(panel, { me: S.map, home: S.home, visited: S.visited, sq: S.sq, height: () => panel.parentElement.clientHeight * 0.92 - 118, world: window.GoRPGGuildUI });   // 창 내용이 들어간 다음에 붙임
+        if (k === 'wmap') { const c = panel.querySelector('.rg-wm-c.cur'); if (c) requestAnimationFrame(() => { panel.scrollTop = Math.max(0, c.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 64); moreChk(); }); }   // 던전 지도가 길면 지금 있는 곳이 보이게
         if (k === 'inv' && tab.trashAsk) panel.scrollTop = 0;   // v68 버리기 경고가 보이게
         moreChk(); requestAnimationFrame(moreChk); setTimeout(moreChk, 350);
       }
@@ -9251,7 +9243,6 @@
         if ('ptkick' in d) { ptKick(); return; }
         if ('ptacc' in d || 'ptden' in d) { const a = paneArg; pane = null; panel.hidden = true; G.paused = false; if (a) ptAnswer(a, 'ptacc' in d); return; }
         if (d.ptapply) { const L = (G.ptList || []).find(s => s.cid === d.ptapply); if (!L || G.party) return; G.ptApplied = L.cid; net.fSend(ptApplyMsg(L.cid)); say(`${ptSafe(L.nick)}님에게 신청했어요…`, 3); setTimeout(() => { if (G.ptApplied === L.cid) { G.ptApplied = null; ptFindSync(); if (ptPane()) renderPanel(); } }, PT.applySec * 1000); renderPanel(); return; }
-        if ('bsgo' in d) { const why = bsBlock(BS.entry); if (why) { say(why, 3.5); return; } closePanel(); if (dgAsk(BS.entry, { from: BS.home }, true)) return; enter(BS.entry, { from: BS.home }); return; }
         if ('dgt' in d && PT_DG[dgKeyOf(MAPBY[(paneArg || {}).to])]) { const A = paneArg, t = +d.dgt, k = dgKeyOf(MAPBY[A.to]); if (!dgOpen(k, t)) return; A.sel = t; renderPanel(); ptShow('[data-dgsolo]'); return; }   // v377 파티 던전: 단계를 고른 뒤 혼자 / 파티 모집 / 파티원과 함께
         if ('dgsolo' in d || 'dgparty' in d) { const A = paneArg || {}, k = dgKeyOf(MAPBY[A.to]), t = +(A.sel || (G.party && G.party.dg && G.party.dg.t) || 0); if (!k || !t || !dgOpen(k, t)) return;
           if ('dgparty' in d) { const pm = G.party && ptMate() && !ptMate().goneAt ? ptMate() : null; if (!pm) { say('아직 파티원이 없어요', 2.6); return; } const why = ptDgWhy(k, t, A, pm); if (why) { say(why, 4); return; } ptLaunch(A.to, A.how, t); return; }
@@ -9423,7 +9414,7 @@
         else if ('solo' in d) { if (net.joined) { net.leave(); say('혼자 하기로 바꿨어요', 2); } closePanel(); return; }
         else if (d.qdo) { if (d.qdo === 'let') quest.takeLet(); else if (d.qdo === 'give') quest.giveLet(); else if (d.qdo === 'take') quest.take(); else if (d.qdo === 'reward') quest.reward(); else if (d.qdo === 'side') { closePanel(); quest.sideGo(); return; } renderPanel(); return; }   // 시즌 2 촌장 부탁
         else if ('savenow' in d) { save(true).then(ok => say(ok || !Store.online() ? '저장했어요' : '이 기기에 저장했어요 (서버 저장은 준비 중)')); return; }
-        else if ('revive' in d) { G.dead = false; pane = null; panel.hidden = true; G.paused = false; restat(); S.hp = ST.hp; S.mp = ST.mp; if (G.map && G.map.M.sx) enter(SX.home, { from: SX.entry }); else if (G.map && G.map.M.ys) enter(YS.home, { from: YS.entry }); else if (G.map && G.map.M.jj) enter(JJ.home, { from: JJ.entry }); else if (G.map && G.map.M.tg) { enter(TG.entry, tgStart()); say('장영실: "괜찮은가? 시간의 틈에서는 내가 자네를 붙잡아 두겠네. 다시 가세!"', 5); } else if (G.map && G.map.M.bs) { enter(BS.entry, { from: BS.home }); say('부산왜성에서 쓰러졌어요… 바닷가부터 다시 숨어들어요 (이긴 층 0/4)', 5); } else enter(vill.town(S.home), 'door'); return; }   // v150 사신의 땅에서 쓰러지면 18번 사냥터
+        else if ('revive' in d) { G.dead = false; pane = null; panel.hidden = true; G.paused = false; restat(); S.hp = ST.hp; S.mp = ST.mp; if (G.map && G.map.M.sx) enter(SX.home, { from: SX.entry }); else if (G.map && G.map.M.ys) enter(YS.home, { from: YS.entry }); else if (G.map && G.map.M.jj) enter(JJ.home, { from: JJ.entry }); else if (G.map && G.map.M.tg) { enter(TG.entry, tgStart()); say('장영실: "괜찮은가? 시간의 틈에서는 내가 자네를 붙잡아 두겠네. 다시 가세!"', 5); } else if (G.map && G.map.M.bs) { enter(BS.entry, { from: BS.home }); say('교토 던전에서 쓰러졌어요… 나루부터 다시 숨어들어요 (이긴 층 0/4)', 5); } else enter(vill.town(S.home), 'door'); return; }   // v150 사신의 땅에서 쓰러지면 18번 사냥터
         renderPanel();
       });
       syncBgm(); syncSfx();
@@ -9769,7 +9760,7 @@
         if (!fresh) await chPick(); if (!alive) return;   // v394 서버 고르기 전에 캐릭터 고르기
         if (window.GoUpdates && !fresh) setTimeout(() => { if (alive) GoUpdates.show('rpg'); }, 600);   // v248
         G.touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-        if (S.tgBack && MAPBY[TG.home]) { S.tgBack = 0; const p = castleFront(TG.home); S.map = TG.home; S.x = p ? p.x : 0; S.y = p ? p.y : 0; markDirty(true); }   // v325 요괴왕을 이긴 뒤 다시 접속 = 부산진성 앞
+        if (S.tgBack && MAPBY[TG.home]) { S.tgBack = 0; const p = castleFront(TG.home); S.map = TG.home; S.x = p ? p.x : 0; S.y = p ? p.y : 0; markDirty(true); }   // v325 요괴왕을 이긴 뒤 다시 접속 = 한양 앞
         enter(S.map, S.x ? 'pos' : 'L');
         if (MAPBY[S.map].kind === 'field' && S.x) { /* 그 자리에서 이어서 */ }
         G.paused = false; G.playMark = S.play;

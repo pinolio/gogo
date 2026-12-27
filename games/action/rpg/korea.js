@@ -296,16 +296,17 @@
     [[r.a, END[i][0], r.st[0]], [r.b, END[i][1], r.st[n - 1]]].forEach(([v, sd, to]) => { const V = v && BY[v]; if (!V) return; if (sd === 'l') V.prev = to; else if (sd === 'r') V.next = to; else V.links.push({ side: sd, to, at: (SPOT[v] || {})[sd] }); });
   });
   { const a = F(83), b = F(85), s = OPP[a.flow.i] === 'l' ? 'u' : 'r', t = b.flow.i === OPP[s] ? null : OPP[s]; const o = t ? s : { u: 'r', r: 'u' }[s], q = a.flow.i === o ? OPP[b.flow.i] : o; a.next = 'f85'; b.next = 'f83'; a.flow.o = q; a.flow.op = 20; b.flow.o = OPP[q]; b.flow.op = 20; }   // 백두산 꼭대기에서 두 길이 만남
-  /* ---------- 던전 자리: 광개토대왕 던전 = 고구려 서울 국내성 · 저승문 = 강림차사 이야기의 제주 ---------- */
-  const GUK = NAME['국내성'].id, JEJU = NAME['제주'].id;
+  /* ---------- 던전 자리: 광개토대왕 던전 = 고구려 서울 국내성 · 저승문 = 강림차사 이야기의 제주 · 교토 던전 = 히데요시가 다스린 일본의 옛 서울 ---------- */
+  const GUK = NAME['국내성'].id, JEJU = NAME['제주'].id, KYO = NAME['교토'].id;
   if (D.SASIN) { D.SASIN.gateMap = D.SASIN.home = GUK; D.SASIN.rows.forEach(r => { if (r.id === D.SASIN.entry && r.data.exits) r.data.exits.d = GUK; }); }
   D.HELL.home = JEJU; if (D.GURI) D.GURI.home = GUK;
+  D.BS.home = D.BSFOLK.village = KYO; D.BS.rows.find(r => r.id === D.BS.entry).data.exits.d = KYO;
   // 나라의 명소 (지도에만 보임 · 나중에 던전을 더할 자리)
   const SIGHT = [['백두산', 128.08, 42.0, 1], ['한라산', 126.55, 33.37, 1], ['설악산', 128.36, 38.12, 1], ['지리산', 127.74, 35.3, 1], ['개마고원', 127.6, 40.9], ['구월산', 125.25, 38.5], ['오대산', 128.54, 37.79], ['태백산', 128.92, 37.1], ['속리산', 127.88, 36.54], ['계룡산', 127.28, 36.33], ['내장산', 126.95, 35.47], ['무등산', 127.0, 35.13], ['독도', 131.87, 37.24]];
   const VIL = MAPS.filter(m => m.kind === 'village'), dist = (a, b) => Math.hypot((a.geo[0] - b.geo[0]) * 88, (a.geo[1] - b.geo[1]) * 111);
   const tier = m => (m.tier != null ? m.tier : m.region), old = m => /^v\d$/.test(m.id);
   D.KOREA = {
-    ROAD, SIGHT, VIL, GATE_LV: ASIA ? ASIA.GATE_LV : 0, NAT: Object.assign({ kr: '한반도' }, ASIA ? ASIA.NAME : {}), SIGHTS: Object.assign({ kr: SIGHT }, ASIA ? ASIA.SIGHT : {}), BIGS: VIL.filter(m => m.big), NAME, GUK, JEJU, OPP, tier,
+    ROAD, SIGHT, VIL, GATE_LV: ASIA ? ASIA.GATE_LV : 0, NAT: Object.assign({ kr: '한반도' }, ASIA ? ASIA.NAME : {}), SIGHTS: Object.assign({ kr: SIGHT }, ASIA ? ASIA.SIGHT : {}), BIGS: VIL.filter(m => m.big), NAME, GUK, JEJU, KYO, DGV: [GUK, JEJU, KYO] /* 환생하면 바로 갈 수 있는 던전 마을 */, OPP, tier,
     lv0: m => (m.lv0 != null ? m.lv0 : D.LV_RANGE[m.region][0]),
     // 역참 이용료: 옛 마을끼리는 예전 값 그대로 · 새 마을은 70km 를 한 걸음으로 셈
     fee: (a, b) => (old(a) && old(b) ? D.stationFee(a.region, b.region) : a === b ? 0 : Math.max(1, Math.round(dist(a, b) / 70)) * (tier(b) + 1) * D.STATION.feeUnit),

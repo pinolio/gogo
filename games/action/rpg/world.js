@@ -44,7 +44,8 @@
   const mapCache = {}, MAPKEEP = 6;   // v389 최근 맵 4 → 6개 기억 (마을↔사냥터↔던전 오갈 때 다시 그리는 멈춤 줄이기)
   /* v120 연못 그림: t = 칸(32px) 지도 · W 물(못 지나감) · r 물가(지나감, 나무·꽃 안 놓음 = 칸 12) · . 빈칸 */
   /* v128 던전 입구 그림 (선생님 시안 · img/v79/dg_*.png, 칸에 맞춘 그림) · t: X 막힘(칸 10) · D 입구(칸 13, 지나감 · 나중에 다른 맵으로) · r 둘레(칸 12) · . 빈칸 */
-  const DUNGEON = {"dg_cave":{"w":224,"h":160,"t":["..rXr..",".rXXXr.","rXXXXXr","rXXDXXr",".XXDXX."]},"dg_ruin":{"w":192,"h":192,"t":["......",".rXXr.",".XXXX.","XXXXXX","XXDXXX","rXDrXX"]}}, DUNGEON_KEYS = ['dg_cave', 'dg_ruin'];
+  /* dg_kyoto = 교토 던전 성 (그림은 natcity.js 가 jp_castle2 로 세움) */
+  const DUNGEON = {"dg_cave":{"w":224,"h":160,"t":["..rXr..",".rXXXr.","rXXXXXr","rXXDXXr",".XXDXX."]},"dg_ruin":{"w":192,"h":192,"t":["......",".rXXr.",".XXXX.","XXXXXX","XXDXXX","rXDrXX"]},"dg_kyoto":{"w":448,"h":256,"t":["XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXDDXXXXXX"]}}, DUNGEON_KEYS = ['dg_cave', 'dg_ruin'];
   const POND = {"pond_s":{"w":81,"h":75,"t":["rr.","rWr","..."]},"pond_m":{"w":166,"h":129,"t":[".rrrr.","rWWWr.","rWWWr.","rrWr..","......"]},"pond_l":{"w":206,"h":189,"t":[".rrrrr.","rrWWWr.","rWWWWWr","rWWWWWr","rrWWWr.","rrrrrr."]}}, POND_KEYS = ['pond_s', 'pond_m', 'pond_l'], POND_REG = [0, 1, 2, 3, 4, 7];
   /* v144 성 그림을 선생님 그림(bld_castle.png 820×640)으로 바꿈 · 그림 폭 = 칸 폭 + 150 (예전 820×673 · +90)
    * v130 성(도원수 진영) 그림 의 문 자리 → 지도 좌표 (game.js drawObj 와 같은 크기·자리)
@@ -596,10 +597,10 @@
       solid: [[0, 0, 16, 4], [0, 4, 3, 3], [20, 0, 11, 3], [26, 3, 5, 4], [31, 0, 13, 2], [46, 0, 4, 10], [2, 7, 3, 3], [1, 9, 1, 2], [46, 9, 1, 2],
         [2, 15, 2, 2], [7, 14, 3, 3], [10, 14, 5, 1], [30, 15, 2, 2], [34, 17, 2, 2], [40, 19, 2, 1], [45, 15, 2, 3],
         [0, 16, 2, 13], [0, 29, 28, 3], [5, 25, 4, 3], [29, 25, 5, 4], [28, 28, 1, 2], [35, 25, 2, 3], [42, 24, 1, 2], [42, 27, 3, 3], [47, 26, 2, 3], [28, 30, 10, 1], [41, 30, 9, 1]] },
-    v2: { img: 'vilv2_ground', dg: [22, 0],   // 평양 (대숲 · 평양성 · 12시 광개토대왕 던전 폐허)
+    v2: { img: 'vilv2_ground',   // 평양 (대숲 · 평양성 · 광개토대왕 던전 폐허는 국내성으로 옮겨 그림에서도 대숲으로 바꿈)
       b: { potion: [6, 7, 7, 4, 9], train: [18, 8, 5, 3, 20], school: [31, 6, 11, 5, 36], chief: [3, 14, 6, 5, 6], castle: [32, 17, 12, 9, 38] },
       forge: [20, 14, 5, 3], station: [18, 21, 7, 3, 25.5, 25], store: [848, 672], shop: [530, 700], npc: { g0: [205, 690], g1: [330, 610], g4: [650, 640] }, over: [[282, 672, 104, 60, 772]],
-      solid: [[0, 0, 21, 4], [28, 0, 22, 4], [0, 4, 5, 5], [45, 4, 5, 5], [3, 19, 2, 1], [7, 19, 2, 1], [9, 21, 1, 3], [11, 21, 1, 3], [18, 24, 7, 3], [18, 27, 2, 2], [28, 14, 1, 2], [32, 14, 2, 2], [39, 14, 4, 2], [45, 13, 3, 3],
+      solid: [[0, 0, 50, 4], [0, 4, 5, 5], [45, 4, 5, 5], [3, 19, 2, 1], [7, 19, 2, 1], [9, 21, 1, 3], [11, 21, 1, 3], [18, 24, 7, 3], [18, 27, 2, 2], [28, 14, 1, 2], [32, 14, 2, 2], [39, 14, 4, 2], [45, 13, 3, 3],
         [47, 18, 3, 14], [0, 20, 3, 12], [3, 27, 14, 5], [39, 26, 8, 6], [28, 30, 11, 2], [12, 19, 3, 4], [2, 14, 1, 5]] },   // v325 그림 속 담·벽 칸 (벽 넘어다니지 않게)
     v3: { img: 'vilv3_ground',   // 한양 (갈대 늪 · 한양 도성 문)
       b: { potion: [4, 3, 9, 6, 8], train: [18, 4, 5, 5, 20], school: [33, 2, 16, 9, 42], chief: [1, 14, 13, 9, 8], castle: [33, 14, 17, 9, 41] },   // v311 선생님 12/11: 건물 막힌 곳을 한 칸씩 줄임 (이장 댁·역참 사이 길 · 왼쪽 출구 · 도성 옆 길) → v325 선생님 12/13 '건물 벽을 넘어다님': 줄이며 그림 속 담·지붕까지 걸어 다녀서 그림 테두리에 맞춰 되돌림 (사이 길 x14·도성 옆 길 x30~32 는 그대로)
@@ -648,9 +649,6 @@
     if (P.forge) { const f = P.forge; map.forge = { x: f[0], y: f[1], w: f[2], h: f[3] }; fill(f, 9); }
     if (P.station) { const t = P.station; map.station = Object.assign(map.station || {}, { x: t[0], y: t[1], w: t[2], h: t[3], nx: t[4], path: t[5] }); fill(t, 11); }
     if (P.fountain) { map.fx = P.fountain[0]; map.fy = P.fountain[1]; fill([map.fx, map.fy, 2, 2], 8); }
-    if (P.dg && !(map.dgs && map.dgs[0])) fill([P.dg[0], P.dg[1], 6, 6], 3);   // 던전이 옮겨 간 뒤의 폐허 그림은 막힌 곳
-    if (P.dg && map.dgs && map.dgs[0]) { const d0 = map.dgs[0], DG = DUNGEON[d0.k]; d0.x = P.dg[0]; d0.y = P.dg[1]; for (let i = keepT.length - 1; i >= 0; i--) if (keepT[i][2] === 10 || keepT[i][2] === 13) keepT.splice(i, 1);
-      DG.t.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === 'X') keepT.push([d0.x + i, d0.y + j, 10]); else if (ch === 'D') keepT.push([d0.x + i, d0.y + j, 13]); })); }   // 그림 속 폐허 입구 자리로
     if (P.stele && map.gStele) { const g = map.gStele; for (let i = keepT.length - 1; i >= 0; i--) if (keepT[i][2] !== 10 && keepT[i][2] !== 13) keepT.splice(i, 1); g.tx = P.stele[0]; g.ty = P.stele[1]; g.x = (g.tx + 1) * TS; g.y = (g.ty + 1) * TS; keepT.push([g.tx, g.ty, 3], [g.tx + 1, g.ty, 3]); }
     if (P.jj && map.jjGate) { map.jjGate.x = P.jj[0]; map.jjGate.y = P.jj[1]; }
     keepT.forEach(([x, y, v]) => set(x, y, v));
@@ -874,7 +872,6 @@
           for (let x = b.x - 2; x <= b.x + b.w + 1; x++) set(x, yb, 1);
         }
       });
-      if (D.GURI && (id === 'v2' || id === D.GURI.home)) { const g0 = D.GURI.stele, g = { tx: VX(g0.tx), ty: VY(g0.ty) }; set(g.tx, g.ty, 3); set(g.tx + 1, g.ty, 3); map.gStele = { tx: g.tx, ty: g.ty, x: (g.tx + 1) * TS, y: (g.ty + 1) * TS, text: id === D.GURI.home ? g0.text.replace(/ \(진짜.*$/, '') : g0.text, name: g0.name, img: g0.img }; }   // v149 구리마을 광개토대왕비 (선생님 그림이 오면 그림)
       const FX = VX(17), FY = VY(14); map.fx = FX; map.fy = FY;   // v158 분수 자리 (예전 17,14)
       if (!R.castle) { set(FX, FY, 8); set(FX + 1, FY, 8); set(FX, FY + 1, 8); set(FX + 1, FY + 1, 8); for (let x = FX - 2; x <= FX + 3; x++) { set(x, FY - 1, 1); set(x, FY + 2, 1); } for (let y = FY - 1; y <= FY + 2; y++) { set(FX - 2, y, 1); set(FX + 3, y, 1); } for (let y = mid + 2; y < FY - 1; y++) set(FX, y, 1); }
       // 나무 몇 그루 · 꽃
@@ -1089,10 +1086,8 @@
       : ['vh_choga', 'vh_giwa', 'vh_small', 'vh_choga', 'vh_giwa', 'vh_small', 'vh_choga'];
     const want = map.M.small ? 11 : map.R.castle ? 5 : 7;
     const folk = (map.army || []).map(a => [a.x, a.y]);
-    if (D.GURI && (map.id === 'v2' || map.id === D.GURI.home)) D.GURI.folk.forEach(f => folk.push([VXf(f.at[0]), VYf(f.at[1])]));
     if (D.YSFOLK && map.M.id === D.YSFOLK.village) D.YSFOLK.folk.forEach(f => folk.push([f.at[0], f.at[1]]));
     if (D.DRFOLK && map.M.id === D.DRFOLK.village) D.DRFOLK.folk.forEach(f => folk.push([f.at[0], f.at[1]]));   // v304
-    if (D.BSFOLK && map.M.id === D.BSFOLK.village) D.BSFOLK.folk.forEach(f => folk.push([f.at[0], f.at[1]]));   // v317
     const GRASS = [0, 2, 3, 5], placed = [];
     const busy = new Set(), mark = (x0, y0, x1, y1) => { for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) busy.add(x + ',' + y); };
     map.buildings.forEach(b => { const ww = (b.w * TS + (b.type === 'castle' ? 150 : 34)) / TS, hh = ww * (b.type === 'castle' ? 0.75 : 0.8), cx = b.x + b.w / 2, by = b.y + b.h; mark(cx - ww / 2 - 0.5, by - hh, cx + ww / 2 + 0.5, by); });   // 건물 그림이 덮는 곳 (칸보다 큼)
@@ -1982,7 +1977,7 @@
       const im = new Image(); im.decoding = 'async'; e = V79[n] = { im, ok: false, bad: false, cbs: [] };
       im.onload = () => { e.ok = true; e.cbs.splice(0).forEach(f => { try { f(); } catch (er) { console.warn('[rpg] 그림', er); } }); };
       im.onerror = () => { if (WEBP.has(n) && orPng(im)) return; e.bad = true; e.cbs.length = 0; };
-      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^rb\d(_3[a-z]|[bc]_)|^kr_|^sg_|^(npc_)?(jp|cn)_?|^gear_/.test(n) ? '.webp' : '.png') + (/^(kr_|sg_|jp_|cn_|npc_(jp|cn))/.test(n) ? '?v=1' : /^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
+      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^rb\d(_3[a-z]|[bc]_)|^kr_|^sg_|^(npc_)?(jp|cn)_?|^gear_/.test(n) ? '.webp' : '.png') + (/^(kr_|sg_|jp_|cn_|npc_(jp|cn))/.test(n) ? '?v=1' : /^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /^vilv2m?_/.test(n) ? '?v=479' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
     }
     if (e.ok) return e.im;
     if (cb && !e.bad) e.cbs.push(cb);

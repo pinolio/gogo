@@ -72,6 +72,9 @@
       bld('chief', 4, 14); bld('potion', 15, 14);
       if (!M.noForge) { map.forge = { x: FX(43, 3), y: 25, w: 3, h: 2 }; block(map.forge.x, 25, 3, 2, 9); }
     }
+    // 교토 던전 (data.js BS): 위쪽 구역 하나를 통째로 쓰는 검은 성 · 문 칸(13)은 큰길 바로 위
+    if (M.id === T.D.BS.home) { const DG = T.DUNGEON.dg_kyoto, dw = DG.t[0].length, dh = DG.t.length, x0 = FX(89, dw), y0 = 17 - dh; DG.t.forEach((r, j) => [...r].forEach((ch, i) => set(x0 + i, y0 + j, ch === 'D' ? 13 : 10)));
+      map.dgs = [{ k: 'dg_kyoto', x: x0, y: y0, to: T.D.BS.entry }]; map.props.push({ n: 'jp_castle2', x: x0, y: y0, fw: dw, fh: dh, pw: DG.w, label: T.D.BS.name, lm: true, glow: '#FF4A3A' }); used.push([x0, y0, x0 + dw - 1, 16]); map.bsAt = [[x0 + 3.5, 18], [x0 + dw - 1.5, 18]]; }
     const by = K === 'big' ? 23 : 15;   // 명소 바닥 줄
     const arch = (n, yb, pw, half) => { [-half - 1, half].forEach(d => set(cx + d, yb, 10)); map.props.push({ n, x: cx - half - 1, y: yb, fw: half * 2 + 2, fh: 1, pw, thru: true }); };   // 밑으로 지나가는 문
     if (L && K !== 'small') { const pw = (K === 'mid' && L.mid) || L.pw, fw = Math.round(pw / TS) - (L.in || 0) * 2, x0 = Math.round(cx - fw / 2);
@@ -186,7 +189,7 @@
     map.buildings.forEach(b => { map.objs.push({ img: { width: b.w * TS + 34, height: 220 }, x: b.x * TS - 17, y: (b.y + b.h) * TS - 214, sy: (b.y + b.h) * TS - 1, b }); map.glows.push({ x: (b.door.x + 0.5) * TS, y: (b.y + b.h - 1) * TS, r: 80, col: '#FFD27A' }); });
     if (map.forge) { const f = map.forge; map.objs.push({ img: { width: 150, height: 150 }, x: f.x * TS - 22, y: (f.y + f.h) * TS - 146, sy: (f.y + f.h) * TS - 1, forge: f }); map.glows.push({ x: (f.x + 0.7) * TS, y: (f.y + 1.2) * TS, r: 80, col: '#FF8A3D' }); }
     if (map.station) { const s = map.station; map.objs.push({ station: s, img: { width: s.w * TS + 66, height: 220 }, x: s.x * TS - 33, y: (s.y + s.h) * TS - 214, sy: (s.y + s.h) * TS - 1 }); }
-    map.props.forEach(p => { const cx = (p.x + p.fw / 2) * TS, by = (p.y + p.fh) * TS + 2, hh = p.pw * (p.house ? 1.12 : p.pw > 400 ? 0.8 : 2.2); map.objs.push({ p79: p.n, pw: p.pw, flip: p.flip, cx, by, img: { width: p.pw, height: hh }, x: cx - p.pw / 2, y: by - hh, sy: by - 3, label: p.label }); if (p.house && !soft) map.glows.push({ x: cx, y: by - 40, r: 90, col: '#FFC46A' }); });
+    map.props.forEach(p => { const cx = (p.x + p.fw / 2) * TS, by = (p.y + p.fh) * TS + 2, hh = p.pw * (p.house ? 1.12 : p.pw > 400 ? 0.8 : 2.2); map.objs.push({ p79: p.n, pw: p.pw, flip: p.flip, cx, by, img: { width: p.pw, height: hh }, x: cx - p.pw / 2, y: by - hh, sy: by - 3, label: p.label }); if (p.glow) [-0.32, 0, 0.32].forEach(k => map.glows.push({ x: cx + k * p.pw, y: by - 60, r: 130, col: p.glow })); if (p.house && !soft) map.glows.push({ x: cx, y: by - 40, r: 90, col: '#FFC46A' }); });
     map.trees.forEach(([tx, ty, im, S, fl]) => { const bx = tx * TS + 16, by = (ty + 1) * TS - 2; x.fillStyle = 'rgba(20,30,10,.26)'; x.beginPath(); x.ellipse(bx + 3, by - 2, S * 0.26, 7, 0, 0, 7); x.fill(); map.objs.push({ jj: 'deco', im, dw: S, flip: fl, noSh: true, img: { width: S, height: S * 1.2 }, x: bx - S / 2, y: by - S * 1.2, sy: by, bx, by }); });
     map.lamps.forEach(([tx, ty]) => { const L = LK.lamp, cx = tx * TS + 16, by = (ty + 1) * TS - 2; x.fillStyle = 'rgba(20,14,30,.3)'; x.beginPath(); x.ellipse(cx, by - 2, 13, 5, 0, 0, 7); x.fill(); map.objs.push({ p79: L[0], pw: L[1], cx, by, img: { width: L[1], height: 110 }, x: cx - L[1] / 2, y: by - 110, sy: by - 1 }); map.glows.push({ x: cx, y: by - 62, r: 74, col: '#FFB45A' }); });
     if (map.way) map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y });
