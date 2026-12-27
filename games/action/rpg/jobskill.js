@@ -15,7 +15,7 @@
     ['parry', '검사', '받아치기', 6.0, 12, 4, 0, '#FFE27A', '1초 안에 들어온 공격 하나를 막고 크게 되돌려요 (보스의 즉사 공격은 막지 못해요)'],
     ['pierce', '창술사', '꿰뚫기', 3.6, 5, 4, 0, '#8FD8FF', '일직선에 있는 적을 모두 두 번 꿰뚫어요'],
     ['whirl', '창술사', '회오리 창', 1.6, 7, 5, 0, '#7FF0D8', '둘레의 적을 끌어모으며 네 번 때려요 (보스는 끌려오지 않아요)'],
-    ['swapel', '원소술사', '속성 바꾸기', 0, 10, 3, 1, '#FFD0F0', '다음 마법 하나가 적의 약점 속성으로 바뀌어요. 약점이 없는 적이면 위력 +20%'],
+    ['swapel', '원소술사', '속성 바꾸기', 0, 10, 3, 1, '#FFD0F0', '다음 스킬 하나가 적의 약점 속성으로 바뀌어요. 약점이 없는 적이면 위력 +20%'],
     ['tri', '원소술사', '삼원소 폭발', 3.2, 9, 6, 0, '#FF9A5A', '방금 쓴 서로 다른 세 속성이 차례로 터져요. 모자라면 불·물·번개로 채워요'],
     ['spirit', '소환술사', '정령 부르기', 0.8, 30, 6, 0, '#9CFFB0', '불·물·바람·땅·번개 정령 가운데 하나가 25초 동안 함께 싸워요 (1초마다 한 번)'],
     ['together', '소환술사', '함께 공격', 5.0, 8, 4, 0, '#FFC890', '펫·정령·승병·소환수가 모두 한 적에게 달려들어요 (함께 있는 동료가 있어야 해요)'],
@@ -23,8 +23,8 @@
     ['four', '계백', '황산벌 네 번의 싸움', 4.0, 45, 8, 0, '#FF8A6A', '적에게 나아가며 네 번 이어서 베어요'],
     ['horse', '광개토대왕', '개마무사 돌격', 2.5, 40, 10, 0, '#8FE8FF', '말을 타고 5초 동안 빠르게 달려요. 부딪힌 적은 한 번에 큰 피해를 받고, 많으면 두 번까지 부딪혀요'],
     ['wave', '을지문덕', '살수의 물살', 14.0, 40, 10, 0, '#5AB8FF', '큰 물결이 앞으로 나아가며 적을 밀어내고 3초 동안 느리게 해요'],
-    ['powder', '최무선', '화약 융합', 0.6, 40, 8, 1, '#FF9A3D', '다음 융합 마법(기본 마법끼리)이 같은 자리에서 위력 60%로 한 번 더 터져요'],
-    ['clock', '장영실', '자격루', 0, 60, 8, 1, '#8FD0FF', '8초 동안 마법 다시 쓰는 시간이 두 배 빨리 흘러요'],
+    ['powder', '최무선', '화약 융합', 0.6, 40, 8, 1, '#FF9A3D', '다음 융합 스킬(기본 스킬끼리)이 같은 자리에서 위력 60%로 한 번 더 터져요'],
+    ['clock', '장영실', '자격루', 0, 60, 8, 1, '#8FD0FF', '8초 동안 기본·융합 스킬을 다시 쓰는 시간이 두 배 빨리 흘러요'],
     ['monks', '사명대사', '의승군', 0.48, 45, 10, 0, '#FFB86A', '승병 셋이 20초 동안 내 앞에서 싸워요. 함께 있는 동안 받는 피해 −15%'],
     ['ambush', '곽재우', '의병 매복', 3.2, 45, 10, 0, '#FF6A6A', '숨어 있던 의병 다섯이 차례로 튀어나와 적을 베어요']
   ];
@@ -34,9 +34,9 @@
   const KEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyH', 'KeyN'], KN = ['A', 'S', 'D', 'H', 'N'];
   const of = j => LIST.filter(r => r[1] === j).map(r => DEF[r[0]]);
   /* 배운 기술 모두(all)와 쓰는 칸 다섯(mine = A S D H N)
-   *  공통 스킬은 레벨이 되면(환생했으면 처음부터) 저절로 · 전직 기술은 전직하면 저절로
-   *  칸은 마법 창에서 고름(S.jset) · 고르지 않은 칸은 전직 기술 → 공통 스킬 순서로 저절로 채움 · 융합 재료로 쓰는 기술은 칸에서 빠짐 */
-  const all = S => { const old = [S.job, S.job2, S.job3].filter(Boolean).flatMap(of); return old.filter(d => !d.more).concat(old.filter(d => d.more), of('공통').filter(d => S.reb > 0 || S.lv >= d.lv)); };
+   *  공통 스킬은 지역의 도술 서원에서, 나머지는 스승의 가르침으로 배움 → S.jk (skillbook.js · 선생님 12/27)
+   *  칸은 스킬 창에서 고름(S.jset) · 고르지 않은 칸은 스승 기술 → 공통 스킬 순서로 저절로 채움 · 융합 재료로 쓰는 기술은 칸에서 빠짐 */
+  const all = S => { const have = new Set(S.jk || []), L = LIST.map(r => DEF[r[0]]).filter(d => have.has(d.id)); return L.filter(d => d.job !== '공통').concat(L.filter(d => d.job === '공통')); };
   const usedBy = S => { const u = {}; (S.skills || []).forEach(id => { if (String(id).startsWith('fu:js.')) { const f = fuse(...id.slice(3).split('+')); if (f) f.fusion.forEach(q => { u[q] = f.name; }); } }); return u; };
   const mine = S => { const u = usedBy(S), L = all(S).filter(d => !u['js.' + d.id]), set = Array.isArray(S.jset) ? S.jset : [], out = [0, 1, 2, 3, 4].map(i => { const d = DEF[set[i]]; return d && L.includes(d) && set.indexOf(set[i]) === i ? d : null; }), rest = L.filter(d => !out.includes(d)); return out.map(d => d || rest.shift() || null); };
   // 칸에 넣기: 다른 칸에 있던 기술이면 자리를 서로 바꿈
@@ -62,11 +62,10 @@
   const fuImg = sk => url('f_' + sk.key.replace('+', '_'));
 
   function engine(X) {
-    // v428 전직 맛보기: 저장하지 않고 빈 칸 하나에 기술을 잠깐 넣음 (T = { id, t: 남은 초 } · 시간은 game.js tryTick)
-    let T = null; const mineT = () => { const L = mine(X.S()); if (T && !L.some(d => d && d.id === T.id)) L[Math.max(0, L.indexOf(null))] = DEF[T.id]; return L; };
+    const mineT = () => mine(X.S()), PW = id => DEF[id].pow * X.prof(id);   // PW = 숙련도까지 곱한 위력 (쓴 뒤에 나중에 때리는 것)
     const { G, hitMon, mDist, Fx, float, later: _l } = X, J = { cd: {}, last: [], K: 1, fu: false };
     const inDuel = () => !!(G.duel && G.duel.st !== 'end');
-    const mag = () => X.S().job === '법사', pow = v => (mag() ? X.ST().mag : X.ST().atk) * v * J.K, withK = (k, fu, f) => { const a = J.K, b = J.fu; J.K = k; J.fu = fu; try { return f(); } finally { J.K = a; J.fu = b; } }, tagF = els => (J.fu ? Object.assign((els || []).slice(), { fu: true }) : els || []);   // J.K = 전직 융합의 위력 곱 · J.fu = 융합 표시 (융합이 안 통하는 장수)
+    const pow = v => Math.max(X.ST().mag, X.ST().atk) * v * J.K   /* 공격력과 마법 공격력 가운데 높은 쪽 (직업이 없어짐) */, withK = (k, fu, f) => { const a = J.K, b = J.fu; J.K = k; J.fu = fu; try { return f(); } finally { J.K = a; J.fu = b; } }, tagF = els => (J.fu ? Object.assign((els || []).slice(), { fu: true }) : els || []);   // J.K = 전직 융합의 위력 곱 · J.fu = 융합 표시 (융합이 안 통하는 장수)
     const live = () => G.mons.filter(m => !m.dead && !m.pvp && !m.hidden);
     const later = (f, ms) => { const mp = G.map, k = J.K, fu = J.fu; setTimeout(() => { if (G.map === mp && !G.dead && !G.ptDown && !inDuel()) withK(k, fu, f); }, ms); };
     const free = m => !m.boss && !m.def.noCC && !m.def.noFx && !m.def.noKnock;
@@ -98,7 +97,7 @@
       parry() { J.parry = 1; pose('a', 900); Fx.burst(G.px, oy(), 14, Fx.pal('light')); },
       pierce() { const [dx, dy] = X.aim(250); face(dx, dy); for (let i = 0; i < 2; i++) { const f = () => { pose('s', 240); const b = i ? 9 : -9; Fx.lance(G.px - dy * b, oy() + dx * b, dx, dy, 250, i ? { id: '@lightspear', col: '#FFE27A', h: 84 } : { col: '#6FE0FF' }); G.shake = Math.max(G.shake, 4); live().forEach(m => { if (X.mBeam(m, G.px, oy(), dx, dy, 250, 44)) hit(m, DEF.pierce.pow); }); }; if (i) later(f, 220); else f(); } },
       whirl() { J.wh = { t: 0 }; for (let i = 0; i < 4; i++) { const f = () => { live().forEach(m => { const d = mDist(m, G.px, oy()); if (d > 150) return; if (free(m) && d > 34) { const k = Math.min(1, (d - 30) / d) * 0.55; X.moveMon(m, (G.px - m.x) * k, (G.py - m.y) * k); } hit(m, DEF.whirl.pow); }); Fx.slash(G.px, oy(), Math.cos(i * 1.6), Math.sin(i * 1.6), false); }; if (i) later(f, i * 190); else f(); } },
-      swapel() { J.swap = 10; Fx.burst(G.px, G.py - 40, 14, Fx.pal('light')); float(G.px, G.py - 92, '다음 마법의 속성이 바뀌어요!', '#FFD0F0'); },
+      swapel() { J.swap = 10; Fx.burst(G.px, G.py - 40, 14, Fx.pal('light')); float(G.px, G.py - 92, '다음 스킬의 속성이 바뀌어요!', '#FFD0F0'); },
       tri() { const m = near(400), x = m ? m.x : G.px + G.fx * 130, y = m ? m.y - m.spr.h / 2 : oy() + G.fy * 130, L = J.last.slice(-3); ['fire', 'water', 'thunder', 'wind'].forEach(e => { if (L.length < 3 && !L.includes(e)) L.push(e); });
         L.forEach((e, i) => { const f = () => { const px = m && !m.dead ? m.x : x, py = m && !m.dead ? m.y - m.spr.h / 2 : y; Fx.nova(px, py, 100 + i * 12, [e]); G.shake = Math.max(G.shake, 4); live().forEach(q => { if (mDist(q, px, py) < 100 + i * 12) hit(q, DEF.tri.pow, [e]); }); }; if (i) later(f, i * 240); else f(); }); },
       spirit() { const el = EL5[Math.floor(Math.random() * 5)]; J.spi = { el, t: 25, k: 0.4, x: G.px - 40, y: G.py - 60 }; Fx.nova(G.px - 40, G.py - 50, 46, [el]); float(G.px, G.py - 92, `${ELN[el]} 정령!`, '#9CFFB0'); },
@@ -108,7 +107,7 @@
       four() { for (let i = 0; i < 4; i++) { const f = () => { const m = near(330), a = m ? Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px) : Math.atan2(G.fy, G.fx), dx = Math.cos(a), dy = Math.sin(a), gap = m ? Math.max(0, mDist(m, G.px, oy()) - 26) : 60; face(dx, dy); X.move(dx * Math.min(74, gap), dy * Math.min(74, gap)); pose('a', 200); G.inv = Math.max(G.inv, 0.25); Fx.slashX(G.px, oy(), dx, dy, [{ col: '#DCE8FF', w: 160 }, { col: '#FFB06A', w: 172, fl: 1 }, { hot: 1, w: 186 }, { hot: 1, w: 250, dur: 0.5 }][i]); if (i === 3) { Fx.nova(G.px + dx * 40, oy() + dy * 40, 105, ['fire']); G.shake = Math.max(G.shake, 9); } if (i === 3) float(G.px, G.py - 100, '황산벌!', '#FF6A4A'); cone(dx, dy, 92, DEF.four.pow); }; if (i) later(f, i * 200); else f(); } },
       horse() { J.horse = 5; J.hs = new Map(); G.inv = Math.max(G.inv, 0.3); Fx.nova(G.px, G.py - 10, 70, ['wind']); float(G.px, G.py - 110, '개마무사!', '#8FE8FF'); },
       wave() { const [dx, dy] = X.aim(340); face(dx, dy); pose('s', 380); J.wv = { x: G.px + dx * 20, y: G.py - 10 + dy * 20, dx, dy, d: 0, hit: new Set(), map: G.map, fx: 0, K: J.K, fu: J.fu }; G.shake = Math.max(G.shake, 6); },
-      powder() { J.pow = 20; Fx.burst(G.px, G.py - 40, 18, Fx.pal('fire')); float(G.px, G.py - 92, '화약을 채웠어요! 다음 융합 마법이 한 번 더', '#FFB86A'); },
+      powder() { J.pow = 20; Fx.burst(G.px, G.py - 40, 18, Fx.pal('fire')); float(G.px, G.py - 92, '화약을 채웠어요! 다음 융합 스킬이 한 번 더', '#FFB86A'); },
       clock() { J.clock = 8; Fx.nova(G.px, oy(), 80, ['water']); float(G.px, G.py - 92, '자격루! 시간이 빨라져요', '#8FD0FF'); },
       monks() { J.monks = [0, 1, 2].map(i => ({ i, x: G.px + (i - 1) * 40, y: G.py + 6, t: 20, k: 0.3 + i * 0.3, f: G.face || 1, at: 0 })); J.monks.forEach(u => Fx.burst(u.x, u.y - 20, 8, Fx.pal('light'))); float(G.px, G.py - 92, '의승군이 왔어요!', '#FFB86A'); },
       ambush() { for (let i = 0; i < 5; i++) later(() => { const L = live().filter(m => mDist(m, G.px, oy()) < 380).sort((a, b) => mDist(a, G.px, oy()) - mDist(b, G.px, oy())), m = L[i % Math.max(1, L.length)]; const s = i % 2 ? 1 : -1, x = m ? m.x : G.px + G.fx * 90, y = m ? m.y : G.py + G.fy * 90; (J.amb = J.amb || []).push({ x: x + s * 62, y: y + 2, f: -s, t: 0, m, map: G.map, K: J.K, fu: J.fu }); Fx.burst(x + s * 62, y - 14, 8, Fx.pal('earth')); }, i * 170 + 10); }
@@ -121,14 +120,14 @@
     function can(safe) {   // 지금 전직 기술을 쓸 수 있는지
       if (G.dead || G.ptDown || (G.pst && G.pst.stun > 0)) return false;
       if (G.pst && (G.pst.fear > 0 || G.pst.charm > 0)) { X.say('공포에 질려 기술을 쓸 수 없어요!', 1.2); return false; }
-      if (G.duel) { X.say('대결에서는 전직 기술을 쓸 수 없어요', 1.6); return false; }
+      if (G.duel) { X.say('대결에서는 이 스킬을 쓸 수 없어요', 1.6); return false; }
       if (G.room && !G.room.train) return false;
       if (!safe && G.map.M.kind !== 'field' && !G.map.M.train) { X.say('마을에서는 공격 기술을 쓸 수 없어요', 1.6); return false; }
       return true;
     }
     Fx.artLoad(); const art = Fx.art;   // v421 그린 효과 그림
     const F = window.GoRPGJobFuse.engine({ G, X, Fx, float, live, near, free, hit, withK, later, face, pose, oy, J, img, spr });
-    const M = MO.engine({ G, X, Fx, float, live, near, free, later, face, pose, oy, J, img, spr }, F.H); Object.keys(M.DO).forEach(k => { DO[k] = () => M.DO[k](DEF[k].pow); });
+    const M = MO.engine({ G, X, Fx, float, live, near, free, later, face, pose, oy, J, img, spr }, F.H); Object.keys(M.DO).forEach(k => { DO[k] = () => M.DO[k](PW(k)); });
     /* v423 내 소환수·정령·승병을 같은 지도의 친구에게 알림: 바뀔 때와 새 친구가 왔을 때만 한 번 (보내는 양을 아끼려고 움직임은 받는 쪽이 그림) */
     let alSeq = 0, alSig = '', alT = 0;
     const no = q => (q.no = q.no || ++alSeq);
@@ -160,17 +159,17 @@
     const peerList = (L, now) => { const P = X.peers(); if (P) P.forEach(p => (p.al || []).forEach(o => { if (o.s) F.sumDraw(o.s, L, now); else if (o.m) o.m.forEach(u => L.push(monkDraw(u))); else { const s = o.e, b = Math.sin(now / 300) * 4; L.push({ y: p.y + 2, drp: c => spr(c, 'u_' + s.el, s.x, s.y + 28 + b, 62, p.face || 1, Math.min(1, s.t * 2)) }); } })); };
     const A = {
       peerAl,
-      J, F, mine: mineT, get trial() { return T; }, set trial(v) { T = v; },
+      J, F, mine: mineT,
       own: mineT, all: () => all(X.S()), used,   // 융합 재료로 쓰는 기술은 빠져 있음
       use(i) {
         const S = X.S(), d = mineT()[i]; if (!d) return false;
         if (!G.dead && F.reOn('js.' + d.id)) return F.re('js.' + d.id);   // 다시 누르는 기술
         if (!can(d.safe) || (J.cd[d.id] || 0) > 0) return false;
         const mp = Math.round(X.ST().mp * d.mp / 100); if (S.mp < mp) { X.say('마나가 부족해요 (X: 마나 포션)', 1.6); return false; }
-        if (DO[d.id]() === false) return false;
+        if ((d.more ? DO[d.id]() : withK(X.prof(d.id), false, DO[d.id])) === false) return false; X.used(d.id);
         S.mp -= mp; J.cd[d.id] = d.cd * X.cdK(); X.sfx(d.id); X.net('js:' + d.id); return true;
       },
-      // 전직 융합 쓰기 (game.js cast 가 부름 · mg = 마법 등급·칸 숫자) → 다시 쓰는 시간(초) 또는 false
+      // 전직 융합 쓰기 (game.js cast 가 부름 · mg = 숙련도 배수) → 다시 쓰는 시간(초) 또는 false
       fuse(sk, mg) {
         const S = X.S(); if (!can(false)) return false;
         const mp = Math.round(X.ST().mp * sk.mpP / 100); if (S.mp < mp) { X.say('마나가 부족해요 (X: 마나 포션)', 1.6); return false; }
@@ -193,7 +192,7 @@
         if (sk.fusion && J.pow > 0) { J.pow = 0; later(() => { float(G.px, G.py - 104, '화약 융합!', '#FF9A3D'); again(DEF.powder.pow); }, 700); }
       },
       cdRate: () => (J.clock > 0 && !inDuel() ? 2 : 1),
-      basic(dx, dy) { if (!inDuel()) M.basic(dx, dy); if (J.star > 0 && !inDuel()) later(() => { J.stS = { a: Math.atan2(dy, dx), t: 0 }; cone(dx, dy, 100, DEF.star.pow, { uq: true }); for (let i = 0; i < 3; i++) Fx.burst(G.px + dx * (40 + i * 20), oy() + dy * (40 + i * 20), 3, Fx.pal('light')); }, 110); },
+      basic(dx, dy) { if (!inDuel()) M.basic(dx, dy); if (J.star > 0 && !inDuel()) later(() => { J.stS = { a: Math.atan2(dy, dx), t: 0 }; cone(dx, dy, 100, PW('star'), { uq: true }); for (let i = 0; i < 3; i++) Fx.burst(G.px + dx * (40 + i * 20), oy() + dy * (40 + i * 20), 3, Fx.pal('light')); }, 110); },
       speed: () => (inDuel() ? 0 : J.horse > 0 ? 60 : J.fsp > 0 ? 30 : 0),
       take: src => { if (inDuel() || (src && src.pvp)) return 1; M.hurt(); if (J.fon) J.fon(); return (J.fgT > 0 ? J.fgK : 1) * (J.guard > 0 ? 0.8 : 1) * (J.monks ? 0.85 : 1) * ((J.sum || []).some(q => q.id === 's_turtle') ? 0.9 : 1); },
       // 받아치기: true = 막음
@@ -201,7 +200,7 @@
         if (J.fb > 0 && !inDuel() && !(src && src.pvp)) { J.fb--; J.fbGot++; G.inv = Math.max(G.inv, 0.3); float(G.px, G.py - 92, '막음!', '#9CF0FF'); Fx.burst(G.px, G.py - 24, 8, Fx.pal('light')); X.sfx('parry'); return true; }   // 융합: 금강 반격 · 맞불 돌진
         if (!(J.parry > 0) || inDuel() || (src && src.pvp)) return false; J.parry = 0; G.inv = Math.max(G.inv, 0.5); let m = src && (src.src || src); if (!m || !m.def || m.dead || !G.mons.includes(m)) m = near(260);
         float(G.px, G.py - 92, '받아치기!', '#FFE27A'); Fx.nova(G.px, oy(), 70, ['light']); G.shake = Math.max(G.shake, 7); X.sfx('parry');
-        if (m) later(() => { if (m.dead) return; const a = Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px); face(Math.cos(a), Math.sin(a)); pose('a', 260); Fx.lance(G.px, oy(), Math.cos(a), Math.sin(a), Math.max(90, mDist(m, G.px, oy())), { id: '@lightspear', col: '#FFE27A', h: 90 }); Fx.slashX(m.x - Math.cos(a) * 30, m.y - m.spr.h / 2 - Math.sin(a) * 30, Math.cos(a), Math.sin(a), { col: '#FFE27A', w: 210 }); hit(m, DEF.parry.pow); }, 60);
+        if (m) later(() => { if (m.dead) return; const a = Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px); face(Math.cos(a), Math.sin(a)); pose('a', 260); Fx.lance(G.px, oy(), Math.cos(a), Math.sin(a), Math.max(90, mDist(m, G.px, oy())), { id: '@lightspear', col: '#FFE27A', h: 90 }); Fx.slashX(m.x - Math.cos(a) * 30, m.y - m.spr.h / 2 - Math.sin(a) * 30, Math.cos(a), Math.sin(a), { col: '#FFE27A', w: 210 }); hit(m, PW('parry')); }, 60);
         return true;
       },
       peer(id, m, p) { if (id.includes('+')) { F.peer(id.slice(3), p); return; } const q = PEER[id.slice(3)], d = DEF[id.slice(3)]; if (!d) return; if (d.more) { Fx.nova(p.x, p.y - 24, 80, [{ 공통: 'wind', 기사: 'light', 법사: 'dark' }[d.job] || 'light']); float(p.x, p.y - 96, d.name, d.col); } else if (q) Fx.nova(p.x, p.y - 24, q[1], [q[0]]); else if (d.id === 'pierce') Fx.lance(p.x, p.y - 24, m.dx || 1, m.dy || 0, 250, { col: '#6FE0FF' }); else Fx.slashX(p.x, p.y - 24, m.dx || 1, m.dy || 0, d.id === 'four' ? { hot: 1, w: 200 } : { col: '#8FD0FF', w: 180 }); },
@@ -213,15 +212,15 @@
         F.tick(dt); M.tick(dt);
         const field = (G.map.M.kind === 'field' || G.map.M.train) && !(G.room && !G.room.train); if (J.map !== G.map) { J.map = G.map; J.rush = J.amb = J.wv = J.wh = J.bl = null; if (J.hs) J.hs = new Map(); if (J.spi) { J.spi.x = G.px - 40; J.spi.y = G.py - 60; } (J.monks || []).forEach((u, i) => { u.x = G.px + (i - 1) * 40; u.y = G.py + 6; }); }
         ['wh', 'bl', 'stS'].forEach(k => { if (J[k] && (J[k].t += dt) > (k === 'wh' ? 0.8 : 0.35)) J[k] = null; });
-        if (J.horse > 0 && field) { const nw = performance.now(); live().forEach(m => { if (mDist(m, G.px, G.py - 20) > 46) return; const h = J.hs.get(m) || { n: 0, at: -1e9 }; if (h.n >= 2 || nw - h.at < 1500) return; h.n++; h.at = nw; J.hs.set(m, h); hit(m, DEF.horse.pow); if (free(m)) { const a = Math.atan2(m.y - G.py, m.x - G.px); X.moveMon(m, Math.cos(a) * 60, Math.sin(a) * 60); m.stun = Math.max(m.stun || 0, 0.4); } G.shake = Math.max(G.shake, 4); }); if (G.moving && Math.random() < 0.5) Fx.dust(G.px, G.py, 'rgba(255,240,210,.7)'); }
+        if (J.horse > 0 && field) { const nw = performance.now(); live().forEach(m => { if (mDist(m, G.px, G.py - 20) > 46) return; const h = J.hs.get(m) || { n: 0, at: -1e9 }; if (h.n >= 2 || nw - h.at < 1500) return; h.n++; h.at = nw; J.hs.set(m, h); hit(m, PW('horse')); if (free(m)) { const a = Math.atan2(m.y - G.py, m.x - G.px); X.moveMon(m, Math.cos(a) * 60, Math.sin(a) * 60); m.stun = Math.max(m.stun || 0, 0.4); } G.shake = Math.max(G.shake, 4); }); if (G.moving && Math.random() < 0.5) Fx.dust(G.px, G.py, 'rgba(255,240,210,.7)'); }
         if (J.wv) { const w = J.wv, st = 430 * dt; w.x += w.dx * st; w.y += w.dy * st; w.d += st; if ((w.fx -= dt) <= 0) { w.fx = 0.07; Fx.burst(w.x - w.dy * (Math.random() - 0.5) * 130, w.y - 14 + w.dx * (Math.random() - 0.5) * 130, 5, Fx.pal('water')); }
           live().forEach(m => { if (w.hit.has(m)) return; const q = X.mPt(m, w.x, w.y - 14), a = (q.x - w.x) * w.dx + (q.y - w.y + 14) * w.dy, b = Math.abs((q.x - w.x) * w.dy - (q.y - w.y + 14) * w.dx); if (Math.abs(a) < 34 + q.rad && b < 84 + q.rad) { w.hit.add(m); withK(w.K, w.fu, () => hit(m, DEF.wave.pow)); if (free(m)) X.moveMon(m, w.dx * 90, w.dy * 90); if (!m.def.noCC && !m.def.noFx) m.slow = Math.max(m.slow || 0, m.boss ? 1.5 : 3); } }); if (w.d > 360) J.wv = null; }
-        if (J.spi) { const s = J.spi, tx = G.px - (G.face || 1) * 46, ty = G.py - 66, k = Math.min(1, dt * 5); s.x += (tx - s.x) * k; s.y += (ty - s.y) * k; if (field && (s.k -= dt * (J.cheer > 0 ? 2 : 1)) <= 0) { const m = near(360); if (m) { s.k = 1; orb(s.x, s.y, DEF.spirit.pow, s.el, m); } } if ((s.t -= dt) <= 0) { Fx.burst(s.x, s.y, 10, Fx.pal(s.el)); J.spi = null; } }
+        if (J.spi) { const s = J.spi, tx = G.px - (G.face || 1) * 46, ty = G.py - 66, k = Math.min(1, dt * 5); s.x += (tx - s.x) * k; s.y += (ty - s.y) * k; if (field && (s.k -= dt * (J.cheer > 0 ? 2 : 1)) <= 0) { const m = near(360); if (m) { s.k = 1; orb(s.x, s.y, PW('spirit'), s.el, m); } } if ((s.t -= dt) <= 0) { Fx.burst(s.x, s.y, 10, Fx.pal(s.el)); J.spi = null; } }
         if (J.monks) {
           J.monks.forEach(u => { u.t -= dt; u.k -= dt * (J.cheer > 0 ? 2 : 1); if (u.at > 0) u.at -= dt; const hx = G.px + (G.face || 1) * 44 + (u.i - 1) * 14, hy = G.py + (u.i - 1) * 34;
             if (!u.m || u.m.dead || !G.mons.includes(u.m) || mDist(u.m, G.px, oy()) > 330) { const L = live().filter(m => mDist(m, G.px, oy()) < 300).sort((a, b) => mDist(a, u.x, u.y) - mDist(b, u.x, u.y)); u.m = field ? L[u.i % Math.max(1, Math.min(3, L.length))] || null : null; }
             const m = u.m, tx = m ? m.x + (u.x < m.x ? -1 : 1) * (m.r + 20) : hx, ty = m ? m.y + (u.i - 1) * 8 : hy, d = Math.hypot(tx - u.x, ty - u.y), v = (d > 260 ? 420 : 210) * dt; if (d > 4) { u.x += (tx - u.x) / d * Math.min(d, v); u.y += (ty - u.y) / d * Math.min(d, v); if (Math.abs(tx - u.x) > 3) u.f = tx > u.x ? 1 : -1; u.w = (u.w || 0) + dt; } else u.w = 0;
-            if (m) { if (d < 26) u.f = m.x > u.x ? 1 : -1; if (d < 30 && u.k <= 0) { u.k = 1.2; u.at = 0.3; hitMon(m, pow(DEF.monks.pow), [], { uq: true, noStun: true }); } } });
+            if (m) { if (d < 26) u.f = m.x > u.x ? 1 : -1; if (d < 30 && u.k <= 0) { u.k = 1.2; u.at = 0.3; hitMon(m, pow(PW('monks')), [], { uq: true, noStun: true }); } } });
           if (J.monks[0].t <= 0) { J.monks.forEach(u => Fx.burst(u.x, u.y - 20, 8, Fx.pal('light'))); J.monks = null; }
         }
         if (J.rush) { J.rush = J.rush.filter(r => { if (r.map !== G.map) return false; r.t += dt; if (r.t >= 0.22 && !r.done) { r.done = true; if (!r.m.dead) { Fx.nova(r.m.x, r.m.y - r.m.spr.h / 2, 46, ['light']); withK(1, r.fu, () => hit(r.m, r.v, [], { uq: true })); } } return r.t < 0.4; }); if (!J.rush.length) J.rush = null; }

@@ -221,6 +221,7 @@
     '검은 번개': { m: 'thorspear', mt: '#C08AFF', o: 'shadowspear', k: 'shade' },
     '혼돈의 일격': { m: 'elemental', o: 'cursefog', ot: '#6A2AB0', k: 'shade' }
   };
+  if (window.GoRPGBook) Object.assign(FU, window.GoRPGBook.LOOK);   // 새 지역 스킬 36개 (skillbook.js) 도 같은 방식으로 그림
   /* 그림에 색 입히기 (밝기는 그대로 · 색만 바꿈) */
   const tintC2 = {};
   function tintImg(n, col) {
