@@ -20,10 +20,15 @@
     7: { src: 'bi_rb7.mp4', hit: [1.72, 2.62, 3.08, 4.12], col: '#5AB4FF', wash: '214,236,255' },   // 폭풍 거인
     8: { src: 'bi_rb8.mp4', hit: [1.95, 2.6, 3.72], col: '#FF6A2A', wash: '255,196,110' }     // 흑룡 이무기
   };
-  const VID = 'games/action/rpg/vid/', VER = 463, WAIT = 700;   // WAIT: 영상이 이만큼(ms) 안에 준비되지 않으면 건너뜀
+  /* 12/27 색이 다른 지역 보스 (regionboss.js): 바탕 장면과 때는 같고 영상만 다름 */
+  const SKIN = { '0b': ['#FF8A3A', '255,186,110'], '0c': ['#C060FF', '214,150,255'], '1b': ['#FF9A3A', '236,190,130'], '1c': ['#7AA0FF', '170,190,240'], '2b': ['#FF6A90', '230,120,150'], '2c': ['#FFD83A', '220,200,90'],
+    '3b': ['#4AD8FF', '150,226,240'], '3c': ['#FF4A5A', '250,150,150'], '4b': ['#4AB8FF', '110,190,255'], '4c': ['#B070FF', '190,140,255'], '5b': ['#A890FF', '226,220,255'], '5c': ['#FF8AC8', '255,226,242'],
+    '6b': ['#FFD070', '255,230,180'], '6c': ['#4AFFC0', '180,255,226'], '7b': ['#FFD23F', '255,236,190'], '7c': ['#6AFF9A', '206,255,220'], '8b': ['#4AB0FF', '130,200,255'], '8c': ['#4AFFB0', '130,240,190'] };
+  Object.keys(SKIN).forEach(k => { INTRO[k] = { src: `bi_rb${k}.mp4`, hit: INTRO[k[0]].hit, col: SKIN[k][0], wash: SKIN[k][1] }; });
+  const VID = 'games/action/rpg/vid/', VER = 468, WAIT = 700;   // WAIT: 영상이 이만큼(ms) 안에 준비되지 않으면 건너뜀
   const seen = {}, pre = {};
   let on = null;
-  const of = M => (M && M.boss && M.mon ? INTRO[M.mon.ri] : null);
+  const of = M => (M && M.boss && M.mon ? INTRO[M.mon.ri + (M.mon.skin || '')] : null);
   /* 보스 방 바로 앞 맵에 오면 미리 받아 둠 */
   function warm(M) { const I = of(M); if (!I || pre[I.src] || seen[M.id]) return; const v = pre[I.src] = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = VID + I.src + '?v=' + VER; v.load(); }
   /* host = 게임 화면 칸 · o = { M, lv, boom(k), start(), end() } */

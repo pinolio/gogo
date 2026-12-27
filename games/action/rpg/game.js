@@ -2423,7 +2423,7 @@
         return ptLead() ? 'host' : 'guest';
       }
       function ptDefs(M) {   // 이 지도에서 나올 수 있는 몬스터 종류 (두 컴퓨터에서 같은 순서)
-        const L = [M.mon, M.mon2, M.bossMon]; if (M.boss) { const mi = D.MAPS.find(q => q.kind === 'field' && q.no === M.no - 1); if (mi) L.push(mi.mon); }
+        const L = [M.mon, M.mon2, M.bossMon]; if (M.boss) { const mi = M.minion || (D.MAPS.find(q => q.kind === 'field' && q.no === M.no - 1) || {}).mon; if (mi) L.push(mi); }
         (M.monList || []).forEach(e => L.push(e.mon));
         if (M.hell) { const g = D.HELL.gates[M.gate - 1]; if (g) [g.mob, g.mob2, g.guard, g.judge, g.boss].forEach(d => { if (d) L.push(d); }); }   // v380 저승 (dgRemap 이 g.boss 를 그대로 견줌)
         return L;
@@ -2816,8 +2816,8 @@
         }
         if (M.boss) {
           G.mons.push(makeMon(M.mon, M.rec + 2, true));
-          const minion = D.MAPS.find(m => m.kind === 'field' && m.no === M.no - 1);
-          for (let i = 0; i < 18; i++) G.mons.push(makeMon(minion.mon, M.rec - 1));   /* v232 선생님 11/29: 2배 (9 → 18) */   // v109 몬스터 1.5배 (6 → 9)
+          const minion = M.minion || D.MAPS.find(m => m.kind === 'field' && m.no === M.no - 1).mon;
+          for (let i = 0; i < 18; i++) G.mons.push(makeMon(minion, M.rec - 1));   /* v232 선생님 11/29: 2배 (9 → 18) */   // v109 몬스터 1.5배 (6 → 9)
         } else for (let i = 0; i < 36; i++) G.mons.push(makeMon(M.mon2 && i % (M.mix || 3) === (M.mix || 3) - 1 ? M.mon2 : M.mon, M.rec - 1 + (Math.random() < 0.5 ? 0 : 1)));   // v80 왜군 진지: 다른 왜군이 섞여 나옴 · v109 몬스터 1.5배 (12 → 18)
       }
       /* v69 저승 보스 기술: 기술 목록(data.js HELL.gates 의 skills)에서 골라 씀. 체력 절반 아래 = 분노(더 자주·더 많이)
@@ -7651,7 +7651,7 @@
       /* v343 지역 보스 영상 장면: data.js RBV = { 지역번호: [서 있기 장수, 공격 장수, 마법 장수] } · 그림 rb{n}_vidl1~ · rb{n}_vatk1~ · rb{n}_vcast1~ */
       const rbVA = ri => { const V = D.RBV && D.RBV[ri]; if (!V) return {}; const L = (k, a, b) => Array.from({ length: b - a + 1 }, (_, i) => 'rb' + ri + '_v' + k + (a + i)); const h = Math.max(2, Math.round(V[1] * 0.35));
         return { anim: { idle: L('idl', 1, V[0]), atk1: L('atk', 1, h), atk2: L('atk', h + 1, V[1]), cast: L('cast', 1, V[2]) }, hold: { atk2: 520, cast: 760 } }; };
-      const rbFrames = def => def && def.kind === 'boss' && def.ri != null && !def.dot && !def.img && !def.img79 && RB_ART.includes(def.ri) ? (def._rbF || (def._rbF = D.RB3 && D.RB3[def.ri] ? { idle: 'rb' + def.ri + '_idle', m3: D.RB3[def.ri], ri: def.ri, hold: { atk2: 560, cast: 700 } } : { idle: 'rb' + def.ri + '_idle', atk1: 'rb' + def.ri + '_atk', atk2: 'rb' + def.ri + '_atk', cast: 'rb' + def.ri + '_cast', hit: 'rb' + def.ri + '_hit', walk: RB_WALK.includes(def.ri) ? [1, 2, 3, 4].map(n => 'rb' + def.ri + '_walk' + n) : undefined, ...rbVA(def.ri) })) : null;
+      const rbFrames = def => def && def.kind === 'boss' && def.ri != null && !def.dot && !def.img && !def.img79 && RB_ART.includes(def.ri) ? (def._rbF || (def._rbF = D.RB3 && D.RB3[def.ri] ? { idle: 'rb' + def.ri + (def.skin || '') + '_idle', m3: D.RB3[def.ri], ri: def.ri + (def.skin || '') /* 12/27 색이 다른 지역 보스 (regionboss.js) */, hold: { atk2: 560, cast: 700 } } : { idle: 'rb' + def.ri + '_idle', atk1: 'rb' + def.ri + '_atk', atk2: 'rb' + def.ri + '_atk', cast: 'rb' + def.ri + '_cast', hit: 'rb' + def.ri + '_hit', walk: RB_WALK.includes(def.ri) ? [1, 2, 3, 4].map(n => 'rb' + def.ri + '_walk' + n) : undefined, ...rbVA(def.ri) })) : null;
       const BIG_CAST = { ring: 1, laser: 1, mines: 1, windwall: 1, whirl: 1, bomb: 1, realm: 1, hook: 1, barrage: 1 };
       /* v354 던전 보스 영상 장면 (data.js DBV): 그림 묶음 F 에 서 있기·공격·마법 여러 장을 덧붙인 사본 (한 번 만들어 둠) */
       const DBVC = new WeakMap();

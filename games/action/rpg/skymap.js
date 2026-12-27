@@ -86,8 +86,8 @@
     const askTxt = m => { const R = ask(m); return !R ? '' : ` · ${sq[R.key] ? '✔ 들어준 부탁' : '❗ 부탁'}: ${R.name} (${SD.rwTxt(R.rw, D.ELEM)})`; };
     const say = () => {
       const m = BY[V.pick]; if (!m) { note.textContent = done ? `${C.name}${V.sh === 'cn' || V.sh === 'jp' ? '을' : '를'} 모두 돌아보았어요!${askW}` : `${C.name} · 마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}${askW}`; return; }
-      if (!vis.has(m.id)) { note.textContent = `아직 가 보지 않은 ${m.kind === 'village' ? '마을' : '스테이지'} · Lv.${m.kind === 'village' ? KR.lv0(m) : m.rec}`; return; }
-      note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}`) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
+      if (!vis.has(m.id)) { note.textContent = `아직 가 보지 않은 ${m.kind === 'village' ? '마을' : m.boss ? '보스 스테이지' : '스테이지'} · Lv.${m.kind === 'village' ? KR.lv0(m) : m.rec}`; return; }
+      note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}${m.boss ? ` · 보스 ${m.mon.name}` : ''}`) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
     };
     const draw = () => {
       if (!cv.isConnected) return; const z = V.z; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = done ? '#5B9BC4' : '#DCEBF8'; c.fillRect(0, 0, W, H);
@@ -109,7 +109,7 @@
         const r = vil ? (far ? (m.big ? 4.6 : 2.2) : Math.max(5, Math.min(15, 13 * z)) * (m.big ? 1.2 : m.small ? 0.72 : 1)) : dot;   // 한반도 전체를 볼 때는 큰 도시만 또렷하게 if (vil || z > 0.5) box.push([p[0] - r, p[1] - r, p[0] + r, p[1] + r]);
         c.lineWidth = far ? (m.big ? 1.8 : 0.8) : vil ? 2.5 : 2; c.strokeStyle = '#1D2340';
         if (vil && been) { c.fillStyle = DG[id] ? '#FF6B6B' : m.big ? '#FFD23F' : '#FFFFFF'; c.beginPath(); c.moveTo(p[0], p[1] - r); c.lineTo(p[0] + r, p[1] - r * 0.1); c.lineTo(p[0] + r * 0.7, p[1] - r * 0.1); c.lineTo(p[0] + r * 0.7, p[1] + r * 0.8); c.lineTo(p[0] - r * 0.7, p[1] + r * 0.8); c.lineTo(p[0] - r * 0.7, p[1] - r * 0.1); c.lineTo(p[0] - r, p[1] - r * 0.1); c.closePath(); c.fill(); c.stroke(); }
-        else { c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fillStyle = !been ? '#CFE4FF' : m.ship ? '#5FD0FF' : m.boss ? '#FF7A59' : '#FFE45C'; c.fill(); c.stroke(); if (!been && r > 4) { c.font = `${Math.round(r * 1.7)}px ${F}`; c.fillStyle = '#1D4FB8'; c.fillText('?', p[0], p[1] + 0.5); } }
+        else { c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fillStyle = m.boss ? '#FF7A59' : !been ? '#CFE4FF' : m.ship ? '#5FD0FF' : '#FFE45C'; c.fill(); c.stroke(); if (!been && r > 4) { c.font = `${Math.round(r * 1.7)}px ${F}`; c.fillStyle = '#1D4FB8'; c.fillText('?', p[0], p[1] + 0.5); } }
         tags.push([id, m, p, r, been, vil]);
       });
       // 부탁 표시: 빨간 느낌표 = 아직 안 들어준 부탁 · 초록 체크 = 들어준 부탁
@@ -117,8 +117,8 @@
       const sc = t => (t[0] === me ? 0 : t[0] === V.pick ? 1 : t[5] && t[4] ? 2 : t[4] ? 3 : 4); tags.sort((a, b2) => sc(a) - sc(b2));
       tags.forEach(([id, m, p, r, been, vil]) => {
         if (id === me) { c.lineWidth = 3.5; c.strokeStyle = '#FF2F45'; c.beginPath(); c.arc(p[0], p[1], r + 5, 0, 7); c.stroke(); label(`나 · ${m.name}`, p, r + 6, 15, '#FF2F45', '#FFFFFF', true); return; }
-        if (!been) { if (z >= 0.5) label(`Lv.${vil ? KR.lv0(m) : m.rec}`, p, r, 11, '#2F6BD8', '#FFFFFF'); return; }
-        if (vil) { if ((m.small && z < 0.55 || far && !m.big) && id !== V.pick) return; label(m.name + (DG[id] && z > 0.75 ? ` · ${DG[id]}` : ''), p, r, (z > 0.6 ? 15 : 12) - (m.small ? 2 : 0), m.small ? '#FFF1B8' : '#FFD23F', '#1D2340'); } else if (z > 0.75 || id === V.pick) label(z > 1.1 || id === V.pick ? `${title(m)} Lv.${m.rec}` : title(m), p, r, 12, '#1D2340', '#FFF6C2');
+        if (!been) { if (z >= 0.5) label(`${m.boss ? '보스 ' : ''}Lv.${vil ? KR.lv0(m) : m.rec}`, p, r, 11, m.boss ? '#D63A2A' : '#2F6BD8', '#FFFFFF'); return; }
+        if (vil) { if ((m.small && z < 0.55 || far && !m.big) && id !== V.pick) return; label(m.name + (DG[id] && z > 0.75 ? ` · ${DG[id]}` : ''), p, r, (z > 0.6 ? 15 : 12) - (m.small ? 2 : 0), m.small ? '#FFF1B8' : '#FFD23F', '#1D2340'); } else if (z > 0.75 || id === V.pick) label((m.boss ? '보스 · ' : '') + (z > 1.1 || id === V.pick ? `${title(m)} Lv.${m.rec}` : title(m)), p, r, 12, m.boss ? '#D63A2A' : '#1D2340', m.boss ? '#FFFFFF' : '#FFF6C2');
       });
       // 산·섬 이름: 그 근처를 지나야 보임
       const seen = ALL.filter(id => vis.has(id)); SIGHT.forEach(s => {

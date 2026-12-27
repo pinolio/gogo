@@ -1939,7 +1939,7 @@
       const im = new Image(); im.decoding = 'async'; e = V79[n] = { im, ok: false, bad: false, cbs: [] };
       im.onload = () => { e.ok = true; e.cbs.splice(0).forEach(f => { try { f(); } catch (er) { console.warn('[rpg] 그림', er); } }); };
       im.onerror = () => { if (WEBP.has(n) && orPng(im)) return; e.bad = true; e.cbs.length = 0; };
-      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^rb\d_3[a-z]|^(npc_)?(jp|cn)_?/.test(n) ? '.webp' : '.png') + (/^(jp_|cn_|npc_(jp|cn))/.test(n) ? '?v=1' : /^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
+      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^rb\d(_3[a-z]|[bc]_)|^(npc_)?(jp|cn)_?/.test(n) ? '.webp' : '.png') + (/^(jp_|cn_|npc_(jp|cn))/.test(n) ? '?v=1' : /^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
     }
     if (e.ok) return e.im;
     if (cb && !e.bad) e.cbs.push(cb);
@@ -1978,9 +1978,9 @@
   const RB_ART = [0, 1, 2, 3, 4, 5, 6, 7, 8];   // v150 Gemini 새 그림이 들어간 지역 보스 번호 (rb{n}_idle·atk·cast·hit.png)
   function monSprite(mon, scale) {
     const key = mon.name + scale + (mon.bh ? '@' + mon.bh : ''); if (monCache[key]) return monCache[key];   // v150 같은 보스라도 크기(bh)가 다르면 따로
-    const boss = scale >= 6, nm = mon.img79 || mon.img || (boss && mon.ri != null && !mon.dot ? (RB_ART.includes(mon.ri) ? 'rb' + mon.ri + '_idle' : 'boss_r' + mon.ri) : null);   // v150 지역 보스 새 그림(rb) 이 있으면 그것
+    const boss = scale >= 6, nm = mon.img79 || mon.img || (boss && mon.ri != null && !mon.dot ? (RB_ART.includes(mon.ri) ? 'rb' + mon.ri + (mon.skin || '') + '_idle' : 'boss_r' + mon.ri) : null);   // v150 지역 보스 새 그림(rb) 이 있으면 그것
     if (nm) {
-      const H = !boss ? (mon.h || 64) : mon.bh || (/_king$|^boss_r|^rb\d_idle$/.test(nm) ? 150 : 124), im = img79(nm);   // v150 bh = 보스 그림 높이 따로
+      const H = !boss ? (mon.h || 64) : mon.bh || (/_king$|^boss_r|^rb\d[bc]?_idle$/.test(nm) ? 150 : 124), im = img79(nm);   // v150 bh = 보스 그림 높이 따로
       if (im) return (monCache[key] = imgSprite(im, H));
       const wk = key + '~wait'; if (monCache[wk]) return monCache[wk];
       img79(nm, () => {});
