@@ -1,4 +1,5 @@
-/* 세상 지도: 한반도 · 일본 · 중국 · 세 나라 모두 (선생님 12/26). M 키·작은 지도를 누르면 지나온 곳만 구름이 걷혀 보이고, 모두 지나면 그 나라 전체가 나타남
+/* 세상 지도: 한반도 · 일본 · 중국 · 세 나라 모두 (선생님 12/26). M 키·작은 지도를 누르면 열림
+ *  보이는 것 = 내가 지나간 스테이지와 마을 · 거기에 이어진 길 · 큰 도시(안 가 본 곳도) 뿐. 구름은 없음 (선생님 12/27 13:03)
  *  바탕 그림 = img/sky/korea.webp (실제 지형 높이 자료로 만든 우리나라 땅 · 폭 2100) · 마을·스테이지의 자리 = korea.js · asia.js 의 geo [경도, 위도]
  *  샛길은 가 본 뒤에 그 스테이지 옆의 작은 점으로 보임 */
 (function () {
@@ -32,28 +33,10 @@
     const EDGE = []; KR.ROAD.forEach(r => { const L = [r.a, ...r.st, r.b].filter(id => id && POS[id]); for (let i = 1; i < L.length; i++) EDGE.push([L[i - 1], L[i], r.main]); }); if (POS.f83 && POS.f85) EDGE.push(['f83', 'f85', false]);
     // 샛길 끝의 숨은 마을: 부모 스테이지와 마을 사이에 샛길 칸을 줄지어 놓음 · 샛길을 걸어 본 뒤에만 보임
     KR.VIL.filter(v => v.sideOf && POS[v.id]).forEach(v => { const pid = 'f' + v.sideOf.split('-')[0], L = D.MAPS.filter(m => m.sid && m.sid.startsWith(v.sideOf + '-')), p = POS[pid], q = POS[v.id]; if (!p || !L.length) return; L.forEach((m, i) => { const t = (i + 1) / (L.length + 1); POS[m.id] = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; }); const C = [pid, ...L.map(m => m.id), v.id]; for (let i = 1; i < C.length; i++) EDGE.push([C[i - 1], C[i], false, true]); });
-    const SG = sh === 'all' ? Object.values(KR.SIGHTS).flat().filter(s => s[3]) : KR.SIGHTS[sh], SIGHT = SG.map(s => ({ n: s[0], p: Q(s[1], s[2]), big: s[3] }));
-    return (BUILT[sh] = { sh, name: S.name, IW: S.iw, IH: S.ih, BASE: 'games/action/rpg/img/sky/' + S.src, POS, ALL, EDGE, VIL, VN: VIL.length, SN: ALL.length - VIL.length, SIGHT, fogKey: '', fogCv: null });
+    return (BUILT[sh] = { sh, name: S.name, IW: S.iw, IH: S.ih, BASE: 'games/action/rpg/img/sky/' + S.src, POS, ALL, EDGE, VIL, VN: VIL.length, SN: ALL.length - VIL.length });
   }
   // 던전 자리
   const DG = { [KR.GUK]: '광개토대왕 던전', v4: '탄금대 던전', v6: '진주성 던전', v7: '이순신 장군님 던전', v8: '동래성 던전', v9: '부산왜성 던전' };
-
-  /* 구름: 지나온 곳 둘레만 걷힘. 그림의 1/4 크기로 한 번만 만듦 */
-  const hs = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-  function fog(C, vis) {
-    const { ALL, EDGE, POS, VIL, VN } = C, FW = Math.round(C.IW / 4), FH = Math.round(C.IH / 4);
-    const seen = ALL.filter(id => vis.has(id)), key = seen.length + '|' + seen[seen.length - 1]; if (key === C.fogKey && C.fogCv) return C.fogCv; C.fogKey = key;
-    const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH; C.fogCv = cv; if (seen.length >= ALL.length) return cv;   // 모두 지나면 구름이 없음
-    const c = cv.getContext('2d'); c.fillStyle = 'rgba(196,222,246,.93)'; c.fillRect(0, 0, FW, FH);
-    for (let i = 0; i < 330; i++) { const x = hs(i) * FW, y = hs(i + 999) * FH, r = 22 + hs(i + 77) * 46, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
-    c.globalCompositeOperation = 'destination-out';
-    const hole = (x, y, r) => { const g = c.createRadialGradient(x, y, r * 0.45, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
-    seen.forEach(id => { const p = POS[id]; hole(p[0] / 4, p[1] / 4, BY[id].kind === 'village' ? 40 : 27); });
-    EDGE.forEach(([a, b]) => { if (!vis.has(a) || !vis.has(b)) return; const p = POS[a], q = POS[b]; for (let t = 0.25; t < 1; t += 0.25) hole((p[0] + (q[0] - p[0]) * t) / 4, (p[1] + (q[1] - p[1]) * t) / 4, 24); });
-    // 마을을 모두 지나면 남은 구름도 옅어짐
-    const left = 1 - VIL.filter(v => vis.has(v.id)).length / VN; c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${(0.35 + 0.65 * Math.min(1, left * 2)).toFixed(2)})`; c.fillRect(0, 0, FW, FH);
-    return cv;
-  }
 
   const html = () => '<div class="rg-sky"><div class="rg-skybar"><button type="button" class="rg-mini" data-sky="me">내 위치</button><button type="button" class="rg-mini" data-sky="been">지나온 곳</button><button type="button" class="rg-mini" data-sky="all">전체</button><button type="button" class="rg-mini" data-sky="in" aria-label="크게">＋</button><button type="button" class="rg-mini" data-sky="out" aria-label="작게">－</button><div class="rg-skysh"></div><span></span></div><canvas class="rg-skyv" aria-label="세상 지도"></canvas></div>';
   const title = m => (m.kind === 'village' ? m.name : m.sid ? `샛길 ${m.sid} ${m.name}` : m.kor ? m.name : `${m.no}. ${m.name}`);
@@ -66,7 +49,7 @@
     // 나라 단추: 가 본 나라가 둘이 되면 보임 · 처음 열면 지금 있는 나라
     const been = ['kr', 'jp', 'cn'].filter(n => n === 'kr' || KR.VIL.concat(D.MAPS.filter(m => m.nat)).some(m => m.nat === n && vis.has(m.id))), TABS = been.length > 1 ? [...been, 'all'] : [];
     if (V.x == null || V.me !== o.me) V.sh = natOf(BY[here || o.home] || {});
-    const C = sheet(V.sh), { POS, ALL, EDGE, VN, SN, SIGHT, IW, IH, BASE } = C, nb = R.querySelector('.rg-skysh'); nb.innerHTML = TABS.map(n => `<button type="button" class="rg-mini${n === V.sh ? ' on' : ''}" data-sh="${n}">${SHEET[n].name}</button>`).join('');
+    const C = sheet(V.sh), { POS, ALL, EDGE, VN, SN, IW, IH, BASE } = C, nb = R.querySelector('.rg-skysh'); nb.innerHTML = TABS.map(n => `<button type="button" class="rg-mini${n === V.sh ? ' on' : ''}" data-sh="${n}">${SHEET[n].name}</button>`).join('');
     const me = POS[here] ? here : '', dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, cv.clientWidth), H = (h => { note.textContent = '한반도 · 마을 00/00 · 스테이지 000/000 · 들어준 부탁 00/00'; cv.style.height = h + 'px'; return Math.max(150, h - Math.max(0, panel.scrollHeight - panel.clientHeight)); })(Math.round(o.height() - 2)), c = cv.getContext('2d');
     cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const Z0 = Math.min(W / IW, H / IH), Z1 = 2.6, clampZ = z => Math.max(Z0, Math.min(Z1, z)), P = id => { const p = POS[id]; return [(p[0] - V.x) * V.z + W / 2, (p[1] - V.y) * V.z + H / 2]; };
@@ -86,44 +69,41 @@
     const askTxt = m => { const R = ask(m); return !R ? '' : ` · ${sq[R.key] ? '✔ 들어준 부탁' : '❗ 부탁'}: ${R.name} (${SD.rwTxt(R.rw, D.ELEM)})`; };
     const say = () => {
       const m = BY[V.pick]; if (!m) { note.textContent = done ? `${C.name}${V.sh === 'cn' || V.sh === 'jp' ? '을' : '를'} 모두 돌아보았어요!${askW}` : `${C.name} · 마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}${askW}`; return; }
+      if (!vis.has(m.id) && m.big) { note.textContent = `${m.name} (큰 도시) · 아직 가 보지 않았어요 · Lv.${KR.lv0(m)}`; return; }
       if (!vis.has(m.id)) { note.textContent = `아직 가 보지 않은 ${m.kind === 'village' ? '마을' : m.boss ? '보스 스테이지' : '스테이지'} · Lv.${m.kind === 'village' ? KR.lv0(m) : m.rec}`; return; }
       note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}${m.boss ? ` · 보스 ${m.mon.name}` : ''}`) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
     };
     const draw = () => {
-      if (!cv.isConnected) return; const z = V.z; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = done ? '#5B9BC4' : '#DCEBF8'; c.fillRect(0, 0, W, H);
+      if (!cv.isConnected) return; const z = V.z; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#5B9BC4'; c.fillRect(0, 0, W, H);
       const x0 = (0 - V.x) * z + W / 2, y0 = (0 - V.y) * z + H / 2, b = img(BASE); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; if (b) c.drawImage(b, x0, y0, IW * z, IH * z);
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-      c.drawImage(fog(C, vis), x0, y0, IW * z, IH * z);
       // 그림 옆이 비면 가장자리를 부드럽게
-      if (x0 > 0) [[x0, 1], [x0 + IW * z, -1]].forEach(([x, k]) => { const g = c.createLinearGradient(x - k, 0, x + k * 46, 0), rgb = done ? '91,155,196' : '220,235,248'; g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(k > 0 ? x - 1 : x - 46, 0, 47, H); });
+      if (x0 > 0) [[x0, 1], [x0 + IW * z, -1]].forEach(([x, k]) => { const g = c.createLinearGradient(x - k, 0, x + k * 46, 0), rgb = '91,155,196'; g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(k > 0 ? x - 1 : x - 46, 0, 47, H); });
       // 길: 지난 길은 굵은 선, 다음 길은 점선
-      const w = Math.max(1.2, Math.min(6, 4.2 * z)), far = z < 0.34, dot = Math.max(far ? 1.3 : 2.4, Math.min(8, 6.5 * z)), sea = id => BY[id] && BY[id].ship; c.lineCap = 'round';
-      EDGE.forEach(([a, b2, main, sub]) => { const A = vis.has(a), B = vis.has(b2); if (!A && !B || sub && !(A && (B || BY[b2].kind === 'village'))) return; const p = P(a), q = P(b2); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); if (A && B) { c.setLineDash([]); c.lineWidth = w + (z < 0.34 ? 1.2 : 2.5); c.strokeStyle = '#1D2340'; c.stroke(); c.lineWidth = w; c.strokeStyle = sea(a) || sea(b2) ? '#8FE3FF' : sub ? '#C78BFF' : main ? '#FFD23F' : '#FF9F45'; c.stroke(); } else { c.setLineDash([w * 1.4, w * 2.2]); c.lineWidth = w; c.strokeStyle = '#2F6BD8'; c.stroke(); } }); c.setLineDash([]);
+      const w = Math.max(2.2, Math.min(6, 4.2 * z)), far = z < 0.34, dot = Math.max(far ? 1.7 : 2.6, Math.min(8, 6.5 * z)), sea = id => BY[id] && BY[id].ship; c.lineCap = 'round';
+      EDGE.forEach(([a, b2, main, sub]) => { const A = vis.has(a), B = vis.has(b2); if (!A && !B || sub && !(A && (B || BY[b2].kind === 'village'))) return; const p = P(a), q = P(b2); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); if (A && B) { c.setLineDash([]); c.lineWidth = w + (z < 0.34 ? 1.6 : 2.5); c.strokeStyle = '#1D2340'; c.stroke(); c.lineWidth = w; c.strokeStyle = sea(a) || sea(b2) ? '#8FE3FF' : sub ? '#C78BFF' : main ? '#FFD23F' : '#FF9F45'; c.stroke(); } else { c.setLineDash([w * 1.4, w * 2.2]); c.lineWidth = w; c.strokeStyle = '#2F6BD8'; c.stroke(); } }); c.setLineDash([]);
       const box = [], hit = r => r[0] < 0 || r[1] < 0 || r[2] > W || r[3] > H || box.some(k => r[0] < k[2] && r[2] > k[0] && r[1] < k[3] && r[3] > k[1]);
       // 이름표: 겹치면 아래·위·옆 가운데 빈 자리에, 자리가 없으면 안 적음
       const label = (t, p, r, s, bg, col, must) => { c.font = `${s}px ${F}`; const tw = c.measureText(t).width + s * 0.8, th = s * 1.4, L = [[0, r + th / 2 + 1], [0, -r - th / 2 - 1], [r + tw / 2 + 2, 0], [-r - tw / 2 - 2, 0]]; let k = L.find(([dx, dy]) => !hit([p[0] + dx - tw / 2, p[1] + dy - th / 2, p[0] + dx + tw / 2, p[1] + dy + th / 2])); if (!k) { if (!must) return; k = L[0]; } const x = p[0] + k[0], y = p[1] + k[1]; box.push([x - tw / 2, y - th / 2, x + tw / 2, y + th / 2]); c.fillStyle = bg; c.beginPath(); c.roundRect(x - tw / 2, y - th / 2, tw, th, th / 2); c.fill(); c.fillStyle = col; c.fillText(t, x, y + 0.5); };
       const on = p => p[0] > -40 && p[1] > -40 && p[0] < W + 40 && p[1] < H + 40, tags = [];
       ALL.concat(Object.keys(POS).filter(id => BY[id].sid)).forEach(id => {
-        const m = BY[id], been = vis.has(id), nx = next.has(id); if (!been && !nx) return; const p = P(id); if (!on(p)) return; const vil = m.kind === 'village';
+        const m = BY[id], been = vis.has(id); if (!been && !m.big && id !== V.pick) return; const p = P(id); if (!on(p)) return; const vil = m.kind === 'village';
         if (m.sid) { if (z < 0.8) return; c.beginPath(); c.arc(p[0], p[1], dot * 0.6, 0, 7); c.fillStyle = '#C78BFF'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#1D2340'; c.stroke(); return; }
-        const r = vil ? (far ? (m.big ? 4.6 : 2.2) : Math.max(5, Math.min(15, 13 * z)) * (m.big ? 1.2 : m.small ? 0.72 : 1)) : dot;   // 한반도 전체를 볼 때는 큰 도시만 또렷하게 if (vil || z > 0.5) box.push([p[0] - r, p[1] - r, p[0] + r, p[1] + r]);
+        const r = vil ? (far ? (m.big ? 4.6 : 2.2) : Math.max(5, Math.min(15, 13 * z)) * (m.big ? 1.2 : m.small ? 0.72 : 1)) : dot;   // 한반도 전체를 볼 때는 큰 도시만 또렷하게
+        if (vil && m.big) box.push([p[0] - r, p[1] - r, p[0] + r, p[1] + r]);
         c.lineWidth = far ? (m.big ? 1.8 : 0.8) : vil ? 2.5 : 2; c.strokeStyle = '#1D2340';
-        if (vil && been) { c.fillStyle = DG[id] ? '#FF6B6B' : m.big ? '#FFD23F' : '#FFFFFF'; c.beginPath(); c.moveTo(p[0], p[1] - r); c.lineTo(p[0] + r, p[1] - r * 0.1); c.lineTo(p[0] + r * 0.7, p[1] - r * 0.1); c.lineTo(p[0] + r * 0.7, p[1] + r * 0.8); c.lineTo(p[0] - r * 0.7, p[1] + r * 0.8); c.lineTo(p[0] - r * 0.7, p[1] - r * 0.1); c.lineTo(p[0] - r, p[1] - r * 0.1); c.closePath(); c.fill(); c.stroke(); }
+        if (vil && (been || m.big)) { c.fillStyle = !been ? '#BFE0FF' : DG[id] ? '#FF6B6B' : m.big ? '#FFD23F' : '#FFFFFF'; c.beginPath(); c.moveTo(p[0], p[1] - r); c.lineTo(p[0] + r, p[1] - r * 0.1); c.lineTo(p[0] + r * 0.7, p[1] - r * 0.1); c.lineTo(p[0] + r * 0.7, p[1] + r * 0.8); c.lineTo(p[0] - r * 0.7, p[1] + r * 0.8); c.lineTo(p[0] - r * 0.7, p[1] - r * 0.1); c.lineTo(p[0] - r, p[1] - r * 0.1); c.closePath(); c.fill(); c.stroke(); }
         else { c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fillStyle = m.boss ? '#FF7A59' : !been ? '#CFE4FF' : m.ship ? '#5FD0FF' : '#FFE45C'; c.fill(); c.stroke(); if (!been && r > 4) { c.font = `${Math.round(r * 1.7)}px ${F}`; c.fillStyle = '#1D4FB8'; c.fillText('?', p[0], p[1] + 0.5); } }
         tags.push([id, m, p, r, been, vil]);
       });
       // 부탁 표시: 빨간 느낌표 = 아직 안 들어준 부탁 · 초록 체크 = 들어준 부탁
       Object.keys(POS).forEach(id => { const m = BY[id], R = ask(m); if (!R || (z < (m.sid ? 0.8 : 0.45) && id !== V.pick)) return; const p = P(id); if (!on(p)) return; const dn = !!sq[R.key], x = p[0] + dot * 0.9, y = p[1] - dot * 0.9 - 3, r = m.sid ? 5 : 6.5; c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = dn ? '#2EB872' : '#FF3B4E'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#FFFFFF'; c.stroke(); c.font = `${Math.round(r * 1.7)}px ${F}`; c.fillStyle = '#FFFFFF'; c.fillText(dn ? '✓' : '!', x, y + 0.5); });
-      const sc = t => (t[0] === me ? 0 : t[0] === V.pick ? 1 : t[5] && t[4] ? 2 : t[4] ? 3 : 4); tags.sort((a, b2) => sc(a) - sc(b2));
+      const sc = t => (t[0] === me ? 0 : t[0] === V.pick ? 1 : t[1].big ? (t[4] ? 2 : 3) : t[5] ? 4 : 5); tags.sort((a, b2) => sc(a) - sc(b2));
       tags.forEach(([id, m, p, r, been, vil]) => {
         if (id === me) { c.lineWidth = 3.5; c.strokeStyle = '#FF2F45'; c.beginPath(); c.arc(p[0], p[1], r + 5, 0, 7); c.stroke(); label(`나 · ${m.name}`, p, r + 6, 15, '#FF2F45', '#FFFFFF', true); return; }
-        if (!been) { if (z >= 0.5) label(`${m.boss ? '보스 ' : ''}Lv.${vil ? KR.lv0(m) : m.rec}`, p, r, 11, m.boss ? '#D63A2A' : '#2F6BD8', '#FFFFFF'); return; }
+        if (!been && m.big) { label(m.name, p, r, z > 0.6 ? 14 : 12, '#E3F1FF', '#1D4FB8'); return; }
+        if (!been) { label(`${m.boss ? '보스 ' : ''}Lv.${vil ? KR.lv0(m) : m.rec}`, p, r, 11, m.boss ? '#D63A2A' : '#2F6BD8', '#FFFFFF'); return; }
         if (vil) { if ((m.small && z < 0.55 || far && !m.big) && id !== V.pick) return; label(m.name + (DG[id] && z > 0.75 ? ` · ${DG[id]}` : ''), p, r, (z > 0.6 ? 15 : 12) - (m.small ? 2 : 0), m.small ? '#FFF1B8' : '#FFD23F', '#1D2340'); } else if (z > 0.75 || id === V.pick) label((m.boss ? '보스 · ' : '') + (z > 1.1 || id === V.pick ? `${title(m)} Lv.${m.rec}` : title(m)), p, r, 12, m.boss ? '#D63A2A' : '#1D2340', m.boss ? '#FFFFFF' : '#FFF6C2');
-      });
-      // 산·섬 이름: 그 근처를 지나야 보임
-      const seen = ALL.filter(id => vis.has(id)); SIGHT.forEach(s => {
-        if (!s.big && z < 0.4 || !seen.some(id => Math.hypot(POS[id][0] - s.p[0], POS[id][1] - s.p[1]) < 150)) return; const p = [(s.p[0] - V.x) * z + W / 2, (s.p[1] - V.y) * z + H / 2], q = s.big ? 9 : 7; if (!on(p)) return;
-        c.beginPath(); c.moveTo(p[0], p[1] - q); c.lineTo(p[0] + q, p[1] + q * 0.7); c.lineTo(p[0] - q, p[1] + q * 0.7); c.closePath(); c.fillStyle = '#2E7D4F'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#FFFFFF'; c.stroke(); label(s.n, p, q, s.big ? 13 : 12, '#1F6B3E', '#F4FFE9');
       });
       ['me', 'been', 'all'].forEach(k => btn[k].classList.toggle('on', V.mode === k)); cv.style.cursor = 'grab'; say();
     };
@@ -140,7 +120,7 @@
       if (q) { const d0 = Math.hypot(a[0] - q[0], a[1] - q[1]), d1 = Math.hypot(b[0] - q[0], b[1] - q[1]); if (d0 > 8) zoom(d1 / d0, (b[0] + q[0]) / 2, (b[1] + q[1]) / 2); return; }
       V.x -= (b[0] - a[0]) / V.z; V.y -= (b[1] - a[1]) / V.z; V.mode = ''; fix(); draw();
     });
-    const up = e => { const a = pt.get(e.pointerId); pt.delete(e.pointerId); if (!a || pt.size || mv >= 6 || e.type === 'pointercancel') return; let best = '', bd = 26; Object.keys(POS).forEach(id => { if (!vis.has(id) && !next.has(id)) return; const p = P(id), d = Math.hypot(p[0] - a[0], p[1] - a[1]) + (BY[id].sid ? 4 : 0); if (d < bd) { bd = d; best = id; } }); V.pick = best; draw(); };
+    const up = e => { const a = pt.get(e.pointerId); pt.delete(e.pointerId); if (!a || pt.size || mv >= 6 || e.type === 'pointercancel') return; let best = '', bd = 26; Object.keys(POS).forEach(id => { if (!vis.has(id) && !next.has(id) && !BY[id].big) return; const p = P(id), d = Math.hypot(p[0] - a[0], p[1] - a[1]) + (BY[id].sid ? 4 : 0); if (d < bd) { bd = d; best = id; } }); V.pick = best; draw(); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, p[0], p[1]); }, { passive: false });
     nb.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { window.removeEventListener('resize', re); V.sh = b.dataset.sh; V.pick = ''; V.me = o.me; const n = R.cloneNode(true); R.replaceWith(n); V.go = 1; mount(panel, o); }));

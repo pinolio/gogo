@@ -5408,11 +5408,11 @@
         const hp = Math.round(F.monHp(lvl) * (boss ? B.hp : 1));
         const m = { def, name: def.name, lvl, boss: !!boss, kind: boss ? 'boss' : def.kind, x: p.x, y: p.y, hx: p.x, hy: p.y, hp, max: hp,
           atk: Math.round(F.monAtk(lvl) * (boss ? B.atk : 1)), mdef: F.monDef(lvl), spr, r: boss ? 30 : 14, hr: def.bh >= 250 ? Math.round(def.bh * 0.3) : 0,   // v150 큰 그림(사방신)은 맞는 범위도 크게
-          exp: Math.round(F.monExp(lvl) * (boss ? B.exp : 1)), gold: Math.round(F.monGold(lvl) * (boss ? B.gold : 1)),
+          exp: Math.round(F.monExp(lvl) * (boss ? B.exp : 1)), gold: Math.round(F.monGold(lvl) * F.monGoldK * (boss ? B.gold : 1)),
           spd: (boss ? 137 : def.kind === 'shoot' ? 60 : 80) * (def.spdK || 1), cd: rand(0.5, 1.5), wt: 0, wx: 0, wy: 0, aggro: false, flash: 0,   /* v157 선생님 11/17: 모든 보스 이동 속도 1.3배 (70 → 91) · v171 선생님 11/20: 1.5배 더 (91 → 137) */
           burn: null, slow: 0, stun: 0, dead: false, respawn: 0, slam: null, el: def.el || null, cast: null, skCd: 2.5 };
         m.lvl0 = lvl0;
-        if (RM) { const rw = DGT.t[dgTier()].rw, l0 = clamp(lvl0, 1, 1500); m.dgT = dgTier(); m.dgRole = RM.role; m.exp = Math.round(F.monExp(l0) * (boss ? B.exp : 1) * rw); m.gold = Math.round(F.monGold(l0) * (boss ? B.gold : 1) * rw); }   // v358 경험치·골드 = 예전 레벨 × 1·3·9
+        if (RM) { const rw = DGT.t[dgTier()].rw, l0 = clamp(lvl0, 1, 1500); m.dgT = dgTier(); m.dgRole = RM.role; m.exp = Math.round(F.monExp(l0) * (boss ? B.exp : 1) * rw); m.gold = Math.round(F.monGold(l0) * F.monGoldK * (boss ? B.gold : 1) * rw); }   // v358 경험치·골드 = 예전 레벨 × 1·3·9
         else if (G.map && G.map.M.hell && boss && D.HELL.gates[G.map.M.gate - 1] && def === D.HELL.gates[G.map.M.gate - 1].boss) m.dgRole = 'boss';   // 저승 Lv1 대왕도 즉사기
         if (boss && !def.skills && !def.noSkill) { const FS = { fire: 'mines', water: 'bomb', wind: 'laser', earth: 'mines', thunder: 'laser', light: 'laser', dark: 'bomb' }; m.skl = ['slam', 'fan', FS[m.el] || 'laser']; }   // v173 사냥터 보스도 기술 3개 (기본 2 + 속성별 1)
         return m;

@@ -106,7 +106,7 @@
       // 몬스터 갈고리: 도깨비는 스스로 달아남
       tickMon(m, dt) {
         if (m.rd !== 'gob') return false; m.flash -= dt; if (m.burn) m.burn = null; if ((m.t -= dt) <= 0) { coins(m.x, m.y - 30, 12); float(m.x, m.y - 80, '도깨비가 달아났어요!', '#FFD23F', true); gobGone(m); return true; }
-        const f = m.hp / m.max; while (m.bit > 0 && f < m.bit / 8 - 0.001) { m.bit--; if (m.hp > 0) { const g = Math.round(F_().monGold(M().rec) * CFG.gob.bit); X.S().gold += g; float(m.x, m.y - 86, `+${g} G`, '#FFD23F'); coins(m.x, m.y - 34, 9); m.ow = 0.45; } }
+        const f = m.hp / m.max; while (m.bit > 0 && f < m.bit / 8 - 0.001) { m.bit--; if (m.hp > 0) { const g = Math.round(F_().monGold(M().rec) * F_().monGoldK * CFG.gob.bit); X.S().gold += g; float(m.x, m.y - 86, `+${g} G`, '#FFD23F'); coins(m.x, m.y - 34, 9); m.ow = 0.45; } }
         if (m.ow > 0) m.ow -= dt; if (m.stun > 0) { m.stun -= dt; return true; } if (m.slow > 0) m.slow -= dt; if (m.curse > 0) m.curse -= dt;
         const d = Math.hypot(m.x - G.px, m.y - G.py), sp = (d < 230 ? 128 : 62) * (m.slow > 0 ? 0.6 : 1) * dt; if ((m.tn = (m.tn || 0) - dt) <= 0) { m.tn = 0.5 + Math.random() * 0.5; if (d < 260) m.a = Math.atan2(m.y - G.py, m.x - G.px) + (Math.random() - 0.5) * 1.5; else m.a += (Math.random() - 0.5) * 2; }
         const x0 = m.x, y0 = m.y; X.move(m, Math.cos(m.a) * sp, Math.sin(m.a) * sp); if (Math.hypot(m.x - x0, m.y - y0) < sp * 0.35) { m.a += 1.3 + Math.random(); m.tn = 0.35; } if (Math.abs(m.x - x0) > 0.1) m.face = m.x > x0 ? 1 : -1; m.st = (m.st || 0) + Math.hypot(m.x - x0, m.y - y0); return true;
