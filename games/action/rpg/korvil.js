@@ -165,7 +165,7 @@
     map.trees.forEach(([tx, ty, n, S, fl]) => { const bx = tx * TS + 16, by = (ty + 1) * TS - 2; spot(bx + 3, by - 2, S * 0.28, 8); map.objs.push({ jj: 'deco', im: n, dw: S, flip: fl, noSh: true, img: { width: S, height: S * 1.2 }, x: bx - S / 2, y: by - S * 1.2, sy: by, bx, by }); });
     if (map.way) map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y });
     if (map.gStele) { const g = map.gStele, sp = T.steleSprite(); map.objs.push({ sign: true, stele: true, img: sp, x: g.x - sp.width / 2, y: g.y - sp.height + 6, sy: g.y }); }
-    map.dgs.forEach(d => { const di = T.img79(d.k); if (di) { x.save(); x.imageSmoothingEnabled = true; x.drawImage(di, d.x * TS, d.y * TS); x.restore(); } else need.push(d.k); });
+    map.dgs.forEach(d => { const nn = 'n_' + d.k, DG = T.DUNGEON[d.k], di = T.img79(nn); if (di) { const hh = DG.n * di.naturalHeight / di.naturalWidth; x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(di, d.x * TS + (DG.w - DG.n) / 2 + (DG.dx || 0), d.y * TS + DG.h - hh, DG.n, hh); x.restore(); } else need.push(nn); });
     VG.free(); HB.objs(map);
     const glow = (cx, cy, rx, ry) => { x.save(); x.translate(cx, cy); x.scale(rx / ry, 1); const g = x.createRadialGradient(0, 0, 0, 0, 0, ry); g.addColorStop(0, 'rgba(255,250,215,.38)'); g.addColorStop(1, 'rgba(255,245,200,0)'); x.fillStyle = g; x.fillRect(-ry, -ry, ry * 2, ry * 2); x.restore(); };
     map.gates.forEach(g => { if (g.zone) return; const m = (g.a0 + g.a1 + 1) / 2 * TS; if (g.side === 'l') glow(0, m, 130, 90); else if (g.side === 'r') glow(W, m, 130, 90); else glow(m, g.side === 'u' ? 0 : H, 90, 110); });

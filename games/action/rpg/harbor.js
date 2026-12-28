@@ -91,7 +91,7 @@
         if (side) { if (j === a) P(A, B - 1, TS, 4, '#8A5628'); if (j === a + 2) { P(A, B + 28, TS, 5, '#8A5628'); P(A, B + 33, TS, 9, '#4A2C16'); P(A, B + 42, TS, 8, 'rgba(6,30,66,.4)'); if (k % 2) P(A + 12, B + 34, 7, 18, '#5E3A1C'); } } else { if (j === a) P(A - 1, B, 5, TS, '#8A5628'); if (j === a + 2) { P(A + 28, B, 5, TS, '#8A5628'); P(A + 33, B, 7, TS, 'rgba(6,30,66,.35)'); } if (k === hi - 1 && q.side === 'd') { P(A, B + 30, TS, 10, '#4A2C16'); P(A, B + 40, TS, 7, 'rgba(6,30,66,.4)'); } } } });
   }
   function objs(map) {
-    (map.boats || []).forEach(b => map.objs.push({ hb: true, pic: b.n, sea: true, flip: b.flip, dw: b.w, img: { width: b.w, height: 290 }, x: b.x - b.w / 2, y: b.y - 290, sy: b.sy, by: b.y }));
+    (map.boats || []).forEach(b => map.objs.push({ hb: true, pic: 'n_' + b.n, sea: true, flip: b.flip, dw: b.w, img: { width: b.w, height: 290 }, x: b.x - b.w / 2, y: b.y - 290, sy: b.sy, by: b.y }));
     (map.dockProps || []).forEach(([n0, cx, by, pw0]) => { const { n, pw } = window.GoRPGVGround.prop({ n: n0, pw: pw0 }); map.objs.push({ hb: true, p79: n, pw, cx, by, img: { width: pw, height: pw * 1.4 }, x: cx - pw / 2, y: by - pw * 1.4, sy: by - 2 }); });
   }
   /* 배 타는 동그라미 (마을 나루터 · 배 위 스테이지 갑판): 밟으면 다음 스테이지 */

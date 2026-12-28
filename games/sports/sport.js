@@ -196,14 +196,14 @@
   }
 
   /* ---------- v446 3D 화면 붙이기 (아바타 배구·테니스가 같이 씀) ----------
-   * o = { canvas, ctx, w, h, src: 3D 파일, name: 전역 이름, busy(): 랠리 중인가(도중에 화면이 바뀌지 않게) }
+   * o = { canvas, ctx, w, h, src: 3D 파일, v: 그 파일 번호('?v=508', 없으면 V3), name: 전역 이름, busy(): 랠리 중인가(도중에 화면이 바뀌지 않게) }
    * 못 받거나 못 그리는 기기에서는 use 가 false → 게임이 예전 2D 로 그림 · V 키 = 3D ↔ 예전 화면 · 느리면 저절로 가볍게 */
   const V3 = '?v=446', got = {};
-  const inject = src => got[src] || (got[src] = new Promise(ok => { const c = document.createElement('script'); c.src = src + V3; c.onload = c.onerror = ok; document.head.appendChild(c); }));
+  const inject = (src, v) => got[src] || (got[src] = new Promise(ok => { const c = document.createElement('script'); c.src = src + (v || V3); c.onload = c.onerror = ok; document.head.appendChild(c); }));
   function view3d(o) {
     const E = () => window.GoSport3D, M = () => window[o.name], qa = () => window.__GOGO_QA; let gone = false, done = false, note = null, A = [], T = 0, wait = 6;
     const v = { use: false };
-    inject('games/sports/sport3d.js').then(() => inject(o.src)).then(() => M() && M().load()).catch(() => {}).then(() => { done = true; if (!gone && M() && M().ready()) M().reset(); });
+    inject('games/sports/sport3d.js').then(() => inject(o.src, o.v)).then(() => M() && M().load()).catch(() => {}).then(() => { done = true; if (!gone && M() && M().ready()) M().reset(); });
     const off = () => { try { return localStorage.getItem('gogogogo.sport3d') === 'off'; } catch (e) { return false; } };
     v.hold = dt => { if (off() || wait <= 0 || (done && !(v.use && M().loading()))) return false; wait -= dt; return true; };   // 첫 판은 3D 를 받을 때까지 잠깐(6초까지) 기다림
     v.mod = M;

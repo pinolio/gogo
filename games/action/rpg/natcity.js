@@ -132,7 +132,7 @@
         for (let y = y0; y < y0 + dh + n; y++) for (let x = x0; x < x0 + dw; x++) if (at(x, y) === 2) set(x, y, 0);
         for (let y = y0 + dh; y < y0 + dh + n; y++) for (let x = x0 + 2; x < x0 + 5; x++) { set(x, y, 1); pk[y * w + x] = 5; }
         DG.t.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') set(x0 + i, y0 + j, ch === 'D' ? 13 : 10); }));
-        map.dgs.push({ k: 'dg_cave', x: x0, y: y0, to: T.D.ND[nk].entry }); map.props.push({ n: 'dg_cave', x: x0, y: y0, fw: dw, fh: dh, pw: DG.w, label: T.D.ND[nk].name, lm: true, glow: T.D.ND[nk].color }); } }
+        map.dgs.push({ k: 'dg_cave', x: x0, y: y0, to: T.D.ND[nk].entry }); map.props.push({ n: 'n_dg_cave', x: x0, y: y0, fw: dw, fh: dh, pw: DG.n, label: T.D.ND[nk].name, lm: true, glow: T.D.ND[nk].color }); } }
     // 다닐 수 없는 풀밭은 막음
     const seen = new Uint8Array(w * h), q = [[cx, mid]]; seen[mid * w + cx] = 1; while (q.length) { const [x, y] = q.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= w || Y >= h || seen[Y * w + X] || T.SOLID[at(X, Y)]) return; seen[Y * w + X] = 1; q.push([X, Y]); }); }
     for (let i = 0; i < w * h; i++) if (!seen[i] && !T.SOLID[t[i]]) t[i] = 10;

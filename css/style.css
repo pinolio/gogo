@@ -622,6 +622,9 @@ html.is-app .play { -webkit-user-select: none; user-select: none; }
 .mode-lbl { font-size: 13px; opacity: .85; }
 .mode-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .mode-btns .btn { flex: 1; min-width: 0; padding-left: 8px; padding-right: 8px; border-color: #05081A; box-shadow: 3px 3px 0 #05081A; }
+.mode-btns.team-pick { flex-wrap: nowrap; }   /* v511 나라 팀 고르기 */
+.mode-btns.team-pick .btn { flex: 0 0 46px; padding: 2px 4px; min-height: 40px; }
+.mode-btns.team-pick .btn.team-now { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 8px; }
 /* v61 컴퓨터 1~10단계: 5칸씩 두 줄 */
 /* v63 잠긴 단계 · AI 대전 버튼 */
 .mode-btns.steps .btn.locked { background: #2A325E; color: #C9D0F0; border-style: dashed; box-shadow: none; cursor: not-allowed; display: grid; line-height: 1.1; }

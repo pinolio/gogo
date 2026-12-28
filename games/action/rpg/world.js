@@ -45,7 +45,7 @@
   /* v120 연못 그림: t = 칸(32px) 지도 · W 물(못 지나감) · r 물가(지나감, 나무·꽃 안 놓음 = 칸 12) · . 빈칸 */
   /* v128 던전 입구 그림 (선생님 시안 · img/v79/dg_*.png, 칸에 맞춘 그림) · t: X 막힘(칸 10) · D 입구(칸 13, 지나감 · 나중에 다른 맵으로) · r 둘레(칸 12) · . 빈칸 */
   /* dg_kyoto = 교토 던전 성 (그림은 natcity.js 가 jp_castle2 로 세움) */
-  const DUNGEON = {"dg_cave":{"w":224,"h":160,"t":["..rXr..",".rXXXr.","rXXXXXr","rXXDXXr",".XXDXX."]},"dg_ruin":{"w":192,"h":192,"t":["......",".rXXr.",".XXXX.","XXXXXX","XXDXXX","rXDrXX"]},"dg_kyoto":{"w":448,"h":256,"t":["XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXDDXXXXXX"]}}, DUNGEON_KEYS = ['dg_cave', 'dg_ruin'];
+  const DUNGEON = {"dg_cave":{"w":224,"h":160,"n":244,"t":["..rXr..",".rXXXr.","rXXXXXr","rXXDXXr",".XXDXX."]},"dg_ruin":{"w":192,"h":192,"n":212,"dx":-16,"t":["......",".rXXr.",".XXXX.","XXXXXX","XXDXXX","rXDrXX"]},"dg_kyoto":{"w":448,"h":256,"t":["XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXDDXXXXXX"]}}, DUNGEON_KEYS = ['dg_cave', 'dg_ruin'];
   const POND = {"pond_s":{"w":81,"h":75,"t":["rr.","rWr","..."]},"pond_m":{"w":166,"h":129,"t":[".rrrr.","rWWWr.","rWWWr.","rrWr..","......"]},"pond_l":{"w":206,"h":189,"t":[".rrrrr.","rrWWWr.","rWWWWWr","rWWWWWr","rrWWWr.","rrrrrr."]}}, POND_KEYS = ['pond_s', 'pond_m', 'pond_l'], POND_REG = [0, 1, 2, 3, 4, 7];
   /* v144 성 그림을 선생님 그림(bld_castle.png 820×640)으로 바꿈 · 그림 폭 = 칸 폭 + 150 (예전 820×673 · +90)
    * v130 성(도원수 진영) 그림 의 문 자리 → 지도 좌표 (game.js drawObj 와 같은 크기·자리)
@@ -658,7 +658,7 @@
     map.paintV = P; map.houses = []; map.props = []; map.ponds = [];
   }
   function paintedArt(map) {   // 바닥 전체 = 그림 · 나무·소품·건물 그림은 안 그림 (건물 이름표만 · game.js)
-    const P = Object.assign({}, map.paintV, moodOf(map.M) ? { img: map.paintV.img.replace('_ground', 'm_ground') } : null), keep = () => { map.objs = (map.objs || []).filter(o => o.b || o.hb || o.sign || o.jjGate || o.ysSign && map.ext || map.ext && (o.tx != null ? o.tx >= OW || o.ty >= OH : o.jj === 'deco' ? o.bx > OW * TS || o.by > OH * TS : o.p79 && (o.cx > OW * TS || o.by > OH * TS))); if (map.way) { map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y }); map.objs.sort((a, b) => a.sy - b.sy); } (P.over || []).forEach(q => map.objs.push({ over: true, img: { width: q[2], height: q[3] }, x: q[0], y: q[1], sy: q[4] })); map.glows = (P.glows || []).map(g => ({ x: g[0], y: g[1], r: g[2] || 80, col: g[3] || '#FFD27A' })); };
+    const P = Object.assign({}, map.paintV, moodOf(map.M) ? { img: map.paintV.img.replace('_ground', 'm_ground') } : null), keep = () => { map.objs = (map.objs || []).filter(o => o.b || o.more || o.hb || o.sign || o.jjGate || o.ysSign && map.ext || map.ext && (o.tx != null ? o.tx >= OW || o.ty >= OH : o.jj === 'deco' ? o.bx > OW * TS || o.by > OH * TS : o.p79 && (o.cx > OW * TS || o.by > OH * TS))); if (map.way) { map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y }); map.objs.sort((a, b) => a.sy - b.sy); } (P.over || []).forEach(q => map.objs.push({ over: true, img: { width: q[2], height: q[3] }, x: q[0], y: q[1], sy: q[4] })); map.glows = (P.glows || []).map(g => ({ x: g[0], y: g[1], r: g[2] || 80, col: g[3] || '#FFD27A' })); };
     const art = () => { const im = img79(P.img); if (!im) return false; const g = map.ground.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; if (map.ext) bigArt(g, map, im); else g.drawImage(im, 0, 0, map.w * TS, map.h * TS); if (map.sea) window.GoRPGHarbor.paint(map, g, { TS, mk, shade, seeded, noise2 }); return true; };
     keep(); map.reArt = () => { keep(); if (art()) map.mini = map.ground; }; if (!art()) img79(P.img, map.reArt); else map.mini = map.ground;
   }
@@ -827,8 +827,8 @@
   // 일본·중국의 도시와 마을 (natcity.js)
   function natTown(id) {
     const M = MAPBY[id], T = { D, TS, mk, shade, seeded, noise2, img79, SOLID, JOB_PROPS, mark: window.GoRPGAsia.markOf, dense: denseCurve, steleSprite, DUNGEON }, CP = window.GoRPGCapital, B = CP.has(M) ? { make: CP.make, paint: window.GoRPGNatCity.paint } : M.nat && (!M.small || window.GoRPGAsia.markOf(M)) ? window.GoRPGNatCity : window.GoRPGKorVil,   /* 도시와 이쓰쿠시마 = natcity.js, 작은 마을 = korvil.js */
-      map = B.make(M, korR(M.region), T);
-    map.objs = []; map.ground = B.paint(map, T); map.props.forEach(p => img79(p.n));
+      map = window.GoRPGShops.grow(B.make(M, korR(M.region), T), D, SOLID);
+    map.objs = []; map.ground = B.paint(map, T); window.GoRPGShops.art(map); map.props.forEach(p => img79(p.n));
     mapCache[id] = map; const ids = Object.keys(mapCache); if (ids.length > MAPKEEP) delete mapCache[ids[0]];
     const wt = k => (mapCache[k] ? mapCache[k].nc === 'cap' ? 2 : mapCache[k].nc === 'big' || mapCache[k].kv === 'big' ? 1 : 0 : 0), big = ids.filter(wt); while (big.length > 1 && big.reduce((a, k) => a + wt(k), 0) > 2) delete mapCache[big.shift()];   // 큰 도시 그림은 한 장이 34MB, 수도는 65MB 라 최근 큰 도시 2곳이나 수도 1곳만 (휴대폰 메모리)
     return map;
@@ -1002,7 +1002,7 @@
     }
     if (M.links) map.gates.filter(g => g.town).forEach(g => openGate(map, g));
     if (M.kind === 'village') waySpot(map);
-    if (M.big) { t = bigTown(map); w = map.w; h = map.h; }
+    if (M.big) { bigTown(map); window.GoRPGShops.grow(map, D, SOLID); t = map.t; w = map.w; h = map.h; }
     // 갈 수 없는 빈칸은 막기 (몬스터가 갇히지 않게) + 몬스터가 나올 칸 목록
     const s0x = M.flow ? clamp(Math.floor(map.startL.x / TS), 1, w - 2) : 2, s0y = M.flow ? clamp(Math.floor(map.startL.y / TS), 1, h - 2) : mid, seen = new Uint8Array(w * h), q = [[s0x, s0y]]; seen[s0y * w + s0x] = 1;
     while (q.length) {
@@ -1015,7 +1015,7 @@
       if (M.kind === 'field' && xx > 6 && xx < w - 7 && v !== 7 && !(M.flow && [map.startL, map.startR].some(z => Math.hypot(z.x / TS - xx - 0.5, z.y / TS - yy - 0.5) < 5))) map.spawns.push({ x: (xx + 0.5) * TS, y: (yy + 0.8) * TS });
     }
     map.ground = paintGround(map);
-    if (!map.paintV || map.ext) regionDeco(map); if (map.paintV) paintedArt(map);   // v226 선생님 11/28: 사냥터·마을을 Gemini 나무·우물·돌담 등으로 화려하게 (사당 맵처럼)
+    if (!map.paintV || map.ext) regionDeco(map); window.GoRPGShops.art(map); if (map.paintV) paintedArt(map);   // v226 선생님 11/28: 사냥터·마을을 Gemini 나무·우물·돌담 등으로 화려하게 (사당 맵처럼)
     if (map.way && (M.sides || M.kor)) map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y });
     if (map.gStele) { const R2 = map.gStele, sp = steleSprite(); map.objs.push({ sign: true, stele: true, img: sp, x: R2.x - sp.width / 2, y: R2.y - sp.height + 6, sy: R2.y }); }
     if (map.sxRock) { const R2 = map.sxRock, sp = rockSprite(); map.objs.push({ sign: true, img: sp, x: R2.x - sp.width / 2, y: R2.y - sp.height + 6, sy: R2.y }); }
@@ -1699,7 +1699,7 @@
     }
     if (map.jjGate) { const g = map.jjGate; map.objs.push({ jjGate: true, img: { width: 340, height: 160 }, x: g.x - 170, y: 2, sy: 2.2 * TS }); }   // v229 성문 그림 새로 (정면 · 지도 맨 위에 딱 맞게: 위 끝 y=2 · 아래 끝 y≈166)
     if (map.ysSign) { const sg = map.ysSign; map.objs.push({ ysSign: true, img: { width: 152, height: 92 }, x: sg.x - 76, y: sg.y - 90, sy: sg.y }); map.glows.push({ x: sg.x, y: sg.y - 70, r: 110, col: '#FFD8A0' }); }   // v174 그림은 game.js drawObj
-    (map.props || []).forEach(p => {   // v80 진영 소품 (Meshy) — 그림 폭 pw 에 맞춰 칸 아래 가운데에 세움
+    (map.props || []).forEach(p0 => { const p = map.ext ? window.GoRPGVGround.prop(p0, map.M.region === 5) : p0;   // 큰 도시의 새 동네는 새 소품 그림으로 (vground.js SWAP) · v80 진영 소품 (Meshy) — 그림 폭 pw 에 맞춰 칸 아래 가운데에 세움
       const cx0 = (p.x + p.fw / 2) * TS, by = (p.y + p.fh) * TS + 2;
       x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(cx0, by - 6, p.pw * 0.42, 9, 0, 0, Math.PI * 2); x.fill();
       map.objs.push({ p79: p.n, pw: p.pw, cx: cx0, by, img: { width: p.pw, height: p.pw * 1.4 }, x: cx0 - p.pw / 2, y: by - p.pw * 1.4, sy: by - 3, label: p.label, fire: p.fire, smoke: p.smoke, dr: p.dr });   // v186 집 그림이 높아 1.2→1.4
@@ -1724,7 +1724,7 @@
       if (g.side === 'l') glowAt(0, A + B / 2, 150, R); else if (g.side === 'r') glowAt(w * TS, A + B / 2, 150, R); else if (g.side === 'u') { x.save(); x.translate(A + B / 2, 0); x.rotate(Math.PI / 2); glowAt(0, 0, 150, R); x.restore(); } else { x.save(); x.translate(A + B / 2, h * TS); x.rotate(Math.PI / 2); glowAt(0, 0, 150, R); x.restore(); }
     });
     else { if (map.exitL) exitGlow(0, -1); if (map.exitR) exitGlow(w * TS, 1); }
-    (map.dgs || []).forEach(d => { const im = img79(d.k), DG = DUNGEON[d.k]; if (im && DG) map.objs.push({ img: im, x: d.x * TS, y: d.y * TS, sy: d.y * TS + DG.h - 4, tx: d.x, ty: d.y, kind: 'dungeon' }); });   // v134 던전 입구 (그림을 늦게 받아도 다시 그릴 때 들어가게 여기서)
+    (map.dgs || []).forEach(d => { const DG = DUNGEON[d.k]; if (!DG || !DG.n) return; const pw = DG.n, cx = d.x * TS + DG.w / 2 + (DG.dx || 0), by = d.y * TS + DG.h; map.objs.push({ p79: 'n_' + d.k, pw, cx, by, img: { width: pw, height: DG.h * 1.2 }, x: cx - pw / 2, y: by - DG.h * 1.2, sy: by - 4 }); });   // v134 던전 입구 · 새 그림은 늦게 받아도 그릴 때 나옴
     map.objs.sort((a, b2) => a.sy - b2.sy);
     map.mini = paintMini(map);
     return c;
