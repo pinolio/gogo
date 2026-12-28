@@ -778,7 +778,7 @@ a.card .card-foot b { color: #1A1F3D; }
 }
 
 /* ---------- 아이콘 (Meshy 3D → 도트 변환) ---------- */
-.home .side > .panel:not(#accountBox) > h3 { padding-left: 30px; background: url(../img/menu/rank.webp?v=525) no-repeat 0 50% / 26px 26px; min-height: 28px; }
+.home .side > .panel:not(#accountBox) > h3 { padding-left: 30px; background: url(../img/menu/rank.webp?v=526) no-repeat 0 50% / 26px 26px; min-height: 28px; }
 
 /* =====================================================================
    채팅 · 댓글 · 관리자 설정
@@ -894,11 +894,11 @@ mark.bad-word { background: #FFE1E2; color: #B3261E; text-decoration: underline 
   .board-play .cabinet { max-width: min(100%, calc((100svh - 24px) * var(--ar, 1) + 16px)); }
 }
 
-/* ---------- 마스코트 (선생님 그림 → v525 입체 그림, Gemini) ---------- */
+/* ---------- 마스코트 (선생님 그림 → v526 입체 그림, Gemini) ---------- */
 #accountBox { position: relative; margin-top: 92px; }
 #accountBox::before {
   content: ""; position: absolute; right: 12px; top: -101px; width: 97px; height: 106px; pointer-events: none;
-  background: url(../img/mascot.webp?v=525) center bottom / contain no-repeat;
+  background: url(../img/mascot.webp?v=526) center bottom / contain no-repeat;
   animation: mascot-bob 1.4s ease-in-out infinite alternate;
 }
 @keyframes mascot-bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
@@ -1274,14 +1274,14 @@ a.card .card-foot .r-rank b { color: #B4560B; }
 .sn-foot { padding: 10px 14px 14px; text-align: right; }
 .admin-tbl .sn-none { color: #1F5FBF; font-size: 12px; }
 :root {
-  --ic-home: url(../img/menu/home.webp?v=525);
-  --ic-shop: url(../img/menu/shop.webp?v=525);
-  --ic-rank: url(../img/menu/rank.webp?v=525);
-  --ic-my: url(../img/menu/my.webp?v=525);
-  --ic-admin: url(../img/menu/admin.webp?v=525);
-  --ic-test: url(../img/menu/test.webp?v=525);
-  --ic-maker: url(../img/menu/maker.webp?v=525);
-  --ic-room: url(../img/menu/room.webp?v=525);
+  --ic-home: url(../img/menu/home.webp?v=526);
+  --ic-shop: url(../img/menu/shop.webp?v=526);
+  --ic-rank: url(../img/menu/rank.webp?v=526);
+  --ic-my: url(../img/menu/my.webp?v=526);
+  --ic-admin: url(../img/menu/admin.webp?v=526);
+  --ic-test: url(../img/menu/test.webp?v=526);
+  --ic-maker: url(../img/menu/maker.webp?v=526);
+  --ic-room: url(../img/menu/room.webp?v=526);
 }
 /* =====================================================================
    v76: 머리말(맨 위 메뉴) 화려하게 — 밤하늘 오락실 간판 + 무지개 픽셀 띠 + 색깔 게임기 버튼(픽셀 아이콘)
@@ -1860,9 +1860,9 @@ a.card .card-foot .r-king2 b { color: #B4560B; }
 @media (max-width: 560px) { .home .thumb-wrap { margin: 6px 6px 0; } .home #gamesTitle { padding: 5px 14px 5px 38px; } }
 /* v167 마스코트 세 자세 (Gemini · 사이트 마스코트 그대로): 게임 목록 띠 위에 앉음 · 랭킹 칸 위에서 트로피 · 배너 아래에서 손 흔듦 */
 .home .sec-head { position: relative; }
-.home .sec-head::before { content: ""; position: absolute; left: 168px; top: -58px; width: 64px; height: 80px; background: url(../img/mascot_sit.webp?v=525) center bottom / contain no-repeat; pointer-events: none; animation: mascot-bob 1.6s ease-in-out infinite alternate; }
+.home .sec-head::before { content: ""; position: absolute; left: 168px; top: -58px; width: 64px; height: 80px; background: url(../img/mascot_sit.webp?v=526) center bottom / contain no-repeat; pointer-events: none; animation: mascot-bob 1.6s ease-in-out infinite alternate; }
 .home .side-rank { position: relative; }
-.home .side-rank::after { content: ""; position: absolute; right: 12px; top: -64px; width: 56px; height: 68px; background: url(../img/mascot_cheer.webp?v=525) center bottom / contain no-repeat; pointer-events: none; animation: mascot-bob 1.2s ease-in-out infinite alternate; }
+.home .side-rank::after { content: ""; position: absolute; right: 12px; top: -64px; width: 56px; height: 68px; background: url(../img/mascot_cheer.webp?v=526) center bottom / contain no-repeat; pointer-events: none; animation: mascot-bob 1.2s ease-in-out infinite alternate; }
 @media (max-width: 560px) { .home .sec-head::before { left: 150px; top: -40px; width: 40px; height: 50px; } }
 /* v167 게임 카드 아래쪽(소개 칸) 꾸미기 · 소개 글 4줄까지 (선생님 11/17: 2줄만 보여서 답답) */
 .home a.card { background: linear-gradient(180deg, #FFFFFF 0%, color-mix(in srgb, var(--cart) 9%, #FFFFFF) 100%); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cart) 35%, #FFFFFF), 0 6px 18px rgba(60, 70, 160, .14); }
