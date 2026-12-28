@@ -187,7 +187,8 @@
         goCount();
       }
       function goCount() { phase = 'count'; count = 2.5; status(); }
-      const pickRects = () => { const n = SKILLS().length, w = 168, gap = 14, x0 = (W - (n * w + (n - 1) * gap)) / 2; return SKILLS().map((s, i) => ({ s, x: x0 + i * (w + gap), y: 178, w, h: 230 })); };
+      const small = () => { const w = canvas.getBoundingClientRect().width; return w > 0 && w < 560; };   // v529 휴대폰 세로: 카드를 크게, 글은 이름과 쿨타임만
+      const pickRects = () => { if (small()) return SKILLS().map((s, i) => ({ s, x: i < 3 ? 25 + i * 310 : 180 + (i - 3) * 310, y: i < 3 ? 112 : 326, w: 290, h: 200 })); const n = SKILLS().length, w = 168, gap = 14, x0 = (W - (n * w + (n - 1) * gap)) / 2; return SKILLS().map((s, i) => ({ s, x: x0 + i * (w + gap), y: 178, w, h: 230 })); };
       const onPick = e => {
         if (phase !== 'pick') return;
         const b = canvas.getBoundingClientRect(), x = (e.clientX - b.left) * W / b.width, y = (e.clientY - b.top) * H / b.height;
@@ -570,10 +571,16 @@
       }
       function pick3() {   // 스킬 고르기: 경기장이 비치는 카드
         const p = pickers()[pick], g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(14,20,72,.86)'); g.addColorStop(0.72, 'rgba(14,20,72,.5)'); g.addColorStop(1, 'rgba(14,20,72,.05)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        if (small()) { pickSmall(U, p, r => skillIcon(ctx, r.s.id, r.x + r.w / 2, r.y + 108, r.s.color)); return; }
         U.text(ctx, (p ? p.name : '') + ' · 스킬을 고르세요', W / 2, 74, 32, '#FFD23F', { w: 900 });
         U.text(ctx, '숫자 1~' + SKILLS().length + ' 키 또는 카드를 눌러요 · 경기 중 스킬 키: ' + keyHelp(p), W / 2, 122, 16, '#FFFFFF', { w: 700 }); if (mode === 'ai') U.text(ctx, '컴퓨터는 무작위로 하나를 골라요', W / 2, 150, 14, '#CFEAFF', { w: 700 });
         pickRects().forEach((r, i) => { ctx.save(); ctx.shadowColor = r.s.color; ctx.shadowBlur = 18; U.box(ctx, r.x, r.y, r.w, r.h, 18, '#FFFDF6'); ctx.restore(); ctx.save(); U.box(ctx, r.x, r.y, r.w, r.h, 18); ctx.clip(); ctx.fillStyle = r.s.color; ctx.fillRect(r.x, r.y, r.w, 48); ctx.restore(); U.box(ctx, r.x, r.y, r.w, r.h, 18, null, '#1D2340', 3);
           U.text(ctx, (i + 1) + '. ' + r.s.name, r.x + r.w / 2, r.y + 26, 19, '#FFFFFF', { w: 900 }); skillIcon(ctx, r.s.id, r.x + r.w / 2, r.y + 86, r.s.color); wrap(r.s.desc, r.w - 22).forEach((ln, k) => U.text(ctx, ln, r.x + r.w / 2, r.y + 132 + k * 19, 13.5, '#1D2340', { line: 0, w: 600 })); U.tag(ctx, '다시 쓰기 ' + r.s.cd + '초', r.x + r.w / 2, r.y + r.h - 18, 12, { fill: '#E6ECFF', color: '#1D2340' }); });
+      }
+      function pickSmall(U, p, icon) {
+        U.text(ctx, (p ? p.name : '') + ' · 스킬을 고르세요', W / 2, 58, 42, '#FFD23F', { w: 900 });
+        pickRects().forEach(r => { U.box(ctx, r.x, r.y, r.w, r.h, 20, '#FFFDF6'); ctx.save(); U.box(ctx, r.x, r.y, r.w, r.h, 20); ctx.clip(); ctx.fillStyle = r.s.color; ctx.fillRect(r.x, r.y, r.w, 64); ctx.restore(); U.box(ctx, r.x, r.y, r.w, r.h, 20, null, '#1D2340', 4);
+          U.text(ctx, r.s.name, r.x + r.w / 2, r.y + 34, 38, '#FFFFFF', { w: 900 }); icon(r); U.text(ctx, '쿨타임 ' + r.s.cd + '초', r.x + r.w / 2, r.y + r.h - 28, 31, '#1D2340', { line: 0, w: 800 }); });
       }
       function draw2() {   // 예전 2D 화면
         ctx.save(); ctx.imageSmoothingEnabled = false;

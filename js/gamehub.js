@@ -709,9 +709,16 @@
     const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* noop */ } };
     const isNet = err => !navigator.onLine || /fetch|network|load failed|timeout/i.test((err && err.message) || '');
     const wait = ms => new Promise(r => setTimeout(r, ms));
-    const CCOLS = 'id,game_id,user_id,kind,body,rating,hidden,created_at,profiles(nickname,avatar,username)';
-    const MCOLS = 'id,game_id,user_id,body,created_at,profiles(nickname,avatar,username)';
+    const CCOLS = 'id,game_id,user_id,kind,body,rating,hidden,created_at,profiles(nickname,avatar)';
+    const MCOLS = 'id,game_id,user_id,body,created_at,profiles(nickname,avatar)';
     const flat = x => { const p = x.profiles || {}; const o = Object.assign({}, x, { nickname: p.nickname || '?', avatar: p.avatar, username: p.username }); delete o.profiles; return o; };
+    // v529 관리자 화면의 아이디(@): 공개 표 대신 관리자 전용 함수(admin_members)에서 받아 채움
+    let idMap = null, idAt = 0;
+    async function fillIds(rows, key) {
+      if (!Hub.user || Hub.user.role !== 'admin' || !rows.length) return rows;
+      if (!idMap || Date.now() - idAt > 60000) { const { data } = await sb.rpc('admin_members'); if (data) { idMap = {}; data.forEach(m => { idMap[m.id] = m.username; }); idAt = Date.now(); } }
+      rows.forEach(r => { r.username = (idMap && idMap[r[key || 'user_id']]) || ''; }); return rows;
+    }
     const row = rec => ({ game_id: rec.game_id, score: rec.score, duration_sec: rec.duration_sec, extra: rec.extra || {}, result: rec.result || null, points_delta: clampDelta(rec.points_delta) });
     const friendly = (err, fallback) => {
       const m = (err && err.message) || '';
@@ -723,7 +730,9 @@
 
     async function loadProfile(uid) {
       if (!uid) { lsSet(PKEY, null); return setUser(null); }
-      let { data, error } = await sb.from('profiles').select(newCols ? COLS2 : COLS).eq('id', uid).single();
+      let { data, error } = await sb.rpc('my_profile');   // v529 아이디·역할·포인트는 본인 것만 서버 함수로 받음 (남에게는 안 보임 · supabase/privacy_v529.sql)
+      if (error && /my_profile|PGRST202/.test((error.code || '') + (error.message || ''))) ({ data, error } = await sb.from('profiles').select(newCols ? COLS2 : COLS).eq('id', uid).single());   // 서버에 함수가 아직 없으면 예전처럼
+      else if (!error && !(data && data.id === uid)) error = { message: '프로필 없음' };
       if (error && newCols && /column/i.test(error.message || '')) { newCols = false; ({ data, error } = await sb.from('profiles').select(COLS).eq('id', uid).single()); }
       if (error) {
         const cached = lsGet(PKEY, null);
@@ -770,8 +779,6 @@
       },
       async signUp(a) {
         const { username, password, nickname } = check({ ...a, signup: true });
-        const { data: taken } = await sb.from('profiles').select('id').eq('username', username).maybeSingle();
-        if (taken) throw new Error('이미 사용 중인 아이디예요.');
         if (await this.nickTaken(nickname)) throw new Error('이미 다른 사람이 쓰는 닉네임이에요.');   // v284·v285
         const { data, error } = await sb.auth.signUp({ email: email(username), password, options: { data: { username, nickname } } });
         if (error) throw new Error(/registered|exists/i.test(error.message) ? '이미 사용 중인 아이디예요.' : '가입하지 못했어요: ' + error.message);
@@ -969,13 +976,14 @@
       /* ---- v88 내 방 · 방명록 · 방문 수 · 프로필 (supabase/room_v88.sql) ---- */
       async profileOf(key) {
         key = String(key || ''); const byId = /^[0-9a-f-]{36}$/i.test(key);
-        const q = cols => { let x = sb.from('profiles').select(cols); x = byId ? x.eq('id', key) : x.eq('username', key.toLowerCase()); return x.maybeSingle(); };
-        let { data, error } = await q('id,username,nickname,avatar,earned,owned,room');
+        const mine = Hub.user && (key === Hub.user.id || key.toLowerCase() === Hub.user.username);   // v529 남의 방은 번호나 닉네임으로 찾음 (아이디로는 못 찾음)
+        const q = cols => { let x = sb.from('profiles').select(cols); x = mine ? x.eq('id', Hub.user.id) : byId ? x.eq('id', key) : x.eq('nickname', key); return x.maybeSingle(); };
+        let { data, error } = await q('id,nickname,avatar,earned,owned,room');
         Hub.noRoom = !!(error && /room/i.test(error.message || ''));
-        if (Hub.noRoom) ({ data, error } = await q('id,username,nickname,avatar,earned,owned'));
+        if (Hub.noRoom) ({ data, error } = await q('id,nickname,avatar,earned,owned'));
         if (error) throw new Error(friendly(error, '프로필을 불러오지 못했어요'));
         if (!data) return null;
-        return Object.assign({}, data, { avatar: AV.normalize(data.avatar), room: normRoom(data.room) });
+        return Object.assign({}, data, { username: mine ? Hub.user.username : '', avatar: AV.normalize(data.avatar), room: normRoom(data.room) });
       },
       async userStats(uid) {
         const { data, error } = await sb.from('play_records').select('game_id,score,result,duration_sec,played_at').eq('user_id', uid).order('played_at', { ascending: false }).limit(1000);
@@ -995,13 +1003,13 @@
         return data || { today: 0, total: 0 };
       },
       async guestList(owner) {
-        const { data, error } = await sb.from('guestbook').select('id,owner,user_id,body,hidden,created_at,profiles!guestbook_user_id_fkey(nickname,avatar,username)').eq('owner', owner).order('created_at', { ascending: false }).limit(100);
+        const { data, error } = await sb.from('guestbook').select('id,owner,user_id,body,hidden,created_at,profiles!guestbook_user_id_fkey(nickname,avatar)').eq('owner', owner).order('created_at', { ascending: false }).limit(100);
         if (error) { Hub.noGuest = true; return []; }
         return (data || []).map(flat);
       },
       async guestAdd(owner, body) {
         if (!Hub.user) throw new Error('로그인이 필요해요.');
-        const { data, error } = await sb.from('guestbook').insert({ owner, body: cleanText(body, GUEST_MAX) }).select('id,owner,user_id,body,hidden,created_at,profiles!guestbook_user_id_fkey(nickname,avatar,username)').single();
+        const { data, error } = await sb.from('guestbook').insert({ owner, body: cleanText(body, GUEST_MAX) }).select('id,owner,user_id,body,hidden,created_at,profiles!guestbook_user_id_fkey(nickname,avatar)').single();
         if (error) throw new Error(friendly(error, '방명록을 쓰지 못했어요'));
         return flat(data);
       },
@@ -1054,7 +1062,7 @@
         Hub.noResolved = !!error;
         if (error) ({ data, error } = await run(CCOLS));
         if (error) throw new Error(friendly(error, '댓글을 불러오지 못했어요'));
-        return data.map(flat);
+        return fillIds(data.map(flat));
       },
       /* ---- 채팅 ---- */
       async chatHistory(game, limit) {
@@ -1075,7 +1083,7 @@
         Hub.noResolved = !!error;
         if (error) ({ data, error } = await run(MCOLS));
         if (error) throw new Error(friendly(error, '채팅을 불러오지 못했어요'));
-        return data.map(flat);
+        return fillIds(data.map(flat));
       },
       async adminDeleteChat(id) {
         const { error } = await sb.from('chat_messages').delete().eq('id', id);
@@ -1109,11 +1117,11 @@
       async adminGameRecords(game) {
         const out = [];
         for (let from = 0; from < 20000; from += 1000) {
-          const { data, error } = await sb.from('play_records').select('user_id,result,score,duration_sec,extra,played_at,profiles(nickname,username,avatar)').eq('game_id', game).order('id').range(from, from + 999);
+          const { data, error } = await sb.from('play_records').select('user_id,result,score,duration_sec,extra,played_at,profiles(nickname,avatar)').eq('game_id', game).order('id').range(from, from + 999);
           if (error) throw new Error(friendly(error, '기록을 불러오지 못했어요'));
           out.push(...data.map(flat)); if (data.length < 1000) break;
         }
-        return out;
+        return fillIds(out);
       },
       /* ---- v304 아바타 작업실 (supabase/maker_avatar_v304.sql: avatar_studio 메이커 작업본 · avatar_applied 반영 기록) ---- */
       async studioGet() {
@@ -1128,7 +1136,7 @@
         if (error) throw new Error(friendly(error, '저장하지 못했어요 (메이커만 저장할 수 있어요)'));
       },
       async studioList() {
-        const { data, error } = await sb.from('avatar_studio').select('owner,base,moves,updated_at,profiles(nickname,username)').order('updated_at', { ascending: false });
+        const { data, error } = await sb.from('avatar_studio').select('owner,base,moves,updated_at,profiles(nickname)').order('updated_at', { ascending: false });
         if (error) throw new Error(friendly(error, '작업본 목록을 불러오지 못했어요')); return data || [];
       },
       async studioApply(row) {
@@ -1220,7 +1228,7 @@
         const { data, error } = await q;
         if (error) throw new Error(/quit_logs|relation|schema cache/i.test(error.message || '') ? '무단 이탈 표가 아직 없어요. supabase/quit_v68.sql 을 먼저 실행해 주세요.' : friendly(error, '이탈 기록을 불러오지 못했어요'));
         const ids = Array.from(new Set(data.flatMap(x => [x.user_id, x.quitter]).filter(Boolean))), who = {};
-        if (ids.length) { const r = await sb.from('profiles').select('id,nickname,username').in('id', ids.slice(0, 300)); (r.data || []).forEach(p => { who[p.id] = p; }); }
+        if (ids.length) { const r = await sb.from('profiles').select('id,nickname').in('id', ids.slice(0, 300)); (r.data || []).forEach(p => { who[p.id] = p; }); await fillIds(r.data || [], 'id'); }
         return data.map(x => { const a = who[x.quitter] || {}, b = who[x.user_id] || {}; return Object.assign({}, x, { q_nick: a.nickname || x.quitter_nick || '손님', q_user: a.username || '', r_nick: b.nickname || '?', r_user: b.username || '' }); });
       },
       async adminDeleteQuit(id) {
@@ -1290,7 +1298,7 @@
         const { data, error } = await sb.from('season_awards').select('id,season,game_id,user_id,score,points,notified,created_at').eq('season', season);
         if (error) throw new Error(/season_awards|relation|schema cache/i.test(error.message || '') ? '시즌 표가 아직 없어요. supabase/season_v75.sql 을 먼저 실행해 주세요.' : friendly(error, '시즌 기록을 불러오지 못했어요'));
         const ids = [...new Set(data.map(x => x.user_id))], who = {};
-        if (ids.length) { const r = await sb.from('profiles').select('id,nickname,username').in('id', ids); (r.data || []).forEach(p => { who[p.id] = p; }); }
+        if (ids.length) { const r = await sb.from('profiles').select('id,nickname').in('id', ids); (r.data || []).forEach(p => { who[p.id] = p; }); await fillIds(r.data || [], 'id'); }
         return data.map(x => Object.assign({}, x, { nickname: (who[x.user_id] || {}).nickname || '?', username: (who[x.user_id] || {}).username || '' }));
       },
       async seasonSettledAt(season) {

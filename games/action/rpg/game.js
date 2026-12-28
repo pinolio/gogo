@@ -1216,6 +1216,8 @@
   }
   @media (pointer: coarse) and (orientation: portrait) and (max-width: 760px) {   /* 1 휴대폰 세로 */
     .rg-rotate { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(90deg, #FFD23F, #FFB02A); color: #1D2340; font-weight: 800; font-size: 14px; line-height: 1.35; border: 2px solid #1D2340; box-shadow: 0 3px 0 #1D2340; }
+    .rg-tt-head { top: 12cqh; } .rg-tt-name { font-size: 9cqw; } .rg-tt-sub { font-size: 15px; letter-spacing: 3px; }   /* v529 세로에서 작던 첫 화면 글자·START */
+    .rg-tt-start { font-size: 18px; padding: 7px 30px; border-radius: 26px; border-width: 2px; bottom: 20cqh; } .rg-tt-pct { font-size: 12px; bottom: 2cqh; } .rg-tt-bar { bottom: 12cqh; width: 40cqw; }
     .rg-rotate i { font-style: normal; font-size: 26px; display: inline-block; animation: rgRot 2.4s ease-in-out infinite; }
     .rg-rotate button { margin-left: auto; flex: none; border: 2px solid #1D2340; border-radius: 8px; background: #1D2340; color: #FFE45C; font-weight: 800; padding: 6px 10px; font-size: 13px; }
     .rg-panel, .rg-panel.rg-fit { bottom: 0; max-height: 80svh; min-height: 50svh; }   /* v427 스킬·지도·던전 단계 창(rg-fit)이 화면 아래로 빠져나가던 것 */

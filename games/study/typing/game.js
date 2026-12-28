@@ -40,7 +40,7 @@
         id: 'typing', title: '한글 타자연습', tag: '공부?', sub: '떨어지는 낱말을 입력해서 막기 · 분당 타수 측정', w: W, h: H, cab: 'cab-study cab-xmas',
         rules: ['위에서 떨어지는 낱말을 아래 칸에 <b>똑같이</b> 치고 <b>Enter</b>.', '바닥에 닿으면 방어막이 하나 줄어요. 방어막 ' + CFG.lives + '개가 모두 없어지면 끝.', CFG.levelEvery + '개를 없앨 때마다 단계가 올라 더 빨라져요. ' + (CFG.fastWord ? CFG.fastWord.from + '단계부터 <b style="color:#FF5A5F">빨간 낱말</b>은 더 빨리 떨어지고, ' : '') + (CFG.proverbFrom || 6) + '단계부터는 속담도 나와요.', '점수 = 글자 수 × 10 × 단계 + 연속 보너스. 끝나면 분당 타수와 정확도를 알려 줘요.', '포인트는 없고, 가장 높은 점수가 랭킹에 올라가요. (로그인 필요)']
       });
-      page.under.innerHTML = '<form class="ty-form" autocomplete="off"><input type="text" maxlength="30" placeholder="떨어지는 낱말을 입력하고 Enter" aria-label="타자 입력" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button class="btn btn-sun" type="submit">입력</button></form>';
+      page.under.innerHTML = '<form class="ty-form" autocomplete="off"><input type="text" maxlength="30" placeholder="낱말 치고 Enter" aria-label="타자 입력" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button class="btn btn-sun" type="submit">입력</button></form>';
       const form = page.under.querySelector('form'), inp = form.querySelector('input');
       const ctx = window.GoPixel.setup(page.canvas, W, H), best = T.bestKeeper('typing');
       let st = { phase: 'ready' }, raf = 0, last = 0, lastSubmit = { v: '', t: 0 };

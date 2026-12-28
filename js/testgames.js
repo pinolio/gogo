@@ -99,6 +99,17 @@
   .gg-rank h3 { margin: 0 0 8px; } .gg-rank h3 small { font-size: 12px; color: #4C7DFF; }
   .gg-ev { font-size: 13px; background: #FF5A5F; color: #FFFFFF; border-radius: 999px; padding: 2px 10px; vertical-align: middle; }
   @media (max-width: 860px) { .gg-2col > .gg-side { position: static; } }
+  /* v529 휴대폰 가로와 낮은 PC 화면(1366×768): 왼쪽 문제 · 오른쪽 답과 숫자판을 한 화면에 */
+  @media (orientation: landscape) and (max-height: 500px), (min-width: 861px) and (max-height: 820px) {
+    .gg-2col .gg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 6px 12px; padding: 8px 10px; justify-items: center; align-items: center; }
+    .gg-2col .gg-title { display: none; }
+    .gg-2col .gg-top { grid-column: 1 / -1; font-size: 13px; gap: 6px; } .gg-2col .gg-top span { padding: 3px 10px; } .gg-2col .gg-top .sc { font-size: 14px; }
+    .gg-2col .gg-light { grid-column: 1; grid-row: 2; width: 120px; }
+    .gg-2col .gg-frame { grid-column: 1; grid-row: 3; width: 100%; padding: 4% 8%; } .gg-2col .gg-frame .gg-q { font-size: 52px; } .gg-2col .gg-hint { font-size: 14px; margin-top: 2px; }
+    .gg-2col .gg-form { grid-column: 2; grid-row: 2; width: 100%; gap: 5px; } .gg-2col .gg-form input { font-size: 24px; padding: 3px; } .gg-2col .gg-form button { font-size: 14px; padding: 6px 8px; white-space: nowrap; } .gg-2col .gg-form #ggRe, .gg-2col .gg-form #ggMusic { font-size: 12px; padding: 6px; }
+    .gg-2col .gg-pad { grid-column: 2; grid-row: 3; width: 100%; gap: 5px; } .gg-2col .gg-pad button { height: 50px; padding: 0; font-size: 22px; }
+    .gg-2col .gg-log, .gg-2col .gg-over { grid-column: 1 / -1; }
+  }
   `;
   function css() { if (!document.getElementById('tgCss')) { const s = document.createElement('style'); s.id = 'tgCss'; s.textContent = CSS; document.head.appendChild(s); } }
 

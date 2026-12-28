@@ -83,7 +83,8 @@
         { id: 'me.left', label: '◀', x: 72, y: 466, r: 60, font: 30 }, { id: 'me.right', label: '▶', x: 212, y: 466, r: 60, font: 30 },
         { id: 'me.up', label: '점프', x: W - 204, y: 466, r: 62, font: 26 }, { id: 'me.skill', label: '스킬', x: W - 70, y: 400, r: 54, font: 24 }
       ], input, a => onKey(a)) : null;
-      const pickRects = () => SKILLS.map((s, i) => ({ s, x: 90 + i * 200, y: 190, w: 180, h: 200 }));
+      const small = () => { const w = canvas.getBoundingClientRect().width; return w > 0 && w < 560; };   // v529 휴대폰 세로: 카드를 크게, 글은 이름과 쿨타임만
+      const pickRects = () => small() ? SKILLS.map((s, i) => ({ s, x: 30 + (i % 2) * 460, y: 112 + (i >> 1) * 210, w: 440, h: 192 })) : SKILLS.map((s, i) => ({ s, x: 90 + i * 200, y: 190, w: 180, h: 200 }));
       const onDown = e => {
         if (phase === 'paused') { phase = 'play'; return; }   // 일시정지 중 화면을 누르면 계속
         if (phase !== 'pick') return;
@@ -320,6 +321,12 @@
       }
       function pick3() {   // 스킬 고르기: 경기장이 비치는 카드
         const p = pickers()[pick], g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(14,20,72,.86)'); g.addColorStop(0.72, 'rgba(14,20,72,.5)'); g.addColorStop(1, 'rgba(14,20,72,.05)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        if (small()) {
+          U.text(ctx, (p ? p.name : '') + ' · 스킬을 고르세요', W / 2, 58, 42, '#FFD23F', { w: 900 });
+          pickRects().forEach(r => { U.box(ctx, r.x, r.y, r.w, r.h, 20, '#FFFDF6'); ctx.save(); U.box(ctx, r.x, r.y, r.w, r.h, 20); ctx.clip(); ctx.fillStyle = r.s.color; ctx.fillRect(r.x, r.y, r.w, 90); ctx.restore(); U.box(ctx, r.x, r.y, r.w, r.h, 20, null, '#1D2340', 4);
+            U.text(ctx, r.s.name, r.x + r.w / 2, r.y + 48, 44, '#FFFFFF', { w: 900 }); U.text(ctx, '쿨타임 ' + r.s.cd + '초', r.x + r.w / 2, r.y + 142, 36, '#1D2340', { line: 0, w: 800 }); });
+          return;
+        }
         U.text(ctx, (p ? p.name : '') + ' · 스킬을 고르세요', W / 2, 84, 32, '#FFD23F', { w: 900 });
         U.text(ctx, '숫자 1~4 키 또는 카드를 눌러요 · 경기 중 스킬 키: ' + keyText(p), W / 2, 132, 16, '#FFFFFF', { w: 700 });
         pickRects().forEach((r, i) => { ctx.save(); ctx.shadowColor = r.s.color; ctx.shadowBlur = 18; U.box(ctx, r.x, r.y, r.w, r.h, 18, '#FFFDF6'); ctx.restore(); ctx.save(); U.box(ctx, r.x, r.y, r.w, r.h, 18); ctx.clip(); ctx.fillStyle = r.s.color; ctx.fillRect(r.x, r.y, r.w, 58); ctx.restore(); U.box(ctx, r.x, r.y, r.w, r.h, 18, null, '#1D2340', 3);

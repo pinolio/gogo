@@ -1621,10 +1621,21 @@
   // v428 휴대폰 가로(높이 500px 이하)에서 게임 화면에 들어가면 게임판이 화면 맨 위에 오게 내려 줌 → '시작' 버튼이 첫 화면에 보이게
   //   윗메뉴는 가로에서는 따라 내려오지 않음(css .top · 위로 올리면 보임)
   const LAND = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 500px)') : null;
+  // v529 휴대폰 세로: 시작 버튼이 화면 아래로 넘어가면 보일 만큼만 내려 줌 (6.25. 하늘·닷지·장기 알까기)
+  function portFit(h) {
+    if (!(window.matchMedia && matchMedia('(pointer: coarse) and (orientation: portrait) and (max-width: 560px)').matches) || !(h === 'battle' || SET.get(h))) return;
+    setTimeout(() => {
+      if ((location.hash || '').replace(/^#/, '') !== h || scrollY > 4) return;
+      const st = view().querySelector('[data-ov="start"]'); if (!st || !st.offsetParent) return;
+      const r = st.getBoundingClientRect(); if (r.bottom > innerHeight - 24) window.scrollTo(0, scrollY + r.bottom - innerHeight + 36);
+    }, 350);
+  }
   function landFit(h) {
-    if (!LAND || !LAND.matches || !(h === 'battle' || SET.get(h))) return;
+    portFit(h);
+    if (!LAND || !LAND.matches || !(h === 'battle' || h === 'gugu' || SET.get(h))) return;
     setTimeout(() => {
       if ((location.hash || '').replace(/^#/, '') !== h) return;
+      if (h === 'gugu') { const gg = view().querySelector('.gg'); if (gg) window.scrollTo(0, Math.max(0, gg.getBoundingClientRect().top + scrollY - 4)); return; }   // v529 문제와 숫자판이 나란히 (testgames.js CSS)
       const v = view(), modes = v.querySelector('.play-mode'), cab = modes || v.querySelector('.cabinet') || v.querySelector('canvas');   // 대결 방식 고르기 화면은 큰 카드부터
       const st = modes ? null : v.querySelector('[data-ov="start"], #rgStart') || [...v.querySelectorAll('button')].find(b => /시작|도전/.test(b.textContent) && b.offsetParent);
       const tgt = cab || st; if (!tgt) return;

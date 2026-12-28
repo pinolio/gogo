@@ -594,7 +594,7 @@
     render();
     try { owner = await Hub.profileOf(k); } catch (e) { loadErr = e.message; render(); return; }
     if (!root) return;
-    if (!owner) { loadErr = '그런 아이디의 방을 찾지 못했어요.'; render(); return; }
+    if (!owner) { loadErr = '그 방을 찾지 못했어요. 닉네임을 다시 확인해 주세요.'; render(); return; }
     room = Hub.normRoom(owner.room);
     const b = blocks(room); me.i = 4.5; me.j = 5.5; me.path = []; me.act = null; me.after = null; if (b.has('4,5')) freeSpotFor(room);
     if (!mine()) {   // 친구 방: 나는 방 앞쪽(입구)에서, 주인은 방 안쪽에서 시작

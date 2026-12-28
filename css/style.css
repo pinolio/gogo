@@ -2378,3 +2378,14 @@ canvas[data-avatar], .closet-stage canvas, .outfit-pv canvas, .item canvas, .pv-
 }
 
 .event-tag { font-family: var(--f-body); font-weight: 800; }
+
+/* v529 보기 불편하던 화면 고침 */
+.ev-start span { white-space: nowrap; }
+.ov-ev-typing .ev-start span { text-shadow: 0 0 3px #06351A, 0 2px 0 #06351A, 2px 0 0 #06351A, -2px 0 0 #06351A, 0 -2px 0 #06351A, 0 0 10px #06351A; }
+@media (orientation: landscape) and (max-height: 500px) {   /* 휴대폰 가로: 이벤트 시작 창(닷지·타자)은 제목과 시작 버튼만 */
+  .ov-box.ov-ev { gap: 6px; padding: 6px; } .ov-ev .ev-title { font-size: 24px; } .ov-ev .ev-badge { font-size: 11px; padding: 2px 9px; }
+  .ov-ev .ev-panel, .ov-ev .ev-sub { display: none; } .ov-ev .ev-start { max-width: 250px; } .ov-ev .ev-start span { font-size: 19px; letter-spacing: 0; }
+}
+@media (max-width: 560px) {   /* 휴대폰 세로: 상점 설명 글 뒤를 어둡게 */
+  .shop-hero { background: linear-gradient(90deg, rgba(20,16,40,.93) 0%, rgba(20,16,40,.86) 70%, rgba(20,16,40,.7) 100%), url("../img/shop/banner.jpg") 70% 40% / cover no-repeat; }
+}
