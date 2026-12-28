@@ -18,14 +18,14 @@
   ];
   D.CNDG = { SOUL, WAVE: { xa: { g0: [10, 14], g1: [10, 14], g2: [12, 16], g3: [12, 16], h2: [18, 22, 26, 28, 32] } }, ROPE: 3, CUT: 0.01, BREAK: [0.66, 0.33],
     SONG: { cut: [0.1, 0.3, 0.5, 0.75, 1], sec: 18, hold: 0.7 }, GATE: { cut: 0.1, sec: 14, hold: 0.8, hurt: 0.2, names: ['생문', '개문', '휴문', '상문', '두문', '경문', '사문', '놀람의 문'], good: 3 } };
-  D.ND_IMG.push('xa_s0', 'xa_s1', 'xa_s2', 'ic_sw_yt'); SOUL.forEach(s => { for (let i = 1; i <= 6; i++) D.ND_IMG.push(s.sheet + '_' + i); });
+  D.ND_IMG.push('xa_s0', 'xa_s1', 'xa_s2', 'vm_xa_s0', 'vm_xa_s1', 'vm_xa_s2', 'ic_sw_yt'); SOUL.forEach(s => { for (let i = 1; i <= 6; i++) D.ND_IMG.push(s.sheet + '_' + i); });
   /* 동작 영상 장면(data.js DBV, 여섯째 값 = 걷기 장수)이 있는 중국 던전 장수·보스·영혼 → webp */
   Object.keys(D.DBV).forEach(k => { const V = D.DBV[k]; if (/^(cc|xa|lb|hy|pj)_/.test(k)) [['idl', V[1]], ['walk', V[5] || 0], ['atk', V[2]], ['cast', V[3]]].forEach(e => { for (let i = 1; i <= e[1]; i++) D.ND_IMG.push(V[0] + '_v' + e[0] + i); }); });
   const clay = (img79, name, kind, h) => ({ name, img79, h, shape: 'ashigaru', colors: { a: '#B08A62', b: '#6E5238', c: '#D8B890', d: '#5A4030' }, kind, ri: 7, k: 0, dot: true, el: 'earth' });
   const CLAY = [clay('xa_s0', '병마용 보병', 'aggro', 72), clay('xa_s1', '병마용 궁수', 'shoot', 72), clay('xa_s2', '병마용 백부장', 'aggro', 104)];
 
   // 길에 나오는 병사 = 원래 있는 몬스터(f)의 움직임에 이름과 그림만 바꿈
-  const trooper = (f, img79, name, h, c) => { D.ND_IMG.push(img79); return { f, as: { name, img79, h, dot: true, shape: 'ashigaru', colors: { a: c, b: '#1D2340', c: '#FFE6B0', d: c } } }; };
+  const trooper = (f, img79, name, h, c) => { D.ND_IMG.push(img79, 'vm_' + img79); return { f, as: { name, img79, h, dot: true, shape: 'ashigaru', colors: { a: c, b: '#1D2340', c: '#FFE6B0', d: c } } }; };
   const WEI = [trooper('k423', 'cc_s0', '위나라 창병', 76, '#3A5AAA'), trooper('k342', 'cc_s1', '위나라 궁수', 74, '#3A5AAA'), trooper('k347', 'cc_s2', '호표기', 88, '#3A5AAA')];
   const LU = [trooper('k423', 'lb_s0', '여포군 창병', 76, '#B03040'), trooper('k342', 'lb_s1', '여포군 궁수', 74, '#B03040'), trooper('k347', 'lb_s2', '함진영 용사', 80, '#B03040')];
 
