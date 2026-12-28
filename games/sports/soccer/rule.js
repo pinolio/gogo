@@ -79,7 +79,7 @@
     function release(p, x, y, z) {
       const f = att(p.side), L = lineOf(p.side), sp = M.sp ? M.sp.type : ''; offs = small || ['throw', 'corner', 'gk'].includes(sp) ? [] : field[p.side].filter(q => q !== p && q.x * f > L + 0.35 && q.x * f > 0.5).map(q => q.i);
       kicker = p.i; M.own = -1; M.last = p.i; M.call = -1; p.cd = 0.4; B.vx = x; B.vy = y; B.vz = z; B.y = Math.max(BR, B.y); path = null; thinkT = 0;
-      if (M.sp) { if (sp === 'pen') { const k = gkOf(1 - p.side), h = M.humans.find(q => q.side === k.side), t = Math.abs((k.x - B.x) / (x || 1)), z1 = B.z + z * t; let s = h ? (Math.abs(h.iz) > 0.3 ? Math.sign(h.iz) : 0) : rnd() < 0.3 + (0.4 - lv(k.side).gk) ? Math.sign(z1) : -Math.sign(z1); k.re = 0; if (s) { act(k, 'dive'); k.sz = s; } M.penT = M.t; } M.sp = null; }
+      if (M.sp) { if (sp === 'pen') { const k = gkOf(1 - p.side), h = M.humans.find(q => q.side === k.side), t = Math.abs((k.x - B.x) / (x || 1)), z1 = B.z + z * t; let s = h ? (Math.abs(h.iz) > 0.3 ? Math.sign(h.iz) : 0) : rnd() < (small ? 0.08 : 0.16) + (0.4 - lv(k.side).gk) ? Math.sign(z1) : -Math.sign(z1); k.re = 0; if (s) { act(k, 'dive'); k.sz = s; } M.penT = M.t; } M.sp = null; }
     }
     const open = (a, b) => { const dx = b.x - a.x, dz = b.z - a.z, L = hyp(dx, dz) || 1; let m = 9; team[1 - a.side].forEach(q => { if (q.gk) return; const k = clamp(((q.x - a.x) * dx + (q.z - a.z) * dz) / (L * L), 0.06, 1); m = Math.min(m, hyp(a.x + dx * k - q.x, a.z + dz * k - q.z)); }); return m; };
     function pass(p, held, ax, az, want) {   // 짧게 = 바닥 패스, 길게 = 멀리 띄우는 롱패스 (오래 누를수록 더 먼 우리 편)
@@ -96,9 +96,9 @@
       const h = M.humans.find(q => q.side === p.side && (q.ctrl === p.i || (p.gk && !sharedSide(q)))); if (h) setCtrl(h, m.i);
     }
     function shoot(p, held, ax, az, soft, err) {   // 슛: 짧게 = 빠르고 정확한 슛, 길게 = 강슛(너무 채우면 뜨기 쉬움) · 짧은 슛: 길게 = 칩슛
-      const f = att(p.side), gx = f * HX, k = gkOf(1 - p.side), d = hyp(gx - B.x, B.z), head = B.y > 1.35, pw = soft || head ? 0 : clamp((held - HOLD) / (FULL - HOLD), 0, 1), strong = pw > 0, chip = soft && held > HOLD, foe = Math.min(...field[1 - p.side].map(r => dist(r, p)));
-      let tz = Math.abs(az) > 0.28 ? Math.sign(az) * (1.7 + 1.1 * Math.min(1, Math.abs(az))) * GZ / 3.3 : (k.z - B.z * 0.1 > 0 ? -1 : 1) * 2.2 * GZ / 3.3, ty = head ? 0.9 : soft ? 0.35 : strong ? 0.6 + 1.2 * pw : 0.4;
-      let s = (soft ? 0.12 + d * 0.026 : strong ? 0.16 + d * 0.03 + Math.max(0, pw - 0.8) * 4 : 0.13 + d * 0.03) + (foe < 1.5 && !M.sp ? 0.25 : 0) + (head ? 0.35 : 0); s *= err == null ? 1 : err; if (pw > 0.92) ty += 0.8;
+      const f = att(p.side), gx = f * HX, k = gkOf(1 - p.side), d = hyp(gx - B.x, B.z), head = B.y > 1.35, pw = soft || head ? 0 : clamp((held - HOLD) / (FULL - HOLD), 0, 1), strong = pw > 0, isPen = !!M.sp && M.sp.type === 'pen', chip = soft && held > HOLD, foe = Math.min(...field[1 - p.side].map(r => dist(r, p)));
+      let tz = Math.abs(az) > 0.28 ? Math.sign(az) * (1.7 + (isPen ? 0.8 : 1.1) * Math.min(1, Math.abs(az))) * GZ / 3.3 : (k.z - B.z * 0.1 > 0 ? -1 : 1) * 2.2 * GZ / 3.3, ty = head ? 0.9 : soft ? 0.35 : strong ? (0.6 + pw) * GH / 2.5 : 0.4;
+      let s = (soft ? 0.12 + d * 0.026 : strong ? 0.16 + d * 0.03 + Math.max(0, pw - 0.8) * (isPen ? 0.5 : 2) : 0.13 + d * 0.03) + (foe < 1.5 && !M.sp ? 0.25 : 0) + (head ? 0.35 : 0); s *= (err == null ? 1 : err) * (isPen ? 0.75 : 1); if (pw > 0.92 && !isPen && rnd() < 0.5) ty += 0.9;   // 꽉 채우면 절반쯤은 뜸 (페널티킥은 덜 까다롭게)
       tz += gauss() * s; ty = Math.max(0.2, ty + Math.abs(gauss()) * s * 0.5); if (chip) ty = 1.4 + gauss() * 0.3;
       const v = head ? 15 : chip ? 11 : soft ? 16.5 : strong ? 23 + 10 * pw : 20.5, dx = gx - B.x, dz = tz - B.z, D = hyp(dx, dz) || 1, T = D / v;
       release(p, dx / T, clamp((ty - B.y) / T + GRAV * T / 2, -4, 12), dz / T); p.dir = Math.atan2(dx, dz); if (p.act !== 'head') act(p, soft ? 'flick' : 'shot'); M.to = -1; M.stat.shot[p.side]++; ev('kick', B.x, B.z, soft || !strong ? 0.6 : 0.7 + pw * 0.3); M.shotT = M.t;
