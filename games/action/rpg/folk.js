@@ -66,7 +66,7 @@
       } else { s.hun = Math.max(0, s.hun - 0.5); s.food = Math.min(s.food, e * CFG.STORE); s.pop += s.pop * CFG.GROW * (1 - s.pop / (BASE[V.id] * CFG.ROOM)) * (days(s) > 20 ? 1 : 0.3); }
       s.pop = Math.max(BASE[V.id] * 0.3, s.pop);
     });
-    E.day = h; if (nd) window.GoRPGLife.day(E, W, t, h);   // 일꾼의 은퇴와 견습, 이장의 임기 (life.js)
+    E.day = h; if (nd) { window.GoRPGLife.day(E, W, t, h); window.GoRPGSect.day(E, W, t, h); }   // 일꾼의 은퇴와 견습, 이장의 임기 (life.js) · 문파와 세력의 하루 (sect.js)
     // 왕: 굶는 마을 돕기 → 그날의 명령. 약한 나라는 싸게, 센 나라는 비싸게
     const P = power(E, vil), hi = Math.max(...P.map(a => a.score)), lo = Math.min(...P.map(a => a.score));
     E.n.forEach((K, i) => {

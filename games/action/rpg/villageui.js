@@ -142,7 +142,7 @@
     // 막힌 마을이면 창을 띄우고 true. pass = 길로 걸어온 때 (둘레 길로 지나갈 수 있음)
     function gate(id, pass) { if (!VL.banned(id)) return false; X.open('ban', { id, pass: !!pass }); return true; }
     const town = id => { if (!VL.banned(id)) return id; const e = VL.near(id).find(q => S().visited.includes(q[0]) && !VL.banned(q[0])); return e ? e[0] : ['v1', 'v2', 'v3'].find(v => VL.BY[v] && !VL.banned(v)) || id; };
-    return { gu, hunted: gu.hunted, cartHtml: gu.cartHtml, worldHtml: gu.worldHtml, castleHtml: gu.castleHtml, feastHtml: gu.feastHtml, askHtml: gu.askHtml, siegeHtml: gu.siegeHtml, drawCart: gu.drawCart, lf: gu.lf, noMat: V => V.kind === 'village' && gu.noMat(V), why: gu.why, enter, tick, kill, drawMon, attack, meet, pedHtml, banHtml, chiefHtml, click, rate, tag, need, gate, town, potOut, gearOut, folkDefs, jobOf: (k, V) => JOB[JOBOF[k]] && JOB[JOBOF[k]].name[natI(V)] };
+    return { gu, hunted: gu.hunted, cartHtml: gu.cartHtml, worldHtml: gu.worldHtml, castleHtml: gu.castleHtml, feastHtml: gu.feastHtml, askHtml: gu.askHtml, sectHtml: gu.sectHtml, bonus: gu.bonus, siegeHtml: gu.siegeHtml, drawCart: gu.drawCart, lf: gu.lf, noMat: V => V.kind === 'village' && gu.noMat(V), why: gu.why, enter, tick, kill, drawMon, attack, meet, pedHtml, banHtml, chiefHtml, click, rate, tag, need, gate, town, potOut, gearOut, folkDefs, jobOf: (k, V) => JOB[JOBOF[k]] && JOB[JOBOF[k]].name[natI(V)] };
   }
   window.GoRPGVillageUI = { JOB, JOBOF, engine, jo };
 })();

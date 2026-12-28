@@ -6202,7 +6202,7 @@
       function profUp(id) {
         wpUp(); if (!S || !G.map || G.duel || G.map.M.train || G.map.M.kind !== 'field' || G.room) return; const nw = performance.now(); if (nw - (profAt[id] || -1e9) < 1500) return;
         if (!G.mons.some(m => !m.dead && !m.pvp && !m.hidden && mDist(m, G.px, G.py - 24) < 420)) return; profAt[id] = nw;
-        const a = profOf(id); if (a >= BOOK.PMAX) return; S.pf = S.pf || {}; S.pf[id] = (S.pf[id] || 0) + BOOK.ptOf(skill(id)); const b = profOf(id), nm = BOOK.nameOf(id); markDirty(); if (b === a) return;
+        const a = profOf(id); if (a >= BOOK.PMAX) return; S.pf = S.pf || {}; S.pf[id] = (S.pf[id] || 0) + Math.round(BOOK.ptOf(skill(id)) * vill.bonus() * 100) / 100; const b = profOf(id), nm = BOOK.nameOf(id); markDirty(); if (b === a) return;
         float(G.px, G.py - 104, `${nm} 숙련도 ${b}`, '#7DFFC4', b % 5 === 0);
         if (b >= BOOK.PMAX) { G.flash = Math.max(G.flash || 0, 0.2); Fx.levelUp(G.px, G.py); say(String(id).startsWith('fu:') ? `「${nm}」 숙련도 ${b}! 융합 스킬을 끝까지 익혔어요` : (fuReady().length > 1 ? `「${nm}」 숙련도 ${b}! 이제 스킬 창(${keyName(SET.keys.sk || 'KeyK')})의 「융합」에서 새 스킬을 깨우칠 수 있어요` : `「${nm}」 숙련도 ${b}! 하나만 더 ${b}이 되면 융합 스킬을 깨우칠 수 있어요`), 4.5); markDirty(true); }
       }
@@ -6646,7 +6646,7 @@
       function talk(n) {
         if (n.key === 'jjsoul') { jjSoulTalk(n); return; }
         if (n.key === 'dgguard') { n.say = null; openPanel('dgtier', { to: n.to, how: n.how, k: n.k }); return; }   // v358 던전 지킴이   // v224 사당의 넋 → 웹툰 → 등불
-        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'siege', 'board', 'stele'].includes(n.key)) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
+        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'sect', 'siege', 'board', 'stele'].includes(n.key)) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
         if (n.key === 'board' || n.key === 'stele') { n.say = null; openPanel('world', { v: n.key === 'board' ? 'd' : 'h' }); return; }   // 마을 게시판 · 명예 비석 (paper.js)
         n.say = null; openPanel(n.key === 'sage' ? 'school' : n.key, { npc: n, place: n.key === 'sage' ? G.map.M.name : '', hello: n.def.hello && n.def.hello.length ? pick(n.def.hello) : '' });   // v180 인사말이 없는 NPC(송희립·벽화 틀)도 열리게
       }
@@ -8988,6 +8988,7 @@
         } else if (k === 'feast') { h = vill.feastHtml();   // 수도의 나라 잔치 (guildui.js)
         } else if (k === 'siege') { h = vill.siegeHtml();   // 수비 대장: 요괴왕의 침공 (demon.js)
         } else if (k === 'gask') { h = vill.askHtml();   // 상단 행수의 부탁과 친분 (bond.js)
+        } else if (k === 'sect') { h = vill.sectHtml();   // 문파와 세력 (sect.js)
         } else if (k === 'world') { h = vill.worldHtml(paneArg);   // 세상 소식: 나라 · 상단 · 위험한 길
         } else if (k === 'ban') { h = vill.banHtml(paneArg || {});   // 출입 금지
         } else if (k === 'warp') {   // v223 마을 이동 주문서
