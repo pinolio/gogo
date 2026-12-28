@@ -77,7 +77,7 @@
     const taken = (x0, yb, fw) => !area(x0, yb - 2, x0 + fw - 1, yb) || inDg(x0, yb) || tops.some(b => x0 + 0.5 < b[2] && x0 + fw - 0.5 > b[0] && yb - 2 < b[3] && yb + 1 > b[1]);
     const line = (a, b, yb, pool, skip) => { for (let x = a; x + 4 <= b; x += 6) { if (rnd() < skip || taken(x, yb, 5)) { if (!inDg(x, yb)) map.lots.push([x + 3, yb + 0.6]); continue; } home(pool[hk++ % pool.length], x, yb); } };
     line(4, 44, 78, HO, 0); line(104, 143, 78, HO, 0); [24, 121].forEach(x => { const p = map.props.filter(q => q.ap && q.y === 76).sort((a, b) => Math.abs(a.x + 3 - x) - Math.abs(b.x + 3 - x))[0]; if (p) { p.label = C.market; p.lm = true; } });
-    ROWS.forEach((yb, r) => COLS.forEach(([a, b]) => line(a, b, yb, r > 5 ? HU : HO, 0.08))); if (east) line(4, 66, 93, HU, 0.1), line(82, 118, 93, HU, 0.1), line(127, 143, 93, HU, 0); line(4, 66, 101, HU, 0.1); line(82, 143, 101, HU, 0.1);
+    ROWS.forEach((yb, r) => COLS.forEach(([a, b]) => line(east && a === 126 ? 127 : a, b, yb, r > 5 ? HU : HO, 0.08))); if (east) line(4, 66, 93, HU, 0.1), line(82, 118, 93, HU, 0.1), line(127, 143, 93, HU, 0); line(4, 66, 101, HU, 0.1); line(82, 143, 101, HU, 0.1);
     C.areas.forEach((n, i) => { const m = i ? 113 : 34, p = map.props.filter(q => q.ap && q.y === 30).sort((a, b) => Math.abs(a.x + 3 - m) - Math.abs(b.x + 3 - m))[0]; if (p) { p.label = n; p.lm = true; } });
     { const s = LK.stall, S = s.length > 1 ? s : [s[0], 128, 3, 1]; for (let x = 7; x < w - 8; x += 7) if (Math.abs(x + 1 - cx) > 9 && area(x, 88, x + 2, 88) && ![0, 1, 2].some(i => kept(x + i, 88))) { prop(S[0], x, 88, 3, 1, S[1], { stall: 1 }); yard(x - 1, 86, x + 3, 90); } }
     /* ---------- 성문 ---------- */
