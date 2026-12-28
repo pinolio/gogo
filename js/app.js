@@ -246,7 +246,7 @@
     return `<section class="world" aria-labelledby="worldTitle">
       ${still ? `<img class="world-bg" src="${V}poster.jpg" alt="">` : `<video class="world-bg" poster="${V}poster.jpg" src="${V}loop.mp4" autoplay muted loop playsinline aria-hidden="true"></video>`}
       <div class="world-copy">
-        <h1 id="worldTitle" class="brand">천하록</h1>
+        <h1 id="worldTitle">skillcom RPG</h1>
         <p class="world-sub">살아 움직이는 동양 판타지 RPG</p>
         <p>조선·일본·중국의 마을 189곳. 상단이 길을 다니고, 왕이 명령을 내리고, 요괴가 쳐들어옵니다. 그 세상으로 들어가 보세요.</p>
         <a class="btn world-go" href="#rpg">모험 시작하기</a>
