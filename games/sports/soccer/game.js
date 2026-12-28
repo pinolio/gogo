@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=521'; const R = R11;   // 팀은 늘 11명 (3명씩 뛰는 작은 경기장 R11.small 은 v515 부터 안 씀)
+  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=522'; const R = R11;   // 팀은 늘 11명 (3명씩 뛰는 작은 경기장 R11.small 은 v515 부터 안 씀)
   const BTN = [['shot', '슛', '태클'], ['pass', '패스', '같이 압박'], ['short', '짧은 슛', '공 뺏기'], ['swap', '선수 교체', '선수 교체']], CODE = { shot: 0, pass: 1, short: 2, swap: 3 }, LONG = { shot: '강슛', pass: '롱패스', short: '칩슛' };
   const ACTS = ['', 'shot', 'flick', 'pass', 'poke', 'throw', 'slide', 'fall', 'stumble', 'dive', 'head'], FULL = R.FULL, SPS = ['', 'throw', 'corner', 'gk', 'free', 'pen'];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), clockText = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -65,7 +65,7 @@
       const clock = window.GoPixel.clock(), U = S.ui, cfg = () => window.GoSettings.get('soccer') || {};
       let mode = 'ai', level = 'normal', phase = 'idle', M = null, av = [], raf = 0, last = 0, net = null, my = null, flash = null, wait3 = false, cap = null, dead = false;
       const online = () => mode === 'online', isHost = () => !online() || (net && net.host);
-      const view = S.view3d({ canvas, ctx, w: W, h: H, src: DIR + 'soccer3d.js', v: V, name: 'GoSoccer3D', busy: () => phase === 'play' && M && M.phase === 'play' });
+      const view = S.view3d({ canvas, ctx, w: W, h: H, src: DIR + 'soccer3d.js', v: V, keep: true, name: 'GoSoccer3D', busy: () => phase === 'play' && M && M.phase === 'play' });
 
       // 컴퓨터 선수는 9가지 모습을 나눠 씀(빨리 준비되게) · 모두 유니폼 · 시작 화면에 있는 동안 미리 받아 둠
       const kit = v => Object.assign({}, v, { top: 'tl_soccer', bottom: 'bl_shorts' }), bot = i => { const v = S.cpuAvatar('soccer-' + i % 9); return kit({ g: v.g, hair: v.hair, skin: v.skin, hat: null, face: null, back: null }); };
@@ -150,7 +150,8 @@ const w = net.sm.at(performance.now()); if (w) { const { a, b, k, ex } = w, far 
         const small = clamp(W / (canvas.clientWidth || W) / 1.25, 1, 1.9), near = (canvas.clientWidth || W) < 520 ? 1.35 : phone ? 1.12 : 1;   // 작은 화면일수록 글자를 키우고 가까이 봄
         ctx.save(); ctx.clearRect(0, 0, W, H); let d3 = false;
         if (M) { const c = held.shot != null && M.own === my.ctrl ? { i: my.ctrl, k: Math.min(1, (performance.now() - held.shot) / 1000 / FULL) } : null; d3 = view.draw({ rule: R, kit: KT, p: M.p, av, ball: M.ball, own: M.own, phase: M.phase, win: M.win, focus: M.scorer >= 0 && !M.so ? M.scorer : null, me: my.ctrl, side: my.side, to: M.to, sp: M.sp && M.sp.on ? M.sp.type : '', ix: my.ix, iz: my.iz, charge: c, phone, close: near, paused: phase === 'paused' }, dt, m => hud(small, i => m.top(i))); }
-        if (!d3) { field2(ctx, M, my); if (M) hud(small, i => { const q = at2(M.p[i].x, M.p[i].z); return { x: q[0], y: q[1] - 26 }; }); }
+        if (!d3 && M && view.coming() && (wait3 || M.phase !== 'play' || view.lost())) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2F6BE0'); g.addColorStop(0.55, '#7CC4FF'); g.addColorStop(0.56, '#4DB955'); g.addColorStop(1, '#2E8B45'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }   // 입체 경기장이 곧 나옴: 평면 경기장 대신 하늘·잔디만
+        else if (!d3) { field2(ctx, M, my); if (M) hud(small, i => { const q = at2(M.p[i].x, M.p[i].z); return { x: q[0], y: q[1] - 26 }; }); }
         ctx.restore(); view.tip(dt, wait3 ? '경기장을 준비하고 있어요…' : '');
       }
       function hud(k, top) {
@@ -181,7 +182,7 @@ const w = net.sm.at(performance.now()); if (w) { const { a, b, k, ex } = w, far 
       function advance(dt) { const n = Math.max(1, Math.ceil(dt * 60 - 0.01)); for (let i = 0; i < n; i++) M.step(dt / n); const e = M.takeEv(); if (e.length) { if (net) net.ev.push(...e); events(e); } if (M.phase === 'over') { if (net) snap(); finish(M.win); } }
       function loop(ts) {
         raf = requestAnimationFrame(loop); const gap = ts - (last || ts), dt = Math.min(0.05, gap / 1000); last = ts; wait3 = false; if (phase === 'idle' && !M) return;
-        if (phase === 'play') { if (!isHost()) guest(dt); else if (!online() && M.t === 0 && view.hold(dt)) wait3 = true; else { syncStick(); advance(dt); if (net && phase === 'play' && ts - net.last >= SNAP) { net.last = ts; snap(); } } } else if (phase === 'over' && isHost() && M.phase === 'over') M.step(dt);
+        if (phase === 'play') { if (!isHost()) guest(dt); else if (!online() && (M.t === 0 ? view.hold(dt) : view.lost())) wait3 = true; else { syncStick(); advance(dt); if (net && phase === 'play' && ts - net.last >= SNAP) { net.last = ts; snap(); } } } else if (phase === 'over' && isHost() && M.phase === 'over') M.step(dt);
         syncPad(); render(dt); view.fps(gap);
       }
       const vis = () => { if (document.hidden) { letGo(); if (phase === 'play' && !online()) phase = 'paused'; } }; document.addEventListener('visibilitychange', vis);
