@@ -11,7 +11,7 @@
  * ========================================================= */
 (function () {
   'use strict';
-  const D = window.GoRPGData, KR = D.KOREA, VL = window.GoRPGVillage, BY = VL.BY, H = 3600e3, DAY = 24 * H, KG = () => window.GoRPGKing;
+  const D = window.GoRPGData, KR = D.KOREA, VL = window.GoRPGVillage, BY = VL.BY, H = 3600e3, DAY = 24 * H, KG = () => window.GoRPGKing, LFE = () => window.GoRPGLife;
   const CFG = {
     LEG: 25, LOAD: 2500, LOADLV: 1200, UNIT: 50, UNITLV: 25, FAR: 0.18, TOLL: 0.03, VTAX: 0.03, INF: 1500, OWN: 20, CARMAX: 12, CAR: 9000, KEEPCAR: 900, KEEPUP: 150, KEEPV: 90, WEALTH: 0.08, POOR: 6000,
     RISE: 7, RISEW: 6, GUARD: 1.1, HUNT: 65, HUNTG: 900, HUNTD: 30, RAID: 90, RAIDP: 1 / 48, AFTER: 45, HERO: 1 / 3600, HEROUP: 45, KILL: 0.08, BOSS: 12, SUPPLY: 0.12,
@@ -51,7 +51,7 @@
     const own = {}, cnt = LIST.map(() => 0); KR.VIL.forEach(v => { const o = own[v.id] = ownOf(E.inf[v.id]); if (o >= 0) cnt[o]++; });
     // 요괴 기세
     ROAD.forEach(r => {
-      const A = vil(r.a), B = vil(r.b); E.hot[r.i] = Math.min(100, Math.max(0, E.hot[r.i] + (rise(r.i) - CFG.GUARD * (A.g + B.g) - KG().CFG.WALLHOT * ((A.wa || 0) + (B.wa || 0))) / 144 + (rnd() < CFG.HERO ? CFG.HEROUP : 0)));   // 가끔 요괴 두목이 길목에 자리를 잡아 크게 오름
+      const A = vil(r.a), B = vil(r.b); E.hot[r.i] = Math.min(100, Math.max(0, E.hot[r.i] + (rise(r.i) * LFE().hotK(t) - CFG.GUARD * (A.g + B.g) - KG().CFG.WALLHOT * ((A.wa || 0) + (B.wa || 0))) / 144 + (rnd() < CFG.HERO ? CFG.HEROUP : 0)));   // 가끔 요괴 두목이 길목에 자리를 잡아 크게 오름
       if (E.hot[r.i] >= CFG.RAID && rnd() < CFG.RAIDP) {   // 요괴 무리가 마을로 내려옴
         const v = rnd() < 0.5 ? r.a : r.b, s = vil(v), f = ['w', 'm', 'g', 'f'].sort((x, y) => s[y] - s[x])[0]; E.hot[r.i] = CFG.AFTER; const sf = KG().CFG.SAFE[s.wa || 0], dn = s[f] > 0 && rnd() < sf ? 1 : 0; s.hurt += 2; s.gold *= 1 - 0.2 * sf; s[f] -= dn; vnews(v, [t, 'y', f, s[f], dn]); if (E.stat) E.stat.raid = (E.stat.raid || 0) + 1;
       }
@@ -85,7 +85,7 @@
             if (e > 0 && (!best || e > best.e)) best = { e, k, n, w, h, pm, paid };
           });
         });
-        if (best) { oAdd(c.at, best.k, -best.n, t); const tx = Math.round(best.paid * VL.CFG.PTAX * CFG.VTAX / 0.05); g.cap -= best.paid; vil(c.at).gold += tx; vil(c.at).tax += tx; Object.assign(c, { st: 'g', src: c.at, to: best.w, k: best.k, n: best.n, paid: best.paid, pm: best.pm, dep: t, arr: t + best.h * CFG.LEG * 6e4 + 3e5 }); }
+        if (best) { oAdd(c.at, best.k, -best.n, t); const tx = Math.round(best.paid * VL.CFG.PTAX * CFG.VTAX / 0.05); g.cap -= best.paid; vil(c.at).gold += tx; vil(c.at).tax += tx; Object.assign(c, { st: 'g', src: c.at, to: best.w, k: best.k, n: best.n, paid: best.paid, pm: best.pm, dep: t, arr: t + best.h * CFG.LEG * 6e4 * LFE().slow(c.at, t) + 3e5 }); }
         else { const N = L.filter(x => x[1] === 1), w = N[Math.floor(rnd() * N.length)][0]; Object.assign(c, { st: 'g', src: c.at, to: w, k: null, n: 0, paid: 0, pm: 1, dep: t, arr: t + CFG.LEG * 6e4 }); }
       });
       if (g.may > t) return; g.may += DAY; if (g.may <= t) g.may = t + DAY;   // 상단의 하루: 품삯과 유지비 · 마차 늘리기와 줄이기

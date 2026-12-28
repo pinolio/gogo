@@ -40,10 +40,11 @@
     const { G } = X, S = () => X.S(); let run = 0, stay = 0, busy = false, say0 = '';
     /* ---------- 마을 안: 일꾼 · 포졸 · 돌아온 보부상 ---------- */
     function folkDefs(V, st) {
-      const reps = MK.reps(V), out = [], used = new Set([JOB[V.job] ? V.job : '']), max = V.big ? 4 : V.small ? 2 : 3;
+      const reps = MK.reps(V), out = [], used = new Set([JOB[V.job] ? V.job : '']), lf = gu.lf, nt = lf.isNight(), max = nt ? 1 : V.big ? 4 : V.small ? 2 : 3;   // 밤에는 한 명만 남고 집으로
       const L = reps.concat(VL.BASIC.slice().sort((a, b) => MK.stock(V, b) / MK.need(V, b) - MK.stock(V, a) / MK.need(V, a)));
-      for (const k of L) { const j = JOBOF[k]; if (!j || used.has(j) || out.length >= max) continue; used.add(j); const f = MK.stock(V, k) / MK.need(V, k); out.push(defOf(JOB[j], V, JOB[j].lines.concat(f > 1.25 ? [`올해는 ${jo(nm(k), '이', '가')} 풍년이라 잡화점에 가득 넘겼다오.`] : f < 0.75 ? [`요즘 ${jo(nm(k), '이', '가')} 통 안 나서 걱정이야.`] : [`${jo(nm(k), '은', '는')} 내가 잡화점에 대고 있지.`]))); }
-      if (st && st.s.g >= 1) out.push(defOf(GUARD, V)); const n = st && (st.news || []).find(q => q[1] === 'i');
+      for (const k of L) { const j = JOBOF[k]; if (!j || used.has(j) || out.length >= max) continue; used.add(j); const f = MK.stock(V, k) / MK.need(V, k); out.push(lf.dress(defOf(JOB[j], V, JOB[j].lines.concat(f > 1.25 ? [`올해는 ${jo(nm(k), '이', '가')} 풍년이라 잡화점에 가득 넘겼다오.`] : f < 0.75 ? [`요즘 ${jo(nm(k), '이', '가')} 통 안 나서 걱정이야.`] : [`${jo(nm(k), '은', '는')} 내가 잡화점에 대고 있지.`])), V, j)); }
+      { const o = nt ? null : lf.elder(V); if (o) out.push(o); }
+      if (nt) out.push(defOf(Object.assign({}, GUARD, lf.watch), V)); else if (st && st.s.g >= 1) out.push(defOf(GUARD, V)); const n = st && (st.news || []).find(q => q[1] === 'i');
       if (n && (!st.ped || st.ped.st !== 'g') && Date.now() - n[0] < 3 * 3600e3) out.push(defOf(PED, V, [`${vName(n[4])}에서 ${nm(n[2])} ${F(n[3])}개를 구해 왔소. 잡화점에 가 보시오.`, '모자란 물건이 있으면 어디든 다녀온다오.', '도적만 없으면 이 장사도 할 만하지.'])); return out;
     }
     function place(map, defs) {   // 가게 둘레의 걸어서 닿는 빈터에 서로 떨어져 서기
@@ -114,7 +115,7 @@
       const lack = VL.KEYS.map(k => [k, MK.stock(V, k) / MK.need(V, k)]).filter(x => x[1] < 0.8).sort((a, b) => a[1] - b[1]).slice(0, 4), p = st.ped;
       let h = `<div class="rg-sellall"><span>이 마을은 <b>${VL.mind(V, s)[1]}</b>이 돌봐요 · 금고 <b>${F(s.gold)} G</b> · 지금까지 걷은 세금 ${F(s.tax)} G</span></div>
         <p class="sub">이장은 장터와 보부상, 상단, 물건을 사고파는 모두에게서 세금을 걷어요. 그 돈으로 곡식을 사고, 요괴를 토벌하고, 시설을 올려요. 20%는 나라에 내요.</p>`;
-      h += gu.townOrder(V, s) + gu.popHtml(V) + `<h4>시설</h4><ul class="rg-list">${VL.facs(V).map(([f, n, d]) => row(`<b style="flex:none;width:44px;text-align:center;font-size:20px;color:#FFD23F">${s[f]}</b>`, `${n} ${s[f]}단계 <small style="color:#9AE6FF;white-space:nowrap">${ef[f](s[f])}</small>`, `${d} · ${s[f] < C.MAXLV ? `다음 단계 ${F(VL.cost(V, s[f]))} G` : '가장 높은 단계'}`)).join('')}</ul>`;
+      h += gu.townOrder(V, s) + gu.popHtml(V) + gu.lf.folkHtml(V, s) + `<h4>시설</h4><ul class="rg-list">${VL.facs(V).map(([f, n, d]) => row(`<b style="flex:none;width:44px;text-align:center;font-size:20px;color:#FFD23F">${s[f]}</b>`, `${n} ${s[f]}단계 <small style="color:#9AE6FF;white-space:nowrap">${ef[f](s[f])}</small>`, `${d} · ${s[f] < C.MAXLV ? `다음 단계 ${F(VL.cost(V, s[f]))} G` : '가장 높은 단계'}`)).join('')}</ul>`;
       h += `<h4>모자란 물건</h4><p class="sub">${lack.length ? lack.map(([k, r]) => `<b style="color:#FFB36B">${nm(k)}</b> ${Math.round(r * 100)}%`).join(' · ') + ' (기준과 견준 재고). 가져다 팔면 비싸게 사 줘요.' : '모자란 물건이 없어요. 물건 값이 안정됐어요.'}</p>`;
       h += `<h4>보부상</h4><p class="sub">${p && p.st === 'g' && p.at > Date.now() ? `${vName(p.u)}에서 <b>${nm(p.k)} ${F(p.n)}개</b>를 지고 오는 중 · ${left(p.at)} 뒤에 닿아요` : VL.near(V.id).length ? '마을에서 다음 길을 준비하고 있어요' : '작은 마을이라 보부상이 따로 없어요'}</p>`;
       const N = (st.news || []).filter(q => NEWS[q[1]]).slice(0, 8); return h + `<h4>마을 소식</h4><ul class="rg-list">${N.length ? N.map(q => { const [a, b] = NEWS[q[1]](q); return `<li class="rg-row"><span class="grow"><span class="nm">${a}</span><span class="ds">${ago(q[0])}${b ? ` · ${b}` : ''}</span></span></li>`; }).join('') : '<li class="rg-row">아직 소식이 없어요</li>'}</ul>`;
@@ -141,7 +142,7 @@
     // 막힌 마을이면 창을 띄우고 true. pass = 길로 걸어온 때 (둘레 길로 지나갈 수 있음)
     function gate(id, pass) { if (!VL.banned(id)) return false; X.open('ban', { id, pass: !!pass }); return true; }
     const town = id => { if (!VL.banned(id)) return id; const e = VL.near(id).find(q => S().visited.includes(q[0]) && !VL.banned(q[0])); return e ? e[0] : ['v1', 'v2', 'v3'].find(v => VL.BY[v] && !VL.banned(v)) || id; };
-    return { gu, hunted: gu.hunted, cartHtml: gu.cartHtml, worldHtml: gu.worldHtml, castleHtml: gu.castleHtml, feastHtml: gu.feastHtml, askHtml: gu.askHtml, siegeHtml: gu.siegeHtml, drawCart: gu.drawCart, noMat: V => V.kind === 'village' && gu.noMat(V), why: gu.why, enter, tick, kill, drawMon, attack, meet, pedHtml, banHtml, chiefHtml, click, rate, tag, need, gate, town, potOut, gearOut, folkDefs, jobOf: (k, V) => JOB[JOBOF[k]] && JOB[JOBOF[k]].name[natI(V)] };
+    return { gu, hunted: gu.hunted, cartHtml: gu.cartHtml, worldHtml: gu.worldHtml, castleHtml: gu.castleHtml, feastHtml: gu.feastHtml, askHtml: gu.askHtml, siegeHtml: gu.siegeHtml, drawCart: gu.drawCart, lf: gu.lf, noMat: V => V.kind === 'village' && gu.noMat(V), why: gu.why, enter, tick, kill, drawMon, attack, meet, pedHtml, banHtml, chiefHtml, click, rate, tag, need, gate, town, potOut, gearOut, folkDefs, jobOf: (k, V) => JOB[JOBOF[k]] && JOB[JOBOF[k]].name[natI(V)] };
   }
   window.GoRPGVillageUI = { JOB, JOBOF, engine, jo };
 })();

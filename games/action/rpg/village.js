@@ -83,7 +83,7 @@
             if (rnd() < (E.hot && GU() ? GU().pedRisk(Math.max(0, ...GU().route(p.u, V.id).map(x => E.hot[x])), s.g) : CFG.BANDIT - CFG.GUARD * s.g)) { news(V.id, [t, 'b', p.k, p.n]); s.hurt++; E.stat && (E.stat.bandit++); }
             else { const g = Math.round(p.n * PRICE[p.k] * MK.rateAt(V, p.k, stock(V, p.k, t) + p.n / 2)), pr = Math.max(0, g - p.c), tx = Math.round(pr * CFG.TAX); oAdd(V.id, p.k, p.n, t); s.gold += tx; s.tax += tx; news(V.id, [t, 'i', p.k, p.n, p.u, tx]); if (E.stat) { E.stat.trip++; E.stat.profit += pr; } }
             p.st = 'r'; p.at = t + (30 + Math.floor(rnd() * 60)) * 6e4;
-          } else { const q = go(V, t); if (q) Object.assign(p, { st: 'g', k: q.k, n: q.n, u: q.u, c: q.c, dep: t, at: t + q.hop * CFG.LEG * 6e4 }); else { p.st = 'r'; p.at = t + 60 * 6e4; } }
+          } else { const q = go(V, t); if (q) Object.assign(p, { st: 'g', k: q.k, n: q.n, u: q.u, c: q.c, dep: t, at: t + q.hop * CFG.LEG * 6e4 * window.GoRPGLife.slow(V.id, t) }); else { p.st = 'r'; p.at = t + 60 * 6e4; } }
         }
         if (s.may <= t) {   // 이장의 하루
           s.may += 24 * H; if (s.may <= t) s.may = t + 24 * H; const inc = Math.round(CFG.INCOME * size(V) * (s.pop && FO() ? Math.min(1.4, s.pop / FO().BASE[V.id]) : 1) * (0.7 + 0.6 * rnd()) * (1 + 0.08 * s.m) * (1 + 0.05 * (s.br || 0))); s.gold += inc; s.tax += inc; if (FO()) FO().nationTax(E, V, s, t);
@@ -115,7 +115,7 @@
   }
   const saveL = () => { const { off, ...o } = L; wr(LKEY, o); };
   const loc = {
-    get(v) { const E = local(), s = E.vil(v), off = {}; Object.keys(L.off[v] || {}).forEach(k => { const x = Math.round(E.oGet(v, k, Date.now())); if (x) off[k] = x; }); return { off, h: L.hot ? GU().around(L.hot, v) : 0, s: { w: s.w, m: s.m, g: s.g, f: s.f, gold: Math.round(s.gold), tax: Math.round(s.tax), pop: Math.round(s.pop || 0), food: Math.round(s.food || 0), hun: s.hun || 0, inf: L.inf && L.inf[v], wa: s.wa || 0, re: s.re || 0, br: s.br || 0, mi: s.mi || null }, news: s.news, ped: L.p[v] || null }; },
+    get(v) { const E = local(), s = E.vil(v), off = {}; Object.keys(L.off[v] || {}).forEach(k => { const x = Math.round(E.oGet(v, k, Date.now())); if (x) off[k] = x; }); return { off, h: L.hot ? GU().around(L.hot, v) : 0, s: { w: s.w, m: s.m, g: s.g, f: s.f, gold: Math.round(s.gold), tax: Math.round(s.tax), pop: Math.round(s.pop || 0), food: Math.round(s.food || 0), hun: s.hun || 0, inf: L.inf && L.inf[v], wa: s.wa || 0, re: s.re || 0, br: s.br || 0, mi: s.mi || null, mp: s.mp || 0, ms: s.ms, mr: s.mr || 0 }, news: s.news, ped: L.p[v] || null }; },
     peds() { local(); const ban = {}, now = Date.now(); Object.keys(L.ban).forEach(v => { if (L.ban[v] > now) ban[v] = L.ban[v]; }); return { p: Object.keys(L.p).filter(v => L.p[v].st === 'g' && L.p[v].at > now).map(v => { const p = L.p[v]; return [v, p.u, p.k, p.n, p.dep, p.at]; }), ban, cnt: Object.fromEntries(Object.entries(L.cnt).filter(([, c]) => now - c[1] < CFG.ROB_KEEP * H).map(([v, c]) => [v, c[0]])) }; },
     rob(v) {
       loc.peds(); const p = L.p[v], now = Date.now(); if (!p || p.st !== 'g' || p.at <= now) return { no: 'gone' };
