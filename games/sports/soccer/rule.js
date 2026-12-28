@@ -4,6 +4,7 @@
  *  - 선수 p[편*11 + k] : k 0 골키퍼 · 1~4 수비 · 5~8 미드필더 · 9·10 공격 (4-4-2)
  *  - 사람(humans) = { side, ctrl(지금 움직이는 선수), ix, iz(조이스틱 -1~1) } + press(h, 버튼) / release(h, 버튼, 누른 초)
  *    버튼: shot 슛(짧게 = 빠른 슛, 길게 = 강슛 · 주인 없는 공이면 상황에 따라 헤딩·슬라이딩 슛 = situ)·태클 / pass 패스(길게 = 롱패스)·같이 압박 / short 짧은 슛(길게 = 칩슛)·공 뺏기 / swap 선수 교체
+ *  - 달리기: 사람은 h.dash(누르는 동안), 컴퓨터는 급할 때 저절로(dashAI). 선수마다 체력 en 1 → 0, 다 쓰면 tired 가 되어 REST 만큼 찰 때까지 못 달림
  *  - 단계(phase): count 시작 전 · play · dead 휘슬 뒤 자리 잡기 · goal · half 하프타임 · over
  *  - 멈춘 공(sp): throw 스로인 · corner 코너킥 · gk 골킥 · free 프리킥 · pen 페널티킥. 비기면 승부차기(so)
  *  - ev = 이번에 생긴 일(소리·글자용)
@@ -12,32 +13,33 @@
   'use strict';
   const BR = 0.22, GRAV = 14;
   const RUN = 7.3, DRIB = 6.4, HOLD = 0.26, FULL = 0.9;
+  const DASH = 1.27, DASHB = 1.2, USE = 1 / 5, FILL = 1 / 10, REST = 0.25;   // 달리기: 빠르기 배수(공 없이 · 공 몰 때) · 5초 달리면 체력이 다 떨어짐 · 10초면 다시 참 · 지치면 1/4 찰 때까지 못 달림
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), hyp = Math.hypot, num = [1, 3, 4, 5, 2, 11, 6, 8, 7, 9, 10];
   // 경기장 크기와 처음 자리(공격 방향 기준 [앞뒤, 옆]). BIG = 11대11 · SMALL = 2대2(작은 경기장, 둘레가 벽이라 공이 나가지 않음 · 오프사이드와 퇴장 없음)
   const BIG = { id: 'big', HX: 40, HZ: 26, GZ: 3.3, GH: 2.5, PAX: 13, PAZ: 13, GAX: 4.5, GAZ: 6.5, SPOT: 9, CR: 6, FORM: [[-38.8, 0], [-22, -16], [-26, -5.5], [-26, 5.5], [-22, 16], [-9, -17], [-13, -5], [-13, 5], [-9, 17], [-1.5, -8], [-1.5, 6]] };
   const SMALL = { id: 'small', small: true, HX: 20, HZ: 12, GZ: 2.5, GH: 2.3, PAX: 7.5, PAZ: 6, GAX: 2.4, GAZ: 3.8, SPOT: 6.5, CR: 3, FORM: { 0: [-19.2, 0], 9: [-7, -4], 10: [-1.5, 1] } };
-  // 컴퓨터: run 빠르기 · slow 생각하는 사이(초) · shoot 슛 적극성 · err 슛 실수 · poke 뺏기 성공률 · tack 1초에 뺏기를 시도하는 횟수 · gk 골키퍼 반응(초) · gs 골키퍼 몸 날리는 빠르기 · pas 패스 판단
+  // 컴퓨터: run 빠르기 · dash 체력이 이만큼 있어야 달리기 시작 · slow 생각하는 사이(초) · shoot 슛 적극성 · err 슛 실수 · poke 뺏기 성공률 · tack 1초에 뺏기를 시도하는 횟수 · gk 골키퍼 반응(초) · gs 골키퍼 몸 날리는 빠르기 · pas 패스 판단
   const LV = {
-    easy: { run: 0.83, slow: 0.6, shoot: 0.5, err: 1.7, poke: 0.22, tack: 0.6, gk: 0.34, gs: 4.8, pas: 0.55 },
-    normal: { run: 0.89, slow: 0.42, shoot: 0.65, err: 1.25, poke: 0.3, tack: 0.9, gk: 0.28, gs: 5.6, pas: 0.7 },
-    hard: { run: 0.96, slow: 0.24, shoot: 0.9, err: 0.95, poke: 0.4, tack: 1.4, gk: 0.22, gs: 6.6, pas: 0.95 }
+    easy: { run: 0.83, dash: 0.8, slow: 0.6, shoot: 0.5, err: 1.7, poke: 0.22, tack: 0.6, gk: 0.34, gs: 4.8, pas: 0.55 },
+    normal: { run: 0.89, dash: 0.55, slow: 0.42, shoot: 0.65, err: 1.25, poke: 0.3, tack: 0.9, gk: 0.28, gs: 5.6, pas: 0.7 },
+    hard: { run: 0.96, dash: 0.2, slow: 0.24, shoot: 0.9, err: 0.95, poke: 0.4, tack: 1.4, gk: 0.22, gs: 6.6, pas: 0.95 }
   };
-  const MATE = { run: 0.97, slow: 0.24, shoot: 0.9, err: 1, poke: 0.44, tack: 1.4, gk: 0.24, gs: 6.1, pas: 0.9 };   // 사람이 있는 편의 컴퓨터
+  const MATE = { run: 0.97, dash: 0.45, slow: 0.24, shoot: 0.9, err: 1, poke: 0.44, tack: 1.4, gk: 0.24, gs: 6.1, pas: 0.9 };   // 사람이 있는 편의 컴퓨터
 
   BIG.LV = LV; BIG.MATE = MATE;
   SMALL.LV = {
-    easy: { run: 0.82, slow: 0.42, shoot: 0.6, err: 1.7, poke: 0.26, tack: 0.6, gk: 0.32, gs: 4.8, pas: 0.6 },
-    normal: { run: 0.89, slow: 0.28, shoot: 0.8, err: 1.25, poke: 0.36, tack: 1, gk: 0.25, gs: 5.8, pas: 0.75 },
-    hard: { run: 0.97, slow: 0.15, shoot: 1, err: 0.9, poke: 0.48, tack: 1.6, gk: 0.19, gs: 6.9, pas: 0.95 }
+    easy: { run: 0.82, dash: 0.8, slow: 0.42, shoot: 0.6, err: 1.7, poke: 0.26, tack: 0.6, gk: 0.32, gs: 4.8, pas: 0.6 },
+    normal: { run: 0.89, dash: 0.55, slow: 0.28, shoot: 0.8, err: 1.25, poke: 0.36, tack: 1, gk: 0.25, gs: 5.8, pas: 0.75 },
+    hard: { run: 0.97, dash: 0.2, slow: 0.15, shoot: 1, err: 0.9, poke: 0.48, tack: 1.6, gk: 0.19, gs: 6.9, pas: 0.95 }
   };
-  SMALL.MATE = { run: 0.93, slow: 0.25, shoot: 0.9, err: 1, poke: 0.42, tack: 1.2, gk: 0.26, gs: 5.9, pas: 0.9 };
+  SMALL.MATE = { run: 0.93, dash: 0.45, slow: 0.25, shoot: 0.9, err: 1, poke: 0.42, tack: 1.2, gk: 0.26, gs: 5.9, pas: 0.9 };
 
   function make(Z) {
   const { HX, HZ, GZ, GH, PAX, PAZ, GAX, GAZ, SPOT, CR, FORM, LV, MATE, small } = Z;
   function create(o) {
     const rnd = o.rnd || Math.random, gauss = () => (rnd() + rnd() + rnd() - 1.5) * 1.15, HALF = o.half || 90;
     const M = { p: [], ball: { x: 0, y: BR, z: 0, vx: 0, vy: 0, vz: 0 }, own: -1, last: -1, to: -1, toT: 0, call: -1, hold: 0, humans: o.humans || [], score: [0, 0], half: 1, flip: 1, time: HALF, halfSec: HALF, phase: 'count', count: 3, timer: 0, t: 0, ev: [], scorer: -1, win: -1, sp: null, so: null, stat: { shot: [0, 0], save: [0, 0], pass: [0, 0], steal: [0, 0], foul: [0, 0], corner: [0, 0], offside: [0, 0], own: [0, 0] } };
-    for (let i = 0; i < 22; i++) M.p.push({ i, side: i < 11 ? 0 : 1, k: i % 11, no: num[i % 11], gk: i % 11 === 0, x: 0, z: 0, vx: 0, vz: 0, dir: 0, act: '', at: 0, cd: 0, stun: 0, th: 0, re: 0, sx: 0, sz: 0, pcd: 0, tx: 0, tz: 0, role: '', yc: 0, off: false });
+    for (let i = 0; i < 22; i++) M.p.push({ i, side: i < 11 ? 0 : 1, k: i % 11, no: num[i % 11], gk: i % 11 === 0, x: 0, z: 0, vx: 0, vz: 0, dir: 0, act: '', at: 0, cd: 0, stun: 0, th: 0, re: 0, sx: 0, sz: 0, pcd: 0, tx: 0, tz: 0, role: '', yc: 0, off: false, en: 1, dash: false, tired: false });
     const P = M.p, B = M.ball, all = [P.slice(0, 11), P.slice(11)]; let team = [all[0], all[1]], field = [all[0].slice(1), all[1].slice(1)], live = P.slice(), path = null, thinkT = 0, offs = [], kicker = -1;
     const roster = () => { team = all.map(a => a.filter(p => !p.off)); field = team.map(a => a.filter(p => !p.gk)); live = P.filter(p => !p.off); };
     if (small) { P.forEach(p => { if (!FORM[p.k]) { p.off = true; p.z = -HZ - 60; } }); roster(); }   // 2대2: 골키퍼와 9·10번만 뜀
@@ -165,7 +167,7 @@
     function tackles(p) {
       const o1 = M.own >= 0 ? P[M.own] : null, d = hyp(B.x - p.x, B.z - p.z); if (M.sp) return;
       if (p.act === 'poke' && !p.hit && p.at > 0.08) {
-        p.hit = true; if (o1 && o1.side !== p.side && !o1.gk && d < 1.45) { const L = human(p) ? 0.55 : lv(p.side).poke; if (M.t > (o1.safe || 0) && rnd() < L) { lose(o1, p, false); gain(p); ev('steal', p.x, p.z); } else { p.stun = 0.32; ev('miss', p.x, p.z); } } else if (!o1 && d < 1.3 && B.y < 1) gain(p);
+        p.hit = true; if (o1 && o1.side !== p.side && !o1.gk && d < 1.45) { const L = (human(p) ? 0.55 : lv(p.side).poke) * (o1.dash ? 1.35 : 1);   /* 달리며 몰면 공이 발에서 멀어 뺏기기 쉬움 */ if (M.t > (o1.safe || 0) && rnd() < L) { lose(o1, p, false); gain(p); ev('steal', p.x, p.z); } else { p.stun = 0.32; ev('miss', p.x, p.z); } } else if (!o1 && d < 1.3 && B.y < 1) gain(p);
       }
       if (p.act === 'slide' && !p.hit && p.at < 0.42) {
         if (o1 && o1.side !== p.side && !o1.gk && (d < 0.9 || dist(p, o1) < 0.8)) {
@@ -282,6 +284,17 @@
       }
     }
 
+    /* ---------- 달리기와 체력 ---------- */
+    const rest1 = (p, dt, k) => { p.dash = false; p.en = Math.min(1, p.en + FILL * k * dt); if (p.tired && p.en >= REST) p.tired = false; };
+    function dashAI(p, L) {   // 컴퓨터는 공을 쫓을 때 · 뒷공간으로 뛸 때 · 멀리서 돌아올 때 · 앞이 비었을 때 달림
+      if (p.en < (p.dash ? 0.12 : L.dash)) return false; const f = att(p.side); if (M.own === p.i) return !field[1 - p.side].some(q => { const u = (q.x - p.x) * f; return u > 0 && u < 7 && Math.abs(q.z - p.z) < 4; });
+      const d = hyp(B.x - p.x, B.z - p.z); return p.role === 'run' || ((p.role === 'chase' || p.role === 'press') && d > 2) || (p.role === 'cover' && d > 7) || hyp(p.tx - p.x, p.tz - p.z) > 12;
+    }
+    function stamina(p, h, L, on, dt) {   // → 빠르기 배수
+      if (!on || p.tired || p.stun > 0 || p.act === 'shot' || (h && h.ch && M.own === p.i) || !(h ? h.dash : dashAI(p, L))) { rest1(p, dt, on ? 1 : 1.6); return 1; }
+      p.dash = true; p.en -= USE * dt; if (p.en <= 0) { p.en = 0; p.tired = true; } return M.own === p.i ? DASHB : DASH;
+    }
+
     /* ---------- 한 걸음 ---------- */
     function move(p, dt) {
       p.at += dt; p.cd -= dt; p.pcd -= dt; if (p.act && p.act !== 'dive' && p.act !== 'slide' && p.act !== 'fall' && p.at > 0.42) act(p, '');
@@ -289,7 +302,7 @@
       if (p.gk) return keeper(p, dt);
       if (p.act === 'slide') { const v = p.at < 0.42 ? 9.8 - p.at * 12 : 0; p.vx = p.sx * v; p.vz = p.sz * v; p.x += p.vx * dt; p.z += p.vz * dt; tackles(p); if (p.at > 0.85) act(p, ''); return; }
       const h = human(p), L = lv(p.side); let d, top = RUN; if (h) { const n = hyp(h.ix, h.iz); d = n > 0.12 ? [h.ix / n, h.iz / n, Math.min(1, n)] : [0, 0, 0]; if (M.own < 0 && ((n <= 0.12 && M.to === p.i) || (armed(h) && look(p).k))) { const a = meet(p, RUN); d = goTo(p, a[0], a[1], 0.1); } if (h.press && M.own >= 0 && P[M.own].side !== p.side) { const g = goTo(p, B.x, B.z, 0.5); if (n <= 0.12 || hyp(B.x - p.x, B.z - p.z) < 4) d = g; } if (h.ch && M.own === p.i) top *= 0.75; } else { d = ai(p, dt); top *= L.run; }
-      if (M.phase !== 'play') return; if (M.own === p.i) top *= DRIB / RUN; if (p.stun > 0) top *= p.act === 'fall' ? 0 : 0.35; if (p.act === 'shot') top *= 0.5;
+      if (M.phase !== 'play') return; top *= stamina(p, h, L, d[2] > 0.5, dt); if (M.own === p.i) top *= DRIB / RUN; if (p.stun > 0) top *= p.act === 'fall' ? 0 : 0.35; if (p.act === 'shot') top *= 0.5;
       const ax = d[0] * d[2] * top - p.vx, az = d[1] * d[2] * top - p.vz, a = hyp(ax, az), k = a ? Math.min(1, 32 * dt / a) : 0; p.vx += ax * k; p.vz += az * k; p.x += p.vx * dt; p.z += p.vz * dt;
       const sp = hyp(p.vx, p.vz); if (sp > 0.6 && !(p.act === 'shot' && p.at < 0.25)) turn(p, Math.atan2(p.vx, p.vz), 14 * dt); else if (sp <= 0.6 && M.own !== p.i && !p.act) { const [x, z] = toward(p, B.x, B.z); turn(p, Math.atan2(x, z), 7 * dt); }
       tackles(p);
@@ -306,7 +319,7 @@
       fly(dt); const s = Math.sign(B.x), net = M.phase === 'goal' || M.inNet; if (net) { if (Math.abs(B.x) > HX + 1.5) { B.x = s * (HX + 1.5); B.vx *= -0.12; B.vz *= 0.5; } if (Math.abs(B.x) > HX) B.z = clamp(B.z, -GZ + 0.25, GZ - 0.25); const e = Math.exp(-1.6 * dt); B.vx *= e; B.vz *= e; } else { const wx = small ? -BR : 3.4, wz = small ? -BR : 3; if (Math.abs(B.x) > HX + wx) { B.x = s * (HX + wx); B.vx *= -0.4; } if (Math.abs(B.z) > HZ + wz) { B.z = Math.sign(B.z) * (HZ + wz); B.vz *= -0.4; } }
     }
     function ballStep(dt) {
-      if (M.own >= 0) { const p = P[M.own]; if (M.sp) { if (M.sp.type === 'throw') { B.x = p.x + Math.sin(p.dir) * 0.1; B.z = p.z + Math.cos(p.dir) * 0.1; } return; } const r = p.gk ? 0.42 : 0.6 + 0.2 * Math.abs(Math.sin(M.t * 9)) * Math.min(1, hyp(p.vx, p.vz) / 5), tx = p.x + Math.sin(p.dir) * r, tz = p.z + Math.cos(p.dir) * r, ty = p.gk ? 1.15 : BR, k = Math.min(1, 22 * dt); B.x += (tx - B.x) * k + p.vx * dt * (1 - k); B.z += (tz - B.z) * k + p.vz * dt * (1 - k); B.y += (ty - B.y) * Math.min(1, 14 * dt); B.vx = p.vx; B.vz = p.vz; B.vy = 0; B.x = clamp(B.x, -HX + BR, HX - BR); B.z = clamp(B.z, -HZ + BR, HZ - BR); return; }
+      if (M.own >= 0) { const p = P[M.own]; if (M.sp) { if (M.sp.type === 'throw') { B.x = p.x + Math.sin(p.dir) * 0.1; B.z = p.z + Math.cos(p.dir) * 0.1; } return; } const r = p.gk ? 0.42 : (p.dash ? 0.85 : 0.6) + 0.2 * Math.abs(Math.sin(M.t * 9)) * Math.min(1, hyp(p.vx, p.vz) / 5), tx = p.x + Math.sin(p.dir) * r, tz = p.z + Math.cos(p.dir) * r, ty = p.gk ? 1.15 : BR, k = Math.min(1, 22 * dt); B.x += (tx - B.x) * k + p.vx * dt * (1 - k); B.z += (tz - B.z) * k + p.vz * dt * (1 - k); B.y += (ty - B.y) * Math.min(1, 14 * dt); B.vx = p.vx; B.vz = p.vz; B.vy = 0; B.x = clamp(B.x, -HX + BR, HX - BR); B.z = clamp(B.z, -HZ + BR, HZ - BR); return; }
       M.toT -= dt; if (M.toT <= 0) M.to = -1; const px = B.x; fly(dt); const s = Math.sign(B.x), az = Math.abs(B.z), ls = M.last >= 0 ? P[M.last].side : 0;
       if (Math.abs(B.x) > HX && Math.abs(px) <= HX) {              // 골라인을 지나는 순간: 골대에 맞았는지
         const post = Math.abs(az - GZ) < 0.2 && B.y < GH + 0.1, bar = Math.abs(B.y - GH) < 0.2 && az < GZ + 0.1; if (post || bar) { B.x = s * (HX - 0.05); ev('post', B.x, B.z, 1); B.vx *= -0.55; if (bar) B.vy = B.y > GH ? 4 : -2; if (post) B.vz += (az > GZ ? 1 : -1) * Math.sign(B.z) * 1.5; path = null; } else if (az < GZ && B.y < GH) { M.inNet = true; return goal(s * att(0) > 0 ? 0 : 1); }
@@ -340,9 +353,9 @@
     function end() { M.phase = 'over'; const s = M.so ? M.so.sc : M.score; M.win = s[0] === s[1] ? -1 : s[0] > s[1] ? 0 : 1; M.own = -1; ev('whistle', 0, 0, 3); }
 
     M.step = dt => {
-      M.t += dt;
+      M.t += dt; if (M.phase !== 'play') live.forEach(p => rest1(p, dt, 1.6));
       if (M.phase === 'count') { M.count -= dt; live.forEach(p => { p.at += dt; }); if (M.count <= 0) { M.phase = 'play'; M.inNet = false; if (M.own >= 0) P[M.own].safe = M.t + 1.8;   /* 시작하자마자 뺏기지 않게 */ ev('whistle', 0, 0, 1); } return; }
-      if (M.phase === 'half') { M.timer -= dt; live.forEach(p => { p.at += dt; p.vx *= 0.9; p.vz *= 0.9; p.x += p.vx * dt; p.z += p.vz * dt; if (p.at > 1) p.act = ''; }); if (M.timer <= 0) { M.half = 2; M.flip = -1; M.time = HALF; roster(); kickoff(1 - (o.first || 0)); M.count = 2; } return; }
+      if (M.phase === 'half') { M.timer -= dt; live.forEach(p => { p.at += dt; p.vx *= 0.9; p.vz *= 0.9; p.x += p.vx * dt; p.z += p.vz * dt; if (p.at > 1) p.act = ''; }); if (M.timer <= 0) { M.half = 2; M.flip = -1; M.time = HALF; roster(); live.forEach(p => { p.en = 1; p.tired = false; }); kickoff(1 - (o.first || 0)); M.count = 2; } return; }
       if (M.phase === 'dead') {                                  // 휘슬 뒤: 모두 자기 자리로
         M.timer -= dt; rest(dt); if (!M.so) live.forEach(p => { p.at += dt; if (p.stun > 0) p.stun -= dt; if (p.act && p.at > (p.act === 'fall' ? 1 : 0.8)) act(p, ''); if (p.act === 'fall') return; const g = goTo(p, p.tx, p.tz, 0.3), k = Math.min(1, 7 * dt), v = p.out ? 1 : Math.min(9.5, 3 + hyp(p.tx - p.x, p.tz - p.z) * 0.8); p.vx += (g[0] * g[2] * v - p.vx) * k; p.vz += (g[1] * g[2] * v - p.vz) * k; p.x += p.vx * dt; p.z += p.vz * dt; const [x, z] = toward(p, M.sp.x, M.sp.z); turn(p, hyp(p.vx, p.vz) > 0.8 ? Math.atan2(p.vx, p.vz) : Math.atan2(x, z), 9 * dt); }); else live.forEach(p => { p.at += dt; if (p.at > 1.1) p.act = ''; });
         if (M.timer <= 0) { if (M.so) { if (M.so.end) return end(); soKick(); } else place(); } return;

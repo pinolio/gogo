@@ -11,9 +11,22 @@
   let KT = null, ktKey = '';   // 두 팀의 옷 (game.js kits)
   const V3 = {}; let T, X, K, G, B, AV = [], key = '', ld = null, Q = null, v3, q4, ax, cam = null, nets = [], bibs = {}, dyes = {}, me = null, aim = null, lastSp = '';
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lp = (a, b, k) => a + (b - a) * k, ss = k => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), ez = (r, dt) => 1 - Math.exp(-r * dt);
-  V3.load = () => ld || (ld = S().load().then(() => { if (S().state === 'ok') build(); }).catch(e => { S().state = 'fail'; S().err = String(e && e.stack || e); console.warn('[3D 축구]', e); }));
+  V3.load = () => ld || (ld = S().load().then(() => { if (S().state === 'ok' && !G) build(); if (!G) ld = null; }).catch(e => { ld = null; S().state = 'fail'; S().err = String(e && e.stack || e); console.warn('[3D 축구]', e); }));
   const sets = {}; function use(r) { V3.reset(); size(r); const q = sets[r.id]; if (q) { ({ G, B, nets, me, aim } = q); V3.G = G; } else build(); }   // 11대11 · 2대2 경기장을 따로 만들어 두고 바꿔 씀
   V3.warm = async list => { for (const v of list) { await X.warm(v); await new Promise(z => setTimeout(z, 30)); } };   // 시작 전에 선수 그림을 하나씩 미리 받아 둠
+  // v520 시작 화면에 있는 동안 미리: 등 번호·유니폼·표정 그림을 기기에 올리고 색칠도 한 번 만들어 둠 (경기 시작·경기 중에 멈추지 않게)
+  let prim = 0, keep = null; const nap = () => new Promise(z => setTimeout(z, 25));
+  V3.prime = async function (r, kits, list, phone) {
+    if (phone && S().lv === 0) { S().lv = 1; S().dirty = 1; }
+    const my = ++prim, on = () => my === prim && !AV.length && V3.ready(); try {
+      if (!on()) return; if (r !== R) use(r); wear(kits); const up = t => { if (t) S().R.initTexture(t); };
+      for (const v of list) { await X.warm(v); await nap(); if (!on()) return; const o = await X.mem(X.norm(v)); if (o) [o.hair, o.shoe, ...o.hands].forEach(q => X.slim(q, CELL)); }
+      const look = []; list.forEach(v => { const L = X.norm(v); if (!look.some(q => q.top === L.top && q.bot === L.bot && q.g === L.g)) look.push(L); });
+      for (const L of look) { const o = await X.mem(L); for (const s of [0, 1]) for (const gk of [false, true]) { if (!on()) return; const k = kits[s]; [cloth(o, L.g, s, gk, k)].forEach(q => q.forEach(up)); await nap(); } for (const e of ['n', 'b', 'o', 's', 'j']) { if (!on()) return; up(X.faceTex(L.g, e)); await nap(); } }
+      const P = r.create({ humans: [] }).p; for (const p of P) { if (!on()) return; up(bibTex(p.side, p.gk, String(p.no))); await nap(); }
+      if (!on()) return; const o = seat(P[1], list[0]); AV = [o]; await o.A.done; if (my !== prim || AV[0] !== o) return; o.A.g.visible = true; tune(o); if (!G.k) { G.k = { F: FL }; } G.fans.forEach(f => { f.frustumCulled = false; }); S().begin(G, 0, V3.pr || 1); S().end(G, 0); if (!keep) { keep = o; AV = []; G.act.remove(o.A.g, o.sub); G.sc.remove(o.sh, o.rg); } V3.reset(); key = '';   // 한 사람은 치우기만 하고 남겨 두어 색칠이 지워지지 않게
+    } catch (e) { console.warn('[3D 축구 준비]', e && e.message); if (AV.length === 1) V3.reset(); }
+  };
   V3.ready = () => !!G && S().ready();
   V3.loading = () => AV.some(o => !o.A.ok);
 
@@ -22,7 +35,7 @@
   const disc = (r, c, a) => flat(new T.CircleGeometry(r, 28), c, a, 0.015, 2), ring = (a, b, c, o) => flat(new T.RingGeometry(a, b, 40), c, o, 0.025, 3);
   function build() {
     T = S().T; X = root.GoAvatar3D; K = X.Kit; v3 = new T.Vector3(); q4 = new T.Quaternion(); ax = new T.Vector3(); Q = poses();
-    G = S().stage({ unit: 0.02 }); V3.G = G; G.noMir = true; const sc = G.sc, lin = S().lin; sc.background = lin('#7CC8FF'); sc.fog = new T.Fog(lin('#A8DCFF'), 70, 150);
+    G = S().stage({ unit: 0.02 }); V3.G = G; G.noMir = G.flat = true; const sc = G.sc, lin = S().lin; sc.background = lin('#7CC8FF'); sc.fog = new T.Fog(lin('#A8DCFF'), 70, 150);
     sc.add(new T.HemisphereLight('#EFF7FF', '#6FB56A', 0.52)); S().sun(G, '#FFF2D6', 0.86, [-9, 26, 12], [-26, 26, -20, 20], 2, 70); const rim = new T.DirectionalLight('#BFE4FF', 0.18); rim.position.set(6, 9, -30); sc.add(rim);
     // 잔디 + 줄
     const X0 = HX + 6, Z0 = HZ + 6, ft = S().tex(R.isSmall ? 1664 : 2944, R.isSmall ? 1152 : 2048, (c, w, h) => {
@@ -42,7 +55,7 @@
     [-1, 1].forEach(s => { const x = s * (HX + 5); k.at(X.cyl(0.25, 0.4, 20, 10), '#DDE8FF', x, 10, BZ - 1); box(6, 3, 0.6, '#33407F', x, 20.4, BZ - 1, { rx: 0.25 }); for (let i = 0; i < 8; i++) k.at(X.ball(0.5, 10, 8), '#FFFDE8', x + (i % 4 - 1.5) * 1.4, 19.8 + Math.floor(i / 4) * 1.3, BZ - 0.62); });
     [-1, 1].forEach(s => [-1, 1].forEach(t => { k.at(X.cyl(0.04, 0.04, 1.6, 6), '#FFFFFF', s * HX, 0.8, t * HZ); box(0.5, 0.34, 0.03, '#FF5A5F', s * HX - s * 0.27, 1.42, t * HZ); }));   // 코너 깃발
     const st = X.mesh(k.geo(), new T.MeshLambertMaterial({ vertexColors: true }), { ink: 0, sh: 0 }); st.receiveShadow = false; sc.add(st);
-    S().crowd(G, LA, { seed: 3, tint: '#DDE2FF', shirts: ['#FFC531', '#FFE27A', '#FF9A3D', '#FFFFFF', '#FFC531'] }); S().crowd(G, LB, { seed: 13, tint: '#DDE2FF', shirts: ['#3E9BFF', '#7FC4FF', '#37D0D8', '#FFFFFF', '#3E9BFF'] });
+    S().crowd(G, LA, { seed: 3, low: 1, tint: '#DDE2FF', shirts: ['#FFC531', '#FFE27A', '#FF9A3D', '#FFFFFF', '#FFC531'] }); S().crowd(G, LB, { seed: 13, low: 1, tint: '#DDE2FF', shirts: ['#3E9BFF', '#7FC4FF', '#37D0D8', '#FFFFFF', '#3E9BFF'] });
     // 광고판(벽): 먼 쪽 · 양 끝(골대 양옆) · 가까운 쪽은 낮게
     const ad = rep => S().tex(2048, 128, (c, w, h) => { const C = ['#1D3FA0', '#C2417A', '#0E8F72', '#D9601A']; ['gogo?gogo!', 'GOGO SOCCER', '★ 슛! 골인! ★', 'GOGO CUP'].forEach((q, i) => { c.fillStyle = C[i]; c.fillRect(i * w / 4, 0, w / 4, h); c.font = '900 64px Pretendard, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = i % 2 ? '#FFE27A' : '#FFFFFF'; c.fillText(q, (i + 0.5) * w / 4, h / 2 + 4); }); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, w, 8); }, { rep: [rep, 1] });
     const wall = (len, rep, x, z, ry) => { const m = new T.Mesh(new T.PlaneGeometry(len, 0.95), new T.MeshLambertMaterial({ map: ad(rep) })); m.position.set(x, 0.475, z); m.rotation.y = ry; m.receiveShadow = true; sc.add(m); }; if (R.isSmall) { wall(HX * 2 + 0.3, 2.5, 0, -HZ - 0.12, 0); [-1, 1].forEach(s => [-1, 1].forEach(t => wall(HZ - GZ - 0.1, 0.6, s * (HX + 0.12), t * (HZ + GZ + 0.1) / 2, -s * PI / 2))); } else { wall(HX * 2 + 7.2, 5, 0, -HZ - 3.3, 0); [-1, 1].forEach(s => wall(HZ * 2 + 6.6, 3.5, s * (HX + 3.6), 0, -s * PI / 2)); }
@@ -80,7 +93,7 @@
     return (dyes[id] = S().tex(w, h, g => { g.drawImage(s, 0, 0); const I = g.getImageData(0, 0, w, e), d = I.data; for (let i = 0; i < d.length; i += 4) { if (end < 1 ? false : isSkin(d[i], d[i + 1], d[i + 2])) continue; const l = clamp((d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 215, 0.45, 1.05); for (let j = 0; j < 3; j++) d[i + j] = q[j] * l; } g.putImageData(I, 0, 0); }));
   }
   function wear(k) {   // 팀이 바뀌면 옷 그림을 새로 만들고 관중 옷 색도 바꿈
-    const id = JSON.stringify(k); if (id !== ktKey) { V3.reset(); Object.keys(subs).forEach(n => { subs[n].dispose(); delete subs[n]; }); [bibs, dyes].forEach(o => Object.keys(o).forEach(n => { o[n].dispose(); delete o[n]; })); ktKey = id; KT = k; }
+    const id = JSON.stringify(k); if (id === ktKey) KT = k; if (id !== ktKey) { V3.reset(); Object.keys(subs).forEach(n => { subs[n].dispose(); delete subs[n]; }); [bibs, dyes].forEach(o => Object.keys(o).forEach(n => { o[n].dispose(); delete o[n]; })); ktKey = id; KT = k; }
     if (G.kt === id) return; G.kt = id; (G.fans || []).slice(0, 2).forEach((m, s) => { const L = [k[s].c, k[s].c, k[s].c, k[s].m, '#FFFFFF'].map(S().lin), rn = X.seeded(21 + s), a = m.geometry.attributes.c1; for (let i = 0; i < a.count; i++) { const c = L[Math.floor(rn() * 5)]; a.setXYZ(i, c.r, c.g, c.b); } a.needsUpdate = true; });
   }
   function bibTex(side, gk, no) {   // 조끼: 편 색 + 가슴·등 번호
@@ -92,11 +105,20 @@
     const id = p.side + (p.gk ? 'g' : ''), k = KT[p.side], top = p.gk ? k.g : k.c; if (!subs[id]) { const q = new K(), skin = '#FFD9B8', hair = '#3A2A20'; [-1, 1].forEach(s => { q.at(X.cyl(0.1, 0.09, 0.62, 10), skin, s * 0.13, 0.36, 0); q.at(X.ball(0.12, 10, 8), '#FFFFFF', s * 0.13, 0.09, 0.05); q.at(X.cyl(0.07, 0.06, 0.52, 8), top, s * 0.33, 1.0, 0, { rz: s * 0.35 }); q.at(X.ball(0.08, 8, 6), skin, s * 0.42, 0.74, 0); }); q.at(X.cyl(0.25, 0.27, 0.3, 14), k.s, 0, 0.72, 0); q.at(X.cyl(0.2, 0.26, 0.56, 14), top, 0, 1.08, 0); q.at(X.ball(0.3, 16, 12), skin, 0, 1.6, 0.03); q.at(X.ball(0.32, 16, 12), hair, 0, 1.68, -0.05); subs[id] = q.geo(); }
     const m = new T.Mesh(subs[id], stand.m || (stand.m = new T.MeshLambertMaterial({ vertexColors: true }))); m.castShadow = true; m.visible = false; G.act.add(m); return m;
   }
+  // 유니폼 그림: 소매 · 바지 · 엉덩이
+  function cloth(o, g, side, gk, k) { const id = side + (gk ? 'g' : ''), top = gk ? k.g : k.c; return [dye(id + 'a' + g, o.armT, top, 1), dye(id + 'l' + g, o.legT, k.s, o.legK[1] * 0.8), o.pelT ? dye(id + 'p' + g, o.pelT, k.s, 0.999) : null]; }
+  const CELL = 2.2;
+  // v520 선수는 화면에서 작게 보이므로 세모 수를 줄임 (느린 기기·휴대폰은 더 줄이고 팔다리의 바깥 선도 뺌)
+  function tune(o) {
+    const A = o.A, lv = S().lv; if (!A.ok || o.tl === lv) return; o.tl = lv; const own = new Set([...A.arms, ...A.legs]);
+    A.all.forEach(q => { if (own.has(q) || !(q.ink || q.g0 || q === o.bib)) return; q.g0 = q.g0 || q.geometry; q.geometry = X.slim(q.g0, CELL); if (q.ink) q.ink.geometry = q.geometry; });
+    const big = new Set([A.chest.children[0], ...A.head.children, ...(lv ? [] : [...A.legs, ...A.arms])]); A.all.forEach(q => { if (q.ink) q.ink.visible = big.has(q); });
+  }
   function seat(p, av) {
     const A = X.make(av), o = { A, cur: X.REST(), ph: p.i, run: 0, sh: disc(0.42, '#0B3A1C', 0.34), rg: ring(0.46, 0.6, p.gk ? KT[p.side].g : KT[p.side].c, 0.85), dust: 0, dir: p.dir, tilt: 0, av, sub: stand(p), bad: 0 }; A.g.rotation.order = 'YXZ'; G.act.add(A.g); G.sc.add(o.sh, o.rg);
     // 22명이라 작은 부품은 그림자·바깥 선을 뺌
-    A.done.then(() => { if (!A.ok || A.dead) return; const m = X.mesh(A.o.torso, X.toon({ map: bibTex(p.side, p.gk, String(p.no)) }), { ink: 0 }); m.scale.set(1.085, 0.99, 1.13); A.chest.add(m); A.all.push(m); const k = KT[p.side], id = p.side + (p.gk ? 'g' : ''), top = p.gk ? k.g : k.c, sw = (l, t) => l.forEach(q => { q.material.map = t; q.material.needsUpdate = true; }), u = A.L.g; sw(A.arms, dye(id + 'a' + u, A.o.armT, top, 1)); sw(A.legs, dye(id + 'l' + u, A.o.legT, k.s, A.o.legK[1] * 0.8)); if (A.o.pelT) sw(A.pelv.children.slice(0, 1), dye(id + 'p' + u, A.o.pelT, k.s, 0.999));
-      const big = new Set([A.chest.children[0], ...A.legs, ...A.head.children, m]); A.all.forEach(q => { q.castShadow = big.has(q); if (q.ink && !big.has(q) && !A.arms.includes(q)) q.ink.visible = false; }); }); return o;
+    A.done.then(() => { if (!A.ok || A.dead) return; const m = X.mesh(A.o.torso, X.toon({ map: bibTex(p.side, p.gk, String(p.no)) }), { ink: 0 }); m.scale.set(1.085, 0.99, 1.13); A.chest.add(m); A.all.push(m); o.bib = m; const sw = (l, t) => l.forEach(q => { q.material.map = t; q.material.needsUpdate = true; }), [ta, tl, tp] = cloth(A.o, A.L.g, p.side, p.gk, KT[p.side]); sw(A.arms, ta); sw(A.legs, tl); if (tp) sw(A.pelv.children.slice(0, 1), tp);
+      const big = new Set([A.chest.children[0], ...A.legs, ...A.head.children, m]); A.all.forEach(q => { q.castShadow = big.has(q); }); tune(o); }); return o;
   }
   function drop(o) { X.dispose(o.A); G.sc.remove(o.sh, o.rg); G.act.remove(o.sub); }
   V3.reset = function () { AV.forEach(drop); AV = []; key = ''; cam = null; if (G) { G.PT.length = 0; G.cheerTo = 0.25; G.shake = 0; G.win = [0, 0, W, H]; } if (B) B.rb.clear(); };
@@ -130,11 +152,19 @@
   /* ---------- 한 장 ---------- */
   V3.map = (x, y, z) => { v3.set(x, y, z).project(G.cam); return { x: (v3.x + 1) * W / 2, y: (1 - v3.y) * H / 2, back: v3.z > 1 }; };
   V3.top = i => { const o = AV[i]; return o ? V3.map(o.A.g.position.x, o.A.g.position.y + 2.12, o.A.g.position.z) : { x: 0, y: 0 }; };
+  // v521 내 선수가 공에서 멀 때(2대2 · 수비) 화면 밖으로 나가거나 오른쪽 버튼 뒤에 가리지 않게 화면을 옆으로 옮김. 공은 늘 보이는 자리에 둠
+  function see(m, b, zoom, cx, st, edge) {
+    if (!m || m.off || st.phase === 'over') return cx; const pad = st.phone && !(st.close > 1.3), cz = cam ? cam.z : 0, per = z => (29.7 - 0.81 * (z - cz)) / (FL * zoom), u = per(m.z), v = per(b.z), dz = m.z - cz;   // per = 그 깊이에서 화면 한 점이 몇 m 인지
+    const r = (pad && dz > -4 ? 135 : 400) * u, l = (pad && dz > 2 ? 225 : 400) * u, x = m.x > cx + r ? m.x - r : m.x < cx - l ? m.x + l : cx;
+    return x === cx ? cx : clamp(clamp(x, b.x - (pad ? 150 : 400) * v, b.x + 400 * v), -HX + 10, edge + 4);
+  }
+  let avs = null, avn = 0, upq = [];
   V3.frame = function (st, dt, scale) {
     if (st.phone && S().lv === 0) { S().lv = 1; S().dirty = 1; }                   // 휴대폰은 처음부터 한 단계 가볍게
-    if (st.rule && st.rule !== R) use(st.rule); wear(st.kit); const k = st.p.map((p, i) => i + JSON.stringify(st.av[i])).join('|'); if (k !== key) { V3.reset(); key = k; AV = st.p.map((p, i) => seat(p, st.av[i])); }
-    AV.forEach((q, i) => { if (q.A.err && (q.bad += dt) > 4) { drop(q); AV[i] = seat(st.p[i], st.av[i]); } });   // 그림을 못 받은 선수는 4초마다 다시 받아 봄 (그동안 대신 선수가 뜀)
-    if (cam && !Number.isFinite(cam.x + cam.z + cam.f)) cam = null; if ((V3.n || 0) % 120 === 60 && (S().R.info.programs || []).some(q => q.diagnostics && q.diagnostics.runnable === false)) throw new Error('이 기기가 3D 색칠을 못 함');   // → 간단한 그림으로 바꿔 보여 줌
+    if (st.rule && st.rule !== R) use(st.rule); if (KT !== st.kit || G.kt !== ktKey) wear(st.kit); const k = avs === st.av && avs.length === avn ? key : st.p.map((p, i) => i + JSON.stringify(st.av[i])).join('|'); avs = st.av; avn = avs.length; if (k !== key || !AV.length) { prim++; V3.reset(); key = k; AV = st.p.map((p, i) => seat(p, st.av[i])); upq = st.p.map(p => [p.side, p.gk, String(p.no)]); }
+    if (upq.length) S().R.initTexture(bibTex(...upq.pop()));   // 아직 화면에 안 나온 선수의 등 번호도 한 장에 하나씩 미리 올림
+    V3.pr = scale; AV.forEach(tune); AV.forEach((q, i) => { if (q.A.err && (q.bad += dt) > 4) { drop(q); AV[i] = seat(st.p[i], st.av[i]); } });   // 그림을 못 받은 선수는 4초마다 다시 받아 봄 (그동안 대신 선수가 뜀)
+    if (cam && !Number.isFinite(cam.x + cam.z + cam.f)) cam = null; if ((V3.n || 0) % 120 === 60 && (S().R.info.programs || []).some(q => q.diagnostics && q.diagnostics.runnable === false)) { S().bad3 = 1; throw new Error('이 기기가 3D 색칠을 못 함'); }   // → 간단한 그림으로 바꿔 보여 줌
     if (st.paused) dt = 0; const t = S().begin(G, dt, scale), b = st.ball; V3.n = (V3.n || 0) + 1;
     st.p.forEach((p, i) => { const o = AV[i], q = G.k && cam ? V3.map(p.x, 1, p.z) : { x: 0, y: 0 }, see = !p.off && q.x > -90 && q.x < W + 90 && q.y > -60 && q.y < H + 130; o.A.g.visible = see && o.A.ok; o.sh.visible = see; o.sub.visible = see && !o.A.ok; if (o.sub.visible) { const v = Math.hypot(p.vx, p.vz); o.sub.position.set(p.x, Math.abs(Math.sin(t * 11 + i)) * Math.min(0.12, v * 0.03), p.z); o.sub.rotation.set(p.act === 'fall' ? 1.4 : p.act === 'slide' ? -1.1 : Math.min(0.2, v * 0.03), p.dir, p.act === 'dive' ? -1.3 * p.sz * (p.x > 0 ? 1 : -1) : 0, 'YXZ'); } if (!see) { o.rg.visible = false; o.dir = p.dir; o.skip = 0; o.live = 0; return; }   // 화면 밖 선수는 그리지 않음
       o.skip = (o.skip || 0) + dt; if (S().lv && o.live && i !== st.me && i !== st.own && Math.hypot(p.x - b.x, p.z - b.z) > 9 && (V3.n + i) % 2 && !p.act) { o.A.g.position.set(p.x, o.A.g.position.y, p.z); o.sh.position.set(p.x, 0.015, p.z); return; } player(o, p, st, o.skip, t); o.skip = 0; o.live = o.A.ok; });   // 느린 기기: 멀리 있는 선수의 동작은 한 장 걸러
@@ -145,7 +175,7 @@
     nets.forEach(n => { if (n.w > 1.6) return; n.w += dt; const P = n.geometry.attributes.position, q = Math.exp(-n.w * 3) * Math.cos(n.w * 13) * 0.75; for (let i = 0; i < n.n; i++) { const d = Math.hypot(n.p0[i * 3 + 1] - (n.y || 1), n.p0[i * 3 + 2] - (n.z || 0)); P.setX(i, n.p0[i * 3] + n.s * q * Math.exp(-d * d * 0.7)); } P.needsUpdate = true; });
     // 카메라: 공을 따라감 · 골이 들어가면 다가감 · 세로 휴대폰은 더 가까이
     const goal = st.phase === 'goal' && st.focus != null ? st.p[st.focus] : null, over = st.phase === 'over', sg = b.x < 0 ? -1 : 1, pen = st.sp === 'pen', cor = st.sp === 'corner', ld2 = ez(1, clamp((Math.abs(b.x) - 9) / 16, 0, 1) * 3) * (st.phone ? 9 : 6) * sg, edge = st.phone && b.x > 0 ? HX - 6 : HX - 10,   // 골대가 가까워지면 골대 쪽을 더 보여 주고, 휴대폰에서는 오른쪽 버튼에 가리지 않게 더 당김
-      zoom = (goal ? 1.6 : cor ? 0.76 : pen ? 1.1 : R.isSmall ? 1.12 : 0.9) * (st.close || 1), cx = goal ? goal.x : cor ? sg * (HX - 4) : pen ? sg * edge : clamp(b.x + ld2 + clamp(b.vx * 0.2, -4, 4), -HX + 10, edge), cz = goal ? goal.z - 1 : cor ? b.z * 0.66 : pen ? 0.5 : clamp(b.z * 0.86, -HZ + 7, HZ - 5), cut = st.sp && !lastSp; lastSp = st.sp; if (!cam || cut || Math.abs(cam.x - cx) > 26) cam = { x: cx, z: cz, f: 1 }; const r = ez(goal || over ? 2.2 : 4.6, dt); cam.x = lp(cam.x, cx, r); cam.z = lp(cam.z, cz, r); cam.f = lp(cam.f, zoom, ez(2.6, dt));
+      zoom = (goal ? 1.6 : cor ? 0.76 : pen ? 1.1 : R.isSmall ? 1.12 : 0.9) * (st.close || 1), cx = goal ? goal.x : cor ? sg * (HX - 4) : pen ? sg * edge : see(m, b, zoom, clamp(b.x + ld2 + clamp(b.vx * 0.2, -4, 4), -HX + 10, edge), st, edge), cz = goal ? goal.z - 1 : cor ? b.z * 0.66 : pen ? 0.5 : clamp(b.z * 0.86, -HZ + 7, HZ - 5), cut = st.sp && !lastSp; lastSp = st.sp; if (!cam || cut || Math.abs(cam.x - cx) > 26) cam = { x: cx, z: cz, f: 1 }; const r = ez(goal || over ? 2.2 : 4.6, dt); cam.x = lp(cam.x, cx, r); cam.z = lp(cam.z, cz, r); cam.f = lp(cam.f, zoom, ez(2.6, dt));
     const C = G.cam, F = FL * cam.f, near = 1, sk = G.shake * 0.012, hx = W / 2 / F * near, hy = H / 2 / F * near; C.position.set(cam.x + Math.sin(t * 71) * sk, 17.5 + Math.cos(t * 83) * sk, cam.z + 24); C.up.set(0, 1, 0); C.lookAt(cam.x, goal ? 1 : 0.7, cam.z - 0.5); C.updateMatrix(); C.updateMatrixWorld(true); G.sun.position.set(cam.x - 9, 26, cam.z + 12); G.sun.target.position.set(cam.x, 0, cam.z - 2); C.projectionMatrix.makePerspective(-hx, hx, hy, -hy, near, 190); C.projectionMatrixInverse.copy(C.projectionMatrix).invert(); G.k = { F };
     return S().end(G, dt);
   };

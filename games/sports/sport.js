@@ -195,28 +195,47 @@
     };
   }
 
+  /* v520 끊기지 않게 이어 그리기: 받은 상태를 몇 개 모아 두고, 보낸 시각(ms)에 맞춰 조금 늦게 그림
+   * 늦게 오는 신호가 있으면 저절로 더 기다리고(최대 260ms), 다음 신호가 없으면 0.2초까지는 가던 빠르기로 계속 움직임
+   * at(now) → { a, b, k, ex } : a·b 사이의 k(0~1), 또는 마지막 상태 b 에서 ex 초만큼 더 감 */
+  function flow(every) {
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), L = []; let off = null, late = 0, delay = every + 15, view = -1e9;
+    return {
+      push(st, sent, now) { const q = now - sent; if (off == null || Math.abs(q - off) > 3000) { off = q; L.length = 0; view = -1e9; } off = q < off ? q : off + Math.min(2, (q - off) * 0.02); late = Math.max(q - off, late * 0.97); if (L.length && sent <= L[L.length - 1].t) return false; L.push({ t: sent, st }); if (L.length > 8) L.shift(); return true; },
+      at(now) {
+        if (!L.length) return null; const want = Math.min(260, every + 15 + late * 0.8); delay += clamp(want - delay, -0.6, 3); const t = view = Math.max(view, now - off - delay); while (L.length > 2 && L[1].t <= t) L.shift();
+        const a = L[0], b = L[1]; if (!b) return { a: a.st, b: a.st, k: 1, ex: clamp((t - a.t) / 1000, 0, 0.2) }; if (t <= b.t) return { a: a.st, b: b.st, k: clamp((t - a.t) / (b.t - a.t), 0, 1), ex: 0 }; return { a: a.st, b: b.st, k: 1, ex: Math.min(0.2, (t - b.t) / 1000) };
+      }
+    };
+  }
+
   /* ---------- v446 3D 화면 붙이기 (아바타 배구·테니스가 같이 씀) ----------
    * o = { canvas, ctx, w, h, src: 3D 파일, v: 그 파일 번호('?v=508', 없으면 V3), name: 전역 이름, busy(): 랠리 중인가(도중에 화면이 바뀌지 않게) }
    * 못 받거나 못 그리는 기기에서는 use 가 false → 게임이 예전 2D 로 그림 · V 키 = 3D ↔ 예전 화면 · 느리면 저절로 가볍게 */
-  const V3 = '?v=517', got = {};
-  const inject = (src, v) => got[src] || (got[src] = new Promise(ok => { const c = document.createElement('script'); c.src = src + (v || V3); c.onload = c.onerror = ok; document.head.appendChild(c); }));
+  const V3 = '?v=522', got = {};
+  const inject = (src, v) => got[src] || (got[src] = new Promise(ok => { const c = document.createElement('script'); c.src = src + (v || V3); c.onload = ok; c.onerror = () => { delete got[src]; ok(); }; document.head.appendChild(c); }));
   function view3d(o) {
     const E = () => window.GoSport3D, M = () => window[o.name], qa = () => window.__GOGO_QA; let gone = false, done = false, note = null, A = [], T = 0, wait = 6;
     const v = { use: false };
-    inject('games/sports/sport3d.js').then(() => inject(o.src, o.v)).then(() => M() && M().load()).catch(() => {}).then(() => { done = true; if (!gone && M() && M().ready()) M().reset(); });
+    // o.keep(축구): 늘 입체 화면. 못 받았거나 꺼지면 다시 켜 보고, 되는 대로 바로 입체로 돌아감 (다른 게임은 예전처럼 느리면 평면)
+    let next = 0, gap2 = 2000, bad = 0; const boot = () => inject('games/sports/sport3d.js').then(() => { if (E() && !gone) { E().keep = !!o.keep; if (o.keep) E().wake(); } return inject(o.src, o.v); }).then(() => M() && !gone && M().load()).catch(() => {});
+    boot().then(() => { done = true; if (!gone && M() && M().ready()) M().reset(); });
+    v.coming = () => { const g = E(); return !(g && (g.dead || g.state === 'fail')); };   // 입체 화면이 곧 나올 것인지
+    v.lost = () => { const g = E(); return !!(o.keep && g && g.state === 'lost' && performance.now() - g.lostAt < 4000); };   // 다른 앱에 다녀온 뒤 다시 준비하는 짧은 동안
     const off = () => { try { return localStorage.getItem('gogogogo.sport3d') === 'off'; } catch (e) { return false; } };
-    v.hold = dt => { if (off() || wait <= 0 || (done && !(v.use && M().loading()))) return false; wait -= dt; return true; };   // 첫 판은 3D 를 받을 때까지 잠깐(6초까지) 기다림
+    v.hold = dt => { if ((off() && !o.keep) || wait <= 0 || (done && !(v.use && M().loading()))) return false; wait -= dt; return true; };   // 첫 판은 3D 를 받을 때까지 잠깐(6초까지) 기다림
     v.mod = M;
     // 한 장: st = 게임 상태, hud(M) = 위에 그릴 글자. 못 그리면 false
     v.draw = (st, dt, hud) => {
-      const m = M(), ok = !!(m && m.ready()); if (!o.busy() || !ok) v.use = ok; const c = o.canvas; let d3 = false;
-      if (v.use) try { const im = m.frame(st, dt, Math.min(c.width, c.clientWidth ? c.clientWidth * (window.devicePixelRatio || 1) : c.width) / o.w); if (im) { o.ctx.imageSmoothingEnabled = true; o.ctx.drawImage(im, 0, 0, o.w, o.h); d3 = true; } } catch (e) { E().state = 'fail'; E().err = String(e && e.stack || e); console.warn('[3D]', E().err); v.use = false; }
+      const m = M(), ok = !!(m && m.ready()); if (!o.busy() || !ok || o.keep) v.use = ok; const c = o.canvas; let d3 = false;
+      if (o.keep) { const g = E(), now = performance.now(); if (ok) { if (!bad) gap2 = 2000; next = now + gap2; } else if (now > next && done && !(g && g.dead)) { next = now + gap2; gap2 = Math.min(20000, gap2 * 1.6); boot(); } if (!ok && !note) v.tip2 = g && (g.dead || /no webgl/.test(g.err || '')) ? '이 기기에서는 간단한 화면으로 보여 드려요' : '입체 경기장을 불러오고 있어요…'; else v.tip2 = ''; }
+      if (v.use) try { const im = m.frame(st, dt, Math.min(c.width, c.clientWidth ? c.clientWidth * (window.devicePixelRatio || 1) : c.width) / o.w); if (im) { o.ctx.imageSmoothingEnabled = true; o.ctx.drawImage(im, 0, 0, o.w, o.h); d3 = true; bad = 0; } } catch (e) { if (o.keep && ++bad < 7) { if (bad === 4 && E().lv < 2) { E().lv = 2; E().dirty = 1; } try { M().reset(); } catch (x) { /* noop */ } return true; } if (E().bad3) E().dead = true; E().state = 'fail'; E().err = String(e && e.stack || e); console.warn('[3D]', E().err); v.use = false; }
       if (c.style.imageRendering !== (d3 ? 'auto' : '')) c.style.imageRendering = d3 ? 'auto' : ''; if (d3) hud(m); return d3;
     };
-    v.tip = (dt, m) => { if (note) { note.t -= dt; m = m || note.m; if (note.t <= 0) note = null; } if (m) ui.tag(o.ctx, m, o.w / 2, o.h / 2 + 70, 18, { fill: 'rgba(18,26,66,.88)', color: '#FFE48A' }); };
-    v.fps = gap => { const g = E(); if (!v.use || !o.busy() || (qa() && qa().soft3d) || gap > 500 || !document.hasFocus()) return; A.push(gap); T += gap; if (T > 2500) { const f = 1000 / A.sort((a, b) => a - b)[A.length >> 1]; if (f < [44, 38, 27][g.lv]) g.slower(); A = []; T = 0; } };
-    const key = e => { if (e.code !== 'KeyV' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(input|textarea|select)$/i.test(e.target && e.target.tagName || '')) return; const g = E(); if (!g || (g.state !== 'ok' && g.state !== 'slow')) return; const on = g.toggle(); v.use = !!(M() && M().ready()); A = []; T = 0; note = { m: on ? '3D 화면' : '예전 2D 화면', t: 1.6 }; };
-    document.addEventListener('keydown', key); v.off = () => { gone = true; document.removeEventListener('keydown', key); if (M() && M().ready()) M().reset(); }; return v;
+    v.tip = (dt, m) => { if (note) { note.t -= dt; m = m || note.m; if (note.t <= 0) note = null; } m = m || v.tip2; if (m) ui.tag(o.ctx, m, o.w / 2, o.h / 2 + 70, 18, { fill: 'rgba(18,26,66,.88)', color: '#FFE48A' }); };
+    v.fps = gap => { const g = E(); if (!v.use || !o.busy() || (qa() && qa().soft3d) || gap > 500 || !document.hasFocus()) return; A.push(gap); T += gap; if (T > 2500 || (T > 900 && T / A.length > 70)) { const f = 1000 / A.sort((a, b) => a - b)[A.length >> 1]; if (f < [44, 38, 27][g.lv]) g.slower(); A = []; T = 0; } };
+    const key = e => { if (o.keep || e.code !== 'KeyV' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(input|textarea|select)$/i.test(e.target && e.target.tagName || '')) return; const g = E(); if (!g || (g.state !== 'ok' && g.state !== 'slow')) return; const on = g.toggle(); v.use = !!(M() && M().ready()); A = []; T = 0; note = { m: on ? '3D 화면' : '예전 2D 화면', t: 1.6 }; };
+    document.addEventListener('keydown', key); v.off = () => { gone = true; document.removeEventListener('keydown', key); if (M() && M().ready()) M().reset(); if (o.keep && E()) E().keep = false; }; return v;
   }
   /* ---------- 3D 화면 위의 글자·판 (둥근 판, 또렷한 글자) ---------- */
   const FT = 'Pretendard, system-ui, sans-serif', ui = {
@@ -228,5 +247,5 @@
     name(c, s, x, y, z, side, k, color, me) { c.save(); c.font = '800 ' + z + 'px ' + FT; const w = Math.max(z * 4.6, c.measureText(s).width + z * 1.3), h = z * 1.62; ui.box(c, x - w / 2, y - h, w, h, h * 0.42, 'rgba(18,26,74,.8)', side ? '#6FC4FF' : '#FFD23F', me ? 2.4 : 1.4); c.restore(); ui.text(c, s, x, y - h / 2 + 0.6, z, side ? '#CFEAFF' : '#FFF0B8', { line: 0 }); if (k != null) { const bw = w - z * 0.7, bh = Math.max(4, z * 0.36), by = y + 3; ui.box(c, x - bw / 2 - 1.5, by - 1.5, bw + 3, bh + 3, (bh + 3) / 2, '#141A4A'); if (k > 0.03) ui.box(c, x - bw / 2, by, Math.max(bh, bw * Math.min(1, k)), bh, bh / 2, k >= 1 ? color : '#8FA6F0'); } }
   };
 
-  window.GoSport = { view3d, ui, image, ready, onImages, keys, pad, touchDevice, drawFighter, shadow, text, bar, cpuAvatar, myAvatar, myName, slotOrder, teamOf, smoother, SPRITE: { w: SW, h: SH } };
+  window.GoSport = { view3d, ui, image, ready, onImages, keys, pad, touchDevice, drawFighter, shadow, text, bar, cpuAvatar, myAvatar, myName, slotOrder, teamOf, smoother, flow, SPRITE: { w: SW, h: SH } };
 })();
