@@ -152,6 +152,12 @@
   /* ---------- 한 장 ---------- */
   V3.map = (x, y, z) => { v3.set(x, y, z).project(G.cam); return { x: (v3.x + 1) * W / 2, y: (1 - v3.y) * H / 2, back: v3.z > 1 }; };
   V3.top = i => { const o = AV[i]; return o ? V3.map(o.A.g.position.x, o.A.g.position.y + 2.12, o.A.g.position.z) : { x: 0, y: 0 }; };
+  // v521 내 선수가 공에서 멀 때(2대2 · 수비) 화면 밖으로 나가거나 오른쪽 버튼 뒤에 가리지 않게 화면을 옆으로 옮김. 공은 늘 보이는 자리에 둠
+  function see(m, b, zoom, cx, st, edge) {
+    if (!m || m.off || st.phase === 'over') return cx; const pad = st.phone && !(st.close > 1.3), cz = cam ? cam.z : 0, per = z => (29.7 - 0.81 * (z - cz)) / (FL * zoom), u = per(m.z), v = per(b.z), dz = m.z - cz;   // per = 그 깊이에서 화면 한 점이 몇 m 인지
+    const r = (pad && dz > -4 ? 135 : 400) * u, l = (pad && dz > 2 ? 225 : 400) * u, x = m.x > cx + r ? m.x - r : m.x < cx - l ? m.x + l : cx;
+    return x === cx ? cx : clamp(clamp(x, b.x - (pad ? 150 : 400) * v, b.x + 400 * v), -HX + 10, edge + 4);
+  }
   let avs = null, avn = 0, upq = [];
   V3.frame = function (st, dt, scale) {
     if (st.phone && S().lv === 0) { S().lv = 1; S().dirty = 1; }                   // 휴대폰은 처음부터 한 단계 가볍게
@@ -169,7 +175,7 @@
     nets.forEach(n => { if (n.w > 1.6) return; n.w += dt; const P = n.geometry.attributes.position, q = Math.exp(-n.w * 3) * Math.cos(n.w * 13) * 0.75; for (let i = 0; i < n.n; i++) { const d = Math.hypot(n.p0[i * 3 + 1] - (n.y || 1), n.p0[i * 3 + 2] - (n.z || 0)); P.setX(i, n.p0[i * 3] + n.s * q * Math.exp(-d * d * 0.7)); } P.needsUpdate = true; });
     // 카메라: 공을 따라감 · 골이 들어가면 다가감 · 세로 휴대폰은 더 가까이
     const goal = st.phase === 'goal' && st.focus != null ? st.p[st.focus] : null, over = st.phase === 'over', sg = b.x < 0 ? -1 : 1, pen = st.sp === 'pen', cor = st.sp === 'corner', ld2 = ez(1, clamp((Math.abs(b.x) - 9) / 16, 0, 1) * 3) * (st.phone ? 9 : 6) * sg, edge = st.phone && b.x > 0 ? HX - 6 : HX - 10,   // 골대가 가까워지면 골대 쪽을 더 보여 주고, 휴대폰에서는 오른쪽 버튼에 가리지 않게 더 당김
-      zoom = (goal ? 1.6 : cor ? 0.76 : pen ? 1.1 : R.isSmall ? 1.12 : 0.9) * (st.close || 1), cx = goal ? goal.x : cor ? sg * (HX - 4) : pen ? sg * edge : clamp(b.x + ld2 + clamp(b.vx * 0.2, -4, 4), -HX + 10, edge), cz = goal ? goal.z - 1 : cor ? b.z * 0.66 : pen ? 0.5 : clamp(b.z * 0.86, -HZ + 7, HZ - 5), cut = st.sp && !lastSp; lastSp = st.sp; if (!cam || cut || Math.abs(cam.x - cx) > 26) cam = { x: cx, z: cz, f: 1 }; const r = ez(goal || over ? 2.2 : 4.6, dt); cam.x = lp(cam.x, cx, r); cam.z = lp(cam.z, cz, r); cam.f = lp(cam.f, zoom, ez(2.6, dt));
+      zoom = (goal ? 1.6 : cor ? 0.76 : pen ? 1.1 : R.isSmall ? 1.12 : 0.9) * (st.close || 1), cx = goal ? goal.x : cor ? sg * (HX - 4) : pen ? sg * edge : see(m, b, zoom, clamp(b.x + ld2 + clamp(b.vx * 0.2, -4, 4), -HX + 10, edge), st, edge), cz = goal ? goal.z - 1 : cor ? b.z * 0.66 : pen ? 0.5 : clamp(b.z * 0.86, -HZ + 7, HZ - 5), cut = st.sp && !lastSp; lastSp = st.sp; if (!cam || cut || Math.abs(cam.x - cx) > 26) cam = { x: cx, z: cz, f: 1 }; const r = ez(goal || over ? 2.2 : 4.6, dt); cam.x = lp(cam.x, cx, r); cam.z = lp(cam.z, cz, r); cam.f = lp(cam.f, zoom, ez(2.6, dt));
     const C = G.cam, F = FL * cam.f, near = 1, sk = G.shake * 0.012, hx = W / 2 / F * near, hy = H / 2 / F * near; C.position.set(cam.x + Math.sin(t * 71) * sk, 17.5 + Math.cos(t * 83) * sk, cam.z + 24); C.up.set(0, 1, 0); C.lookAt(cam.x, goal ? 1 : 0.7, cam.z - 0.5); C.updateMatrix(); C.updateMatrixWorld(true); G.sun.position.set(cam.x - 9, 26, cam.z + 12); G.sun.target.position.set(cam.x, 0, cam.z - 2); C.projectionMatrix.makePerspective(-hx, hx, hy, -hy, near, 190); C.projectionMatrixInverse.copy(C.projectionMatrix).invert(); G.k = { F };
     return S().end(G, dt);
   };

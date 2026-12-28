@@ -1169,7 +1169,7 @@
     return `<div class="net-box">
       <div class="net-code">방 코드 <b class="num">${esc(n.code)}</b></div>
       ${host ? `<button class="btn btn-primary" type="button" data-net="start" ${two ? '' : 'disabled'}>${two ? '시작 ▶' : '친구를 기다리는 중…'}</button>` : `<p class="ov-hint">${two ? '방장이 시작하면 바로 시작돼요.' : '방장을 기다리는 중…'}</p>`}
-      <ul class="net-peers">${n.peers.slice(0, max).map((p, i) => `<li>${esc(p.nick)}${cfg.teams && cfg.maxHumans && two && i < maxHumans(cfg, np) ? ' <small>' + esc(netTeams(cfg, n.peers)[i % 2][1]) + ' 팀</small>' : ''}${p.id === Hub.clientId ? ' <small>(나)</small>' : ''}${p.id === n.hostId ? ' <small>방장</small>' : ''}</li>`).join('')}${n.peers.length < max ? `<li class="wait">${two ? '더 들어올 수 있어요…' : '상대를 기다리는 중…'}</li>` : ''}</ul>
+      <ul class="net-peers">${n.peers.slice(0, max).map((p, i) => `<li>${esc(p.nick)}${cfg.teams && cfg.maxHumans && two && i < maxHumans(cfg, np) ? ' <small>' + (maxHumans(cfg, np) > 2 ? (i % 2 + 1) + '편 · ' : '') + esc(netTeams(cfg, n.peers)[i % 2][1]) + ' 팀</small>' : ''}${p.id === Hub.clientId ? ' <small>(나)</small>' : ''}${p.id === n.hostId ? ' <small>방장</small>' : ''}</li>`).join('')}${n.peers.length < max ? `<li class="wait">${two ? '더 들어올 수 있어요…' : '상대를 기다리는 중…'}</li>` : ''}</ul>
       ${cfg.netRoom ? `<p class="ov-hint">방장 설정: <b>${esc(playersLabel(cfg, np))}</b>${cfg.teams && two ? ' · <b>' + netTeams(cfg, n.peers).map(t => esc(t[1])).join(' 대 ') + '</b>' : ''}${maxHumans(cfg, np) > n.peers.length && !(cfg.maxHumans && maxHumans(cfg, np) === 2) ? ' · 빈자리는 컴퓨터' : ''}</p>` : two ? `<p class="ov-hint">이번 판: 나는 <b>${esc(sides[mySide] || (mySide ? '후' : '선'))}</b> (판마다 바뀌어요)</p>` : ''}
       <button class="btn btn-sm" type="button" data-net="leave">방 나가기</button>
     </div>`;

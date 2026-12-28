@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=520'; const R = R11;   // 팀은 늘 11명 (3명씩 뛰는 작은 경기장 R11.small 은 v515 부터 안 씀)
+  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=521'; const R = R11;   // 팀은 늘 11명 (3명씩 뛰는 작은 경기장 R11.small 은 v515 부터 안 씀)
   const BTN = [['shot', '슛', '태클'], ['pass', '패스', '같이 압박'], ['short', '짧은 슛', '공 뺏기'], ['swap', '선수 교체', '선수 교체']], CODE = { shot: 0, pass: 1, short: 2, swap: 3 }, LONG = { shot: '강슛', pass: '롱패스', short: '칩슛' };
   const ACTS = ['', 'shot', 'flick', 'pass', 'poke', 'throw', 'slide', 'fall', 'stumble', 'dive', 'head'], FULL = R.FULL, SPS = ['', 'throw', 'corner', 'gk', 'free', 'pen'];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), clockText = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -52,7 +52,7 @@
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), far = (a, b) => { const p = rgb(a), q = rgb(b), r = (p[0] + q[0]) / 2; return Math.sqrt((2 + r / 256) * (p[0] - q[0]) ** 2 + 4 * (p[1] - q[1]) ** 2 + (2 + (255 - r) / 256) * (p[2] - q[2]) ** 2); }, inkOn = c => { const p = rgb(c); return p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11 > 140 ? '#1D2340' : '#FFFFFF'; };
   function kits(sub) {
     const T = (window.GoSettings.get('soccer') || {}).teams, q = String(sub || '').split('-').map(k => T.find(t => t[0] === k)), a = q[0] || T[0], b = q[1] || T.find(t => t !== a && t !== T[1]), mk = (t, w) => ({ id: t[0], name: t[1], c: w[0], m: w[1], s: w[2], line: !!t[4], ink: inkOn(w[0]) }), A = mk(a, a[2]), B = mk(b, far(a[2][0], b[2][0]) < 260 && far(a[2][0], b[3][0]) > far(a[2][0], b[2][0]) ? b[3] : b[2]);
-    const G = ['#FF8A2B', '#9A5BFF', '#2FD58A', '#FF6FB5', '#FFE14A', '#25C7E0', '#B8FF4A', '#FFFFFF'], pick = L => G.map(c => [c, Math.min(...L.map(x => far(c, x)))]).sort((x, y) => y[1] - x[1])[0][0]; A.g = pick([A.c, B.c]); B.g = pick([A.c, B.c, A.g]); return [A, B];
+    const G = ['#FF8A2B', '#9A5BFF', '#2FD58A', '#FF6FB5', '#FFE14A', '#25C7E0', '#B8FF4A', '#FFFFFF'], pick = L => G.map(c => [c, Math.min(...L.map(x => far(c, x)))]).sort((x, y) => y[1] - x[1])[0][0]; if (a === b) { A.name += ' 1편'; B.name += ' 2편'; } A.g = pick([A.c, B.c]); B.g = pick([A.c, B.c, A.g]); return [A, B];
   }
   let KT = null;
 
