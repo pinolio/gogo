@@ -58,6 +58,7 @@
     });
     KG().tick(E, W, t);   // 왕의 토벌대와 공사 (king.js)
     window.GoRPGBond.tick(E, W, MK, t, rnd);   // 상단의 새 부탁 (bond.js)
+    window.GoRPGDemon.tick(E, W, t, rnd);   // 요괴왕과 침공 (demon.js)
     // 이장의 토벌: 둘레 길이 위험하면 금고를 열어 사람을 보냄
     ROAD.forEach(r => { if (E.hot[r.i] < CFG.HUNT || rnd() > 1 / 24) return; const v = vil(r.a).gold >= vil(r.b).gold ? r.a : r.b, s = vil(v), c = Math.round(CFG.HUNTG * (BY[v].big ? 1.6 : BY[v].small ? 0.7 : 1)); if (s.gold < c) return; s.gold -= c; E.hot[r.i] -= CFG.HUNTD; vnews(v, [t, 'h', v === r.a ? r.b : r.a, c]); if (E.stat) E.stat.hunt = (E.stat.hunt || 0) + 1; });
     E.g.forEach((g, i) => {

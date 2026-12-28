@@ -6646,7 +6646,7 @@
       function talk(n) {
         if (n.key === 'jjsoul') { jjSoulTalk(n); return; }
         if (n.key === 'dgguard') { n.say = null; openPanel('dgtier', { to: n.to, how: n.how, k: n.k }); return; }   // v358 던전 지킴이   // v224 사당의 넋 → 웹툰 → 등불
-        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask'].includes(n.key)) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
+        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'siege'].includes(n.key)) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
         n.say = null; openPanel(n.key === 'sage' ? 'school' : n.key, { npc: n, place: n.key === 'sage' ? G.map.M.name : '', hello: n.def.hello && n.def.hello.length ? pick(n.def.hello) : '' });   // v180 인사말이 없는 NPC(송희립·벽화 틀)도 열리게
       }
       function updateNpcs(dt) {
@@ -7034,7 +7034,7 @@
         js.list(list, now); road.list(list, now); quest.list(list, now); list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
         lblHook(c); lblQ.length = 0; lblOn = !G.room && !lblDark(map);   // v333 여기부터 글자는 모아 두기
         list.forEach(e => (e.me ? js.hidden() && !G.dead ? 0 : js.riding() && !G.dead ? (c.save(), c.translate(0, -24), drawMe(c, now), c.restore(), js.horse(c, now)) : drawMe(c, now) : e.pet ? drawPetAt(c, e.pet.id, e.pet.x, e.pet.y, e.pet.face, now, e.pet.ph) : e.m ? drawMon(c, e.m, now) : e.n ? drawNpc(c, e.n, now) : e.pp ? drawPeer(c, e.pp, now) : e.drp ? e.drp(c) : drawObj(c, e.o, now)));
-        vill.drawCart(c);   // 호위하는 마차의 짐 막대 (bond.js)
+        vill.drawCart(c, cx, cy, W);   // 호위하는 마차의 짐 막대 (bond.js)
         if (mood && MOODC[mood] && map.M.region !== 6 && map.M.region !== 8 || mood && map.paintV && MOODC[mood]) {   // v408 사람·나무·몬스터에 노을·달빛 색 (한 번 곱하기) · 밤에는 내 둘레가 은은하게 밝음
           c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = MOODC[mood][map.M.kind === 'village' ? 1 : 0]; c.fillRect(cx, cy, W, H);
           if (mood === 'night' && map.M.region !== 6) { c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, G.px, G.py - 24, 130, '#FFD9A0', 0.16); } c.restore();
@@ -8984,6 +8984,7 @@
         } else if (k === 'ped') { h = vill.pedHtml();   // 사냥터에서 만난 보부상
         } else if (k === 'cart') { h = vill.cartHtml();   // 상단 마차 (guildui.js)
         } else if (k === 'feast') { h = vill.feastHtml();   // 수도의 나라 잔치 (guildui.js)
+        } else if (k === 'siege') { h = vill.siegeHtml();   // 수비 대장: 요괴왕의 침공 (demon.js)
         } else if (k === 'gask') { h = vill.askHtml();   // 상단 행수의 부탁과 친분 (bond.js)
         } else if (k === 'world') { h = vill.worldHtml(paneArg);   // 세상 소식: 나라 · 상단 · 위험한 길
         } else if (k === 'ban') { h = vill.banHtml(paneArg || {});   // 출입 금지

@@ -94,6 +94,7 @@ const SHELL = [
   './games/action/rpg/folk.js',
   './games/action/rpg/king.js',
   './games/action/rpg/bond.js',
+  './games/action/rpg/demon.js',
   './games/action/rpg/guildui.js',
   './games/action/rpg/regionboss.js',
   './games/action/rpg/newdg.js',
