@@ -5753,7 +5753,7 @@
           const F = S.cjFound || (S.cjFound = {}), K = m.def.cjKey;
           if (cr.only) { const got = Array.isArray(F[K]) ? F[K] : (F[K] = []), nw = e.filter(x => cr.only.includes(x) && !got.includes(x)); if (nw.length) { got.push(...nw); float(m.x, m.y - m.spr.h - 50, '약점을 찾았다! ' + cjHint(m.def), '#FFE45C', true); } }
           else if (!F[K]) { F[K] = 1; float(m.x, m.y - m.spr.h - 50, '약점을 찾았다! ' + cjHint(m.def), '#FFE45C', true); } }
-        if (m.inv2 > 0) { immTxt(m, m.def.cjBoss ? (m.hidden || (m.cast && m.cast.k === 'burrow') ? '물속에 잠겨 있다!' : '여의주의 힘! (무적)') : '죽지 않는다!', '#FF4A3A'); return 0; }   // v173 죽지 않는 분노   // v173 와키자카: 왜선이 둘러싼 10초 동안 무적
+        if (m.inv2 > 0) { immTxt(m, m.def.cjBoss ? (m.hidden || (m.cast && m.cast.k === 'burrow') ? '물속에 잠겨 있다!' : '여의주의 힘! (무적)') : m.guardSay || '죽지 않는다!', '#FF4A3A'); return 0; }   // v173 죽지 않는 분노   // v173 와키자카: 왜선이 둘러싼 10초 동안 무적
         if (m.pvp) return duelHit(m, base, els, opt);   // v143 결투 상대
         opt = opt || {};
         const diff = m.lvl - S.lv, lvF = diff > 0 ? Math.max(0.4, 1 - 0.06 * diff) : 1 + Math.min(0.3, -diff * 0.03);
@@ -5983,7 +5983,7 @@
         gear: t => { const u = newUid(), rare = Math.random() < 0.3; S.gear[u] = { b: pickB(t, rare, false), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, false)) }; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; },
         quest: k => quest.bump(k), want: k => quest.want(k), busy: () => quest.busy(), ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 살아가는 마을: 일꾼 · 보부상 · 이장의 세금 (village.js · villageui.js · 선생님 12/27)
-      const vill = window.GoRPGVillageUI.engine({ G, TS, S: () => S, Fx, moodOf: M => P.moodOf(M), fxK: () => Fx.fxK, set: () => SET, float, say: (a, s) => say(a, s), solid: (m, x, y) => solidAt(m, x, y), gearPlace: m => gearPlace(m), roadSpot: (a, b) => road.roadSpot(a, b), sync: () => !!(G.party && ptMate() && ptSameMap()), mk: (d, l) => makeMon(d, l), item: (id, n) => addItem(id, n), take: (id, n) => takeItem(id, n), dirty: () => markDirty(true),
+      const vill = window.GoRPGVillageUI.engine({ G, TS, S: () => S, Fx, moodOf: M => P.moodOf(M), fxK: () => Fx.fxK, set: () => SET, float, say: (a, s) => say(a, s), solid: (m, x, y) => solidAt(m, x, y), gearPlace: m => gearPlace(m), roadSpot: (a, b) => road.roadSpot(a, b), sync: () => !!(G.party && ptMate() && ptSameMap()), mk: (d, l) => makeMon(d, l), item: (id, n) => addItem(id, n), take: (id, n) => takeItem(id, n), count: id => count(id), pane: () => pane, dirty: () => markDirty(true),
         drawArmy: (c, n, now) => drawArmy(c, n, now), head: (a, b) => head(a, b), icon: id => itemIcon(id), open: (k, a) => openPanel(k, a), close: () => closePanel(), go: (id, how) => enter(id, how || 'door'), block: to => natBlock(to) || sxBlock(to), load: V => mkLoad(V), redraw: L => { if (L.includes(pane)) renderPanel(); } });
       // 최고 장비로 입기 · 일괄 판매 · 일괄 분해 · 자동 분해 (bulk.js · 선생님 12/28)
       const bulk = window.GoRPGBulk.engine({ G, S: () => S, stats: () => stats(), tab: () => tab, count: id => count(id), takeItem: (id, n) => takeItem(id, n), addItem: (id, n) => addItem(id, n), bagMax: () => bagMax(), sellPrice, gearKind, setOf, say: (a, b) => say(a, b), dirty: v => markDirty(v), fmt: n => fmtN(n), img: id => P.itemImg(id),
@@ -6650,7 +6650,8 @@
       function talk(n) {
         if (n.key === 'jjsoul') { jjSoulTalk(n); return; }
         if (n.key === 'dgguard') { n.say = null; openPanel('dgtier', { to: n.to, how: n.how, k: n.k }); return; }   // v358 던전 지킴이   // v224 사당의 넋 → 웹툰 → 등불
-        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'siege'].includes(n.key)) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
+        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'siege', 'board', 'stele'].includes(n.key)) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
+        if (n.key === 'board' || n.key === 'stele') { n.say = null; openPanel('world', { v: n.key === 'board' ? 'd' : 'h' }); return; }   // 마을 게시판 · 명예 비석 (paper.js)
         n.say = null; openPanel(n.key === 'sage' ? 'school' : n.key, { npc: n, place: n.key === 'sage' ? G.map.M.name : '', hello: n.def.hello && n.def.hello.length ? pick(n.def.hello) : '' });   // v180 인사말이 없는 NPC(송희립·벽화 틀)도 열리게
       }
       function updateNpcs(dt) {

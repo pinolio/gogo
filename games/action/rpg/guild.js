@@ -13,7 +13,7 @@
   'use strict';
   const D = window.GoRPGData, KR = D.KOREA, VL = window.GoRPGVillage, BY = VL.BY, H = 3600e3, DAY = 24 * H, KG = () => window.GoRPGKing, LFE = () => window.GoRPGLife;
   const CFG = {
-    LEG: 25, LOAD: 2500, LOADLV: 1200, UNIT: 50, UNITLV: 25, FAR: 0.18, TOLL: 0.03, VTAX: 0.03, INF: 1500, OWN: 20, CARMAX: 12, CAR: 9000, KEEPCAR: 900, KEEPUP: 150, KEEPV: 90, WEALTH: 0.08, POOR: 6000,
+    LEG: 25, LOAD: 6000, LOADLV: 3000, UNIT: 120, UNITLV: 60, FAR: 0.18, TOLL: 0.03, VTAX: 0.03, INF: 1500, OWN: 20, FULL: 1.8, LEAVE: 0.6, MINN: 0.3, CARMAX: 4, CARN: 0.2, CAR: 18000, KEEPCAR: 3000, KEEPUP: 600, KEEPV: 90, WEALTH: 0.25, POOR: 6000,
     RISE: 7, RISEW: 6, GUARD: 1.1, HUNT: 65, HUNTG: 900, HUNTD: 30, RAID: 90, RAIDP: 1 / 48, AFTER: 45, HERO: 1 / 3600, HEROUP: 45, KILL: 0.08, BOSS: 12, SUPPLY: 0.12,
     HATE1: 1.1, HATE2: 1.2, NOMAT: 3, NOSHOP: 5, HKEEP: 72, FINE: 8000, LOOT: 0.5
   };
@@ -24,7 +24,7 @@
     ['내상', '동래', 2, '#5FD0FF', '바닷길 장사에 밝아요'], 
     ['오사카 상단', '오사카', 3, '#C78BFF', '큰 장사를 즐겨요'], ['에도 상단', '에도', 2, '#FF9F45', '부지런히 새 길을 열어요'], ['하카타 상단', '후쿠오카', 1, '#FFB0D8', '이웃 나라 물건을 좋아해요'], ['산서 상단', '북경', 3, '#FF7AC8', '돈을 모아 크게 써요'], ['휘주 상단', '남경', 2, '#D8FF8A', '차와 비단을 잘 골라요'], ['광동 상단', '광동 광주', 1, '#9CFFD8', '먼바다 물건을 잘 알아봐요']
   ].map(([name, home, lv, color, desc], i) => ({ i, name, home: homeOf(home), homeName: home, lv, color, desc }));
-  const CAP0 = [0, 20000, 60000, 150000], CAR0 = [0, 2, 3, 5];
+  const CAP0 = [0, 20000, 60000, 150000], CAR0 = [0, 2, 2, 3];
   /* ---------- 길 (마을과 마을 사이) ---------- */
   const ROAD = [], RID = {}, RS = {};   // RID['v1|v2'] = 길 번호, RS[스테이지] = 길 번호
   { const R = VL.roads(); KR.VIL.forEach(a => Object.keys(R[a.id] || {}).forEach(b => { if (RID[a.id + '|' + b] != null) return; const S = R[a.id][b], i = ROAD.length; ROAD.push({ i, a: a.id, b, S, ship: S.some(s => BY[s].ship) }); RID[a.id + '|' + b] = RID[b + '|' + a.id] = i; S.forEach(s => { RS[s] = i; }); })); }
@@ -37,7 +37,7 @@
   const around = (hot, v) => { const L = ADJ[v] || []; return L.length ? L.reduce((a, i) => a + hot[i], 0) / L.length : 0; };
   const pedRisk = (h, g) => Math.min(0.2, Math.max(0.01, 0.03 + 0.14 * h / 100 - 0.008 * g)), cartRisk = h => 0.01 + 0.09 * h / 100;
   const ownOf = a => { let b = -1, m = CFG.OWN; (a || []).forEach((x, i) => { if (x > m) { m = x; b = i; } }); return b; };
-  const capOf = n => Math.min(CFG.CARMAX, 2 + Math.floor(n * 0.9));   // 관리하는 마을 수로 정해지는 마차 수
+  const capOf = n => Math.min(CFG.CARMAX, 2 + Math.floor(n * CFG.CARN));   // 관리하는 마을 수로 정해지는 마차 수
 
   /* ---------- 처음 세상 ---------- */
   function seed(E, t, rnd) {
@@ -80,7 +80,7 @@
           const nd = MK.need(V, k), st = stock(V, k, t); if (st / nd < 1.05) return;
           L.forEach(([w, h]) => {
             const U = BY[w], nu = MK.need(U, k), su = stock(U, k, t); if (su / nu > 0.95) return;
-            const n = Math.floor(Math.min(unit, load / P[k], st - 0.8 * nd, nu * 1.1 - su, Math.max(0, g.cap) / P[k] / 1.2)); if (n < 5) return;
+            const n = Math.floor(Math.min(unit, load / P[k], st - CFG.LEAVE * nd, nu * CFG.FULL - su, Math.max(0, g.cap) / P[k] / 1.2)); if (n < Math.max(5, CFG.MINN * Math.min(unit, load / P[k]))) return;
             const paid = n * P[k] * 1.05 * MK.rateAt(V, k, st - n / 2), pm = 1 + CFG.FAR * h, e = (n * P[k] * MK.rateAt(U, k, su + n / 2) * pm * 0.97 - paid) / (h + 0.5) * (0.7 + 0.6 * rnd()) * (E.inf[w][i] > 10 ? 1.15 : 1);
             if (e > 0 && (!best || e > best.e)) best = { e, k, n, w, h, pm, paid };
           });
@@ -94,7 +94,7 @@
       g.cap -= n * (CFG.KEEPCAR + CFG.KEEPUP * n) + cnt[i] * CFG.KEEPV + Math.max(0, g.cap) * CFG.WEALTH;
       if (rnd() < 0.05) { const f = rnd() < 0.5; g.cap *= f ? 0.8 : 1.2; news(i, [t, f ? 'l' : 'w']); }   // 큰 손해 · 큰 이득
       if (g.cap > CFG.CAR * 3 && n < capOf(cnt[i])) { g.cap -= CFG.CAR; g.car.push({ at: home, st: 'r', arr: t }); news(i, [t, 'u', n + 1]); }
-      else if (n > 2 && (n > capOf(cnt[i]) + 1 || g.cap < CFG.CAR / 3)) { const x = g.car.findIndex(c => !c.k); g.car.splice(x < 0 ? n - 1 : x, 1); news(i, [t, 'd', n - 1]); }
+      else if (n > 2 && (n > capOf(cnt[i]) || g.cap < CFG.CAR / 3)) { const x = g.car.findIndex(c => !c.k); g.car.splice(x < 0 ? n - 1 : x, 1); news(i, [t, 'd', n - 1]); }
       g.cap = Math.max(g.cap, CFG.POOR); const lv = lvOf(g.cap); if (lv !== g.lv) { news(i, [t, lv > g.lv ? 'U' : 'D', lv]); g.lv = lv; }
     });
   }

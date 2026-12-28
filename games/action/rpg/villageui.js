@@ -74,12 +74,12 @@
     function tick(dt) {
       gu.tick(dt); if (!okField()) return; if ((stay += dt) > 60) { stay = 0; const map = G.map; VL.peds().then(() => { if (G.map === map) meet(VL.pedAt(map.M.id)); }).catch(() => {}); }
       const n = G.npcs.find(q => q.key === 'ped'); if (n && n.ped.at <= Date.now()) G.npcs = G.npcs.filter(q => q !== n);
-      const m = G.mons.find(q => q.rd === 'ped' && !q.dead); if (m && (m.t -= dt) <= 0) { m.dead = true; m.noRespawn = true; X.say('보부상이 짐을 지고 달아났어요', 3); }
+      const m = G.mons.find(q => q.rd === 'ped' && !q.dead); if (m) gu.guarded(m); if (m && (m.t -= dt) <= 0) { m.dead = true; m.noRespawn = true; gu.dismiss(m); X.say('보부상이 짐을 지고 달아났어요', 3); }
     }
     function attack() {
       const n = G.npcs.find(q => q.key === 'ped'); if (!n || !okField()) return; G.npcs = G.npcs.filter(q => q !== n); const m = X.mk(Object.assign({}, G.map.M.mon, { name: n.def.name, kind: 'aggro' }), G.map.M.rec);
-      Object.assign(m, { rd: 'ped', ped: n.ped, nd: { def: n.def, ph: 1 }, x: n.x, y: n.y, hx: n.x, hy: n.y, noRespawn: true, gold: 0, exp: 0, el: null, t: 75, aggro: true, spr: Object.assign({}, m.spr, { w: 52, h: 62, wait: false }) }); m.max = m.hp = Math.round(D.F.monHp(G.map.M.rec) * 6); m.atk = Math.round(m.atk * 1.2);
-      G.mons.push(m); X.say('보부상이 짐을 지키려고 맞서요!', 3);
+      Object.assign(m, { rd: 'ped', ped: n.ped, nd: { def: n.def, ph: 1 }, x: n.x, y: n.y, hx: n.x, hy: n.y, noRespawn: true, gold: 0, exp: 0, el: null, t: 100, aggro: true, spr: Object.assign({}, m.spr, { w: 52, h: 62, wait: false }) }); m.max = m.hp = Math.round(D.F.monHp(G.map.M.rec) * 6); m.atk = Math.round(m.atk * 1.2);
+      G.mons.push(m); gu.guards(m, n.ped, natI(VL.BY[n.ped.home])); gu.guarded(m); X.say('보부상의 호위무사가 달려왔어요!', 3);
     }
     async function robbed(m) {
       const p = m.ped, V = VL.BY[p.home]; let r; try { r = await VL.rob(p.home); } catch (e) { X.say((e && e.message) || '짐을 빼앗지 못했어요', 3); return; }
@@ -88,7 +88,7 @@
       if (r.ban) { G.title = { t: 0, text: `${V.name} 출입 금지`, sub: `보부상을 ${r.cnt}번 공격해 이장이 문을 막았어요` }; }
       X.say(r.ban ? `${V.name} 이장이 ${left(r.ban)} 동안 출입을 막았어요` : `${got ? `${nm(r.k)} ${F(r.n)}개를 빼앗았어요` : '가방이 가득 차서 짐을 챙기지 못했어요'} · ${V.name} 이장의 경고 ${r.cnt}/${VL.CFG.ROB_BAN}`, 4.5);
     }
-    const kill = m => { if (m.rd !== 'ped') return gu.kill(m); if (!m.dead) { m.dead = true; m.hp = 0; m.noRespawn = true; X.Fx.burst(m.x, m.y - 30, 18, X.Fx.pal('earth')); robbed(m); } return true; };
+    const kill = m => { if (m.rd !== 'ped') return gu.kill(m); if (!m.dead) { m.dead = true; m.hp = 0; m.noRespawn = true; X.Fx.burst(m.x, m.y - 30, 18, X.Fx.pal('earth')); gu.dismiss(m); robbed(m); } return true; };
     function drawMon(c, m, now) {
       if (m.rd !== 'ped') return gu.drawMon(c, m, now); m.nd.x = m.x; m.nd.y = m.y; m.nd.face = G.px > m.x ? 1 : -1; m.nd.moving = m.aggro; m.nd.walk = now / 1000; if (m.flash > 0) { c.save(); c.filter = 'brightness(1.8)'; } X.drawArmy(c, m.nd, now); if (m.flash > 0) c.restore();
       const y = m.y - 92, k = Math.max(0, m.hp / m.max); c.fillStyle = '#1D2340'; c.fillRect(m.x - 28, y, 56, 9); c.fillStyle = '#FF5A5A'; c.fillRect(m.x - 26, y + 2, 52 * k, 5); return true;
@@ -97,7 +97,7 @@
     function pedHtml() {
       const n = G.npcs.find(q => q.key === 'ped'); if (!n) return X.head('보부상', '이미 떠났어요'); const p = n.ped, V = VL.BY[p.home], W = VL.W(), cnt = W.cnt[p.home] || 0;
       return X.head(n.def.name, `${vName(p.src)}에서 물건을 구해 ${ro(V.name)} 가는 길`) + `<ul class="rg-list">${row(X.icon('m_' + p.k), `${nm(p.k)} ×${F(p.n)}`, `${V.name}에 모자란 물건 · 보통 값 ${F(p.n * VL.PRICE[p.k])} G · 닿을 때까지 ${left(p.at)}`)}</ul>
-        <p class="sub">공격해서 이기면 짐을 얻어요. 하지만 같은 마을의 보부상을 <b>${VL.CFG.ROB_BAN}번</b> 공격하면 그 마을 이장이 <b>${VL.CFG.BAN}시간 동안 출입을 막아요</b>.</p>
+        <p class="sub"><b style="color:#FFB36B">Lv.${gu.guardLv(0)} 호위무사</b>가 보부상을 지켜요. 쓰러뜨리고 보부상을 이기면 짐을 얻어요. 하지만 같은 마을의 보부상을 <b>${VL.CFG.ROB_BAN}번</b> 공격하면 그 마을 이장이 <b>${VL.CFG.BAN}시간 동안 출입을 막아요</b>.</p>
         <p class="sub"><b style="color:${cnt ? '#FFB36B' : '#7CF0A0'}">${V.name} 이장의 경고 ${cnt}/${VL.CFG.ROB_BAN}</b></p>
         <div class="rg-tabs" style="gap:10px;margin-top:12px"><button type="button" class="rg-mini warn" style="min-width:120px;padding:10px 16px;font-size:15px" data-pedhit>공격</button><button type="button" class="rg-mini ghost" style="min-width:120px;padding:10px 16px;font-size:15px" data-x>취소</button></div>`;
     }
@@ -115,7 +115,7 @@
       const lack = VL.KEYS.map(k => [k, MK.stock(V, k) / MK.need(V, k)]).filter(x => x[1] < 0.8).sort((a, b) => a[1] - b[1]).slice(0, 4), p = st.ped;
       let h = `<div class="rg-sellall"><span>이 마을은 <b>${VL.mind(V, s)[1]}</b>이 돌봐요 · 금고 <b>${F(s.gold)} G</b> · 지금까지 걷은 세금 ${F(s.tax)} G</span></div>
         <p class="sub">이장은 장터와 보부상, 상단, 물건을 사고파는 모두에게서 세금을 걷어요. 그 돈으로 곡식을 사고, 요괴를 토벌하고, 시설을 올려요. 20%는 나라에 내요.</p>`;
-      h += gu.townOrder(V, s) + gu.popHtml(V) + gu.lf.folkHtml(V, s) + `<h4>시설</h4><ul class="rg-list">${VL.facs(V).map(([f, n, d]) => row(`<b style="flex:none;width:44px;text-align:center;font-size:20px;color:#FFD23F">${s[f]}</b>`, `${n} ${s[f]}단계 <small style="color:#9AE6FF;white-space:nowrap">${ef[f](s[f])}</small>`, `${d} · ${s[f] < C.MAXLV ? `다음 단계 ${F(VL.cost(V, s[f]))} G` : '가장 높은 단계'}`)).join('')}</ul>`;
+      h += gu.townOrder(V, s) + gu.pp.reliefHtml(V, s) + gu.popHtml(V) + gu.lf.folkHtml(V, s) + `<h4>시설</h4><ul class="rg-list">${VL.facs(V).map(([f, n, d]) => row(`<b style="flex:none;width:44px;text-align:center;font-size:20px;color:#FFD23F">${s[f]}</b>`, `${n} ${s[f]}단계 <small style="color:#9AE6FF;white-space:nowrap">${ef[f](s[f])}</small>`, `${d} · ${s[f] < C.MAXLV ? `다음 단계 ${F(VL.cost(V, s[f]))} G` : '가장 높은 단계'}`)).join('')}</ul>`;
       h += `<h4>모자란 물건</h4><p class="sub">${lack.length ? lack.map(([k, r]) => `<b style="color:#FFB36B">${nm(k)}</b> ${Math.round(r * 100)}%`).join(' · ') + ' (기준과 견준 재고). 가져다 팔면 비싸게 사 줘요.' : '모자란 물건이 없어요. 물건 값이 안정됐어요.'}</p>`;
       h += `<h4>보부상</h4><p class="sub">${p && p.st === 'g' && p.at > Date.now() ? `${vName(p.u)}에서 <b>${nm(p.k)} ${F(p.n)}개</b>를 지고 오는 중 · ${left(p.at)} 뒤에 닿아요` : VL.near(V.id).length ? '마을에서 다음 길을 준비하고 있어요' : '작은 마을이라 보부상이 따로 없어요'}</p>`;
       const N = (st.news || []).filter(q => NEWS[q[1]]).slice(0, 8); return h + `<h4>마을 소식</h4><ul class="rg-list">${N.length ? N.map(q => { const [a, b] = NEWS[q[1]](q); return `<li class="rg-row"><span class="grow"><span class="nm">${a}</span><span class="ds">${ago(q[0])}${b ? ` · ${b}` : ''}</span></span></li>`; }).join('') : '<li class="rg-row">아직 소식이 없어요</li>'}</ul>`;
