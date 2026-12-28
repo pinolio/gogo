@@ -785,6 +785,7 @@
     dash: { pow: 3.0, cd: 0.7 }
   };
   const FUCD = { pool: 5, nova: 4, beam: 3.5 };   // 융합 스킬의 재사용 최소 초 (12/28 선생님: 재사용이 짧은 한 발 스킬이 여러 번 맞는 융합이 되어 가운데 조합의 7배였음)
+  const BCD = 1.2;   // 기본 스킬(1~4 칸)의 재사용 배수 (12/29 선생님: 너무 빨리 나가 1.2배 느리게) · 융합·스승 스킬은 그대로
   const SKILLS = {};
   SK.forEach(([id, name, el, lv, kind, pow, mp, cd, ex]) => {
     SKILLS[id] = Object.assign({ id, name, el, lv, kind, pow, mp, cd, village: Math.min(8, Math.floor((lv - 1) / 10)), price: Math.round(30 + lv * lv * 1.5) }, ex);
@@ -1972,7 +1973,7 @@
   const fuBase = id => SKILLS[id] || (String(id).startsWith('js.') && window.GoRPGJobSkill ? window.GoRPGJobSkill.base(id) : null);   // 융합 재료 하나의 원소와 세기
   function skillOf(id) {
     if (!id || typeof id !== 'string') return null;   // v397 저장에 이상한 값이 있어도 열리게
-    if (SKILLS[id]) return bal(Object.assign({ els: [SKILLS[id].el] }, SKILLS[id]));
+    if (SKILLS[id]) { const sk = bal(Object.assign({ els: [SKILLS[id].el] }, SKILLS[id])); sk.cd = Math.round(sk.cd * BCD * 100) / 100; return sk; }
     if (id.startsWith('js.')) { const J = window.GoRPGJobSkill; return J ? J.view(id) : null; }   // 스승의 스킬 (기본 스킬 칸 1~4)
     if (!id.startsWith('fu:')) return null;
     const J = window.GoRPGJobSkill, q = id.slice(3).split('+'), sp = J && q.length === 2 ? J.fuse(q[0], q[1]) : null; if (sp) return sp;   // 스승의 스킬 가운데 어울리는 짝 = 특별 융합 (jobfuse.js)
