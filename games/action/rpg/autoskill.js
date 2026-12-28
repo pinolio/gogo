@@ -71,7 +71,7 @@
     const ok = (m, els, fu) => {   // 이 공격이 통하는 적인지 (game.js hitMon 과 같은 규칙)
       if (m.dead || m.pvp || m.hidden || m.inv2 > 0 || m.ysInv || m.jd) return false; const d = m.def || {}, cr = d.cjRule;
       if (d.noFusion && fu) return false;
-      if (cr && !(cr.only ? els.some(e => cr.only.includes(e)) : cr.basic ? els.length > 0 && !fu : cr.fu ? fu : true)) return false;
+      if (cr && !(cr.only ? els.some(e => cr.only.includes(e)) : cr.basic ? els.length > 0 && !fu : cr.fu ? fu || (X.easy() && els.length > 0) : true)) return false;
       const im = d.immune; if (im === 'all' || d.bsBoss) return X.works(m);
       return !(Array.isArray(im) ? els.some(e => im.includes(e)) : im && els.includes(im));
     };
