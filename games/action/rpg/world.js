@@ -45,7 +45,7 @@
   /* v120 연못 그림: t = 칸(32px) 지도 · W 물(못 지나감) · r 물가(지나감, 나무·꽃 안 놓음 = 칸 12) · . 빈칸 */
   /* v128 던전 입구 그림 (선생님 시안 · img/v79/dg_*.png, 칸에 맞춘 그림) · t: X 막힘(칸 10) · D 입구(칸 13, 지나감 · 나중에 다른 맵으로) · r 둘레(칸 12) · . 빈칸 */
   /* dg_kyoto = 교토 던전 성 (그림은 natcity.js 가 jp_castle2 로 세움) */
-  const DUNGEON = {"dg_cave":{"w":224,"h":160,"n":244,"t":["..rXr..",".rXXXr.","rXXXXXr","rXXDXXr",".XXDXX."]},"dg_ruin":{"w":192,"h":192,"n":212,"t":["......",".rXXr.",".XXXX.","XXXXXX","XXDXXX","rXDrXX"]},"dg_kyoto":{"w":448,"h":256,"t":["XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXDDXXXXXX"]}}, DUNGEON_KEYS = ['dg_cave', 'dg_ruin'];
+  const DUNGEON = {"dg_cave":{"w":224,"h":160,"n":244,"t":["..rXr..",".rXXXr.","rXXXXXr","rXXDXXr",".XXDXX."]},"dg_ruin":{"w":192,"h":192,"n":212,"dx":-16,"t":["......",".rXXr.",".XXXX.","XXXXXX","XXDXXX","rXDrXX"]},"dg_kyoto":{"w":448,"h":256,"t":["XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXDDXXXXXX"]}}, DUNGEON_KEYS = ['dg_cave', 'dg_ruin'];
   const POND = {"pond_s":{"w":81,"h":75,"t":["rr.","rWr","..."]},"pond_m":{"w":166,"h":129,"t":[".rrrr.","rWWWr.","rWWWr.","rrWr..","......"]},"pond_l":{"w":206,"h":189,"t":[".rrrrr.","rrWWWr.","rWWWWWr","rWWWWWr","rrWWWr.","rrrrrr."]}}, POND_KEYS = ['pond_s', 'pond_m', 'pond_l'], POND_REG = [0, 1, 2, 3, 4, 7];
   /* v144 성 그림을 선생님 그림(bld_castle.png 820×640)으로 바꿈 · 그림 폭 = 칸 폭 + 150 (예전 820×673 · +90)
    * v130 성(도원수 진영) 그림 의 문 자리 → 지도 좌표 (game.js drawObj 와 같은 크기·자리)
@@ -1724,7 +1724,7 @@
       if (g.side === 'l') glowAt(0, A + B / 2, 150, R); else if (g.side === 'r') glowAt(w * TS, A + B / 2, 150, R); else if (g.side === 'u') { x.save(); x.translate(A + B / 2, 0); x.rotate(Math.PI / 2); glowAt(0, 0, 150, R); x.restore(); } else { x.save(); x.translate(A + B / 2, h * TS); x.rotate(Math.PI / 2); glowAt(0, 0, 150, R); x.restore(); }
     });
     else { if (map.exitL) exitGlow(0, -1); if (map.exitR) exitGlow(w * TS, 1); }
-    (map.dgs || []).forEach(d => { const DG = DUNGEON[d.k]; if (!DG || !DG.n) return; const pw = DG.n, cx = d.x * TS + DG.w / 2, by = d.y * TS + DG.h; map.objs.push({ p79: 'n_' + d.k, pw, cx, by, img: { width: pw, height: DG.h * 1.2 }, x: cx - pw / 2, y: by - DG.h * 1.2, sy: by - 4 }); });   // v134 던전 입구 · 새 그림은 늦게 받아도 그릴 때 나옴
+    (map.dgs || []).forEach(d => { const DG = DUNGEON[d.k]; if (!DG || !DG.n) return; const pw = DG.n, cx = d.x * TS + DG.w / 2 + (DG.dx || 0), by = d.y * TS + DG.h; map.objs.push({ p79: 'n_' + d.k, pw, cx, by, img: { width: pw, height: DG.h * 1.2 }, x: cx - pw / 2, y: by - DG.h * 1.2, sy: by - 4 }); });   // v134 던전 입구 · 새 그림은 늦게 받아도 그릴 때 나옴
     map.objs.sort((a, b2) => a.sy - b2.sy);
     map.mini = paintMini(map);
     return c;
