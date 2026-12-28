@@ -8,8 +8,8 @@
   'use strict';
   const S = () => root.GoSport3D, PI = Math.PI, D = PI / 180, SC = 0.0204, W = 960, H = 540, FL = 930;
   let R, HX, HZ, GZ, GH, BR, PAX, PAZ, GAX, GAZ, SPOT, CR; const size = r => { R = r; ({ HX, HZ, GZ, GH, BR, PAX, PAZ, GAX, GAZ, SPOT, CR } = r); }; size(root.GoSoccerRule);
-  const COL = ['#FFC531', '#3E9BFF', '#FF7A3D', '#9A6BFF'];   // 편 0 · 편 1 · 골키퍼 0 · 골키퍼 1
-  const V3 = { COL }; let T, X, K, G, B, AV = [], key = '', ld = null, Q = null, v3, q4, ax, cam = null, nets = [], bibs = {}, me = null, aim = null, lastSp = '';
+  let KT = null, ktKey = '';   // 두 팀의 옷 (game.js kits)
+  const V3 = {}; let T, X, K, G, B, AV = [], key = '', ld = null, Q = null, v3, q4, ax, cam = null, nets = [], bibs = {}, dyes = {}, me = null, aim = null, lastSp = '';
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lp = (a, b, k) => a + (b - a) * k, ss = k => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), ez = (r, dt) => 1 - Math.exp(-r * dt);
   V3.load = () => ld || (ld = S().load().then(() => { if (S().state === 'ok') build(); }).catch(e => { S().state = 'fail'; S().err = String(e && e.stack || e); console.warn('[3D 축구]', e); }));
   const sets = {}; function use(r) { V3.reset(); size(r); const q = sets[r.id]; if (q) { ({ G, B, nets, me, aim } = q); V3.G = G; } else build(); }   // 11대11 · 2대2 경기장을 따로 만들어 두고 바꿔 씀
@@ -72,13 +72,23 @@
       head: P({ lean: 22, arms: a({ a: -20, o: 50, e: 30 }), legs: [{ h: 6, o: 6, k: 50, t: -20 }, { h: 20, o: 6, k: 60, t: -20 }], nod: 24, gnd: 0 }), over: P({ lean: -10, arms: a({ a: 168, o: 4, e: 44 }), legs: [{ h: 20, o: 6, k: 26, t: 0 }, { h: -10, o: 6, k: 16, t: 0 }], nod: -6 }), thrw: P({ lean: 24, arms: a({ a: 96, o: 6, e: 14 }), legs: [{ h: 26, o: 6, k: 26, t: 0 }, { h: -22, o: 6, k: 30, t: -14 }] }),
       win0: P({ lean: -4, arms: a({ a: 160, o: 26, e: 34 }), legs: a({ h: 22, o: 7, k: 38, t: 0 }), nod: -10 }), win1: P({ lean: -6, arms: a({ a: 172, o: 30, e: 6 }), legs: [{ h: 30, o: 8, k: 74, t: -20 }, { h: -8, o: 8, k: 58, t: -20 }], nod: -14, gnd: 0 }), sad: P({ lean: 24, arms: a({ a: 14, o: 6, e: 14 }), legs: a({ h: 16, o: 6, k: 28, t: 0 }), nod: 30 }) };
   }
+  const isSkin = (r, g, b) => r > 170 && r - b > 45 && r > g && g > b && r - g < 95 && g - b < 80;
+  // 소매·바지를 팀 색으로 물들임: 원래 그림의 밝고 어두움은 그대로 두고 색만 바꿈 (살색은 남김)
+  function dye(id, tx, c, end) {
+    if (dyes[id]) return dyes[id]; const s = tx.image, w = s.width, h = s.height, e = Math.round(h * end), q = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    return (dyes[id] = S().tex(w, h, g => { g.drawImage(s, 0, 0); const I = g.getImageData(0, 0, w, e), d = I.data; for (let i = 0; i < d.length; i += 4) { if (end < 1 ? false : isSkin(d[i], d[i + 1], d[i + 2])) continue; const l = clamp((d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 215, 0.45, 1.05); for (let j = 0; j < 3; j++) d[i + j] = q[j] * l; } g.putImageData(I, 0, 0); }));
+  }
+  function wear(k) {   // 팀이 바뀌면 옷 그림을 새로 만들고 관중 옷 색도 바꿈
+    const id = JSON.stringify(k); if (id !== ktKey) { V3.reset(); [bibs, dyes].forEach(o => Object.keys(o).forEach(n => { o[n].dispose(); delete o[n]; })); ktKey = id; KT = k; }
+    if (G.kt === id) return; G.kt = id; (G.fans || []).slice(0, 2).forEach((m, s) => { const L = [k[s].c, k[s].c, k[s].c, k[s].m, '#FFFFFF'].map(S().lin), rn = X.seeded(21 + s), a = m.geometry.attributes.c1; for (let i = 0; i < a.count; i++) { const c = L[Math.floor(rn() * 5)]; a.setXYZ(i, c.r, c.g, c.b); } a.needsUpdate = true; });
+  }
   function bibTex(side, gk, no) {   // 조끼: 편 색 + 가슴·등 번호
-    const id = side + (gk ? 'g' : '') + no; return bibs[id] || (bibs[id] = S().tex(512, 256, (c, w, h) => { const a = COL[side + (gk ? 2 : 0)]; c.fillStyle = a; c.fillRect(0, 0, w, h); c.fillStyle = '#FFFFFF'; [0.25, 0.75].forEach(u => c.fillRect(u * w - 13, 0, 26, h)); c.fillRect(0, h - 22, w, 10); c.font = '900 130px Pretendard, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 16; c.strokeStyle = '#1D2340'; c.fillStyle = '#FFFFFF'; [0, 0.5, 1].forEach(u => { c.strokeText(no, u * w, h * 0.52); c.fillText(no, u * w, h * 0.52); }); }));
+    const id = side + (gk ? 'g' : '') + no; return bibs[id] || (bibs[id] = S().tex(512, 256, (c, w, h) => { const k = KT[side], a = gk ? k.g : k.c, m = gk ? '#FFFFFF' : k.m; c.fillStyle = a; c.fillRect(0, 0, w, h); c.fillStyle = m; if (k.line && !gk) for (let i = 0; i < 10; i++) c.fillRect((i + 0.25) * w / 10, 0, w / 20, h); else [0.25, 0.75].forEach(u => c.fillRect(u * w - 13, 0, 26, h)); c.fillRect(0, h - 22, w, 10); c.font = '900 130px Pretendard, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 16; c.strokeStyle = '#1D2340'; c.fillStyle = '#FFFFFF'; [0, 0.5, 1].forEach(u => { c.strokeText(no, u * w, h * 0.52); c.fillText(no, u * w, h * 0.52); }); }));
   }
   function seat(p, av) {
-    const A = X.make(av), o = { A, cur: X.REST(), ph: p.i, run: 0, sh: disc(0.42, '#0B3A1C', 0.34), rg: ring(0.46, 0.6, COL[p.side + (p.gk ? 2 : 0)], 0.85), dust: 0, dir: p.dir, tilt: 0 }; A.g.rotation.order = 'YXZ'; G.act.add(A.g); G.sc.add(o.sh, o.rg);
+    const A = X.make(av), o = { A, cur: X.REST(), ph: p.i, run: 0, sh: disc(0.42, '#0B3A1C', 0.34), rg: ring(0.46, 0.6, p.gk ? KT[p.side].g : KT[p.side].c, 0.85), dust: 0, dir: p.dir, tilt: 0 }; A.g.rotation.order = 'YXZ'; G.act.add(A.g); G.sc.add(o.sh, o.rg);
     // 22명이라 작은 부품은 그림자·바깥 선을 뺌
-    A.done.then(() => { if (!A.ok || A.dead) return; const m = X.mesh(A.o.torso, X.toon({ map: bibTex(p.side, p.gk, String(p.no)) }), { ink: 0 }); m.scale.set(1.085, 0.99, 1.13); A.chest.add(m); A.all.push(m);
+    A.done.then(() => { if (!A.ok || A.dead) return; const m = X.mesh(A.o.torso, X.toon({ map: bibTex(p.side, p.gk, String(p.no)) }), { ink: 0 }); m.scale.set(1.085, 0.99, 1.13); A.chest.add(m); A.all.push(m); const k = KT[p.side], id = p.side + (p.gk ? 'g' : ''), top = p.gk ? k.g : k.c, sw = (l, t) => l.forEach(q => { q.material.map = t; q.material.needsUpdate = true; }), u = A.L.g; sw(A.arms, dye(id + 'a' + u, A.o.armT, top, 1)); sw(A.legs, dye(id + 'l' + u, A.o.legT, k.s, A.o.legK[1] * 0.8)); if (A.o.pelT) sw(A.pelv.children.slice(0, 1), dye(id + 'p' + u, A.o.pelT, k.s, 0.999));
       const big = new Set([A.chest.children[0], ...A.legs, ...A.head.children, m]); A.all.forEach(q => { q.castShadow = big.has(q); if (q.ink && !big.has(q) && !A.arms.includes(q)) q.ink.visible = false; }); }); return o;
   }
   function drop(o) { X.dispose(o.A); G.sc.remove(o.sh, o.rg); }
@@ -115,7 +125,7 @@
   V3.top = i => { const o = AV[i]; return o ? V3.map(o.A.g.position.x, o.A.g.position.y + 2.12, o.A.g.position.z) : { x: 0, y: 0 }; };
   V3.frame = function (st, dt, scale) {
     if (st.phone && S().lv === 0) { S().lv = 1; S().dirty = 1; }                   // 휴대폰은 처음부터 한 단계 가볍게
-    if (st.rule && st.rule !== R) use(st.rule); const k = st.p.map((p, i) => i + JSON.stringify(st.av[i])).join('|'); if (k !== key) { V3.reset(); key = k; AV = st.p.map((p, i) => seat(p, st.av[i])); } const bad = AV.find(q => q.A.err); if (bad) throw new Error('아바타: ' + bad.A.err);
+    if (st.rule && st.rule !== R) use(st.rule); wear(st.kit); const k = st.p.map((p, i) => i + JSON.stringify(st.av[i])).join('|'); if (k !== key) { V3.reset(); key = k; AV = st.p.map((p, i) => seat(p, st.av[i])); } const bad = AV.find(q => q.A.err); if (bad) throw new Error('아바타: ' + bad.A.err);
     if (st.paused) dt = 0; const t = S().begin(G, dt, scale), b = st.ball; V3.n = (V3.n || 0) + 1;
     st.p.forEach((p, i) => { const o = AV[i], q = G.k && cam ? V3.map(p.x, 1, p.z) : { x: 0, y: 0 }, see = !p.off && q.x > -90 && q.x < W + 90 && q.y > -60 && q.y < H + 130; o.A.g.visible = see && o.A.ok; o.sh.visible = see; if (!see) { o.rg.visible = false; o.dir = p.dir; o.skip = 0; o.live = 0; return; }   // 화면 밖 선수는 그리지 않음
       o.skip = (o.skip || 0) + dt; if (S().lv && o.live && i !== st.me && i !== st.own && Math.hypot(p.x - b.x, p.z - b.z) > 9 && (V3.n + i) % 2 && !p.act) { o.A.g.position.set(p.x, o.A.g.position.y, p.z); o.sh.position.set(p.x, 0.015, p.z); return; } player(o, p, st, o.skip, t); o.skip = 0; o.live = o.A.ok; });   // 느린 기기: 멀리 있는 선수의 동작은 한 장 걸러

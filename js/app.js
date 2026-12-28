@@ -785,6 +785,7 @@
     if (cfg.unlockFree) loadBeaten(id);
     if (cfg.players) { session.players = cfg.players.includes(2) ? 2 : cfg.players[0]; try { const n = +localStorage.getItem('gogo_players_' + id); if (cfg.players.includes(n)) session.players = n; } catch (e) { /* noop */ } }
     if (cfg.subModes) { session.sub = cfg.subModes[0][0]; try { const v = localStorage.getItem('gogo_sub_' + id); if (cfg.subModes.some(m => m[0] === v)) session.sub = v; } catch (e) { /* noop */ } }   // v49: 둘이서·온라인의 '방식' (예: 닷지 협동/대결)
+    if (cfg.teams) { let v = ''; try { v = localStorage.getItem('gogo_teams_' + id) || ''; } catch (e) { /* noop */ } session.sub = teamPair(cfg, v).map(t => t[0]).join('-'); }   // v511 나라 팀 고르기 (아바타 축구)
     session.inst = window.GoGames[id].create($('#gameCanvas'), hooks); session.hooks = hooks;
     renderOverlay(); refreshGameRank(); renderBoardCard(); rkLoadMe();
     const musicBtn = $('#btnMusic');
@@ -1135,6 +1136,11 @@
   }
   // 온라인 대기 화면 (오버레이 안)
   const playersLabel = (cfg, n) => (cfg.teamLabels && cfg.teamLabels[n]) || n + '명';
+  /* v511 팀 고르기: cfg.teams = [[id, 이름, [윗옷, 무늬, 바지], …]] · 고른 값은 session.sub 에 '우리-상대' 로 (온라인은 방장이 고름) */
+  function teamPair(cfg, v) { const T = cfg.teams, q = String(v || '').split('-').map(k => T.find(t => t[0] === k)), a = q[0] || T[0]; return [a, q[1] && q[1] !== a ? q[1] : T.find(t => t !== a && t !== T[1]) || T[1]]; }
+  const teamShirt = t => { const [c, m, s] = t[2]; return `<svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><g stroke="#05081A" stroke-width="2" stroke-linejoin="round"><path d="M12 25h16v11h-7l-1-5-1 5h-7z" fill="${s}"/><path d="M14 4h12l10 6-4 8-4-2v12H12V16l-4 2-4-8z" fill="${c}"/></g>${t[4] ? `<path d="M15 6h3v21h-3zM22 6h3v21h-3z" fill="${m}"/>` : `<path d="M13 19h14v4H13z" fill="${m}"/>`}</svg>`; };
+  const teamRowsHTML = (cfg, inRoom) => teamPair(cfg, session.sub).map((t, i) => { const nm = (inRoom ? ['방장 팀', '상대 팀'] : ['우리 팀', '상대 팀'])[i]; return `<div class="mode-row"><span class="mode-lbl">${nm}</span><div class="mode-btns team-pick"><button class="btn" type="button" data-team="${i}:-1" aria-label="${nm} 앞 팀">◀</button><button class="btn team-now" type="button" data-team="${i}:1" aria-label="${nm} ${esc(t[1])}, 누르면 다음 팀">${teamShirt(t)}<b>${esc(t[1])}</b></button><button class="btn" type="button" data-team="${i}:1" aria-label="${nm} 다음 팀">▶</button></div></div>`; }).join('');
+  function teamStep(cfg, i, d) { const T = cfg.teams, p = teamPair(cfg, session.sub); let k = T.indexOf(p[i]); do k = (k + d + T.length) % T.length; while (T[k] === p[1 - i]); p[i] = T[k]; session.sub = p.map(t => t[0]).join('-'); }
   function netPanelHTML(cfg) {
     const s = session, n = s.net;
     const sides = (cfg.sides || '선 · 후').split('/')[0].split('·').map(x => x.trim());
@@ -1159,7 +1165,7 @@
       <div class="net-code">방 코드 <b class="num">${esc(n.code)}</b></div>
       ${host ? `<button class="btn btn-primary" type="button" data-net="start" ${two ? '' : 'disabled'}>${two ? '시작 ▶' : '친구를 기다리는 중…'}</button>` : `<p class="ov-hint">${two ? '방장이 시작하면 바로 시작돼요.' : '방장을 기다리는 중…'}</p>`}
       <ul class="net-peers">${n.peers.slice(0, max).map(p => `<li>${esc(p.nick)}${p.id === Hub.clientId ? ' <small>(나)</small>' : ''}${p.id === n.hostId ? ' <small>방장</small>' : ''}</li>`).join('')}${n.peers.length < max ? `<li class="wait">${two ? '더 들어올 수 있어요…' : '상대를 기다리는 중…'}</li>` : ''}</ul>
-      ${cfg.netRoom ? `<p class="ov-hint">방장 설정: <b>${esc(playersLabel(cfg, np))}</b>${np > n.peers.length ? ' · 빈자리는 컴퓨터' : ''}</p>` : two ? `<p class="ov-hint">이번 판: 나는 <b>${esc(sides[mySide] || (mySide ? '후' : '선'))}</b> (판마다 바뀌어요)</p>` : ''}
+      ${cfg.netRoom ? `<p class="ov-hint">방장 설정: <b>${esc(playersLabel(cfg, np))}</b>${cfg.teams ? ' · <b>' + teamPair(cfg, host ? session.sub : hostPeer.sub).map(t => esc(t[1])).join(' 대 ') + '</b>' : ''}${np > n.peers.length ? ' · 빈자리는 컴퓨터' : ''}</p>` : two ? `<p class="ov-hint">이번 판: 나는 <b>${esc(sides[mySide] || (mySide ? '후' : '선'))}</b> (판마다 바뀌어요)</p>` : ''}
       <button class="btn btn-sm" type="button" data-net="leave">방 나가기</button>
     </div>`;
   }
@@ -1244,6 +1250,7 @@
           ${cfg.online && !inRoom ? `<div class="mode-row"><span class="mode-lbl">온라인</span><div class="mode-btns">${cfg.quick ? `<button class="btn btn-qm" type="button" data-qm="find" ${session.qm ? 'disabled' : ''}>⚡ 빠른 매칭</button>` : ''}<button class="btn ${session.mode === 'online' && !session.qm ? 'btn-sun' : ''}" type="button" data-pick="online">${cfg.onlineBtn || '다른 기기 친구와'}</button></div></div>` : ''}
           ${cfg.subModes && session.mode !== 'ai' && (!inRoom || roomHost) && !(inRoom && session.net.ranked) ? `<div class="mode-row"><span class="mode-lbl">방식</span><div class="mode-btns">${cfg.subModes.map(([v, t]) => `<button class="btn ${session.sub === v ? 'btn-sun' : ''}" type="button" data-sub="${v}">${esc(t)}</button>`).join('')}</div></div>` : ''}
           ${cfg.players && (!inRoom || roomHost) && !(inRoom && session.net.ranked) ? `<div class="mode-row"><span class="mode-lbl">인원</span><div class="mode-btns">${cfg.players.map(n => `<button class="btn ${np === n ? 'btn-sun' : ''}" type="button" data-players="${n}">${esc(playersLabel(cfg, n))}</button>`).join('')}</div></div>` : ''}
+          ${cfg.teams && (!inRoom || roomHost) ? teamRowsHTML(cfg, inRoom) : ''}
         </div>
         ${rkReadyHTML(cfg, inRoom)}
         ${session.qm ? qmHTML(cfg) : session.mode === 'online' && !(session.rk && session.rk.finding) ? netPanelHTML(cfg) : session.mode === 'online' ? '' : `<button class="btn btn-primary" type="button" data-ov="start">${cfg.startLabel ? (session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') : '') : session.mode === 'local' ? (np > 2 ? np + '명' : '둘이서') + (cfg.subModes ? ' · ' + esc(subName(session.sub).split(' ')[0]) : '') : lvName(session.level) + (np > 2 ? ' · ' + np + '명' : '')} 시작 ▶</button>`}
@@ -1286,6 +1293,11 @@
       session.sub = b.dataset.sub; netTrack();
       try { localStorage.setItem('gogo_sub_' + session.id, session.sub); } catch (e) { /* noop */ }
       renderOverlay();
+    }));
+    $$('[data-team]', ov).forEach(b => b.addEventListener('click', () => {
+      const [i, d] = b.dataset.team.split(':').map(Number); teamStep(cfg, i, d); netTrack();
+      try { localStorage.setItem('gogo_teams_' + session.id, session.sub); } catch (e) { /* noop */ }
+      const k = b.dataset.team, w = b.classList.contains('team-now'); renderOverlay(); const n = $$('[data-team="' + k + '"]', $('#ov')).find(x => x.classList.contains('team-now') === w); if (n) n.focus({ preventScroll: true });
     }));
     $$('[data-players]', ov).forEach(b => b.addEventListener('click', () => {
       session.players = +b.dataset.players; netTrack();
