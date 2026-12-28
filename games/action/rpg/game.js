@@ -7816,8 +7816,11 @@
       function vmDraw(c, m, now, w, h, sp) {
         const d = m.def, ak = d.img79 || d.img || (d.ri != null && d.k != null ? 'mon_r' + d.ri + '_' + d.k : ''), V = !m.boss && D.VMON && D.VMON[ak]; if (!V) return false;
         const im = img79(V[0]); if (!im || !im.naturalWidth) return false;
-        const [, fw, fh, ni, na, feet, cx, rh, seq] = V, s = sp.h / rh, ta = m._va ? now - m._va : 1e9;
-        const fi = ta < 700 ? (seq ? seq[Math.min(seq.length - 1, Math.floor(ta / 700 * seq.length))] : ni + Math.min(na - 1, Math.floor(ta / 700 * na))) : Math.floor(now / 83 + (m.hx || 0) * 7) % ni;
+        const [, fw, fh, ni, na, feet, cx, rh, seq, nw] = V, s = sp.h / rh, ta = m._va ? Math.max(0, now - m._va) : 1e9;
+        /* 12/29 걷기 장면(V[9] 장)이 있는 졸개: 움직이는 동안 간 거리에 맞춰 걷기 한 바퀴를 넘김 (키의 0.75배 = 한 바퀴) */
+        let wk = false;
+        if (nw) { const dd = m._vwx == null ? 0 : Math.hypot(m.x - m._vwx, m.y - m._vwy); m._vwx = m.x; m._vwy = m.y; if (dd > 0.15 && dd < 60) { m._vwt = now; m._vwd = (m._vwd || 0) + dd; } wk = now - (m._vwt || -1e9) < 170; }
+        const fi = ta < 700 ? (seq ? seq[Math.min(seq.length - 1, Math.floor(ta / 700 * seq.length))] : ni + Math.min(na - 1, Math.floor(ta / 700 * na))) : wk ? ni + na + Math.floor((m._vwd / (sp.h * 0.75) + (m.hx || 0)) * nw) % nw : Math.floor(now / 83 + (m.hx || 0) * 7) % ni;
         const dx = w / 2 - cx * s, dy = h - feet * s;
         c.drawImage(im, fi * fw, 0, fw, fh, dx, dy, fw * s, fh * s);
         if (m.flash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55; c.drawImage(im, fi * fw, 0, fw, fh, dx, dy, fw * s, fh * s); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
