@@ -2,7 +2,7 @@
  * gogo?gogo! 서비스 워커 — 앱 설치와 오프라인 플레이를 담당합니다.
  * 파일을 고친 뒤 배포할 때는 VERSION 숫자를 올려 주세요. (설치된 앱이 새 버전을 받습니다)
  */
-const VERSION = 'gogogogo-v505';
+const VERSION = 'gogogogo-v506';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/style.css',
@@ -126,7 +126,7 @@ const SHELL = [
   './games/action/rpg/fx3d.js',
   './games/action/rpg/bossfx.js',
   './games/action/rpg/skillsize.js',
-  './games/action/rpg/weapons.js',
+  './games/action/rpg/weapons.js', './games/action/rpg/cndg.js',
   './games/action/rpg/game.js',
   './games/action/scfight/settings.js',
   './games/action/scfight/sfx.js',
@@ -190,7 +190,7 @@ self.addEventListener('fetch', e => {
       return;
     }
     // 나머지(html·js·css·txt): 인터넷 우선(항상 최신) → 끊기거나 서버가 거절(429 '요청이 너무 많음'·5xx)하면 저장본
-    // v505 저장본은 같은 버전만 씀: 새 화면에 옛 js 가 섞이면 START 가 안 눌림 (버전이 다르면 못 받은 것으로 두고 index.html 이 다시 엶)
+    // v506 저장본은 같은 버전만 씀: 새 화면에 옛 js 가 섞이면 START 가 안 눌림 (버전이 다르면 못 받은 것으로 두고 index.html 이 다시 엶)
     const v = /\.(js|css)$/.test(url.pathname) && url.searchParams.get('v');
     const near = () => (!v ? caches.match(req, { ignoreSearch: true }) : VERSION.endsWith('-v' + v) ? caches.open(VERSION).then(c => c.match(url.origin + url.pathname)) : null);   // 설치 때 받아 둔 같은 버전 파일(?v= 없음)
     const fromCache = res => caches.match(req).then(r => r || near()).then(r => r || res || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()));
