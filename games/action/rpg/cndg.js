@@ -2,6 +2,8 @@
  *   cc 조조(낙양) : 장수를 이기면 붙잡힌 유비 · 관우 · 장비의 영혼이 풀려나 던전 안에서 함께 걷고 싸움 (저장 S.ccg 를 그대로 봄)
  *   xa 진시황릉(서안) : 병마용이 물결로 몰려옴 → 다 막아야 장수가 나오고, 문 앞 대군까지 막아야 진시황에게 감 (저장 S.ndW['xa_g0'] = 막은 물결 수)
  *   lb 여포(개봉) : 여포는 받는 피해 1% · 「도원결의의 포승줄」(S.lbRope 0~3 가닥, 조조를 이길 때마다 얻음)로 묶으면 100%
+ *   hy 항우(서주) : 네 화톳불에 서면 초나라 노래가 울림(사면초가) → 켠 만큼 피해가 더 들어가고 넷 다 켜면 18초 동안 100%
+ *   pj 팔진도(성도) : 여덟 문 가운데 생문 · 개문 · 휴문에 들어가면 14초 동안 100%, 다른 문은 체력 −20%
  *   파티: 몬스터와 물결은 방장 것 · 영혼은 각자 자기 것 · 봉인은 묶은 사람이 알려 줌('nds') */
 (function () {
   'use strict';
@@ -14,7 +16,8 @@
     { nm: '관우', sheet: 'cc_a1', h: 118, col: '#9AE66A', iv: 1.9, far: 0, free: '이 은혜, 청룡언월도로 갚겠소!', go: '청룡언월도를 받아라!' },
     { nm: '장비', sheet: 'cc_a2', h: 114, col: '#FFB45C', iv: 1.6, far: 0, free: '으하하! 답답해 죽는 줄 알았네! 가자!', go: '연인 장비가 여기 있다!' }
   ];
-  D.CNDG = { SOUL, WAVE: { xa: { g0: [10, 14], g1: [10, 14], g2: [12, 16], g3: [12, 16], h2: [18, 22, 26, 28, 32] } }, ROPE: 3, CUT: 0.01, BREAK: [0.66, 0.33] };
+  D.CNDG = { SOUL, WAVE: { xa: { g0: [10, 14], g1: [10, 14], g2: [12, 16], g3: [12, 16], h2: [18, 22, 26, 28, 32] } }, ROPE: 3, CUT: 0.01, BREAK: [0.66, 0.33],
+    SONG: { cut: [0.1, 0.3, 0.5, 0.75, 1], sec: 18, hold: 0.7 }, GATE: { cut: 0.1, sec: 14, hold: 0.8, hurt: 0.2, names: ['생문', '개문', '휴문', '상문', '두문', '경문', '사문', '놀람의 문'], good: 3 } };
   D.ND_IMG.push('xa_s0', 'xa_s1', 'xa_s2', 'ic_sw_yt'); SOUL.forEach(s => { for (let i = 1; i <= 6; i++) D.ND_IMG.push(s.sheet + '_' + i); });
   const clay = (img79, name, kind, h) => ({ name, img79, h, shape: 'ashigaru', colors: { a: '#B08A62', b: '#6E5238', c: '#D8B890', d: '#5A4030' }, kind, ri: 7, k: 0, dot: true, el: 'earth' });
   const CLAY = [clay('xa_s0', '병마용 보병', 'aggro', 72), clay('xa_s1', '병마용 궁수', 'shoot', 72), clay('xa_s2', '병마용 백부장', 'aggro', 104)];
@@ -99,6 +102,86 @@
     setDesc: '붉은 비단과 검은 쇠, 긴 꿩 깃으로 꾸민 무신의 장비 (전설 세트). 여포를 이기면 30% · 지키는 넷을 이기면 5% 확률로 하나.', worn: 'dr',
     sp: { id: 'spBc', base: 'sp10', name: '방천화극', desc: '초승달 날이 달린 여포의 창. 무신 여포를 이기면 10% 확률로.', good: ['dmg', 'critD', 'crit', 'hpP', 'magP'], fix: { atkP: 14 } },
     titles: [{ id: 'lb', name: '무신을 묶은 자', color: '#FF5A6A', how: '여포 던전에서 무신 여포를 이기면' }, { id: 'lb1', name: '최초로 무신을 묶은 자', color: '#FFC8CE', how: '이번 시즌에 가장 먼저 무신 여포를 이기면' }]
+  });
+
+  /* ───── 항우 던전 (서주 · 해하) ─────
+   *  사기 항우본기: 기원전 202년 해하에서 한나라 군대가 사방에서 초나라 노래를 불러 초나라 군사의 마음을 꺾음(사면초가) → 네 노래 화톳불을 켜야 패왕의 기세가 꺾임 */
+  const CHU = [trooper('k423', 'hy_s0', '초나라 창병', 76, '#7A4AB0'), trooper('k342', 'hy_s1', '초나라 궁수', 74, '#7A4AB0'), trooper('k347', 'hy_s2', '강동의 자제', 80, '#7A4AB0')];
+  add({
+    k: 'hy', name: '항우 던전', home: '서주', region: 3, icon: '🔥', color: '#C79BFF', img: 'hy_boss_1', bx: 1, lv: { mob: [700, 720], gen: 800, boss: 1100 },
+    key: { name: '노래 두루마리', gate: '해하 진영 문', open: '해하 진영 문이 열렸다! 북쪽 항우에게로', col: '#C79BFF' },
+    txt: { hub: ['서쪽 용저 · 동쪽 종리매', '서쪽 계포 · 동쪽 범증'], bossSub: '네 곳의 화톳불에 서서 초나라 노래를 울려요',
+      win: '서초패왕 항우가 창을 내려놓았다!', done: '노랫소리가 강물을 따라 흘러가요. 넷을 다시 이기고 두루마리를 모으면 또 도전할 수 있어요', first: '항우를 처음으로 이겼어요!' },
+    rooms: { in: '해하 들판', h1: '무너진 초나라 진영', r0: '유수 강가 길', g0: '용저의 강둑', r1: '형양 언덕길', g1: '종리매의 활터', r2: '홍구 물길', h2: '해하 진영 문 앞', r3: '갈대 늪길', g2: '계포의 막사', r4: '팽성 가는 길', g3: '범증의 서재', boss: '사면초가의 진영' },
+    path: {
+      in: { lv: 700, mob: CHU, tree: 4, rock: 7, pond: 0 }, r0: { lv: 705, mob: [CHU[0], CHU[2], CHU[1]], tree: 3, rock: 4, pond: 7 }, r1: { lv: 705, mob: [CHU[1], CHU[0], CHU[2]], tree: 4, rock: 9, pond: 0 },
+      r2: { lv: 710, mob: [CHU[2], CHU[1], CHU[0]], tree: 4, rock: 4, pond: 6 }, r3: { lv: 720, mob: [CHU[0], CHU[1], CHU[2]], tree: 9, rock: 2, pond: 5 }, r4: { lv: 720, mob: [CHU[2], CHU[0], CHU[1]], tree: 5, rock: 8, pond: 0 }
+    },
+    art: { g0: { img: 'arena_hy_g0', el: [20, 15.6, 14, 7.6] }, g1: { img: 'arena_hy_g1', mood: 'dust', el: [20, 15.6, 14, 7.6] }, g2: { img: 'arena_hy_g2', el: [20, 15.6, 14, 7.6] }, g3: { img: 'arena_hy_g3', el: [20, 15.6, 14, 7.6] }, boss: { img: 'arena_hy_boss', mood: 'fire', el: [20, 16, 14, 7.4] } },
+    gens: [
+      Object.assign(sheet('hy_g0', 295), { name: '용저의 원혼', el: 'water', light: '#6AC8FF', baseCol: '#6AC8FF', colors: { a: '#2A5A9A', b: '#14264A', c: '#FFE6B0', d: '#6AC8FF' }, say: '"강물이 얕다고 얕보았다가 이 꼴이 되었지!" 물에 젖은 용저가 큰 칼을 들었다!',
+        skills: ['tsunami', 'slam', 'charge', 'wpillar', 'spin', 'swamp', 'chargeslam', 'fan', 'leap', 'ring'], skName: { tsunami: '유수의 큰 물', slam: '큰 칼 내려치기', charge: '강 건너기', wpillar: '물기둥', spin: '물보라 돌리기', swamp: '젖은 모래', chargeslam: '두 손 내려치기', fan: '물 칼날', leap: '뛰어 베기', ring: '물결 고리' },
+        cjRule: { only: ['thunder', 'wind'], cut: 0.2, txt: '번개·바람 스킬만 통해요' } }),
+      Object.assign(sheet('hy_g1', 285), { name: '종리매의 원혼', el: 'wind', light: '#9AF0B0', baseCol: '#9AF0B0', colors: { a: '#2E7A4E', b: '#16382A', c: '#FFFFFF', d: '#9AF0B0' }, say: '"내 화살은 유방의 가슴도 맞혔다!" 활의 명수가 시위를 당겼다!',
+        skills: ['barrage', 'homing', 'tele', 'fan', 'laser', 'mines', 'spiral', 'shadowleap', 'cross', 'windwall'], skName: { barrage: '화살 비', homing: '따라오는 화살', tele: '자리 옮기기', fan: '다섯 화살', laser: '꿰뚫는 화살', mines: '화살 덫', spiral: '회오리 화살', shadowleap: '등 뒤 쏘기', cross: '십자 화살', windwall: '바람 벽' },
+        cjRule: { only: ['fire', 'earth'], cut: 0.2, txt: '불·땅 스킬만 통해요' } }),
+      Object.assign(sheet('hy_g2', 290), { name: '계포의 원혼', el: 'earth', light: '#FFC86A', baseCol: '#FFC86A', colors: { a: '#8A5A2A', b: '#38240F', c: '#FFF0C8', d: '#FFC86A' }, say: '"나는 한 번 한 약속은 꼭 지킨다. 여기를 지키기로 했다!" 계포가 두 도끼를 맞부딪쳤다!',
+        skills: ['quake', 'slam', 'boomer', 'charge3', 'cage', 'donut', 'leap', 'spin', 'meteor', 'roar'], skName: { quake: '땅 울리기', slam: '도끼 찍기', boomer: '도끼 던지기', charge3: '세 번 돌격', cage: '약속의 울타리', donut: '바위 고리', leap: '뛰어 찍기', spin: '쌍도끼 돌리기', meteor: '바위 떨구기', roar: '고함' },
+        cjRule: { basic: true, cut: 0.3, txt: '기본 스킬만 통해요 (평타·융합 스킬 무효)' } }),
+      Object.assign(sheet('hy_g3', 275), { name: '범증의 원혼', el: 'dark', light: '#D09CFF', baseCol: '#D09CFF', colors: { a: '#5A3A8A', b: '#221438', c: '#FFFFFF', d: '#D09CFF' }, say: '"홍문의 잔치에서 유방을 놓치지만 않았어도!" 늙은 책사가 깨진 옥을 집어 던졌다!',
+        skills: ['homing', 'orbit', 'laser', 'summon', 'cage', 'tele', 'gaze', 'spiral', 'realm', 'cross'], skName: { homing: '깨진 옥 조각', orbit: '옥 고리', laser: '보랏빛 광선', summon: '칼춤 추는 무사', cage: '홍문의 덫', tele: '병풍 뒤로', gaze: '세 번의 눈짓', spiral: '먹물 회오리', realm: '계책의 진', cross: '십자 부적' },
+        cjRule: { fu: true, cut: 0.4, txt: '융합 스킬만 통해요 (평타·기본 스킬 무효)' } })
+    ],
+    boss: Object.assign(sheet('hy_boss', 345), { name: '서초패왕 항우', spot: 'song', el: 'fire', light: '#D79BFF', baseCol: '#C79BFF', colors: { a: '#5A2A8A', b: '#1E1030', c: '#FFE0A0', d: '#C79BFF' },
+      say: '"힘은 산을 뽑고 기운은 세상을 덮는데… 하늘이 나를 버리는가!" 항우가 두 겹 눈동자를 번뜩이며 창을 쳐들었다!',
+      skills: ['chargeslam', 'charge3', 'roar', 'quake', 'sweep', 'leap', 'meteor', 'spin', 'blades', 'laser', 'charge', 'summon', 'cross', 'donut', 'boomer', 'ring'],
+      skName: { chargeslam: '산을 뽑는 힘', charge3: '오추마 돌격', roar: '패왕의 고함', quake: '세상을 덮는 기운', sweep: '창 휩쓸기', leap: '뛰어 내리꽂기', meteor: '솥 던지기', spin: '창 돌리기', blades: '창끝 바람', laser: '붉은 눈빛', charge: '포위 뚫기', summon: '강동의 자제들', cross: '십자 창', donut: '배수의 고리', boomer: '창 던지기', ring: '기세 폭발' },
+      phase2: { at: 0.7, skills: ['charge3', 'chargeslam', 'leap', 'meteor', 'quake', 'sweep', 'roar', 'spin', 'laser', 'summon', 'charge', 'blades'], say: '"스물여덟 기병이면 충분하다!" 항우의 돌격이 잦아져요' }, spdK: 1.7 }),
+    set: { id: 'cw', name: '서초패왕', color: '#C79BFF',
+      fx: [{ n: 2, key: 'setLowDmg', v: 8, txt: '체력 50% 아래일 때 주는 피해 +8%' }, { n: 3, key: 'setKillHeal', v: 5, txt: '몬스터를 잡으면 체력 5% 회복' }, { n: 5, key: 'setTail', v: 18, txt: '오추마 — 몬스터를 잡으면 5초 동안 주는 피해 +18% · 이동 속도 +18%' }, { n: 7, key: 'setLowDmg', v: 15, txt: '체력 50% 아래일 때 주는 피해 +15% 더' }] },
+    setDesc: '보라 비단과 검은 쇠에 금빛 불꽃을 새긴 패왕의 장비 (전설 세트). 항우를 이기면 30% · 지키는 넷을 이기면 5% 확률로 하나.', worn: 'sg',
+    sp: { id: 'mdXy', base: 'md10', name: '패왕의 월도', desc: '산을 뽑는 힘을 가진 항우의 월도. 서초패왕 항우를 이기면 10% 확률로.', good: ['dmg', 'critD', 'crit', 'hpP', 'magP'], fix: { atkP: 14 } },
+    titles: [{ id: 'hy', name: '사면초가', color: '#C79BFF', how: '항우 던전에서 서초패왕 항우를 이기면' }, { id: 'hy1', name: '최초의 사면초가', color: '#EBDCFF', how: '이번 시즌에 가장 먼저 항우를 이기면' }]
+  });
+
+  /* ───── 제갈량 던전 (성도 · 팔진도) ─────
+   *  삼국지: 제갈량이 팔진도를 만듦 · 돌무더기로 쌓은 진. 여덟 문(휴·생·상·두·경·사·경·개) 가운데 개문·휴문·생문이 좋은 문 (기문둔갑) */
+  const STONE = [trooper('k423', 'pj_s0', '팔진도 돌 창병', 78, '#4AB8A0'), trooper('k342', 'pj_s1', '팔진도 돌 궁수', 78, '#4AB8A0'), trooper('k347', 'pj_s2', '움직이는 돌탑', 90, '#4AB8A0')];
+  add({
+    k: 'pj', name: '팔진도 던전', home: '성도', region: 1, icon: '☯', color: '#7AE0C8', img: 'pj_boss_1', bx: 1, lv: { mob: [700, 720], gen: 800, boss: 1100 },
+    key: { name: '팔괘 조각', gate: '팔진도 문', open: '팔진도 문이 열렸다! 북쪽 제갈량에게로', col: '#7AE0C8' },
+    txt: { hub: ['서쪽 조운 · 동쪽 황충', '서쪽 마초 · 동쪽 위연'], bossSub: '생문 · 개문 · 휴문을 찾아 진을 깨요',
+      win: '제갈량이 부채를 접고 웃었다!', done: '"훌륭하오. 그대라면 천하를 맡겨도 되겠소." 넷을 다시 이기고 팔괘 조각을 모으면 또 도전할 수 있어요', first: '팔진도를 처음으로 풀었어요!' },
+    rooms: { in: '안개 낀 대숲', h1: '돌무더기 갈림길', r0: '장판파 다리길', g0: '조운의 장판파', r1: '정군산 오르막', g1: '황충의 정군산', r2: '돌이 움직이는 길', h2: '팔진도 문 앞', r3: '서량 바람길', g2: '마초의 말터', r4: '자오곡 샛길', g3: '위연의 산채', boss: '팔진도 한가운데' },
+    path: {
+      in: { lv: 700, mob: STONE, tree: 12, rock: 3, pond: 1 }, r0: { lv: 705, mob: [STONE[1], STONE[0], STONE[2]], tree: 6, rock: 3, pond: 6 }, r1: { lv: 705, mob: [STONE[0], STONE[2], STONE[1]], tree: 7, rock: 8, pond: 0 },
+      r2: { lv: 710, mob: [STONE[2], STONE[0], STONE[1]], tree: 4, rock: 11, pond: 0 }, r3: { lv: 720, mob: [STONE[0], STONE[1], STONE[2]], tree: 5, rock: 7, pond: 1 }, r4: { lv: 720, mob: [STONE[2], STONE[1], STONE[0]], tree: 13, rock: 4, pond: 0 }
+    },
+    art: { g0: { img: 'arena_pj_g0', el: [20, 15.6, 14, 7.6] }, g1: { img: 'arena_pj_g1', el: [20, 15.6, 14, 7.6] }, g2: { img: 'arena_pj_g2', mood: 'dust', el: [20, 15.6, 14, 7.6] }, g3: { img: 'arena_pj_g3', el: [20, 15.6, 14, 7.6] }, boss: { img: 'arena_pj_boss', el: [20, 16, 14, 7.4] } },
+    gens: [
+      Object.assign(sheet('pj_g0', 285), { name: '조운의 영혼', el: 'light', light: '#CFE8FF', baseCol: '#CFE8FF', colors: { a: '#FFFFFF', b: '#2A4A7A', c: '#FFE6B0', d: '#CFE8FF' }, say: '"백만 대군 속도 지나온 몸, 가볍게 보지 마시오!" 흰 갑옷의 조운이 은빛 창을 돌렸다!',
+        skills: ['charge3', 'blades', 'shadowleap', 'spin', 'fan', 'charge', 'cross', 'laser', 'leap', 'ring'], skName: { charge3: '백만 대군 뚫기', blades: '은빛 창바람', shadowleap: '번개 찌르기', spin: '창 돌리기', fan: '창끝 부채', charge: '흰 말 돌격', cross: '십자 창', laser: '청홍검 빛', leap: '구덩이 뛰어넘기', ring: '빛 고리' },
+        cjRule: { only: ['dark', 'fire'], cut: 0.2, txt: '어둠·불 스킬만 통해요' } }),
+      Object.assign(sheet('pj_g1', 280), { name: '황충의 영혼', el: 'fire', light: '#FFB45C', baseCol: '#FFB45C', colors: { a: '#B8782A', b: '#4A2A10', c: '#FFFFFF', d: '#FFB45C' }, say: '"늙었다고 얕보지 마라! 내 활은 아직 쇠도 뚫는다!" 흰 수염의 황충이 활을 당겼다!',
+        skills: ['barrage', 'homing', 'laser', 'fan', 'chargeslam', 'mines', 'meteor', 'cross', 'tele', 'slam'], skName: { barrage: '불화살 비', homing: '백발백중', laser: '쇠를 뚫는 화살', fan: '다섯 화살', chargeslam: '정군산 내려치기', mines: '화살 덫', meteor: '불덩이 떨구기', cross: '십자 화살', tele: '자리 옮기기', slam: '큰 칼 찍기' },
+        cjRule: { only: ['water', 'earth'], cut: 0.2, txt: '물·땅 스킬만 통해요' } }),
+      Object.assign(sheet('pj_g2', 290), { name: '마초의 영혼', el: 'wind', light: '#9AE6FF', baseCol: '#9AE6FF', colors: { a: '#D8E8FF', b: '#24406A', c: '#FFD23F', d: '#9AE6FF' }, say: '"서량의 바람을 맛보아라!" 사자 투구를 쓴 마초가 긴 창을 겨누었다!',
+        skills: ['charge', 'charge3', 'windwall', 'boomer', 'spiral', 'leap', 'sweep', 'donut', 'roar', 'fan'], skName: { charge: '서량 돌격', charge3: '세 번 돌격', windwall: '모래바람 벽', boomer: '창 던지기', spiral: '회오리바람', leap: '뛰어 찌르기', sweep: '창 휩쓸기', donut: '말발굽 고리', roar: '사자 고함', fan: '바람 부채' },
+        cjRule: { basic: true, cut: 0.3, txt: '기본 스킬만 통해요 (평타·융합 스킬 무효)' } }),
+      Object.assign(sheet('pj_g3', 290), { name: '위연의 영혼', el: 'dark', light: '#E07AA0', baseCol: '#E07AA0', colors: { a: '#8A2A4A', b: '#30101E', c: '#FFE6B0', d: '#E07AA0' }, say: '"누가 감히 나를 막겠느냐!" 붉은 얼굴의 위연이 큰 칼을 휘둘렀다!',
+        skills: ['slam', 'spin', 'chargeslam', 'summon', 'quake', 'charge', 'blades', 'roar', 'donut', 'shadowleap'], skName: { slam: '큰 칼 찍기', spin: '큰 칼 돌리기', chargeslam: '자오곡 기습', summon: '산채 병사', quake: '땅 울리기', charge: '들이치기', blades: '어둠 칼날', roar: '세 번 고함', donut: '어둠 고리', shadowleap: '등 뒤 베기' },
+        cjRule: { fu: true, cut: 0.4, txt: '융합 스킬만 통해요 (평타·기본 스킬 무효)' } })
+    ],
+    boss: Object.assign(sheet('pj_boss', 310), { name: '제갈량의 영혼', spot: 'gate', el: 'wind', light: '#9AF0DC', baseCol: '#7AE0C8', colors: { a: '#E8F8F0', b: '#1E4A48', c: '#FFD23F', d: '#7AE0C8' },
+      say: '"어서 오시오. 그대가 이 팔진도를 풀 수 있는지 시험해 보겠소." 제갈량이 흰 깃 부채를 천천히 펼쳤다!',
+      skills: ['homing', 'windwall', 'meteor', 'realm', 'laser', 'spiral', 'cage', 'tele', 'summon', 'barrage', 'orbit', 'mist', 'cross', 'fan', 'split', 'ring'],
+      skName: { homing: '따라오는 부적', windwall: '동남풍', meteor: '별 떨구기', realm: '팔괘의 진', laser: '깃 부채의 빛', spiral: '바람 회오리', cage: '돌 감옥', tele: '축지법', summon: '나무 소와 말', barrage: '빌린 화살 십만', orbit: '일곱 별 등', mist: '강 안개', cross: '십자 부적', fan: '부채 바람', split: '빈 성의 계책', ring: '팔괘 고리' },
+      phase2: { at: 0.6, skills: ['realm', 'meteor', 'barrage', 'homing', 'laser', 'split', 'cage', 'spiral', 'orbit', 'windwall', 'tele', 'cross'], say: '"제법이오. 그렇다면 이것은 어떻소?" 별이 떨어지고 화살이 쏟아져요' }, spdK: 1.4 }),
+    set: { id: 'wl', name: '와룡 선생', color: '#7AE0C8',
+      fx: [{ n: 2, key: 'setCdCut', v: 7, txt: '스킬 재사용 시간 −7%' }, { n: 3, key: 'setEva', v: 6, txt: '공격을 6% 확률로 피함' }, { n: 5, key: 'setSage', v: 50, txt: '와룡의 지혜 — 10초마다 다음 스킬 하나의 피해 +50% (평타 제외)' }, { n: 7, key: 'setCdCut', v: 7, txt: '스킬 재사용 시간 −7% 더' }] },
+    setDesc: '흰 학의 깃과 옥빛 비단, 팔괘를 수놓은 와룡 선생의 장비 (전설 세트). 제갈량의 영혼을 이기면 30% · 장수 넷을 이기면 5% 확률로 하나.', worn: 'wh',
+    sp: { id: 'fnWl', base: 'fn10', name: '백우선', desc: '제갈량이 늘 손에 들었던 흰 깃 부채. 제갈량의 영혼을 이기면 10% 확률로.', good: ['dmg', 'magP', 'critD', 'crit', 'hpP'], fix: { magP: 14 } },
+    titles: [{ id: 'pj', name: '와룡의 벗', color: '#7AE0C8', how: '팔진도 던전에서 제갈량의 영혼을 이기면' }, { id: 'pj1', name: '최초의 와룡의 벗', color: '#D6FFF4', how: '이번 시즌에 가장 먼저 제갈량의 영혼을 이기면' }]
   });
 
   /* ═════════════ 게임 안에서 도는 부분 ═════════════
@@ -223,8 +306,51 @@
       if (m.ccUsed || m.hp - v > m.max * 0.5) return v; if (guest()) return Math.max(0, m.hp - m.max * 0.5);
       m.ccUsed = 1; m.ccSh = 1; oath = Math.min(oath, 4); title('천하의 야망', '푸른 용이 조조를 감쌌다! 세 형제의 「도원결의」로 깨뜨려요'); G.shake = 10; return Math.max(0, m.hp - m.max * 0.5);
     }
-    const dot = (m, v) => (m.isClone ? v : m.def.yeopo ? (m.seal ? Math.round(stopAt(m, v)) : Math.round(v * C.CUT)) : m.def.jojo ? (m.ccSh ? Math.round(v * 0.1) : Math.round(wall(m, v))) : v);   // 화상 · 독
+    const dot = (m, v) => (m.isClone ? v : m.def.spot ? Math.round(v * cutK()) : m.def.yeopo ? (m.seal ? Math.round(stopAt(m, v)) : Math.round(v * C.CUT)) : m.def.jojo ? (m.ccSh ? Math.round(v * 0.1) : Math.round(wall(m, v))) : v);   // 화상 · 독
     const net = (m, v) => (m.isClone ? v : m.def.yeopo ? (m.seal ? stopAt(m, v) : v) : m.def.jojo && !m.ccSh ? wall(m, v) : v);   // 파티원이 준 피해 (줄이는 것은 그쪽에서 이미 함)
+
+    /* ---- 방 바닥의 자리 밟기: 항우의 화톳불 넷 · 팔진도의 문 여덟 ---- */
+    let P = null; const SONGS = ['동쪽 노래', '남쪽 노래', '서쪽 노래', '북쪽 노래'];
+    const spotBoss = () => G.mons.find(m => m.def.spot && !m.dead && !m.isClone);
+    const shuffle = () => { const a = [0, 1, 2, 3, 4, 5, 6, 7]; for (let i = 7; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    function spotIn() { P = null; const m = M(), N = m && m.nd === 'boss' && D.ND[m.nk].boss.spot; if (!N) return; const n = N === 'song' ? 4 : 8, el = D.ND[m.nk].art ? D.ND[m.nk].art.boss.el : [20, 16, 14, 7.4];
+      P = { kind: N, map: G.map, on: Array(n).fill(0), open: 0, hold: 0, at: -1, ids: N === 'gate' ? shuffle() : [0, 1, 2, 3], L: Array.from({ length: n }, (_, i) => { const a = (i + 0.5) * TAU / n; return { x: (el[0] + Math.cos(a) * el[2] * 0.74) * TS, y: (el[1] + Math.sin(a) * el[3] * 0.72) * TS }; }) }; }
+    const good = i => P.ids[i] < C.GATE.good, cutK = () => (!P ? 1 : P.open > 0 ? 1 : P.kind === 'song' ? C.SONG.cut[P.on.filter(Boolean).length] : C.GATE.cut);
+    function press(i) {   // 방장(혼자)만 부름
+      if (!P || P.open > 0 || P.on[i] || !(i >= 0 && i < P.L.length)) return; P.on[i] = 1;
+      if (P.kind === 'song' ? P.on.every(Boolean) : good(i)) P.open = P.kind === 'song' ? C.SONG.sec : C.GATE.sec; show(i);
+    }
+    function show(i) { const q = P.L[i]; Fx.nova(q.x, q.y - 20, 90, P.kind === 'song' ? ['fire', 'light'] : good(i) ? ['light', 'light'] : ['dark', 'dark']); G.shake = Math.max(G.shake, 5);
+      if (P.kind === 'song') { const n = P.on.filter(Boolean).length; P.open > 0 ? title('사면초가!', `사방에서 초나라 노래가 울린다! ${C.SONG.sec}초 동안 피해가 100% 들어가요`) : title(`초나라 노래 ${n}/4`, `항우의 기세가 꺾인다! 지금 피해 ${Math.round(cutK() * 100)}%`); }
+      else if (good(i)) title(`${C.GATE.names[P.ids[i]]}! 팔진도가 열렸다`, `${C.GATE.sec}초 동안 피해가 100% 들어가요`); else title(`${C.GATE.names[P.ids[i]]}… 나쁜 문이다`, '생문, 개문, 휴문을 찾아요'); }
+    function shut() { P.open = 0; P.on.fill(0); if (P.kind === 'gate') P.ids = shuffle(); title(P.kind === 'song' ? '노랫소리가 잦아들었다' : '팔진도가 다시 움직인다', P.kind === 'song' ? '항우의 기세가 되살아났다! 화톳불을 다시 켜요' : '문의 자리가 바뀌었다! 좋은 문을 다시 찾아요'); }
+    function spotTick(dt) {
+      if (!P || P.map !== G.map || !spotBoss()) return; const here = P.L.findIndex(q => Math.hypot(q.x - G.px, (q.y - G.py) / 0.7) < 52);
+      if (P.open > 0) { P.skip = here; P.at = -1; P.hold = 0; P.open -= dt; if (P.open <= 0) { if (guest()) P.open = 0; else shut(); } return; }
+      if (G.dead) return; if (here !== P.skip) P.skip = -1;   // 닫힐 때 서 있던 자리는 한 번 나갔다 와야 밟힘
+      const C1 = P.kind === 'song' ? C.SONG : C.GATE, i = here >= 0 && here !== P.skip && !P.on[here] ? here : -1;
+      if (i !== P.at) { P.at = i; P.hold = 0; } if (i < 0 || (P.hold += dt) < C1.hold) return; P.hold = 0; P.at = -1;
+      if (P.kind === 'gate' && !good(i)) { const S = X.S(), n = Math.round(X.ST().hp * C.GATE.hurt); S.hp = Math.max(1, S.hp - n); X.float(G.px, G.py - 80, '−' + n, '#FF8AA0', true); G.flash = 0.3; }
+      if (guest()) { X.send({ t: 'nds', r: X.room(), n: 20 + i }); P.at = -2; } else press(i);
+    }
+    function spotNet(a) {   // 파티원: 방장 것 그대로
+      if (!P) return; const on = P.on.slice(), was = P.open; if (Array.isArray(a[2]) && a[2].length === P.ids.length) P.ids = a[2].map(v => Math.max(0, Math.min(7, Math.floor(+v) || 0)));
+      P.on = P.on.map((_, i) => (+a[0] >> i & 1)); P.open = Math.max(0, +a[1] || 0) / 10; const i = P.on.findIndex((v, j) => v && !on[j]);
+      if (i >= 0) show(i); else if (was > 0 && !P.open) title(P.kind === 'song' ? '노랫소리가 잦아들었다' : '팔진도가 다시 움직인다', '자리를 다시 밟아요');
+    }
+    function drawSpots(c, now) {
+      if (!P || P.map !== G.map || !spotBoss()) return; const C1 = P.kind === 'song' ? C.SONG : C.GATE;
+      P.L.forEach((q, i) => { const on = P.on[i], lit = P.open > 0, bad = P.kind === 'gate' && on && !good(i), col = bad ? '#FF7A90' : on || lit ? '#7CFFB2' : '#FFD23F';
+        ring(c, q.x, q.y, 50, '#1D2340', 8, 0.5); ring(c, q.x, q.y, 50, col, 4, 0.75 + 0.2 * Math.sin(now / 220 + i));
+        if (P.at === i && P.hold > 0) { c.save(); c.strokeStyle = '#FFFFFF'; c.lineWidth = 6; c.beginPath(); c.ellipse(q.x, q.y, 50, 27, 0, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, P.hold / C1.hold)); c.stroke(); c.restore(); }
+        if (P.kind === 'song' && (on || lit)) [0, 1, 2].forEach(j => { const t = (now / 1400 + j / 3 + i * 0.2) % 1; c.save(); c.globalAlpha = 1 - t; label(c, j % 2 ? '♪' : '♬', q.x + 16 * Math.sin(t * 6 + j * 2), q.y - 74 - t * 60, '#FFE9A0', 22); c.restore(); });
+        label(c, P.kind === 'song' ? SONGS[i] : C.GATE.names[P.ids[i]], q.x, q.y + 38, col, 16); });
+    }
+    function spotObjs(L, now) { if (!P || P.map !== G.map || !spotBoss()) return; P.L.forEach((q, i) => L.push({ y: q.y - 6, drp: c => (P.kind === 'song' ? drawFire(c, q, now, P.on[i] || P.open > 0, i) : drawGate(c, q, now, P.on[i], good(i))) })); }
+    function drawFire(c, q, now, on, i) { c.save(); c.fillStyle = '#1D2340'; c.fillRect(q.x - 24, q.y - 26, 48, 8); c.fillStyle = '#8A4A22'; [[-20, 12], [-6, 16], [8, 12]].forEach(([x, w]) => c.fillRect(q.x + x, q.y - 24, w, 20)); c.fillStyle = '#FFB04A'; c.fillRect(q.x - 22, q.y - 26, 44, 4);
+      if (on) { c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, q.x, q.y - 44, 60, '#FF9A3D', 0.55); [['#FF6A2A', 20, 46], ['#FFB03D', 14, 34], ['#FFF0A0', 7, 20]].forEach(([k, w, h]) => { const f = 1 + 0.14 * Math.sin(now / 80 + i * 2 + w); c.fillStyle = k; c.beginPath(); c.moveTo(q.x - w, q.y - 26); c.quadraticCurveTo(q.x - w, q.y - 26 - h * 0.6, q.x + 4 * Math.sin(now / 130 + i), q.y - 26 - h * f); c.quadraticCurveTo(q.x + w, q.y - 26 - h * 0.6, q.x + w, q.y - 26); c.fill(); }); } c.restore(); }
+    function drawGate(c, q, now, on, ok) { const col = on ? (ok ? '#7CFFB2' : '#FF7A90') : '#9AF0DC', B = (x, y, w, h, k) => { c.fillStyle = '#12302E'; c.fillRect(q.x + x - 2, q.y + y - 2, w + 4, h + 4); c.fillStyle = k; c.fillRect(q.x + x, q.y + y, w, h); };
+      c.save(); c.globalAlpha = 0.28 + 0.12 * Math.sin(now / 300); c.fillStyle = col; c.fillRect(q.x - 24, q.y - 74, 48, 74); c.globalAlpha = 1; B(-36, -78, 13, 78, '#3E8E82'); B(23, -78, 13, 78, '#3E8E82'); B(-44, -92, 88, 14, '#55B0A0'); B(-34, -78, 4, 74, '#7AD0C0'); B(25, -78, 4, 74, '#7AD0C0'); c.restore(); }
 
     /* ---- hitMon 에서: 받는 피해 바꾸기 ---- */
     function dmg(m, v, opt) {
@@ -233,6 +359,7 @@
         return stopAt(m, v); }
       if (m.def.jojo && !m.isClone) {
         if (m.ccSh) { X.imm(m, '푸른 용의 방패! −90%', '#7FB0FF'); return v * 0.1; } return wall(m, v); }
+      if (m.def.spot && !m.isClone) { const k = cutK(); if (k < 0.5) X.imm(m, m.def.spot === 'song' ? `패왕의 기세! 피해 ${Math.round(k * 100)}% · 화톳불에 서요` : '팔진도가 지킨다! 피해 10% · 좋은 문을 찾아요', '#FFD23F'); return v * k; }
       return v;
     }
 
@@ -244,17 +371,18 @@
         if (k === 'cc') { souls = []; const a = rope(); if (a >= C.ROPE) return ''; S.lbRope = Math.min(C.ROPE, a + Math.max(1, X.tier())); return S.lbRope >= C.ROPE ? '「도원결의의 포승줄」 완성! 개봉의 여포를 묶을 수 있어요' : `포승줄 가닥을 얻었다 (${S.lbRope}/${C.ROPE})`; } return ''; },
       reset(k) { const S = X.S(); if (S.ndW) Object.keys(S.ndW).forEach(q => { if (q.startsWith(k + '_')) delete S.ndW[q]; }); if (k === 'cc') souls = []; },
       note: k => (k !== 'lb' && k !== 'cc' ? '' : `<p style="margin:0 0 8px;padding:7px 10px;border:2px solid ${canTie() ? '#5FE08A' : '#FFD23F'};border-radius:10px;background:#1A2148;color:#FFF6D8">🪢 <b style="color:#FFD23F">도원결의의 포승줄</b> ${canTie() ? '<b style="color:#7CFFB2">가지고 있어요</b>' : `<b>${rope()}/${C.ROPE} 가닥</b>`} · ${k === 'lb' ? (canTie() ? '여포에게 가까이 붙으면 저절로 묶어요. 묶인 동안 피해가 100% 들어가요' : '여포는 방어가 99%라 포승줄이 꼭 있어야 해요. 낙양의 조조 던전에서 얻어요') : '조조를 이길 때마다 Lv1은 1가닥, Lv2는 2가닥, Lv3은 3가닥을 얻어요. 개봉의 여포를 묶는 데 써요'}</p>`),
-      msg(m) { if (m.t !== 'nds' || m.r !== X.room()) return; if (+m.n === 9) { const j = G.mons.find(q => q.def.jojo && !q.dead && !q.isClone); if (j && j.ccSh) crack(j, true); return; } const b = yeopo(); if (b && !b.seal && (b.sealN || 0) === (+m.n || 0)) tie(b, true); },
-      state() { const b = bossOf(); return b ? { nb: [b.seal ? 1 : 0, b.sealN || 0, b.ccSh ? 1 : 0, b.ccUsed ? 1 : 0] } : W && W.map === G.map ? { nw: [W.i, W.L.length, W.left, W.st === 'on' ? 1 : 0] } : doneNow() ? { nw: [plan(M()).length, 0, 0, 2] } : 0; },
-      stateIn(x) { shown = Array.isArray(x && x.nw) ? { a: x.nw, at: performance.now() } : null; const m = M(); if (shown && m && plan(m)) { const i = Math.min(plan(m).length, Math.floor(+x.nw[0]) || 0), S = X.S(); if (i > beat(m.nk, part(m))) { S.ndW = S.ndW || {}; S.ndW[m.nk + '_' + part(m)] = i; X.dirty(); } if (W) { W.i = i; if (i >= W.L.length) { const f = W.then; W = null; if (m.nd === 'hub' && f) f(); } } }   // 파티원도 막은 물결을 함께 적음
+      msg(m) { if (m.t !== 'nds' || m.r !== X.room()) return; if (+m.n >= 20) { if (!guest()) press(+m.n - 20); return; } if (+m.n === 9) { const j = G.mons.find(q => q.def.jojo && !q.dead && !q.isClone); if (j && j.ccSh) crack(j, true); return; } const b = yeopo(); if (b && !b.seal && (b.sealN || 0) === (+m.n || 0)) tie(b, true); },
+      spots: () => P, press,
+      state() { if (P && P.map === G.map && spotBoss()) return { np: [P.on.reduce((a, v, i) => a | (v ? 1 << i : 0), 0), Math.round(P.open * 10), P.ids] }; const b = bossOf(); return b ? { nb: [b.seal ? 1 : 0, b.sealN || 0, b.ccSh ? 1 : 0, b.ccUsed ? 1 : 0] } : W && W.map === G.map ? { nw: [W.i, W.L.length, W.left, W.st === 'on' ? 1 : 0] } : doneNow() ? { nw: [plan(M()).length, 0, 0, 2] } : 0; },
+      stateIn(x) { if (x && Array.isArray(x.np)) spotNet(x.np); shown = Array.isArray(x && x.nw) ? { a: x.nw, at: performance.now() } : null; const m = M(); if (shown && m && plan(m)) { const i = Math.min(plan(m).length, Math.floor(+x.nw[0]) || 0), S = X.S(); if (i > beat(m.nk, part(m))) { S.ndW = S.ndW || {}; S.ndW[m.nk + '_' + part(m)] = i; X.dirty(); } if (W) { W.i = i; if (i >= W.L.length) { const f = W.then; W = null; if (m.nd === 'hub' && f) f(); } } }   // 파티원도 막은 물결을 함께 적음
         const a = x && x.nb, b = Array.isArray(a) && bossOf(); if (!b || performance.now() - (b.tieAt || 0) < 1500) return;   // 방금 내가 묶은(깬) 것은 방장에게 닿을 때까지 그대로
         if (b.def.yeopo) { if (b.seal && !a[0]) loose(b); else if (!b.seal && a[0]) tie(b, true); b.sealN = +a[1] || 0; b.seal = a[0] ? 1 : 0; }
         else { if (!b.ccSh && a[2]) { oath = Math.min(oath, 4); title('천하의 야망', '푸른 용이 조조를 감쌌다! 세 형제의 「도원결의」로 깨뜨려요'); } b.ccSh = a[2] ? 1 : 0; b.ccUsed = a[3] ? 1 : 0; } },
-      tick(dt) { const m = M(); if (G.map !== mapWas) { mapWas = G.map; shown = null; soulIn(); statues(); if (W && W.map !== G.map) W = null; } if (!m || !m.nk) return; if (m.nk === 'cc') soulTick(dt); armyTick(dt); if (m.nk === 'lb') sealTick(dt); },
-      list(L, now) { const m = M(); if (!m || !m.nk) return; stat.forEach(q => { if (Math.abs(q.x - G.px) < 900 && Math.abs(q.y - G.py) < 620) L.push({ y: q.y, drp: c => drawStat(c, q) }); }); if (m.nk !== 'cc') return; souls.forEach(q => L.push({ y: q.y, drp: c => drawSoul(c, q, now, 0.92) }));
+      tick(dt) { const m = M(); if (G.map !== mapWas) { mapWas = G.map; shown = null; soulIn(); statues(); spotIn(); if (W && W.map !== G.map) W = null; } if (!m || !m.nk) return; if (m.nk === 'cc') soulTick(dt); armyTick(dt); if (m.nk === 'lb') sealTick(dt); if (P) spotTick(dt); },
+      list(L, now) { const m = M(); if (!m || !m.nk) return; stat.forEach(q => { if (Math.abs(q.x - G.px) < 900 && Math.abs(q.y - G.py) < 620) L.push({ y: q.y, drp: c => drawStat(c, q) }); }); spotObjs(L, now); if (m.nk !== 'cc') return; souls.forEach(q => L.push({ y: q.y, drp: c => drawSoul(c, q, now, 0.92) }));
         if (m.nd === 'gen' && m.ni < 3 && !has(m.ni)) { const p = cage(), q = { i: m.ni, d: SOUL[m.ni], x: p.x, y: p.y, f: 1, at: 0, w: 0 }; L.push({ y: p.y, drp: c => { drawSoul(c, q, now, 0.55); c.save(); c.strokeStyle = '#7FB0FF'; c.lineWidth = 4; c.globalAlpha = 0.85; for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(p.x + i * 15, p.y - q.d.h - 12); c.lineTo(p.x + i * 15, p.y + 6); c.stroke(); } c.strokeRect(p.x - 50, p.y - q.d.h - 14, 100, q.d.h + 22); c.restore(); } }); } },
       draw(c, now, view) {   // 화면 위 알림 막대 · 봉인 밧줄 · 푸른 용 방패
-        const m = M(); if (!m || !m.nk) return;
+        const m = M(); if (!m || !m.nk) return; drawSpots(c, now);
         const st = guest() ? shown && now - shown.at < 3000 && shown.a : W && [W.i, W.L.length, W.left, W.st === 'on' ? 1 : 0];
         if (st && st[3] !== 2 && !(G.title && G.title.t < 2.2)) { const n = alive() + st[2], x = view.x + view.w / 2, y = view.y + 84; c.save(); c.fillStyle = 'rgba(29,35,64,.86)'; c.strokeStyle = '#FFD23F'; c.lineWidth = 2; c.beginPath(); c.rect(x - 140, y - 17, 280, 34); c.fill(); c.stroke(); c.restore(); label(c, st[3] ? `병마용 물결 ${st[0] + 1}/${st[1]} · 남은 병사 ${n}` : `곧 ${st[0] + 1}번째 물결이 와요`, x, y + 1, '#FFE9A0', 17); }
         G.mons.forEach(b => { if (b.dead || b.isClone) return; const h = b.spr.h;
