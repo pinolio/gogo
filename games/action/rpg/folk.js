@@ -14,7 +14,8 @@
   const D = window.GoRPGData, KR = D.KOREA, VL = window.GoRPGVillage, R = window.GoRPGRegion, GU = window.GoRPGGuild, BY = VL.BY, VS = KR.VIL, H = 3600e3, KG = () => window.GoRPGKing;
   const CFG = {
     FERT: 0.84, STORE: 120, THIN: 20, THINK: 0.8, GROW: 0.002, ROOM: 1.5, LEAVE: 0.012, MOVE: 0.7, FULL: 1.7, LOW: 15, SELL: 45, BUY: 20, PRICE: 30, SPEND: 0.5,
-    NTAX: 0.2, AID: 3, AIDDAY: 15, AIDKEEP: 40, RESERVE: 2500, COURT: 0.004, GAP: 1.1, CHEAP: 0.7, DEAR: 1.15, HOTCUT: 0.25
+    NTAX: 0.2, AID: 3, AIDDAY: 15, AIDKEEP: 40, RESERVE: 2500, COURT: 0.004, GAP: 1.1, CHEAP: 0.7, DEAR: 1.15, HOTCUT: 0.25,
+    PEOPLE: [1, 1.2, 1.4]   // 세 나라 백성 수의 비: 명나라 > 일본 > 조선 (선생님 12/28)
   };
   const NAT = [['kr', '조선', '왕'], ['jp', '일본', '왕'], ['cn', '명나라', '황제']], CAPITAL = { 한양: 'kr', 교토: 'jp', 북경: 'cn' }, natOf = V => (V.nat === 'jp' ? 1 : V.nat === 'cn' ? 2 : 0);
   /* ---------- 달력 ---------- */
@@ -28,8 +29,8 @@
   const BASE = {}, FOOD = {};
   {
     const raw = VS.map((V, i) => (V.big ? 2600 : V.small ? 220 : 900) * (0.8 + ((i * 37) % 41) / 100) * (CAPITAL[V.name] ? 2.5 : 1)), sum = [0, 0, 0], made = [0, 0, 0]; VS.forEach((V, i) => { sum[natOf(V)] += raw[i]; });
-    VS.forEach((V, i) => {   // 마을 수가 달라도 세 나라의 백성이 비슷하게
-      BASE[V.id] = Math.round(raw[i] * sum[0] / sum[natOf(V)] / 10) * 10; const L = R.local(V), a = [0, 1, 2].map(j => L.reduce((s, m) => s + LAND[R.traitOf(m)][j], L.length ? 0 : [1, 0.3, 0.5][j]) / Math.max(1, L.length) + ((JOBF[V.job] || [])[j] || 0)), n = a[0] + a[1] + a[2];
+    VS.forEach((V, i) => {   // 마을 수가 달라도 세 나라의 백성은 정한 비(PEOPLE)로
+      BASE[V.id] = Math.round(raw[i] * CFG.PEOPLE[natOf(V)] * sum[0] / sum[natOf(V)] / 10) * 10; const L = R.local(V), a = [0, 1, 2].map(j => L.reduce((s, m) => s + LAND[R.traitOf(m)][j], L.length ? 0 : [1, 0.3, 0.5][j]) / Math.max(1, L.length) + ((JOBF[V.job] || [])[j] || 0)), n = a[0] + a[1] + a[2];
       const f = Math.min(1.3, Math.max(0.8, 0.7 + n * 0.12)) * (V.big ? 0.85 : V.small ? 1.2 : 1); FOOD[V.id] = a.map(x => x / n * f); made[natOf(V)] += BASE[V.id] * f;
     });
     const tot = [0, 0, 0]; VS.forEach(V => { tot[natOf(V)] += BASE[V.id]; }); VS.forEach(V => { const n = natOf(V); FOOD[V.id] = FOOD[V.id].map(x => +(x * CFG.FERT * tot[n] / made[n]).toFixed(3)); });
@@ -65,7 +66,7 @@
       } else { s.hun = Math.max(0, s.hun - 0.5); s.food = Math.min(s.food, e * CFG.STORE); s.pop += s.pop * CFG.GROW * (1 - s.pop / (BASE[V.id] * CFG.ROOM)) * (days(s) > 20 ? 1 : 0.3); }
       s.pop = Math.max(BASE[V.id] * 0.3, s.pop);
     });
-    E.day = h; if (nd) window.GoRPGLife.day(E, W, t, h);   // 일꾼의 은퇴와 견습, 이장의 임기 (life.js)
+    E.day = h; if (nd) { window.GoRPGLife.day(E, W, t, h); window.GoRPGSect.day(E, W, t, h); }   // 일꾼의 은퇴와 견습, 이장의 임기 (life.js) · 문파와 세력의 하루 (sect.js)
     // 왕: 굶는 마을 돕기 → 그날의 명령. 약한 나라는 싸게, 센 나라는 비싸게
     const P = power(E, vil), hi = Math.max(...P.map(a => a.score)), lo = Math.min(...P.map(a => a.score));
     E.n.forEach((K, i) => {

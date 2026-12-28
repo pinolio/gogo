@@ -27,7 +27,7 @@
       const { E, vil } = VL.local(), now = Date.now(); if (!E.g || !E.n) return null; const P = FO.power(E, vil);
       return { hot: E.hot.map(Math.round), car: E.g.flatMap((g, i) => g.car.map((c, j) => [i * 100 + j, i, c.src, c.to, c.k, c.n, c.dep, c.arr, c.hit === c.dep ? 1 : 0, c.esc === c.dep ? 1 : 0]).filter(c => c[4] && c[7] > now)), g: E.g.map((g, i) => ({ cap: Math.round(g.cap), lv: g.lv, news: g.news, cars: g.car.length, own: KR.VIL.filter(v => GU.ownOf(E.inf[v.id]) === i).map(v => v.id) })), o: E.o || [], help: E.help || {}, merit: E.merit || {}, n: E.n.map((k, i) => Object.assign({}, k, P[i], { gold: Math.round(k.gold), pop: Math.round(P[i].pop) })), hate: loc.hate(E), ask: E.g.map(g => g.ask), fond: BD.loc.fond(E), askd: BD.loc.done(E), escn: BD.loc.esc(E), dm: DM.loc.get(E) };
     },
-    rob(id) { const { E, save } = VL.local(), g = Math.floor(id / 100), c = E.g[g] && E.g[g].car[id % 100], now = Date.now(); if (!c || !c.k || c.st !== 'g' || c.arr <= now || c.hit === c.dep) return { no: 'gone' }; const n = Math.ceil(c.n * C.LOOT), cnt = (loc.hate(E)[g] || 0) + 1; c.n -= n; c.hit = c.dep; E.hate[g] = [cnt, now]; E.g[g].news.unshift([now, 'r', c.k, n]); const fond = BD.loc.rob(E, g); save(); return { k: c.k, n, g, cnt, fond }; },
+    rob(id) { const { E, save } = VL.local(), g = Math.floor(id / 100), c = E.g[g] && E.g[g].car[id % 100], now = Date.now(); if (!c || !c.k || c.st !== 'g' || c.arr <= now || c.hit === c.dep) return { no: 'gone' }; const n = Math.ceil(c.n * C.LOOT), cnt = (loc.hate(E)[g] || 0) + 1; c.n -= n; c.hit = c.dep; E.hate[g] = [cnt, now]; E.g[g].news.unshift([now, 'r', c.k, n]); const fond = BD.loc.rob(E, g); window.GoRPGSect.loc.rob(E, FO.natOf(VL.BY[GL[g].home])); save(); return { k: c.k, n, g, cnt, fond }; },
     fine(g) { const { E, save } = VL.local(), n = loc.hate(E)[g]; if (!n) return { g: 0 }; delete E.hate[g]; E.g[g].cap += C.FINE * n; E.g[g].news.unshift([Date.now(), 'x', C.FINE * n]); save(); return { g: C.FINE * n }; },
     hunt(r, n, b) {
       const { E, save } = VL.local(); if (!E.hot) return null; const o = onRoad(E.o, r), was = o ? (E.help = E.help || {})[o.id] || 0 : 0, out = {}; E.hot[r] = Math.max(0, E.hot[r] - C.KILL * n * (o ? KG.CFG.KILL2 : 1) - (b ? C.BOSS : 0));
@@ -52,6 +52,7 @@
     const row = U.row, bar = (v, max, col) => `<span style="display:block;height:8px;border-radius:4px;background:#1D2340;margin-top:4px;overflow:hidden"><span style="display:block;height:8px;width:${Math.max(3, Math.min(100, Math.round(v / max * 100)))}%;background:${col}"></span></span>`, dot = g => `<b style="flex:none;width:30px;height:30px;border-radius:50%;background:${GL[g].color};color:#1D2340;display:inline-flex;align-items:center;justify-content:center;font-size:15px">${GL[g].name[0]}</b>`;
     const OTN = { H: '토벌령', P: '포졸 보내기', T: '봉수대와 성벽 쌓기', R: '저수지 파기', B: '다리 놓기', W: '시설 돕기', M: '재료 보내기', X: '세금 덜어 주기', G: '상단 호위', F: '나라 잔치', C: '새 이장 보내기' };
     const pp = window.GoRPGPaper.engine(X, { row, nm, vName, jo, F, ago, W: () => W, orderName: k => (OTN[k] || '') });   // 소식지 · 게시판과 전령 · 명예 비석 · 구휼 (paper.js)
+    const sc = window.GoRPGSect.engine(X, { row, bar, nm, vName, jo, F, ago, left });   // 문파와 세력 (sect.js)
     const lf = LF.engine(X, { row, vName, jo });   // 날씨와 밤낮 · 사람의 일생 (life.js)
     const bd = BD.engine(X, { W: () => W, call, okField: U.okField, row, dot, bar, left, nm, vName, jo, F });   // 상단 부탁 · 친분도 · 마차 호위 (bond.js)
     const dn = DM.engine(X, { W: () => W, call, okField: U.okField, row, bar, left, vName, jo, F, news: L => news(L), local: f => { const { E, save } = VL.local(), r = f(E); save(); return r; } });   // 요괴왕 · 침공 (demon.js)
@@ -75,7 +76,7 @@
     /* 마을 안: 다 지은 공사 · 공사 감독 · 잔칫상 (villageui.js 가 자리를 잡아 줌) */
     const WIMG = { T: ['prop_beacon', 104], R: ['kr_well', 70], B: ['dr_bridge', 64] };
     function workDefs(V, st) {
-      const s = st && st.s, out = dn.defs(V).concat(bd.defs(V), pp.defs(V)); if (!s) return out; Object.keys(KG.WORKS).forEach(k => { const [f, n, d] = KG.WORKS[k]; if (s[f]) out.push({ name: `${k === 'T' ? '봉수대' : n} ${s[f]}단계`, img: WIMG[k][0], h: WIMG[k][1], color: '#9CFFD8', still: true, lines: [`왕명으로 지은 ${n}`, ...d.split(', ')] }); });
+      const s = st && st.s, out = dn.defs(V).concat(bd.defs(V), sc.defs(V), pp.defs(V)); if (!s) return out; Object.keys(KG.WORKS).forEach(k => { const [f, n, d] = KG.WORKS[k]; if (s[f]) out.push({ name: `${k === 'T' ? '봉수대' : n} ${s[f]}단계`, img: WIMG[k][0], h: WIMG[k][1], color: '#9CFFD8', still: true, lines: [`왕명으로 지은 ${n}`, ...d.split(', ')] }); });
       const o = (W.o || []).find(q => KG.WORKS[q.k] && q.a === V.id && q.till > Date.now()); if (o) out.push({ name: '공사 감독', img: 'npc_vil4', h: 64, color: '#FFD23F', lines: [`왕명으로 ${jo(KG.WORKS[o.k][1], '을', '를')} 짓고 있소. ${left(o.till)} 뒤면 끝나오.`, '돌 하나도 반듯하게 놓아야 오래간다오.'] });
       if (feastAt(V)) { out.push({ name: '잔칫상', img: 'prop_jars', h: 60, color: '#FFD23F', key: 'feast', still: true }); out.push({ name: '잔치 구경꾼', img: 'npc_vil1', h: 64, color: '#FFC0E8', lines: ['나라 잔치라 떡도 나누어 준대요!', '밤하늘에 불꽃이 정말 고와요.'] }); } return out;
     }
@@ -84,7 +85,7 @@
       return X.head('나라 잔치', `${FO.NAT[i][1]}의 ${FO.NAT[i][2]}가 요괴를 잘 막은 백성에게 베푸는 잔치 · ${left(o.till)} 남음`.replace('왕가', '왕이')) + `<ul class="rg-list">${row(X.icon('hp' + t), '잔칫상의 체력 포션 5개', '누구나 잔치마다 한 번')}${row(X.icon('mp' + t), '잔칫상의 마나 포션 5개', '누구나 잔치마다 한 번')}</ul><div class="rg-tabs" style="margin-top:12px"><button type="button" class="rg-mini" style="min-width:140px;padding:10px 16px;font-size:15px" data-feast="${t}" ${got ? 'disabled' : ''}>${got ? '이미 받았어요' : '잔칫상 받기'}</button></div>`;
     }
     function enter(M) {
-      const id = ++run, map = G.map; stay = 0; flush(); if (M.kind !== 'field') { if (M.kind === 'village') load().catch(() => {}); pp.enter(M); return; }
+      const id = ++run, map = G.map; stay = 0; flush(); if (M.kind !== 'field') { if (M.kind === 'village') load().catch(() => {}); pp.enter(M); return; } sc.enter();
       load().then(() => { if (id !== run || G.map !== map) return; meet(cartAt(M.id)); lord(M); troop(M); dn.enter(M); });
     }
     function tick(dt) {
@@ -125,7 +126,7 @@
     function prize(r, n, g) {   // 토벌령 상금: 그 길에서 60마리가 떨어뜨리는 골드만큼
       const o = onRoad(W.o, r), i = o ? o.n : 0, x = Math.max(100, Math.round(g * KG.CFG.PRIZE)); (W.merit = W.merit || {})[i] = n; S().gold += x; X.dirty(); G.title = { t: 0, text: '토벌령의 공로를 세웠어요', sub: `${FO.NAT[i][1]}에 세운 공로 ${n}번 · ${meritOf(n)[1]}` }; X.say(`나라에서 상금 ${F(x)} G를 내렸어요`, 4.5);
     }
-    function hunted(m) { if (!G.map || m.rd || m.isClone) return; const r = GU.RS[G.map.M.id]; if (r == null) return; if (hunt.r !== r) { flush(); hunt.r = r; } hunt.n++; if (!m.hb && m.gold) hunt.g = hunt.g ? hunt.g * 0.9 + m.gold * 0.1 : m.gold; if (m.hb) { hunt.b = true; X.say(m.inv ? '요괴왕의 선봉장을 물리쳤어요!' : '요괴 두목을 물리쳐 길이 한결 조용해졌어요', 3.5); } if (m.hb || hunt.n >= (dn.here() ? 8 : 25)) flush(); }
+    function hunted(m) { if (!G.map || m.rd || m.isClone) return; const r = GU.RS[G.map.M.id]; if (r == null) return; if (hunt.r !== r) { flush(); hunt.r = r; } hunt.n++; sc.hunted(r, m.hb ? 0 : m.gold); if (!m.hb && m.gold) hunt.g = hunt.g ? hunt.g * 0.9 + m.gold * 0.1 : m.gold; if (m.hb) { hunt.b = true; X.say(m.inv ? '요괴왕의 선봉장을 물리쳤어요!' : '요괴 두목을 물리쳐 길이 한결 조용해졌어요', 3.5); } if (m.hb || hunt.n >= (dn.here() ? 8 : 25)) flush(); }
     /* ---------- 창: 마차 ---------- */
     const hateTxt = n => (n >= C.NOSHOP ? '관리하는 마을의 가게가 모두 거절해요' : n >= C.NOMAT ? '관리하는 마을에서 채집물을 살 수 없고 다른 물건은 20% 비싸요' : n === 2 ? '관리하는 마을의 물건이 20% 비싸요' : n ? '관리하는 마을의 물건이 10% 비싸요' : '사이가 나쁘지 않아요');
     function cartHtml() {
@@ -199,11 +200,11 @@
       ask(); if (!W.hot) return ok ? '<p class="sub">길 소식을 모으고 있어요…</p>' : ''; const vis = new Set(S().visited || []), L = GU.ROAD.filter(r => vis.has(r.a) || vis.has(r.b)).sort((a, b) => W.hot[b.i] - W.hot[a.i]).slice(0, 12);
       return `<p class="sub">요괴 기세는 가만히 두면 올라요. 60이 넘으면 보부상과 마차가 자주 털리고, 90이 넘으면 요괴 무리가 마을을 덮쳐 시설이 무너져요. <b>그 길에서 사냥하면 기세가 내려가고</b>, 70이 넘는 길에는 요괴 두목이 나타나요.</p><p class="sub">${HOT.map((h, i) => `<b style="color:${h[2]}">${['0~29', '30~59', '60~84', '85~100'][i]} ${h[1]}</b>`).join(' · ')}</p><h4>가 본 곳 둘레의 위험한 길</h4><ul class="rg-list">` + L.map(r => { const h = W.hot[r.i], H = hotOf(h); return row(`<b style="flex:none;width:44px;text-align:center;font-size:20px;color:${H[2]}">${h}</b>`, `${vName(r.a)} ~ ${vName(r.b)} <small style="color:${H[2]}">${H[1]}</small>`, `${r.S.filter(s => vis.has(s)).map(s => VL.BY[s].name).slice(0, 4).join(', ') || '아직 가 보지 않은 길'}${bar(h, 100, H[2])}`); }).join('') + '</ul>';
     }
-    function worldHtml(a) { if (a && a.v) { view = a.v; a.v = ''; } view = view || 'd'; const T = [['d', '어제 소식'], ['n', '나라 살림'], ...(W.o ? [['o', '왕의 명령']] : []), ['g', '상단'], ...(W.dm ? [['y', '요괴왕']] : []), ['r', '위험한 길'], ['w', '날씨'], ['h', '명예 비석'], ...(pp.admin() ? [['c', '점검']] : [])], k = FO.cal(Date.now()); return X.head('세상 소식', `${k.y}년 ${k.m}월 ${k.d}일 ${FO.SEASON[k.s]} · 실제 6시간이 하루예요`) + `<div class="rg-tabs">${T.map(([i, n]) => `<button type="button" data-wtab="${i}" aria-pressed="${view === i}">${n}</button>`).join('')}</div>` + (view === 'o' ? orderHtml(G.map ? FO.natOf(G.map.M) : 0) : view === 'g' ? guildHtml() : view === 'y' && W.dm ? (ask(), dn.html()) : view === 'r' ? roadHtml() : view === 'w' ? lf.html() : view === 'd' ? pp.html() : view === 'h' ? pp.heroHtml() : view === 'c' && pp.admin() ? pp.healthHtml() : nationHtml(G.map ? FO.natOf(G.map.M) : 0)); }
+    function worldHtml(a) { if (a && a.v) { view = a.v; a.v = ''; } view = view || 'd'; const T = [['d', '어제 소식'], ['n', '나라 살림'], ...(W.o ? [['o', '왕의 명령']] : []), ['g', '상단'], ['m', '문파와 세력'], ...(W.dm ? [['y', '요괴왕']] : []), ['r', '위험한 길'], ['w', '날씨'], ['h', '명예 비석'], ...(pp.admin() ? [['c', '점검']] : [])], k = FO.cal(Date.now()); return X.head('세상 소식', `${k.y}년 ${k.m}월 ${k.d}일 ${FO.SEASON[k.s]} · 실제 6시간이 하루예요`) + `<div class="rg-tabs">${T.map(([i, n]) => `<button type="button" data-wtab="${i}" aria-pressed="${view === i}">${n}</button>`).join('')}</div>` + (view === 'o' ? orderHtml(G.map ? FO.natOf(G.map.M) : 0) : view === 'g' ? guildHtml() : view === 'm' ? sc.listHtml() : view === 'y' && W.dm ? (ask(), dn.html()) : view === 'r' ? roadHtml() : view === 'w' ? lf.html() : view === 'd' ? pp.html() : view === 'h' ? pp.heroHtml() : view === 'c' && pp.admin() ? pp.healthHtml() : nationHtml(G.map ? FO.natOf(G.map.M) : 0)); }
     // 성: 수도에서는 왕, 다른 성에서는 장군이 나라 사정을 알려 줌
     function castleHtml(M) { const i = FO.natOf(M), cap = FO.CAPITAL[M.name], who = cap ? `${FO.NAT[i][1]}의 ${FO.NAT[i][2]}` : '성을 지키는 장군', h = nationHtml(i); return h ? (W.o ? `<h4>${cap ? `${who}의 교지` : `${FO.NAT[i][1]} ${FO.NAT[i][2]}의 교지`}</h4>` + orderHtml(i, 6) : '') + `<h4>${jo(who, '이', '가')} 들려주는 나라 사정</h4>` + h : ''; }
     function click(d) {
-      if (bd.click(d) || dn.click(d) || pp.click(d)) return true;
+      if (bd.click(d) || dn.click(d) || pp.click(d) || sc.click(d)) return true;
       if ('carthit' in d) { X.close(); attack(); return true; }
       if (d.feast) { const o = G.map && feastAt(G.map.M); if (!o || S().feast === o.id) return true; const a = X.item('hp' + d.feast, 5), b = X.item('mp' + d.feast, 5); if (!a && !b) { X.say('가방이 가득 찼어요', 3); return true; } S().feast = o.id; X.dirty(); X.say('잔칫상에서 포션을 받았어요', 3); X.redraw(['feast']); return true; }
       if (d.world) { X.open('world', { v: d.world }); return true; }
@@ -212,7 +213,7 @@
       return false;
     }
     const why = V => { const n = hateAt(V), o = owner(V); return n ? `<p class="sub"><b style="color:#FFB36B">${GL[o].name}의 미움 ${n}</b> · ${hateTxt(n)} · 이장 댁 「마을 살림」의 상단 목록에서 배상금을 내면 풀려요</p>` : o >= 0 && W.ask && bd.off(o) ? `<p class="sub"><b style="color:#7CF0A0">${GL[o].name}의 ${BD.rankOf(bd.fond(o))[1]}</b> · 이 마을의 물건을 ${Math.round(bd.off(o) * 100)}% 싸게 사요</p>` : ''; };
-    return { enter, tick, kill, drawMon, attack, guards, guarded, dismiss, guardLv, meet, lord, hunted, flush, cartHtml, feastHtml, askHtml: bd.html, siegeHtml: dn.siegeHtml, drawCart: (c, cx, cy, w) => { bd.draw(c); dn.draw(c, cx, cy, w); }, dn, lf, pp, workDefs, townOrder, popHtml, worldHtml, castleHtml, click, mul, why, FN, noMat: V => hateAt(V) >= C.NOMAT, noShop: V => hateAt(V) >= C.NOSHOP, guildOf: V => (GL[owner(V)] || {}).name };
+    return { enter, tick, kill, drawMon, attack, guards, guarded, dismiss, guardLv, meet, lord, hunted, flush, cartHtml, feastHtml, askHtml: bd.html, sectHtml: sc.html, bonus: sc.bonus, siegeHtml: dn.siegeHtml, drawCart: (c, cx, cy, w) => { bd.draw(c); dn.draw(c, cx, cy, w); }, dn, lf, pp, workDefs, townOrder, popHtml, worldHtml, castleHtml, click, mul, why, FN, noMat: V => hateAt(V) >= C.NOMAT, noShop: V => hateAt(V) >= C.NOSHOP, guildOf: V => (GL[owner(V)] || {}).name };
   }
   window.GoRPGGuildUI = { engine, load, W: () => W, hotAt, hotOf, HOT, cartAt, onRoad };
 })();

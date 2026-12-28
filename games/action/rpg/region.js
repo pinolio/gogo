@@ -53,7 +53,8 @@
     [/늪|갈대|나루|강|호수|호$|못|연못|물길|물마을|운하|주산지|폭포|회룡포|소양/, 'wet'], [/숲|솔|대숲|덩굴|사$|절$|서원|단풍|초당|삼나무|신궁|자락|참배길|계곡|골짜기/, 'forest'], [/령$|고개|재$|바위|봉|산|조령|벼랑|고갯길|비탈|돌/, 'mount']
   ];
   const LOOK = ['field', 'forest', 'wet', 'sand', 'mount', 'snow', 'cave', 'mount', 'volcano'], h = s => { let v = 7; for (const c of s) v = (v * 31 + c.charCodeAt(0)) >>> 0; return v; };
-  const guess = m => { if (m.ship) return /운하|요도강|이강|부춘강|삼협|적벽|미산|영거|압록강|남호|동정/.test(m.name) ? 'wet' : 'sea'; if (SET[m.name]) return SET[m.name]; if (m.region === 5) return 'snow'; const r = RULE.find(q => q[0].test(m.name)); return r ? r[1] : LOOK[m.region] || 'field'; };
+  if (ASIA && ASIA.LAND) { Object.assign(SET, ASIA.LAND); Object.assign(SPEC, ASIA.SPEC); }   // 새 마을 길 (asia2.js)
+  const guess = m => { if (m.ship && !SET[m.name]) return /운하|요도강|이강|부춘강|삼협|적벽|미산|영거|압록강|남호|동정/.test(m.name) ? 'wet' : 'sea'; if (SET[m.name]) return SET[m.name]; if (m.region === 5) return 'snow'; const r = RULE.find(q => q[0].test(m.name)); return r ? r[1] : LOOK[m.region] || 'field'; };
   /* ---------- 스테이지마다 특성과 몬스터 ---------- */
   const DEF = {}; D.MAPS.forEach(m => { if (m.kind === 'field' && !m.boss) [m.mon, m.mon2].forEach(d => { if (d && d.name && !DEF[d.name]) DEF[d.name] = d; }); });
   const wae = d => !!d && /왜/.test(d.name), STAGE = D.MAPS.filter(m => m.kind === 'field' && m.geo && !m.sid);

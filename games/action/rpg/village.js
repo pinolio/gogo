@@ -120,7 +120,7 @@
     rob(v) {
       loc.peds(); const p = L.p[v], now = Date.now(); if (!p || p.st !== 'g' || p.at <= now) return { no: 'gone' };
       const c = L.cnt[v], n = (c && now - c[1] < CFG.ROB_KEEP * H ? c[0] : 0) + 1, r = { k: p.k, n: p.n, cnt: n }; L.cnt[v] = [n, now]; if (n >= CFG.ROB_BAN) { L.ban[v] = now + CFG.BAN * H; r.ban = L.ban[v]; }
-      const s = L.v[v]; s.hurt++; s.news.unshift([now, 'r', p.k, p.n]); s.news.length = Math.min(12, s.news.length); p.st = 'r'; p.at = now + 3 * H; saveL(); return r;
+      const s = L.v[v]; s.hurt++; s.news.unshift([now, 'r', p.k, p.n]); s.news.length = Math.min(12, s.news.length); p.st = 'r'; p.at = now + 3 * H; window.GoRPGSect.loc.rob(L, -1, v); saveL(); return r;
     },
     fine(v) { loc.peds(); const g = fineOf(v); if (!g) return { g: 0 }; const s = L.v[v]; s.gold += g; s.tax += g; s.news.unshift([Date.now(), 'x', g]); s.news.length = Math.min(12, s.news.length); delete L.ban[v]; delete L.cnt[v]; saveL(); return { g }; },
     tax(v, g) { const s = local().vil(v); s.gold += g; s.tax += g; saveL(); }

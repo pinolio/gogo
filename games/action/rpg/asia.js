@@ -260,7 +260,9 @@
   /* 도시 꾸미기 자료 (natcity.js 가 씀): 그림 이름은 img/v79
    *  house 도시의 집 · hut 작은 마을의 집 = [그림, 폭px, 막는 칸 가로, 세로] · pond 광장 연못 · garden 정원 · tree 가로수 · bloom 꽃나무 · lamp 등불 · guard 명소 앞 한 쌍 · pot 화분 · stall 가판대 · shed 창고 · gate 아래 출구의 문 · water 운하가 흐르는 도시 */
   const LOOK = {
-    kr: { bld: 'n_kr_b_', stall: ['n_kr_stall'], shed: 'n_kr_shed' },   // 새로 지은 한반도 마을의 가게 그림 (korvil.js)
+    kr: { bld: 'n_kr_b_', stall: ['n_kr_stall'], shed: 'n_kr_shed',   // 새로 지은 한반도 마을의 가게 그림 (korvil.js) · 아래는 한양 (capital.js)
+      house: [['n_kr_h4', 188, 6, 3], ['n_kr_h5', 194, 6, 3], ['n_kr_h6', 188, 6, 3]], hut: [['n_kr_h1', 180, 5, 3], ['n_kr_h2', 178, 5, 3], ['n_kr_h3', 178, 5, 3]], tree: [['n_t_zelkova', 112], ['n_t_ginkgo', 104], ['n_t_pine1', 112], ['n_t_persimmon', 104]], bloom: [['n_t_cherry', 114], ['n_t_maple', 104], ['n_t_pine1', 114], ['n_t_magnolia', 106]],
+      lamp: ['n_kr_lamp', 42], pot: ['n_kr_jars', 60], side: [['n_kr_jars', 64, 2], ['n_kr_basket', 58, 2], ['n_kr_well', 84, 2]], petal: ['#FFE45C', '#FF8AB0', '#FFFFFF'] },
     jp: { house: [['4', 178], ['6', 206], ['5', 176], ['4b', 178], ['2', 204], ['6b', 206], ['5b', 176]].map(q => ['n_jp_h' + q[0], q[1], 6, 4]), hut: [['n_jp_h1', 160, 5, 3], ['n_jp_h2', 178, 5, 3], ['n_jp_h3', 164, 5, 3]], bld: 'n_jp_b_',
       pond: ['n_jp_pool', 280, 8, 4], garden: ['n_jp_pool', 216, 6, 3], tree: [['n_t_cherry', 118], ['n_t_pine1', 116], ['n_t_maple', 104], ['n_t_cherry', 118]], bloom: [['n_t_cherry', 124], ['n_t_cherry', 124], ['n_t_pine2', 116]],
       lamp: ['jp_lamp', 42], guard: ['jp_stonelamp', 50], pot: ['jp_pot', 46], stall: ['n_jp_stall', 136, 3, 1], shed: 'n_jp_shed', gate: { n: 'jp_torii2', pw: 1 }, petal: ['#FFC2D8', '#FF9EC2', '#FFFFFF'], water: ['오사카', '에도', '히로시마', '후쿠오카', '나하'] },
