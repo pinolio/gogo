@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=513'; let R = R11;   // R = 지금 경기의 규칙 (11대11 또는 2대2)
+  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=514'; let R = R11;   // R = 지금 경기의 규칙 (11대11 또는 2대2)
   const BTN = [['shot', '슛', '태클'], ['pass', '패스', '같이 압박'], ['short', '짧은 슛', '공 뺏기'], ['swap', '선수 교체', '선수 교체']], CODE = { shot: 0, pass: 1, short: 2, swap: 3 }, LONG = { shot: '강슛', pass: '롱패스', short: '칩슛' };
   const ACTS = ['', 'shot', 'flick', 'pass', 'poke', 'throw', 'slide', 'fall', 'stumble', 'dive', 'head'], FULL = R.FULL, SPS = ['', 'throw', 'corner', 'gk', 'free', 'pen'];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), clockText = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -27,7 +27,7 @@
   .sc-short { width: 78px; height: 78px; right: 106px; bottom: 106px; background: #FFD23F; }
   .sc-swap { width: 74px; height: 74px; right: 14px; bottom: 134px; background: #7CC4FF; font-size: 16px; }
   .sc-b.long i { background: rgba(255, 90, 60, .75); } .sc-pass.long i { background: rgba(60, 140, 255, .7); }
-  .sc-pad.def .sc-b { font-size: 15px; } .sc-pad.def .sc-shot { font-size: 21px; }
+  .sc-pad.def .sc-b { font-size: 15px; } .sc-pad.def .sc-shot { font-size: 21px; } .sc-pad .sc-shot.sl { font-size: 17px; }
   @media (orientation: portrait) {
     .cabinet[data-g="soccer"]:fullscreen, .cabinet[data-g="soccer"].fs-max { flex-direction: column; justify-content: center; }
     .cabinet[data-g="soccer"]:-webkit-full-screen { flex-direction: column; }
@@ -92,8 +92,13 @@
       let padKey = '';
       function syncPad() {   // 공을 가졌는지에 따라 버튼 이름이 바뀜 + 누른 만큼 차오름
         if (!pad) return; const on = phase === 'play'; if (pad.classList.contains('on') !== on) pad.classList.toggle('on', on); if (!on || !M) return; const at = attacking(), key = at ? 'a' : 'd';
-        if (key !== padKey) { padKey = key; pad.classList.toggle('def', !at); BTN.forEach(b => { pad.querySelector('.sc-' + b[0] + ' span').textContent = at ? b[1] : b[2]; }); }
-        BTN.forEach(b => { if (b[0] === 'swap') return; const e = pad.querySelector('.sc-' + b[0]), i = e.firstChild, t = held[b[0]], s = t != null && at ? (performance.now() - t) / 1000 : 0, h = s ? Math.round(Math.min(1, s / FULL) * 100) + '%' : '0', lg = s > R.HOLD; if (i.style.height !== h) i.style.height = h; if (e.classList.contains('long') !== lg) { e.classList.toggle('long', lg); e.lastChild.textContent = lg ? LONG[b[0]] : at ? b[1] : b[2]; } });
+        const sn = shotName(at), se = pad.querySelector('.sc-shot'); if (se.dataset.n !== sn && !se.classList.contains('long')) { se.dataset.n = sn; se.classList.toggle('sl', sn.length > 4); se.lastChild.textContent = sn; }
+        if (key !== padKey) { padKey = key; pad.classList.toggle('def', !at); BTN.forEach(b => { if (b[0] !== 'shot') pad.querySelector('.sc-' + b[0] + ' span').textContent = at ? b[1] : b[2]; }); }
+        BTN.forEach(b => { if (b[0] === 'swap') return; const e = pad.querySelector('.sc-' + b[0]), i = e.firstChild, t = held[b[0]], s = t != null && at ? (performance.now() - t) / 1000 : 0, h = s ? Math.round(Math.min(1, s / FULL) * 100) + '%' : '0', lg = s > R.HOLD; if (i.style.height !== h) i.style.height = h; if (e.classList.contains('long') !== lg) { e.classList.toggle('long', lg); e.lastChild.textContent = lg ? LONG[b[0]] : b[0] === 'shot' ? sn : at ? b[1] : b[2]; } });
+      }
+      let situK = '', situT = 0;
+      function shotName(at) {   // 슛 버튼 이름: 지금 누르면 나갈 동작 (글자가 깜빡이지 않게 0.25초는 그대로 둠)
+        const k = (isHost() ? M.situ(my) : my.si) || '', t = performance.now(); if (k !== situK && (k === 'head' || k === 'slide' || t - situT > 250)) { situK = k; situT = t; } return situK === 'head' ? '헤딩' : situK === 'slide' ? '슬라이딩 슛' : at || situK === 'shot' ? '슛' : '태클';
       }
       const attacking = () => (isHost() ? M.attacking(my) : !!M.at[my.side]);
       function bigScreen() {   // 휴대폰: 시작하면 전체 화면 + 가로
@@ -107,7 +112,7 @@
       const say = (text, color, sec) => { flash = { text, color, until: performance.now() + (sec || 1.2) * 1000, t0: performance.now() }; };
       function events(list) {
         list.forEach(e => { sound(e); if (view.use) view.mod().fx(e); const [k, , , a] = e;
-          if (TALK[k]) say(TALK[k], k === 'offside' || k === 'foul' || k === 'pen' ? '#FF9A92' : '#FFFFFF', k === 'half' || k === 'so' ? 2.4 : 1.5); else if (k === 'yellow' || k === 'red') card = { red: k === 'red', name: who(a), until: performance.now() + 2200 }; else if (k === 'goal') { const w = M.scorer; say(M.own2 && !M.so ? '자책골!' : (w >= 0 ? who(w) + ' ' : '') + '골인!', '#FFD23F', 2.6); status(); } else if (k === 'save' && a) say('골키퍼가 막았어요!', '#9FE8FF'); else if (k === 'post') say('골대를 맞았어요!', '#FFFFFF'); });
+          if (TALK[k]) say(TALK[k], k === 'offside' || k === 'foul' || k === 'pen' ? '#FF9A92' : '#FFFFFF', k === 'half' || k === 'so' ? 2.4 : 1.5); else if (k === 'yellow' || k === 'red') card = { red: k === 'red', name: who(a), until: performance.now() + 2200 }; else if (k === 'goal') { const w = M.scorer; say(M.own2 && !M.so ? '자책골!' : (w >= 0 ? who(w) + ' ' : '') + '골인!', '#FFD23F', 2.6); status(); } else if (k === 'save' && a) say('골키퍼가 막았어요!', '#9FE8FF'); else if (k === 'headshot') say('헤딩 슛!', '#FFE45C', 1); else if (k === 'slideshot') say('슬라이딩 슛!', '#FFE45C', 1); else if (k === 'post') say('골대를 맞았어요!', '#FFFFFF'); });
       }
       const status = () => hooks.onTurn({ text: `${KT[0].name} ${M.score[0]} : ${M.score[1]} ${KT[1].name}`, side: my ? my.side : 0 });
       function finish(win, why) {
@@ -121,11 +126,11 @@
       /* ---------- 온라인 ---------- */
       const SNAP = 80; const send = m => { if (online() && hooks.onMove) { m.n = net.me; hooks.onMove(m); } }, r2 = v => Math.round(v * 100);
       function snap() {
-        send({ k: 'st', ph: M.phase, c: Math.round(M.count * 10) / 10, sc: M.score, t: Math.round(M.time * 10) / 10, hf: M.half, fl: M.flip, s: M.sp ? [SPS.indexOf(M.sp.type), M.sp.on ? 1 : 0, M.sp.side] : 0, so: M.so, w: M.win, f: M.scorer, o: M.own2 ? 1 : 0, ow: M.own, to: M.to, b: [r2(M.ball.x), r2(M.ball.y), r2(M.ball.z), r2(M.ball.vx), r2(M.ball.vy), r2(M.ball.vz)], p: M.p.map(p => [r2(p.x), r2(p.z), r2(p.dir), ACTS.indexOf(p.act), r2(p.at), r2(p.vx), r2(p.vz), p.sz < 0 ? -1 : 1]), h: M.humans.map(h => [h.n, h.ctrl]), at: [0, 1].map(s => (M.own >= 0 ? M.p[M.own].side === s : M.last >= 0 && M.p[M.last].side === s && M.to >= 0) ? 1 : 0), ev: net.ev.splice(0) });
+        send({ k: 'st', ph: M.phase, c: Math.round(M.count * 10) / 10, sc: M.score, t: Math.round(M.time * 10) / 10, hf: M.half, fl: M.flip, s: M.sp ? [SPS.indexOf(M.sp.type), M.sp.on ? 1 : 0, M.sp.side] : 0, so: M.so, w: M.win, f: M.scorer, o: M.own2 ? 1 : 0, ow: M.own, to: M.to, b: [r2(M.ball.x), r2(M.ball.y), r2(M.ball.z), r2(M.ball.vx), r2(M.ball.vy), r2(M.ball.vz)], p: M.p.map(p => [r2(p.x), r2(p.z), r2(p.dir), ACTS.indexOf(p.act), r2(p.at), r2(p.vx), r2(p.vz), p.sz < 0 ? -1 : 1]), h: M.humans.map(h => [h.n, h.ctrl, M.situ(h)]), at: [0, 1].map(s => (M.own >= 0 ? M.p[M.own].side === s : M.last >= 0 && M.p[M.last].side === s && M.to >= 0) ? 1 : 0), ev: net.ev.splice(0) });
       }
       function gotSnap(m) {
         net.sm.push(m); M.phase = m.ph; M.count = m.c; M.score = m.sc; M.time = m.t; M.half = m.hf; M.flip = m.fl; M.sp = Array.isArray(m.s) ? { type: SPS[m.s[0]] || '', on: !!m.s[1], side: m.s[2] } : null; M.so = m.so || null; M.win = m.w; M.scorer = m.f; M.own2 = !!m.o; M.own = m.ow; M.at = m.at; m.p.forEach((a, i) => { const p = M.p[i]; if (!p) return; p.act = ACTS[a[3]] || ''; p.at = a[4] / 100; p.vx = a[5] / 100; p.vz = a[6] / 100; p.sz = a[7]; p.off = a[1] < -6000; }); M.ball.vx = m.b[3] / 100; M.ball.vy = m.b[4] / 100; M.ball.vz = m.b[5] / 100;
-        M.to = m.to; m.h.forEach(q => { const h = M.humans.find(u => u.n === q[0]); if (h) h.ctrl = q[1]; }); if (Array.isArray(m.ev)) events(m.ev);
+        M.to = m.to; m.h.forEach(q => { const h = M.humans.find(u => u.n === q[0]); if (h) { h.ctrl = q[1]; h.si = q[2]; } }); if (Array.isArray(m.ev)) events(m.ev);
       }
       function guest(dt) {   // 손님: 받은 자리 사이를 이어 그림 + 내 조이스틱 보내기
         const sm = net.sm; if (sm.ready) { const a = sm.prev || sm.cur, b = sm.cur, far = Math.hypot(a.b[0] - b.b[0], a.b[2] - b.b[2]) > 600, f = (x, y) => (far ? y : sm.mix(x, y)) / 100; M.ball.x = f(a.b[0], b.b[0]); M.ball.y = f(a.b[1], b.b[1]); M.ball.z = f(a.b[2], b.b[2]); M.p.forEach((p, i) => { const q = a.p[i], r = b.p[i]; p.x = f(q[0], r[0]); p.z = f(q[1], r[1]); p.dir = r[2] / 100; p.at += dt; }); }
@@ -153,7 +158,7 @@
         ctx.save(); ctx.translate(cx, 8); ctx.scale(m, m); U.box(ctx, -190, 0, 380, 44, 14, 'rgba(18,26,74,.88)', '#FFFFFF', 2); [0, 1].forEach(s => { const x = s ? 32 : -78; U.box(ctx, x, 4, 46, 36, 9, KT[s].c, KT[s].m === KT[s].c ? '#FFFFFF' : KT[s].m, 2.5); U.text(ctx, String(M.score[s]), x + 23, 23, 27, KT[s].ink, { line: 0, w: 900 }); }); U.text(ctx, M.so ? '승부차기' : M.half > 1 ? '후반' : '전반', 0, 13, 11.5, '#FFE45C', { line: 0 }); U.text(ctx, M.so ? M.so.sc[0] + ' : ' + M.so.sc[1] : clockText(M.time), 0, 30, 17, M.time < 15 && !M.so ? '#FF9A92' : '#FFFFFF', { line: 0 }); if (M.so) [0, 1].forEach(s => { for (let i = 0; i < Math.max(5, M.so.log[s].length); i++) { const v = M.so.log[s][i]; ctx.fillStyle = v == null ? 'rgba(18,26,74,.8)' : v ? '#5FE08A' : '#FF5A5F'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc((s ? 1 : -1) * (42 + i * 17), 56, 6, 0, 7); ctx.fill(); ctx.stroke(); } }); U.text(ctx, nm(0), -134, 23, 17, '#FFFFFF', { line: 0, max: 100, w: 800 }); U.text(ctx, nm(1), 134, 23, 17, '#FFFFFF', { line: 0, max: 100, w: 800 }); ctx.restore();
         // 작은 지도
         if (view.use) { const rw = 164 * m, rh = rw * R.HZ / R.HX, rx = cx - rw / 2, ry = H - rh - 8, X = x => rx + (x + R.HX) / (R.HX * 2) * rw, Z = z => ry + (z + R.HZ) / (R.HZ * 2) * rh; U.box(ctx, rx, ry, rw, rh, 7, 'rgba(16,70,40,.62)', 'rgba(255,255,255,.75)', 1.5); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, ry); ctx.lineTo(cx, ry + rh); ctx.stroke(); M.p.forEach((p, i) => { if (p.off) return; ctx.fillStyle = KT[p.side].c; ctx.strokeStyle = KT[p.side].ink === '#1D2340' ? '#1D2340' : '#FFFFFF'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X(p.x), Z(p.z), (i === my.ctrl ? 5 : 2.9) * m, 0, 7); ctx.fill(); ctx.stroke(); if (i === my.ctrl) { ctx.strokeStyle = '#FFE45C'; ctx.lineWidth = 2.5; ctx.stroke(); } }); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(X(clamp(M.ball.x, -R.HX, R.HX)), Z(M.ball.z), 2.6 * m, 0, 7); ctx.fill(); }
-        if (!phone && phase === 'play') { const a = attacking(); ['J ' + (a ? '슛' : '태클'), 'K ' + (a ? '패스' : '같이 압박'), 'L ' + (a ? '짧은 슛' : '공 뺏기'), 'I 선수 교체'].forEach((t, i) => U.tag(ctx, t, W - 368 + i * 104, H - 24, 13, { fill: ['#FF6A5A', '#6FE08A', '#FFD23F', '#7CC4FF'][i], color: '#1D2340' })); }
+        if (!phone && phase === 'play') { const a = attacking(); ['J ' + shotName(a), 'K ' + (a ? '패스' : '같이 압박'), 'L ' + (a ? '짧은 슛' : '공 뺏기'), 'I 선수 교체'].forEach((t, i) => U.tag(ctx, t, W - 368 + i * 104, H - 24, 13, { fill: ['#FF6A5A', '#6FE08A', '#FFD23F', '#7CC4FF'][i], color: '#1D2340' })); }
         if (M.phase === 'count' && M.count > 0 && M.time > M.halfSec - 0.01) { const f = (my.side ? -1 : 1) * M.flip; U.text(ctx, (M.half > 1 ? '후반' : '전반') + ' ' + Math.ceil(M.count), cx, H / 2 - 30, 74, '#FFD23F', { w: 900 }); U.text(ctx, f > 0 ? '오른쪽 골대로 공격해요 ▶' : '◀ 왼쪽 골대로 공격해요', cx, H / 2 + 46, 22 * m, '#FFFFFF'); }
         if (M.sp && M.sp.on && M.phase === 'play') { const mineK = M.own === my.ctrl && M.sp.side === my.side, pen = M.sp.type === 'pen'; if (mineK || (M.own >= 0 && M.p[M.own].gk && M.sp.side === my.side && M.sp.type === 'gk')) U.tag(ctx, pen ? '방향을 정하고 슛!' : M.sp.type === 'throw' || M.sp.type === 'gk' ? '방향을 정하고 패스!' : '방향을 정하고 패스나 슛!', cx, 84 * Math.min(m, 1.25), 17 * m, { fill: 'rgba(18,26,74,.86)', color: '#FFE45C' }); else if (pen && M.sp.side !== my.side) U.tag(ctx, '골키퍼가 몸을 날릴 쪽으로 조이스틱을 위나 아래로!', cx, 84 * Math.min(m, 1.25), 16 * m, { fill: 'rgba(18,26,74,.86)', color: '#9FE8FF' }); }
         if (card && card.until > now) { const x = cx - 74 * m, y = 150 * Math.min(m, 1.2); U.box(ctx, x, y, 30 * m, 42 * m, 5, card.red ? '#FF3B47' : '#FFD23F', '#FFFFFF', 3); U.text(ctx, card.name + (card.red ? ' 퇴장' : ' 경고'), x + 42 * m, y + 21 * m, 20 * m, '#FFFFFF', { align: 'left' }); }

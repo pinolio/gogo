@@ -3,7 +3,7 @@
  *  - 단위 m. x = 골대 쪽 길이(-40 ~ +40), z = 폭(-26 먼 쪽 ~ +26 가까운 쪽), y = 높이. 전반에는 편 0 이 오른쪽(+x)으로 공격, 후반에는 바뀜(flip)
  *  - 선수 p[편*11 + k] : k 0 골키퍼 · 1~4 수비 · 5~8 미드필더 · 9·10 공격 (4-4-2)
  *  - 사람(humans) = { side, ctrl(지금 움직이는 선수), ix, iz(조이스틱 -1~1) } + press(h, 버튼) / release(h, 버튼, 누른 초)
- *    버튼: shot 슛(짧게 = 빠른 슛, 길게 = 강슛)·태클 / pass 패스(길게 = 롱패스)·같이 압박 / short 짧은 슛(길게 = 칩슛)·공 뺏기 / swap 선수 교체
+ *    버튼: shot 슛(짧게 = 빠른 슛, 길게 = 강슛 · 주인 없는 공이면 상황에 따라 헤딩·슬라이딩 슛 = situ)·태클 / pass 패스(길게 = 롱패스)·같이 압박 / short 짧은 슛(길게 = 칩슛)·공 뺏기 / swap 선수 교체
  *  - 단계(phase): count 시작 전 · play · dead 휘슬 뒤 자리 잡기 · goal · half 하프타임 · over
  *  - 멈춘 공(sp): throw 스로인 · corner 코너킥 · gk 골킥 · free 프리킥 · pen 페널티킥. 비기면 승부차기(so)
  *  - ev = 이번에 생긴 일(소리·글자용)
@@ -68,7 +68,8 @@
       if (M.so) { if (p.gk) soDone(false); return; }
       if (p.gk) { M.hold = 1.4; return; }
       const hs = M.humans.filter(h => h.side === p.side); if (hs.length && !hs.some(h => h.ctrl === p.i)) setCtrl(hs.length === 1 ? hs[0] : hs.reduce((a, h) => (dist(P[h.ctrl], p) < dist(P[a.ctrl], p) ? h : a)), p.i);
-      const h = human(p); if (h && h.buf && M.t < h.buf.until) { const b = h.buf; h.buf = null; if (high) act(p, 'head'); kick(p, b.b, b.held, h.ix, h.iz); return; }
+      const h = human(p); if (h && h.buf && M.t < h.buf.until) { const b = h.buf; h.buf = null; if (high && p.act !== 'head') act(p, 'head'); if (high && b.b === 'shot') header(p, b.held, h); else kick(p, b.b, b.held, h.ix, h.iz); return; }
+      if (h && high && h.ch && h.ch.b === 'shot') { const s = M.t - h.ch.t; h.ch = null; if (p.act !== 'head') act(p, 'head'); header(p, s, h); return; }   // 슛을 누르고 있는데 공이 머리로 오면 바로 헤딩
       if (!h && high) {                                         // 컴퓨터 헤딩: 상대 골대 앞이면 슛, 우리 골대 앞이면 걷어 냄
         const f = att(p.side), dg = hyp(f * HX - p.x, p.z); if (dg < 12) { act(p, 'head'); shoot(p, 0.1, 0, 0, false, lv(p.side).err * 1.2); } else if (inPA(p.side, p.x, p.z)) { act(p, 'head'); release(p, f * (9 + rnd() * 4), 6, (p.z > 0 ? 1 : -1) * (3 + rnd() * 5)); ev('kick', B.x, B.z, 0.5); }
       }
@@ -96,25 +97,51 @@
       const h = M.humans.find(q => q.side === p.side && (q.ctrl === p.i || (p.gk && !sharedSide(q)))); if (h) setCtrl(h, m.i);
     }
     function shoot(p, held, ax, az, soft, err) {   // 슛: 짧게 = 빠르고 정확한 슛, 길게 = 강슛(너무 채우면 뜨기 쉬움) · 짧은 슛: 길게 = 칩슛
-      const f = att(p.side), gx = f * HX, k = gkOf(1 - p.side), d = hyp(gx - B.x, B.z), head = B.y > 1.35, pw = soft || head ? 0 : clamp((held - HOLD) / (FULL - HOLD), 0, 1), strong = pw > 0, isPen = !!M.sp && M.sp.type === 'pen', chip = soft && held > HOLD, foe = Math.min(...field[1 - p.side].map(r => dist(r, p)));
+      const f = att(p.side), gx = f * HX, k = gkOf(1 - p.side), d = hyp(gx - B.x, B.z), head = B.y > 1.35, slid = p.act === 'slide', pw = soft || head || slid ? 0 : clamp((held - HOLD) / (FULL - HOLD), 0, 1), strong = pw > 0, isPen = !!M.sp && M.sp.type === 'pen', chip = soft && held > HOLD, foe = Math.min(...field[1 - p.side].map(r => dist(r, p)));
       let tz = Math.abs(az) > 0.28 ? Math.sign(az) * (1.7 + (isPen ? 0.8 : 1.1) * Math.min(1, Math.abs(az))) * GZ / 3.3 : (k.z - B.z * 0.1 > 0 ? -1 : 1) * 2.2 * GZ / 3.3, ty = head ? 0.9 : soft ? 0.35 : strong ? (0.6 + pw) * GH / 2.5 : 0.4;
-      let s = (soft ? 0.12 + d * 0.026 : strong ? 0.16 + d * 0.03 + Math.max(0, pw - 0.8) * (isPen ? 0.5 : 2) : 0.13 + d * 0.03) + (foe < 1.5 && !M.sp ? 0.25 : 0) + (head ? 0.35 : 0); s *= (err == null ? 1 : err) * (isPen ? 0.75 : 1); if (pw > 0.92 && !isPen && rnd() < 0.5) ty += 0.9;   // 꽉 채우면 절반쯤은 뜸 (페널티킥은 덜 까다롭게)
+      let s = (soft ? 0.12 + d * 0.026 : strong ? 0.16 + d * 0.03 + Math.max(0, pw - 0.8) * (isPen ? 0.5 : 2) : 0.13 + d * 0.03) + (foe < 1.5 && !M.sp ? 0.25 : 0) + (head ? 0.35 + Math.max(0, d - 7) * 0.06 : slid ? 0.12 : 0); s *= (err == null ? 1 : err) * (isPen ? 0.75 : 1); if (pw > 0.92 && !isPen && rnd() < 0.5) ty += 0.9;   // 꽉 채우면 절반쯤은 뜸 (페널티킥은 덜 까다롭게)
       tz += gauss() * s; ty = Math.max(0.2, ty + Math.abs(gauss()) * s * 0.5); if (chip) ty = 1.4 + gauss() * 0.3;
-      const v = head ? 15 : chip ? 11 : soft ? 16.5 : strong ? 23 + 10 * pw : 20.5, dx = gx - B.x, dz = tz - B.z, D = hyp(dx, dz) || 1, T = D / v;
-      release(p, dx / T, clamp((ty - B.y) / T + GRAV * T / 2, -4, 12), dz / T); p.dir = Math.atan2(dx, dz); if (p.act !== 'head') act(p, soft ? 'flick' : 'shot'); M.to = -1; M.stat.shot[p.side]++; ev('kick', B.x, B.z, soft || !strong ? 0.6 : 0.7 + pw * 0.3); M.shotT = M.t;
+      const v = head ? 15 + 3 * clamp(held / FULL, 0, 1) : chip ? 11 : soft ? 16.5 : strong ? 23 + 10 * pw : 20.5, dx = gx - B.x, dz = tz - B.z, D = hyp(dx, dz) || 1, T = D / v;
+      release(p, dx / T, clamp((ty - B.y) / T + GRAV * T / 2, -4, 12), dz / T); p.dir = Math.atan2(dx, dz); if (head || slid) ev(head ? 'headshot' : 'slideshot', B.x, B.z, p.i); if (p.act !== 'head' && !slid) act(p, soft ? 'flick' : 'shot'); M.to = -1; M.stat.shot[p.side]++; ev('kick', B.x, B.z, soft || !strong ? 0.6 : 0.7 + pw * 0.3); M.shotT = M.t;
     }
     function kick(p, b, held, ax, az, err) { if (M.own !== p.i) return; const sp = M.sp ? M.sp.type : ''; if (sp === 'pen') return shoot(p, b === 'pass' ? 0.1 : held, ax, az, b === 'short', err); if (p.gk || b === 'pass' || sp === 'throw' || sp === 'gk') pass(p, b === 'pass' || p.gk ? held : 0, ax, az); else shoot(p, held, ax, az, b === 'short', err); }
+
+    /* ---------- 슛 버튼의 상황 판단: 머리로 오는 공 = 헤딩, 발이 닿지 않는 낮은 공 = 슬라이딩 슛 ---------- */
+    const RANGE = small ? 14 : 24, goalDist = (side, x, z) => hyp(att(side) * HX - x, z), armed = h => M.own < 0 && !M.sp && ((h.ch && h.ch.b === 'shot') || (h.buf && h.buf.b === 'shot' && M.t < h.buf.until));
+    function header(p, held, h) {   // 골대가 멀면 앞으로 걷어 내고, 가까우면 헤딩 슛
+      if (goalDist(p.side, p.x, p.z) <= RANGE) return shoot(p, held, h.ix, h.iz); release(p, att(p.side) * 12, 6.5, h.iz * 7 + gauss()); ev('kick', B.x, B.z, 0.5);
+    }
+    function look(p) {   // → { k: 'head' 헤딩 | 'slide' 슬라이딩 슛 | 'shot' 오는 공 바로 차기 | '', x, z 만날 곳, t 몇 초 뒤 }
+      const no = { k: '' }; if (M.phase !== 'play' || M.own >= 0 || M.sp || M.so || busy(p) || p.gk || p.off) return no; if (!path || M.t - path.at > 0.05) trace();
+      const e = M.t - path.at, reach = (q, a, t, v) => hyp(a[0] - q.x, a[1] - q.z) <= v * Math.max(0, t - 0.12) + 0.85; let foot = null, sl = null, come = false;
+      for (const a of path) {
+        const t = Math.max(0, a[3] - e), d = hyp(a[0] - p.x, a[1] - p.z); if (t > 1.1) break; if (a[2] < 2.6 && d < 0.95) come = true;
+        if (!foot && a[2] < 2.5 && reach(p, a, t, RUN)) foot = { k: a[2] > 1.35 ? 'head' : 'shot', x: a[0], z: a[1], t };
+        if (!sl && t <= 0.42 && a[2] < 0.8 && d > 1.1 && Math.abs(a[0]) < HX && d <= 9.8 * t - 6 * t * t + 1) sl = { k: 'slide', x: a[0], z: a[1], t };
+      }
+      if (foot && foot.k === 'head') return foot; if (goalDist(p.side, B.x, B.z) > RANGE) return no;
+      if (sl && !come && (!foot || foot.t > 0.85 || (hyp(B.vx, B.vz) > 8 && hyp(foot.x - p.x, foot.z - p.z) > 1.5) || (foot.t > sl.t + 0.05 && team[1 - p.side].some(q => q.stun <= 0 && reach(q, [foot.x, foot.z], foot.t, q.gk ? 6.4 : RUN))))) return sl;   // 뛰어서는 늦거나, 발 앞을 빠르게 지나가거나, 상대가 먼저 닿을 공
+      return foot || no;
+    }
+    // 우리 편에게 가는 공이면 받을 선수가 기준
+    const striker = h => { const q = M.to >= 0 && M.own < 0 ? P[M.to] : null; return q && q.side === h.side && !q.gk && !M.humans.some(u => u !== h && u.ctrl === q.i) && !look(P[h.ctrl]).k ? q : P[h.ctrl]; };
+    M.situ = h => (M.phase === 'play' && M.own < 0 && P[h.ctrl] ? look(striker(h)).k : '');
+    function slideShot(h, p, a) { h.ch = h.buf = null; const [x, z] = toward(p, a.x, a.z); p.dir = Math.atan2(x, z); p.sx = x; p.sz = z; p.hit = false; act(p, 'slide'); p.strike = true; p.pcd = 1.2; ev('slide', p.x, p.z); }
+    function strikes() {   // 슛을 눌러 둔 사람: 발이 안 닿을 공이면 미끄러지고, 뜬 공이면 닿기 직전에 뛰어오름
+      M.humans.forEach(h => { if (!armed(h)) return; const p = P[h.ctrl], a = look(p); if (a.k === 'slide' && h.buf) slideShot(h, p, a); else if (a.k === 'head' && a.t < 0.14 && !p.act && hyp(B.x - p.x, B.z - p.z) < 2.4) act(p, 'head'); });
+    }
 
     /* ---------- 사람 버튼 ---------- */
     M.attacking = h => (M.own >= 0 ? P[M.own].side === h.side : M.last >= 0 && P[M.last].side === h.side && M.to >= 0);
     M.press = (h, b) => {
-      if (M.phase !== 'play') return; if (b === 'swap') return swap(h); if (M.so && M.so.side !== h.side) return; const p = P[h.ctrl];
+      if (M.phase !== 'play') return; if (b === 'swap') return swap(h); if (M.so && M.so.side !== h.side) return; let p = P[h.ctrl];
+      if (b === 'shot' && M.own < 0) { const q = striker(h); if (q !== p) { setCtrl(h, q.i); p = q; } const a = look(p); if (a.k === 'slide') return slideShot(h, p, a); if (a.k) { h.ch = { b, t: M.t }; return; } }
       if (M.attacking(h)) { h.ch = { b, t: M.t }; return; }
       if (b === 'shot') slide(p, h.ix, h.iz); else if (b === 'pass') h.help = true; else { h.press = true; poke(p); }
     };
     M.release = (h, b, held) => {
       if (b === 'short') h.press = false; if (b === 'pass') h.help = false; const c = h.ch; if (!c || c.b !== b) return; h.ch = null; if (M.phase !== 'play') return; if (held == null) held = M.t - c.t; const g = M.own >= 0 ? P[M.own] : null;
-      if (M.own === h.ctrl) kick(g, b, held, h.ix, h.iz); else if (g) { if (g.side !== h.side) return; if (g.gk) kick(g, 'pass', held, h.ix, h.iz); else if (b === 'pass') M.call = h.ctrl; } else if (M.attacking(h)) h.buf = { b, held, until: M.t + 1 };
+      if (M.own === h.ctrl) kick(g, b, held, h.ix, h.iz); else if (g) { if (g.side !== h.side) return; if (g.gk) kick(g, 'pass', held, h.ix, h.iz); else if (b === 'pass') M.call = h.ctrl; } else if (M.attacking(h) || (b === 'shot' && M.own < 0)) h.buf = { b, held, until: M.t + 1 };
     };
     // 선수 교체: 공에서 가까운 차례로 우리 편 10명을 돌아가며 고름 (2.5초 쉬면 처음부터)
     function swap(h) {
@@ -127,7 +154,7 @@
     const busy = p => p.stun > 0 || p.act === 'slide' || p.act === 'dive';
     function slide(p, ix, iz) {
       if (busy(p) || p.pcd > 0 || M.sp) return; const [bx, bz, d] = toward(p, B.x + B.vx * 0.2, B.z + B.vz * 0.2); let x = bx, z = bz; if (d > 5 && hyp(ix, iz) > 0.25) { const n = hyp(ix, iz); x = ix / n; z = iz / n; } else if (d > 5) { x = Math.sin(p.dir); z = Math.cos(p.dir); }
-      p.dir = Math.atan2(x, z); p.sx = x; p.sz = z; p.hit = false; act(p, 'slide'); p.pcd = 1.2; ev('slide', p.x, p.z);
+      p.dir = Math.atan2(x, z); p.sx = x; p.sz = z; p.hit = p.strike = false; act(p, 'slide'); p.pcd = 1.2; ev('slide', p.x, p.z);
     }
     function poke(p) { if (busy(p) || p.pcd > 0 || M.sp) return; act(p, 'poke'); p.pcd = 0.7; p.hit = false; }
     function lose(o1, by, fall) { o1.stun = fall ? 0.95 : 0.4; act(o1, fall ? 'fall' : 'stumble'); o1.cd = fall ? 1 : 0.5; M.humans.forEach(h => { if (h.ctrl === o1.i) h.ch = null; }); M.stat.steal[by.side]++; }
@@ -144,7 +171,9 @@
         if (o1 && o1.side !== p.side && !o1.gk && (d < 0.9 || dist(p, o1) < 0.8)) {
           p.hit = true; const back = Math.sin(o1.dir) * p.sx + Math.cos(o1.dir) * p.sz > 0.55; if (rnd() < (back ? 0.62 : d < 0.9 ? 0.1 : 0.4)) return foul(p, o1, back);
           lose(o1, p, true); M.own = -1; M.last = p.i; M.to = -1; path = null; B.vx = p.sx * 6.5 + gauss() * 2; B.vz = p.sz * 6.5 + gauss() * 2; B.vy = 1.8; ev('tackle', p.x, p.z, 1);
-        } else if (!o1 && d < 1 && B.y < 0.8) { p.hit = true; M.last = p.i; M.to = -1; path = null; B.vx = p.sx * 9; B.vz = p.sz * 9; B.vy = 1.2; ev('tackle', p.x, p.z, 0.5); }
+        } else if (!o1 && p.strike && d < 1.2 && B.y < 0.95) {                                                     // 슬라이딩 슛
+          p.hit = true; if (offs.includes(p.i) && kicker >= 0 && P[kicker].side === p.side) { M.stat.offside[p.side]++; return stop('free', 1 - p.side, p.x, p.z, 'offside'); } const h = human(p); shoot(p, 0.1, h ? h.ix : 0, h ? h.iz : 0);
+        } else if (!o1 && !p.strike && d < 1 && B.y < 0.8) { p.hit = true; M.last = p.i; M.to = -1; path = null; B.vx = p.sx * 9; B.vz = p.sz * 9; B.vy = 1.2; ev('tackle', p.x, p.z, 0.5); }
       }
     }
 
@@ -259,7 +288,7 @@
       if (p.stun > 0) { p.stun -= dt; if (p.stun <= 0 && p.act === 'fall') act(p, ''); }
       if (p.gk) return keeper(p, dt);
       if (p.act === 'slide') { const v = p.at < 0.42 ? 9.8 - p.at * 12 : 0; p.vx = p.sx * v; p.vz = p.sz * v; p.x += p.vx * dt; p.z += p.vz * dt; tackles(p); if (p.at > 0.85) act(p, ''); return; }
-      const h = human(p), L = lv(p.side); let d, top = RUN; if (h) { const n = hyp(h.ix, h.iz); d = n > 0.12 ? [h.ix / n, h.iz / n, Math.min(1, n)] : [0, 0, 0]; if (n <= 0.12 && M.to === p.i && M.own < 0) { const a = meet(p, RUN); d = goTo(p, a[0], a[1], 0.1); } if (h.press && M.own >= 0 && P[M.own].side !== p.side) { const g = goTo(p, B.x, B.z, 0.5); if (n <= 0.12 || hyp(B.x - p.x, B.z - p.z) < 4) d = g; } if (h.ch && M.own === p.i) top *= 0.75; } else { d = ai(p, dt); top *= L.run; }
+      const h = human(p), L = lv(p.side); let d, top = RUN; if (h) { const n = hyp(h.ix, h.iz); d = n > 0.12 ? [h.ix / n, h.iz / n, Math.min(1, n)] : [0, 0, 0]; if (M.own < 0 && ((n <= 0.12 && M.to === p.i) || (armed(h) && look(p).k))) { const a = meet(p, RUN); d = goTo(p, a[0], a[1], 0.1); } if (h.press && M.own >= 0 && P[M.own].side !== p.side) { const g = goTo(p, B.x, B.z, 0.5); if (n <= 0.12 || hyp(B.x - p.x, B.z - p.z) < 4) d = g; } if (h.ch && M.own === p.i) top *= 0.75; } else { d = ai(p, dt); top *= L.run; }
       if (M.phase !== 'play') return; if (M.own === p.i) top *= DRIB / RUN; if (p.stun > 0) top *= p.act === 'fall' ? 0 : 0.35; if (p.act === 'shot') top *= 0.5;
       const ax = d[0] * d[2] * top - p.vx, az = d[1] * d[2] * top - p.vz, a = hyp(ax, az), k = a ? Math.min(1, 32 * dt / a) : 0; p.vx += ax * k; p.vz += az * k; p.x += p.vx * dt; p.z += p.vz * dt;
       const sp = hyp(p.vx, p.vz); if (sp > 0.6 && !(p.act === 'shot' && p.at < 0.25)) turn(p, Math.atan2(p.vx, p.vz), 14 * dt); else if (sp <= 0.6 && M.own !== p.i && !p.act) { const [x, z] = toward(p, B.x, B.z); turn(p, Math.atan2(x, z), 7 * dt); }
@@ -289,7 +318,7 @@
       if (Math.abs(B.x) > HX + BR) { if (M.so) return soDone(false); const atk = s * att(0) > 0 ? 0 : 1; return ls === atk ? stop('gk', 1 - atk, B.x, B.z) : stop('corner', atk, B.x, B.z); }
       if (az > HZ + BR) return stop('throw', 1 - ls, B.x, B.z);
       if (M.so) { if (M.t - M.penT > 2.4 || (hyp(B.vx, B.vz) < 1 && M.t - M.penT > 0.6)) soDone(false); return; }
-      let best = null, bd = 9; live.forEach(p => { if (p.gk || p.cd > 0 || p.stun > 0 || p.act === 'slide') return; const d = hyp(B.x - p.x, B.z - p.z), r = M.to === p.i ? 1.05 : 0.8; if (d < r && d < bd) { best = p; bd = d; } }); if (!best || B.y > 2.35 || (B.y > 1.75 && !(M.to === best.i || best.k < 5 || best.k > 8))) return;
+      let best = null, bd = 9, jump = false; live.forEach(p => { if (p.gk || p.cd > 0 || p.stun > 0 || p.act === 'slide') return; const d = hyp(B.x - p.x, B.z - p.z), hd = B.y > 1.35 && M.humans.some(h => h.ctrl === p.i && armed(h)), r = hd ? 1.2 : M.to === p.i ? 1.05 : 0.8; if (d < r && d - (hd ? 0.3 : 0) < bd) { best = p; bd = d - (hd ? 0.3 : 0); jump = hd; } }); if (!best || B.y > (jump ? 2.6 : 2.35) || (B.y > 1.75 && !(jump || M.to === best.i || best.k < 5 || best.k > 8))) return;
       const rs = hyp(B.vx - best.vx, B.vz - best.vz), lim = M.to === best.i ? 32 : ls === best.side ? 20 : 15; if (rs < lim) gain(best); else if (bd < 0.55) { if (offs.includes(best.i) && ls === best.side) return gain(best); offs = []; B.vx = -B.vx * 0.22 + gauss() * 3; B.vz = B.vz * 0.4 + gauss() * 4; B.vy = 2.5; M.last = best.i; M.to = -1; path = null; best.cd = 0.35; ev('block', B.x, B.z, 0.6); }   // 센 슛은 몸에 맞고 튕김
     }
     function goal(side) {
@@ -325,7 +354,7 @@
       if (!M.so) { M.time -= dt; if (M.own >= 0) M.stat.own[P[M.own].side] += dt; const fast = M.own < 0 && M.t - (M.shotT || -9) < 1.6 && hyp(B.vx, B.vz) > 8; if (M.time <= 0 && !(fast && M.time > -1.6) && !(M.sp && M.sp.type === 'pen' && M.time > -9)) return over(); }
       if (M.sp) takeSP(dt); if (M.phase !== 'play') return;
       if (M.so) { live.forEach(p => { if (p.gk && p.side !== M.so.side) { p.at += dt; p.cd -= dt; keeper(p, dt); } else { p.at += dt; if (p.act && p.at > 0.5) p.act = ''; } }); if (M.phase === 'play') ballStep(dt); return; }
-      thinkT -= dt; if (thinkT <= 0) { thinkT = 0.2; think(); } for (const p of live) { if (M.sp && M.sp.i === p.i) continue; move(p, dt); if (M.phase !== 'play') return; } bump(); ballStep(dt);
+      thinkT -= dt; if (thinkT <= 0) { thinkT = 0.2; think(); } for (const p of live) { if (M.sp && M.sp.i === p.i) continue; move(p, dt); if (M.phase !== 'play') return; } bump(); if (M.humans.length) strikes(); ballStep(dt);
     };
     function over() { M.time = 0; if (M.half === 1) { M.phase = 'half'; M.timer = 2.6; M.own = M.to = -1; M.sp = null; freeHands(); ev('half', 0, 0, 2); ev('whistle', 0, 0, 2); return; } if (M.score[0] !== M.score[1] || o.noSO) return end(); roster(); soStart(); }
     M.kickoff = kickoff; M.takeEv = () => M.ev.splice(0); kickoff(o.first || 0); return M;
