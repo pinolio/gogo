@@ -13,7 +13,7 @@
   'use strict';
   const D = window.GoRPGData, KR = D.KOREA, MAT = window.GoRPGMat, BY = {}; D.MAPS.forEach(m => { BY[m.id] = m; });
   const CFG = {
-    WORK: 0.06, TAX: 0.1, PTAX: 0.05, HOP: 3, LEG: 25, CARRY: 3000, MARKET: 0.2, FORGE: 0.02,
+    WORK: 0.06, TAX: 0.1, PTAX: 0.05, HOP: 3, LEG: 25, CARRY: 9000, REST: 110, RESTR: 130, FULL: 1.8, LEAVE: 0.6, MARKET: 0.2, FORGE: 0.02,
     BANDIT: 0.1, GUARD: 0.018, INCOME: 420, COST: 1500, GROW: 1.7, KEEP: 0.02, MAXLV: 5,
     BUILD: 0.25, ROB_BAN: 3, ROB_KEEP: 72, BAN: 24, FINE: 5000, STEP: 10
   };
@@ -69,7 +69,7 @@
       const want = KEYS.map(k => ({ k, r: stock(V, k, t) / MK.need(V, k) })).filter(x => x.r < 0.95).sort((a, b) => a.r - (BASIC.includes(a.k) ? 0.15 : 0) - b.r + (BASIC.includes(b.k) ? 0.15 : 0)), ok = [];
       for (const { k, r } of want) {
         let U = null, bu = 0, hop = 0; L.forEach(([u, h]) => { const W = BY[u], q = stock(W, k, t) / MK.need(W, k), v = q - r - 0.08 * h; if (q - r >= 0.25 && v > bu) { bu = v; U = W; hop = h; } }); if (!U) continue;
-        const have = stock(V, k, t), src = stock(U, k, t), n = Math.floor(Math.min(MK.need(V, k) - have, src - 0.9 * MK.need(U, k), CFG.CARRY * (1 + CFG.MARKET * s.m) / PRICE[k])); if (n < 3 || n * PRICE[k] < 60) continue;
+        const have = stock(V, k, t), src = stock(U, k, t), n = Math.floor(Math.min(CFG.FULL * MK.need(V, k) - have, src - CFG.LEAVE * MK.need(U, k), CFG.CARRY * (1 + CFG.MARKET * s.m) / PRICE[k])); if (n < 3 || n * PRICE[k] < 60) continue;
         const c = Math.round(n * PRICE[k] * MK.rateAt(U, k, src - n / 2)), g = n * PRICE[k] * MK.rateAt(V, k, have + n / 2); if (g <= c) continue;
         ok.push({ k, n, u: U.id, c, hop }); if (ok.length === 3) break;
       }
@@ -82,7 +82,7 @@
           if (p.st === 'g') {   // 돌아옴: 도적을 만나거나, 팔아서 이윤을 남김
             if (rnd() < (E.hot && GU() ? GU().pedRisk(Math.max(0, ...GU().route(p.u, V.id).map(x => E.hot[x])), s.g) : CFG.BANDIT - CFG.GUARD * s.g)) { news(V.id, [t, 'b', p.k, p.n]); s.hurt++; E.stat && (E.stat.bandit++); }
             else { const g = Math.round(p.n * PRICE[p.k] * MK.rateAt(V, p.k, stock(V, p.k, t) + p.n / 2)), pr = Math.max(0, g - p.c), tx = Math.round(pr * CFG.TAX); oAdd(V.id, p.k, p.n, t); s.gold += tx; s.tax += tx; news(V.id, [t, 'i', p.k, p.n, p.u, tx]); if (E.stat) { E.stat.trip++; E.stat.profit += pr; } }
-            p.st = 'r'; p.at = t + (30 + Math.floor(rnd() * 60)) * 6e4;
+            p.st = 'r'; p.at = t + (CFG.REST + Math.floor(rnd() * CFG.RESTR)) * 6e4;
           } else { const q = go(V, t); if (q) Object.assign(p, { st: 'g', k: q.k, n: q.n, u: q.u, c: q.c, dep: t, at: t + q.hop * CFG.LEG * 6e4 * window.GoRPGLife.slow(V.id, t) }); else { p.st = 'r'; p.at = t + 60 * 6e4; } }
         }
         if (s.may <= t) {   // 이장의 하루

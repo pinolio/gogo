@@ -90,13 +90,21 @@
       if (G.map && !G.room && G.map.M.kind === 'village' && (pop -= dt) <= 0) { pop = 1.1; if (feastAt(G.map.M)) X.Fx.burst(G.px + (Math.random() - 0.5) * 560, G.py - 90 - Math.random() * 170, 20, X.Fx.pal(['fire', 'water', 'light', 'earth'][Math.floor(Math.random() * 4)]), { min: 60, max: 200, lmin: 0.5, lmax: 1, shape: 'glow', g: 60 }); }
       if ((hunt.t += dt) > 45) flush(); if (!U.okField()) return; if ((stay += dt) > 60) { stay = 0; const map = G.map; load().then(() => { if (G.map === map) meet(cartAt(map.M.id)); }); }
       const n = G.npcs.find(q => q.key === 'cart'); if (n && n.cart.at <= Date.now()) gone();
-      const m = G.mons.find(q => q.rd === 'cart' && !q.dead); if (m && (m.t -= dt) <= 0) { m.dead = true; m.noRespawn = true; G.mons.forEach(q => { if (q.rd === 'cguard') { q.dead = true; q.noRespawn = true; } }); X.say('마차가 멀리 달아났어요', 3); }
+      const m = G.mons.find(q => q.rd === 'cart' && !q.dead); if (m) guarded(m); if (m && (m.t -= dt) <= 0) { m.dead = true; m.noRespawn = true; dismiss(m); X.say('마차가 멀리 달아났어요', 3); }
     }
+    /* ---------- 호위무사: 짐을 습격하면 나타나 막아섬. 모두 쓰러뜨려야 짐을 칠 수 있음 (선생님 12/28 '레벨 높게') ---------- */
+    const GD = { ADD: 40, OVER: 20, MIN: 80, MAX: 300, HP: 24, ATK: 2.2, SPD: 125, IMG: [['npc_guard', 'jo_spear'], ['sg_ninja', 'sg_ninja'], ['sg_hwasan', 'jo_monk']], NM: [['호위무사', '창잡이 호위무사'], ['호위 무사', '그림자 호위'], ['표국의 호위', '무승 호위']] };
+    const guardLv = lv => Math.min(GD.MAX, Math.max(GD.MIN, G.map.M.rec + GD.ADD, S().lv + GD.OVER) + (lv || 0) * 5), guardN = q => (q.g == null ? 1 : W.g && W.g[q.g] && W.g[q.g].lv >= 4 ? 3 : 2);
+    const mob = (def, o, lv) => { const M = G.map.M, m = X.mk(Object.assign({}, M.mon, { name: def.name, kind: 'aggro' }), M.rec); Object.assign(m, { nd: { def, ph: 1, still: !!o.still }, hx: o.x, hy: o.y, noRespawn: true, gold: 0, exp: 0, el: null, aggro: true }, o); if (lv) { m.lvl = lv; m.max = m.hp = Math.round(D.F.monHp(lv) * GD.HP); m.atk = Math.round(D.F.monAtk(lv) * GD.ATK); m.mdef = D.F.monDef(lv); m.spd = GD.SPD; } G.mons.push(m); return m; };
+    function guards(own, q, ni, lv) {   // own = 지키는 보부상이나 마차 (몬스터)
+      const n = guardN(q), L = guardLv(lv); own.gd = Array.from({ length: n }, (_, i) => { const k = i % 2, g = mob({ name: `Lv.${L} ${GD.NM[ni][k]}`, img: GD.IMG[ni][k], h: 72, color: '#FFB0A0' }, { rd: 'cguard', x: own.x + [-90, 96, 0][i], y: own.y + [26, 30, 62][i] }, L); if (X.solid(G.map, g.x, g.y)) { g.x = own.x; g.y = own.y + 20; } g.spr = Object.assign({}, g.spr, { w: 58, h: 70, wait: false }); X.Fx.burst(g.x, g.y - 30, 16, X.Fx.pal('light')); return g; });
+      own.guardSay = '호위무사가 막아섰다!'; G.title = { t: 0, text: `Lv.${L} 호위무사 ${n}명!`, sub: '호위무사를 모두 쓰러뜨려야 짐을 빼앗을 수 있어요' };
+    }
+    const guarded = m => { if (!m || !m.gd) return false; const on = m.gd.some(g => !g.dead); if (on) m.inv2 = 0.3; else { m.gd = null; m.inv2 = 0; m.t = Math.max(m.t, 45); X.say('호위무사를 모두 물리쳤어요. 이제 짐을 노릴 수 있어요', 3); } return on; }, dismiss = m => { ((m && m.gd) || []).forEach(q => { q.dead = true; q.noRespawn = true; }); };
     function attack() {
-      const n = G.npcs.find(q => q.key === 'cart'); if (!n || !U.okField() || bd.busy()) return; gone(); const M = G.map.M, base = D.F.monHp(M.rec), put = (def, o, k) => { const m = X.mk(Object.assign({}, M.mon, { name: def.name, kind: 'aggro' }), M.rec); Object.assign(m, { nd: { def, ph: 1, still: !!o.still }, hx: o.x, hy: o.y, noRespawn: true, gold: 0, exp: 0, el: null, aggro: true }, o); m.max = m.hp = Math.round(base * k); G.mons.push(m); return m; };
-      const m = put(n.def, { rd: 'cart', cart: n.cart, still: true, x: n.x, y: n.y, t: 90, r: 34, spd: 26 }, 10); m.spr = Object.assign({}, m.spr, { w: 150, h: 104, wait: false });
-      [[-90, 26], [96, 30]].forEach(([dx, dy]) => { const g = put({ name: '호위 무사', img: 'jo_militia', h: 64, color: '#FFB0A0' }, { rd: 'cguard', x: n.x + dx, y: n.y + dy }, 4); if (X.solid(G.map, g.x, g.y)) { g.x = n.x; g.y = n.y + 20; } g.atk = Math.round(g.atk * 1.4); g.spr = Object.assign({}, g.spr, { w: 52, h: 62, wait: false }); });
-      X.say(`${GL[n.cart.g].name}의 호위 무사들이 마차를 지켜요!`, 3);
+      const n = G.npcs.find(q => q.key === 'cart'); if (!n || !U.okField() || bd.busy()) return; gone();
+      const m = mob(n.def, { rd: 'cart', cart: n.cart, still: true, x: n.x, y: n.y, t: 120, r: 34, spd: 26 }); m.max = m.hp = Math.round(D.F.monHp(G.map.M.rec) * 10); m.spr = Object.assign({}, m.spr, { w: 150, h: 104, wait: false });
+      guards(m, n.cart, FO.natOf(VL.BY[GL[n.cart.g].home]), W.g && W.g[n.cart.g] ? W.g[n.cart.g].lv : 1); guarded(m); X.say(`${GL[n.cart.g].name}의 호위무사들이 마차를 지켜요!`, 3);
     }
     async function robbed(m) {
       const q = m.cart; let r; try { r = await call('rpg_cart_rob', { p_id: q.id }, () => loc.rob(q.id)); } catch (e) { X.say((e && e.message) || '짐을 빼앗지 못했어요', 3); return; }
@@ -105,7 +113,7 @@
       if (c === 1 || c === C.NOMAT || c === C.NOSHOP) G.title = { t: 0, text: `${N}의 미움 ${c}`, sub: c >= C.NOSHOP ? '이 상단이 관리하는 마을의 가게가 모두 거절해요' : c >= C.NOMAT ? '이 상단이 관리하는 마을에서 채집물을 살 수 없어요' : '이 상단이 관리하는 마을의 물건이 비싸져요' };
       X.say(`${got ? `${nm(r.k)} ${F(r.n)}개를 빼앗았어요` : '가방이 가득 차서 짐을 챙기지 못했어요'} · ${N}의 미움 ${c}`, 4.5);
     }
-    const kill = m => { if (m.rd !== 'cart' && m.rd !== 'cguard') return false; if (!m.dead) { m.dead = true; m.hp = 0; m.noRespawn = true; X.Fx.burst(m.x, m.y - 30, 18, X.Fx.pal('earth')); if (m.rd === 'cart') { G.mons.forEach(q => { if (q.rd === 'cguard') { q.dead = true; q.noRespawn = true; } }); robbed(m); } } return true; };
+    const kill = m => { if (m.rd !== 'cart' && m.rd !== 'cguard') return false; if (!m.dead) { m.dead = true; m.hp = 0; m.noRespawn = true; X.Fx.burst(m.x, m.y - 30, 18, X.Fx.pal('earth')); if (m.rd === 'cart') { dismiss(m); robbed(m); } } return true; };
     function drawMon(c, m, now) {
       if (m.rd !== 'cart' && m.rd !== 'cguard') return false; Object.assign(m.nd, { x: m.x, y: m.y, face: m.rd === 'cart' ? (G.px > m.x ? -1 : 1) : G.px > m.x ? 1 : -1, moving: m.aggro, walk: now / 1000, walker: true }); c.save(); if (m.flash > 0) c.filter = 'brightness(1.8)'; X.drawArmy(c, m.nd, now); c.restore();
       const y = m.y - (m.rd === 'cart' ? 132 : 92), w = m.rd === 'cart' ? 90 : 56, k = Math.max(0, m.hp / m.max); c.fillStyle = '#1D2340'; c.fillRect(m.x - w / 2, y, w, 9); c.fillStyle = '#FF5A5A'; c.fillRect(m.x - w / 2 + 2, y + 2, (w - 4) * k, 5); return true;
@@ -121,7 +129,7 @@
     function cartHtml() {
       const n = G.npcs.find(q => q.key === 'cart'); if (!n) return X.head('상단 마차', '이미 떠났어요'); const q = n.cart, L = GL[q.g], h = (W.hate || {})[q.g] || 0, own = W.g ? W.g[q.g].own : [];
       return X.head(`${L.name} 마차`, `${vName(q.src)}에서 ${vName(q.to)}까지 가는 길 · ${L.desc}`) + `<ul class="rg-list">${row(X.icon('m_' + q.k), `${nm(q.k)} ×${F(q.n)}`, `이기면 절반인 ${F(Math.ceil(q.n * C.LOOT))}개를 얻어요 · 닿을 때까지 ${left(q.at)}`)}</ul>
-        <p class="sub">호위 무사 두 명이 마차를 지켜요. 마차를 공격하면 <b>${L.name}</b>의 미움을 사요. 이 상단은 마을 ${own.length}곳${own.length ? `(${own.slice(0, 5).map(vName).join(', ')}${own.length > 5 ? ' 등' : ''})` : ''}을 관리해요.</p>
+        <p class="sub"><b style="color:#FFB36B">Lv.${guardLv(W.g && W.g[q.g] ? W.g[q.g].lv : 1)} 호위무사 ${guardN(q)}명</b>이 마차를 지켜요. 모두 쓰러뜨려야 짐을 빼앗을 수 있어요. 마차를 공격하면 <b>${L.name}</b>의 미움을 사요. 이 상단은 마을 ${own.length}곳${own.length ? `(${own.slice(0, 5).map(vName).join(', ')}${own.length > 5 ? ' 등' : ''})` : ''}을 관리해요.</p>
         <p class="sub">1번 10%, 2번 20% 비싸짐 · ${C.NOMAT}번 채집물을 살 수 없음 · ${C.NOSHOP}번 가게가 모두 거절 · 72시간 동안 공격하지 않으면 풀려요.</p>
         <p class="sub"><b style="color:${h ? '#FFB36B' : '#7CF0A0'}">지금 미움 ${h}</b> · ${hateTxt(h)}</p>${bd.cartTxt(q)}
         <div class="rg-tabs" style="gap:10px;margin-top:12px"><button type="button" class="rg-mini warn" style="min-width:120px;padding:10px 16px;font-size:15px" data-carthit ${bd.busy() ? 'disabled' : ''}>공격</button>${W.ask ? `<button type="button" class="rg-mini" style="min-width:120px;padding:10px 16px;font-size:15px" data-escort ${bd.can(q) ? '' : 'disabled'}>호위</button>` : ''}<button type="button" class="rg-mini ghost" style="min-width:120px;padding:10px 16px;font-size:15px" data-x>취소</button></div>`;
@@ -202,7 +210,7 @@
       return false;
     }
     const why = V => { const n = hateAt(V), o = owner(V); return n ? `<p class="sub"><b style="color:#FFB36B">${GL[o].name}의 미움 ${n}</b> · ${hateTxt(n)} · 이장 댁 「마을 살림」의 상단 목록에서 배상금을 내면 풀려요</p>` : o >= 0 && W.ask && bd.off(o) ? `<p class="sub"><b style="color:#7CF0A0">${GL[o].name}의 ${BD.rankOf(bd.fond(o))[1]}</b> · 이 마을의 물건을 ${Math.round(bd.off(o) * 100)}% 싸게 사요</p>` : ''; };
-    return { enter, tick, kill, drawMon, attack, meet, lord, hunted, flush, cartHtml, feastHtml, askHtml: bd.html, siegeHtml: dn.siegeHtml, drawCart: (c, cx, cy, w) => { bd.draw(c); dn.draw(c, cx, cy, w); }, dn, lf, workDefs, townOrder, popHtml, worldHtml, castleHtml, click, mul, why, FN, noMat: V => hateAt(V) >= C.NOMAT, noShop: V => hateAt(V) >= C.NOSHOP, guildOf: V => (GL[owner(V)] || {}).name };
+    return { enter, tick, kill, drawMon, attack, guards, guarded, dismiss, guardLv, meet, lord, hunted, flush, cartHtml, feastHtml, askHtml: bd.html, siegeHtml: dn.siegeHtml, drawCart: (c, cx, cy, w) => { bd.draw(c); dn.draw(c, cx, cy, w); }, dn, lf, workDefs, townOrder, popHtml, worldHtml, castleHtml, click, mul, why, FN, noMat: V => hateAt(V) >= C.NOMAT, noShop: V => hateAt(V) >= C.NOSHOP, guildOf: V => (GL[owner(V)] || {}).name };
   }
   window.GoRPGGuildUI = { engine, load, W: () => W, hotAt, hotOf, HOT, cartAt, onRoad };
 })();
