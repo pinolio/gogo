@@ -1,5 +1,5 @@
 /*
- * gogo?gogo! — 아바타 축구 규칙 (GoSoccerRule) · 11대11 · 화면과 상관없이 계산만 함 (node 에서도 돌아감: 작업도구/축구/bal.js)
+ * gogo?gogo! — 아바타 축구 규칙 (GoSoccerRule = 11대11 · GoSoccerRule.small = 2대2) · 화면과 상관없이 계산만 함 (node 에서도 돌아감: 작업도구/축구/bal.js)
  *  - 단위 m. x = 골대 쪽 길이(-40 ~ +40), z = 폭(-26 먼 쪽 ~ +26 가까운 쪽), y = 높이. 전반에는 편 0 이 오른쪽(+x)으로 공격, 후반에는 바뀜(flip)
  *  - 선수 p[편*11 + k] : k 0 골키퍼 · 1~4 수비 · 5~8 미드필더 · 9·10 공격 (4-4-2)
  *  - 사람(humans) = { side, ctrl(지금 움직이는 선수), ix, iz(조이스틱 -1~1) } + press(h, 버튼) / release(h, 버튼, 누른 초)
@@ -10,11 +10,12 @@
  */
 (function (root) {
   'use strict';
-  const HX = 40, HZ = 26, GZ = 3.3, GH = 2.5, BR = 0.22, GRAV = 14, PAX = 13, PAZ = 13, GAX = 4.5, GAZ = 6.5, SPOT = 9, CR = 6;
+  const BR = 0.22, GRAV = 14;
   const RUN = 7.3, DRIB = 6.4, HOLD = 0.26, FULL = 0.9;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), hyp = Math.hypot, num = [1, 3, 4, 5, 2, 11, 6, 8, 7, 9, 10];
-  // 자리(공격 방향 기준 [앞뒤, 옆]) — 시작할 때
-  const FORM = [[-38.8, 0], [-22, -16], [-26, -5.5], [-26, 5.5], [-22, 16], [-9, -17], [-13, -5], [-13, 5], [-9, 17], [-1.5, -8], [-1.5, 6]];
+  // 경기장 크기와 처음 자리(공격 방향 기준 [앞뒤, 옆]). BIG = 11대11 · SMALL = 2대2(작은 경기장, 둘레가 벽이라 공이 나가지 않음 · 오프사이드와 퇴장 없음)
+  const BIG = { id: 'big', HX: 40, HZ: 26, GZ: 3.3, GH: 2.5, PAX: 13, PAZ: 13, GAX: 4.5, GAZ: 6.5, SPOT: 9, CR: 6, FORM: [[-38.8, 0], [-22, -16], [-26, -5.5], [-26, 5.5], [-22, 16], [-9, -17], [-13, -5], [-13, 5], [-9, 17], [-1.5, -8], [-1.5, 6]] };
+  const SMALL = { id: 'small', small: true, HX: 20, HZ: 12, GZ: 2.5, GH: 2.3, PAX: 7.5, PAZ: 6, GAX: 2.4, GAZ: 3.8, SPOT: 6.5, CR: 3, FORM: { 0: [-19.2, 0], 9: [-7, -4], 10: [-1.5, 1] } };
   // 컴퓨터: run 빠르기 · slow 생각하는 사이(초) · shoot 슛 적극성 · err 슛 실수 · poke 뺏기 성공률 · tack 1초에 뺏기를 시도하는 횟수 · gk 골키퍼 반응(초) · gs 골키퍼 몸 날리는 빠르기 · pas 패스 판단
   const LV = {
     easy: { run: 0.83, slow: 0.6, shoot: 0.5, err: 1.7, poke: 0.22, tack: 0.6, gk: 0.34, gs: 4.8, pas: 0.55 },
@@ -23,12 +24,23 @@
   };
   const MATE = { run: 0.97, slow: 0.24, shoot: 0.9, err: 1, poke: 0.44, tack: 1.4, gk: 0.24, gs: 6.1, pas: 0.9 };   // 사람이 있는 편의 컴퓨터
 
+  BIG.LV = LV; BIG.MATE = MATE;
+  SMALL.LV = {
+    easy: { run: 0.82, slow: 0.42, shoot: 0.6, err: 1.7, poke: 0.26, tack: 0.6, gk: 0.32, gs: 4.8, pas: 0.6 },
+    normal: { run: 0.89, slow: 0.28, shoot: 0.8, err: 1.25, poke: 0.36, tack: 1, gk: 0.25, gs: 5.8, pas: 0.75 },
+    hard: { run: 0.97, slow: 0.15, shoot: 1, err: 0.9, poke: 0.48, tack: 1.6, gk: 0.19, gs: 6.9, pas: 0.95 }
+  };
+  SMALL.MATE = { run: 0.93, slow: 0.25, shoot: 0.9, err: 1, poke: 0.42, tack: 1.2, gk: 0.26, gs: 5.9, pas: 0.9 };
+
+  function make(Z) {
+  const { HX, HZ, GZ, GH, PAX, PAZ, GAX, GAZ, SPOT, CR, FORM, LV, MATE, small } = Z;
   function create(o) {
     const rnd = o.rnd || Math.random, gauss = () => (rnd() + rnd() + rnd() - 1.5) * 1.15, HALF = o.half || 90;
     const M = { p: [], ball: { x: 0, y: BR, z: 0, vx: 0, vy: 0, vz: 0 }, own: -1, last: -1, to: -1, toT: 0, call: -1, hold: 0, humans: o.humans || [], score: [0, 0], half: 1, flip: 1, time: HALF, halfSec: HALF, phase: 'count', count: 3, timer: 0, t: 0, ev: [], scorer: -1, win: -1, sp: null, so: null, stat: { shot: [0, 0], save: [0, 0], pass: [0, 0], steal: [0, 0], foul: [0, 0], corner: [0, 0], offside: [0, 0], own: [0, 0] } };
     for (let i = 0; i < 22; i++) M.p.push({ i, side: i < 11 ? 0 : 1, k: i % 11, no: num[i % 11], gk: i % 11 === 0, x: 0, z: 0, vx: 0, vz: 0, dir: 0, act: '', at: 0, cd: 0, stun: 0, th: 0, re: 0, sx: 0, sz: 0, pcd: 0, tx: 0, tz: 0, role: '', yc: 0, off: false });
     const P = M.p, B = M.ball, all = [P.slice(0, 11), P.slice(11)]; let team = [all[0], all[1]], field = [all[0].slice(1), all[1].slice(1)], live = P.slice(), path = null, thinkT = 0, offs = [], kicker = -1;
     const roster = () => { team = all.map(a => a.filter(p => !p.off)); field = team.map(a => a.filter(p => !p.gk)); live = P.filter(p => !p.off); };
+    if (small) { P.forEach(p => { if (!FORM[p.k]) { p.off = true; p.z = -HZ - 60; } }); roster(); }   // 2대2: 골키퍼와 9·10번만 뜀
     const lv = side => (M.humans.some(h => h.side === side) ? MATE : LV[o.level] || LV.normal), att = side => (M.so ? (side === M.so.side ? 1 : -1) : (side ? -1 : 1) * M.flip), gkOf = side => all[side][0], human = p => M.humans.find(h => h.ctrl === p.i);
     const ev = (k, x, z, a) => M.ev.push([k, Math.round(x * 100) / 100, Math.round(z * 100) / 100, a == null ? 0 : a]);
     const act = (p, a) => { p.act = a; p.at = 0; }, dist = (a, b) => hyp(a.x - b.x, a.z - b.z), nearest = (list, x, z) => list.reduce((a, q) => (!a || hyp(q.x - x, q.z - z) < hyp(a.x - x, a.z - z) ? q : a), null);
@@ -37,7 +49,7 @@
     const sharedSide = h => M.humans.some(q => q !== h && q.side === h.side);
     function setCtrl(h, i) { if (h.ctrl === i || P[i].gk || P[i].off || M.humans.some(q => q !== h && q.ctrl === i)) return; h.ctrl = i; h.sw = M.t; h.ch = null; h.press = false; }
     // 오프사이드 줄: side 가 공격할 때 상대의 끝에서 두 번째 선수 (공격 방향 좌표)
-    function lineOf(side) { const f = att(side), a = team[1 - side].map(q => q.x * f).sort((x, y) => y - x); return Math.max(a[1] == null ? HX : a[1], B.x * f, 0); }
+    function lineOf(side) { if (small) return HX; const f = att(side), a = team[1 - side].map(q => q.x * f).sort((x, y) => y - x); return Math.max(a[1] == null ? HX : a[1], B.x * f, 0); }
 
     /* ---------- 시작 자리 ---------- */
     const reset = p => { p.vx = p.vz = 0; p.act = ''; p.at = 0; p.stun = p.cd = p.re = p.pcd = 0; p.th = 0.4; p.dir = att(p.side) > 0 ? Math.PI / 2 : -Math.PI / 2; };
@@ -65,17 +77,17 @@
 
     /* ---------- 차기 ---------- */
     function release(p, x, y, z) {
-      const f = att(p.side), L = lineOf(p.side), sp = M.sp ? M.sp.type : ''; offs = ['throw', 'corner', 'gk'].includes(sp) ? [] : field[p.side].filter(q => q !== p && q.x * f > L + 0.35 && q.x * f > 0.5).map(q => q.i);
+      const f = att(p.side), L = lineOf(p.side), sp = M.sp ? M.sp.type : ''; offs = small || ['throw', 'corner', 'gk'].includes(sp) ? [] : field[p.side].filter(q => q !== p && q.x * f > L + 0.35 && q.x * f > 0.5).map(q => q.i);
       kicker = p.i; M.own = -1; M.last = p.i; M.call = -1; p.cd = 0.4; B.vx = x; B.vy = y; B.vz = z; B.y = Math.max(BR, B.y); path = null; thinkT = 0;
       if (M.sp) { if (sp === 'pen') { const k = gkOf(1 - p.side), h = M.humans.find(q => q.side === k.side), t = Math.abs((k.x - B.x) / (x || 1)), z1 = B.z + z * t; let s = h ? (Math.abs(h.iz) > 0.3 ? Math.sign(h.iz) : 0) : rnd() < 0.3 + (0.4 - lv(k.side).gk) ? Math.sign(z1) : -Math.sign(z1); k.re = 0; if (s) { act(k, 'dive'); k.sz = s; } M.penT = M.t; } M.sp = null; }
     }
     const open = (a, b) => { const dx = b.x - a.x, dz = b.z - a.z, L = hyp(dx, dz) || 1; let m = 9; team[1 - a.side].forEach(q => { if (q.gk) return; const k = clamp(((q.x - a.x) * dx + (q.z - a.z) * dz) / (L * L), 0.06, 1); m = Math.min(m, hyp(a.x + dx * k - q.x, a.z + dz * k - q.z)); }); return m; };
     function pass(p, held, ax, az, want) {   // 짧게 = 바닥 패스, 길게 = 멀리 띄우는 롱패스 (오래 누를수록 더 먼 우리 편)
-      const f = att(p.side), sp = M.sp ? M.sp.type : '', thr = sp === 'throw', long = held > HOLD && !thr, reach = long ? 17 + 22 * clamp((held - HOLD) / (FULL - HOLD), 0, 1) : thr ? 9 : 11; let m = want || null, far = null;
+      const f = att(p.side), sp = M.sp ? M.sp.type : '', thr = sp === 'throw', long = held > HOLD && !thr, reach = long ? (small ? 9 : 17) + (small ? 10 : 22) * clamp((held - HOLD) / (FULL - HOLD), 0, 1) : thr ? 9 : small ? 8 : 11; let m = want || null, far = null;
       if (!m) {
         let nx = ax, nz = az; if (hyp(ax, az) < 0.25) { nx = Math.sin(p.dir); nz = Math.cos(p.dir); } const n = hyp(nx, nz) || 1; nx /= n; nz /= n; let best = -9, bc = 0;
-        field[p.side].forEach(q => { if (q === p) return; const [tx, tz, d] = toward(p, q.x + q.vx * 0.4, q.z + q.vz * 0.4), c = tx * nx + tz * nz, s = c * 2.6 - Math.abs(d - reach) / (long ? 13 : 17) - (d < 3 ? 1 : 0) - (long && d < 13 ? 1.2 : 0) - (!long && d > 26 ? 1 : 0); if (s > best) { best = s; m = q; bc = c; } });
-        if (bc < 0.72 || !m) far = [B.x + nx * reach, B.z + nz * reach];                                  // 그쪽에 우리 편이 없으면 빈 곳으로
+        field[p.side].forEach(q => { if (q === p) return; const [tx, tz, d] = toward(p, q.x + q.vx * 0.4, q.z + q.vz * 0.4), c = tx * nx + tz * nz, s = c * 2.6 - Math.abs(d - reach) / (long ? 13 : 17) - (d < 3 ? 1 : 0) - (long && !small && d < 13 ? 1.2 : 0) - (!long && d > 26 ? 1 : 0); if (s > best) { best = s; m = q; bc = c; } });
+        if (bc < (small ? 0.3 : 0.72) || !m) far = [B.x + nx * reach, B.z + nz * reach];                                  // 그쪽에 우리 편이 없으면 빈 곳으로
       }
       let d = far ? reach : dist(p, m), T = long || p.gk && !sp || sp === 'corner' ? 0.6 + d * 0.036 : 0, v = clamp(6 + d * 0.8, 8.5, 27), tt = T || d / v * 1.15, tx = far ? far[0] : m.x + m.vx * tt * 0.85, tz = far ? far[1] : m.z + m.vz * tt * 0.85; if (T && !far && !sp) tx += f * 1.2;
       tx = clamp(tx, -HX + 1.5, HX - 1.5); tz = clamp(tz, -HZ + 1, HZ - 1); if (far) m = nearest(field[p.side].filter(q => q !== p), tx, tz) || m; const dx = tx - B.x, dz = tz - B.z; d = hyp(dx, dz) || 1;
@@ -85,7 +97,7 @@
     }
     function shoot(p, held, ax, az, soft, err) {   // 슛: 짧게 = 빠르고 정확한 슛, 길게 = 강슛(너무 채우면 뜨기 쉬움) · 짧은 슛: 길게 = 칩슛
       const f = att(p.side), gx = f * HX, k = gkOf(1 - p.side), d = hyp(gx - B.x, B.z), head = B.y > 1.35, pw = soft || head ? 0 : clamp((held - HOLD) / (FULL - HOLD), 0, 1), strong = pw > 0, chip = soft && held > HOLD, foe = Math.min(...field[1 - p.side].map(r => dist(r, p)));
-      let tz = Math.abs(az) > 0.28 ? Math.sign(az) * (1.7 + 1.1 * Math.min(1, Math.abs(az))) : (k.z - B.z * 0.1 > 0 ? -1 : 1) * 2.2, ty = head ? 0.9 : soft ? 0.35 : strong ? 0.6 + 1.2 * pw : 0.4;
+      let tz = Math.abs(az) > 0.28 ? Math.sign(az) * (1.7 + 1.1 * Math.min(1, Math.abs(az))) * GZ / 3.3 : (k.z - B.z * 0.1 > 0 ? -1 : 1) * 2.2 * GZ / 3.3, ty = head ? 0.9 : soft ? 0.35 : strong ? 0.6 + 1.2 * pw : 0.4;
       let s = (soft ? 0.12 + d * 0.026 : strong ? 0.16 + d * 0.03 + Math.max(0, pw - 0.8) * 4 : 0.13 + d * 0.03) + (foe < 1.5 && !M.sp ? 0.25 : 0) + (head ? 0.35 : 0); s *= err == null ? 1 : err; if (pw > 0.92) ty += 0.8;
       tz += gauss() * s; ty = Math.max(0.2, ty + Math.abs(gauss()) * s * 0.5); if (chip) ty = 1.4 + gauss() * 0.3;
       const v = head ? 15 : chip ? 11 : soft ? 16.5 : strong ? 23 + 10 * pw : 20.5, dx = gx - B.x, dz = tz - B.z, D = hyp(dx, dz) || 1, T = D / v;
@@ -121,7 +133,7 @@
     function lose(o1, by, fall) { o1.stun = fall ? 0.95 : 0.4; act(o1, fall ? 'fall' : 'stumble'); o1.cd = fall ? 1 : 0.5; M.humans.forEach(h => { if (h.ctrl === o1.i) h.ch = null; }); M.stat.steal[by.side]++; }
     function foul(p, o1, back) {
       lose(o1, p, true); M.stat.steal[p.side]--; M.stat.foul[p.side]++; const pen = inPA(p.side, o1.x, o1.z), r = rnd(); let card = r < (back ? 0.05 : 0.01) ? 2 : r < (back ? 0.5 : 0.2) ? 1 : 0;
-      if (card === 1 && ++p.yc > 1) card = 2; if (card) { ev(card > 1 ? 'red' : 'yellow', p.x, p.z, p.i); if (card > 1) p.out = true; } stop(pen ? 'pen' : 'free', o1.side, o1.x, o1.z, pen ? 'pen' : 'foul', card ? 1 : 0);
+      if (small) card = Math.min(card, 1); else if (card === 1 && ++p.yc > 1) card = 2; if (card) { ev(card > 1 ? 'red' : 'yellow', p.x, p.z, p.i); if (card > 1) p.out = true; } stop(pen ? 'pen' : 'free', o1.side, o1.x, o1.z, pen ? 'pen' : 'foul', card ? 1 : 0);
     }
     function tackles(p) {
       const o1 = M.own >= 0 ? P[M.own] : null, d = hyp(B.x - p.x, B.z - p.z); if (M.sp) return;
@@ -148,7 +160,7 @@
     function spots() {   // 멈춘 공일 때 모두의 자리 (tx, tz)
       const s = M.sp, f = att(s.side), R = s.type === 'throw' ? 3 : CR; [0, 1].forEach(q => shape(q, s.side === q, s.x, s.z)); [0, 1].forEach(q => { const g = gkOf(q); g.tx = -att(q) * (HX - 1.2); g.tz = clamp(s.z * 0.06, -1.5, 1.5); }); const A = field[s.side], D = field[1 - s.side], tk = P[s.i], at = (p, u, z) => { if (p) { p.tx = f * u; p.tz = z; } }, by = (L, ks) => ks.map(k => L.find(p => p.k === k && p !== tk)).filter(Boolean);
       if (s.type === 'corner') { const z = Math.sign(s.z); by(A, [9, 10, 2, 3, 7, 6]).forEach((p, i) => at(p, HX - [4.5, 7, 6, 9, 11, 16][i], z * [-2.6, 1.8, 4.4, -1, 3, -6][i])); by(D, [2, 3, 1, 4, 6, 7, 9, 8]).forEach((p, i) => at(p, HX - [3.3, 5.6, 4.8, 7.6, 9.6, 2, 13, 14][i], z * [-2.2, 1.6, 4, -0.6, 2.6, 5, -5, 5][i])); }
-      if (s.type === 'pen') { [...A, ...D].forEach((p, i) => { if (p !== tk) at(p, HX - PAX - 1.4 - (i % 3) * 1.4, (i / 19 * 2 - 1) * 13); }); at(gkOf(1 - s.side), HX - 0.3, 0); }
+      if (s.type === 'pen') { [...A, ...D].forEach((p, i) => { if (p !== tk) at(p, HX - PAX - 1.4 - (i % 3) * 1.4, small ? (i - 1) * 3.5 : (i / 19 * 2 - 1) * 13); }); at(gkOf(1 - s.side), HX - 0.3, 0); }
       if (s.type === 'free' && hyp(f * HX - s.x, s.z) < 25) { const [dx, dz] = toward(s, f * HX, 0); by(D, [7, 6, 9]).forEach((p, i) => { p.tx = s.x + dx * CR - dz * (i - 1) * 0.85; p.tz = s.z + dz * CR + dx * (i - 1) * 0.85; }); }
       if (s.type === 'gk') { D.forEach(p => { p.tx = f * Math.max(p.tx * f, -HX + PAX + 2); }); }
       D.forEach(p => { const [x, z, d] = toward(s, p.tx, p.tz); if (d < R - 0.05) { p.tx = s.x + x * R; p.tz = clamp(s.z + z * R, -HZ + 0.5, HZ - 0.5); } }); const back = s.type === 'throw' ? [0, Math.sign(s.z) * 0.35] : s.type === 'gk' ? [0, 0] : toward(s, f * HX, 0).map(v => -v * 0.6); tk.tx = s.x + back[0]; tk.tz = s.z + (s.type === 'corner' ? Math.sign(s.z) * 0.3 : back[1]);
@@ -165,12 +177,16 @@
     }
 
     /* ---------- 공이 갈 곳 미리 보기 (한 번 계산해 모두 같이 씀) ---------- */
-    function trace() { path = []; let { x, y, z, vx, vy, vz } = B; for (let t = 0; t < 3.2; t += 0.1) { path.push([x, z, y, t]); vy -= GRAV * 0.1; y += vy * 0.1; if (y < BR) { y = BR; vy = vy < -1.6 ? -vy * 0.52 : 0; } const k = Math.exp(-(y > 0.4 ? 0.06 : 0.5) * 0.1); vx *= k; vz *= k; x += vx * 0.1; z += vz * 0.1; } path.at = M.t; }
+    function trace() { path = []; let { x, y, z, vx, vy, vz } = B; for (let t = 0; t < 3.2; t += 0.1) { path.push([x, z, y, t]); vy -= GRAV * 0.1; y += vy * 0.1; if (y < BR) { y = BR; vy = vy < -1.6 ? -vy * 0.52 : 0; } const k = Math.exp(-(y > 0.4 ? 0.06 : 0.5) * 0.1); vx *= k; vz *= k; x += vx * 0.1; z += vz * 0.1; if (small) { if (Math.abs(x) > HX - BR) { x = Math.sign(x) * (HX - BR); vx *= -0.5; } if (Math.abs(z) > HZ - BR) { z = Math.sign(z) * (HZ - BR); vz *= -0.62; } } } path.at = M.t; }
     function meet(p, sp) { if (!path || M.t - path.at > 0.1) trace(); const e = M.t - path.at; for (const q of path) if (q[2] < 2.1 && hyp(q[0] - p.x, q[1] - p.z) <= sp * Math.max(0, q[3] - e) + 0.5) return [q[0], q[1], q[3]]; const q = path[path.length - 1]; return [q[0], q[1], 3.2 + hyp(q[0] - p.x, q[1] - p.z) / sp]; }
 
     /* ---------- 팀 움직임 (0.2초마다): 자리 · 막을 사람 · 공 쫓을 사람 ---------- */
+    function shape2(side, has, bx, bz) {   // 2대2: 공격 = 공보다 앞 반대쪽으로 벌림 · 수비 = 공과 우리 골대 사이
+      const f = att(side), bu = bx * f, o1 = M.own >= 0 ? P[M.own] : null, gk = !o1 || o1.gk;
+      field[side].forEach(p => { const w = p.k === 9 ? -1 : 1; let u, z; if (has) { u = bu + (gk ? 9 : 6.5); z = (gk ? w : bz > 0 ? -1 : 1) * 5 + Math.sin(M.t * 0.9 + p.i) * 1.6; } else { u = -HX + (bu + HX) * 0.6; z = bz * 0.55 + w * 1.6; } p.tx = f * clamp(u, -HX + 2.5, HX - 4.5); p.tz = clamp(z, -HZ + 1, HZ - 1); p.role = ''; });
+    }
     function shape(side, has, bx, bz) {
-      const f = att(side), bu = bx * f, line = lineOf(side);
+      if (small) return shape2(side, has, bx, bz); const f = att(side), bu = bx * f, line = lineOf(side);
       field[side].forEach(p => {
         const k = p.k, w = FORM[k][1], wide = k === 1 || k === 4 || k === 5 || k === 8; let u, z;
         if (has) { u = k < 5 ? clamp(bu - 17, -28, 8) + (wide ? 7 : 0) : k < 9 ? clamp(bu - 4, -22, 26) + (wide ? 6 : 0) : bu + 12; z = w * (wide ? 1.15 : 1) + bz * (wide ? 0.12 : 0.3); if (k > 8) { u = Math.max(u, 8); u = clamp(u, -6, line - 0.7); z += Math.sin(M.t * 0.7 + p.i) * 3; if (bu > 22) { u = Math.min(line - 0.4, HX - 5 - (k - 9) * 4); z = (k === 9 ? -1 : 1) * 2.5 + bz * 0.12; } } else if (wide && k > 4 && bu > 20 && Math.sign(bz) !== Math.sign(w)) { u = HX - 9; z = Math.sign(w) * 6; } u = Math.min(u, line - 0.5); } else { u = k < 5 ? clamp(bu - 9, -34, -4) + (wide ? 1 : 0) : k < 9 ? clamp(bu - 1, -25, 12) : clamp(bu + 11, -10, 16); z = w * 0.72 + bz * (k < 9 ? 0.4 : 0.25); if (k < 5 && bu < -26) z = w * 0.5 + bz * 0.25; }
@@ -182,11 +198,11 @@
       [0, 1].forEach(s => {
         const has = o1 ? o1.side === s : ps === s, f = att(s), L = lv(s), hs = M.humans.filter(h => h.side === s); shape(s, has, B.x, B.z); const F = field[s];
         if (!has) {                                             // 가까운 상대 막기 (골대 쪽에 섬)
-          const foes = field[1 - s].filter(q => q !== o1).sort((a, b) => (a.x - b.x) * f), used = new Set(); foes.forEach(q => { if (q.x * f > 8) return; let b = null, bd = 9; F.forEach(p => { if (used.has(p.i) || p.k > 8) return; const d = hyp(p.tx - q.x, p.tz - q.z); if (d < bd) { b = p; bd = d; } }); if (!b) return; used.add(b.i); const [dx, dz] = toward(q, -f * HX, 0); b.tx += (q.x + dx * 1.7 - b.tx) * 0.5; b.tz += (q.z + dz * 1.7 - b.tz) * 0.5; });
+          const foes = field[1 - s].filter(q => q !== o1).sort((a, b) => (a.x - b.x) * f), used = new Set(); foes.forEach(q => { if (q.x * f > 8) return; let b = null, bd = 9; F.forEach(p => { if (used.has(p.i) || (p.k > 8 && !small)) return; const d = hyp(p.tx - q.x, p.tz - q.z); if (d < bd) { b = p; bd = d; } }); if (!b) return; used.add(b.i); const [dx, dz] = toward(q, -f * HX, 0); b.tx += (q.x + dx * 1.7 - b.tx) * 0.5; b.tz += (q.z + dz * 1.7 - b.tz) * 0.5; });
           if (o1 && !o1.gk) { const gz = [o1.x - f * 1.2, o1.z], R = F.slice().sort((a, b) => hyp(a.x - gz[0], a.z - gz[1]) - hyp(b.x - gz[0], b.z - gz[1])), hc = hs.some(h => dist(P[h.ctrl], o1) < 2.5), n = (hc ? 0 : 1) + (hs.some(h => h.help) ? 1 : 0) + (!hs.length && o.level === 'hard' && inPA(s, B.x - f * 8, B.z) ? 1 : 0); let c = 0; for (const p of R) { if (c >= n) break; if (human(p)) continue; p.role = 'press'; c++; } if (!c && !hs.length) R[0].role = 'press'; const cov = R.find(p => !p.role && !human(p) && p.k < 9); if (cov) { const [dx, dz] = toward(o1, -f * HX, 0); cov.tx = o1.x + dx * 4.5; cov.tz = o1.z + dz * 4.5; cov.role = 'cover'; } }
         }
         if (!o1) { let b = null, bt = 9; F.forEach(p => { if (p.stun > 0.3) return; const t = meet(p, RUN * L.run)[2]; if (t < bt) { b = p; bt = t; } }); if (b) b.role = 'chase'; if (M.to >= 0 && P[M.to].side === s) P[M.to].role = 'chase'; if (b && human(b) && hyp(human(b).ix, human(b).iz) > 0.2) { let c = null, ct = 9; F.forEach(p => { if (p === b || human(p)) return; const t = meet(p, RUN * L.run)[2]; if (t < ct) { c = p; ct = t; } }); if (c && ct < bt + 0.8) c.role = 'chase'; } }
-        else if (has && !o1.gk && !M.sp) { if (rnd() < 0.12) { const q = F.filter(p => p.k > 4 && p !== o1 && dist(p, o1) < 24); const r = q[Math.floor(rnd() * q.length)]; if (r) r.runT = M.t + 1.4; } const line = lineOf(s); F.forEach(p => { if (p.runT > M.t) { p.tx = f * Math.min(line - 0.25, p.x * f + 8); p.role = 'run'; } }); }
+        else if (has && !o1.gk && !M.sp) { if (rnd() < 0.12) { const q = F.filter(p => p.k > 4 && p !== o1 && dist(p, o1) < 24); const r = q[Math.floor(rnd() * q.length)]; if (r) r.runT = M.t + 1.4; } const line = lineOf(s); F.forEach(p => { if (p.runT > M.t) { p.tx = f * Math.min(small ? HX - 3.5 : line - 0.25, p.x * f + 8); p.role = 'run'; } }); }
       });
       if (M.sp && M.sp.on) field[1 - M.sp.side].forEach(p => { const R = M.sp.type === 'throw' ? 3 : CR, [x, z, d] = toward(B, p.tx, p.tz); if (d < R) { p.tx = B.x + x * R; p.tz = B.z + z * R; } p.role = ''; });
     }
@@ -201,12 +217,12 @@
       if (M.own === p.i) {                                          // 내가 공을 가짐
         const near = nearest(field[1 - p.side], p.x, p.z), dn = near ? dist(near, p) : 9, ahead = near && (near.x - p.x) * f > -0.6, dg = hyp(gx - p.x, p.z), u = p.x * f; p.th -= dt;
         if (p.th <= 0) {
-          p.th = 0.12 + L.slow * (0.6 + rnd()); const ang = Math.abs(p.z) / Math.max(1, HX - u), sc = dg < 11 ? 1 : dg < 16 ? 0.75 : dg < 21 ? 0.42 : dg < 27 ? 0.12 : 0;
+          p.th = 0.12 + L.slow * (0.6 + rnd()); const ang = Math.abs(p.z) / Math.max(1, HX - u), sc = small ? (dg < 9 ? 1 : dg < 13 ? 0.6 : dg < 17 ? 0.2 : 0) : dg < 11 ? 1 : dg < 16 ? 0.75 : dg < 21 ? 0.42 : dg < 27 ? 0.12 : 0;
           if (ang < 1.9 && rnd() < sc * L.shoot) { const strong = dg > 12 ? rnd() < 0.75 : rnd() < 0.3, soft = !strong && dg < 9 && rnd() < 0.35; shoot(p, soft ? (rnd() < 0.2 ? 0.4 : 0.1) : strong ? 0.42 + rnd() * 0.3 : 0.1, 0, rnd() < 0.5 ? 0 : (rnd() - 0.5) * 2, soft, L.err); return [0, 0, 0]; }
-          const cross = u > HX - 13 && Math.abs(p.z) > 10, box = cross && field[p.side].filter(q => q !== p && q.x * f > HX - 12 && Math.abs(q.z) < 8); if (cross && box.length && rnd() < 0.6 * L.pas) { pass(p, 0.5, 0, 0, box[Math.floor(rnd() * box.length)]); return [0, 0, 0]; }
+          const cross = !small && u > HX - 13 && Math.abs(p.z) > 10, box = cross && field[p.side].filter(q => q !== p && q.x * f > HX - 12 && Math.abs(q.z) < 8); if (cross && box.length && rnd() < 0.6 * L.pas) { pass(p, 0.5, 0, 0, box[Math.floor(rnd() * box.length)]); return [0, 0, 0]; }
           const b = choose(p), pushed = dn < 3.2 && (ahead || dn < 1.7), stay = pushed ? 0.7 : 2.15 + (dg < 20 ? 0.4 : 0); if (b && b.s + (rnd() - 0.5) * 0.8 > stay && rnd() < L.pas) { pass(p, b.lob ? 0.4 : 0, 0, 0, b.m); return [0, 0, 0]; }
         }
-        const wing = Math.abs(p.z) > 9 && u < HX - 14; let x = gx - p.x, z = (wing ? p.z : (p.z > 0 ? 1.6 : -1.6)) - p.z; const n = hyp(x, z) || 1; x /= n; z /= n; if (dn < 4 && ahead) { const s = Math.sign(p.z - near.z) || (p.i % 2 ? 1 : -1), e = (4 - dn) / 4, edge = Math.abs(p.z + s * 2) > HZ - 0.8 ? -1 : 1; z += s * edge * 1.7 * e; x *= 1 - 0.45 * e; } const q = hyp(x, z) || 1; return [x / q, z / q, 1];
+        const wing = !small && Math.abs(p.z) > 9 && u < HX - 14; let x = gx - p.x, z = (wing ? p.z : (p.z > 0 ? 1.6 : -1.6)) - p.z; const n = hyp(x, z) || 1; x /= n; z /= n; if (dn < 4 && ahead) { const s = Math.sign(p.z - near.z) || (p.i % 2 ? 1 : -1), e = (4 - dn) / 4, edge = Math.abs(p.z + s * 2) > HZ - 0.8 ? -1 : 1; z += s * edge * 1.7 * e; x *= 1 - 0.45 * e; } const q = hyp(x, z) || 1; return [x / q, z / q, 1];
       }
       if (p.role === 'chase' && M.own < 0) { const a = meet(p, RUN * L.run); return goTo(p, a[0], a[1], 0.1); }
       if (p.role === 'press' && M.own >= 0) { const o1 = P[M.own], d = hyp(B.x - p.x, B.z - p.z), lead = clamp(d * 0.12, 0, 0.7), box = inPA(p.side, B.x, B.z); if (d < 1.35 && rnd() < L.tack * dt) poke(p); else if (d > 1.3 && d < 2.6 && rnd() < L.tack * (box ? 0.04 : 0.16) * dt) slide(p, 0, 0); return goTo(p, B.x + o1.vx * lead - (d > 1.8 ? f * 0.8 : 0), B.z + o1.vz * lead, 0.1); }
@@ -250,20 +266,24 @@
     }
     function bump() {
       const n = live.length; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = live[i], b = live[j], dx = b.x - a.x, dz = b.z - a.z; if (dx > 0.8 || dx < -0.8 || dz > 0.8 || dz < -0.8) continue; const d = hyp(dx, dz) || 0.01, m = 0.74; if (d < m && a.act !== 'slide' && b.act !== 'slide') { const k = (m - d) / 2 / d, fa = M.sp && M.sp.i === a.i ? 0 : 1, fb = M.sp && M.sp.i === b.i ? 0 : 1; a.x -= dx * k * fa; a.z -= dz * k * fa; b.x += dx * k * fb; b.z += dz * k * fb; } }
-      live.forEach(p => { const own = M.own === p.i && !M.sp ? -0.55 : 1.6; p.x = clamp(p.x, -HX - own, HX + own); p.z = clamp(p.z, -HZ - own, HZ + own); });
+      live.forEach(p => { const own = small && !M.so ? -0.35 : M.own === p.i && !M.sp ? -0.55 : 1.6; p.x = clamp(p.x, -HX - own, HX + own); p.z = clamp(p.z, -HZ - own, HZ + own); });
     }
     function fly(dt) {   // 공 움직임 (바닥에서 튀고 느려짐)
       const air = B.y > BR + 0.02 || B.vy > 0.1; B.vy -= GRAV * dt; const k = Math.exp(-(air ? 0.04 : 0.5) * dt); B.vx *= k; B.vz *= k; if (!air) { const v = hyp(B.vx, B.vz), n = v > 0 ? Math.max(0, v - 1.1 * dt) / v : 0; B.vx *= n; B.vz *= n; }
       B.x += B.vx * dt; B.y += B.vy * dt; B.z += B.vz * dt; if (B.y < BR) { B.y = BR; if (B.vy < -1.6) { ev('bounce', B.x, B.z, Math.min(1, -B.vy / 9)); B.vy *= -0.52; B.vx *= 0.84; B.vz *= 0.84; } else B.vy = 0; }
     }
     function rest(dt) {   // 멈춘 동안의 공: 그물 안이면 그물에, 밖이면 광고판에 부딪힘
-      fly(dt); const s = Math.sign(B.x), net = M.phase === 'goal' || M.inNet; if (net) { if (Math.abs(B.x) > HX + 1.5) { B.x = s * (HX + 1.5); B.vx *= -0.12; B.vz *= 0.5; } if (Math.abs(B.x) > HX) B.z = clamp(B.z, -GZ + 0.25, GZ - 0.25); const e = Math.exp(-1.6 * dt); B.vx *= e; B.vz *= e; } else { if (Math.abs(B.x) > HX + 3.4) { B.x = s * (HX + 3.4); B.vx *= -0.4; } if (Math.abs(B.z) > HZ + 3) { B.z = Math.sign(B.z) * (HZ + 3); B.vz *= -0.4; } }
+      fly(dt); const s = Math.sign(B.x), net = M.phase === 'goal' || M.inNet; if (net) { if (Math.abs(B.x) > HX + 1.5) { B.x = s * (HX + 1.5); B.vx *= -0.12; B.vz *= 0.5; } if (Math.abs(B.x) > HX) B.z = clamp(B.z, -GZ + 0.25, GZ - 0.25); const e = Math.exp(-1.6 * dt); B.vx *= e; B.vz *= e; } else { const wx = small ? -BR : 3.4, wz = small ? -BR : 3; if (Math.abs(B.x) > HX + wx) { B.x = s * (HX + wx); B.vx *= -0.4; } if (Math.abs(B.z) > HZ + wz) { B.z = Math.sign(B.z) * (HZ + wz); B.vz *= -0.4; } }
     }
     function ballStep(dt) {
       if (M.own >= 0) { const p = P[M.own]; if (M.sp) { if (M.sp.type === 'throw') { B.x = p.x + Math.sin(p.dir) * 0.1; B.z = p.z + Math.cos(p.dir) * 0.1; } return; } const r = p.gk ? 0.42 : 0.6 + 0.2 * Math.abs(Math.sin(M.t * 9)) * Math.min(1, hyp(p.vx, p.vz) / 5), tx = p.x + Math.sin(p.dir) * r, tz = p.z + Math.cos(p.dir) * r, ty = p.gk ? 1.15 : BR, k = Math.min(1, 22 * dt); B.x += (tx - B.x) * k + p.vx * dt * (1 - k); B.z += (tz - B.z) * k + p.vz * dt * (1 - k); B.y += (ty - B.y) * Math.min(1, 14 * dt); B.vx = p.vx; B.vz = p.vz; B.vy = 0; B.x = clamp(B.x, -HX + BR, HX - BR); B.z = clamp(B.z, -HZ + BR, HZ - BR); return; }
       M.toT -= dt; if (M.toT <= 0) M.to = -1; const px = B.x; fly(dt); const s = Math.sign(B.x), az = Math.abs(B.z), ls = M.last >= 0 ? P[M.last].side : 0;
       if (Math.abs(B.x) > HX && Math.abs(px) <= HX) {              // 골라인을 지나는 순간: 골대에 맞았는지
         const post = Math.abs(az - GZ) < 0.2 && B.y < GH + 0.1, bar = Math.abs(B.y - GH) < 0.2 && az < GZ + 0.1; if (post || bar) { B.x = s * (HX - 0.05); ev('post', B.x, B.z, 1); B.vx *= -0.55; if (bar) B.vy = B.y > GH ? 4 : -2; if (post) B.vz += (az > GZ ? 1 : -1) * Math.sign(B.z) * 1.5; path = null; } else if (az < GZ && B.y < GH) { M.inNet = true; return goal(s * att(0) > 0 ? 0 : 1); }
+      }
+      if (small && !M.so) {                                         // 2대2: 둘레 벽에 튕김
+        if (Math.abs(B.x) > HX) { B.x = s * (HX - BR); ev('wall', B.x, B.z, Math.min(1, Math.abs(B.vx) / 14)); B.vx = -s * Math.max(1, Math.abs(B.vx) * 0.5); path = null; }
+        if (az > HZ - BR) { B.z = Math.sign(B.z) * (HZ - BR); ev('wall', B.x, B.z, Math.min(1, Math.abs(B.vz) / 9)); B.vz *= -0.62; path = null; }
       }
       if (Math.abs(B.x) > HX + BR) { if (M.so) return soDone(false); const atk = s * att(0) > 0 ? 0 : 1; return ls === atk ? stop('gk', 1 - atk, B.x, B.z) : stop('corner', atk, B.x, B.z); }
       if (az > HZ + BR) return stop('throw', 1 - ls, B.x, B.z);
@@ -309,5 +329,7 @@
     function over() { M.time = 0; if (M.half === 1) { M.phase = 'half'; M.timer = 2.6; M.own = M.to = -1; M.sp = null; freeHands(); ev('half', 0, 0, 2); ev('whistle', 0, 0, 2); return; } if (M.score[0] !== M.score[1] || o.noSO) return end(); roster(); soStart(); }
     M.kickoff = kickoff; M.takeEv = () => M.ev.splice(0); kickoff(o.first || 0); return M;
   }
-  root.GoSoccerRule = { create, HX, HZ, GZ, GH, BR, HOLD, FULL, LV, PAX, PAZ, GAX, GAZ, SPOT, CR, num };
+  return { id: Z.id, isSmall: !!small, create, HX, HZ, GZ, GH, BR, HOLD, FULL, LV, PAX, PAZ, GAX, GAZ, SPOT, CR, num };
+  }
+  root.GoSoccerRule = make(BIG); root.GoSoccerRule.small = make(SMALL);
 })(typeof window === 'undefined' ? globalThis : window);

@@ -1,5 +1,5 @@
 /*
- * gogo?gogo! — 아바타 축구 (11:11) · 휴대폰에서 조이스틱 + 버튼 4개로 (2026-12-28 선생님: "피파 같은 게임 … 조이스틱" → "선수 11명 … 선수 교체 버튼 … 롱패스 … 강슛 게이지")
+ * gogo?gogo! — 아바타 축구 (11:11 · 2:2) · 휴대폰에서 조이스틱 + 버튼 4개로 (2026-12-28 선생님: "피파 같은 게임 … 조이스틱" → "선수 11명 … 선수 교체 버튼 … 롱패스 … 강슛 게이지")
  *  - 규칙 = rule.js(GoSoccerRule) · 3D = soccer3d.js(GoSoccer3D) · 여기 = 조작 · 글자 · 소리 · 온라인
  *  - 휴대폰: 시작하면 저절로 전체 화면 + 가로(되는 기기만). 세로로 들어도 그림 아래에 조작판이 나옴
  *  - 온라인: 방장 기기가 규칙을 계산해 초당 12번 보내고(st), 손님은 조이스틱(in)과 버튼(dn·up)만 보냄. 나머지 선수는 컴퓨터
@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  const S = window.GoSport, R = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=509';
+  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=510'; let R = R11;   // R = 지금 경기의 규칙 (11대11 또는 2대2)
   const BTN = [['shot', '슛', '태클'], ['pass', '패스', '같이 압박'], ['short', '짧은 슛', '공 뺏기'], ['swap', '선수 교체', '선수 교체']], CODE = { shot: 0, pass: 1, short: 2, swap: 3 }, LONG = { shot: '강슛', pass: '롱패스', short: '칩슛' };
   const ACTS = ['', 'shot', 'flick', 'pass', 'poke', 'throw', 'slide', 'fall', 'stumble', 'dive', 'head'], FULL = R.FULL, SPS = ['', 'throw', 'corner', 'gk', 'free', 'pen'];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), clockText = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -106,7 +106,7 @@
       function finish(win, why) {
         if (phase === 'over') return; phase = 'over'; clock.stop(); letGo(); syncPad(); if (net && net.host) send({ k: 'end', w: win, sc: M.score, why: why || '' });
         const sc = M.score.slice(), mine = my ? my.side : 0, s = `${sc[mine]} : ${sc[1 - mine]}`, msg = win == null ? why || '경기가 끝났어요' : (win < 0 ? '비겼어요 ' : win === mine ? '승리! ' : '아쉬워요 ') + s + (M.so ? ` (승부차기 ${M.so.sc[mine]} : ${M.so.sc[1 - mine]})` : '') + (why ? ' · ' + why : '');
-        hooks.onTurn({ text: msg, side: -1 }); const res = () => { ended = true; if (!dead) hooks.onOver({ winner: win == null || win < 0 ? -1 : online() ? win : win === mine ? 0 : 1, win: win == null || win < 0 ? null : win === mine, title: win === -1 ? '무승부!' : undefined, message: msg, moves: 0, duration_sec: clock.sec(), extra: { score: sc, players: 22 } }); };
+        hooks.onTurn({ text: msg, side: -1 }); const res = () => { ended = true; if (!dead) hooks.onOver({ winner: win == null || win < 0 ? -1 : online() ? win : win === mine ? 0 : 1, win: win == null || win < 0 ? null : win === mine, title: win === -1 ? '무승부!' : undefined, message: msg, moves: 0, duration_sec: clock.sec(), extra: { score: sc, players: R.isSmall ? 6 : 22 } }); };
         if (why || win == null) res(); else overT = setTimeout(res, 2200);
       }
       let overT = 0, ended = false, card = null, wasPh = '', cutT = 0;
@@ -129,7 +129,7 @@
       function render(dt) {
         const small = clamp(W / (canvas.clientWidth || W) / 1.25, 1, 1.9), near = (canvas.clientWidth || W) < 520 ? 1.35 : phone ? 1.12 : 1;   // 작은 화면일수록 글자를 키우고 가까이 봄
         ctx.save(); ctx.clearRect(0, 0, W, H); let d3 = false;
-        if (M) { const c = held.shot != null && M.own === my.ctrl ? { i: my.ctrl, k: Math.min(1, (performance.now() - held.shot) / 1000 / FULL) } : null; d3 = view.draw({ p: M.p, av, ball: M.ball, own: M.own, phase: M.phase, win: M.win, focus: M.scorer >= 0 && !M.so ? M.scorer : null, me: my.ctrl, side: my.side, to: M.to, sp: M.sp && M.sp.on ? M.sp.type : '', ix: my.ix, iz: my.iz, charge: c, phone, close: near, paused: phase === 'paused' }, dt, m => hud(small, i => m.top(i))); }
+        if (M) { const c = held.shot != null && M.own === my.ctrl ? { i: my.ctrl, k: Math.min(1, (performance.now() - held.shot) / 1000 / FULL) } : null; d3 = view.draw({ rule: R, p: M.p, av, ball: M.ball, own: M.own, phase: M.phase, win: M.win, focus: M.scorer >= 0 && !M.so ? M.scorer : null, me: my.ctrl, side: my.side, to: M.to, sp: M.sp && M.sp.on ? M.sp.type : '', ix: my.ix, iz: my.iz, charge: c, phone, close: near, paused: phase === 'paused' }, dt, m => hud(small, i => m.top(i))); }
         if (!d3) { field2(ctx, M, my); if (M) hud(small, i => { const q = at2(M.p[i].x, M.p[i].z); return { x: q[0], y: q[1] - 26 }; }); }
         ctx.restore(); view.tip(dt, wait3 ? '경기장을 준비하고 있어요…' : '');
       }
@@ -173,7 +173,8 @@
       return {
         get state() { return phase === 'over' ? 'over' : phase === 'idle' ? 'ready' : 'playing'; },
         start(o) {
-          o = o || {}; mode = o.mode === 'online' ? 'online' : 'ai'; level = o.level || 'normal'; clearTimeout(overT); letGo(); audio(); ended = false; net = null; const s = cfg(), order = S.slotOrder(4), KIT = { top: 'tl_soccer', bottom: 'bl_shorts' }, kit = v => Object.assign({}, v, KIT), bot = i => { const v = S.cpuAvatar('soccer-' + i % 9); return kit({ g: v.g, hair: v.hair, skin: v.skin, hat: null, face: null, back: null }); };   // 컴퓨터 선수는 9가지 모습을 나눠 씀(빨리 준비되게) · 모두 유니폼
+          o = o || {}; mode = o.mode === 'online' ? 'online' : 'ai'; R = o.players === 3 ? R11.small : R11;   // 인원 단추: 4 = 11대11, 3 = 2대2 (settings.js teamLabels)
+          level = o.level || 'normal'; clearTimeout(overT); letGo(); audio(); ended = false; net = null; const s = cfg(), order = S.slotOrder(4), KIT = { top: 'tl_soccer', bottom: 'bl_shorts' }, kit = v => Object.assign({}, v, KIT), bot = i => { const v = S.cpuAvatar('soccer-' + i % 9); return kit({ g: v.g, hair: v.hair, skin: v.skin, hat: null, face: null, back: null }); };   // 컴퓨터 선수는 9가지 모습을 나눠 씀(빨리 준비되게) · 모두 유니폼
           av = Array.from({ length: 22 }, (_, i) => bot(i < 11 ? i : i + 2)); let hs;
           if (online()) {
             const ro = o.roster || []; net = { host: !!o.host, me: o.me, sm: S.smoother(SNAP), last: 0, sent: 0, key: '', ev: [] };
@@ -202,9 +203,9 @@
   };
 
   /* ---------- 3D 를 못 쓰는 기기: 위에서 내려다본 간단한 그림 ---------- */
-  const K2 = 10.6, at2 = (x, z) => [W / 2 + x * K2, 284 + z * 8.9];
+  const at2 = (x, z) => [W / 2 + x * 424 / R.HX, 284 + z * 231.4 / R.HZ];
   function field2(c, M, my) {
-    const { HX, HZ, GZ, PAX, PAZ, CR } = R; c.fillStyle = '#2E8B45'; c.fillRect(0, 0, W, H); const [x0, y0] = at2(-HX, -HZ), [x1, y1] = at2(HX, HZ), n = 16; for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? '#46AE50' : '#4DB955'; c.fillRect(x0 + i * (x1 - x0) / n, y0, (x1 - x0) / n, y1 - y0); } c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.strokeRect(x0, y0, x1 - x0, y1 - y0); c.beginPath(); c.moveTo(W / 2, y0); c.lineTo(W / 2, y1); c.stroke(); c.beginPath(); c.arc(W / 2, 284, CR * K2, 0, 7); c.stroke();
+    const { HX, HZ, GZ, PAX, PAZ, CR } = R; c.fillStyle = '#2E8B45'; c.fillRect(0, 0, W, H); const [x0, y0] = at2(-HX, -HZ), [x1, y1] = at2(HX, HZ), n = 16; for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? '#46AE50' : '#4DB955'; c.fillRect(x0 + i * (x1 - x0) / n, y0, (x1 - x0) / n, y1 - y0); } c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.strokeRect(x0, y0, x1 - x0, y1 - y0); c.beginPath(); c.moveTo(W / 2, y0); c.lineTo(W / 2, y1); c.stroke(); c.beginPath(); c.arc(W / 2, 284, CR * 424 / R.HX, 0, 7); c.stroke();
     [-1, 1].forEach(s => { const a = at2(s * HX, -PAZ), b = at2(s * (HX - PAX), PAZ), g = at2(s * HX, -GZ), e = at2(s * HX, GZ); c.lineWidth = 3; c.strokeStyle = '#FFFFFF'; c.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); c.lineWidth = 7; c.strokeStyle = '#FFE45C'; c.beginPath(); c.moveTo(g[0], g[1]); c.lineTo(e[0], e[1]); c.stroke(); });
     if (!M) return; M.p.forEach((p, i) => { if (p.off) return; const [x, y] = at2(p.x, p.z); c.fillStyle = p.gk ? (p.side ? '#9A6BFF' : '#FF7A3D') : p.side ? '#3E9BFF' : '#FFC531'; c.strokeStyle = i === my.ctrl ? '#FFFFFF' : '#1D2340'; c.lineWidth = i === my.ctrl ? 4 : 2.5; c.beginPath(); c.arc(x, y, i === my.ctrl ? 13 : 10, 0, 7); c.fill(); c.stroke(); c.fillStyle = p.side ? '#FFFFFF' : '#1D2340'; c.font = '800 11px Pretendard, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.no, x, y + 0.5); }); const [bx, by] = at2(M.ball.x, M.ball.z); c.fillStyle = 'rgba(0,30,0,.35)'; c.beginPath(); c.arc(bx, by + 4, 6, 0, 7); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(bx, by - M.ball.y * 7, 6, 0, 7); c.fill();
   }
