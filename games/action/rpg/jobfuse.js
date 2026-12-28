@@ -81,6 +81,7 @@
     'ambush+together': ['s_dog', '의병 백구', '#FFFFFF', 0.8, 54, '한 적을 끝까지 물고 늘어져 느리게 해요']
   };
   Object.keys(LIST).forEach(k => { LIST[k][1] = Math.round(LIST[k][1] * 15) / 10; });   // v425 전직 융합 위력 1.5배 (선생님 12/24 21:39 카드 「1.5배로 올리기」 · 위 표의 숫자는 올리기 전 값)
+  Object.keys(LIST).forEach(k => { const F = LIST[k], long = F[2] >= 12; F[1] = Math.round(F[1] * (k === 'pulse+tri' ? 1.4 : 2) * 10) / 10; if (long) F[2] = Math.round(F[2] * 0.75); });   // v525 재료인 스승 스킬이 세져서 보통 융합(1초에 위력 7배쯤)만큼 올림 · 12초가 넘는 것은 다시 쓰는 시간도 0.75배
   Object.keys(SUM).forEach(k => { const q = SUM[k]; if (k !== 'monks+spirit') LIST[k][4] += `<br><b style="color:${q[2]}">소환 · ${q[1]}</b>: ${SUM_T}초 동안 함께 싸워요. ${q[5]}`; });
   LIST['monks+spirit'][4] = '정령의 힘을 입은 거대한 금강역사를 15초 동안 소환해요. 땅을 굴러 둘레의 적을 모두 때리고 잠깐 기절시켜요';
   const EL5 = ['fire', 'water', 'wind', 'earth', 'thunder'], ECOL = { fire: '#FF7A3D', water: '#4AA8FF', wind: '#7CE8A0', earth: '#D8A860', thunder: '#FFE45C', light: '#FFF6C2', dark: '#B07AFF' }, TAU = Math.PI * 2;

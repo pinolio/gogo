@@ -2293,6 +2293,8 @@ canvas[data-avatar], .closet-stage canvas, .outfit-pv canvas, .item canvas, .pv-
 @media (orientation: landscape) and (max-height: 500px) { .top { position: static; } }
 /* v428 휴대폰 가로: 업데이트 띠가 시작 단추를 덮지 않게 가장 새 소식 한 줄만 위쪽에 */
 @media (orientation: landscape) and (max-height: 500px) { .gu-strip { top: 6px !important; } .gu-strip .gu-sub, .gu-strip .gu-it:nth-child(n+2) { display: none; } }
+/* v525 휴대폰 세로: 윗메뉴 위에 가장 새 소식 한 줄만 → 시작 단추를 덮지 않게 */
+@media (orientation: portrait) and (max-width: 640px) { .gu-strip { top: 6px !important; } .gu-strip .gu-sub, .gu-strip .gu-it:nth-child(n+2) { display: none; } }
 
 /* v429 첫 화면 「오늘 할 일」 칸 (js/today.js) — 밝은 종이 바탕이라 어두운 모드에서도 같은 색 */
 .td { position: relative; border: 3px solid #1D2340; border-radius: 14px; background: #FFF8DF; box-shadow: 4px 4px 0 #1D2340; padding: 16px 16px 18px; color: #1D2340; }

@@ -31,6 +31,15 @@
   const MO = window.GoRPGMore; LIST.push(...MO.LIST);   // 새 스킬 30가지 (moreskill.js · 선생님 12/24 14:22)
   const N = { pulse: 3, triple: 3, pierce: 2, whirl: 4, tri: 3, four: 4, ambush: 5, ...MO.HITS };   // 몇 번 때리는지
   const DEF = {}; LIST.forEach(r => { DEF[r[0]] = { id: r[0], job: r[1], name: r[2], pow: r[3], cd: r[4], mp: r[5], safe: !!r[6], col: r[7], desc: r[8], n: N[r[0]] || 1, lv: r[9] || 0, more: MO.LIST.includes(r) }; });
+  /* v525 스승 스킬 강화: v477 부터 기본 스킬과 같은 칸(1~4)을 쓰므로 힘도 기본 스킬(1초에 위력 3~4배)에 맞춤. [위력을 몇 배로, 다시 쓰는 시간(초 · 없으면 그대로)]
+   *  위 표와 moreskill.js 의 위력은 올리기 전 값 · 잰 결과 = gogo-work 프로젝트문서/RPG전체점검_던전모션스킬밸런스_v512_20261228.md */
+  const UP = {
+    charge: [4], pulse: [2], shield: [4.5], taunt: [5.5], gather: [10], orbs: [4], icepath: [4], mirror: [5.5],
+    triple: [2], parry: [5], pierce: [2.4], whirl: [3.5], tri: [3], spirit: [3.5], together: [4], crescent: [7], bdance: [3], rise: [4.5], ddance: [4], weather: [6], mark: [4], swap: [4],
+    star: [3.2, 22], four: [4.2, 20], horse: [12, 20], wave: [4.4, 20], monks: [3.2, 24], ambush: [4, 22], seven: [4.8, 20], vow: [2.6, 22], banner: [4.2, 22], feint: [4, 20], cannon: [4, 20], gauge: [4.6, 20], sutra: [4, 22], clones: [4.6, 22]
+  };
+  const r1 = v => Math.round(v * 10) / 10, upK = id => (UP[id] ? UP[id][0] : 1);
+  Object.keys(UP).forEach(id => { DEF[id].pow = r1(DEF[id].pow * UP[id][0]); if (UP[id][1]) DEF[id].cd = UP[id][1]; });
   const of = j => LIST.filter(r => r[1] === j).map(r => DEF[r[0]]);
   /* 배운 스킬 = S.jk (스승의 가르침 · skillbook.js) · 쓰는 칸 = 기본 스킬 칸 1~4 (S.slots 에 'js.<스킬>')
    *  선생님 12/27 17:34: 공용 스킬 8가지('공통')와 다섯 칸(A S D H N)을 없애고 기본 스킬·융합 스킬만 남김. '공통' 은 예전 저장을 정리하려고 표에만 남아 있음 */
@@ -39,7 +48,8 @@
   const ELS = {}; [['fire', 'tri taunt four powder ambush mark vow cannon clones'], ['water', 'icepath ddance wave clock feint gauge'], ['wind', 'blink triple whirl spirit gather crescent'], ['earth', 'iron together horse rise banner sutra cheer'], ['thunder', 'pierce weather parry'], ['light', 'charge swapel star monks shield mirror bdance seven'], ['dark', 'pulse orbs swap']].forEach(([e, L]) => L.split(' ').forEach(id => { ELS[id] = e; }));
   const base = id => { const d = DEF[String(id).slice(3)]; if (!d || d.job === '공통') return null; const lv = d.job in TIER ? (TIER[d.job] === 1 ? (d.more ? 50 : 30) : 80) : 100; return { id, name: d.name, el: ELS[d.id] || 'light', lv, kind: 'bolt', pow: Math.round((1.2 + lv * 0.036) * 10) / 10, mp: Math.round(6 + lv * 0.35), cd: 4 }; };
   const view = (() => { const C = {}; return id => { if (C[id]) return C[id]; const b = base(id), d = DEF[String(id).slice(3)]; return b ? (C[id] = { id, jsk: true, name: b.name, desc: d.desc, col: d.col, el: b.el, els: [b.el], lv: b.lv, kind: 'job', pow: d.pow, mp: 0, mpP: d.mp, cd: d.cd }) : null; }; })();
-  const num = d => (d.id === 'roll' ? '더해지는 위력 1.6배' : d.id === 'stone' ? '위력 1.3배 (세 적까지)' : d.id === 'taunt' ? '위력 1.2~7.2배' : d.id === 'gather' ? '위력 2.3~6.5배' : d.id === 'crescent' ? '위력 2.4~5.4배' : d.id === 'dice' ? '위력 1.1~6.6배' : d.id === 'rise' ? '위력 2.4배 (두 번까지)' : d.id === 'icepath' ? '위력 0.5초에 0.45배' : d.id === 'mark' ? '위력 1~8배' : d.id === 'vow' ? '기본 공격마다 위력 1.2배' : d.id === 'gauge' ? '위력 4.1~9배' : d.id === 'ddance' ? '위력 모두 7.5배' : d.id === 'clones' ? '위력 0.5배씩 모두 30번' : d.id === 'spirit' ? '위력 1초에 0.8배' : d.id === 'monks' ? '위력 1초에 모두 1.2배' : d.id === 'powder' ? '위력 60%' : !d.pow ? '' : d.id === 'horse' ? '위력 2.5배씩 2번까지' : d.n > 1 ? `위력 ${d.pow}배씩 ${d.n}번` : `위력 ${d.pow}배`);
+  const w = (d, v) => r1(v * upK(d.id));   // 설명에 적는 위력 (올린 만큼 곱함)
+  const num = d => (d.id === 'roll' ? '더해지는 위력 1.6배' : d.id === 'stone' ? '위력 1.3배 (세 적까지)' : d.id === 'taunt' ? `위력 ${w(d, 1.2)}~${w(d, 7.2)}배` : d.id === 'gather' ? `위력 ${w(d, 2.3)}~${w(d, 6.5)}배` : d.id === 'crescent' ? `위력 ${w(d, 2.4)}~${w(d, 5.4)}배` : d.id === 'dice' ? '위력 1.1~6.6배' : d.id === 'rise' ? `위력 ${d.pow}배 (두 번까지)` : d.id === 'icepath' ? `위력 0.5초에 ${d.pow}배` : d.id === 'mark' ? `위력 1~${d.pow}배` : d.id === 'vow' ? `기본 공격마다 위력 ${d.pow}배` : d.id === 'gauge' ? `위력 ${w(d, 4.1)}~${w(d, 9)}배` : d.id === 'ddance' ? `위력 모두 ${d.pow}배` : d.id === 'clones' ? `위력 ${d.pow}배씩 모두 30번` : d.id === 'spirit' ? `위력 1초에 ${d.pow}배` : d.id === 'monks' ? `위력 1초에 모두 ${w(d, 1.2)}배` : d.id === 'powder' ? '위력 60%' : !d.pow ? '' : d.id === 'horse' ? `위력 ${d.pow}배씩 2번까지` : d.n > 1 ? `위력 ${d.pow}배씩 ${d.n}번` : `위력 ${d.pow}배`);
   const txt = d => [num(d), `${d.cd}초마다`, d.mp ? `마나 ${d.mp}%` : '마나 안 씀'].filter(Boolean).join(' · ');
   const icon = (() => { const C = {}; return (sk, z) => { const id = sk.id.slice(3), k = id + z; if (C[k]) return C[k]; const im = img(id), c = document.createElement('canvas'); c.width = c.height = z; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#1A2148'; x.fillRect(0, 0, z, z); if (im) { x.drawImage(im, 0, 0, z, z); C[k] = c; } return c; }; })();
   const img = (() => { const C = {}; return id => { const o = C[id] || (C[id] = Object.assign(new Image(), { src: url(id) })); return o.complete && o.naturalWidth ? o : null; }; })();
