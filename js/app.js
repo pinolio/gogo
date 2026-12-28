@@ -239,25 +239,10 @@
   /* ---------- 홈 ---------- */
   const TD = window.GoToday || { on: null, route() {} };   // v429 js/today.js — v438 선생님 12/25 "오늘 할일 그냥 없애줘": 첫 화면 칸을 빼고 파일도 불러오지 않음
   let homeCat = '전체', homeRankGame = 'battle';
-  /* 첫 화면 맨 위 = RPG 세상 소개 (선생님 12/28 「도트게임은 없애고 그래픽 좋은 RPG 쪽으로」) · 영상은 넓은 화면에서만, 휴대폰·데이터 절약은 그림 한 장 */
-  function worldHTML() {
-    const nc = navigator.connection, V = 'games/action/rpg/vid/title_';
-    const still = matchMedia('(max-width: 760px), (prefers-reduced-motion: reduce)').matches || (nc && nc.saveData);
-    return `<section class="world" aria-labelledby="worldTitle">
-      ${still ? `<img class="world-bg" src="${V}poster.jpg" alt="">` : `<video class="world-bg" poster="${V}poster.jpg" src="${V}loop.mp4" autoplay muted loop playsinline aria-hidden="true"></video>`}
-      <div class="world-copy">
-        <h1 id="worldTitle">skillcom RPG</h1>
-        <p class="world-sub">살아 움직이는 동양 판타지 RPG</p>
-        <p>조선·일본·중국의 마을 189곳. 상단이 길을 다니고, 왕이 명령을 내리고, 요괴가 쳐들어옵니다. 그 세상으로 들어가 보세요.</p>
-        <a class="btn world-go" href="#rpg">모험 시작하기</a>
-      </div>
-    </section>`;
-  }
   async function renderHome() {
     current = 'home'; setNav('home');
     view().innerHTML = `
       <div class="home">${XMAS ? '<div class="xsnow" aria-hidden="true"><i></i><i></i><b class="x-sleigh"></b></div><i class="x-garland" aria-hidden="true"></i>' : ''}
-        ${worldHTML()}
         <div class="home-main">${XMAS ? '<div class="xdeco" aria-hidden="true"><i class="x-cap"></i><i class="x-wreath"></i><i class="x-holly"></i></div>' : ''}
           <section class="hero hero-img" id="heroBox" aria-roledescription="carousel" aria-label="이벤트 · 업데이트 소개">
             <div class="hero-slides" id="heroSlides" aria-live="polite"></div>
