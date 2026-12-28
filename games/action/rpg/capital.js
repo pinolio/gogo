@@ -11,8 +11,8 @@
   /* hall 큰 전각 · back 뒤쪽 전각 · sides 양옆 건물 [그림, 폭, 왼쪽 가운데, 바닥 줄] · gate 궁궐 문 · off 관아 [왼쪽 이름, 오른쪽 이름] · tower 종루 자리 · south 남쪽 성문 · ew 동서 성문
    *  river 'stream' = 가로 물길, 'east' = 동쪽을 지나는 강 */
   const CAP = {
-    한양: { nat: 'kr', hall: ['n_kr_palace', 700, 20, 8, '근정전'], back: ['n_kr_h5', 270, 8, 3, '강녕전'], sides: [['n_kr_h4', 200, 63, 16], ['n_kr_h4', 200, 52, 35], ['n_kr_h6', 200, 52, 44]], pondHouse: ['kr_pavil2', 200, '경회루'], wall: 'n_wall_kr',
-      gate: ['n_cn_citygate', 480, '광화문'], off: [['예조', '의정부'], ['병조', '이조'], ['형조', '한성부'], ['공조', '호조']], offArt: ['n_kr_b_chief', 'n_kr_h5', 'n_kr_h4', 'n_kr_b_chief'], tower: ['n_kr_b_school', 260, '종루'], south: ['n_cn_citygate', 540, '숭례문'], ew: ['n_cn_citygate', 260, '돈의문', '흥인지문'],
+    한양: { nat: 'kr', hall: ['n_kr_geun', 700, 20, 8, '근정전'], back: ['n_kr_h5', 270, 8, 3, '강녕전'], sides: [['n_kr_h4', 200, 63, 16], ['n_kr_h4', 200, 52, 35], ['n_kr_h6', 200, 52, 44]], pondHouse: ['kr_pavil2', 200, '경회루'], wall: 'n_wall_kr',
+      gate: ['n_kr_gwang', 560, '광화문'], off: [['예조', '의정부'], ['병조', '이조'], ['형조', '한성부'], ['공조', '호조']], offArt: ['n_kr_b_chief', 'n_kr_h5', 'n_kr_h4', 'n_kr_b_chief'], tower: ['n_kr_jongnu', 300, '종루'], south: ['n_kr_sungnye', 580, '숭례문'], ew: ['n_kr_seongmun', 300, '돈의문', '흥인지문'],
       market: '시전 행랑', areas: ['서촌', '북촌'], river: 'stream', mountain: true },
     교토: { nat: 'jp', hall: ['n_jp_temple', 640, 18, 7, '교토 고쇼'], back: ['n_jp_b_school', 270, 8, 3], sides: [['n_jp_h6', 206, 63, 16], ['n_jp_h4b', 184, 52, 35], ['n_jp_h6b', 206, 52, 44]], pondHouse: null, wall: 'n_wall_jp',
       gate: null, off: [['', ''], ['', ''], ['', ''], ['', '']], offArt: ['n_jp_b_chief', 'n_jp_h6', 'n_jp_h4', 'n_jp_h6b'], tower: ['n_jp_tower5', 250, '오층탑'], south: ['jp_torii2', 268], ew: null, market: '비단 상점가', areas: ['니시진', '기온'], river: 'east' },
@@ -72,7 +72,7 @@
     const inDg = (x, y) => dgBox && x >= dgBox[0] && x <= dgBox[2] && y >= dgBox[1] && y <= dgBox[3];
     /* ---------- 관아 거리 · 종루 · 시장 ---------- */
     [57, 64, 71, 78].forEach((yb, i) => [60, 87].forEach((m, k) => { if (k && yb === 71) return; stand(C.offArt[i], 214, m, yb, 7, 3, { label: C.off[i][k] || undefined, lm: true, flip: !!k }); yard(m - 4, yb - 2, m + 3, yb); }));
-    { const q = C.tower, big = q[0] === 'n_jp_tower5'; stand(q[0], q[1], 96, 78, q[0] === 'n_kr_b_school' ? 7 : 5, 3, { label: q[2], lm: true, hh: big ? 2 : q[0] === 'n_cn_tower7' ? 2.3 : 0.75 }); yard(91, 74, 100, 78); }
+    { const q = C.tower, big = q[0] === 'n_jp_tower5'; stand(q[0], q[1], 96, 78, kr ? 7 : 5, 3, { label: q[2], lm: true, hh: big ? 2 : q[0] === 'n_cn_tower7' ? 2.3 : 0.75 }); yard(91, 74, 100, 78); }
     const HO = LK.house, HU = LK.hut; let hk = 0; const home = (H, x, yb, o) => { prop(H[0], x, yb - 2, 5, 3, H[1], Object.assign({ house: true, ap: 1, hh: 0.7 }, o)); yard(x - 1, yb - 3, x + 5, yb); };
     const taken = (x0, yb, fw) => !area(x0, yb - 2, x0 + fw - 1, yb) || inDg(x0, yb) || tops.some(b => x0 + 0.5 < b[2] && x0 + fw - 0.5 > b[0] && yb - 2 < b[3] && yb + 1 > b[1]);
     const line = (a, b, yb, pool, skip) => { for (let x = a; x + 4 <= b; x += 6) { if (rnd() < skip || taken(x, yb, 5)) { if (!inDg(x, yb)) map.lots.push([x + 3, yb + 0.6]); continue; } home(pool[hk++ % pool.length], x, yb); } };
@@ -81,7 +81,7 @@
     C.areas.forEach((n, i) => { const m = i ? 113 : 34, p = map.props.filter(q => q.ap && q.y === 30).sort((a, b) => Math.abs(a.x + 3 - m) - Math.abs(b.x + 3 - m))[0]; if (p) { p.label = n; p.lm = true; } });
     { const s = LK.stall, S = s.length > 1 ? s : [s[0], 128, 3, 1]; for (let x = 7; x < w - 8; x += 7) if (Math.abs(x + 1 - cx) > 9 && area(x, 88, x + 2, 88) && ![0, 1, 2].some(i => kept(x + i, 88))) { prop(S[0], x, 88, 3, 1, S[1], { stall: 1 }); yard(x - 1, 86, x + 3, 90); } }
     /* ---------- 성문 ---------- */
-    { const q = C.south, half = q[0] === 'jp_torii2' ? 3 : 4; [[cx - 8, 8 - half], [cx + half, 8 - half]].forEach(([x, n]) => block(x, h - 4, n, 1)); map.props.push({ n: q[0], x: cx - 8, y: h - 4, fw: 16, fh: 1, pw: q[1], thru: true, label: q[2], lm: true }); tops.push([cx - 8.5, h - 13, cx + 8.5, h]); }
+    { const q = C.south, half = q[0] === 'jp_torii2' ? 3 : 4; [[cx - 8, 8 - half], [cx + half, 8 - half]].forEach(([x, n]) => block(x, h - 4, n, 1)); map.props.push({ n: q[0], x: cx - 8, y: h - (kr ? 2 : 4), fw: 16, fh: 1, pw: q[1], thru: true, label: q[2], lm: true }); tops.push([cx - 8.5, h - 13, cx + 8.5, h]); }
     if (C.ew) [[4.5, 2], [w - 4.5, 3]].forEach(([m, k]) => { const x = Math.round(m) - 4; for (let i = 0; i < 9; i++) for (let y = 77; y < 80; y++) if (at(x + i, y) !== 10) set(x + i, y, 10); map.props = map.props.filter(p => !(p.ap && p.y === 76 && p.x < x + 9 && p.x + p.fw > x)); map.props.push({ n: C.ew[0], x, y: 79, fw: 9, fh: 1, pw: C.ew[1], label: C.ew[k], lm: true }); tops.push([m - 4.5, 73, m + 4.5, 80]); });
     /* ---------- 나무 · 등불 · 살림 ---------- */
     const covered = (x, y, up) => tops.some(b => x + 1.4 > b[0] && x - 0.4 < b[2] && y + 1 > b[1] && y + 1 - up < b[3]);
