@@ -6,7 +6,7 @@
  */
 (function (root) {
   'use strict';
-  const PI = Math.PI, TAU = PI * 2, VEN = 'games/action/scfight/vendor/', V = '?v=517', W = 960, H = 540;
+  const PI = Math.PI, TAU = PI * 2, VEN = 'games/action/scfight/vendor/', V = '?v=520', W = 960, H = 540;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lp = (a, b, k) => a + (b - a) * k, ss = k => (k = clamp(k, 0, 1), k * k * (3 - 2 * k));
   const S = { state: 'none', lv: 0, W, H }; let T, R, cv, loadP = null; const OFF = 'gogogogo.sport3d', LV = 'gogogogo.sport3dlv';
   const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.appendChild(s); });
@@ -73,10 +73,15 @@
     b(new T.CylinderGeometry(0.16, 0.24, 0.62, 7, 1), '#FF0000', 0, 0.31, 0); b(new T.SphereGeometry(0.2, 8, 5), '#FF0000', 0, 0.6, 0, { sy: 0.7 }); b(new T.SphereGeometry(0.235, 9, 7), '#00FF00', 0, 0.9, 0.02); b(new T.SphereGeometry(0.265, 9, 6, 0, TAU, 0, PI * 0.56), '#0000FF', 0, 0.93, -0.03, { rx: -0.3 }); [-1, 1].forEach(s => { b(new T.CylinderGeometry(0.05, 0.065, 0.42, 5), '#FF0000', s * 0.29, 0.72, 0.05, { rz: -s * 0.5 }); b(new T.SphereGeometry(0.075, 5, 4), '#00FF00', s * 0.4, 0.94, 0.05); });
     [-1, 1].forEach(s => b(new T.SphereGeometry(0.034, 5, 4), '#000000', s * 0.085, 0.9, 0.235, { sy: 1.5 })); const g = k.geo(); g.attributes.color.name = 'c'; g.setAttribute('part', g.attributes.color); g.deleteAttribute('color'); return g;
   }
+  // v520 가벼운 관중: 멀리서 작게 보이는 만큼 세모 수를 약 1/3 로 (눈·손은 뺌)
+  function fanLow() {
+    const k = new root.GoAvatar3D.Kit(), b = (g, c, ...a) => k.at(g, c, ...a); b(new T.CylinderGeometry(0.17, 0.24, 0.74, 5, 1, true), '#FF0000', 0, 0.37, 0); b(new T.SphereGeometry(0.235, 6, 4), '#00FF00', 0, 0.9, 0.02); b(new T.SphereGeometry(0.265, 6, 3, 0, TAU, 0, PI * 0.56), '#0000FF', 0, 0.93, -0.03, { rx: -0.3 }); [-1, 1].forEach(s => b(new T.CylinderGeometry(0.05, 0.07, 0.5, 3, 1, true), '#FF0000', s * 0.3, 0.74, 0.05, { rz: -s * 0.5 }));
+    const g = k.geo(); g.setAttribute('part', g.attributes.color); g.deleteAttribute('color'); return g;
+  }
   let fanG = null; const SH = ['#FF5A6A', '#FFC83D', '#4FA8FF', '#5FD68A', '#B07BFF', '#FF8F4A', '#FFFFFF', '#37D0D8', '#FF8AC0', '#3E4C9A'], HR = ['#2A2230', '#4A3226', '#6A4630', '#1E2438', '#8A5A34', '#C89A4A'], SKN = ['#F6D6B4', '#F2C9A0', '#FBE0C8'];
   // list: [x, y, z, 돌림, 크기]
   S.crowd = function (G, list, o) {
-    o = o || {}; fanG = fanG || fanGeo(); const g = fanG.clone(), n = list.length, a = (k) => new T.InstancedBufferAttribute(new Float32Array(n * k), k), c1 = a(3), c2 = a(3), c3 = a(3), ph = a(1), u = { uCheer: { value: 0.25 }, uT }; const rn = root.GoAvatar3D.seeded(o.seed || 5), m = new T.MeshLambertMaterial({ color: lin(o.tint || '#FFFFFF') });
+    o = o || {}; fanG = fanG || fanGeo(); const g = o.low ? fanLow() : fanG.clone(), n = list.length, a = (k) => new T.InstancedBufferAttribute(new Float32Array(n * k), k), c1 = a(3), c2 = a(3), c3 = a(3), ph = a(1), u = { uCheer: { value: 0.25 }, uT }; const rn = root.GoAvatar3D.seeded(o.seed || 5), m = new T.MeshLambertMaterial({ color: lin(o.tint || '#FFFFFF') });
     m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = 'attribute vec3 part, c1, c2, c3; attribute float ph; uniform float uT, uCheer; varying vec3 vK;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vK = c1 * part.r + c2 * part.g + c3 * part.b; float w = uT * (5.2 + ph * 1.4) + ph * 40.; float up = max(0., sin(w)); transformed.y += up * uCheer * .34; transformed.x += sin(w * .5) * .05 * (.4 + uCheer) * position.y; if (abs(position.x) > .24 && position.y > .5) transformed.y += (.06 + .34 * uCheer) * (.4 + up);`);
       s.fragmentShader = 'varying vec3 vK;\n' + s.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse * vK, opacity );'); }; m.customProgramCacheKey = () => 'fan';
@@ -106,7 +111,7 @@
 
   /* ---------- 한 장 ---------- */
   S.begin = function (G, dt, scale) {
-    uT.value += dt; G.t = uT.value; const pr = Math.min([2.2, 1.5, 1][S.lv] || 1, Math.max(1, scale || 1)), key = Math.round(pr * 100) + (S.dirty ? 'd' : ''); if (S.sz !== key || S.dirty || S.cur !== G) { S.sz = Math.round(pr * 100) + ''; R.setPixelRatio(pr); R.setSize(W, H, false); S.cur = G; S.dirty = 0; const sh = S.lv < 2; R.shadowMap.enabled = sh; if (G.sun) { G.sun.castShadow = sh; const z = S.lv ? 1024 : 2048; if (G.sun.shadow.mapSize.x !== z) { G.sun.shadow.mapSize.set(z, z); if (G.sun.shadow.map) { G.sun.shadow.map.dispose(); G.sun.shadow.map = null; } } } (G.fans || []).forEach(f => { f.count = Math.round(f.n0 * [1, 0.62, 0.34][S.lv]); }); G.sc.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); } G.pr = pr; G.shake = Math.max(0, G.shake - dt * 22); G.cheer = lp(G.cheer || 0.25, G.cheerTo == null ? 0.25 : G.cheerTo, 1 - Math.exp(-dt * 3)); (G.fans || []).forEach(f => { f.u.uCheer.value = G.cheer; }); return uT.value;
+    uT.value += dt; G.t = uT.value; const pr = Math.min([2.2, 1.5, 1][S.lv] || 1, Math.max(1, scale || 1)), key = Math.round(pr * 100) + (S.dirty ? 'd' : ''); if (S.sz !== key || S.dirty || S.cur !== G) { S.sz = Math.round(pr * 100) + ''; R.setPixelRatio(pr); R.setSize(W, H, false); S.cur = G; S.dirty = 0; const sh = S.lv < (G.flat ? 1 : 2), re = S.shOn !== sh || S.sg !== G; S.shOn = sh; S.sg = G; R.shadowMap.enabled = sh; if (G.sun) { G.sun.castShadow = sh; const z = S.lv ? 1024 : 2048; if (G.sun.shadow.mapSize.x !== z) { G.sun.shadow.mapSize.set(z, z); if (G.sun.shadow.map) { G.sun.shadow.map.dispose(); G.sun.shadow.map = null; } } } (G.fans || []).forEach(f => { f.count = Math.round(f.n0 * [1, 0.62, 0.34][S.lv]); }); if (re) G.sc.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); } G.pr = pr; G.shake = Math.max(0, G.shake - dt * 22); G.cheer = lp(G.cheer || 0.25, G.cheerTo == null ? 0.25 : G.cheerTo, 1 - Math.exp(-dt * 3)); (G.fans || []).forEach(f => { f.u.uCheer.value = G.cheer; }); return uT.value;
   };
   S.end = function (G, dt) {
     tickPoints(G, dt); const z = W / (G.win[2] - G.win[0]); G.pA.u.uP.value = G.pN.u.uP.value = G.k.F * z * G.pr; G.pA.end(); G.pN.end(); root.GoAvatar3D.uPx.value = 0.8 / (G.k.F * z * G.pr); R.info.reset(); R.clear();

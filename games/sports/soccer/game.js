@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=519'; const R = R11;   // 팀은 늘 11명 (3명씩 뛰는 작은 경기장 R11.small 은 v515 부터 안 씀)
+  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=520'; const R = R11;   // 팀은 늘 11명 (3명씩 뛰는 작은 경기장 R11.small 은 v515 부터 안 씀)
   const BTN = [['shot', '슛', '태클'], ['pass', '패스', '같이 압박'], ['short', '짧은 슛', '공 뺏기'], ['swap', '선수 교체', '선수 교체']], CODE = { shot: 0, pass: 1, short: 2, swap: 3 }, LONG = { shot: '강슛', pass: '롱패스', short: '칩슛' };
   const ACTS = ['', 'shot', 'flick', 'pass', 'poke', 'throw', 'slide', 'fall', 'stumble', 'dive', 'head'], FULL = R.FULL, SPS = ['', 'throw', 'corner', 'gk', 'free', 'pen'];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), clockText = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -69,7 +69,7 @@
 
       // 컴퓨터 선수는 9가지 모습을 나눠 씀(빨리 준비되게) · 모두 유니폼 · 시작 화면에 있는 동안 미리 받아 둠
       const kit = v => Object.assign({}, v, { top: 'tl_soccer', bottom: 'bl_shorts' }), bot = i => { const v = S.cpuAvatar('soccer-' + i % 9); return kit({ g: v.g, hair: v.hair, skin: v.skin, hat: null, face: null, back: null }); };
-      const warmT = setInterval(() => { if (dead) return clearInterval(warmT); const m = view.mod(); if (!m || !m.ready()) return; clearInterval(warmT); m.warm([S.myAvatar(), ...Array.from({ length: 9 }, (_, i) => bot(i))].map((v, i) => (i ? v : kit(v)))); }, 300);
+      const warmT = setInterval(() => { if (dead) return clearInterval(warmT); const m = view.mod(); if (!m || !m.ready() || phase !== 'idle') return; let q = ''; try { q = localStorage.getItem('gogo_teams_soccer') || ''; } catch (e) { /* noop */ } if (q === warmK) return; warmK = q; m.prime(R, kits(q), [kit(S.myAvatar()), ...Array.from({ length: 9 }, (_, i) => bot(i))], phone); }, 300); let warmK = null;   // 팀을 바꾸면 그 팀 옷으로 다시
 
       /* ---------- 조작: 조이스틱 + 버튼 5개 (글쇠: WASD·방향키 + J K L I + 스페이스 달리기) ---------- */
       const held = {}, stick = { x: 0, z: 0, id: null };
@@ -133,14 +133,15 @@
       /* ---------- 온라인 ---------- */
       const SNAP = 80; const send = m => { if (online() && hooks.onMove) { m.n = net.me; hooks.onMove(m); } }, r2 = v => Math.round(v * 100);
       function snap() {
-        send({ k: 'st', ph: M.phase, c: Math.round(M.count * 10) / 10, sc: M.score, t: Math.round(M.time * 10) / 10, hf: M.half, fl: M.flip, s: M.sp ? [SPS.indexOf(M.sp.type), M.sp.on ? 1 : 0, M.sp.side] : 0, so: M.so, w: M.win, f: M.scorer, o: M.own2 ? 1 : 0, ow: M.own, to: M.to, b: [r2(M.ball.x), r2(M.ball.y), r2(M.ball.z), r2(M.ball.vx), r2(M.ball.vy), r2(M.ball.vz)], p: M.p.map(p => [r2(p.x), r2(p.z), r2(p.dir), ACTS.indexOf(p.act), r2(p.at), r2(p.vx), r2(p.vz), p.sz < 0 ? -1 : 1]), h: M.humans.map(h => [h.n, h.ctrl, M.situ(h), Math.round(M.p[h.ctrl].en * 100), M.p[h.ctrl].tired ? 1 : 0]), at: [0, 1].map(s => (M.own >= 0 ? M.p[M.own].side === s : M.last >= 0 && M.p[M.last].side === s && M.to >= 0) ? 1 : 0), ev: net.ev.splice(0) });
+        send({ k: 'st', q: Math.round(performance.now() - net.t0), ph: M.phase, c: Math.round(M.count * 10) / 10, sc: M.score, t: Math.round(M.time * 10) / 10, hf: M.half, fl: M.flip, s: M.sp ? [SPS.indexOf(M.sp.type), M.sp.on ? 1 : 0, M.sp.side] : 0, so: M.so, w: M.win, f: M.scorer, o: M.own2 ? 1 : 0, ow: M.own, to: M.to, b: [r2(M.ball.x), r2(M.ball.y), r2(M.ball.z), r2(M.ball.vx), r2(M.ball.vy), r2(M.ball.vz)], p: M.p.map(p => [r2(p.x), r2(p.z), r2(p.dir), ACTS.indexOf(p.act), r2(p.at), r2(p.vx), r2(p.vz), p.sz < 0 ? -1 : 1]), h: M.humans.map(h => [h.n, h.ctrl, M.situ(h), Math.round(M.p[h.ctrl].en * 100), M.p[h.ctrl].tired ? 1 : 0]), at: [0, 1].map(s => (M.own >= 0 ? M.p[M.own].side === s : M.last >= 0 && M.p[M.last].side === s && M.to >= 0) ? 1 : 0), ev: net.ev.splice(0) });
       }
       function gotSnap(m) {
-        net.sm.push(m); M.phase = m.ph; M.count = m.c; M.score = m.sc; M.time = m.t; M.half = m.hf; M.flip = m.fl; M.sp = Array.isArray(m.s) ? { type: SPS[m.s[0]] || '', on: !!m.s[1], side: m.s[2] } : null; M.so = m.so || null; M.win = m.w; M.scorer = m.f; M.own2 = !!m.o; M.own = m.ow; M.at = m.at; m.p.forEach((a, i) => { const p = M.p[i]; if (!p) return; p.act = ACTS[a[3]] || ''; p.at = a[4] / 100; p.vx = a[5] / 100; p.vz = a[6] / 100; p.sz = a[7]; p.off = a[1] < -6000; }); M.ball.vx = m.b[3] / 100; M.ball.vy = m.b[4] / 100; M.ball.vz = m.b[5] / 100;
+        const now = performance.now(); if (!net.sm.push(m, Number.isFinite(m.q) ? m.q : now - net.t0, now)) { if (Array.isArray(m.ev)) events(m.ev); return; }   // 뒤늦게 온 옛 상태는 효과만
+        M.phase = m.ph; M.count = m.c; M.score = m.sc; M.time = m.t; M.half = m.hf; M.flip = m.fl; M.sp = Array.isArray(m.s) ? { type: SPS[m.s[0]] || '', on: !!m.s[1], side: m.s[2] } : null; M.so = m.so || null; M.win = m.w; M.scorer = m.f; M.own2 = !!m.o; M.own = m.ow; M.at = m.at; m.p.forEach((a, i) => { const p = M.p[i]; if (!p) return; p.act = ACTS[a[3]] || ''; p.at = a[4] / 100; p.vx = a[5] / 100; p.vz = a[6] / 100; p.sz = a[7]; p.off = a[1] < -6000; }); M.ball.vx = m.b[3] / 100; M.ball.vy = m.b[4] / 100; M.ball.vz = m.b[5] / 100;
         M.to = m.to; m.h.forEach(q => { const h = M.humans.find(u => u.n === q[0]); if (h) { h.ctrl = q[1]; h.si = q[2]; const p = M.p[q[1]]; if (p && q.length > 3) { p.en = clamp(+q[3] || 0, 0, 100) / 100; p.tired = !!q[4]; } } }); if (Array.isArray(m.ev)) events(m.ev);
       }
       function guest(dt) {   // 손님: 받은 자리 사이를 이어 그림 + 내 조이스틱 보내기
-        const sm = net.sm; if (sm.ready) { const a = sm.prev || sm.cur, b = sm.cur, far = Math.hypot(a.b[0] - b.b[0], a.b[2] - b.b[2]) > 600, f = (x, y) => (far ? y : sm.mix(x, y)) / 100; M.ball.x = f(a.b[0], b.b[0]); M.ball.y = f(a.b[1], b.b[1]); M.ball.z = f(a.b[2], b.b[2]); M.p.forEach((p, i) => { const q = a.p[i], r = b.p[i]; p.x = f(q[0], r[0]); p.z = f(q[1], r[1]); p.dir = r[2] / 100; p.at += dt; }); }
+const w = net.sm.at(performance.now()); if (w) { const { a, b, k, ex } = w, far = Math.hypot(a.b[0] - b.b[0], a.b[2] - b.b[2]) > 600, go = M.phase === 'play' ? ex : 0, f = (x, y, v) => ((far ? y : x + (y - x) * k) + (v || 0) * go) / 100; M.ball.x = f(a.b[0], b.b[0], b.b[3]); M.ball.y = Math.max(0.1, f(a.b[1], b.b[1])); M.ball.z = f(a.b[2], b.b[2], b.b[5]); M.p.forEach((p, i) => { const q = a.p[i], r = b.p[i]; if (Math.hypot(q[0] - r[0], q[1] - r[1]) > 600) { p.x = r[0] / 100; p.z = r[1] / 100; } else { p.x = f(q[0], r[0], r[5]); p.z = f(q[1], r[1], r[6]); } p.dir = r[2] / 100; p.at += dt; }); }
         syncStick(); const key = my.ix + ',' + my.iz + (my.dash ? 'd' : ''), t = performance.now(); if ((key !== net.key && t - net.sent > 50) || t - net.sent > 900) { net.key = key; net.sent = t; send({ k: 'in', x: my.ix, z: my.iz, d: my.dash ? 1 : 0 }); }
       }
 
@@ -198,7 +199,7 @@
           KT = kits(o.sub); level = o.level || 'normal'; clearTimeout(overT); letGo(); audio(); ended = false; net = null; const s = cfg(), order = S.slotOrder(4);
           av = Array.from({ length: 22 }, (_, i) => bot(i < 11 ? i : i + 2)); let hs;
           if (online()) {
-            const ro = o.roster || []; net = { host: !!o.host, me: o.me, sm: S.smoother(SNAP), last: 0, sent: 0, key: '', ev: [] };
+            const ro = o.roster || []; net = { host: !!o.host, me: o.me, sm: S.flow(SNAP), t0: performance.now(), last: 0, sent: 0, key: '', ev: [] };
             hs = ro.slice(0, 4).map((r, i) => { const c = order[i], side = c < 2 ? 0 : 1, mine = i === o.me; av[side * 11 + (c % 2 ? 9 : 10)] = kit(mine ? S.myAvatar() : r.avatar || S.cpuAvatar('net-' + r.id)); return { side, ctrl: -1, ix: 0, iz: 0, id: r.id, n: i, nm: mine ? S.myName() : r.nick, mine }; }); my = hs.find(h => h.mine);
           } else { av[10] = kit(S.myAvatar()); my = { side: 0, ctrl: 10, ix: 0, iz: 0, nm: S.myName(), mine: true }; hs = [my]; }
           M = R.create({ level, humans: hs, half: s.halfSec }); M.at = [1, 0]; flash = card = null; wasPh = ''; last = 0; phase = 'play'; padKey = '';

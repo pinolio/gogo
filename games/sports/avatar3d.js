@@ -87,7 +87,7 @@
     if (o.cap !== 0) { const cap = (j, up) => { const b = P.length / 3, a = j * (seg + 1), zc = (R.zf[j] + R.zb[j]) / 2; P.push(0, yOf(j / (n - 1)) + (up ? 0.2 : -0.2), zc); U.push(0.5, up ? 0.995 : 0.005); for (let i = 0; i < seg; i++) up ? I.push(b, a + i, a + i + 1) : I.push(b, a + i + 1, a + i); }; cap(0, true); cap(n - 1, false); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
     // 이음매(뒤쪽)의 법선을 맞춤
-    const Q = g.attributes.normal; for (let j = 0; j < n; j++) { const a = j * (seg + 1), b = a + seg, x = Q.getX(a) + Q.getX(b), y = Q.getY(a) + Q.getY(b), z = Q.getZ(a) + Q.getZ(b), l = Math.hypot(x, y, z) || 1; Q.setXYZ(a, x / l, y / l, z / l); Q.setXYZ(b, x / l, y / l, z / l); } return g;
+    const Q = g.attributes.normal; for (let j = 0; j < n; j++) { const a = j * (seg + 1), b = a + seg, x = Q.getX(a) + Q.getX(b), y = Q.getY(a) + Q.getY(b), z = Q.getZ(a) + Q.getZ(b), l = Math.hypot(x, y, z) || 1; Q.setXYZ(a, x / l, y / l, z / l); Q.setXYZ(b, x / l, y / l, z / l); } g.grid = [n, seg]; return g;
   }
 
   /* ---------- 팔다리: 뼈 두 개를 따라 휘는 관 (매 장면 자리만 고침) ---------- */
@@ -120,7 +120,7 @@
     if (headG) return headG; const seg = 36, P = [], U = [], I = [], HS = []; for (let i = 0; i <= 30; i++) HS.push(lp(-1.2, 34, i / 30)); const W = HS.map(skAt); [0, 1, 2].forEach(c => { const a = smooth(W.map(r => r[c]), 1); a.forEach((v, i) => { W[i][c] = v; }); });
     HS.forEach((h, j) => { const [w, zf, zb] = W[j]; for (let i = 0; i <= seg; i++) { const th = i / seg * TAU - PI, s = Math.sin(th), c = Math.cos(th), x = w * Math.sign(s) * Math.pow(Math.abs(s), 0.94), q = c >= 0 ? zf : zb, z0 = 0; let z = z0 + (c >= 0 ? zf * Math.pow(c, 0.8) : zb * Math.pow(-c, 0.95)); if (h < 1) z += (1 - h) * 0; if (c > 0) { const nx = x / 1.5, ny = (h - 8.9) / 1.7; z += 1.5 * Math.exp(-nx * nx - ny * ny); } P.push(x, h, z); const fr = c > 0.02; U.push(fr ? clamp(x / 32 + 0.5, 0.02, 0.98) : 0.02, clamp(h / 36, 0.01, 0.99)); } });
     for (let j = 0; j < HS.length - 1; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + seg + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
-    headG = new T.BufferGeometry(); headG.setAttribute('position', new T.Float32BufferAttribute(P, 3)); headG.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); headG.setIndex(I); headG.computeVertexNormals(); return headG;
+    headG = new T.BufferGeometry(); headG.setAttribute('position', new T.Float32BufferAttribute(P, 3)); headG.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); headG.setIndex(I); headG.computeVertexNormals(); headG.grid = [HS.length, seg]; return headG;
   }
   const SKIN = { m: '#F6DAB9', f: '#F8DFC6' }, SKD = { m: '#D79B7C', f: '#DFA68C' };
   /* 얼굴 (512×576, 1칸 = 16점, 아래 = 턱). ex = 표정: n 보통 · b 감은 눈 · j 웃는 눈 · o 기합 · s 속상함 · w 집중 */
@@ -262,24 +262,26 @@
   async function bundle(L) {
     const key = JSON.stringify(L); if (bundles.has(key)) return bundles.get(key); const pr = build(L); bundles.set(key, pr); pr.catch(() => bundles.delete(key)); return pr;
   }
-  async function build(L) {
-    const [t, b] = await Promise.all([part(L.top), part(L.bot)]), o = { L }, skirt = !!b.m.skirt;
+  let line = Promise.resolve(); const rest = () => new Promise(z => setTimeout(z, 0));   // v520 한 번에 한 사람, 한 부분씩 만들고 쉬어서 화면이 멈추지 않게
+  function build(L) { const pr = Promise.all([part(L.top), part(L.bot)]).then(q => { const r = line.then(() => build1(L, q)); line = r.catch(() => {}); return r; }); return pr; }
+  async function build1(L, [t, b]) {
+    const o = { L }, skirt = !!b.m.skirt;
     const TX = [360, 0, 1352, 0, 2360], tv = (vi) => ({ q: t, k: 't' + vi, cx: TX[vi], kx: 10.6, y: v => { const c = t.m.c.t0; return c[5] + 6 + v * (c[3] * 2 - 10); } });
     // 몸통 (원점 = 엉덩이 높이)
     const yT = v => { const c = t.m.c.t0, Y = c[5] + 6 + v * (c[3] * 2 - 10); return (B.shoH - B.hipH) + 3.2 - (Y - 160) / 11.9; }; const TR = wrap(tv(0), tv(2), tv(4), 26, 512, 256, 1); o.torso = drum(TR, yT, 32, { sq: 0.84 }); o.torsoT = tex(TR.cv); o.waist = [TR.w[25], TR.zf[25], TR.zb[25]];
-    // 긴 옷(로브·가운)의 아랫자락
+    await rest(); // 긴 옷(로브·가운)의 아랫자락
     const LG = L.top === 'tl_robe' ? 15 : L.top === 'tl_doctor' ? 12 : 0; if (LG) { const c = t.m.c.t0, y0 = c[5] + c[3] * 0.9, y1 = c[5] + c[3] * 2 - 5, cv = vi => ({ q: t, k: 't' + vi, cx: TX[vi], kx: 10.6, y: v => lp(y0, y1, v) }), R = wrap(cv(0), cv(2), cv(4), 9, 384, 128, 1); for (let i = 0; i < 9; i++) { const k = i / 8, w = TR.w[24] * (1.02 + 0.42 * ss(k * 1.5)); R.w[i] = w; R.zf[i] = TR.zf[24] * (1.04 + 0.62 * ss(k * 1.6)) + 0.3; R.zb[i] = TR.zb[24] * (1.04 + 0.62 * ss(k * 1.6)) - 0.3; } o.coat = { R, L: LG, y: yT(0.93), map: tex(R.cv) }; }
     // 팔
     const AY = [893, 928, 1100, 1262], arm = { q: t, k: 'a', cx: 0, kx: 11.6, y: v => lp(894, 1270, v) }, AR = wrap(arm, null, null, LR, 192, 128, 1); for (let i = 0; i < LR; i++) { AR.w[i] = Math.min(AR.w[i] * 0.94, 5.2); AR.zf[i] = AR.w[i]; AR.zb[i] = -AR.w[i]; } [0.52, 0.86, 0.97].forEach((q, i) => { AR.w[i] *= q; AR.zf[i] *= q; AR.zb[i] *= q; }); o.arm = AR; o.armT = tex(AR.cv); const kv = y => (y - 894) / 376; o.armK = [kv(934), kv(1100), kv(1262)]; o.hand = L.top === 'tl_armor' ? '#A9AEB8' : SKIN[L.g];
-    // 다리
+    await rest(); // 다리
     const LYs = { f: 1354, s: 1822, b: 2360 }, lv = s => { const c = b.m.c['l' + s], cx = b.m.lcx[s]; return { q: b, k: 'l' + s, cx: 0, kx: 11.4, y: v => lp(c[5] + 4, c[5] + c[3] * 2 - 14, v) }; }, LG2 = wrap(lv('f'), lv('s'), lv('b'), LR, 256, 192, 1); for (let i = 0; i < LR; i++) { const zr = (LG2.zf[i] - LG2.zb[i]) / 2 * 0.96, sx = lv('s'), r = i / (LR - 1); LG2.w[i] *= 0.95; const off = r > 0.75 ? 0 : 0; LG2.zf[i] = zr + off; LG2.zb[i] = -zr + off; } o.leg = LG2; o.legT = tex(LG2.cv); { const c = b.m.c.lf, y0 = c[5] + 4, y1 = c[5] + c[3] * 2 - 14, k = y => (y - y0) / (y1 - y0), bare = skirt || L.bot === 'bl_shorts'; o.legK = [k(945), k(bare ? 1172 : 1140), k(1362)]; }
-    // 엉덩이 / 치마
+    await rest(); // 엉덩이 / 치마
     const PXs = [360, 0, 1356, 0, 2360]; if (skirt) { const cv = vi => { const c = b.m.c['k' + vi]; return { q: b, k: 'k' + vi, cx: PXs[vi], kx: 10.6, y: v => c[5] + 4 + v * (c[3] * 2 - 8) }; }, R = wrap(cv(0), cv(2), cv(4), 12, 512, 192, 1); o.skirt = { R, L: L.bot === 'bl_denim' ? 15.6 : 17.4, map: tex(R.cv), pleat: L.bot !== 'bl_denim' }; const H1 = { w: [], x0: [], zf: [], zb: [], rows: 6 }; for (let i = 0; i < 6; i++) { const q = Math.sin(i / 5 * PI * 0.5); H1.w.push(9.6 - 1 * q * i / 5); H1.x0.push(0); H1.zf.push(6 - q * i / 5); H1.zb.push(-6.4 + q * i / 5); } o.pel = drum(H1, v => lp(3, -4, v), 20); o.pelC = '#23263C'; }
     else { const pv = vi => { const c = b.m.c['p' + vi]; return { q: b, k: 'p' + vi, cx: PXs[vi], kx: vi === 2 ? 12.6 : 12.1, y: v => c[5] + 5 + v * (c[3] * 2 - 8) }; }, R = wrap(pv(0), pv(2), pv(4), 12, 384, 96, 1); for (let i = 7; i < 12; i++) { const q = (i - 6) / 5; R.w[i] = lp(R.w[i], R.w[6] * (1 - 0.42 * q * q), 1); R.zf[i] *= 1 - 0.3 * q * q; R.zb[i] *= 1 - 0.3 * q * q; } o.pel = drum(R, v => 4.6 - v * 9.4, 28); o.pelT = tex(R.cv); }
-    // 신발
+    await rest(); // 신발
     const sc0 = b.m.c.ss, shv = { q: b, k: 'ss', cx: 0, kx: 1 }, mid = sc0 ? avg(shv, sc0[5] + sc0[3] * 0.7, sc0[5] + sc0[3] * 1.2, 0.35, 0.6) : '#FFFFFF', dark = parseInt(mid.slice(1, 3), 16) < 130, plain = L.bot === 'bl_hanbokp'; o.shoe = shoeGeo(dark ? mid : plain ? '#F4F1EA' : '#F7F9FF', dark ? '#F4F6FF' : plain ? '#E4DCCB' : '#DDE4F6', plain);
     o.hands = [handGeo(o.hand, false), handGeo(o.hand, true)];
-    // 머리
+    await rest(); // 머리
     const HS = HAIR[L.hair], hk = new Kit(), R = seeded(77 + L.hair.length * 13), col = HS.c[L.g]; const hatCover = L.hat === 'ht2_cap' || L.hat === 'ht2_beanie' || L.hat === 'ht2_wizard'; if (HS.b) HS.b(hk, col, R, L.g); if (hatCover) for (let i = 0; i < hk.p.length; i += 3) { const y = hk.p[i + 1]; if (y > 24) { const x = hk.p[i], z = hk.p[i + 2] - HC[2], lim = 1.2, e = Math.hypot(x / (HR[0] + lim), (y - HC[1]) / (HR[1] + lim), z / (HR[2] + lim)); if (e > 1) { hk.p[i] = x / e; hk.p[i + 1] = HC[1] + (y - HC[1]) / e; hk.p[i + 2] = HC[2] + z / e; } } }   // 모자를 쓰면 솟은 머리를 눌러 줌
     EAR(hk, L.g); o.hair = hk.geo(); o.tails = HS.tails ? HS.tails(col, R).map(t => ({ at: t.at, g: t.k.geo() })) : [];
     if (HAT[L.hat]) { const k = new Kit(); HAT[L.hat](k); o.hat = k.geo(); } const fa = L.face && faceAcc(L.face); if (fa) { o.fa = fa.k.geo(); o.gl = fa.gl; o.sun = fa.sun; }
@@ -338,9 +340,27 @@
       const h = Math.min(dt, 0.033); A.tails.forEach(t => { const tx = clamp(fz * 0.0052, -0.9, 0.9) - A.head.rotation.x * 0.8 - (t.g.position.z < -10 ? Math.abs(vy) * 0.002 : 0), tz = clamp(-fx * 0.0052, -0.9, 0.9) - A.head.rotation.z * 0.8 + Math.sign(t.g.position.x) * clamp(-vy * 0.0035, 0, 0.9); t.vx += ((tx - t.x) * 130 - t.vx * 11) * h; t.vz += ((tz - t.z) * 130 - t.vz * 11) * h; t.x = clamp(t.x + t.vx * h, -1.1, 1.3); t.z = clamp(t.z + t.vz * h, -1.3, 1.3); t.g.rotation.set(t.x + Math.sin(A.t * 1.7) * 0.03, 0, t.z); }); }
     if (A.wings) { const f = Math.sin(A.t * (3 + Math.min(12, Math.abs(A.vy || 0) * 0.06))) * (0.16 + Math.min(0.4, Math.abs(A.vy || 0) * 0.002)); A.wings.forEach(q => { q.rotation.set(0, q.s * (0.5 + f), 0); }); }
   }
+  /* ---------- v520 가벼운 모양 (멀리서 작게 보이는 경기: 축구) ----------
+   * 색칠 모양(머리카락·손·신발)은 cell 칸 안의 점을 하나로 합치고, 그림을 입힌 모양(몸통·얼굴)은 줄을 하나씩 건너뜀. 한 번 만든 것은 다시 씀 */
+  const slims = new WeakMap();
+  function slim(g, cell) {
+    let m = slims.get(g); if (!m) slims.set(g, m = {}); const id = g.grid ? 'g' : cell; if (m[id]) return m[id]; const I = g.index ? g.index.array : null; if (!I) return (m[id] = g); const o = new T.BufferGeometry(), J = [];
+    if (g.grid) {
+      const [n, seg] = g.grid, w = seg + 1, flip = I[1] === 1; Object.keys(g.attributes).forEach(k => o.setAttribute(k, g.attributes[k]));
+      for (let j = 0; j < n - 1; j += 2) { const j1 = Math.min(n - 1, j + 2); for (let i = 0; i < seg; i += 2) { const i1 = Math.min(seg, i + 2), a = j * w + i, a1 = j * w + i1, b = j1 * w + i, b1 = j1 * w + i1; if (flip) J.push(a, a1, b, b, a1, b1); else J.push(a, b, a1, b, b1, a1); } }
+      for (let i = (n - 1) * seg * 6; i < I.length; i++) J.push(I[i]);   // 위아래 뚜껑
+    } else {
+      const P = g.attributes.position, Q = g.attributes.normal, C = g.attributes.color, at = new Map(), to = new Uint32Array(P.count), S = [], q = v => Math.round(v / cell);
+      for (let i = 0; i < P.count; i++) { const k = [q(P.getX(i)), q(P.getY(i)), q(P.getZ(i)), C ? Math.round((C.getX(i) + C.getY(i) + C.getZ(i)) * 1.4) : ''].join(); let v = at.get(k); if (v == null) { at.set(k, v = S.length); S.push([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); } const s = S[v]; s[0] += P.getX(i); s[1] += P.getY(i); s[2] += P.getZ(i); s[3] += Q.getX(i); s[4] += Q.getY(i); s[5] += Q.getZ(i); if (C) { s[6] += C.getX(i); s[7] += C.getY(i); s[8] += C.getZ(i); } s[9]++; to[i] = v; }
+      const p = [], nn = [], c = []; S.forEach(s => { const l = Math.hypot(s[3], s[4], s[5]) || 1; p.push(s[0] / s[9], s[1] / s[9], s[2] / s[9]); nn.push(s[3] / l, s[4] / l, s[5] / l); c.push(s[6] / s[9], s[7] / s[9], s[8] / s[9]); });
+      const seen = new Set(); for (let i = 0; i < I.length; i += 3) { const a = to[I[i]], b = to[I[i + 1]], d = to[I[i + 2]]; if (a === b || b === d || a === d) continue; const k = a < b && a < d ? a + ',' + b + ',' + d : b < a && b < d ? b + ',' + d + ',' + a : d + ',' + a + ',' + b; if (seen.has(k)) continue; seen.add(k); J.push(a, b, d); }
+      o.setAttribute('position', new T.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new T.Float32BufferAttribute(nn, 3)); if (C) o.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+    }
+    o.setIndex(J); return (m[id] = o);
+  }
   // 손목 자리와 방향 (칸 좌표) → 라켓 등
   const wrist = (A, i) => A.J && A.J[i];
   function dispose(A) { A.dead = true; if (A.g.parent) A.g.parent.remove(A.g); if (A.all) A.all.forEach(m => { if (m.material !== inkM && m.material && m.material.dispose) m.material.dispose(); }); if (A.arms) A.arms.concat(A.legs, [A.skirt, A.coat].filter(Boolean)).forEach(m => m.geometry.dispose()); }
 
-  root.GoAvatar3D = { init, make, warm, pose, dispose, wrist, REST, P: P_, blend, seq, run, shuffle, ik, toon, ink, mesh, Kit, ball, cyl, tor, lin, uPx, uRim, uRimK, B, lp, clamp, ss, seeded, HAIR, HAT, bundles };
+  root.GoAvatar3D = { init, make, warm, pose, dispose, wrist, REST, P: P_, blend, seq, run, shuffle, ik, toon, ink, mesh, Kit, ball, cyl, tor, lin, uPx, uRim, uRimK, B, lp, clamp, ss, seeded, HAIR, HAT, bundles, slim, faceTex, mem: L => bundles.get(JSON.stringify(L)), norm };
 })(window);
