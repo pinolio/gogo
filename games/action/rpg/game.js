@@ -7867,7 +7867,7 @@
       /* v150 광개토대왕 그림 고르기: 칼 기술은 0.7초 들었다가 내려치고(0.3초 더 멈춤), 마법은 손을 뻗고, 움직이면 걷기 두 장, 맞으면 1.4초에 한 번 0.22초 움찔 */
       /* v150 자세 그림 크기: 기본(idle) 그림의 높이 = 화면 높이(sp.h) 가 되는 비율로 다른 자세도 같은 비율로 키움 (자세마다 칼·불꽃 때문에 그림 크기가 다름) */
       function frameDim(im, F, sp) {
-        const b = img79(F.idle), V = D.DBV && D.DBV[F.idle], k = b && b.naturalHeight ? sp.h / b.naturalHeight / (V && V[4] && im !== b && /_v(idl|atk|cast)\d/.test(im.src || '') ? V[4] : 1) : 0;   // v355 던전 보스 영상 장면은 줄여 저장(V[4] 배)
+        const b = img79(F.idle), V = D.DBV && D.DBV[F.idle], k = b && b.naturalHeight ? sp.h / b.naturalHeight / (V && V[4] && im !== b && /_v(idl|walk|atk|cast)\d/.test(im.src || '') ? V[4] : 1) : 0;   // v355 던전 보스 영상 장면은 줄여 저장(V[4] 배)
         return k && im.naturalWidth ? { w: im.naturalWidth * k, h: im.naturalHeight * k } : { w: sp.w, h: sp.h };
       }
       /* v150 지역 보스 9마리: Gemini 그림 4장 (기본·공격·마법·맞음) — 그림이 다 들어간 지역만 RB_ART 에 적음 */
@@ -7888,7 +7888,7 @@
         const AK = { shot: 1, bash: 1, rush: 1, slash: 1, thrust: 1, sweep: 1, leap: 1, bomb: 1, gust: 1, pounce: 1, run: 1, fan: 1 }, KP = { idle: 1, hit: 1, down: 1, sleep: 1, walk: 1 };
         Object.keys(F.anim || {}).forEach(k => { if (!KP[k] && !A[k]) A[k] = AK[k] ? L('atk', V[2]) : A.cast; });
         if (F.sweep && !A.sweep) A.sweep = L('atk', V[2]);   // v386 이무기 꼬리 휩쓸기·갈고리·독니·휘감기(imugiPose 'sweep')도 새 공격 장면 (옛 그림이 섞여 보이던 것)
-        R = Object.assign({}, F, { walk: undefined, anim: Object.assign({}, F.anim || {}, A), hold: Object.assign({}, F.hold || {}, { atk2: 520, melee: 520, cast: 760, cast2: 760 }) });
+        R = Object.assign({}, F, { walk: V[5] ? L('walk', V[5]) : undefined /* 12/28 선생님 "움직임 자연스럽게": 걷기 영상 장면 (간 거리에 맞춰 넘김) */, anim: Object.assign({}, F.anim || {}, A), hold: Object.assign({}, F.hold || {}, { atk2: 520, melee: 520, cast: 760, cast2: 760 }) });
         DBVC.set(F, R); return R;
       }
       function kingFrame(m, now, F) {

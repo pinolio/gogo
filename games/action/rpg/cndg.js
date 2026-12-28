@@ -19,6 +19,8 @@
   D.CNDG = { SOUL, WAVE: { xa: { g0: [10, 14], g1: [10, 14], g2: [12, 16], g3: [12, 16], h2: [18, 22, 26, 28, 32] } }, ROPE: 3, CUT: 0.01, BREAK: [0.66, 0.33],
     SONG: { cut: [0.1, 0.3, 0.5, 0.75, 1], sec: 18, hold: 0.7 }, GATE: { cut: 0.1, sec: 14, hold: 0.8, hurt: 0.2, names: ['생문', '개문', '휴문', '상문', '두문', '경문', '사문', '놀람의 문'], good: 3 } };
   D.ND_IMG.push('xa_s0', 'xa_s1', 'xa_s2', 'ic_sw_yt'); SOUL.forEach(s => { for (let i = 1; i <= 6; i++) D.ND_IMG.push(s.sheet + '_' + i); });
+  /* 동작 영상 장면(data.js DBV, 여섯째 값 = 걷기 장수)이 있는 중국 던전 장수·보스·영혼 → webp */
+  Object.keys(D.DBV).forEach(k => { const V = D.DBV[k]; if (/^(cc|xa|lb|hy|pj)_/.test(k)) [['idl', V[1]], ['walk', V[5] || 0], ['atk', V[2]], ['cast', V[3]]].forEach(e => { for (let i = 1; i <= e[1]; i++) D.ND_IMG.push(V[0] + '_v' + e[0] + i); }); });
   const clay = (img79, name, kind, h) => ({ name, img79, h, shape: 'ashigaru', colors: { a: '#B08A62', b: '#6E5238', c: '#D8B890', d: '#5A4030' }, kind, ri: 7, k: 0, dot: true, el: 'earth' });
   const CLAY = [clay('xa_s0', '병마용 보병', 'aggro', 72), clay('xa_s1', '병마용 궁수', 'shoot', 72), clay('xa_s2', '병마용 백부장', 'aggro', 104)];
 
@@ -235,10 +237,19 @@
       const c = cage(), q = mkSoul(i, c.x, c.y); souls.push(q); souls.sort((a, b) => a.i - b.i); Fx.nova(c.x, c.y - 30, 130, ['light', 'light']); setTimeout(() => X.say(`${q.d.nm}: "${q.d.free}"`, 5), 1200);
     }
     const cage = () => ({ x: G.map.w * TS / 2, y: 10.4 * TS });
+    /* 영혼의 동작 영상 장면: 서 있기는 되풀이, 걷기는 걸음에, 공격은 남은 시간에 맞춤 */
+    function soulClip(q, now) {
+      const V = D.DBV[q.d.sheet + '_1'], b = V && X.img(q.d.sheet + '_1'); if (!b || !b.naturalHeight) return null;
+      if (q.at > (q.pa || 0)) q.a0 = q.at; q.pa = q.at;
+      const at = q.at > 0, k = at ? (q.pose === 2 ? 'cast' : 'atk') : q.w && V[5] ? 'walk' : 'idl', N = { cast: V[3], atk: V[2], walk: V[5], idl: V[1] }[k];
+      const i = at ? Math.min(N - 1, Math.floor((1 - q.at / q.a0) * N)) : Math.floor(k === 'walk' ? q.w * N * 1.3 : now / 210 + q.i * 3) % N, im = X.img(V[0] + '_v' + k + (i + 1));
+      return im && im.naturalHeight ? { im, s: 1 / b.naturalHeight / V[4] } : null;
+    }
     function drawSoul(c, q, now, a) {
-      const n = q.at > 0 ? (q.pose === 2 ? 5 : q.at > 0.3 ? 3 : 4) : q.w ? (Math.floor(q.w * 6) % 2 ? 2 : 1) : 1, im = X.img(q.d.sheet + '_' + n) || X.img(q.d.sheet + '_1'), h = q.d.h, y = q.y - 5 - 3 * Math.sin(now / 320 + q.i * 2);
+      const V = soulClip(q, now), n = q.at > 0 ? (q.pose === 2 ? 5 : q.at > 0.3 ? 3 : 4) : q.w ? (Math.floor(q.w * 6) % 2 ? 2 : 1) : 1, im = X.img(q.d.sheet + '_' + n) || X.img(q.d.sheet + '_1'), h = q.d.h, y = q.y - 5 - 3 * Math.sin(now / 320 + q.i * 2);
       c.save(); c.globalAlpha = a; c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, q.x, y - h * 0.4, h * 0.62, q.d.col, 0.32); c.globalCompositeOperation = 'source-over';
-      if (im) { const w = h * im.naturalWidth / im.naturalHeight; c.translate(q.x, y); if (q.f < 0) c.scale(-1, 1); c.imageSmoothingEnabled = true; c.drawImage(im, -w / 2, -h, w, h); }
+      if (V) { const w = V.im.naturalWidth * V.s * h, vh = V.im.naturalHeight * V.s * h; c.translate(q.x, y); if (q.f < 0) c.scale(-1, 1); c.imageSmoothingEnabled = true; c.drawImage(V.im, -w / 2, -vh, w, vh); }
+      else if (im) { const w = h * im.naturalWidth / im.naturalHeight; c.translate(q.x, y); if (q.f < 0) c.scale(-1, 1); c.imageSmoothingEnabled = true; c.drawImage(im, -w / 2, -h, w, h); }
       c.restore(); label(c, q.d.nm, q.x, y - h - 6, q.d.col, 14);
     }
 
