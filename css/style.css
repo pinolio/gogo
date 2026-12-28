@@ -659,7 +659,7 @@ html.is-app .play { -webkit-user-select: none; user-select: none; }
 :root {
   --ink: #1A1F3D; --border: #1A1F3D; --shadow: #1A1F3D;
   --bg: #E6EEFA; --surface: #FFFFFF; --surface-2: #F2F6FD; --chip: #DCE6F8;
-  --f-display: 'Galmuri11', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --f-display: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --f-body: 'Pretendard', 'Pretendard Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
   --lift: 0 4px 0 var(--shadow); --lift-sm: 0 3px 0 var(--shadow);
   --r: 4px;
@@ -2371,3 +2371,26 @@ canvas[data-avatar], .closet-stage canvas, .outfit-pv canvas, .item canvas, .pv-
   .event-big .event-copy { max-width: none; min-height: 0; padding: 172px 16px 0; gap: 10px; }
   .event-big .event-rank { margin: 0 12px; }
 }
+
+/* 이름(로고)과 첫 화면 RPG 세상 소개 (12/28) */
+.brand { font-family: 'Noto Serif KR', 'Pretendard', serif; font-weight: 900; }
+.top .logo .brand { font-size: 28px; color: #FFD86B; letter-spacing: .04em; }
+.home .world { grid-column: 1 / -1; position: relative; overflow: hidden; min-height: 460px; display: flex; align-items: flex-end; border-radius: 16px; background: #14122E; color: #FFFFFF; isolation: isolate; }
+.world-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+.world::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(270deg, rgba(14, 12, 38, .9) 0%, rgba(14, 12, 38, .62) 34%, rgba(14, 12, 38, 0) 62%); }
+.world-copy { margin-left: auto; width: min(420px, 100%); box-sizing: border-box; padding: 36px 36px 36px 0; display: grid; gap: 12px; justify-items: start; word-break: keep-all; }
+.world-copy h1 { margin: 0; font-size: clamp(56px, 7vw, 88px); line-height: 1.05; color: #FFE08A; text-shadow: 0 3px 18px rgba(10, 8, 30, .7); white-space: nowrap; }
+.world-copy p { margin: 0; font-size: 16px; line-height: 1.65; color: #FFFFFF; }
+.world-copy .world-sub { font-size: 20px; font-weight: 800; color: #FFFFFF; }
+.world-copy .world-go { margin-top: 6px; padding: 14px 28px; font-size: 19px; background: #FFD23F; color: #1D2340; border-radius: 10px; }
+@media (max-width: 760px) {
+  .home .world { min-height: 500px; }
+  .world-bg { object-position: 62% 50%; }
+  .world::after { background: linear-gradient(0deg, rgba(14, 12, 38, .95) 0%, rgba(14, 12, 38, .8) 46%, rgba(14, 12, 38, 0) 74%); }
+  .world-copy { padding: 0 20px 24px; width: 100%; }
+}
+html.xmas .home .world { margin-top: 44px; }
+.xmas .home-main:has(> #heroBox[hidden]) { padding-top: 0; }
+.xmas .world ~ .home-main::before { display: none; }
+.event-tag { font-family: var(--f-body); font-weight: 800; }
+@media (max-width: 980px) { .home .world { order: -2; } }
