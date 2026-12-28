@@ -306,6 +306,7 @@
     const loose = m => { m.sealLock = 2.5; m.sealP = 0; title('여포가 포승줄을 풀어냈다!', '다시 방어 99%! 가까이 붙어서 한 번 더 묶어요'); G.shake = 14; Fx.nova(m.x, m.y - 40, 220, ['fire', 'fire']); };
     function sealTick(dt) {
       const m = yeopo(); if (!m) return; m.sealN = m.sealN || 0; if (m.sealLock > 0) m.sealLock -= dt;
+      if (m.seal) { m.inv2 = 0; if (m.cast && m.cast.k === 'leap' && !m.cast.done) m.cast = null; if (!m.cast) m.hidden = false; }   // 묶인 동안에는 도약도 무적도 통하지 않음 (피해 100%)
       const lim = C.BREAK[m.sealN]; if (m.seal && lim && !guest() && m.hp <= m.max * lim + 1) { m.seal = 0; m.sealN++; loose(m); return; }
       if (m.seal || !canTie() || G.dead) return;
       if (!(m.sealLock > 0) && X.mDist(m, G.px, G.py - 20) < 150) { m.sealP = (m.sealP || 0) + dt; if (m.sealP >= 1.2) tie(m); } else m.sealP = Math.max(0, (m.sealP || 0) - dt * 0.5);
