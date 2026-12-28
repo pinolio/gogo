@@ -734,7 +734,7 @@
     view().innerHTML = `
       <div class="play board-play">
         <div class="play-head"><a class="back" href="#home">← 게임 목록</a><h1>${g.name}</h1><span class="cat">${g.cat}</span></div>
-        ${['fight', 'mecha', 'volley', 'tennis'].includes(id) ? '<div class="rot-tip"><i>📱</i><span>휴대폰을 <b>가로로 돌리면</b> 글자와 버튼이 크게 보여요</span></div>' : ''}
+        ${['fight', 'mecha', 'volley', 'tennis', 'soccer'].includes(id) ? '<div class="rot-tip"><i>📱</i><span>휴대폰을 <b>가로로 돌리면</b> 글자와 버튼이 크게 보여요</span></div>' : ''}
         <div class="play-grid">
           <div class="stage-col">
             <div class="cabinet${(cfg.ar || 1) > 1.2 ? ' wide' : ''}${cfg.stepLevels ? ' steps' : ''}" data-g="${g.id}" style="--cw:${g.w}px;--ar:${cfg.ar || 1}"><div class="screen"><canvas id="gameCanvas" aria-label="${g.name} 게임 화면"></canvas><div class="overlay" id="ov"></div></div></div>
@@ -783,7 +783,7 @@
       if (!AL.includes(lv)) { const OLD = { easy: 'l1', normal: 'l2', hard: 'l3' }; lv = AL.includes(OLD[lv]) ? OLD[lv] : AL.includes(cfg.defaultLevel) ? cfg.defaultLevel : AL[Math.min(1, AL.length - 1)]; }
       session.level = lv; fixLockedLevel(cfg); }
     if (cfg.unlockFree) loadBeaten(id);
-    if (cfg.players) { session.players = 2; try { const n = +localStorage.getItem('gogo_players_' + id); if (cfg.players.includes(n)) session.players = n; } catch (e) { /* noop */ } }
+    if (cfg.players) { session.players = cfg.players.includes(2) ? 2 : cfg.players[0]; try { const n = +localStorage.getItem('gogo_players_' + id); if (cfg.players.includes(n)) session.players = n; } catch (e) { /* noop */ } }
     if (cfg.subModes) { session.sub = cfg.subModes[0][0]; try { const v = localStorage.getItem('gogo_sub_' + id); if (cfg.subModes.some(m => m[0] === v)) session.sub = v; } catch (e) { /* noop */ } }   // v49: 둘이서·온라인의 '방식' (예: 닷지 협동/대결)
     session.inst = window.GoGames[id].create($('#gameCanvas'), hooks); session.hooks = hooks;
     renderOverlay(); refreshGameRank(); renderBoardCard(); rkLoadMe();
@@ -1260,6 +1260,7 @@
         else if (s.status === 'saved' && s.queued) note = '<p class="ov-note">지금은 오프라인이에요. 연결되면 자동으로 저장돼요.</p>';
         else if (s.status === 'saved') note = `<p class="ov-note ${s.gained > 0 ? 'ok' : ''}">${pointText(s.gained, s.delta)} · 전적에 저장했어요</p>`;
         else if (s.status === 'error') note = `<p class="ov-note bad">${esc(s.msg)}</p>`;
+        else if (s.status === 'test') note = '<p class="ov-note">테스트 게임이라 전적과 포인트는 남지 않아요</p>';
         else if (s.status === 'void') note = '<p class="ov-note">승리·패배·무승부와 포인트 없이 끝났어요. 전적에 남지 않아요.</p>';
         else if (s.status === 'short') note = '<p class="ov-note">3초 넘게 해야 기록이 남아요 · 이번 판은 너무 짧아서 저장하지 않았어요</p>';
         else if (s.status === 'guest') note = `<p class="ov-note">로그인하면 이 기록과 포인트(${r.points_delta > 0 ? '+' : ''}${r.points_delta || 0}P)가 남아요.</p><button class="btn btn-primary" type="button" data-ov="save">로그인하고 기록 저장</button>`;
@@ -1372,10 +1373,10 @@
       moves: res.moves, title: early ? '무효 판' : res.title, void: !!early,
       extra: Object.assign({}, res.extra || {}, { mode: session.mode, level: ai ? session.level : null, winner: res.winner }, online ? { side: session.net.side } : {})
     };
-    session.save = { status: early ? 'void' : Hub.user ? 'saving' : (ai || online ? 'guest' : 'none') };
+    session.save = { status: early ? 'void' : cfg.testOnly ? 'test' : Hub.user ? 'saving' : (ai || online ? 'guest' : 'none') };
     if (online) netAdvertise();
     renderOverlay();
-    if (Hub.user && !early) { const s0 = session, p = saveResult(); if (ai) p.then(() => rkAi(s0)); }
+    if (Hub.user && !early && !cfg.testOnly) { const s0 = session, p = saveResult(); if (ai) p.then(() => rkAi(s0)); }
     if (online && session.net.ranked && session.rk && session.rk.match === session.net.ranked) rkReport(session, early ? null : result || 'draw');   // v296 계급전 결과 알리기 (5초 안 이탈 = 알리지 않음 → 서버에서 무효)
     if (ai && cfg.records && res.record) saveRecord(session.id, session.level, res);
     if (ai && cfg.unlockFree && res.winner === 0) {   // v63 이기면 다음 단계 열림
