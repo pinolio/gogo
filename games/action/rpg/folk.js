@@ -13,7 +13,7 @@
   'use strict';
   const D = window.GoRPGData, KR = D.KOREA, VL = window.GoRPGVillage, R = window.GoRPGRegion, GU = window.GoRPGGuild, BY = VL.BY, VS = KR.VIL, H = 3600e3, KG = () => window.GoRPGKing;
   const CFG = {
-    FERT: 0.84, STORE: 120, GROW: 0.002, ROOM: 1.5, LEAVE: 0.012, MOVE: 0.7, FULL: 1.7, LOW: 15, SELL: 45, BUY: 20, PRICE: 30, SPEND: 0.5,
+    FERT: 0.84, STORE: 120, THIN: 20, THINK: 0.8, GROW: 0.002, ROOM: 1.5, LEAVE: 0.012, MOVE: 0.7, FULL: 1.7, LOW: 15, SELL: 45, BUY: 20, PRICE: 30, SPEND: 0.5,
     NTAX: 0.2, AID: 3, AIDDAY: 15, AIDKEEP: 40, RESERVE: 2500, COURT: 0.004, GAP: 1.1, CHEAP: 0.7, DEAR: 1.15, HOTCUT: 0.25
   };
   const NAT = [['kr', '조선', '왕'], ['jp', '일본', '왕'], ['cn', '명나라', '황제']], CAPITAL = { 한양: 'kr', 교토: 'jp', 북경: 'cn' }, natOf = V => (V.nat === 'jp' ? 1 : V.nat === 'cn' ? 2 : 0);
@@ -54,7 +54,7 @@
     const { vil } = W, h = dayNo(t), vnews = (v, a) => { const n = vil(v).news; n.unshift(a); if (n.length > 12) n.length = 12; }, nnews = (i, a) => { const n = E.n[i].news; n.unshift(a); if (n.length > 10) n.length = 10; };
     start(E, vil);
     const nd = E.day !== h; if (nd) VS.forEach(V => {   // 하루가 바뀌면: 거두기 → 먹기 → 곡식 사기 → 굶으면 이사
-      const s = vil(V.id), e = eat(s); s.food += crop(V, s, h, GU.around(E.hot, V.id)).reduce((a, x) => a + x, 0) - e;
+      const s = vil(V.id), e = eat(s); s.food += crop(V, s, h, GU.around(E.hot, V.id)).reduce((a, x) => a + x, 0) - e * (days(s) < CFG.THIN ? CFG.THINK : 1);   // 곡식이 적으면 죽으로 아껴 먹음
       if (days(s) < CFG.LOW && s.gold > 100) {   // 이장이 이웃 마을에서 곡식을 사 옴
         let b = null, bv = 0; VL.near(V.id).forEach(([u, hop]) => { const q = days(vil(u)) - 10 * hop; if (days(vil(u)) > CFG.SELL && q > bv) { bv = q; b = u; } });
         if (b) { const S = vil(b), n = Math.floor(Math.min(e * CFG.BUY, S.food - eat(S) * (CFG.SELL - 10), s.gold * CFG.SPEND / CFG.PRICE)); if (n > 0) { s.food += n; S.food -= n; s.gold -= n * CFG.PRICE; S.gold += n * CFG.PRICE; vnews(V.id, [t, 'q', n, b]); if (E.stat) E.stat.grain = (E.stat.grain || 0) + 1; } }
