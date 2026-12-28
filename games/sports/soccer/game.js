@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=515'; const R = R11;   // 팀은 늘 11명 (3명씩 뛰는 작은 경기장 R11.small 은 v515 부터 안 씀)
+  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=517'; const R = R11;   // 팀은 늘 11명 (3명씩 뛰는 작은 경기장 R11.small 은 v515 부터 안 씀)
   const BTN = [['shot', '슛', '태클'], ['pass', '패스', '같이 압박'], ['short', '짧은 슛', '공 뺏기'], ['swap', '선수 교체', '선수 교체']], CODE = { shot: 0, pass: 1, short: 2, swap: 3 }, LONG = { shot: '강슛', pass: '롱패스', short: '칩슛' };
   const ACTS = ['', 'shot', 'flick', 'pass', 'poke', 'throw', 'slide', 'fall', 'stumble', 'dive', 'head'], FULL = R.FULL, SPS = ['', 'throw', 'corner', 'gk', 'free', 'pen'];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), clockText = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -64,6 +64,10 @@
       let mode = 'ai', level = 'normal', phase = 'idle', M = null, av = [], raf = 0, last = 0, net = null, my = null, flash = null, wait3 = false, cap = null, dead = false;
       const online = () => mode === 'online', isHost = () => !online() || (net && net.host);
       const view = S.view3d({ canvas, ctx, w: W, h: H, src: DIR + 'soccer3d.js', v: V, name: 'GoSoccer3D', busy: () => phase === 'play' && M && M.phase === 'play' });
+
+      // 컴퓨터 선수는 9가지 모습을 나눠 씀(빨리 준비되게) · 모두 유니폼 · 시작 화면에 있는 동안 미리 받아 둠
+      const kit = v => Object.assign({}, v, { top: 'tl_soccer', bottom: 'bl_shorts' }), bot = i => { const v = S.cpuAvatar('soccer-' + i % 9); return kit({ g: v.g, hair: v.hair, skin: v.skin, hat: null, face: null, back: null }); };
+      const warmT = setInterval(() => { if (dead) return clearInterval(warmT); const m = view.mod(); if (!m || !m.ready()) return; clearInterval(warmT); m.warm([S.myAvatar(), ...Array.from({ length: 9 }, (_, i) => bot(i))].map((v, i) => (i ? v : kit(v)))); }, 300);
 
       /* ---------- 조작: 조이스틱 + 버튼 4개 (글쇠: WASD·방향키 + J K L I) ---------- */
       const held = {}, stick = { x: 0, z: 0, id: null };
@@ -186,7 +190,7 @@
         get state() { return phase === 'over' ? 'over' : phase === 'idle' ? 'ready' : 'playing'; },
         start(o) {
           o = o || {}; mode = o.mode === 'online' ? 'online' : 'ai'; 
-          KT = kits(o.sub); level = o.level || 'normal'; clearTimeout(overT); letGo(); audio(); ended = false; net = null; const s = cfg(), order = S.slotOrder(4), KIT = { top: 'tl_soccer', bottom: 'bl_shorts' }, kit = v => Object.assign({}, v, KIT), bot = i => { const v = S.cpuAvatar('soccer-' + i % 9); return kit({ g: v.g, hair: v.hair, skin: v.skin, hat: null, face: null, back: null }); };   // 컴퓨터 선수는 9가지 모습을 나눠 씀(빨리 준비되게) · 모두 유니폼
+          KT = kits(o.sub); level = o.level || 'normal'; clearTimeout(overT); letGo(); audio(); ended = false; net = null; const s = cfg(), order = S.slotOrder(4);
           av = Array.from({ length: 22 }, (_, i) => bot(i < 11 ? i : i + 2)); let hs;
           if (online()) {
             const ro = o.roster || []; net = { host: !!o.host, me: o.me, sm: S.smoother(SNAP), last: 0, sent: 0, key: '', ev: [] };
@@ -210,7 +214,7 @@
         },
         togglePause() { if (online()) return; if (phase === 'play') { letGo(); phase = 'paused'; } else if (phase === 'paused') phase = 'play'; },
         action() {},
-        destroy() { dead = true; clearTimeout(overT); cancelAnimationFrame(raf); view.off(); if (pad) pad.remove(); document.removeEventListener('keydown', onKd); document.removeEventListener('keyup', onKu); window.removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', vis); canvas.removeEventListener('pointerdown', tap); try { const c = window.screen.orientation; if (phone && c && c.unlock) c.unlock(); } catch (e) { /* noop */ } }
+        destroy() { dead = true; clearInterval(warmT); clearTimeout(overT); cancelAnimationFrame(raf); view.off(); if (pad) pad.remove(); document.removeEventListener('keydown', onKd); document.removeEventListener('keyup', onKu); window.removeEventListener('blur', letGo); document.removeEventListener('visibilitychange', vis); canvas.removeEventListener('pointerdown', tap); try { const c = window.screen.orientation; if (phone && c && c.unlock) c.unlock(); } catch (e) { /* noop */ } }
       };
     }
   };

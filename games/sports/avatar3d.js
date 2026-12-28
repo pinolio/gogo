@@ -48,9 +48,9 @@
 
   /* ---------- 부품 그림 받기 ---------- */
   const IM = {};
-  const man = () => manP || (manP = root.GO_PUP_PARTS ? Promise.resolve(MAN = root.GO_PUP_PARTS) : fetch(BASE() + 'parts.json' + VER()).then(r => r.json()).then(d => (MAN = d)));
+  const man = () => manP || (manP = root.GO_PUP_PARTS ? Promise.resolve(MAN = root.GO_PUP_PARTS) : fetch(BASE() + 'parts.json' + VER()).then(r => r.json()).then(d => (MAN = d)).catch(e => { manP = null; throw e; }));   // 못 받으면 다음에 다시 받음
   function part(n) {   // → { d 점 자료, w, h, m 자리표 }
-    return IM[n] || (IM[n] = new Promise((ok, no) => { const im = new Image(); let re = 0; im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); ok({ d: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height, m: MAN[n], n, cv: c }); }; im.onerror = () => { if (re++) { delete IM[n]; no(new Error(n)); } else im.src = BASE() + n + '.webp?r=1'; }; im.src = BASE() + n + '.webp' + VER(); }));
+    return IM[n] || (IM[n] = new Promise((ok, no) => { const im = new Image(); let re = 0, tm = 0; const go = () => { clearTimeout(tm); tm = setTimeout(fail, 9000); im.src = BASE() + n + '.webp' + (re ? '?r=' + re : VER()); }, fail = () => { if (re++ < 2) return go(); clearTimeout(tm); im.onload = im.onerror = null; delete IM[n]; no(new Error(n)); };   /* v517 답이 없는 그림은 9초 뒤 다시 받음 (모두 3번) */ im.onload = () => { clearTimeout(tm); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); ok({ d: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height, m: MAN[n], n, cv: c }); }; im.onerror = fail; go(); }));
   }
 
   /* ---------- 앞·옆·뒤 그림 → 둥근 몸 ----------
@@ -292,6 +292,7 @@
     A.done = man().then(() => { const L = norm(av); A.L = L; return bundle(L); }).then(o => { if (A.dead) return; dress(A, o); A.ok = true; A.g.visible = !A.hide; pose(A, A.P, 0); }).catch(e => { A.err = String(e && e.stack || e); console.warn('[3D 아바타]', A.err); });
     return A;
   }
+  const warm = av => man().then(() => bundle(norm(av))).catch(() => {});   // 미리 받아 두기
   function dress(A, o) {
     const V = toon({ vertexColors: true }), g = A.g, add = (m, p) => { (p || g).add(m); return m; }; A.o = o; A.vm = V;
     A.chest = add(new T.Group()); A.pelv = add(new T.Group()); A.head = add(new T.Group());
@@ -341,5 +342,5 @@
   const wrist = (A, i) => A.J && A.J[i];
   function dispose(A) { A.dead = true; if (A.g.parent) A.g.parent.remove(A.g); if (A.all) A.all.forEach(m => { if (m.material !== inkM && m.material && m.material.dispose) m.material.dispose(); }); if (A.arms) A.arms.concat(A.legs, [A.skirt, A.coat].filter(Boolean)).forEach(m => m.geometry.dispose()); }
 
-  root.GoAvatar3D = { init, make, pose, dispose, wrist, REST, P: P_, blend, seq, run, shuffle, ik, toon, ink, mesh, Kit, ball, cyl, tor, lin, uPx, uRim, uRimK, B, lp, clamp, ss, seeded, HAIR, HAT, bundles };
+  root.GoAvatar3D = { init, make, warm, pose, dispose, wrist, REST, P: P_, blend, seq, run, shuffle, ik, toon, ink, mesh, Kit, ball, cyl, tor, lin, uPx, uRim, uRimK, B, lp, clamp, ss, seeded, HAIR, HAT, bundles };
 })(window);
