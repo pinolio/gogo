@@ -62,7 +62,7 @@
     for (let i = 0; i < (w + h) / 13; i++) { const s = r() < 0.5, a = s ? X + r() * w : X + (r() < 0.5 ? -5 : w + 5), b = s ? Y + (r() < 0.35 ? -3 : h + 6) : Y + r() * h; tuft(x, a, b, 7 + r() * 5, snow, r); }
   }
   /* 옛 소품 그림 → 새 건물과 같은 화풍의 그림 [새 이름, 폭 배수, 눈 덮인 그림이 있는지] · 자리와 막는 칸은 그대로 */
-  const SWAP = { dc_jars: ['n_kr_jars', 1.2, 1], prop_jars: ['n_kr_jars', 1.1, 1], prop_cart: ['n_cart', 0.95, 1], prop_tent: ['n_awning', 0.95, 1], dc_hay: ['n_hay', 0.9, 1], dc_log: ['n_log', 0.9, 1], dc_boulders: ['n_rock', 1, 1], prop_fence: ['n_kr_fence', 1, 1], prop_shield: ['n_kr_rack', 1, 1], kr_basket: ['n_kr_basket', 1, 1], dc_well: ['n_kr_well', 0.9, 1], dc_jangseung: ['n_kr_jang', 0.95, 1], dc_lantern: ['n_kr_lamp', 0.95, 1], kr_fish: ['n_kr_fish', 0.95],
+  const SWAP = { kr_pavil2: ['n_kr_pavil', 1.08], kr_pavil: ['n_kr_pavilt', 1.1], dc_jars: ['n_kr_jars', 1.2, 1], prop_jars: ['n_kr_jars', 1.1, 1], prop_cart: ['n_cart', 0.95, 1], prop_tent: ['n_awning', 0.95, 1], dc_hay: ['n_hay', 0.9, 1], dc_log: ['n_log', 0.9, 1], dc_boulders: ['n_rock', 1, 1], prop_fence: ['n_kr_fence', 1, 1], prop_shield: ['n_kr_rack', 1, 1], kr_basket: ['n_kr_basket', 1, 1], dc_well: ['n_kr_well', 0.9, 1], dc_jangseung: ['n_kr_jang', 0.95, 1], dc_lantern: ['n_kr_lamp', 0.95, 1], kr_fish: ['n_kr_fish', 0.95],
     cn_lamp: ['n_cn_lamp', 0.95], cn_pot: ['n_cn_pot', 1.05], cn_lion2: ['n_cn_lion', 0.95], jp_lamp: ['n_jp_lamp', 1], jp_stonelamp: ['n_jp_toro', 0.95], jp_pot: ['n_jp_pot', 1.05] };
   const prop = (p, snow) => { const q = SWAP[p.n]; return q ? Object.assign({}, p, { n: q[0] + (snow && q[2] ? 's' : ''), pw: p.pw * q[1] }) : p; };
   function whenReady(T, names, cb) {   // 바닥 그림이 모두 오면 한 번만 다시 그림 (못 받은 그림이 있으면 5초 뒤에 있는 것만으로)

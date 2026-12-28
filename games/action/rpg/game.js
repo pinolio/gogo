@@ -1497,7 +1497,7 @@
         window.GoRPGKingRoom = M.sx === 'king'; swordName(M.sx === 'king'); G.kingSc = null; G.noSwT = 0;   // v150 왕을 죽인 검 아이콘: 전당 안에서만 화려한 그림
         G.bossParty = !!(G.party && ptMate() && !ptMate().goneAt);   // v376 파티 던전: 보스 방에 들어갈 때 파티면 구슬·최단 기록 없음 (선생님 12/16 09:48)
         G.bossT0 = M.sx === 'king' || M.ys === 'boss' || M.jj === 'boss' ? Date.now() : 0;   // v256 보스 빨리 잡기 시계 (방에 들어간 때부터)
-        G.map = map; S.map = id; G.room = null; G.npcs = M.kind === 'village' ? villagers(map).concat(smithNpc(map), stationNpc(map), hellNpc(map), storeNpc(map), msNpcs(M)) : msNpcs(M); if (map.paintV && map.paintV.npc) G.npcs.forEach(n => { const q = map.paintV.npc[n.key]; if (q) { n.x = q[0]; n.y = q[1]; if (n.hx != null) { n.hx = q[0]; n.hy = q[1]; } } }); if (map.spread) G.npcs.forEach(n => { const q = map.spread[n.key]; if (!q) return; n.x = q[0] * TS; n.y = q[1] * TS; if (n.gearNpc) n._placed = 1; if (n.hx != null) { n.hx = n.x; n.hy = n.y; } });   /* 사람을 새 동네까지 고르게 (world.js SPREAD) */ if (map.paintV || map.kv) G.npcs.forEach(n => { if (n.chest || n.stall || n.spot || !solidAt(map, n.x, n.y - 4)) return; const tx0 = Math.floor(n.x / TS), ty0 = Math.floor(n.y / TS); for (let r = 1; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = (tx0 + dx + 0.5) * TS, y = (ty0 + dy + 0.8) * TS; if (!solidAt(map, x, y - 4) && !solidAt(map, x, y - 20)) { n.x = x; n.y = y; if (n.home) { n.home.x = x; n.home.y = y; } if (n.hx != null) { n.hx = x; n.hy = y; } return; } } });   /* v233 그림 마을: 건물·숲 안에 선 사람은 가까운 빈칸으로 */ G.hellRun = null; G.hellWait = null; G.onNpc = null; G.pst = null; G.shots = []; G.fxs = []; G.pools = []; G.texts = []; Fx.reset(); G.hpGhost = null;
+        G.map = map; S.map = id; G.room = null; G.npcs = M.kind === 'village' ? villagers(map).concat(smithNpc(map), stationNpc(map), hellNpc(map), storeNpc(map), msNpcs(M), moreNpc(map)) : msNpcs(M); if (map.paintV && map.paintV.npc) G.npcs.forEach(n => { const q = map.paintV.npc[n.key]; if (q) { n.x = q[0]; n.y = q[1]; if (n.hx != null) { n.hx = q[0]; n.hy = q[1]; } } }); if (map.spread) G.npcs.forEach(n => { const q = map.spread[n.key]; if (!q) return; n.x = q[0] * TS; n.y = q[1] * TS; if (n.gearNpc) n._placed = 1; if (n.hx != null) { n.hx = n.x; n.hy = n.y; } });   /* 사람을 새 동네까지 고르게 (world.js SPREAD) */ if (map.paintV || map.kv) G.npcs.forEach(n => { if (n.chest || n.stall || n.spot || !solidAt(map, n.x, n.y - 4)) return; const tx0 = Math.floor(n.x / TS), ty0 = Math.floor(n.y / TS); for (let r = 1; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = (tx0 + dx + 0.5) * TS, y = (ty0 + dy + 0.8) * TS; if (!solidAt(map, x, y - 4) && !solidAt(map, x, y - 20)) { n.x = x; n.y = y; if (n.home) { n.home.x = x; n.home.y = y; } if (n.hx != null) { n.hx = x; n.hy = y; } return; } } });   /* v233 그림 마을: 건물·숲 안에 선 사람은 가까운 빈칸으로 */ G.hellRun = null; G.hellWait = null; G.onNpc = null; G.pst = null; G.shots = []; G.fxs = []; G.pools = []; G.texts = []; Fx.reset(); G.hpGhost = null;
         if (!quiet) G.title = { t: 0, text: M.kind === 'village' ? M.name : M.name, sub: dgTier() ? `${DGT.dg[dgKeyOf(M)].name} Lv${dgTier()} · 몬스터 Lv.${DGT.t[dgTier()].mob[0]}~${DGT.t[dgTier()].mob[1]}${M.boss || M.hell ? ' · 보스' : ''}` /* v372 단계 던전은 단계 레벨로 */ : M.custom ? `특별 지역 · 권장 Lv.${M.lvMin < M.rec ? M.lvMin + '~' + M.rec : M.rec}${M.boss ? ' · 보스' : ''}${M.test ? ' · 🔒 시험 중 (관리자만)' : ''}` : M.hell ? `저승 ${M.gate}관문 · 몬스터 Lv.${100 + (M.gate - 1) * 5 + M.stage}${M.stage >= 5 ? ' · 대왕 Lv.' + M.rec : M.stage >= 3 ? ` · ${D.HELL.kills}마리 뒤 ${M.stage === 3 ? '옥졸' : '판관'}` : ` · ${D.HELL.kills}마리 잡으면 통과`}` : M.kind === 'village' ? (M.id === 'v9' ? '마지막 마을 · 부산진성 도원수' : M.kor ? M.tale : `마을 ${M.region + 1}${D.REGIONS[M.region].castle ? ' · 성' : ''}`) : `${M.kor ? (M.ship ? '배 위 싸움터' : '사냥터') : M.sid ? '샛길 ' + M.sid : '사냥터 ' + M.no} · 권장 Lv.${M.rec}${M.boss ? ' · 보스' : ''}${M.tale && !M.sid ? ' · ' + M.tale : ''}` };
         const p = side && typeof side === 'object' ? (side.from != null ? arrivePos(map, side.from) || map.startL : side) : side === 'R' ? map.startR : side === 'door' ? doorFront(map) : side === 'pos' && S.x ? { x: S.x, y: S.y } : map.startL;
         G.px = p.x; G.py = p.y;
@@ -2812,7 +2812,7 @@
         const r = G.room; if (!r) return;
         if (r.train && G.dps) { if (G.dps.dirty || (S.dpsBest || 0) > G.dps.best0) { G.dps.dirty = false; save(true); submitRank(0, true); } G.dpsTop = G.dps.top; G.dps = null; }
         enter(r.village, r.back, true);
-        G.onDoor = G.map.doors.find(d => d.type === r.type) || null; G.fx = 0; G.fy = 1;
+        const far = d => Math.hypot((d.door.x + 0.5) * TS - G.px, d.door.y * TS - G.py); G.onDoor = G.map.doors.filter(d => d.type === r.type).sort((a, b) => far(a) - far(b))[0] || null; G.fx = 0; G.fy = 1;
       }
       function doorFront(map) {
         const b = map.buildings.find(x => x.type === 'chief') || map.buildings[0];
@@ -6501,6 +6501,8 @@
       /* ---------- 사람(NPC) ---------- */
       // v60 대장장이: 대장간 앞에 서 있음 · 가까이 가면 강화 창
       const smithNpc = map => (map.forge ? [{ key: 'forge', def: D.npcDef(D.SMITH, map.M.region), x: (map.forge.x + map.forge.w + 1) * TS, y: (map.forge.y + map.forge.h + 0.2) * TS, face: -1, ph: 2, smith: true }] : []);
+      // 큰 도시의 둘째·셋째 장터 (shops.js): 대장장이 · 잡화상 · 장비 상인. more = 자리를 옮기지 않음
+      const moreNpc = map => (map.more || []).map(q => Object.assign(q.k === 'forge' ? smithNpc({ M: map.M, forge: q })[0] : q.k === 'gear' ? gearNpc(q) : { key: 'shop', def: SHOP_DEF, shopNpc: true, stall: true, x: q.x, y: q.y, face: -1, ph: 1, smith: true }, { more: 1, _placed: 1 }));
       // v85 역참지기: 역참 앞에 서 있음 · 가까이 가면 마을 이동 창
       // v222 창고 (선생님 11/27): 마을마다 분수(우물) 오른쪽 옆 보물상자 · 가까이 가면 창고 창 · 모든 마을이 같은 창고
       const STORE_DEF = { name: '창고', color: '#FFD23F', hello: ['맡길 물건을 고르세요'] };
@@ -7268,7 +7270,7 @@
           c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFB86B'; c.fillText(label, cx0, ly + 1);
           return;
         }
-        if (o.b && G.map.paintV) {   // v233 통째 그림 마을: 건물은 그림 속에 있음 → 이름표만
+        if (o.b && G.map.paintV && !o.b.more) {   // v233 통째 그림 마을: 건물은 그림 속에 있음 → 이름표만
           const b = o.b, cx0 = (b.x + b.w / 2) * TS, ly = Math.max(b.y * TS - 6, 16), label = b.type === 'castle' ? (b.quest ? b.name + ' · 퀘스트' : b.name) : b.type === 'chief' && quest.dot() ? '❗ ' + b.name : b.name;
           c.font = '13px "Jua", "Malgun Gothic", sans-serif'; const lw = c.measureText(label).width + 20;
           c.fillStyle = 'rgba(10,14,36,.82)'; c.fillRect(cx0 - lw / 2, ly - 11, lw, 22); c.fillStyle = '#FFD23F'; c.fillRect(cx0 - lw / 2, ly + 10, lw, 2);
@@ -7311,7 +7313,7 @@
         c.strokeText('창고', n.x, y - 4); c.fillStyle = '#FFD23F'; c.fillText('창고', n.x, y - 4);
       }
       function drawGearStall(c, n, now) {   // 장비 상인 가판대 (나라마다 다른 그림 · 상인도 그림 안에)
-        gearPlace(G.map); const im = img79('gear_' + (G.map.M.nat || 'kr')), W = 112, H = im ? W * im.height / im.width : 112, top = Math.round(n.y - H + 6);
+        gearPlace(G.map); const im = img79('n_gear_' + (G.map.M.nat || 'kr')), W = 112, H = im ? W * im.height / im.width : 112, top = Math.round(n.y - H + 6);
         c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(n.x, n.y, 50, 8, 0, 0, Math.PI * 2); c.fill();
         if (im) c.drawImage(im, Math.round(n.x - W / 2), top, W, H); else if (im === null) { c.fillStyle = '#8A4E22'; c.fillRect(n.x - 50, n.y - 40, 100, 40); c.fillStyle = '#FFB86B'; c.fillRect(n.x - 56, n.y - 96, 112, 18); }
         n.topY = top; npcTags(c, n, top + 2, now);
