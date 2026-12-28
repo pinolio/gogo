@@ -7955,7 +7955,8 @@
         c.save(); c.translate(bx, by - lift); c.rotate(fly ? tilt : tilt * 0.4);
         if (d.frames) {
           const fim = kingFrame(m, now), fd = frameDim(fim, d.frames, sp);
-          bossBody(c, m, now, d.frames, fim, fd, d.ax || 0.5, m.flash > 0);
+          const VF = dbvF(d.frames);
+          bossBody(c, m, now, VF.walk ? VF : d.frames, fim, fd, d.ax || 0.5, m.flash > 0);   // 12/28 걷기 영상 장면이 있으면 그것으로 (예전엔 원래 묶음을 넘겨 한 장짜리 옛 걷기 그림이 나왔음)
           if (m._fr === 'cast') { const ca = d.castAt || [0, 0.55]; c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1; Fx.drawGlow(c, fd.w * ca[0] * Math.sign(MO.face), -fd.h * ca[1], 60 + 12 * Math.sin(t * 9), d.castCol || col, 0.55); c.globalCompositeOperation = 'source-over'; }
         } else { c.scale((MO.face < 0 ? -1 : 1) * (0.82 + 0.18 * Math.abs(MO.face)), breath); c.drawImage(m.flash > 0 ? sp.flash : sp.img, -sp.w / 2, -sp.h, sp.w, sp.h); }
         c.restore();
