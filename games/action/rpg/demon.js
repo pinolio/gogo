@@ -13,36 +13,38 @@
   'use strict';
   const VL = window.GoRPGVillage, GU = window.GoRPGGuild, FO = window.GoRPGFolk, D = window.GoRPGData, VS = D.KOREA.VIL, BY = VL.BY, H = 3600e3;
   const PAIR = [[0, 1], [1, 2], [0, 2]], CFG = {
-    PW0: 35, GROW: 5, HOTG: 0.2, INV: 60, GAP: 4, KEEP: 12, WINPW: 45, LOSEPW: 30, NEED: 200, NEEDP: 4,
+    PW0: 35, GROW: 5, HOTG: 0.2, INV: 60, GAP: 4, KEEP: 12, WINPW: 45, LOSEPW: 30, NEED: 200, NEEDP: 4, SCOUT: 0.95, SCOUTR: 0.25,
     OWN: 5, OWNG: 1.5, OWNW: 2, PAY: 40, PAYK: 4, AIDK: 6, AIDPAY: 30, WATCH: 0.85, UP: 20, UPMAX: 85, DOWN: 25, LOSEUP: 15,
-    PULL: 0.06, MID: 47, GAPS: 0.05, RIVAL: 3, FEAR: 40, FEARK: 8, ALLYPW: 45, ALLY: 52, ALLYD: 6, BREAK: 40, COLD: 38, SPLIT: 14, WINREL: 8,
+    PULL: 0.06, MID: 47, GAPS: 0.05, RIVAL: 3, RIVK: 30, FEAR: 40, FEARK: 8, ALLYPW: 45, ALLY: 52, ALLYD: 6, BREAK: 40, COLD: 38, SPLIT: 14, WINREL: 8,
     STIR: 12, BLOCK: 25, HELP: 40, BOSS: 15, PRIZE: 60, SHOW: 72
   };
   const pairOf = (a, b) => PAIR.findIndex(p => p.includes(a) && p.includes(b)), other = (p, n) => (PAIR[p][0] === n ? PAIR[p][1] : PAIR[p][0]);
   const near = {}; GU.ROAD.forEach(r => { [r.a, r.b].forEach(v => (near[v] = near[v] || []).push(r.i)); });
   const onRoad = (inv, r) => !!inv && inv.till > Date.now() && inv.ok == null && (near[inv.v] || []).includes(r);
+  // 마을과 나라 군사가 10분에 물리치는 수(평균). 요괴왕은 이것을 살펴보고 그만큼 넉넉히 데려옴 → 나라가 튼튼해져도 침공이 싱거워지지 않음
+  const cold = (M, n) => PAIR.some((p, j) => p.includes(n) && M.rel[j] < CFG.COLD), guard = (E, M, s, n) => (CFG.OWN + CFG.OWNG * s.g + CFG.OWNW * (s.wa || 0) + (E.n[n].gold >= 1000 ? CFG.PAYK : 0)) * (cold(M, n) ? CFG.WATCH : 1);
   /* ---------- 셈: 10분마다 ---------- */
   function tick(E, W, t, rnd) {
     if (!E.n) return; const { vil } = W, day = FO.dayNo(t), M = E.dm || (E.dm = { pw: CFG.PW0, rel: [45, 45, 45], ally: [0, 0, 0], plan: null, lastn: -1, lastd: day - 2, day, news: [], inv: [], id: 0 });
     const news = a => { M.news.unshift([t, ...a]); if (M.news.length > 14) M.news.length = 14; }, vnews = (v, a) => { const n = vil(v).news; n.unshift([t, ...a]); if (n.length > 12) n.length = 12; }, stat = (k, n) => { if (E.stat) E.stat[k] = (E.stat[k] || 0) + (n || 1); };
     const I = M.inv.find(x => x.ok == null);
     if (I) {   // 막는 중: 마을과 나라의 군사, 동맹국의 원군
-      const s = vil(I.v), K = E.n[I.n], cold = PAIR.some((p, j) => p.includes(I.n) && M.rel[j] < CFG.COLD); let x = CFG.OWN + CFG.OWNG * s.g + CFG.OWNW * (s.wa || 0); if (K.gold >= 1000) { K.gold -= CFG.PAY; if (K.sp) K.sp[0] += CFG.PAY; x += CFG.PAYK; }
-      I.own += x * (cold ? CFG.WATCH : 1) * (0.8 + 0.4 * rnd()); I.al.forEach(n => { if (E.n[n].gold >= 800) { E.n[n].gold -= CFG.AIDPAY; if (E.n[n].sp) E.n[n].sp[0] += CFG.AIDPAY; I.aid += CFG.AIDK * (0.8 + 0.4 * rnd()); } });
+      const s = vil(I.v), K = E.n[I.n], x = guard(E, M, s, I.n); if (K.gold >= 1000) { K.gold -= CFG.PAY; if (K.sp) K.sp[0] += CFG.PAY; }
+      I.own += x * (0.8 + 0.4 * rnd()); I.al.forEach(n => { if (E.n[n].gold >= 800) { E.n[n].gold -= CFG.AIDPAY; if (E.n[n].sp) E.n[n].sp[0] += CFG.AIDPAY; I.aid += CFG.AIDK * (0.8 + 0.4 * rnd()); } });
       if (I.own + I.aid + I.hunt >= I.need) end(E, W, I, true, t); else if (I.till <= t) end(E, W, I, false, t);
     }
     M.inv = M.inv.filter(x => x.ok == null || x.till > t - CFG.SHOW * H); if (M.day === day) return; M.day = day;
     /* 하루가 바뀌면: 나라 사이 → 요괴왕의 계략 */
     const P = FO.power(E, vil), hot = E.hot.reduce((a, x) => a + x, 0) / E.hot.length, top = Math.max(...P.map(a => a.score)); M.pw = Math.min(100, Math.max(5, M.pw + CFG.GROW + CFG.HOTG * (hot - 35)));
     PAIR.forEach(([a, b], j) => {
-      let r = M.rel[j]; r += (CFG.MID - r) * CFG.PULL + rnd() * 6 - 3; if (Math.abs(P[a].score - P[b].score) / top > CFG.GAPS) r -= CFG.RIVAL; if (M.pw >= CFG.FEAR) r += (M.pw - CFG.FEAR) / CFG.FEARK; M.rel[j] = r = Math.min(100, Math.max(0, r));
+      let r = M.rel[j]; r += (CFG.MID - r) * CFG.PULL + rnd() * 6 - 3; r -= Math.min(CFG.RIVAL, Math.max(0, Math.abs(P[a].score - P[b].score) / top - CFG.GAPS) * CFG.RIVK); if (M.pw >= CFG.FEAR) r += (M.pw - CFG.FEAR) / CFG.FEARK; M.rel[j] = r = Math.min(100, Math.max(0, r));
       if (M.ally[j] && M.ally[j] <= day) { M.ally[j] = 0; news(['Z', j]); } if (!M.ally[j] && M.pw >= CFG.ALLYPW && r >= CFG.ALLY) { M.ally[j] = day + CFG.ALLYD; news(['A', j]); stat('동맹'); }
     });
     if (M.inv.some(x => x.ok == null)) { M.plan = { k: 'I', d: day }; return; }
     const strong = [0, 1, 2].filter(n => n !== M.lastn).map(n => [P[n].score + rnd() * 15, n]).sort((a, b) => b[0] - a[0])[0][1];
     if (M.pw >= CFG.INV && day - M.lastd >= CFG.GAP) {   // 침공: 가장 센 나라(지난번에 친 나라는 빼고)의 요괴가 들끓는 마을
       const V = VS.filter(v => FO.natOf(v) === strong && !FO.CAPITAL[v.name] && (near[v.id] || []).some(r => GU.ROAD[r].S.length) && !(vil(v.id).iv > day - CFG.KEEP)).map(v => [GU.around(E.hot, v.id) + rnd() * 30 + (v.big ? 8 : 0), v]).sort((a, b) => b[0] - a[0])[0][1];
-      const al = PAIR.map((p, j) => (p.includes(strong) && M.ally[j] ? other(j, strong) : -1)).filter(n => n >= 0), o = { id: ++M.id, n: strong, v: V.id, need: Math.round(CFG.NEED + CFG.NEEDP * M.pw), own: 0, aid: 0, hunt: 0, al, at: t, till: t + FO.HD * H, ok: null, hn: 0, top: '' };
+      const al = PAIR.map((p, j) => (p.includes(strong) && M.ally[j] ? other(j, strong) : -1)).filter(n => n >= 0), o = { id: ++M.id, n: strong, v: V.id, need: Math.round(Math.max(CFG.NEED + CFG.NEEDP * M.pw, guard(E, M, vil(V.id), strong) * FO.HD * 6 * (CFG.SCOUT + CFG.SCOUTR * rnd()))), own: 0, aid: 0, hunt: 0, al, at: t, till: t + FO.HD * H, ok: null, hn: 0, top: '' };
       M.inv.unshift(o); M.lastn = strong; M.lastd = day; vil(V.id).iv = day; near[V.id].forEach(r => { E.hot[r] = Math.max(E.hot[r], Math.min(CFG.UPMAX, E.hot[r] + CFG.UP)); }); news(['I', strong, V.id, o.need]); vnews(V.id, ['J', o.need]); M.plan = { k: 'I', n: strong, v: V.id, d: day }; stat('침공'); return;
     }
     const bj = [0, 1, 2].sort((a, b) => M.rel[b] - M.rel[a])[0], u = { S: 30 + rnd() * 20, L: 24 + rnd() * 20, D: M.rel[bj] - 28 + (M.ally[bj] ? 14 : 0) + rnd() * 14 }, k = Object.keys(u).sort((a, b) => u[b] - u[a])[0], R = GU.ROAD.filter(r => FO.natOf(BY[r.a]) === strong && r.S.length);
