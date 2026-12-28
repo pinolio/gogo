@@ -943,7 +943,7 @@
     s.lobby = { rooms: [], quick: [] };
     s.lobby.ch = Hub.channel('blobby-' + s.id, {
       onPeers(list) {
-        s.lobby.rooms = list.filter(r => r && r.code); s.lobby.quick = list.filter(r => r && r.q && r.id && r.id !== Hub.clientId && !(r.uid && Hub.user && r.uid === Hub.user.id) && (!(SET.get(s.id) || {}).maxHumans || r.players === s.players));   // v513 축구: 같은 방식(11대11 · 2대2)끼리만 · 같은 아이디의 다른 창과는 짝짓지 않음
+        s.lobby.rooms = list.filter(r => r && r.code); s.lobby.quick = list.filter(r => r && r.q && r.id && r.id !== Hub.clientId && !(r.uid && Hub.user && r.uid === Hub.user.id) && (!(SET.get(s.id) || {}).maxHumans || r.players === s.players));   // v513 축구: 같은 방식끼리만 · 같은 아이디의 다른 창과는 짝짓지 않음
         if (session === s && s.mode === 'online' && !s.net && s.state !== 'playing') renderOverlay();
       },
       onMsg: m => qmMsg(s, m), onError() { toast('실시간 서버에 연결하지 못했어요.'); }
@@ -958,7 +958,7 @@
   function qmFind() {
     const s = session; if (!s) return;
     qmStop(s); rkStop(s, true); netLeave(); netLobby();
-    s.mode = 'online'; s.state = 'ready'; s.result = null; s.save = null;
+    s.mode = 'online'; s.state = 'ready'; s.result = null; s.save = null; { const c = SET.get(s.id) || {}; if (c.quickPlayers) s.players = c.quickPlayers; }   // v515 축구: 빠른 매칭은 늘 1대1
     s.qm = { at: Date.now(), ask: null, skip: {}, since: 0, iv: setInterval(() => qmTick(s), 1000) };
     qmTrack(s); renderOverlay(); qmTick(s);
   }
@@ -1127,8 +1127,8 @@
     const cfg = SET.get(session.id) || {};
     if (cfg.netRoom) {
       const np = n.ranked ? 2 : session.players || 2, humans = n.peers.slice(0, n.ranked ? 2 : netMax());   // v332 계급전은 1:1 (방장이 2:2 를 골라 두었어도)
-      if (cfg.maxHumans && humans.length > maxHumans(cfg, np)) { toast(`${playersLabel(cfg, np)}은 플레이어 ${maxHumans(cfg, np) === 2 ? '1대1 대전이라 두 명만' : maxHumans(cfg, np) + '명까지'} 할 수 있어요. ${cfg.players.filter(k => maxHumans(cfg, k) >= humans.length).map(k => playersLabel(cfg, k)).join(', ')}로 바꾸면 모두 함께 해요.`); return; }
-      if (humans.length > np) { toast('사람이 ' + humans.length + '명이에요. 인원을 ' + humans.length + ' 이상으로 골라 주세요.'); return; }
+      if (cfg.maxHumans && humans.length > maxHumans(cfg, np)) { toast(`${playersLabel(cfg, np)}은 플레이어 ${maxHumans(cfg, np)}명까지 할 수 있어요. ${cfg.players.filter(k => maxHumans(cfg, k) >= humans.length).map(k => playersLabel(cfg, k)).join(', ')}로 바꾸면 모두 함께 해요.`); return; }
+      if (!cfg.maxHumans && humans.length > np) { toast('사람이 ' + humans.length + '명이에요. 인원을 ' + humans.length + ' 이상으로 골라 주세요.'); return; }
       const m = { t: 'start', seed: (Math.random() * 2147483647) | 0, players: np, sub: cfg.teams ? netTeams(cfg, humans).map(t => t[0]).join('-') : session.sub || null, roster: humans.map(p => ({ id: p.id, nick: p.nick, avatar: p.avatar || null, uid: p.uid || null })) };
       n.ch.send(m); netStartRoom(m); return;
     }
@@ -1169,7 +1169,7 @@
     return `<div class="net-box">
       <div class="net-code">방 코드 <b class="num">${esc(n.code)}</b></div>
       ${host ? `<button class="btn btn-primary" type="button" data-net="start" ${two ? '' : 'disabled'}>${two ? '시작 ▶' : '친구를 기다리는 중…'}</button>` : `<p class="ov-hint">${two ? '방장이 시작하면 바로 시작돼요.' : '방장을 기다리는 중…'}</p>`}
-      <ul class="net-peers">${n.peers.slice(0, max).map(p => `<li>${esc(p.nick)}${p.id === Hub.clientId ? ' <small>(나)</small>' : ''}${p.id === n.hostId ? ' <small>방장</small>' : ''}</li>`).join('')}${n.peers.length < max ? `<li class="wait">${two ? '더 들어올 수 있어요…' : '상대를 기다리는 중…'}</li>` : ''}</ul>
+      <ul class="net-peers">${n.peers.slice(0, max).map((p, i) => `<li>${esc(p.nick)}${cfg.teams && cfg.maxHumans && two && i < maxHumans(cfg, np) ? ' <small>' + esc(netTeams(cfg, n.peers)[i % 2][1]) + ' 팀</small>' : ''}${p.id === Hub.clientId ? ' <small>(나)</small>' : ''}${p.id === n.hostId ? ' <small>방장</small>' : ''}</li>`).join('')}${n.peers.length < max ? `<li class="wait">${two ? '더 들어올 수 있어요…' : '상대를 기다리는 중…'}</li>` : ''}</ul>
       ${cfg.netRoom ? `<p class="ov-hint">방장 설정: <b>${esc(playersLabel(cfg, np))}</b>${cfg.teams && two ? ' · <b>' + netTeams(cfg, n.peers).map(t => esc(t[1])).join(' 대 ') + '</b>' : ''}${maxHumans(cfg, np) > n.peers.length && !(cfg.maxHumans && maxHumans(cfg, np) === 2) ? ' · 빈자리는 컴퓨터' : ''}</p>` : two ? `<p class="ov-hint">이번 판: 나는 <b>${esc(sides[mySide] || (mySide ? '후' : '선'))}</b> (판마다 바뀌어요)</p>` : ''}
       <button class="btn btn-sm" type="button" data-net="leave">방 나가기</button>
     </div>`;
@@ -1254,7 +1254,7 @@
           ${cfg.noLocal || inRoom ? '' : `<div class="mode-row"><span class="mode-lbl">오프라인</span><div class="mode-btns"><button class="btn ${session.mode === 'local' ? 'btn-sun' : ''}" type="button" data-pick="local">${np > 2 ? np + '명이' : '둘이서'} 한 기기</button></div></div>`}
           ${cfg.online && !inRoom ? `<div class="mode-row"><span class="mode-lbl">온라인</span><div class="mode-btns">${cfg.quick ? `<button class="btn btn-qm" type="button" data-qm="find" ${session.qm ? 'disabled' : ''}>⚡ 빠른 매칭</button>` : ''}<button class="btn ${session.mode === 'online' && !session.qm ? 'btn-sun' : ''}" type="button" data-pick="online">${cfg.onlineBtn || '다른 기기 친구와'}</button></div></div>` : ''}
           ${cfg.subModes && session.mode !== 'ai' && (!inRoom || roomHost) && !(inRoom && session.net.ranked) ? `<div class="mode-row"><span class="mode-lbl">방식</span><div class="mode-btns">${cfg.subModes.map(([v, t]) => `<button class="btn ${session.sub === v ? 'btn-sun' : ''}" type="button" data-sub="${v}">${esc(t)}</button>`).join('')}</div></div>` : ''}
-          ${cfg.players && (!inRoom || roomHost) && !(inRoom && session.net.ranked) ? `<div class="mode-row"><span class="mode-lbl">인원</span><div class="mode-btns">${cfg.players.map(n => `<button class="btn ${np === n ? 'btn-sun' : ''}" type="button" data-players="${n}">${esc(playersLabel(cfg, n))}</button>`).join('')}</div></div>` : ''}
+          ${cfg.players && (!cfg.playersOnline || (session.mode === 'online' && !session.qm)) && (!inRoom || roomHost) && !(inRoom && session.net.ranked) ? `<div class="mode-row"><span class="mode-lbl">인원</span><div class="mode-btns">${cfg.players.map(n => `<button class="btn ${np === n ? 'btn-sun' : ''}" type="button" data-players="${n}">${esc(playersLabel(cfg, n))}</button>`).join('')}</div></div>` : ''}
           ${cfg.teams && (!inRoom || session.net.peers.findIndex(p => p.id === Hub.clientId) < 2) ? teamRowsHTML(cfg, session.mode === 'online') : ''}
         </div>
         ${rkReadyHTML(cfg, inRoom)}

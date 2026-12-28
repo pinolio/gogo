@@ -1,5 +1,5 @@
 /*
- * gogo?gogo! — 아바타 축구 (11:11 · 2:2) · 휴대폰에서 조이스틱 + 버튼 4개로 (2026-12-28 선생님: "피파 같은 게임 … 조이스틱" → "선수 11명 … 선수 교체 버튼 … 롱패스 … 강슛 게이지")
+ * gogo?gogo! — 아바타 축구 (팀마다 11명 · 플레이어 1대1 또는 2대2) · 휴대폰에서 조이스틱 + 버튼 4개로 (2026-12-28 선생님: "피파 같은 게임 … 조이스틱" → "선수 11명 … 선수 교체 버튼 … 롱패스 … 강슛 게이지")
  *  - 규칙 = rule.js(GoSoccerRule) · 3D = soccer3d.js(GoSoccer3D) · 여기 = 조작 · 글자 · 소리 · 온라인
  *  - 휴대폰: 시작하면 저절로 전체 화면 + 가로(되는 기기만). 세로로 들어도 그림 아래에 조작판이 나옴
  *  - 온라인: 방장 기기가 규칙을 계산해 초당 12번 보내고(st), 손님은 조이스틱(in)과 버튼(dn·up)만 보냄. 나머지 선수는 컴퓨터
@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=514'; let R = R11;   // R = 지금 경기의 규칙 (11대11 또는 2대2)
+  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=515'; const R = R11;   // 팀은 늘 11명 (3명씩 뛰는 작은 경기장 R11.small 은 v515 부터 안 씀)
   const BTN = [['shot', '슛', '태클'], ['pass', '패스', '같이 압박'], ['short', '짧은 슛', '공 뺏기'], ['swap', '선수 교체', '선수 교체']], CODE = { shot: 0, pass: 1, short: 2, swap: 3 }, LONG = { shot: '강슛', pass: '롱패스', short: '칩슛' };
   const ACTS = ['', 'shot', 'flick', 'pass', 'poke', 'throw', 'slide', 'fall', 'stumble', 'dive', 'head'], FULL = R.FULL, SPS = ['', 'throw', 'corner', 'gk', 'free', 'pen'];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), clockText = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -185,7 +185,7 @@
       return {
         get state() { return phase === 'over' ? 'over' : phase === 'idle' ? 'ready' : 'playing'; },
         start(o) {
-          o = o || {}; mode = o.mode === 'online' ? 'online' : 'ai'; R = o.players === 3 ? R11.small : R11;   // 인원 단추: 4 = 11대11, 3 = 2대2 (settings.js teamLabels)
+          o = o || {}; mode = o.mode === 'online' ? 'online' : 'ai'; 
           KT = kits(o.sub); level = o.level || 'normal'; clearTimeout(overT); letGo(); audio(); ended = false; net = null; const s = cfg(), order = S.slotOrder(4), KIT = { top: 'tl_soccer', bottom: 'bl_shorts' }, kit = v => Object.assign({}, v, KIT), bot = i => { const v = S.cpuAvatar('soccer-' + i % 9); return kit({ g: v.g, hair: v.hair, skin: v.skin, hat: null, face: null, back: null }); };   // 컴퓨터 선수는 9가지 모습을 나눠 씀(빨리 준비되게) · 모두 유니폼
           av = Array.from({ length: 22 }, (_, i) => bot(i < 11 ? i : i + 2)); let hs;
           if (online()) {
@@ -198,8 +198,8 @@
         remote(m) {
           if (!m || typeof m !== 'object' || !net || !M) return; const num = v => (Number.isFinite(+v) ? clamp(+v, -1, 1) : 0);
           try {
-            if (m.left && M.humans.length === 2) return finish(my.side, '상대가 나갔어요');   // 1대1: 컴퓨터와 이어 하지 않고 바로 끝냄
-            if (m.left) { if (m.wasHost && !net.host) return finish(null, '방장이 나가서 경기가 끝났어요'); const i = M.humans.findIndex(h => h.id === m.left); if (i >= 0 && net.host) { const h = M.humans[i]; say(h.nm + ' 자리는 컴퓨터가 해요', '#FFFFFF', 2); M.humans.splice(i, 1); } return; }
+            const gone = m.left && M.humans.find(h => h.id === m.left); if (gone && gone.side !== my.side && !M.humans.some(h => h !== gone && h.side === gone.side)) return finish(my.side, '상대가 나갔어요');   // 상대 편에 사람이 없으면 컴퓨터와 이어 하지 않고 바로 끝냄
+            if (m.left) { if (m.wasHost && !net.host) return finish(null, '방장이 나가서 경기가 끝났어요'); if (gone) { say(gone.nm + ' 자리는 컴퓨터가 해요', '#FFFFFF', 2); M.humans.splice(M.humans.indexOf(gone), 1); } return; }
             if (net.host) { const h = M.humans.find(q => !q.mine && q.n === m.n); if (!h) return; if (m.k === 'resign') return finish(1 - h.side, h.nm + ' 기권'); if (m.k === 'pk') return M.pick(h, m.i | 0); h.ix = num(m.x); h.iz = num(m.z); const b = BTN[m.b]; if (m.k === 'dn' && b) M.press(h, b[0]); else if (m.k === 'up' && b) M.release(h, b[0], clamp(+m.t || 0, 0, 2)); }
             else if (m.k === 'st' && Array.isArray(m.p) && Array.isArray(m.b) && Array.isArray(m.sc) && Array.isArray(m.h) && m.p.length === 22 && phase === 'play') gotSnap(m); else if (m.k === 'end' && Array.isArray(m.sc)) { M.score = m.sc; finish(m.w, m.why); }
           } catch (e) { console.warn('[net] 신호 처리 실패', e && e.message); }
