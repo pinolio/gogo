@@ -261,7 +261,7 @@
           <div class="panel" id="accountBox"></div>
           <div class="panel side-rank">
             <h3>게임별 랭킹 <small>최고 점수</small></h3>
-            <div class="mini-tabs" id="rankTabs">${GAMES.map(g => `<button type="button" data-g="${g.id}" aria-pressed="${g.id === homeRankGame}">${g.name}</button>`).join('')}</div>
+            <div class="mini-tabs" id="rankTabs">${GAMES.filter(g => !g.testOnly).map(g => `<button type="button" data-g="${g.id}" aria-pressed="${g.id === homeRankGame}">${g.name}</button>`).join('')}</div>
             <ol class="rank" id="rankList"><li class="empty">불러오는 중…</li></ol>
           </div>
           ${XMAS ? '<div class="xtree-box" aria-hidden="true"><span class="xt-sign">Merry Christmas!</span><i class="xt-glow"></i><i class="xt-glow g2"></i></div>' : ''}
@@ -344,8 +344,8 @@
 
   // v157 카드 그림 = 실제 게임 화면 (img/thumbs/게임id.jpg · 640×400). 없으면 예전처럼 코드로 그린 그림
   const THUMB_IMG = {};
-  ['rpg', 'scfight', 'battle', 'p512', 'mines', 'snake', 'dodge', 'omok', 'janggi', 'chess', 'alkkagi', 'volley', 'tennis', 'fight', 'mecha', 'sky', 'wordchain', 'typing', 'idiom', 'english', 'history', 'gugu'].forEach(id => { THUMB_IMG[id] = 'img/thumbs/' + id + '.jpg'; });
-  const THUMB_V = { rpg: 256, battle: 205, p512: 205, mines: 205, snake: 445, dodge: 206, omok: 206, janggi: 453, chess: 442, alkkagi: 450, english: 206, history: 206, idiom: 206, wordchain: 206, typing: 206, volley: 446, tennis: 446, fight: 208, mecha: 441 };   // v205 그래픽 업그레이드한 게임은 새 카드 사진
+  ['rpg', 'scfight', 'battle', 'p512', 'mines', 'snake', 'dodge', 'omok', 'janggi', 'chess', 'alkkagi', 'volley', 'tennis', 'soccer', 'fight', 'mecha', 'sky', 'wordchain', 'typing', 'idiom', 'english', 'history', 'gugu'].forEach(id => { THUMB_IMG[id] = 'img/thumbs/' + id + '.jpg'; });
+  const THUMB_V = { rpg: 256, battle: 205, p512: 205, mines: 205, snake: 445, dodge: 206, omok: 206, janggi: 453, chess: 442, alkkagi: 450, english: 206, history: 206, idiom: 206, wordchain: 206, typing: 206, volley: 446, tennis: 446, soccer: 512, fight: 208, mecha: 441 };   // v205 그래픽 업그레이드한 게임은 새 카드 사진
   // v330 선생님 12/14: 대표 카드 RPG = 실제 게임 영상(염라대왕 · 와키자카 · 히데요시 · 요괴왕 14초, 소리 없음) + 'BETA TEST 시즌1' 표시
   const HERO_VID = { rpg: 'img/thumbs/rpg_play' };   // .webm(크롬·엣지) · .mp4(아이폰)
   const HERO_BETA = { rpg: 'BETA TEST 시즌2' };
@@ -457,6 +457,7 @@
             + `<div class="rec r-me"><span class="rec-l"><i>⚔ </i>내 계급</span>${me}</div>`;
           return;
         }
+        if (g.testOnly) { foot.innerHTML = '<span>기록 없이 자유롭게 즐겨요</span>'; return; }   // v512 아바타 축구: 전적·포인트가 아직 없는 게임
         if (SET.get(g.id) && SET.get(g.id).recSoon) {   // v174 Skillcom Fight 베타테스트: 기록은 추후 예정 (선생님 11/22)
           foot.classList.add('rec3');
           foot.innerHTML = recLine('r-all', '<i>🏆 </i>신기록', '', '추후 예정') + recLine('r-season', '<i>⭐ </i>' + season.label, '', '추후 예정') + recLine('r-me', '<i>🙂 </i>내 기록', '', '추후 예정');
@@ -751,7 +752,7 @@
             ${SOC.chatHTML()}
             <div class="panel player-card" id="playerCard"></div>
             <div class="panel"><h3>조작법</h3><dl class="keys">${g.keys.map(([k, d]) => `<dt><kbd>${k}</kbd></dt><dd>${d}</dd>`).join('')}</dl></div>
-            <div class="panel"><h3>${g.name} 랭킹 <small>${cfg.rankSub || '이긴 난이도 TOP 10'}</small></h3><ol class="rank" id="gameRank"><li class="empty">불러오는 중…</li></ol></div>
+            ${cfg.testOnly ? '' : `<div class="panel"><h3>${g.name} 랭킹 <small>${cfg.rankSub || '이긴 난이도 TOP 10'}</small></h3><ol class="rank" id="gameRank"><li class="empty">불러오는 중…</li></ol></div>`}
           </aside>
         </div>
         ${SOC.commentsHTML(g.name)}
@@ -1267,7 +1268,7 @@
         else if (s.status === 'saved' && s.queued) note = '<p class="ov-note">지금은 오프라인이에요. 연결되면 자동으로 저장돼요.</p>';
         else if (s.status === 'saved') note = `<p class="ov-note ${s.gained > 0 ? 'ok' : ''}">${pointText(s.gained, s.delta)} · 전적에 저장했어요</p>`;
         else if (s.status === 'error') note = `<p class="ov-note bad">${esc(s.msg)}</p>`;
-        else if (s.status === 'test') note = '<p class="ov-note">테스트 게임이라 전적과 포인트는 남지 않아요</p>';
+        else if (s.status === 'test') note = '<p class="ov-note">이 게임은 아직 전적과 포인트가 남지 않아요</p>';
         else if (s.status === 'void') note = '<p class="ov-note">승리·패배·무승부와 포인트 없이 끝났어요. 전적에 남지 않아요.</p>';
         else if (s.status === 'short') note = '<p class="ov-note">3초 넘게 해야 기록이 남아요 · 이번 판은 너무 짧아서 저장하지 않았어요</p>';
         else if (s.status === 'guest') note = `<p class="ov-note">로그인하면 이 기록과 포인트(${r.points_delta > 0 ? '+' : ''}${r.points_delta || 0}P)가 남아요.</p><button class="btn btn-primary" type="button" data-ov="save">로그인하고 기록 저장</button>`;
@@ -1563,9 +1564,9 @@
     view().innerHTML = `
       <div class="page-head"><h1>랭킹</h1><p>게임별 최고 점수 순위예요.</p></div>
       <div class="rank-grid">
-        ${GAMES.map(g => `<div class="panel"><h3>${g.name} <small>${g.scoreText ? '최고 기록' : '최고 점수'} TOP 20</small></h3><ol class="rank" data-rank="${g.id}"><li class="empty">불러오는 중…</li></ol></div>`).join('')}
+        ${GAMES.filter(g => !g.testOnly).map(g => `<div class="panel"><h3>${g.name} <small>${g.scoreText ? '최고 기록' : '최고 점수'} TOP 20</small></h3><ol class="rank" data-rank="${g.id}"><li class="empty">불러오는 중…</li></ol></div>`).join('')}
       </div>`;
-    GAMES.forEach(g => Hub.leaderboard(g.id, 20).then(rows => fillRank($(`[data-rank="${g.id}"]`), rows, 'best_score', g.id)).catch(() => {}));
+    GAMES.filter(g => !g.testOnly).forEach(g => Hub.leaderboard(g.id, 20).then(rows => fillRank($(`[data-rank="${g.id}"]`), rows, 'best_score', g.id)).catch(() => {}));
   }
 
   /* ---------- 내 전적 ---------- */

@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=511'; let R = R11;   // R = 지금 경기의 규칙 (11대11 또는 2대2)
+  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=512'; let R = R11;   // R = 지금 경기의 규칙 (11대11 또는 2대2)
   const BTN = [['shot', '슛', '태클'], ['pass', '패스', '같이 압박'], ['short', '짧은 슛', '공 뺏기'], ['swap', '선수 교체', '선수 교체']], CODE = { shot: 0, pass: 1, short: 2, swap: 3 }, LONG = { shot: '강슛', pass: '롱패스', short: '칩슛' };
   const ACTS = ['', 'shot', 'flick', 'pass', 'poke', 'throw', 'slide', 'fall', 'stumble', 'dive', 'head'], FULL = R.FULL, SPS = ['', 'throw', 'corner', 'gk', 'free', 'pen'];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), clockText = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
