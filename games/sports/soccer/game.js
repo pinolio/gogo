@@ -7,7 +7,7 @@
  */
 (function () {
   'use strict';
-  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=512'; let R = R11;   // R = 지금 경기의 규칙 (11대11 또는 2대2)
+  const S = window.GoSport, R11 = window.GoSoccerRule, W = 960, H = 540, DIR = 'games/sports/soccer/', V = '?v=513'; let R = R11;   // R = 지금 경기의 규칙 (11대11 또는 2대2)
   const BTN = [['shot', '슛', '태클'], ['pass', '패스', '같이 압박'], ['short', '짧은 슛', '공 뺏기'], ['swap', '선수 교체', '선수 교체']], CODE = { shot: 0, pass: 1, short: 2, swap: 3 }, LONG = { shot: '강슛', pass: '롱패스', short: '칩슛' };
   const ACTS = ['', 'shot', 'flick', 'pass', 'poke', 'throw', 'slide', 'fall', 'stumble', 'dive', 'head'], FULL = R.FULL, SPS = ['', 'throw', 'corner', 'gk', 'free', 'pen'];
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), clockText = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -49,7 +49,7 @@
   /* ---------- 나라 팀 옷 (settings.js teams): 색이 비슷하면 상대 편이 둘째 옷, 골키퍼는 둘 다와 다른 색 ---------- */
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), far = (a, b) => { const p = rgb(a), q = rgb(b), r = (p[0] + q[0]) / 2; return Math.sqrt((2 + r / 256) * (p[0] - q[0]) ** 2 + 4 * (p[1] - q[1]) ** 2 + (2 + (255 - r) / 256) * (p[2] - q[2]) ** 2); }, inkOn = c => { const p = rgb(c); return p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11 > 140 ? '#1D2340' : '#FFFFFF'; };
   function kits(sub) {
-    const T = (window.GoSettings.get('soccer') || {}).teams, q = String(sub || '').split('-').map(k => T.find(t => t[0] === k)), a = q[0] || T[0], b = q[1] && q[1] !== a ? q[1] : T.find(t => t !== a && t !== T[1]), mk = (t, w) => ({ id: t[0], name: t[1], c: w[0], m: w[1], s: w[2], line: !!t[4], ink: inkOn(w[0]) }), A = mk(a, a[2]), B = mk(b, far(a[2][0], b[2][0]) < 260 && far(a[2][0], b[3][0]) > far(a[2][0], b[2][0]) ? b[3] : b[2]);
+    const T = (window.GoSettings.get('soccer') || {}).teams, q = String(sub || '').split('-').map(k => T.find(t => t[0] === k)), a = q[0] || T[0], b = q[1] || T.find(t => t !== a && t !== T[1]), mk = (t, w) => ({ id: t[0], name: t[1], c: w[0], m: w[1], s: w[2], line: !!t[4], ink: inkOn(w[0]) }), A = mk(a, a[2]), B = mk(b, far(a[2][0], b[2][0]) < 260 && far(a[2][0], b[3][0]) > far(a[2][0], b[2][0]) ? b[3] : b[2]);
     const G = ['#FF8A2B', '#9A5BFF', '#2FD58A', '#FF6FB5', '#FFE14A', '#25C7E0', '#B8FF4A', '#FFFFFF'], pick = L => G.map(c => [c, Math.min(...L.map(x => far(c, x)))]).sort((x, y) => y[1] - x[1])[0][0]; A.g = pick([A.c, B.c]); B.g = pick([A.c, B.c, A.g]); return [A, B];
   }
   let KT = null;
@@ -193,6 +193,7 @@
         remote(m) {
           if (!m || typeof m !== 'object' || !net || !M) return; const num = v => (Number.isFinite(+v) ? clamp(+v, -1, 1) : 0);
           try {
+            if (m.left && M.humans.length === 2) return finish(my.side, '상대가 나갔어요');   // 1대1: 컴퓨터와 이어 하지 않고 바로 끝냄
             if (m.left) { if (m.wasHost && !net.host) return finish(null, '방장이 나가서 경기가 끝났어요'); const i = M.humans.findIndex(h => h.id === m.left); if (i >= 0 && net.host) { const h = M.humans[i]; say(h.nm + ' 자리는 컴퓨터가 해요', '#FFFFFF', 2); M.humans.splice(i, 1); } return; }
             if (net.host) { const h = M.humans.find(q => !q.mine && q.n === m.n); if (!h) return; if (m.k === 'resign') return finish(1 - h.side, h.nm + ' 기권'); if (m.k === 'pk') return M.pick(h, m.i | 0); h.ix = num(m.x); h.iz = num(m.z); const b = BTN[m.b]; if (m.k === 'dn' && b) M.press(h, b[0]); else if (m.k === 'up' && b) M.release(h, b[0], clamp(+m.t || 0, 0, 2)); }
             else if (m.k === 'st' && Array.isArray(m.p) && Array.isArray(m.b) && Array.isArray(m.sc) && Array.isArray(m.h) && m.p.length === 22 && phase === 'play') gotSnap(m); else if (m.k === 'end' && Array.isArray(m.sc)) { M.score = m.sc; finish(m.w, m.why); }
