@@ -2157,7 +2157,7 @@
       function ptOnMsg(m) {
         const P = G.party; if (!P) return;
         if (m.to && m.to !== Hub.clientId) return;
-        if (m.t === 'ms' || m.t === 'mr' || m.t === 'mq' || m.t === 'mh' || m.t === 'mk') { ptSyncMsg(m); return; }   // 3·4단계 몬스터 같이 보기
+        if (m.t === 'ms' || m.t === 'mr' || m.t === 'mq' || m.t === 'mh' || m.t === 'mk') { ptSyncMsg(m); return; } if (m.t === 'nds') { cdg.msg(m); return; }   // 3·4단계 몬스터 같이 보기
         if (m.t === 'jg') { if (m.room === roomKey() && !G.dead && !G.duel && Math.hypot((+m.x || 0) - G.px, (+m.y || 0) - G.py) < 280) js.guard(); return; }   // 시즌 2 기사 「철벽 맹세」
         if (m.t === 'rev') { ptRevived(); return; }   // 5단계
         if (m.t === 'chat') { const tx = String(m.x || '').slice(0, 60), nk = (P.mate && P.mate.nick) || ptSafe(m.n) || '파티원'; if (!tx) return; ptChatAdd(nk, tx, false); const F = window.GoFilter; say(`🤝 ${nk}: ${F && F.has && F.has(tx) ? '(가려진 말)' : tx}`, 3); return; }   // 7단계 파티 대화
@@ -2457,7 +2457,7 @@
       }
       const ptMatePos = () => { const m = ptMate(); if (!m) return null; const pp = net && net.peers.get(m.cid); return pp ? { x: pp.x, y: pp.y } : { x: m.x, y: m.y }; };
       /* v380 던전 몬스터를 파티원에게 그대로: 목록에 없는 몬스터(던전 장수·물결·졸개·목판·보초…)는 def 를 JSON 으로 (같은 글은 한 번만) · 몬스터 표시(PT_FL)도 함께 */
-      const PT_FLB = ['drMin', 'drSign', 'isClone', 'bsMin', 'bsObj', 'bsWait', 'bsGuard', 'drW', 'cjMother', 'allRoom', 'noKnock'], PT_FLN = ['atk', 'spd', 'r', 'hr'], ptDJ = new WeakMap();
+      const PT_FLB = ['drMin', 'drSign', 'isClone', 'bsMin', 'bsObj', 'bsWait', 'bsGuard', 'drW', 'cjMother', 'allRoom', 'noKnock', 'army'], PT_FLN = ['atk', 'spd', 'r', 'hr'], ptDJ = new WeakMap();
       function ptRoster() {
         const L = ptDefs(G.map.M), Dt = [], Dm = new Map();
         const R = G.mons.map(m => {
@@ -2585,10 +2585,10 @@
         const M = G.map && G.map.M; if (!M) return 0;
         if (M.dr === 'gate' && G.drD) { const d = G.drD; return { dr: [Math.round(d.hp), d.wave || 0, d.st, d.left || 0] }; }
         if (M.bs && G.bsAlarm && G.bsAlarm.t > 0) return { bsa: 1 };
-        return 0;
+        return M.nk ? cdg.state() : 0;
       }
       function ptDgStateIn(X) {
-        const M = G.map && G.map.M; if (!X || !M) return;
+        const M = G.map && G.map.M; if (M && M.nk) cdg.stateIn(X); if (!X || !M) return;
         if (Array.isArray(X.dr) && M.dr === 'gate' && G.drD) { const d = G.drD, st = String(X.dr[2]), w = +X.dr[1] || 0;
           if (st === 'wave' && w !== d.wave) G.title = { t: 0, text: `왜군 물결 ${w}/3`, sub: '방장과 함께 성문을 지켜요! 사다리병(성문 ×2)을 먼저!' };
           if (st === 'gen' && d.st !== 'gen' && d.st !== 'done') { const g = DR.gens[d.i]; if (g) { G.title = { t: 0, text: `${g.name} (Lv.${dgLv(M.rec)})`, sub: g.drRule.txt }; G.shake = 10; } }
@@ -3761,20 +3761,21 @@
       const ndN = k => (S[k + 'g'] || []).filter(Boolean).length;
       function ndBlock(to) {
         const T = MAPBY[to]; if (!T || T.nd !== 'boss') return ''; if (G.map && G.map.M.nk && ptSync() === 'guest') return '';   // 파티: 방장 기록대로
-        const N = D.ND[T.nk], n = ndN(T.nk); return n < 4 ? `${ndJo(N.key.gate, '이', '가')} 닫혀 있어요 · 장수 넷을 이기고 ${ndJo(N.key.name, '을', '를')} 모아야 열려요 (지금 ${n}/4)` : '';
+        const N = D.ND[T.nk], n = ndN(T.nk); return n >= 4 ? cdg.block(T.nk) : `${ndJo(N.key.gate, '이', '가')} 닫혀 있어요 · 장수 넷을 이기고 ${ndJo(N.key.name, '을', '를')} 모아야 열려요 (지금 ${n}/4)`;
       }
       function spawnNd(M) {
         const N = D.ND[M.nk], n = ndN(M.nk), cx = G.map.w * TS / 2, cy = (G.map.h >> 1) * TS;
-        if (M.nd === 'hub') { G.title = { t: 0, text: M.name, sub: n >= 4 ? `${N.key.open} 가세요` : `${N.key.name} ${n}/4 · ${N.txt.hub[M.ni]}` }; return; }
+        if (M.nd === 'hub') { if (M.ni === 1 && n >= 4 && cdg.army(M, () => { G.title = { t: 0, text: '병마용 대군을 모두 막았다!', sub: N.key.open }; G.shake = 10; })) return; G.title = { t: 0, text: M.name, sub: n >= 4 ? `${N.key.open} 가세요` : `${N.key.name} ${n}/4 · ${N.txt.hub[M.ni]}` }; return; }
         if (M.nd === 'gen') {
           const g = N.gens[M.ni]; if (S[M.nk + 'g'][M.ni]) { say(`${ndJo(g.name, '은', '는')} 이미 이겼어요 · ${ndJo(N.key.name, '을', '를')} 되찾았어요`, 3.5); return; }
-          const m = makeMon(g, M.rec, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy + 60; G.mons.push(m);
-          G.title = { t: 0, text: `${g.name} (Lv.${dgLv(M.rec)})`, sub: `${cjHint(g)} · 받는 피해 −${Math.round(g.cjRule.cut * 100)}%` }; G.shake = 6; say(g.say, 5); return;
+          const come = () => { const m = makeMon(g, M.rec, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy + 60; G.mons.push(m);
+            G.title = { t: 0, text: `${g.name} (Lv.${dgLv(M.rec)})`, sub: `${cjHint(g)} · 받는 피해 −${Math.round(g.cjRule.cut * 100)}%` }; G.shake = 6; say(g.say, 5); };
+          if (!cdg.army(M, come)) come(); return;   // 진시황릉: 병마용 물결을 막은 뒤에 장수 (cndg.js)
         }
         const why = ndBlock(M.id); if (why) { say(why, 4); setTimeout(() => enter(N.hub2, { from: N.bossMap }), 300); return; }
         const b = N.boss; G.px = cx; G.py = (G.map.h - 6) * TS;
         const m = makeMon(b, N.lv.boss, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy - 3 * TS; m.aggro = true; G.mons.push(m);
-        G.title = { t: 0, text: `${b.name} (Lv.${dgLv(N.lv.boss)})`, sub: `${cjHint(b)} · 받는 피해 −${Math.round(b.cjRule.cut * 100)}% · ${N.txt.bossSub}` }; G.shake = 12; G.flash = 0.4; say(b.say, 5); G.bossT0 = Date.now();
+        G.title = { t: 0, text: `${b.name} (Lv.${dgLv(N.lv.boss)})`, sub: `${b.cjRule ? `${cjHint(b)} · 받는 피해 −${Math.round(b.cjRule.cut * 100)}% · ` : ''}${N.txt.bossSub}` }; G.shake = 12; G.flash = 0.4; say(b.say, 5); G.bossT0 = Date.now();
       }
       function ndDrop(k, boss) {   // 보스: 특별 10% · 세트 30% / 장수: 세트 5%
         const N = D.ND[k], SS = D.SETS[N.set], roll = Math.random(); let id = null;
@@ -3786,19 +3787,19 @@
       function ndKill(m) {
         const d = m.def, k = d.ndK, N = D.ND[k]; if (!N) return;
         if (d.ndGen != null) {
-          if (S[k + 'g'][d.ndGen]) return; S[k + 'g'][d.ndGen] = 1; const n = ndN(k), got = ndDrop(k, false);
+          if (S[k + 'g'][d.ndGen]) return; S[k + 'g'][d.ndGen] = 1; const n = ndN(k), got = ndDrop(k, false); if (k === 'cc') cdg.soulFree(d.ndGen);
           G.title = { t: 0, text: `${ndJo(d.name, '을', '를')} 이겼다!`, sub: `${ndJo(N.key.name, '을', '를')} 되찾았다 (${n}/4)${n >= 4 ? ' · ' + N.key.open : ''}${got ? ' · ' + got : ''}` }; G.flash = 0.45; save(true); return;
         }
         if (!d.ndBoss) return;
-        const got = ndDrop(k, true), t = bossTimeRec(k), SS = D.SETS[N.set]; S[k + 'g'] = [0, 0, 0, 0]; S[k + 'Win'] = (S[k + 'Win'] || 0) + 1;
+        const rope = cdg.win(k), got = ndDrop(k, true), t = bossTimeRec(k), SS = D.SETS[N.set]; S[k + 'g'] = [0, 0, 0, 0]; S[k + 'Win'] = (S[k + 'Win'] || 0) + 1;
         if (!S[k + 'At']) { S[k + 'At'] = Date.now(); setTimeout(() => say('🏅 ' + N.txt.first, 6), 7000); }
-        G.title = { t: 0, text: N.txt.win, sub: t + (got || `이번에는 장비가 나오지 않았어요 (특별 10% · ${SS.name} 세트 30%)`) };
+        G.title = { t: 0, text: N.txt.win, sub: t + (got || `이번에는 장비가 나오지 않았어요 (특별 10% · ${SS.name} 세트 30%)`) }; if (rope) setTimeout(() => say('🪢 ' + rope, 6), 2500);
         G.flash = 0.6; G.shake = 14; Fx.levelUp(G.px, G.py); save(true); setTimeout(() => submitRank(0, true), 800);
         setTimeout(() => { if (G.map && G.map.M.id === N.bossMap) { enter(N.entry, { from: N.home }); say(N.txt.done, 5); } }, 9000);
       }
       const ndExtra = () => { const o = {}, adm = Hub.isAdmin && Hub.isAdmin(); D.ND_KEYS.forEach(k => { o[k] = S[k + 'At'] && !adm ? 9e12 - S[k + 'At'] : 0; o[k + 'T'] = S[k + 'Best'] ? SPD_K - S[k + 'Best'] : 0; }); return o; };
       function drawNdGate(c, now) {   // 가운데 2 의 북쪽 문: 되찾은 수만큼 방울이 금빛으로 · 넷이면 문이 열림
-        const N = D.ND[G.map.M.nk], cx = (G.map.w >> 1) * TS, y0 = 2.6 * TS, y1 = 5.2 * TS, gw = 7 * TS, x0 = cx - gw / 2, n = ndN(G.map.M.nk), open = n >= 4, t = now / 1000, col = N.key.col;
+        const N = D.ND[G.map.M.nk], cx = (G.map.w >> 1) * TS, y0 = 2.6 * TS, y1 = 5.2 * TS, gw = 7 * TS, x0 = cx - gw / 2, n = ndN(G.map.M.nk), open = n >= 4 && !cdg.block(G.map.M.nk), t = now / 1000, col = N.key.col;
         c.save();
         if (open) { c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, cx, (y0 + y1) / 2, gw * 0.75, col, 0.35 + 0.15 * Math.sin(t * 3)); c.globalCompositeOperation = 'source-over'; }
         else { c.fillStyle = 'rgba(29,35,64,.6)'; c.fillRect(x0, y0, gw, y1 - y0); }
@@ -3811,7 +3812,7 @@
           c.fillStyle = on ? col : '#3E4C78'; c.strokeStyle = '#1D2340'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, y - y0 + 14, 12, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-8, y - y0 + 16); c.lineTo(8, y - y0 + 16); c.moveTo(0, y - y0 + 16); c.lineTo(0, y - y0 + 25); c.stroke(); c.restore();
         }
         c.font = '17px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 5; c.strokeStyle = '#1D2340';
-        const tx = open ? N.key.open : `${N.key.gate} 🔒 ${N.key.name} ${n}/4`; c.strokeText(tx, cx, y1 + 30); c.fillStyle = open ? '#FFE45C' : '#FFFFFF'; c.fillText(tx, cx, y1 + 30); c.restore();
+        const tx = open ? N.key.open : n >= 4 ? `${N.key.gate} 🔒 대군을 막아요` : `${N.key.gate} 🔒 ${N.key.name} ${n}/4`; c.strokeText(tx, cx, y1 + 30); c.fillStyle = open ? '#FFE45C' : '#FFFFFF'; c.fillText(tx, cx, y1 + 30); c.restore();
       }
       /* ═══════════════ v301 동래성 던전 (구슬 6 · 관리자만) — 시안 gogo-work 동래던전_시안_v3.md ═══════════════
        *  S.drg[4] = 이번 판에 이긴 장수 (넷 다 → 남문 밖 목판 열림 · 고니시를 이기면 다시 0) · S.drGate[4] = 한 번 지킨 문 (다음부터 물결 없이 바로 장수전)
@@ -5473,7 +5474,7 @@
         else if (k === 'ys') { S.ysp = S.ysp.map(() => 0); S.ysMural = 0; S.ysAll = 0; }
         else if (k === 'jj') { S.jjg = [0, 0, 0]; S.jjl = [0, 0, 0]; }
         else if (k === 'cj') S.cjg = [0, 0, 0, 0];
-        else if (D.ND[k]) S[k + 'g'] = [0, 0, 0, 0];
+        else if (D.ND[k]) { S[k + 'g'] = [0, 0, 0, 0]; cdg.reset(k); }
         else if (k === 'dr') S.drg = [0, 0, 0, 0];
         else if (k === 'bs') { S.bsg = [0, 0, 0, 0]; S.bsQuiet = [0, 0, 0, 0]; G.bsPend = null; }
         markDirty(true);
@@ -5747,7 +5748,7 @@
         if (m.ysInv) { immTxt(m, '무적!', '#FF4A8A'); return 0; }
         if (m.jd) { immTxt(m, '시전 중 무적!', '#FFD23F'); return 0; }
         if (m.def.noFusion && els && els.fu) { immTxt(m, '융합 스킬 무효!', '#FFD23F'); return 0; }   // v224 선생님 11/28: 진주성 왜장 3명 · 우키타는 융합 마법이 통하지 않음 (기본 마법·평타만)   // v224 우키타 즉사기 시전 4초
-        if (m.def.cjRule) { const cr = m.def.cjRule, e = els || []; const ok = cr.only ? e.some(x => cr.only.includes(x)) : cr.basic ? (e.length > 0 && !e.fu) : cr.fu ? !!e.fu : true;   // v269 선생님 12/1: 요괴 장군마다 통하는 공격이 다름
+        if (m.def.cjRule && !(opt && opt.soul)) { const cr = m.def.cjRule, e = els || []; const ok = cr.only ? e.some(x => cr.only.includes(x)) : cr.basic ? (e.length > 0 && !e.fu) : cr.fu ? !!e.fu : true;   // v269 선생님 12/1: 요괴 장군마다 통하는 공격이 다름
           if (!ok) { immTxt(m, '통하지 않는다! (' + cjHint(m.def) + ')', m.def.light || '#FFD23F'); return 0; }
           const F = S.cjFound || (S.cjFound = {}), K = m.def.cjKey;
           if (cr.only) { const got = Array.isArray(F[K]) ? F[K] : (F[K] = []), nw = e.filter(x => cr.only.includes(x) && !got.includes(x)); if (nw.length) { got.push(...nw); float(m.x, m.y - m.spr.h - 50, '약점을 찾았다! ' + cjHint(m.def), '#FFE45C', true); } }
@@ -5774,6 +5775,7 @@
         if (m.def.drRule) dmg = drDmg(m, dmg);   // v301 동래 장수 위치형 약점
         if (m.def.cjBoss) { if (m.ifc && Math.sign(G.px - m.x) === m.ifc) { dmg *= 0.7; immTxt(m, '비늘! −30% (꼬리 쪽을 노려요)', '#9AE6FF'); } if (m.cjDown > 0) dmg *= 2;   // v295 이무기 비늘(정면) · 승천 실패로 떨어지면 ×2
           const q = (m.cjQ || CJ.DOOM)[0]; if (q && m.hp - dmg < m.max * q.at - 1) dmg = Math.max(1, Math.round(m.hp - (m.max * q.at - 1))); }   // 즉사기 단계를 건너뛰지 않게   // v269 받는 피해 −20·30·40% · 불가사리 쇠 삼키기 −5%씩
+        if (m.def.ndK) dmg = cdg.dmg(m, dmg, opt);   // 조조의 방패 · 여포의 방어 99% (cndg.js)
         dmg = Math.max(1, Math.round(dmg));
         if (m.dummy) return dummyHit(m, dmg, crit, weakHit, els);   // v144 훈련장 허수아비
         if (m.hidden) return 0; dmg = monGuard(m, dmg); if (dmg <= 0) return 0;   // v173 땅속·방패·보호막
@@ -6004,6 +6006,8 @@
         peers: () => (net && net.joined ? net.peers : null), mate: p => !!(G.party && G.party.mate && G.party.mate.cid === p.cid), ally: al => { if (net && net.joined) net.cast({ id: 'js:~al', al }); },   // v423 소환수를 친구 화면에도
         prof: id => BOOK.mul(profOf('js.' + id)), used: id => profUp('js.' + id),   // 숙련도
         net: id => { if (net && net.joined) { const [dx, dy] = aimDir(250); net.cast({ id, x: Math.round(G.px), y: Math.round(G.py - 22), dx: +dx.toFixed(2), dy: +dy.toFixed(2) }); } } });
+      // 중국 던전: 세 형제의 영혼 · 병마용 물결 · 여포 봉인 (cndg.js · 선생님 12/28)
+      const cdg = window.GoRPGChinaDG.engine({ G, TS, Fx, S: () => S, ST: () => ST, hitMon, float, imm: immTxt, say: (t, s) => say(t, s), makeMon: (d, l) => makeMon(d, l), mDist: (m, x, y) => mDist(m, x, y), stand: (x, y) => canStand(G.map, x, y), img: n => img79(n), tier: () => dgTierRaw(), sync: () => ptSync(), room: () => roomKey(), send: m => { if (net && ptSync()) net.pSend(m); }, dirty: () => markDirty(true) });
       const shotSolid = (x, y) => solidAt(G.map, x, y + 16) && G.map.at(Math.floor(x / TS), Math.floor((y + 16) / TS)) !== 4;
       // 마우스로 걷기·때리기 (mouse.js · 선생님 12/26)
       const mouse = window.GoRPGMouse.engine({ G, TS, stand: (m, x, y) => canStand(m, x, y), solid: shotSolid, gateAt, dungeonAt, mPt: (m, x, y) => mPt(m, x, y), mDist: (m, x, y) => mDist(m, x, y), hidden: m => !!m.hidden,
@@ -6709,7 +6713,7 @@
         if ((G.trackT = (G.trackT || 0) - dt) <= 0) { G.trackT = 0.5; bgmPick(M); setApply(); }   // v190 지역·보스 음악
         G.atkCd -= dt; G.inv -= dt; G.lastHit += dt; if (G.toolCd > 0) G.toolCd -= dt;   // v229
         autoPot(dt);   // v351
-        uq.tick(dt); js.tick(dt); quest.tick(dt); road.tick(dt); vill.tick(dt);
+        uq.tick(dt); js.tick(dt); cdg.tick(dt); quest.tick(dt); road.tick(dt); vill.tick(dt);
         if (G.tailT > 0) G.tailT -= dt;   // v256 순풍 시간
         if (G.rallyT > 0) G.rallyT -= dt;   // v262 의병의 함성
         if (G.bkMemT > 0) G.bkMemT -= dt;   // v310 흑의장군 ③
@@ -7031,7 +7035,7 @@
         if (map.M.sx === 'king') kingProps(list, now);   // v411 검은 구름 · 풀려난 대왕
         if (map.M.bs) bsProps(list, now);   // v309 부산 소품·넋·천자문 글자
         if (map.M.dr) drProps(list, now);   // v301 성벽·성문·지붕·넋
-        js.list(list, now); road.list(list, now); quest.list(list, now); list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
+        js.list(list, now); cdg.list(list, now); road.list(list, now); quest.list(list, now); list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
         lblHook(c); lblQ.length = 0; lblOn = !G.room && !lblDark(map);   // v333 여기부터 글자는 모아 두기
         list.forEach(e => (e.me ? js.hidden() && !G.dead ? 0 : js.riding() && !G.dead ? (c.save(), c.translate(0, -24), drawMe(c, now), c.restore(), js.horse(c, now)) : drawMe(c, now) : e.pet ? drawPetAt(c, e.pet.id, e.pet.x, e.pet.y, e.pet.face, now, e.pet.ph) : e.m ? drawMon(c, e.m, now) : e.n ? drawNpc(c, e.n, now) : e.pp ? drawPeer(c, e.pp, now) : e.drp ? e.drp(c) : drawObj(c, e.o, now)));
         vill.drawCart(c, cx, cy, W);   // 호위하는 마차의 짐 막대 (bond.js)
@@ -7053,7 +7057,7 @@
         // 분수 물보라
         if (map.fountain && !map.paintV && !map.M.small && Math.random() < 0.5) Fx.emit({ x: (imgOk('bld_fountain') ? (map.fx + 1) * TS - 24 : map.fountain.x) + rand(-4, 4), y: imgOk('bld_fountain') ? (map.fy + 1) * TS - 26 : map.fountain.y, vx: rand(-50, 50), vy: rand(-150, -90), g: 420, life: 0.7, size: 3, color: pick(['#FFFFFF', '#BDE8FF', '#8AD0FF']), shape: 'drop', add: false });
         // 탄
-        G.shots.forEach(s => Fx.drawShot(c, s, now)); uq.draw(c, now); js.draw(c, now);
+        G.shots.forEach(s => Fx.drawShot(c, s, now)); uq.draw(c, now); js.draw(c, now); cdg.draw(c, now, { x: cx, y: cy, w: W });
         // 빛나는 효과 · 입자
         Fx.drawFx(c, false, now);
         Fx.drawParts(c, view);
@@ -8919,7 +8923,7 @@
           const A = paneArg || {}, dk = A.k, C = DGT.dg[dk] || {}, reb = S.reb || 0, cols = ['#FFD23F', '#5BC0FF', '#5FE08A'], clr = dgClr(dk);
           h = head(`${C.name || '던전'} · 단계 고르기`, `${DGT.guard.name} · 내 환생 <b style="color:#FFD23F">${reb}번</b> · 공략한 단계 <b style="color:#FFD23F">${clr ? 'Lv' + clr : '없음'}</b>`);
           if (G.party && ptMate() && !ptMate().goneAt) h += `<p class="sub" style="color:#7CFFB2;margin:0 0 8px">🤝 파티: ${!PT_DG[dk] ? `⚠ 이 던전은 아직 파티로 못 들어가요 (지금은 ${ptDgNames()}만)` : ptAtGate() && G.party.dg.k === dk ? '함께 들어가요' : ptLead() ? '방장인 내가 단계를 골라요 · 파티원도 조건이 맞아야 함께 들어가요 · 파티로 깨면 구슬·최단 기록은 없어요' : '👑 단계는 방장이 골라요'}</p>`;   // v376
-          h += `<div style="display:grid;grid-template-columns:minmax(120px,34%) 1fr;gap:10px;align-items:stretch"><div style="background:radial-gradient(circle at 50% 60%,#3A2F6E,#141A3E);border:2px solid #FFD23F;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:8px;min-height:170px"><img src="games/action/rpg/img/v79/${C.img}.png" alt="" style="max-width:100%;max-height:200px;object-fit:contain;image-rendering:pixelated"><b style="color:#FFD23F;margin-top:6px;text-align:center">${C.bossName || ''}</b></div><div style="display:grid;gap:8px">`;
+          h += cdg.note(dk) + `<div style="display:grid;grid-template-columns:minmax(120px,34%) 1fr;gap:10px;align-items:stretch"><div style="background:radial-gradient(circle at 50% 60%,#3A2F6E,#141A3E);border:2px solid #FFD23F;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:8px;min-height:170px"><img src="games/action/rpg/img/v79/${C.img}.png" alt="" style="max-width:100%;max-height:200px;object-fit:contain;image-rendering:pixelated"><b style="color:#FFD23F;margin-top:6px;text-align:center">${C.bossName || ''}</b></div><div style="display:grid;gap:8px">`;
           h += [1, 2, 3].map(t => { const need = dgNeed(dk, t), ok = dgOpen(dk, t), done = clr >= t, T = DGT.t[t];
             const rebOk = (S.reb || 0) >= need, clrOk = t === 1 || clr >= t - 1;   // 선생님 12/15 23:34: 조건 = 되면 초록 · 안 되면 빨강
             const drop = t === 1 ? (dk === 'hell' ? '전설 (기본·특별·세트) · Lv.100 부터 착용' : '환생 1회 전설 (기본·특별·세트) · 성능 100%·특별 120%') : `환생 ${T.wear}회 전설 (기본·특별·세트) · 성능 ${t === 2 ? '140%·특별 160%' : '180%·특별 200%'}`;

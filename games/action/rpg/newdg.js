@@ -68,9 +68,11 @@
       ITEMS[id] = Object.assign({ id, slot, name: S.name + ' ' + nm, tier: 9, rare: true, legend: true, set: S.id, req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true, desc: q.setDesc }, i < 6 ? { icon79: 'set_' + S.id + '_' + p } : {}, i < 5 ? { worn: q.worn } : {}, ex || {});
     });
     const X = q.sp, B = ITEMS[X.base];
-    ITEMS[X.id] = { id: X.id, slot: B.slot, name: X.name, tier: 9, rare: true, legend: true, special: true, req: 100, st: Object.assign({}, ...Object.entries(B.st).map(([a, v]) => ({ [a]: Math.round(v * 1.2) }))), price: B.price, noTrade: true, desc: X.desc, goodOpts: X.good, fixOpt: X.fix };
+    ITEMS[X.id] = { id: X.id, slot: B.slot, name: X.name, tier: 9, rare: true, legend: true, special: true, req: 100, ...(B.look ? { look: B.look } : {}), ...(B.wpt ? { wpt: B.wpt } : {}), ...(X.icon79 ? { icon79: X.icon79 } : {}), st: Object.assign({}, ...Object.entries(B.st).map(([a, v]) => ({ [a]: Math.round(v * 1.2) }))), price: B.price, noTrade: true, desc: X.desc, goodOpts: X.good, fixOpt: X.fix };
     q.titles.forEach(t => D.TITLES.push(t));
   }
+
+  D.ndAdd = add; D.ndSheet = sheet;   // 중국 던전(cndg.js)이 같은 틀을 씀
 
   /* ───── 백두산 천지 (선생님: 보스는 백두산 호랑이) ─────
    *  들어가는 곳 = 보천(백두산으로 오르는 마지막 마을). 호랑이는 예부터 산을 지키는 임금이라 '산군'이라 불렀으므로, 나쁜 짐승이 아니라 홀린 산신으로 그림
@@ -199,14 +201,14 @@
     key: { name: '청동 호부', gate: '황릉 문', open: '황릉 문이 열렸다! 북쪽 지하 옥좌로', col: '#B98CFF' },
     txt: { hub: ['서쪽 병마용 장군 · 동쪽 청동 전차 수호병', '서쪽 수은 용 · 동쪽 청동 학'], bossSub: '보랏빛 진이 바닥에 그려지면 밖으로 나가세요',
       win: '진시황이 다시 깊은 잠에 들었다! 병마용도 모두 멈춰 섰다!', done: '황릉은 다시 고요해요. 지키는 넷을 이기고 청동 호부를 모으면 또 도전할 수 있어요', first: '깨어난 진시황을 처음으로 잠재웠어요!' },
-    rooms: { in: '황릉으로 내려가는 길', h1: '돌문 앞 마당', r0: '흙병사 굴길', g0: '병마용 갱', r1: '청동 바퀴 굴길', g1: '청동 전차 방', r2: '불로초 그림 복도', h2: '황릉 문 앞', r3: '은빛 물길', g2: '수은 강 동굴', r4: '보물 창고 길', g3: '황제의 보물 창고', boss: '지하 옥좌의 방' },
+    rooms: { in: '황릉으로 내려가는 길', h1: '돌문 앞 마당', r0: '흙병사 굴길', g0: '병마용 1호갱', r1: '청동 바퀴 굴길', g1: '병마용 2호갱 · 청동 전차', r2: '불로초 그림 복도', h2: '황릉 문 앞', r3: '은빛 물길', g2: '수은 강 동굴', r4: '보물 창고 길', g3: '황제의 보물 창고', boss: '지하 옥좌의 방' },
     path: {
       in: { lv: 700, mob: ['k342', 'k346', 'k343'], tree: 3, rock: 8, pond: 0 }, r0: { lv: 705, mob: ['k346', 'k423', 'k342'], tree: 1, rock: 10, pond: 0 }, r1: { lv: 705, mob: ['k423', 'k343', 'k346'], tree: 1, rock: 11, pond: 0 },
       r2: { lv: 710, mob: ['k347', 'k346', 'k342'], tree: 1, rock: 9, pond: 0 }, r3: { lv: 720, mob: ['k347', 'k423', 'k343'], tree: 0, rock: 8, pond: 5 }, r4: { lv: 720, mob: ['k346', 'k347', 'k423'], tree: 1, rock: 10, pond: 0 }
     },
     art: { g0: { img: 'arena_xa_g0', mood: 'dust', el: [19.8, 16, 13.2, 7.3] }, g1: { img: 'arena_xa_g1', el: [20.2, 16.4, 14.2, 7.8] }, g2: { img: 'arena_xa_g2', el: [20, 15.2, 14.6, 8.8] }, g3: { img: 'arena_xa_g3', el: [21, 15.6, 13.6, 7.8] }, boss: { img: 'arena_xa_boss', el: [20, 16.3, 13.6, 7] } },
     gens: [
-      Object.assign(sheet('xa_g0', 280), { name: '병마용 장군', el: 'earth', light: '#C08CFF', baseCol: '#C08CFF', colors: { a: '#9A5A42', b: '#4A2A24', c: '#FFE0C8', d: '#B070FF' }, say: '쩌적… 이천 년 동안 서 있던 흙 장군의 눈에 보랏빛이 켜졌다. 병사들도 고개를 든다!',
+      Object.assign(sheet('xa_g0', 280), { name: '병마용 장군', el: 'earth', light: '#C08CFF', baseCol: '#C08CFF', colors: { a: '#9A5A42', b: '#4A2A24', c: '#FFE0C8', d: '#B070FF' }, say: '쩌적… 병사들이 무너지자, 이천 년 동안 서 있던 흙 장군의 눈에 보랏빛이 켜졌다!',
         skills: ['summon', 'slam', 'charge3', 'cross', 'shieldup', 'quake', 'fan', 'spin', 'chargeslam', 'ring'], skName: { summon: '흙병사 깨우기', slam: '흙주먹', charge3: '세 번 베기', cross: '십자 베기', shieldup: '흙 갑옷 두르기', quake: '땅굴 흔들기', fan: '흙 파편', spin: '청동 검 돌리기', chargeslam: '크게 내려치기', ring: '보랏빛 균열' },
         cjRule: { only: ['water', 'wind'], cut: 0.2, txt: '물·바람 스킬만 통해요' } }),
       Object.assign(sheet('xa_g1', 320), { name: '청동 전차 수호병', el: 'thunder', light: '#E0B060', baseCol: '#E0B060', colors: { a: '#6A5230', b: '#2E2418', c: '#FFE6B0', d: '#B98CFF' }, say: '덜컹덜컹! 부서진 전차 바퀴가 모여 청동 말의 몸이 되었다. 긴 창이 번쩍인다!',
