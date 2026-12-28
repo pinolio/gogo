@@ -3742,10 +3742,12 @@
         c.restore();
       }
       // v270 선생님 12/1: 통하는 공격을 알려 주지 않고 '?·? 데미지에 취약' 으로만 — 학생이 직접 찾기 · 한 번 통하면(찾으면) 이름이 보임
+      const cjEasy = () => dgTier() === 1;   // 12/28 선생님: 던전 1단계에서는 '융합 스킬만' 장수에게 기본 스킬도 통함 (융합은 숙련도 50부터라 길이 막혔음)
+      const bsMinEn = () => BS.minEn[dgTier() || 3];   // 히데요시에게 피해가 들어가는 무기 강화 (단계마다)
       function cjHint(d) {
         const cr = d.cjRule; if (!cr) return ''; const f = (S.cjFound || {})[d.cjKey] || 0;
         if (cr.only) return cr.only.map(x => (Array.isArray(f) && f.includes(x)) ? ELEM[x].name : '?').join('·') + ' 데미지에 취약';   // 속성마다 따로 찾음
-        return (f ? (cr.basic ? '기본 스킬' : '융합 스킬') : '?? 스킬') + ' 데미지에 취약';
+        return (f ? (cr.basic ? '기본 스킬' : cjEasy() ? '모든 스킬' : '융합 스킬') : '?? 스킬') + ' 데미지에 취약';
       }
       function cjBlock(to) {
         const T = MAPBY[to]; if (!T || !T.cj) return '';
@@ -4206,7 +4208,7 @@
           if (bsStr() < 4) { say(`네 층의 장수를 모두 이겨야 천수각에 올라갈 수 있어요 (지금 ${bsStr()}/4)`, 4); setTimeout(() => enter('bs_g3', { from: BS.bossMap }), 300); return; }
           const m = makeMon(Object.assign({}, BS.boss), BS.lv.boss, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy; m.aggro = true; G.mons.push(m);
           const nq = (S.bsQuiet || []).filter(Boolean).length; if (nq) { m.max = Math.round(m.max * (1 - SN.quietCut * nq)); m.hp = m.max; }
-          G.title = { t: 0, text: `${BS.boss.name} (Lv.${dgLv(BS.lv.boss)})`, sub: '받는 피해 늘 −30%' + (nq ? ` · 🥷 들키지 않은 층 ${nq}개 → 체력 −${nq * 10}%` : '') + ' · 정발의 넋: "여기서는 숨을 곳이 없소! 정면으로 맞서시오!"' }; if (bsWpnEn() < BS.minEn) setTimeout(() => say(`⚠ 히데요시는 무기가 +${BS.minEn}강 이상이어야 피해가 들어가요 (지금 무기 +${bsWpnEn()})`, 6), 2500); G.shake = 12; G.flash = 0.4; say(BS.boss.say, 5);
+          G.title = { t: 0, text: `${BS.boss.name} (Lv.${dgLv(BS.lv.boss)})`, sub: '받는 피해 늘 −30%' + (nq ? ` · 🥷 들키지 않은 층 ${nq}개 → 체력 −${nq * 10}%` : '') + ' · 정발의 넋: "여기서는 숨을 곳이 없소! 정면으로 맞서시오!"' }; if (bsWpnEn() < bsMinEn()) setTimeout(() => say(`⚠ 히데요시는 무기가 +${bsMinEn()}강 이상이어야 피해가 들어가요 (지금 무기 +${bsWpnEn()})`, 6), 2500); G.shake = 12; G.flash = 0.4; say(BS.boss.say, 5);
           G.bossT0 = Date.now();
           setTimeout(() => { if (!(G.map && G.map.M.bs === 'boss') || G.dead) return; G.paused = true; G.keys = {}; G.btnDown = {}; G.joy = null;   // v314 히데요시 등장 영상(처음 한 번)
             playMovie('bs_intro', { first: true, once: true }).then(() => { G.paused = false; G.bossT0 = Date.now(); }); }, 1200);
@@ -5748,7 +5750,7 @@
         if (m.ysInv) { immTxt(m, '무적!', '#FF4A8A'); return 0; }
         if (m.jd) { immTxt(m, '시전 중 무적!', '#FFD23F'); return 0; }
         if (m.def.noFusion && els && els.fu) { immTxt(m, '융합 스킬 무효!', '#FFD23F'); return 0; }   // v224 선생님 11/28: 진주성 왜장 3명 · 우키타는 융합 마법이 통하지 않음 (기본 마법·평타만)   // v224 우키타 즉사기 시전 4초
-        if (m.def.cjRule && !(opt && opt.soul)) { const cr = m.def.cjRule, e = els || []; const ok = cr.only ? e.some(x => cr.only.includes(x)) : cr.basic ? (e.length > 0 && !e.fu) : cr.fu ? !!e.fu : true;   // v269 선생님 12/1: 요괴 장군마다 통하는 공격이 다름
+        if (m.def.cjRule && !(opt && opt.soul)) { const cr = m.def.cjRule, e = els || []; const ok = cr.only ? e.some(x => cr.only.includes(x)) : cr.basic ? (e.length > 0 && !e.fu) : cr.fu ? (cjEasy() ? e.length > 0 : !!e.fu) : true;   // v269 선생님 12/1: 요괴 장군마다 통하는 공격이 다름
           if (!ok) { immTxt(m, '통하지 않는다! (' + cjHint(m.def) + ')', m.def.light || '#FFD23F'); return 0; }
           const F = S.cjFound || (S.cjFound = {}), K = m.def.cjKey;
           if (cr.only) { const got = Array.isArray(F[K]) ? F[K] : (F[K] = []), nw = e.filter(x => cr.only.includes(x) && !got.includes(x)); if (nw.length) { got.push(...nw); float(m.x, m.y - m.spr.h - 50, '약점을 찾았다! ' + cjHint(m.def), '#FFE45C', true); } }
@@ -5763,7 +5765,7 @@
         if (G.awLamp > 0) dmg *= 1 + TG.AW.lamp.dmg; if (G.awHide > 0) dmg *= 1 + TG.AW.hide.dmg; if (petOn('eye')) dmg *= 1 + G.petP.dmg * pvpK(); if (petOn('stop')) dmg *= 1 + G.petP.dmg * pvpK();   // v328 천 개의 눈·요괴왕 펫   // v328 구슬 각성 세 등불·그림자 숨기
         const imm = m.def.immune;   // v150 사신의 땅: 사방신 = 자기 속성(기본·융합 마법에 그 속성) 피해 0 · 광개토대왕 = 왕을 죽인 검이 없으면 0, 있으면 ×1 (v171 · 예전 ×2)
         if (imm === 'all') { if (!kingSwordOn()) { immTxt(m, '무효! (어떤 공격도 통하지 않는다)', '#FFD23F'); if (!(G.noSwT > performance.now())) { G.noSwT = performance.now() + 12000; say('⚠ 「먼지 묻은 검」을 차야 피해가 들어가요 · 광개토대왕 던전의 몬스터와 사방신에게서 나와요', 5); } return 0; } }   // v171 선생님 11/20: 왕을 죽인 검 피해 ×2 → ×1 (너무 쉽게 잡음 · 검이 있어야 피해가 들어가는 것만 남김)
-        if (m.def.bsBoss && bsWpnEn() < BS.minEn) { immTxt(m, `무효! 무기가 +${BS.minEn}강 이상이어야 피해가 들어가요 (지금 +${bsWpnEn()})`, '#FFD23F'); return 0; }   // v309 선생님 12/11: 히데요시 = 무기 +12강 이상만
+        if (m.def.bsBoss && bsWpnEn() < bsMinEn()) { immTxt(m, `무효! 무기가 +${bsMinEn()}강 이상이어야 피해가 들어가요 (지금 +${bsWpnEn()})`, '#FFD23F'); return 0; }   // v309 선생님 12/11: 히데요시 = 무기 +12강 이상만
         else if (Array.isArray(imm)) { const hit = (els || []).find(e => imm.includes(e)); if (hit) { immTxt(m, ELEM[hit].name + ' 무효!', ELEM[hit].color); return 0; } }   // v177 이순신 던전 장수: 원소 2가지 무시 (융합 마법에 들어 있어도)
         else if (imm && (els || []).includes(imm)) { immTxt(m, '무효!', ELEM[imm].color); return 0; }
         let weakHit = false;
@@ -6014,7 +6016,7 @@
         reach: () => (wpShot() ? wpB().r * (wpT() === 'st' ? 1 : 0.92) : wpB().r - 4) * uq.reach(), ranged: wpShot, hit: m => basicAttack(m), talk: n => talk(n), speed: () => 150 * (1 + windSpd() / 100), world: q => ({ x: q.x + cam.x, y: q.y + cam.y }), busy: () => !!(pane || toon || G.menuOpen), idleSec: CFG.autoIdleSec });
       // 자동 스킬 (autoskill.js · 선생님 12/26)
       const auto = AUTO.engine({ G, S: () => S, ST: () => ST, js, skill: id => skill(id), def: id => JS.DEF[id], cost: sk => uq.mp(uq.skill(sk)), mDist: (m, x, y) => mDist(m, x, y), nearest: r => nearest(r),
-        solid: (x, y) => shotSolid(x, y), inReach: m => mouse.inReach(m), target: () => mouse.target(), hit: m => basicAttack(m), exit: (x, y) => !G.room && !!(gateAt(G.map, x, y) || dungeonAt(G.map, x, y)), works: m => (m.def.bsBoss ? bsWpnEn() >= BS.minEn : kingSwordOn()),
+        solid: (x, y) => shotSolid(x, y), inReach: m => mouse.inReach(m), target: () => mouse.target(), hit: m => basicAttack(m), exit: (x, y) => !G.room && !!(gateAt(G.map, x, y) || dungeonAt(G.map, x, y)), easy: () => cjEasy(), works: m => (m.def.bsBoss ? bsWpnEn() >= bsMinEn() : kingSwordOn()),
         use: k => cast(+k[1]), say: (t, s) => say(t, s), dirty: () => markDirty(true), paneOpen: () => !!(pane || toon || G.menuOpen), fight: () => !!(G.map && ((G.map.M.kind === 'field' && !G.room) || G.map.M.train)), idleSec: CFG.autoIdleSec });
       const autoName = id => id === 'atk' ? '일반 공격' : (id.startsWith('js.') ? JS.DEF[id.slice(3)] : skill(id)).name;
       function autoSet(id, v) {   // v = 0 끔 · 1 모든 적 · 2 보스만
@@ -6823,8 +6825,8 @@
           if (m.ysInv) { m.flash -= dt; return; }   // v173 왜선 단계: 와키자카는 멈춰 서서 지켜봄
           m.flash -= dt; m.cd -= dt * (m.def.aspd || 1); if (m.lunge > 0) m.lunge -= dt; if (m.knock) m.knock *= Math.pow(0.001, dt);
           if (m.kb) { const k = Math.min(dt, m.kb.t); moveMon(m, m.kb.vx * k, m.kb.vy * k); if ((m.kb.t -= dt) <= 0) m.kb = null; }   // v274 넉백 (부드럽게 밀림)
-          if (m.burn) { m.burn.t -= dt; m.burn.tick -= dt; if (m.burn.tick <= 0) { m.burn.tick = 0.5; let bd = Math.max(1, Math.round(m.burn.dps * 0.5)); if (m.inv2 > 0 || m.hidden) bd = 0; else if (m.def.bsBoss && bsWpnEn() < BS.minEn) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (m.def.ndK) bd = cdg.dot(m, bd); if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#FF9A3D'); if (m.hp <= 0) { killMon(m); return; } } } if (m.burn.t <= 0) m.burn = null; }   // v187 고침: 화상이 '죽지 않는 분노'·땅속·보호막을 뚫고 피해를 주던 것
-          if (m.psn) { m.psn.t -= dt; m.psn.tick -= dt; if (m.psn.tick <= 0) { m.psn.tick = 0.5; let bd = Math.max(1, Math.round(m.psn.dps)); if (m.inv2 > 0 || m.hidden || m.ysInv || m.jd) bd = 0; else if (m.def.bsBoss && bsWpnEn() < BS.minEn) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (m.def.ndK) bd = cdg.dot(m, bd); if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#7DFF6A'); if (m.hp <= 0) { killMon(m); return; } } } if (m.psn && m.psn.t <= 0) m.psn = null; }   // v272 이무기 비늘 검 독
+          if (m.burn) { m.burn.t -= dt; m.burn.tick -= dt; if (m.burn.tick <= 0) { m.burn.tick = 0.5; let bd = Math.max(1, Math.round(m.burn.dps * 0.5)); if (m.inv2 > 0 || m.hidden) bd = 0; else if (m.def.bsBoss && bsWpnEn() < bsMinEn()) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (m.def.ndK) bd = cdg.dot(m, bd); if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#FF9A3D'); if (m.hp <= 0) { killMon(m); return; } } } if (m.burn.t <= 0) m.burn = null; }   // v187 고침: 화상이 '죽지 않는 분노'·땅속·보호막을 뚫고 피해를 주던 것
+          if (m.psn) { m.psn.t -= dt; m.psn.tick -= dt; if (m.psn.tick <= 0) { m.psn.tick = 0.5; let bd = Math.max(1, Math.round(m.psn.dps)); if (m.inv2 > 0 || m.hidden || m.ysInv || m.jd) bd = 0; else if (m.def.bsBoss && bsWpnEn() < bsMinEn()) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (m.def.ndK) bd = cdg.dot(m, bd); if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#7DFF6A'); if (m.hp <= 0) { killMon(m); return; } } } if (m.psn && m.psn.t <= 0) m.psn = null; }   // v272 이무기 비늘 검 독
           if (m.curse > 0) m.curse -= dt;
           if (m.ghost > 0) { m.ghost -= dt; if (m.ghost <= 0 && (solidAt(G.map, m.x, m.y) || solidAt(G.map, m.x - 8, m.y - 2) || solidAt(G.map, m.x + 8, m.y - 2))) m.ghost = 0.15; }   // v202 통과가 끝날 때 나무·바위 속이면 빠져나올 때까지 조금 더
           if (m.def.noCC) { m.stun = 0; m.slow = 0; m.burn = null; m.curse = 0; }   // v177 와키자카: 어디서 걸려도 바로 풀림

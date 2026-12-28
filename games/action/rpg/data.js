@@ -747,6 +747,7 @@
     pool: { poolTick: 0.55, poolDur: 1 },
     dash: { pow: 3.0, cd: 0.7 }
   };
+  const FUCD = { pool: 5, nova: 4, beam: 3.5 };   // 융합 스킬의 재사용 최소 초 (12/28 선생님: 재사용이 짧은 한 발 스킬이 여러 번 맞는 융합이 되어 가운데 조합의 7배였음)
   const SKILLS = {};
   SK.forEach(([id, name, el, lv, kind, pow, mp, cd, ex]) => {
     SKILLS[id] = Object.assign({ id, name, el, lv, kind, pow, mp, cd, village: Math.min(8, Math.floor((lv - 1) / 10)), price: Math.round(30 + lv * lv * 1.5) }, ex);
@@ -1580,7 +1581,7 @@
       bs_dd: { name: '윤흥신의 넋', role: '다대포 첨사', col: '#5AB8F5', anim: MV('soul1', ['float1', 'float2', 'float3', 'float4', 'wave1', 'wave2', 'wave3', 'wave4']), say: `나는 다대포를 지키던 윤흥신이라오. 다대포는 첫날 왜군을 물리쳤다오. 이 들판의 왜군 ${DD.need}명을 물리쳐 주면 그 기세를 나눠 주겠소.` },
       bs_wi: { name: '왕인 박사의 넋', role: '백제 학자', col: '#FFE45C', anim: MV('soul2', ['float1', 'float2', 'float3', 'float4', 'book1', 'book2', 'book3', 'book4']), say: '일본 옛 책에도 내가 글을 전했다 적혀 있거늘, 그 이웃이 칼을 들다니… 글방 터에 흩어진 천자문 글자 여덟 자를 모아 오면 붓을 빌려주겠네.' }
     };
-    return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, SNEAK, LETTERS, only: ['파워복복'], openAt: 0 /* v319 선생님 12/12 10:58 "부산성 바로 공개" */, minReb: 20, needOrbs: 6, minEn: 12 /* 12/11 선생님: 히데요시는 무기 +12강 이상만 피해 */, hitCap: 0.6 /* v325 선생님 12/13: 천수각에서 한 번에 받는 피해 ≤ 최대 체력 60% (두 방에 쓰러짐) */, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '교토 던전', lv: { path: 700, gen: 800, boss: 1100 } };
+    return { on: true, rows, gens, GEN, tiger, boss, PH, SOULS, DD, SNEAK, LETTERS, only: ['파워복복'], openAt: 0 /* v319 선생님 12/12 10:58 "부산성 바로 공개" */, minReb: 20, needOrbs: 6, minEn: { 1: 5, 2: 9, 3: 12 } /* 12/11 선생님: 히데요시는 무기 +12강 이상만 피해 · 12/28 선생님: 단계마다 다르게 */, hitCap: 0.6 /* v325 선생님 12/13: 천수각에서 한 번에 받는 피해 ≤ 최대 체력 60% (두 방에 쓰러짐) */, home: 'v9', entry: 'bs_in', hub: 'bs_hub', bossMap: 'bs_boss', name: '교토 던전', lv: { path: 700, gen: 800, boss: 1100 } };
   })();
   /* v321 선생님 12/12: 최종 던전 「시간의 틈」 — 시간을 삼킨 요괴왕 (gogo-work 최종던전_시안_v1.md · 1차 = 입구 화이트홀 · 9칸 틀 · 장영실 · 관리자만)
    *  입구: 구슬 7개로 흑암지옥 10-5 오도전륜대왕을 이기면 맵 가운데 화이트홀 → tg0 (장영실) → tg1~tg7 (구슬 맵 · 맵 보스는 2차) → tg8 (요괴왕 · 3차)
@@ -1679,10 +1680,10 @@
   /* v441 레벨 목표 보상: 그 레벨 정예 장비 1개 + 펫 선택 상자(box = PET_GRADE 순서) + 골드 */
   const MILE = [{ lv: 30, gold: 5000, box: 0 }, { lv: 50, gold: 10000, box: 1 }, { lv: 70, gold: 20000, box: 2 }];
   const DGT = {
-    t: { 1: { mob: [150, 200], gen: [200, 300], boss: [400, 500], sk: 0.6, rw: 1, gear: 0, reb: 1, wear: 1, gap: 60 },   // v441 gap = 내가 맞을 때 레벨 차이를 여기까지만 셈 (예전엔 보스에게 한 번 맞으면 쓰러져 아무도 못 깼음)
-           // 선생님 12/15 23:24: Lv1 전설도 환생 1회 착용
-         2: { mob: [300, 400], gen: [400, 500], boss: [600, 700], sk: 0.8, rw: 3, gear: 0.4, reb: 10, wear: 10 },
-         3: { mob: [600, 700], gen: [700, 800], boss: [900, 1000], sk: 1.0, rw: 9, gear: 0.8, reb: 20, wear: 20 } },
+    t: { 1: { mob: [150, 200], gen: [200, 300], boss: [400, 500], sk: 0.6, rw: 1, gear: 0, reb: 1, wear: 1, gap: 40 },   // v441 gap = 내가 맞을 때 레벨 차이를 여기까지만 셈 (예전엔 보스에게 한 번 맞으면 쓰러져 아무도 못 깼음)
+           // 선생님 12/15 23:24: Lv1 전설도 환생 1회 착용 · 12/28: gap 60 → 40, 2·3단계에도 넣음 (한 번 맞으면 체력의 4~6배가 닳던 것)
+         2: { mob: [300, 400], gen: [400, 500], boss: [600, 700], sk: 0.8, rw: 3, gear: 0.4, reb: 10, wear: 10, gap: 100 },
+         3: { mob: [600, 700], gen: [700, 800], boss: [900, 1000], sk: 1.0, rw: 9, gear: 0.8, reb: 20, wear: 20, gap: 110 } },
     hellReb: [0, 10, 20],
     dg: { sx: { name: '광개토대왕 던전', mob: [150, 190], gen: [250, 250], boss: 400, bx: 0, img: 'sx_king_idle', bossName: '조종당하는 광개토대왕' },
           ys: { name: '이순신 장군님 던전', mob: [230, 290], gen: [300, 396], boss: 500, bx: 0.2, img: 'ys_boss', bossName: '와키자카 야스하루' },
@@ -1747,7 +1748,7 @@
       { name: '가모강 뱃사공', img: 'npc_vil2', h: 64, at: [0, 0], range: 14, color: '#5AD1FF', av: { skin: 's3', hair: 'h_topknot', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
         lines: ['밤에 강에 나가면 성 망루에서 등불이 빙글빙글 돌아… 그 노란 불빛에 비치면 금세 들킨다네.', '보초들은 늘 같은 길만 오가더군. 지나가는 걸 지켜보다가 등 뒤로 살금살금 가면 돼.', '들키면 그 층 왜군을 다 쓰러뜨려야 위로 올라갈 수 있다더군. 쓰러지면 나루부터 다시 시작이고!'] },
       { name: '조선에서 온 선비', img: 'gw_scholar', h: 64, at: [0, 0], range: 10, color: '#FFE45C', av: { skin: 's2', hair: 'h_topknot', hat: 'hat_gat', face: 'f_mustache', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black' },
-        lines: ['히데요시는 조선에 온 적이 없단다. 일본에 앉아 전쟁을 명령했지. 그 욕심이 원혼이 되어 저 성에 남았구나.', '왕인 박사가 천자문을 전했다는 이야기가 일본 옛 책에 전해 온단다. 성 옆 옛 글방 터에 그 글자 여덟 자가 흩어졌다는구나. 다 모으면 붓이 되어 명령서를 꺾는다지.', '층마다 보급 창고와 명령 게시판을 불태우면 왜장의 힘이 줄어든다. 싸우기 전에 꼭 태우거라.', '꼭대기의 원혼은 +12강 이상 무기가 아니면 털끝 하나 다치지 않는다. 대장간부터 들르거라.'] }
+        lines: ['히데요시는 조선에 온 적이 없단다. 일본에 앉아 전쟁을 명령했지. 그 욕심이 원혼이 되어 저 성에 남았구나.', '왕인 박사가 천자문을 전했다는 이야기가 일본 옛 책에 전해 온단다. 성 옆 옛 글방 터에 그 글자 여덟 자가 흩어졌다는구나. 다 모으면 붓이 되어 명령서를 꺾는다지.', '층마다 보급 창고와 명령 게시판을 불태우면 왜장의 힘이 줄어든다. 싸우기 전에 꼭 태우거라.', '꼭대기의 원혼은 1단계 +5강, 2단계 +9강, 3단계 +12강 이상 무기가 아니면 털끝 하나 다치지 않는다. 대장간부터 들르거라.'] }
     ]
   };
   /* v176 타이틀 (선생님 11/22) — 스탯 창 환생 칸 아래에서 고르면 게임 중 이름 위에 보임 (다른 사람 화면에도)
@@ -1858,7 +1859,7 @@
         { a: 0.3, b: 3.3, text: '폭풍우 치는 밤의 교토. 번개가 칠 때마다 숨을 죽이고, <b>보초</b>의 등 뒤 지붕을 건넜다…' },
         { a: 3.4, b: 5.4, text: '맨 꼭대기 <b>천수각</b>. 문틈으로 붉은 빛이 새어 나온다.' },
         { a: 5.5, b: 7.6, who: '도요토미 히데요시의 원혼', role: '전쟁을 명령한 자', col: '#FF5A4A', text: '쥐새끼처럼 숨어들었구나… 조선 땅은 영원히 내 것이다!' },
-        { a: 7.7, b: 10.0, who: '정발의 넋', role: '부산진 첨사', col: '#9AE6FF', text: '헛된 욕심이 만든 원혼이오! 무기가 <b>+12강</b> 이상이어야 저 갑옷을 벨 수 있소!' }
+        { a: 7.7, b: 10.0, who: '정발의 넋', role: '부산진 첨사', col: '#9AE6FF', text: '헛된 욕심이 만든 원혼이오! 무기를 <b>높게 강화</b>해야 저 갑옷을 벨 수 있소!' }
       ] },
     /* v314 부산왜성 승리 (히데요시를 이긴 뒤 · 처음 한 번) */
     { id: 'bs_win', name: '교토 던전 · 일곱 번째 은빛 구슬', sub: '히데요시를 이긴 뒤 · 바다 건너 부산포에 아침이 오다', src: 'bs_win.mp4', thumb: 'bs_win_thumb.jpg',   // v322 선생님 12/12: 같은 화풍 승리 영상 10초 (악귀 장수가 검은 연기로 흩어짐 → 새벽 · 판옥선·거북선)
@@ -1943,7 +1944,9 @@
     const lv = Math.max(A.lv, B.lv), ap = X => (X.kind === 'heal' || X.kind === 'shield' ? 1.5 + X.lv / 40 : X.pow);
     const kind = rec[3];
     const pow = kind === 'heal' ? Math.min(0.85, 0.35 + lv / 250) : kind === 'shield' ? Math.min(0.7, 0.4 + lv / 400) : Math.round((ap(A) + ap(B)) * 0.85 * 10) / 10;
-    return bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: A.el === B.el ? [A.el] : [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
+    const sk = bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: A.el === B.el ? [A.el] : [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
+    if (FUCD[kind]) sk.cd = Math.max(FUCD[kind], sk.cd);
+    return sk;
   }
   /* 선생님 12/26: 시즌 1 레벨을 이어 줌 — 시즌 1 에서 한 번이라도 환생했으면 Lv.100 (환생은 0) · 아니면 시즌 1 레벨 그대로 */
   const s1Lv = c => (+(c && c.reb) > 0 ? MAX_LV : Math.min(MAX_LV, Math.max(1, Math.floor(+(c && c.lv) || 1))));
