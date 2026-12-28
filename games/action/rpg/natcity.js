@@ -155,7 +155,7 @@
   }
   function paint(map, T) {
     const { w, h, at, pk, M } = map, jp = M.nat === 'jp', N = M.nat, W = w * TS, H = h * TS, [c, x] = T.mk(W, H), rnd = T.seeded('ncp-' + map.id), P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); };
-    const LK = window.GoRPGAsia.LOOK[N], K = map.nc, img = T.img79, need = [];
+    const LK = window.GoRPGAsia.LOOK[N || 'kr'], K = map.nc, img = T.img79, need = [];
     const VG = window.GoRPGVGround, tx = (n, z) => VG.pat(x, T, n, need, z), grass = tx('grass') || '#7A9440', soft = K === 'small', wat = x.createPattern(pat('water', T), 'repeat');
     // 1) 풀밭
     x.fillStyle = grass; x.fillRect(0, 0, W, H); P(0, 0, W, H, jp ? 'rgba(40,90,40,.14)' : 'rgba(110,110,30,.12)');
@@ -176,18 +176,19 @@
     // 꽃
     for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) if (at(i, y) === 5) for (let k = 0; k < 3; k++) { const a = i * TS + 3 + rnd() * 24, b = y * TS + 3 + rnd() * 20, col = LK.petal[Math.floor(rnd() * LK.petal.length)]; VG.tuft(x, a, b + 7, 6, false, rnd); x.fillStyle = col; for (let q = 0; q < 5; q++) { x.beginPath(); x.arc(a + Math.cos(q * 1.257) * 1.9, b + Math.sin(q * 1.257) * 1.6, 1.5, 0, 7); x.fill(); } x.fillStyle = '#FFE45C'; x.beginPath(); x.arc(a, b, 1.1, 0, 7); x.fill(); }
     // 3) 물길: 물 → 석축 → 다리
-    for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { if (pk[y * w + i] > 7) continue; if (at(i, y) === 4) { P(i * TS, y * TS, TS, TS, wat); map.water.push([i, y]); } else if (pk[y * w + i] === 6) P(i * TS, y * TS, TS, TS, jp ? x.createPattern(pat('plank', T), 'repeat') : tx('slab') || '#C9BFA8'); }
+    for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { if (pk[y * w + i] > 7 && pk[y * w + i] !== 14) continue; if (at(i, y) === 4) { P(i * TS, y * TS, TS, TS, wat); map.water.push([i, y]); } else if (pk[y * w + i] === 6 || pk[y * w + i] === 14) P(i * TS, y * TS, TS, TS, jp ? x.createPattern(pat('plank', T), 'repeat') : tx('slab') || '#C9BFA8'); }
     for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const X = i * TS, Y = y * TS, k = pk[y * w + i], v = at(i, y); if (k > 7) continue;
       if (v === 4) { if (at(i, y - 1) !== 4) { P(X, Y, TS, 5, '#D8CBAA'); P(X, Y + 5, TS, 11, '#8D7C5E'); for (let q = 0; q < 4; q++) P(X + q * 8 + (q % 2), Y + 6 + (q % 2) * 4, 6, 4, '#A5936F'); P(X, Y + 16, TS, 3, 'rgba(10,50,70,.45)'); } if (at(i, y + 1) !== 4) { P(X, Y + 26, TS, 6, '#D8CBAA'); P(X, Y + 25, TS, 1, 'rgba(255,255,255,.5)'); } if (at(i - 1, y) !== 4) P(X, Y, 5, TS, '#D8CBAA'); if (at(i + 1, y) !== 4) P(X + 27, Y, 5, TS, '#D8CBAA'); if (rnd() < 0.12) { P(X + 8, Y + 18, 9, 6, '#4F9A4A'); P(X + 10, Y + 18, 5, 2, '#7CC46A'); if (rnd() < 0.5) P(X + 11, Y + 15, 4, 4, '#F49AC0'); } } }
     // 다리 난간
     for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) if (pk[y * w + i] === 6) { const X = i * TS, Y = y * TS, a = jp ? '#C8382E' : '#F6F1E4', b = jp ? '#7E1E18' : '#B7A98A'; [[-1, X - 3], [1, X + 27]].forEach(([d, q]) => { if (pk[y * w + i + d] === 6) return; P(q, Y, 8, TS, b); P(q, Y, 6, TS, a); P(q - 1, Y + 4, 10, 8, a); P(q - 1, Y + 12, 10, 3, b); P(q + 1, Y + 1, 6, 3, jp ? '#E8C34A' : '#FFFFFF'); }); }
+    for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) if (pk[y * w + i] === 14) [[-1, y * TS - 4], [1, y * TS + 25]].forEach(([d, q]) => { if (pk[(y + d) * w + i] === 14) return; P(i * TS, q, TS, 9, jp ? '#7E1E18' : '#B7A98A'); P(i * TS, q, TS, 6, jp ? '#C8382E' : '#F6F1E4'); P(i * TS + 12, q - 3, 8, 12, jp ? '#C8382E' : '#F6F1E4'); });   // 가로로 건너는 다리
     window.GoRPGHarbor.paint(map, x, T);
     // 4) 땅에 붙은 그림자
     map.props.forEach(p => { if (p.wet || p.flat || p.thru) return; VG.ao(x, (p.x + p.fw / 2) * TS, (p.y + p.fh) * TS + 1, p.pw * (p.ap || p.lm ? 1 : 0.86), p.ap || p.lm ? 1 : 0.6); }); homes.slice(map.props.filter(p => p.ap).length).forEach(([a, b, ww]) => VG.ao(x, a, b + 3, ww)); VG.free();
     // 5) 성벽
-    if (K !== 'small') { if (jp && !img('n_wall_jp')) need.push('n_wall_jp'); walls(map, T, x); }
+    if (K !== 'small') { const wa = map.wallArt || (jp ? 'n_wall_jp' : ''); if (wa && !img(wa)) need.push(wa); walls(map, T, x); (map.sideWalls || []).forEach(q => sideWall(x, T, map, q)); }
     // 6) 세우는 것들
-    map.buildings.forEach(b => { map.objs.push({ img: { width: b.w * TS + 34, height: 220 }, x: b.x * TS - 17, y: (b.y + b.h) * TS - 214, sy: (b.y + b.h) * TS - 1, b }); map.glows.push({ x: (b.door.x + 0.5) * TS, y: (b.y + b.h - 1) * TS, r: 80, col: '#FFD27A' }); });
+    map.buildings.forEach(b => { if (b.noArt) return; map.objs.push({ img: { width: b.w * TS + 34, height: 220 }, x: b.x * TS - 17, y: (b.y + b.h) * TS - 214, sy: (b.y + b.h) * TS - 1, b }); map.glows.push({ x: (b.door.x + 0.5) * TS, y: (b.y + b.h - 1) * TS, r: 80, col: '#FFD27A' }); });
     if (map.forge) { const f = map.forge; map.objs.push({ img: { width: 150, height: 150 }, x: f.x * TS - 22, y: (f.y + f.h) * TS - 146, sy: (f.y + f.h) * TS - 1, forge: f }); map.glows.push({ x: (f.x + 0.7) * TS, y: (f.y + 1.2) * TS, r: 80, col: '#FF8A3D' }); }
     if (map.station) { const s = map.station; map.objs.push({ station: s, img: { width: s.w * TS + 66, height: 220 }, x: s.x * TS - 33, y: (s.y + s.h) * TS - 214, sy: (s.y + s.h) * TS - 1 }); }
     map.props.forEach(p0 => { const p = VG.prop(p0), cx = (p.x + p.fw / 2) * TS, by = (p.y + p.fh) * TS + 2, hh = p.pw * (p.house ? 1.12 : p.pw > 400 ? 0.8 : 2.2); map.objs.push({ p79: p.n, pw: p.pw, flip: p.flip, cx, by, img: { width: p.pw, height: hh }, x: cx - p.pw / 2, y: by - hh, sy: by - 3, label: p.label }); if (p.glow) [-0.32, 0, 0.32].forEach(k => map.glows.push({ x: cx + k * p.pw, y: by - 60, r: 130, col: p.glow })); if (p.house && !soft) map.glows.push({ x: cx, y: by - 40, r: 90, col: '#FFC46A' }); });
@@ -206,16 +207,21 @@
   /* 성벽: 위 = 벽 앞면(땅 그림) · 양옆 = 위에서 본 벽 · 아래 = 사람 앞을 가리는 벽(objs) */
   function face(x, T, jp, X, Y, W, H) {
     const P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); };
-    if (jp) { const im = T.img79('n_wall_jp'); P(X, Y, W, H, '#E9E2D2'); P(X, Y, W, 14, '#454C5C'); if (im) { const iw = im.width * H / im.height; x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; for (let a = 0; a < W; a += iw) { const q = Math.min(iw, W - a); x.drawImage(im, 0, 0, im.width * q / iw, im.height, X + a, Y, q, H); } x.restore(); } }
+    if (jp || T.wa) { const im = T.img79(T.wa || 'n_wall_jp'); P(X, Y, W, H, '#E9E2D2'); P(X, Y, W, 14, '#454C5C'); if (im) { const iw = im.width * H / im.height; x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; for (let a = 0; a < W; a += iw) { const q = Math.min(iw, W - a); x.drawImage(im, 0, 0, im.width * q / iw, im.height, X + a, Y, q, H); } x.restore(); } }
     else { P(X, Y, W, H, '#A8764E'); for (let b = 14, j = 0; b < H; b += 8, j++) { P(X, Y + b, W, 1, '#7A5030'); for (let a = X + (j % 2) * 10; a < X + W; a += 20) P(a, Y + b, 1, 8, '#7A5030'); P(X, Y + b + 1, W, 1, 'rgba(255,220,170,.22)'); } for (let a = X; a < X + W; a += 32) { P(a, Y, 21, 14, '#C08C60'); P(a, Y, 21, 3, '#E8BE8C'); P(a + 18, Y, 3, 14, '#8A5C38'); } P(X, Y + 13, W, 3, '#6A4226'); }
     P(X, Y + H - 4, W, 4, 'rgba(20,14,30,.35)');
   }
+  // 궁궐 담 옆면 (위에서 본 모습) · capital.js
+  function sideWall(x, T, map, [tx, y0, y1]) {
+    const X = tx * TS + 6, Y = y0 * TS - 30, L = (y1 - y0 + 1) * TS + 30, P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); }, cn = map.M.nat === 'cn', roof = cn ? ['#B8862C', '#8A5E1A', '#E8BC54'] : ['#3B4356', '#20283A', '#6A7690'];
+    P(X - 3, Y, 26, L, 'rgba(30,18,10,.32)'); P(X, Y, 20, L, roof[0]); for (let b = 0; b < L; b += 9) { P(X, Y + b, 20, 1, roof[1]); P(X, Y + b + 1, 20, 1, roof[2]); } P(X + 8, Y, 4, L, roof[1]); P(X + 9, Y, 2, L, roof[2]);
+  }
   function walls(map, T, x) {
     const I = map.inner || { x: 0, y: 0, w: map.w, h: map.h }, { w, h } = I, gates = map.gates.concat(map.view || []).map(g => { const o = g.side === 'u' || g.side === 'd' ? I.x : I.y; return { side: g.side, a0: (g.zone ? g.wa0 : g.a0) - o, a1: (g.zone ? g.wa1 : g.a1) - o }; }), jp = map.M.nat === 'jp', W = w * TS, H = h * TS, P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); };
-    x.save(); x.translate(I.x * TS, I.y * TS);
+    x.save(); x.translate(I.x * TS, I.y * TS); T = Object.assign({}, T, { wa: map.wallArt && map.M.nat !== 'cn' ? map.wallArt : '' });
     const runs = (s, n) => { const o = []; let a = 0; for (let k = 0; k <= n; k++) if (k === n || gates.some(g => g.side === s && k >= g.a0 && k <= g.a1)) { if (k > a) o.push([a, k - a]); a = k + 1; } return o; };
     runs('u', w).forEach(([a, n]) => { face(x, T, jp, a * TS, 0, n * TS, 3 * TS - 6); const g = x.createLinearGradient(0, 3 * TS - 6, 0, 3 * TS + 18); g.addColorStop(0, 'rgba(20,14,30,.4)'); g.addColorStop(1, 'rgba(20,14,30,0)'); x.fillStyle = g; x.fillRect(a * TS, 3 * TS - 6, n * TS, 24); });
-    ['l', 'r'].forEach(s => runs(s, h).forEach(([a, n]) => { const X = s === 'l' ? 0 : W - 2 * TS, Y = a * TS + (a ? 0 : 0), L = n * TS; if (jp) { P(X, Y, 64, L, '#454C5C'); for (let b = 0; b < L; b += 8) { P(X, Y + b, 64, 1, '#262B36'); P(X, Y + b + 1, 64, 2, '#6C7488'); } P(X + 29, Y, 6, L, '#262B36'); P(X + 30, Y, 3, L, '#8C95A8'); } else { P(X, Y, 64, L, '#C9A07A'); for (let b = 0; b < L; b += 16) { P(X + 12, Y + b, 40, 1, '#A07A52'); } for (let b = 0; b < L; b += 32) [X, X + 52].forEach(q => { P(q, Y + b, 12, 21, '#E0B486'); P(q, Y + b + 18, 12, 3, '#8A5C38'); P(q, Y + b + 21, 12, 11, '#A8764E'); }); }
+    ['l', 'r'].forEach(s => runs(s, h).forEach(([a, n]) => { const X = s === 'l' ? 0 : W - 2 * TS, Y = a * TS + (a ? 0 : 0), L = n * TS; if (jp || T.wa) { P(X, Y, 64, L, '#454C5C'); for (let b = 0; b < L; b += 8) { P(X, Y + b, 64, 1, '#262B36'); P(X, Y + b + 1, 64, 2, '#6C7488'); } P(X + 29, Y, 6, L, '#262B36'); P(X + 30, Y, 3, L, '#8C95A8'); } else { P(X, Y, 64, L, '#C9A07A'); for (let b = 0; b < L; b += 16) { P(X + 12, Y + b, 40, 1, '#A07A52'); } for (let b = 0; b < L; b += 32) [X, X + 52].forEach(q => { P(q, Y + b, 12, 21, '#E0B486'); P(q, Y + b + 18, 12, 3, '#8A5C38'); P(q, Y + b + 21, 12, 11, '#A8764E'); }); }
       P(s === 'l' ? X + 60 : X, Y, 4, L, 'rgba(30,18,10,.4)'); if (a + n < h) face(x, T, jp, X, Y + L - 58, 64, 58); }));
     runs('d', w).forEach(([a, n]) => { const [c, q] = T.mk(n * TS, 84); face(q, T, jp, 0, 0, n * TS, 84); map.objs.push({ img: c, x: (a + I.x) * TS, y: H - 84 + I.y * TS, sy: H - 40 + I.y * TS, wall: true }); });
     x.restore();

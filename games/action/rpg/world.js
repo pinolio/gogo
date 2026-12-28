@@ -826,11 +826,11 @@
   }
   // 일본·중국의 도시와 마을 (natcity.js)
   function natTown(id) {
-    const M = MAPBY[id], T = { D, TS, mk, shade, seeded, noise2, img79, SOLID, JOB_PROPS, mark: window.GoRPGAsia.markOf, dense: denseCurve, steleSprite, DUNGEON }, B = M.nat && (!M.small || window.GoRPGAsia.markOf(M)) ? window.GoRPGNatCity : window.GoRPGKorVil,   /* 도시와 이쓰쿠시마 = natcity.js, 작은 마을 = korvil.js */
+    const M = MAPBY[id], T = { D, TS, mk, shade, seeded, noise2, img79, SOLID, JOB_PROPS, mark: window.GoRPGAsia.markOf, dense: denseCurve, steleSprite, DUNGEON }, CP = window.GoRPGCapital, B = CP.has(M) ? { make: CP.make, paint: window.GoRPGNatCity.paint } : M.nat && (!M.small || window.GoRPGAsia.markOf(M)) ? window.GoRPGNatCity : window.GoRPGKorVil,   /* 도시와 이쓰쿠시마 = natcity.js, 작은 마을 = korvil.js */
       map = B.make(M, korR(M.region), T);
     map.objs = []; map.ground = B.paint(map, T); map.props.forEach(p => img79(p.n));
     mapCache[id] = map; const ids = Object.keys(mapCache); if (ids.length > MAPKEEP) delete mapCache[ids[0]];
-    const big = ids.filter(k => mapCache[k] && (mapCache[k].nc === 'big' || mapCache[k].kv === 'big')); if (big.length > 2) delete mapCache[big[0]];   // 큰 도시 그림은 한 장이 34MB 라 최근 2곳만 (휴대폰 메모리)
+    const wt = k => (mapCache[k] ? mapCache[k].nc === 'cap' ? 2 : mapCache[k].nc === 'big' || mapCache[k].kv === 'big' ? 1 : 0 : 0), big = ids.filter(wt); while (big.length > 1 && big.reduce((a, k) => a + wt(k), 0) > 2) delete mapCache[big.shift()];   // 큰 도시 그림은 한 장이 34MB, 수도는 65MB 라 최근 큰 도시 2곳이나 수도 1곳만 (휴대폰 메모리)
     return map;
   }
   function getMap(id) {
@@ -838,7 +838,7 @@
     if (ARENA[id]) return arenaMap(id);
     if (MAPBY[id] && MAPBY[id].custom) return customMap(id);
     if (MAPBY[id].ship) return shipMap(id);
-    if (MAPBY[id].nat && MAPBY[id].kind === 'village') return natTown(id);
+    if (MAPBY[id].nat && MAPBY[id].kind === 'village' || window.GoRPGCapital.has(MAPBY[id])) return natTown(id);   // 수도 = capital.js
     if (MAPBY[id].kor && MAPBY[id].kind === 'village') return natTown(id);   // 새로 지은 한반도 마을 (korvil.js)
     const M = MAPBY[id], R = riverOf(M) ? RIVER_R[riverOf(M)] : M.kor && M.kind === 'village' ? korR(M.region) : D.REGIONS[M.region], rnd = seeded('gogo-rpg-' + id);
     let w = 50, h = M.kind === 'village' ? 32 : 34;   // v158 마을 36×24 → 50×32 · 큰 도시는 아래 bigTown 에서 더 넓힘
