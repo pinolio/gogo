@@ -1681,7 +1681,9 @@
     else if (h === '2048' || h === 'p1024') { location.replace('#p512'); return; }   // 2048 → 퍼즐512
     else if (SET.get(h) && SET.get(h).page && window[SET.get(h).page]) {
       current = h; setNav('home');
-      cleanups.push(window[SET.get(h).page].render(view(), { toast, esc, fmt, dur, openAuth, resetHTML, pointText, rankItems, ago, avCanvas }));
+      try {
+        cleanups.push(window[SET.get(h).page].render(view(), { toast, esc, fmt, dur, openAuth, resetHTML, pointText, rankItems, ago, avCanvas }));
+      } catch (e) { console.error(e); if (window.GoLoadHelp) window.GoLoadHelp(); }   // v506 파일이 빠져 게임을 못 열면 START 만 보이고 멈추던 것 → 안내와 다시 불러오기 단추
       cleanups.push(playLock(h));   // v174 같은 아이디로 같은 게임 두 곳 금지
     }
     else if (gameById(h)) { renderPlay(h); cleanups.push(playLock(h)); }
