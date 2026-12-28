@@ -51,7 +51,7 @@
       const id = k + '_' + nm, ex = {}; [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(([sd, dx, dy]) => { const to = at[(cx + dx) + ',' + (cy + dy)]; if (to && linked(nm, to)) ex[sd] = k + '_' + to; });
       if (nm === 'in') ex.d = home;
       const P = q.path[nm], art = q.art[nm];
-      return { id, name: q.rooms[nm], pos: [cx, cy], kind, data: { w: W2, h: H2, region: q.region, t: grid(id, ex, kind, art, P), exits: ex, mons: P ? { list: P.mob.map((f, j) => ({ f, lv: P.lv, n: [8, 6, 5][j] })) } : {}, pub: true, noBack: nm === 'in',
+      return { id, name: q.rooms[nm], pos: [cx, cy], kind, data: { w: W2, h: H2, region: q.region, t: grid(id, ex, kind, art, P), exits: ex, mons: P ? { list: P.mob.map((f, j) => ({ f: f.f || f, as: f.as, lv: P.lv, n: [8, 6, 5][j] })) } : {}, pub: true, noBack: nm === 'in',
         nk: k, nd: kind, ni: i, art: art && art.img ? art.img : null, cjMood: art ? art.mood : null, rec: P ? P.lv : kind === 'boss' ? lv.boss : kind === 'gen' ? lv.gen : lv.mob[0] } };
     });
     const gens = q.gens.map((g, i) => Object.assign({ immune: null, shape: 'golem', kind: 'boss', noKnock: true, hard: true, bh: 260, aura: true, spdK: 1.4, aspd: 2, nb: 3, skCd: [1.1, 1.8], ndGen: i, ndK: k, cjKey: k + '_g' + i }, g));
@@ -197,7 +197,7 @@
 
   // ── 진시황릉 (중국 서안) ──
   add({
-    k: 'xa', name: '진시황릉 던전', home: '서안', region: 6, icon: '👑', color: '#B98CFF', img: 'xa_boss_1', bx: 1, lv: { mob: [700, 720], gen: 800, boss: 1100 }, orb: { n: 1, from: 'hell' },
+    k: 'xa', name: '진시황릉 던전', home: '서안', region: 4, icon: '👑', color: '#B98CFF', img: 'xa_boss_1', bx: 1, lv: { mob: [700, 720], gen: 800, boss: 1100 }, orb: { n: 1, from: 'hell' },
     key: { name: '청동 호부', gate: '황릉 문', open: '황릉 문이 열렸다! 북쪽 지하 옥좌로', col: '#B98CFF' },
     txt: { hub: ['서쪽 병마용 장군 · 동쪽 청동 전차 수호병', '서쪽 수은 용 · 동쪽 청동 학'], bossSub: '보랏빛 진이 바닥에 그려지면 밖으로 나가세요',
       win: '진시황이 다시 깊은 잠에 들었다! 병마용도 모두 멈춰 섰다!', done: '황릉은 다시 고요해요. 지키는 넷을 이기고 청동 호부를 모으면 또 도전할 수 있어요', first: '깨어난 진시황을 처음으로 잠재웠어요!' },
