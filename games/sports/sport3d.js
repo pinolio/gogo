@@ -6,7 +6,7 @@
  */
 (function (root) {
   'use strict';
-  const PI = Math.PI, TAU = PI * 2, VEN = 'games/action/scfight/vendor/', V = '?v=446', W = 960, H = 540;
+  const PI = Math.PI, TAU = PI * 2, VEN = 'games/action/scfight/vendor/', V = '?v=517', W = 960, H = 540;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lp = (a, b, k) => a + (b - a) * k, ss = k => (k = clamp(k, 0, 1), k * k * (3 - 2 * k));
   const S = { state: 'none', lv: 0, W, H }; let T, R, cv, loadP = null; const OFF = 'gogogogo.sport3d', LV = 'gogogogo.sport3dlv';
   const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.appendChild(s); });
