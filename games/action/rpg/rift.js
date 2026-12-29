@@ -6,7 +6,7 @@
  *  demon.js 다음, guildui.js 앞에서 부를 것. 나라 사이 점수(rel)와 동맹(ally)은 demon.js 의 것을 그대로 씀
  *
  *  싸움(raid) 하나 = { id, k 'r' 균열 · 'w' 전쟁, v 마을, n 그 마을의 나라, f 쳐들어온 나라(-1 요괴), st 균열이나 진영이 선 사냥터, need 적의 수, own 군사가 물리친 수, hunt 모험가, at, till, ok, hn, top, ru 부서진 만큼, dd 다친 주민 }
- *  마을(E.rf.v) = { s 군사, r 부서진 정도 0~70, d 다쳐서 누운 사람 0~60(%), t 마지막으로 다친 때 }
+ *  마을(E.rf.v) = { s 군사, h 오늘 왕에게 받은 돈(-1 = 청했으나 못 받음), r 부서진 정도 0~70, d 다쳐서 누운 사람 0~60(%), t 마지막으로 다친 때 }
  *  쓰러진 사람은 죽지 않고 다침. 게임 하루(실제 6시간) 뒤 같은 모습으로 돌아옴 (선생님 12/29 「다치기만 하고 돌아옴」). 인구는 줄지 않음
  *  ※ CFG 숫자를 고치면 gogo-work 작업도구/rpg_rift_v11_body.sql 도 같이 고칠 것
  * ========================================================= */
@@ -14,11 +14,11 @@
   'use strict';
   const VL = window.GoRPGVillage, GU = window.GoRPGGuild, FO = window.GoRPGFolk, DM = window.GoRPGDemon, D = window.GoRPGData, VS = D.KOREA.VIL, BY = VL.BY, H = 3600e3, TEN = 6e5, PAIR = DM.PAIR;
   const CFG = {
-    P: 0.2, PPW: 0.3, MAX: 6, LIFE: 60, MARCH: 20, N0: 60, N1: 45, NPW: 0.5, REST: 3,
-    SOL: 40, SLOW: 0.35, SHI: 0.65, SBORD: 0.3, RECR: 0.25, SCOST: 10, SKEEP: 0.5, POOR: 300, NPOOR: 1500,
+    P: 0.2, PPW: 0.3, MAX: 6, LIFE: 60, MARCH: 20, N0: 75, N1: 85, NPW: 0.5, BIGP: 0.25, BIGK: 1.7, REST: 3,
+    SOL: 40, SLOW: 0.75, SHI: 0.5, SBORD: 0.3, SMAX: 1.5, RECR: 0.25, SCOST: 10, SKEEP: 0.7, KMIN: 400, SQUIT: 0.15, POOR: 300, NPOOR: 1500,
     KILL: 0.85, KWA: 0.12, KG: 0.05, AID: 0.25, AIDPAY: 60, DIE: 0.05, RU: 7, DD: 5, WALL: 0.15, LOOT: 0.03, POP: 0.005, HOLD: 0.15, RMAX: 70, DMAX: 60,
     IRU: 0.7, IDD: 0.5, IFR: 18, IFD: 10, FIX: 0.4, FIXPOOR: 0.15, FCOST: 28, HEAL: 6, HELPN: 4000,
-    WREL: 28, WARP: 0.3, WLEN: 2, WREST: 16, WCOST: 300, WMIN: 200, WN0: 95, WN1: 70, WLIFE: 90, WMARCH: 30, WGAP: 60, WGAPR: 60, WAFTER: 36, WPAY: 0.1, WMEND: 0.5, FOE: 8,
+    WREL: 28, WARP: 0.3, WLEN: 2, WREST: 16, WCOST: 300, WMIN: 200, WN0: 140, WN1: 120, WLIFE: 90, WMARCH: 30, WGAP: 60, WGAPR: 60, WAFTER: 36, WPAY: 0.1, WMEND: 0.5, FOE: 8,
     EVP: 0.4, CUT: 20, TAX: 38, TAXR: 0.15, GOOD: 60, GOODR: 1.05, ALLYR: 1.08, TREL: 0.3, TMAX: 1.5, HELP: 20, SHOW: 24
   };
   // 두 나라 사이에 생기는 일: [번호, 사이가 바뀌는 점수, 이름]. 하루에 짝마다 EVP 의 확률로 하나
@@ -39,11 +39,12 @@
     const a = FO.natOf(BY[u]), b = FO.natOf(BY[v]); if (a === b || !E.dm) return rev; const j = pairOf(a, b), k = tradeOf(E, u, v); if (E.rf) E.rf.tv[j] = (E.rf.tv[j] || 0) + 1; if (k >= 1) return rev * k; const t = rev * CFG.TAXR; if (E.n) E.n[b].gold += t; if (E.stat) E.stat.관세 = (E.stat.관세 || 0) + t; return rev - t;
   }
   /* ---------- 셈: 10분마다 ---------- */
-  const seed = (E, t) => { const R = E.rf = { id: 0, raid: [], day: FO.dayNo(t), war: null, tr: [0, 0, 0], tv: [0, 0, 0], news: [], v: {} }; VS.forEach(V => { R.v[V.id] = { s: Math.round(full(V) * 0.7), r: 0, d: 0 }; }); return R; };
-  const st0 = (R, v) => R.v[v] || (R.v[v] = { s: Math.round(full(BY[v]) * 0.7), r: 0, d: 0 });
+  const seed = (E, t) => { const R = E.rf = { id: 0, raid: [], day: FO.dayNo(t), war: null, tr: [0, 0, 0], tv: [0, 0, 0], news: [], v: {} }; VS.forEach(V => { R.v[V.id] = { s: Math.round(full(V) * 0.85), r: 0, d: 0 }; }); return R; };
+  const st0 = (R, v) => R.v[v] || (R.v[v] = { s: Math.round(full(BY[v]) * 0.85), r: 0, d: 0 });
   // 군사를 얼마나 둘지: 둘레 요괴 기세가 높을수록, 싸우는 나라와 맞닿을수록 많이
-  const want = (E, V) => { const w = E.rf.war, e = w && EDGE[w.j][V.id] != null ? CFG.SBORD : 0; return Math.round(full(V) * Math.min(1.3, CFG.SLOW + CFG.SHI * clamp((GU.around(E.hot, V.id) - 20) / 50, 0, 1) + e)); };
+  const want = (E, V) => { const w = E.rf.war, e = w && EDGE[w.j][V.id] != null ? CFG.SBORD : 0; return Math.round(full(V) * Math.min(CFG.SMAX, CFG.SLOW + CFG.SHI * clamp((GU.around(E.hot, V.id) - 20) / 50, 0, 1) + e)); };
   const mass = V => Math.pow(size(V), 0.8);   // 쳐들어오는 적의 수: 큰 마을일수록 많이
+  const big = I => I.need >= 200 * mass(BY[I.v]);   // 큰 균열 · 큰 군대: 마을 군사만으로는 막기 어려움
   function hurt(E, W, I, V, ru, dd, k, t) {   // 부서지고, 빼앗기고, 다침
     const R = E.rf, x = st0(R, V.id), s = W.vil(V.id), wall = 1 - CFG.WALL * (s.wa || 0), r0 = x.r, d0 = x.d; x.r = Math.min(CFG.RMAX, x.r + ru * wall); x.d = Math.min(CFG.DMAX, x.d + dd * wall); s.gold *= 1 - CFG.LOOT * k; if (s.food) s.food *= 1 - CFG.LOOT * k;
     if (x.d > d0) x.t = t; const p = Math.round((s.pop || 0) * CFG.POP * k * wall); if (I) { I.ru = (I.ru || 0) + x.r - r0; I.dd = (I.dd || 0) + p; } if (E.stat) E.stat.다침 = (E.stat.다침 || 0) + p; return x;
@@ -64,7 +65,7 @@
     M.inv.forEach(I => { if (I.ok == null && t - I.at >= H) { const q = Math.max(0, 1 - (I.own + I.aid + I.hunt) / I.need), x = st0(R, I.v); hurt(E, W, null, BY[I.v], CFG.IRU * q * (1 - 0.5 * Math.min(1, x.s / full(BY[I.v]))), CFG.IDD * q, 0, t); x.s = Math.max(0, x.s - q * 0.5); } else if (I.ok === false && !I.rf) { I.rf = 1; hurt(E, W, null, BY[I.v], CFG.IFR, CFG.IFD, 1, t); } });   // 요괴왕의 본대가 쳐들어온 마을
     R.raid = R.raid.filter(x => x.ok == null || x.till > t - CFG.SHOW * H);
     /* 균열이 열림 */
-    if (R.raid.filter(x => x.ok == null && x.k === 'r').length < CFG.MAX && rnd() < CFG.P + CFG.PPW * M.pw / 100) for (let i = 0; i < 4; i++) { const [st, v] = SPOT[Math.floor(rnd() * SPOT.length)]; if (busy(v) || R.raid.some(x => x.v === v && x.till > t - CFG.REST * H)) continue; open('r', v, st, -1, (CFG.N0 + CFG.N1 * rnd() + CFG.NPW * M.pw) * mass(BY[v]), CFG.LIFE); break; }
+    if (R.raid.filter(x => x.ok == null && x.k === 'r').length < CFG.MAX && rnd() < CFG.P + CFG.PPW * M.pw / 100) for (let i = 0; i < 4; i++) { const [st, v] = SPOT[Math.floor(rnd() * SPOT.length)]; if (busy(v) || R.raid.some(x => x.v === v && x.till > t - CFG.REST * H)) continue; open('r', v, st, -1, (CFG.N0 + CFG.N1 * rnd() + CFG.NPW * M.pw) * mass(BY[v]) * (rnd() < CFG.BIGP ? CFG.BIGK : 1), CFG.LIFE); break; }
     /* 전쟁: 한쪽이 군사를 보냄 */
     if (R.war) { const w = R.war; if (w.till <= t) peace(E, t, news, stat); else if (w.next <= t && !live.some(x => x.k === 'w' && x.ok == null)) {
       w.next = t + (CFG.WGAP + CFG.WGAPR * rnd()) * 6e4; const f = rnd() < 0.62 ? w.a : w.b, n = f === w.a ? w.b : w.a, K = E.n[f];
@@ -74,7 +75,14 @@
       if (x.r > 0) { const c = Math.round(CFG.FCOST * CFG.FIX * VL.cost(V, 0) / VL.CFG.COST); let f = CFG.FIXPOOR; if (s.gold >= c + CFG.POOR) { s.gold -= c; f = CFG.FIX; } else if (K.gold >= CFG.HELPN) { K.gold -= c; if (K.sp) K.sp[1] += c; f = CFG.FIX; } x.r = Math.max(0, x.r - f); } if (x.d && t - (x.t || 0) >= CFG.HEAL * H) x.d = 0; if (!x.r && !x.d) { vnews(V.id, ['rb']); stat('재건'); } });
     if (R.day === day) return; R.day = day;
     /* 하루: 군사 모으기 → 나라 사이 */
-    VS.forEach(V => { const x = st0(R, V.id), T = want(E, V), s = W.vil(V.id), K = E.n[FO.natOf(V)], roy = royal(V), have = roy ? K.gold : s.gold, low = roy ? CFG.NPOOR : CFG.POOR; let c = x.s * CFG.SKEEP; if (have < c) { x.s *= 0.85; return; } let n = Math.min(Math.max(0, T - x.s), Math.ceil(full(V) * CFG.RECR), Math.floor(Math.max(0, have - c - low) / CFG.SCOST)); if (x.s > T * 1.15) n = -Math.ceil((x.s - T) * 0.2); x.s += n; c += Math.max(0, n) * CFG.SCOST; if (roy) { K.gold -= c; if (K.sp) K.sp[0] += c; } else s.gold -= c; if (E.stat) E.stat.군비 = (E.stat.군비 || 0) + c; });
+    // 유지비는 군사 수만큼. 이장이 마을 세금(마을 금고)으로 내고, 모자라면 왕에게 도움을 청함. 왕도 못 도우면 새로 뽑지 못하고 군사가 떠남 (선생님 12/29)
+    VS.forEach(V => {
+      const x = st0(R, V.id), T = want(E, V), s = W.vil(V.id), K = E.n[FO.natOf(V)], h0 = x.h || 0; let n = x.s > T * 1.15 ? -Math.ceil((x.s - T) * 0.2) : Math.min(Math.max(0, T - x.s), Math.ceil(full(V) * CFG.RECR));
+      const c = x.s * CFG.SKEEP + Math.max(0, n) * CFG.SCOST, pay = Math.min(c, Math.max(0, s.gold - CFG.POOR)); let sh = c - pay, back = 0; s.gold -= pay; x.h = 0;
+      if (sh >= 1) { const g = Math.min(sh, Math.max(0, K.gold - CFG.KMIN)); K.gold -= g; if (K.sp) K.sp[0] += g; sh -= g; x.h = g >= 1 ? Math.round(g) : -1; }
+      if (sh >= 1) { const q = Math.min(Math.max(0, n), Math.ceil(sh / CFG.SCOST)); n -= q; sh -= q * CFG.SCOST; if (sh < 0) back = -sh; else if (sh >= 1) n -= Math.ceil(x.s * CFG.SQUIT); s.gold += back; }
+      x.s = Math.max(0, x.s + n); if (x.h && !h0) vnews(V.id, ['rk', x.h]); if (E.stat) { E.stat.군비 = (E.stat.군비 || 0) + c; if (x.h) E.stat[x.h > 0 ? '왕도움' : '도움못받음'] = (E.stat[x.h > 0 ? '왕도움' : '도움못받음'] || 0) + 1; }
+    });
     R.tv.forEach((n, j) => { M.rel[j] = Math.min(100, M.rel[j] + Math.min(CFG.TMAX, n * CFG.TREL)); R.tv[j] = 0; if (R.war) { const p = PAIR[j], w = R.war; if (j !== w.j && M.ally[j]) { const foe = p.includes(w.a) ? w.a : w.b; if (foe === w.a) M.rel[pairOf(w.a, w.b)] = Math.max(0, M.rel[w.j]); } } });
     PAIR.forEach((p, j) => { if (R.war && R.war.j === j || rnd() >= CFG.EVP) return; const k = Math.floor(rnd() * EVT.length); M.rel[j] = clamp(M.rel[j] + EVT[k][0], 0, 100); news(['m', j, k]); });
     if (!R.war) { const j = [0, 1, 2].filter(q => M.rel[q] < CFG.WREL && !M.ally[q] && R.tr[q] <= day).sort((a, b) => M.rel[a] - M.rel[b])[0]; if (j != null && rnd() < CFG.WARP) { const P = FO.power(E, W.vil), [a, b] = PAIR[j], z = P[a].score + rnd() * 20 >= P[b].score + rnd() * 20; R.war = { j, a: z ? a : b, b: z ? b : a, at: t, till: t + CFG.WLEN * FO.HD * H, next: t + 6e5, wa: 0, wb: 0 }; M.rel[j] = Math.max(0, M.rel[j] - CFG.FOE); news(['w', R.war.a, R.war.b]); stat('전쟁'); } }
@@ -88,8 +96,8 @@
   }
   /* ---------- 이 기기의 세상 ---------- */
   const loc = {
-    get(E) { const R = E.rf; if (!R) return null; const v = {}; VS.forEach(V => { const x = st0(R, V.id); v[V.id] = [Math.round(x.s), Math.round(x.r), Math.round(x.d)]; }); return { raid: R.raid.slice(0, 40).map(x => Object.assign({}, x, { own: Math.round(x.own) })), v, war: R.war, tr: R.tr, tv: R.tv, news: R.news, my: E.rfh || {} }; },
+    get(E) { const R = E.rf; if (!R) return null; const v = {}; VS.forEach(V => { const x = st0(R, V.id); v[V.id] = [Math.round(x.s), Math.round(x.r), Math.round(x.d), x.h || 0]; }); return { raid: R.raid.slice(0, 40).map(x => Object.assign({}, x, { own: Math.round(x.own) })), v, war: R.war, tr: R.tr, tv: R.tv, news: R.news, my: E.rfh || {} }; },
     hit(E, W, id, n) { const I = E.rf && E.rf.raid.find(x => x.id === id); if (!I || I.ok != null || I.till <= Date.now()) return { no: 'end' }; const h = E.rfh = E.rfh || {}, was = h[id] || 0, out = { id, n: (h[id] = was + n) }; I.hunt += n; I.hn = 1; I.top = '나'; if (I.own + I.hunt >= I.need) close(E, W, I, true, Date.now()); out.got = Math.round(I.own + I.hunt); out.ok = I.ok; if (was < CFG.HELP && out.n >= CFG.HELP) { E.merit = E.merit || {}; out.merit = E.merit[I.n] = (E.merit[I.n] || 0) + 1; out.nat = I.n; } return out; }
   };
-  window.GoRPGRift = { CFG, EVT, SPOT, CAMP, EDGE, size, full, royal, trade, tradeOf, arrived, want, tick, close, loc };
+  window.GoRPGRift = { CFG, EVT, SPOT, CAMP, EDGE, big, size, full, royal, trade, tradeOf, arrived, want, tick, close, loc };
 })();
