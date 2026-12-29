@@ -66,7 +66,7 @@
       G.npcs.push({ key: 'ped', def, smith: true, ped: p, x: at.x, y: at.y, face: 1, ph: 1, h: 60 });
     }
     const row = (ic, a, b, c) => `<li class="rg-row">${ic}<span class="grow"><span class="nm">${a}</span><span class="ds">${b}</span></span>${c || ''}</li>`;
-    const gu = window.GoRPGGuildUI.engine(X, { okField, row }); const tf = window.GoRPGTownsfolk.engine(Object.assign(Object.create(X), { wxAt: V => gu.lf.wxAt(V) }));   // 마을에서 살아가는 사람들 (townsfolk.js)
+    const gu = window.GoRPGGuildUI.engine(X, { okField, row }); const tf = window.GoRPGTownsfolk.engine(Object.assign(Object.create(X), { wxAt: V => gu.lf.wxAt(V), town: M => (M.geo || M.sid ? KR.near(M) : 0) || 'v' + ((M.region || 0) + 1) }));   // 마을에서 살아가는 사람들 (townsfolk.js)
       // 상단 마차 · 요괴 기세 · 주민과 나라 (guildui.js)
     function enter(M) {
       gu.enter(M); const id = ++run, map = G.map; stay = 0; if (M.kind === 'village') { MK.stale(); const go = () => { if (id !== run || G.map !== map || !G.npcs.length) return; if (!map.objs) { setTimeout(go, 300); return; } X.gearPlace(map); place(map, folkDefs(M, MK.state(M)).concat(gu.workDefs(M, MK.state(M)))); gu.al.settle(map, M); tf.enter(map, M); gu.al.note(M); }; Promise.all([MK.load(M).catch(() => {}), window.GoRPGGuildUI.load()]).then(go); VL.peds().catch(() => {}); return; }
