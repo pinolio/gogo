@@ -6341,14 +6341,9 @@
         const [dx, dy] = tg ? dirTo(tg) : aimDir(onWall() && !far ? 280 : far ? B.r + 10 : B.r + 12), ox = G.px, oy = G.py - 24;
         G.face = dx < 0 ? -1 : 1;
         if (SP) Fx.stab(ox, oy, dx, dy, R0 + 10, king ? '#FFD36A' : ''); else if (wt === 'sw' || wt === 'st') Fx.slash(ox, oy, dx, dy, wt === 'st', wt === 'sw' && king); else Fx.weapon(wt, ox, oy, dx, dy, R0);   // v151 왕을 죽인 검: 전당 안에서 금빛 불꽃 빛 꼬리
-<<<<<<< HEAD
         if (G.map.M.kind !== 'field' && !vill.gu.rf.fight() && !G.map.M.train) return;
-        uq.basic(dx, dy); js.basic(dx, dy); wpUp();
-        if (onWall() && !far && wt !== 'st') { G.shots.push({ x: ox, y: oy, vx: dx * 420, vy: dy * 420, life: 0.7, dmg: ST.atk * ST.basicK * 0.7, els: [], look: ['light'], pierce: false, hit: new Set(), r: 8, color: '#FFE9A8', color2: '#FFFFFF', mine: true }); return; }   // 성벽 위에서는 칼이 아래까지 닿지 않으므로 검기를 날림 (siege.js)
-=======
-        if (G.map.M.kind !== 'field' && !G.map.M.train) return;
         uq.basic(dx, dy); js.basic(dx, dy); ws.basic(dx, dy); wpUp();
->>>>>>> origin/main
+        if (onWall() && !far && wt !== 'st') { G.shots.push({ x: ox, y: oy, vx: dx * 420, vy: dy * 420, life: 0.7, dmg: ST.atk * ST.basicK * 0.7, els: [], look: ['light'], pierce: false, hit: new Set(), r: 8, color: '#FFE9A8', color2: '#FFFFFF', mine: true }); return; }   // 성벽 위에서는 칼이 아래까지 닿지 않으므로 검기를 날림 (siege.js)
         if (wt === 'st') { G.shots.push({ x: ox, y: oy, vx: dx * 380, vy: dy * 380, life: 0.42 * RC, dmg: (ST.atk * 0.6 + ST.mag * 0.5) * ST.basicK, els: [], look: ['light'], pierce: false, hit: new Set(), r: 7, color: '#C8A8FF', color2: '#FFFFFF', mine: true }); return; }
         const pw = (B.k === 'cone' ? ST.atk * 0.6 + ST.mag * 0.5 : ST.atk) * B.mul * ST.basicK;
         if (B.k === 'shot') {   // 활 · 총 · 표창
