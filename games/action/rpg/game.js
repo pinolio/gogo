@@ -9959,13 +9959,13 @@
             h += `</div><div class="rg-ch-busy">${busy}</div>`;
             chEl.innerHTML = h;
             const av = Hub.user ? Hub.user.avatar : AV.normalize({});
-            chEl.querySelectorAll('[data-chav]').forEach(im => { const i = +im.dataset.chav, c = i === S.ch ? S : L[i]; im.onload = chAvAll; try { const q = (c && c.eq) || {}; im.src = bigFig(av, q, S.hide, () => { if (im.isConnected) im.src = bigFig(av, q, S.hide); }); } catch (e) { im.remove(); } });   // 캐릭 모습 (입은 장비)
+            chEl.querySelectorAll('[data-chav]').forEach(im => { const i = +im.dataset.chav, c = i === S.ch ? S : L[i]; im.onload = chAvAll; const q = (c && c.eq) || {}; let wait = 0; const paint = () => { wait = 0; if (!im.isConnected) return; try { im.src = bigFig(av, q, S.hide, () => { if (!wait) wait = setTimeout(paint, 60); }); } catch (e) { im.remove(); } }; paint(); });   // 캐릭 모습 (입은 장비) · 12/30 몸·장비 그림이 따로따로 오므로 다 올 때까지 다시 그림 (전에는 한 번만 다시 그려 빈 채로 남았음)
             const inp = chEl.querySelector('[data-chdelin]'); if (inp) inp.focus();
           };
-          const finish = async k => {
-            if (lock) return; lock = true; busy = '불러오는 중…'; draw();
-            chUse(k); markDirty(true);
-            try { await save(true); } catch (e) { /* noop */ }
+          let sv = Promise.resolve(); const saveBg = () => { save(false); sv = sv.then(() => { if (alive) return save(true); }).catch(() => {}); };   // 기기에는 바로, 서버에는 차례대로 뒤에서
+          const finish = k => {
+            if (lock) return; lock = true;
+            chUse(k); markDirty(true); saveBg();   // 12/30 서버 저장을 기다리지 않고 바로 들어감 (전에는 느린 인터넷에서 몇 초 멈춰 다시 눌러야 하는 것처럼 보였음)
             chEl.hidden = true; chEl.onclick = null; window.removeEventListener('keydown', onK, true); window.removeEventListener('resize', chAvAll);
             try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ }
             res();
@@ -9977,15 +9977,15 @@
             const d = +e.key; if (d >= 1 && d <= S.chars.length) { e.preventDefault(); finish(d - 1); }
             else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); finish(S.ch); }
           };
-          chEl.onclick = async e => {
+          chEl.onclick = e => {
             const t = e.target.closest('button'); if (!t || lock) return;
             if (t.matches('[data-chgo]')) finish(+t.dataset.chgo);
-            else if (t.matches('[data-chadd]')) { if (S.chars.length >= CH_MAX) return; chSync(S); S.chars.push(chNew()); markDirty(true); lock = true; busy = '저장하는 중…'; draw(); await save(true); lock = false; busy = `캐릭 ${S.chars.length}을(를) 만들었어요`; draw(); }
+            else if (t.matches('[data-chadd]')) { if (S.chars.length >= CH_MAX) return; chSync(S); S.chars.push(chNew()); markDirty(true); saveBg(); busy = `캐릭 ${S.chars.length}을(를) 만들었어요`; draw(); }
             else if (t.matches('[data-chdel]')) { delK = +t.dataset.chdel; draw(); }
             else if (t.matches('[data-chdelno]')) { delK = -1; draw(); }
             else if (t.matches('[data-chdelok]')) {
               const inp = chEl.querySelector('[data-chdelin]'); if (!inp || inp.value.trim() !== '삭제') { if (inp) { inp.value = ''; inp.placeholder = '삭제 라고 써 주세요'; inp.focus(); } return; }
-              const k = delK; delK = -1; const back = chDel(k); markDirty(true); lock = true; busy = '저장하는 중…'; draw(); await save(true); lock = false;
+              const k = delK; delK = -1; const back = chDel(k); markDirty(true); saveBg();
               busy = back && back.length ? '돌려받은 장비: ' + back.slice(0, 4).join(', ') + (back.length > 4 ? ` 외 ${back.length - 4}개` : '') : '캐릭터를 지웠어요'; draw();
             }
           };
