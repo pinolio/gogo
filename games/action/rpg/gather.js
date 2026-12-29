@@ -23,7 +23,7 @@
 
   const KIND = {
     herb: { name: '약초 캐기', who: '약초꾼', col: '#7CFF9A', do: '캐는 중', item: ['mugwort', 'herbs', 'danggui', 'insam', 'hasuo', 'ginseng'], r: 42, t: 1.8, h: [44, 46, 54, 48, 54, 50], pose: 's' },
-    wood: { name: '나무 베기', who: '나무꾼', col: '#FFB36B', do: '베는 중', item: ['pine', 'oak', 'zelkova', 'birch', 'yew', 'geumgang'], r: 50, t: 2.6, h: [118, 112, 118, 116, 104, 132], pose: 'a' },
+    wood: { name: '나무 베기', who: '나무꾼', col: '#FFB36B', do: '베는 중', item: ['pine', 'oak', 'zelkova', 'birch', 'yew', 'geumgang'], r: 50, t: 2.6, h: [112, 112, 118, 116, 104, 134], pose: 'a' },
     ore: { name: '광석 캐기', who: '광부', col: '#7FD4FF', do: '캐는 중', item: ['copper', 'ironore', 'silver', 'amethyst', 'jade', 'gold'], r: 50, t: 2.6, h: [52, 52, 52, 54, 52, 52], pose: 'a' },
     hunt: { name: '사냥', who: '사냥꾼', col: '#FFA8D0', do: '겨누는 중', item: ['rabbit', 'roe', 'antler', 'sable', 'bile', 'tiger'], r: 150, t: 2, h: [32, 56, 74, 36, 60, 58], pose: 'bow', beast: ['산토끼', '노루', '사슴', '담비', '반달곰', '호랑이'] }
   };
@@ -110,7 +110,7 @@
               const w = 62, k = Math.min(1, c0.t / c0.T), y = p.y - h - 14; c.fillStyle = '#1D2340'; c.fillRect(p.x - w / 2 - 2, y - 2, w + 4, 11); c.fillStyle = K.col; c.fillRect(p.x - w / 2, y, w * k, 7); UI.tag(c, `${label(n)} ${K.do}`, p.x, y - 7, '#FFF6C2', 13);
               if (im) { c.save(); c.translate(p.x - (n.k === 'hunt' ? 0 : G.face * 20), p.y - 30); if (n.k === 'hunt') { c.globalAlpha = 0.9; c.lineWidth = 3; c.strokeStyle = '#FF5A5A'; c.beginPath(); c.arc(0, 30 - h * 0.5, 22 - 8 * k, 0, 7); c.stroke(); } else { c.scale(G.face, 1); c.rotate(-0.7 + 1.1 * Math.max(0, 1 - c0.hit / 0.55) ** 3); c.drawImage(im, -15, -15, 30, 30); } c.restore(); }
             } else {
-              if (im) { c.globalAlpha = q; c.fillStyle = '#1D2340'; c.beginPath(); c.arc(p.x, top - 6, 13, 0, 7); c.fill(); c.lineWidth = 2; c.strokeStyle = K.col; c.stroke(); c.drawImage(im, p.x - 10, top - 16, 20, 20); c.globalAlpha = 1; }
+              if (im) { c.globalAlpha = q; c.fillStyle = '#1D2340'; c.beginPath(); c.arc(p.x, top - 6, 16, 0, 7); c.fill(); c.fillStyle = K.col; c.beginPath(); c.arc(p.x, top - 6, 14, 0, 7); c.fill(); c.fillStyle = '#FFF6DC'; c.beginPath(); c.arc(p.x, top - 6, 11.5, 0, 7); c.fill(); c.drawImage(im, p.x - 11, top - 17, 22, 22); c.globalAlpha = 1; }
               if (d < 170) UI.tag(c, label(n), p.x, top - 24, K.col, 13);
             }
           } });

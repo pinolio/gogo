@@ -67,8 +67,8 @@
     const houseAt = (map, x, y) => map.doors.find(b => (Math.abs((b.door.x + 0.5) * TS - x) < 26 && y > (b.door.y - 0.8) * TS && y < (b.door.y + 1.1) * TS) || (b.w && x > b.x * TS && x < (b.x + b.w) * TS && y > (b.y - 0.6) * TS && y < (b.y + b.h) * TS)) || null;   // 문이나 건물 몸
     function dgAt(map, x, y) { for (const [dx, dy] of [[0, 6], [0, 26], [0, -14], [-20, 6], [20, 6]]) { const d = X.dungeonAt(map, x + dx, y + dy); if (d && X.stand(map, x + dx, y + dy)) return { at: d, x: (Math.floor((x + dx) / TS) + 0.5) * TS, y: (Math.floor((y + dy - 6) / TS) + 0.7) * TS + 6 }; } return null; }
     function pick(x, y) {   // { mon } · { npc } · { to } · null = 그냥 땅
-      const map = G.map, m = monAt(x, y); if (m) return { mon: m }; const n = npcAt(x, y); if (n) return { npc: n };
-      const q = !map.room && X.nodeAt ? X.nodeAt(x, y) : null; if (q) return { node: q };   // 채집 자리 (gather.js)
+      const map = G.map, m = monAt(x, y); if (m) return { mon: m }; const n = npcAt(x, y), q = !map.room && X.nodeAt && (!n || n.wild) ? X.nodeAt(x, y) : null; if (q) return { node: q };   // 채집 자리 (gather.js) · 채집꾼(townsfolk.js wild)과 겹치면 자리가 먼저
+      if (n) return { npc: n };
       const g = gateTo(map, x, y); if (g) return { to: g }; if (map.room) return null;
       const b = houseAt(map, x, y); if (b) return { to: { at: b, x: (b.door.x + 0.5) * TS, y: (b.door.y + 0.8) * TS } };
       const d = dgAt(map, x, y); return d ? { to: d } : null;
