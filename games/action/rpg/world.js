@@ -658,7 +658,7 @@
     map.paintV = P; map.houses = []; map.props = []; map.ponds = [];
   }
   function paintedArt(map) {   // 바닥 전체 = 그림 · 나무·소품·건물 그림은 안 그림 (건물 이름표만 · game.js)
-    const P = Object.assign({}, map.paintV, moodOf(map.M) ? { img: map.paintV.img.replace('_ground', 'm_ground') } : null), keep = () => { map.objs = (map.objs || []).filter(o => o.b || o.more || o.hb || o.sign || o.jjGate || o.ysSign && map.ext || map.ext && (o.tx != null ? o.tx >= OW || o.ty >= OH : o.jj === 'deco' ? o.bx > OW * TS || o.by > OH * TS : o.p79 && (o.cx > OW * TS || o.by > OH * TS))); if (map.way) { map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y }); map.objs.sort((a, b) => a.sy - b.sy); } (P.over || []).forEach(q => map.objs.push({ over: true, img: { width: q[2], height: q[3] }, x: q[0], y: q[1], sy: q[4] })); map.glows = (P.glows || []).map(g => ({ x: g[0], y: g[1], r: g[2] || 80, col: g[3] || '#FFD27A' })); };
+    const P = Object.assign({}, map.paintV, moodOf(map.M) ? { img: map.paintV.img.replace('_ground', 'm_ground') } : null), keep = () => { map.objs = (map.objs || []).filter(o => o.b || o.more || o.hb || o.sign || o.jjGate || o.ysSign && map.ext || map.ext && (o.tx != null ? !inArt(map, o.tx, o.ty) : o.jj === 'deco' ? !inArt(map, o.bx / TS | 0, (o.by - 3) / TS | 0) : o.p79 && !inArt(map, o.cx / TS | 0, (o.by - 6) / TS | 0))); if (map.way) { map.objs.push({ way: true, img: { width: 200, height: 176 }, x: map.way.x - 100, y: map.way.y - 170, sy: map.way.y }); map.objs.sort((a, b) => a.sy - b.sy); } (P.over || []).forEach(q => map.objs.push({ over: true, img: { width: q[2], height: q[3] }, x: q[0], y: q[1], sy: q[4] })); map.glows = (P.glows || []).map(g => ({ x: g[0], y: g[1], r: g[2] || 80, col: g[3] || '#FFD27A' })); };
     const art = () => { const im = img79(P.img); if (!im) return false; const g = map.ground.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; if (map.ext) bigArt(g, map, im); else g.drawImage(im, 0, 0, map.w * TS, map.h * TS); if (map.sea) window.GoRPGHarbor.paint(map, g, { TS, mk, shade, seeded, noise2 }); return true; };
     keep(); map.reArt = () => { keep(); if (art()) map.mini = map.ground; }; if (!art()) img79(P.img, map.reArt); else map.mini = map.ground;
   }
@@ -668,7 +668,7 @@
   const OW = 50, OH = 32, BW = 78, BH = 46, PASS = { v1: 40, v9: 39 };   // PASS = 아래 출구가 없는 그림 마을에서 아랫동네로 내려가는 칸 (그림 속 길 자리)
   /* 그림 마을의 새 동네 땅은 그 그림에서 풀밭·길 빛깔을 재어 같은 색으로 맞춤: [풀밭 칸 x, y, 길 칸 x, y] */
   const SAMPLE = { v1: [31.5, 21, 24, 12.2], v2: [14, 16.3, 14, 12], v3: [46, 25, 27, 12], v4: [9, 26.2, 31, 13.6], v5: [6, 24, 14, 12], v6: [14, 21, 12, 13.6], v7: [28.7, 17, 26, 23], v8: [16, 13.5, 12, 15.2], v9: [15, 14.5, 26.4, 22] };
-  const GRASS = { v4: [104, 98, 46] };   // 충주: 그림 속은 모래 마당이라 새 동네까지 흙빛이 되던 것을 그림 둘레의 풀빛으로
+  const GRASS = { v2: [82, 90, 44], v4: [104, 98, 46] };   // 충주: 그림 속은 모래 마당이라 새 동네까지 흙빛이 되던 것을 그림 둘레의 풀빛으로
   const LOOK = { v3: 1, v4: 1, v7: 1, v9: 4 };   // 새 동네의 나무: 그림 속 숲과 어울리는 지역의 것으로 (선인장·수정·숯나무 대신)
   function extTex(map, TX) {
     const S = map.ext && map.paintV && SAMPLE[map.id], art = S && img79(vilArt(map.M)); if (!art) return null; const k = art.naturalWidth / OW;
@@ -725,6 +725,61 @@
     return map.t;
   }
   /* 그림 마을 가운데 뱃길이 있는 곳 (부산·통영 = 오른쪽·아래로 바다를 더 붙임 · 의주 = 왼쪽 가장자리가 압록강) */
+  /* ================= 큰 고을을 한가운데로 (선생님 12/29 22:42 "왼쪽 위에 치우친 것들을 가운데에, 동서남북에 집을 둬서 둘러싸인 느낌") =================
+   *  원래 마을 그림(50×32칸)을 새 지도의 가운데에 놓고, 그림 둘레의 어두운 숲(cut)은 오려 내 새 땅과 이음 · 사방에 고리 길과 집 */
+  const RING = {
+    v2: { W: 88, H: 54, x: 19, y: 11, img: 'v2',
+      cut: [[0, 0, 50, 4.7], [0, 4.7, 5.6, 5.3], [44.2, 4.7, 5.8, 4.3], [0, 9, 2.8, 2.7], [47.2, 9, 2.8, 2.7], [13.4, 14.15, 4.4, 3.6], [0, 14.1, 2, 18], [2, 27, 6, 5], [8, 27.6, 8.6, 4.4], [47.6, 14, 2.4, 18], [38.6, 27.4, 11.4, 4.6], [28, 30.2, 11, 1.8], [0, 31, 17.4, 1]],
+      clear: [[47, 40, 13, 6]],
+      link: [[[44.4, 9.6], [44.8, 13], [44.6, 16], [44.6, 18.5]], [[35.2, 38.6], [34.4, 40.6], [31.6, 42.8], [30.6, 45.5], [30.4, 49.4]], [[57.5, 39.2], [60, 41], [61.6, 44], [61.6, 49.4]]] }
+  };
+  const inArt = (map, x, y) => { const a = map.artAt; return a ? x >= a.x && y >= a.y && x < a.x + OW && y < a.y + OH && !a.cut.some(q => x + 0.5 >= a.x + q[0] && y + 0.5 >= a.y + q[1] && x + 0.5 < a.x + q[0] + q[2] && y + 0.5 < a.y + q[1] + q[3]) : x < OW && y < OH; };
+  function ringTown(map) {
+    const { id, w, h, t: t0 } = map, C = RING[id], { W, H, x: ox, y: oy } = C, t = new Uint8Array(W * H), rnd = seeded('ring-' + id), FREE = [0, 2, 3, 5];
+    map.artAt = { x: ox, y: oy, cut: C.cut };
+    // 1) 원래 마을의 자리를 모두 가운데로 옮김
+    const px = p => p && [p[0] + ox * TS, p[1] + oy * TS].concat(p.slice(2)), P = map.paintV;
+    new Set(map.buildings.concat(map.doors)).forEach(b => { b.x += ox; b.y += oy; b.door = Object.assign({}, b.door, { x: b.door.x + ox, y: b.door.y + oy }); });
+    if (map.forge) map.forge = Object.assign({}, map.forge, { x: map.forge.x + ox, y: map.forge.y + oy });
+    if (map.station) { const q = map.station; map.station = Object.assign({}, q, { x: q.x + ox, y: q.y + oy, nx: q.nx + ox, path: q.path + ox }); }
+    if (map.fx != null) { map.fx += ox; map.fy += oy; }
+    if (map.way) { map.way.x += ox * TS; map.way.y += oy * TS; }
+    map.paintV = Object.assign({}, P, { store: px(P.store), shop: px(P.shop), over: P.over && P.over.map(q => [q[0] + ox * TS, q[1] + oy * TS, q[2], q[3], q[4] + oy * TS]), glows: P.glows && P.glows.map(px), npc: P.npc && Object.fromEntries(Object.entries(P.npc).map(([k, v]) => [k, px(v)])) });
+    map.gates = map.gates.map(g => { const d = g.side === 'l' || g.side === 'r' ? oy : ox; return Object.assign({}, g, { a0: g.a0 + d, a1: g.a1 + d }); });
+    const mid = map.mid = map.mid + oy, cy = mid + 1, at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 2 : t[y * W + x]), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W && y < H) t[y * W + x] = v; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inArt(map, x + ox, y + oy)) { const v = t0[y * w + x]; set(x + ox, y + oy, (x === 0 || y === 0 || x === w - 1 || y === h - 1) && v === 2 ? 0 : v); }
+    // 2) 테두리 숲
+    for (let x = 0; x < W; x++) [[0, 1], [1, 0.75], [2, 0.3], [H - 1, 1], [H - 2, 0.55]].forEach(([y, p]) => { if (rnd() < p) set(x, y, 2); });
+    for (let y = 0; y < H; y++) [[0, 1], [1, 0.6], [W - 1, 1], [W - 2, 0.6]].forEach(([x, p]) => { if (rnd() < p) set(x, y, 2); });
+    // 3) 길: 가운데 큰길 · 마을을 한 바퀴 도는 고리 길 · 고리와 가운데를 잇는 골목
+    const roads = [], plazas = [], line = (pts, wd, main) => { const r = { pts, w: wd, main: !!main }; r.d = denseCurve(pts); roads.push(r); }, L = 10, R2 = W - 10, U = 9.6, B = H - 4.6, wav = (a, b, f) => { const n = Math.max(2, Math.round(Math.abs(b - a) / 5)), o = []; for (let i = 0; i <= n; i++) o.push(f(a + (b - a) * i / n)); return o; };
+    line([[-1, cy], [4, cy + 0.2], [L, cy], [ox + 1, cy - 0.3]], 2.8, true); line([[ox + OW - 1, cy - 0.3], [R2, cy], [W - 4, cy + 0.2], [W + 1, cy]], 2.8, true);
+    line(wav(L, R2, x => [x, U + 0.4 * Math.sin(x * 0.27)]), 2.3); line(wav(L, R2, x => [x, B + 0.4 * Math.sin(x * 0.23)]), 2.4); line(wav(U, B, y => [L + 0.4 * Math.sin(y * 0.3), y]), 2.3); line(wav(U, B, y => [R2 + 0.4 * Math.sin(y * 0.26), y]), 2.3);
+    map.gates.forEach(g => { const c = gateMid(g); if (g.side === 'd') line([[c, oy + OH - 2], [c, B], [c, H + 1]], 2.6); else if (g.side === 'u') line([[c, oy + 4], [c, U], [c, -1]], 2.6); });
+    C.link.forEach(p => line(p, 2.1));
+    [[L, U], [R2, U], [L, B], [R2, B]].forEach(([x, y]) => plazas.push({ x, y, r: 2.3 })); plazas.push({ x: L, y: cy, r: 2.6 }, { x: R2, y: cy, r: 2.6 }, { x: 53, y: B - 1.2, r: 3.4 });
+    const inRoad = (X, Y) => roads.some(r => r.d.some(([x, y]) => (x - X) ** 2 + (y - Y) ** 2 <= (r.w / 2) ** 2)) || plazas.some(q => (q.x - X) ** 2 + (q.y - Y) ** 2 <= q.r * q.r);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!inArt(map, x, y) && FREE.includes(at(x, y)) && inRoad(x + 0.5, y + 0.5)) set(x, y, 1);
+    map.gates.forEach(g => { for (let k = g.a0; k <= g.a1; k++) for (let d = 0; d < 2; d++) g.side === 'l' ? set(d, k, 1) : g.side === 'r' ? set(W - 1 - d, k, 1) : g.side === 'u' ? set(k, d, 1) : set(k, H - 1 - d, 1); });
+    // 4) 동서남북의 집 (모두 아래쪽 길을 바라봄)
+    map.props = []; map.lots = [];
+    const put = (n, x0, y0, fw, fh, pw, o) => { for (let y = y0 - (o ? 1 : 0); y < y0 + fh; y++) for (let x = x0; x < x0 + fw; x++) if (inArt(map, x, y) || !FREE.includes(at(x, y)) && !(at(x, y) === 1 && !o)) return false;
+      for (let y = y0 - (o ? 4 : 1); y <= y0 + fh; y++) for (let x = x0 - 1; x <= x0 + fw; x++) if (!inArt(map, x, y) && y > 0 && x > 0 && x < W - 1 && y < H - 1 && [2, 3].includes(at(x, y))) set(x, y, 0);
+      for (let y = y0; y < y0 + fh; y++) for (let x = x0; x < x0 + fw; x++) set(x, y, 10); map.props.push(Object.assign({ n, x: x0, y: y0, fw, fh, pw }, o || {})); return true; };
+    [['kr_pavil2', 51, 45, 4, 2, 166], ['dc_lantern', 49, 47, 1, 1, 46], ['dc_lantern', 56, 47, 1, 1, 46], ['kr_well', 6, 27, 2, 1, 96], ['kr_well', W - 8, 20, 2, 1, 96], ['dc_jars', W - 8, 28, 2, 1, 64], ['dc_hay', 13, 28, 2, 1, 84], ['dc_jangseung', 6, 21, 1, 1, 70], ['dc_jangseung', W - 6, 21, 1, 1, 70], ['dc_hay', 66, 12, 2, 1, 80], ['dc_jars', 24, 12, 2, 1, 64]].forEach(q => put(...q));
+    const pool = ['n_kr_h4', 'n_kr_h1', 'n_kr_h2', 'n_kr_h6', 'n_kr_h3', 'n_kr_h5'], sn = map.M.region === 5 ? 's' : '', S = [];
+    [[13, 6], [20, 5], [27, 6], [34, 5], [48, 6], [55, 5], [62, 6], [69, 5]].forEach(q => S.push(q)); [[14, 0], [22, 1], [34, 0], [44, 1], [57, 0], [65, 1], [71, 0]].forEach(([x, d]) => S.push([x, H - 9 - d]));
+    [[3, 13], [13, 14], [2, 18], [12, 19], [3, 32], [13, 31], [2, 37], [12, 36], [3, 42], [12, 41]].forEach(([x, y], i) => S.push([x, y], [W - 5 - x, y + (i % 3 === 1 ? 1 : 0)]));
+    let k = Math.floor(rnd() * 6); S.forEach(([x, y]) => { x = Math.round(x); const n = pool[k++ % pool.length]; if (put(n + sn, x, y, 5, 2, 174, { house: true })) map.lots.push([x + 2.5, y + 3]); });
+    // 5) 나무와 꽃: 나무에서 먼 곳부터 골고루. 집과 표지판, 길은 덮지 않음
+    { const Q = [], TR = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const v = at(x, y); if (v === 2 && !inArt(map, x, y)) TR.push([x, y]); else if ((v === 0 || v === 5) && !inArt(map, x, y)) Q.push([x, y]); }
+      for (let i = Q.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [Q[i], Q[j]] = [Q[j], Q[i]]; }
+      for (const [gap, p] of [[3.6, 1], [2.6, 0.85], [2, 0.4]]) for (const [x, y] of Q) { if (rnd() > p || at(x, y) === 2 || C.clear.some(q => x >= q[0] && y >= q[1] && x < q[0] + q[2] && y < q[1] + q[3]) || TR.some(q => Math.hypot(q[0] - x, (q[1] - y) * 1.2) < gap)) continue; let bad = at(x, y - 1) === 1 || at(x, y - 2) === 1 || [3, 4].some(j => Math.abs(y - j - cy) < 1.5) || at(x, y + 1) === 1 && rnd() < 0.5; for (let j = -1; j <= 3 && !bad; j++) for (let i = -1; i <= 1; i++) if ([10, 6, 7, 9, 11].includes(at(x + i, y - j))) bad = true; if (bad) continue; set(x, y, 2); TR.push([x, y]); }
+      Q.forEach(([x, y]) => { if (at(x, y) === 0 && rnd() < 0.16) set(x, y, 5); }); }
+    map.ext = true; map.t = t; map.w = W; map.h = H; map.at = at; map.set = set; map.startL = { x: 2.5 * TS, y: (cy + 0.2) * TS }; map.startR = { x: (W - 2.5) * TS, y: (cy + 0.2) * TS };
+    map.spread = { a1: [W - 5, cy + 1.3], a2: [31, U + 0.4], a3: [47, B], v1: [L, 35], gear: [57.5, B - 1], e0: [49.5, B - 1.4], y1: [R2, 34], y3: [R2, 16] }; map.hellAt = [L, 13.5];
+    map.roads = roads; map.plazas = plazas; map.props.forEach(p => img79(p.n)); return t;
+  }
   function harborTown(map) {
     const HB = window.GoRPGHarbor, gs = HB.sides(D, map.gates); if (!gs.length) return; const l = gs.some(g => g.side === 'l'), W0 = map.w, H0 = map.h, sd = new Set(gs.map(g => g.side)), W = W0 + (sd.has('r') ? 17 : 0), H = H0 + (sd.has('d') ? 13 : 0), t = new Uint8Array(W * H).fill(2), t0 = map.t;
     map.gates.forEach(g => { if (sd.has(g.side) && !gs.includes(g)) gs.push(g); });   // 바다 쪽에 함께 있는 던전 입구도 배로
@@ -732,7 +787,12 @@
     map.t = t; map.w = W; map.h = H; map.pk = new Uint8Array(W * H); map.at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 2 : t[y * W + x]); map.set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W && y < H) t[y * W + x] = v; };
     HB.dock(map, D, gs, { l: 5, u: 0, r: W0, d: H0 }, l ? { c0: 1.1, len: 3, noFar: true } : {});
   }
-  function bigArt(g, map, im) {   // 그림 마을: 원래 그림은 제자리에, 오른쪽·아래 끝은 새 땅으로 부드럽게 이어지게
+  function ringArt(g, map, im) {   // 가운데 그림: 둘레의 어두운 숲을 부드럽게 오려 내고 얹음
+    const a = map.artAt, X = OW * TS, Y = OH * TS, K = 8, [m, mx] = mk(X / K, Y / K), [c, x] = mk(X, Y), [b, bx] = mk(X / K, Y / K); mx.fillStyle = '#fff'; mx.fillRect(4, 4, X / K - 8, Y / K - 8); { const u = TS / K, r = seeded('cut-' + map.id); a.cut.forEach(q => mx.clearRect(q[0] * u, q[1] * u, q[2] * u, q[3] * u)); mx.globalCompositeOperation = 'destination-out'; a.cut.forEach(([X0, Y0, w2, h2], i) => { if (h2 < 3 && i > 2) return; for (let k = 0; k < (w2 + h2) * 0.9; k++) { const e = r() * 2 * (w2 + h2), q = e < w2 ? [X0 + e, Y0] : e < 2 * w2 ? [X0 + e - w2, Y0 + h2] : e < 2 * w2 + h2 ? [X0, Y0 + e - 2 * w2] : [X0 + w2, Y0 + e - 2 * w2 - h2]; mx.beginPath(); mx.arc(q[0] * u, q[1] * u, (0.2 + r() * 0.35) * u, 0, 7); mx.fill(); } }); }   // 물결 가장자리
+    bx.filter = 'blur(2.2px)'; bx.drawImage(m, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, X, Y); x.globalCompositeOperation = 'destination-in'; x.drawImage(b, 0, 0, X, Y); g.drawImage(c, a.x * TS, a.y * TS);
+  }
+  function bigArt(g, map, im) {
+    if (map.artAt) return ringArt(g, map, im);   // 그림 마을: 원래 그림은 제자리에, 오른쪽·아래 끝은 새 땅으로 부드럽게 이어지게
     const X = OW * TS, Y = OH * TS, F = 44, [c, x] = mk(X, Y); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, X, Y); x.globalCompositeOperation = 'destination-out';
     let q = x.createLinearGradient(X - F, 0, X, 0); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = q; x.fillRect(X - F, 0, F, Y); q = x.createLinearGradient(0, Y - F, 0, Y); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = q; x.fillRect(0, Y - F, X, F);
     g.drawImage(c, 0, 0);
@@ -1007,7 +1067,7 @@
     }
     if (M.links) map.gates.filter(g => g.town).forEach(g => openGate(map, g));
     if (M.kind === 'village') waySpot(map);
-    if (M.big) { bigTown(map); window.GoRPGShops.grow(map, D, SOLID); t = map.t; w = map.w; h = map.h; }
+    if (M.big) { if (RING[id]) ringTown(map); else bigTown(map); window.GoRPGShops.grow(map, D, SOLID); t = map.t; w = map.w; h = map.h; }
     // 갈 수 없는 빈칸은 막기 (몬스터가 갇히지 않게) + 몬스터가 나올 칸 목록
     const s0x = M.flow ? clamp(Math.floor(map.startL.x / TS), 1, w - 2) : 2, s0y = M.flow ? clamp(Math.floor(map.startL.y / TS), 1, h - 2) : mid, seen = new Uint8Array(w * h), q = [[s0x, s0y]]; seen[s0y * w + s0x] = 1;
     while (q.length) {
@@ -1583,7 +1643,7 @@
     const TX = texOf(map), NEED = TX.concat(river === 'sand' ? ['r0m_ground'] : [], map.ext && map.paintV ? [vilArt(map.M)] : [], (map.ponds || []).map(p => p.k), (map.dgs || []).map(d => d.k), LAVA_ART && map.M.hell ? POOL_ART[poolKind(map, texOf(map)[2])].slice(0, 2) : []), ok = NEED.every(n => img79(n)), pat = ok ? (extTex(map, TX) || TX.map(n => img79(n))).map(im => x.createPattern(im, 'repeat')) : null;
     if (!ok && !map.texWait) {   // v82 고침: 이미 받은 그림은 기다릴 수에서 빼야 함 (전에는 하나라도 먼저 받아져 있으면 영영 다시 안 그렸음)
       map.texWait = true; const need = NEED.filter(n => !img79(n)); let left = need.length;
-      const done = () => { if (--left > 0) return; map.texWait = false; if (mapCache[map.id] === map) { map.ground = paintGround(map); if (map.M.jj && D.JJ) jjProps(map); else if (!map.paintV || map.ext) regionDeco(map); if (map.reArt) map.reArt(); } };   // v224 다시 그리면 진주성 소품도 다시
+      const done = () => { if (--left > 0) return; map.texWait = false; if (mapCache[map.id] === map) { map.ground = paintGround(map); if (map.M.jj && D.JJ) jjProps(map); else if (!map.paintV || map.ext) regionDeco(map); window.GoRPGShops.art(map); if (map.reArt) map.reArt(); } };   // v224 다시 그리면 진주성 소품도 다시
       need.forEach(n => img79(n, done));
     }
     if (ok) {   // 1) 땅 = 재질 무늬 + 큰 얼룩(밝게·어둡게)으로 단조로움 깨기
@@ -1675,7 +1735,7 @@
     // 5) 나무·바위 → 그림 조각 + 땅 그림자
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
       const v = at(tx, ty); if (v !== 2 && v !== 3) continue;
-      if (map.ext && map.paintV && tx < OW && ty < OH) continue;   // 그림 속 나무
+      if (map.ext && map.paintV && inArt(map, tx, ty)) continue;   // 그림 속 나무
       if (map.M.def && map.M.def.art) continue;   // v152 그림 지도(사방신·회합·전당) = 테두리는 막혀 있되 나무·바위는 안 그림
       const kind = v === 2 ? R.block : R.block2, vr = Math.floor(rnd() * 3), spr = blockSprite(kind, vr, R);
       x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(tx * TS + 16, ty * TS + 28, 15, 6, 0, 0, Math.PI * 2); x.fill();
