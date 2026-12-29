@@ -220,7 +220,7 @@
       const idle = near.filter(n => n.st === 'do' && n.p.role !== 'kid'); for (const a of idle) { const b = idle.find(o => o !== a && Math.abs(o.x - a.x) < 110 && Math.abs(o.y - a.y) < 50); if (b && Math.random() < 0.5) { a.face = b.x < a.x ? -1 : 1; b.face = -a.face; chat = { a, b, p: pick(PAIR), n: 0, t: 3.2 }; a.say = chat.p[0]; a.sayT = 3; return; } }
       const s = near.find(n => n.p.cry && (n.p.mat == null || n.work === 'sell') && n.st !== 'in' && !(n.cryAt > t)); if (s) { s.cryAt = t + 20000; s.say = pick(s.p.cry); s.sayT = 2.6; sayAt = t + 5000; }
     }
-    // 적이 쳐들어오면 모두 집으로 뛰어감 (riftui.js). 쓰러진 사람은 죽지 않고 다침
+    // 적이 쳐들어오면 모두 집으로 뛰어감 (riftui.js). 쓰러진 사람은 화면에서 사라지고, 마을 인구가 줄어듦 (rift.js hurt)
     const FLEE = ['어서 집으로 피하시오!', '저기 몰려온다!', '아이들부터 들여보내!', '문을 꼭 걸어 잠가!'];
     function flee() { let k = 0; chat = null; T.L.forEach(n => { if (n.st === 'in' || n.st === 'down') return; n.st = 'go'; n.do = null; n.work = ''; n.haul = null; n.k = 'home'; n.goal = n.home; n.cell = -1; n.nx = null; if (k++ < 6 && Math.hypot(n.x - G.px, n.y - G.py) < 420) { n.say = pick(FLEE); n.sayT = 3; } }); }
     const crowd = () => (T && !T.wild && T.map === G.map ? { size: () => T.L.length, out: () => T.L.filter(n => n.st !== 'in' && n.st !== 'down'), fall: n => { n.st = 'down'; n.t = 16; n.say = null; n.moving = false; }, calm: () => { T.scare = false; } } : null);
