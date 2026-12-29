@@ -75,7 +75,7 @@
     const sq = o.sq || {}, ask = m => (vis.has(m.id) ? SD.at(m) : null), askN = SD.ROUTES.filter(R => sq[R.key]).length, askW = ` · 들어준 부탁 ${askN}/${SD.ROUTES.length}`;   // 부탁하는 사람이 있는 곳 (가 본 곳만)
     const askTxt = m => { const R = ask(m); return !R ? '' : ` · ${sq[R.key] ? '✔ 들어준 부탁' : '❗ 부탁'}: ${R.name} (${SD.rwTxt(R.rw, D.ELEM)})`; };
     // 마을 = 특별한 채집물, 스테이지 = 지역 특산 (region.js)
-    const ecoTxt = m => { const G = window.GoRPGRegion; if (m.kind === 'village') return ` · 특별한 채집물 ${window.GoRPGMarket.reps(m).map(q => D.ITEMS['m_' + q].name).join(', ')}`; const L = G.matsOf(m); return L.length ? ` · ${G.TR[G.traitOf(m)].name} · 특산 ${L.map(k => D.ITEMS['m_' + k].name).join(', ')}` : ''; };
+    const ecoTxt = m => { const G = window.GoRPGRegion; if (m.kind === 'village') return ` · 특별한 채집물 ${window.GoRPGMarket.reps(m).map(q => D.ITEMS['m_' + q].name).join(', ')}`; const L = G.matsOf(m); return L.length ? ` · ${G.TR[G.traitOf(m)].name} · 특산 ${L.map(k => D.ITEMS['m_' + k].name).join(', ')}${window.GoRPGGather.placeTxt(m)}` : ''; };
     const say = () => {
       const m = BY[V.pick]; if (V.safe && WD) { const h = m ? WD.hotAt(m.id) : null; if (h != null) { note.textContent = `${title(m)} · 이 길의 요괴 기세 ${h} (${WD.hotOf(h)[1]})${WD.onRoad(WD.W().o, window.GoRPGGuild.RS[m.id]) ? ' · 토벌령이 내린 길' : ''}`; return; } if (!m) { note.textContent = WD.W().hot ? '초록 평온 · 노랑 술렁임 · 주황 위험 · 빨강 습격 · 깃발 토=토벌령, 공=공사, 잔=잔치, 침=요괴왕의 침공' : '길 소식을 받고 있어요…'; return; } }
       if (!m) { note.textContent = done ? `${C.name}를 모두 돌아보았어요!${askW}` : `${C.name} · 마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}${askW}`; return; }

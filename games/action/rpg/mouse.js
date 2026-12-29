@@ -68,6 +68,7 @@
     function dgAt(map, x, y) { for (const [dx, dy] of [[0, 6], [0, 26], [0, -14], [-20, 6], [20, 6]]) { const d = X.dungeonAt(map, x + dx, y + dy); if (d && X.stand(map, x + dx, y + dy)) return { at: d, x: (Math.floor((x + dx) / TS) + 0.5) * TS, y: (Math.floor((y + dy - 6) / TS) + 0.7) * TS + 6 }; } return null; }
     function pick(x, y) {   // { mon } · { npc } · { to } · null = 그냥 땅
       const map = G.map, m = monAt(x, y); if (m) return { mon: m }; const n = npcAt(x, y); if (n) return { npc: n };
+      const q = !map.room && X.nodeAt ? X.nodeAt(x, y) : null; if (q) return { node: q };   // 채집 자리 (gather.js)
       const g = gateTo(map, x, y); if (g) return { to: g }; if (map.room) return null;
       const b = houseAt(map, x, y); if (b) return { to: { at: b, x: (b.door.x + 0.5) * TS, y: (b.door.y + 0.8) * TS } };
       const d = dgAt(map, x, y); return d ? { to: d } : null;
@@ -75,9 +76,10 @@
 
     function go(x, y, pass, more) { const map = G.map; x = Math.max(5, Math.min(map.w * TS - 5, x)); y = Math.max(9, Math.min(map.h * TS - 3, y)); start(Object.assign({ gx: x, gy: y, pass: pass || [], path: route(map, x, y, pass || []) }, more)); return nav.path.length > 0; }
     function press(id, q) {   // 마우스를 누름 (q = 화면 자리)
-      const p = X.world(q), k = pick(p.x, p.y); hold = null;
+      const p = X.world(q), k = pick(p.x, p.y); hold = null; if (X.nodeGo) X.nodeGo((k && k.node) || null);
       if (k && k.mon) { start({ mon: k.mon }); mark = null; return 'mon'; }
       if (k && k.npc) { const n = k.npc, s = n.talk || { x: n.x, y: n.y + (n.mural ? 30 : 24) }; if (go(s.x, s.y, [], { npc: n })) mark = { x: n.x, y: n.y + 4, t: 0 }; return 'npc'; }
+      if (k && k.node) { go(k.node.x, k.node.y + 6); mark = { x: k.node.x, y: k.node.y + 4, t: 0 }; return 'node'; }
       if (k && k.to) { go(k.to.x, k.to.y, [k.to.at]); mark = { x: k.to.x, y: k.to.y, t: 0 }; return 'to'; }
       go(p.x, p.y); const e = nav.path[nav.path.length - 1]; if (e) mark = { x: e[0], y: e[1], t: 0 }; hold = { id, q, t: 0, wait: 0 }; return 'go';
     }

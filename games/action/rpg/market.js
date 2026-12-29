@@ -35,7 +35,8 @@
   const need = (V, k) => { const p = PRICE[k], b = p <= 20 ? 300 : p < 60 ? 180 : 60, z = VL.size(V); return Math.max(10, Math.round(b * z * (reps(V).includes(k) ? 1 : basic(k) ? 0.6 : 1 / 3) / 10) * 10); };
   const restAt = (V, k, t, w, h) => Math.round(need(V, k) * soft((reps(V).includes(k) ? CFG.REP : basic(k) ? CFG.BAS : CFG.ETC) * VL.wave(VL.VN[V.id], VL.KN[k], t) * (1 + VL.CFG.WORK * w) * window.GoRPGGuild.danger(h || 0)));
   const rest = (V, k) => (ready(V) ? restAt(V, k, cur.at, cur.s.w, cur.h) : restAt(V, k, Date.now(), 0));   // 받은 때의 값으로 멈춰 둠 (화면에 보인 값 그대로 사고팔게)
-  const rateAt = (V, k, s) => Math.min(CFG.HIGH, Math.max(CFG.LOW, Math.pow(need(V, k) / Math.max(1, s), CFG.POW)));
+  const fixed = k => { const it = D.ITEMS['m_' + k]; return it && it.fix ? it.sell : 0; };   // 채집으로만 얻는 것(gather.js)은 재고 없이 늘 같은 값 · 서버에도 보내지 않음
+  const rateAt = (V, k, s) => fixed(k) ? 1 : Math.min(CFG.HIGH, Math.max(CFG.LOW, Math.pow(need(V, k) / Math.max(1, s), CFG.POW)));
   /* ---------- 재고 (off = 보통 때와의 차이) ---------- */
   let cur = null;   // { v 마을 id, at 받은 때, off { 채집물: 차이 }, s 시설 단계와 금고, news 소식, ped 보부상 }
   const Hub = () => window.GameHub, live = () => { const H = Hub(); return !!(H && H.mode === 'online' && H._sb && H.user); };
@@ -64,20 +65,21 @@
   const canBuy = (V, k) => Math.max(0, stock(V, k) - floor(V, k));   // 대표는 모두, 기본은 20%를 남기고, 다른 것은 누군가 팔고 갔거나 보부상이 가져온 것만
   // n개를 하나씩 사고팔 때의 합: 하나 팔 때마다 재고 +1, 살 때마다 −1
   let hateOf = () => 1;   // 마차를 습격해 상단의 미움을 사면 비싸짐 (guildui.js)
-  function sum(V, k, s, n, buy) { const hk = buy ? hateOf(V) : 1; let g = 0; for (let j = 0; j < n; j++) { g += buy ? Math.max(1, Math.ceil(PRICE[k] * CFG.FEE * hk * rateAt(V, k, s))) : Math.max(1, Math.floor(PRICE[k] * rateAt(V, k, s + 1))); s += buy ? -1 : 1; } return g; }
-  const quote = (V, k, n, buy) => sum(V, k, stock(V, k), Math.min(n, CFG.MAXN), buy);
+  function sum(V, k, s, n, buy) { if (fixed(k)) return fixed(k) * n; const hk = buy ? hateOf(V) : 1; let g = 0; for (let j = 0; j < n; j++) { g += buy ? Math.max(1, Math.ceil(PRICE[k] * CFG.FEE * hk * rateAt(V, k, s))) : Math.max(1, Math.floor(PRICE[k] * rateAt(V, k, s + 1))); s += buy ? -1 : 1; } return g; }
+  const quote = (V, k, n, buy) => sum(V, k, fixed(k) ? 0 : stock(V, k), Math.min(n, CFG.MAXN), buy);
   // 사고팔기: 서버가 재고를 먼저 옮기고, 옮기기 바로 전 재고로 값을 셈함 → { 채집물: { n, g } }
   async function trade(V, list, buy) {
-    const mv = list.slice(0, 60).map(([k, n]) => ({ i: k, d: (buy ? -1 : 1) * Math.min(CFG.MAXN, n), f: Math.min(0, floor(V, k) - rest(V, k)) }));
+    const own = {}; list = list.slice(0, 60).filter(([k, n]) => { if (!fixed(k)) return true; if (!buy) { const q = Math.min(CFG.MAXN, n); own[k] = { n: q, g: fixed(k) * q }; } return false; }); if (!list.length) return own;
+    const mv = list.map(([k, n]) => ({ i: k, d: (buy ? -1 : 1) * Math.min(CFG.MAXN, n), f: Math.min(0, floor(V, k) - rest(V, k)) }));
     const r = await call('rpg_market_trade', { p_v: V.id, p_moves: mv }, () => local.trade(V.id, mv)), out = {};
     if (!ready(V)) cur = { v: V.id, at: Date.now(), off: {}, s: VL.fresh(), news: [], ped: null };
     Object.keys(r).forEach(k => { const [b, d] = r[k], n = Math.abs(d); out[k] = { n, g: sum(V, k, Math.max(0, rest(V, k) + b), n, buy) }; cur.off[k] = b + d; });
     VL.tax(V.id, Math.round(Object.values(out).reduce((a, x) => a + x.g, 0) * VL.CFG.PTAX));   // 장사 세금 (서버에서는 rpg_market_trade 가 걷음)
-    return out;
+    return Object.assign(out, own);
   }
   /* ---------- 마을 재고로 정해지는 값 (약방 · 장비 상인 · 대장간) ----------
    *  쓰는 재료들의 (재고 ÷ 기준) 평균 = 넉넉함. 1 = 보통 값, 넉넉하면 싸고 모자라면 비쌈 */
   const plenty = (V, L) => { const a = L.filter((k, i) => PRICE[k] && L.indexOf(k) === i); return a.length ? a.reduce((s, k) => s + Math.min(1.6, stock(V, k) / need(V, k)), 0) / a.length : 1; };
   const byStock = (p, lo, hi) => Math.round(Math.min(hi, Math.max(lo, Math.pow(Math.max(0.05, p), -1.2))) * 100) / 100;
-  window.GoRPGMarket = { give: (v, k, n) => local.trade(v, [{ i: k, d: n, f: 0 }]), setHate: f => { hateOf = f; }, fade, soft, restAt, rateAt, basic, plenty, byStock, state: V => (ready(V) ? cur : null), stale: () => { if (cur) cur.old = 1; }, CFG, PRICE, reps, need, rest, stock, canBuy, rate: (V, k) => rateAt(V, k, stock(V, k)), quote, load, ready, trade, age: () => (cur && !cur.old ? Date.now() - cur.at : 1e9), isShared: () => live() && shared };
+  window.GoRPGMarket = { give: (v, k, n) => local.trade(v, [{ i: k, d: n, f: 0 }]), setHate: f => { hateOf = f; }, fade, soft, restAt, rateAt, basic, plenty, byStock, state: V => (ready(V) ? cur : null), stale: () => { if (cur) cur.old = 1; }, CFG, PRICE, reps, need, rest, stock, canBuy, rate: (V, k) => (fixed(k) ? 1 : rateAt(V, k, stock(V, k))), quote, load, ready, trade, age: () => (cur && !cur.old ? Date.now() - cur.at : 1e9), isShared: () => live() && shared };
 })();
