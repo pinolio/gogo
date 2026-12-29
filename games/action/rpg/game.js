@@ -6034,7 +6034,7 @@
         prof: id => BOOK.mul(profOf('js.' + id)), used: id => profUp('js.' + id),   // 숙련도
         net: id => { if (net && net.joined) { const [dx, dy] = aimDir(250); net.cast({ id, x: Math.round(G.px), y: Math.round(G.py - 22), dx: +dx.toFixed(2), dy: +dy.toFixed(2) }); } } });
       // 무기 스킬 (wpskill.js · 선생님 12/29)
-      const ws = WS.engine({ G, S: () => S, ST: () => ST, hitMon, mDist: (m, x, y) => mDist(m, x, y), mPt: (m, x, y) => mPt(m, x, y), mBeam: (m, x, y, dx, dy, l, w) => mBeam(m, x, y, dx, dy, l, w), float, Fx, moveMon: (m, dx, dy) => moveMon(m, dx, dy), move: (dx, dy) => movePlayer(dx, dy), aim: r => aimDir(r), say: (t, s) => say(t, s),
+      const ws = WS.engine({ body: (c, pp, x, y, a, tint, V) => bodyAt(c, pp, x, y, a, tint, V), G, S: () => S, ST: () => ST, hitMon, mDist: (m, x, y) => mDist(m, x, y), mPt: (m, x, y) => mPt(m, x, y), mBeam: (m, x, y, dx, dy, l, w) => mBeam(m, x, y, dx, dy, l, w), float, Fx, moveMon: (m, dx, dy) => moveMon(m, dx, dy), move: (dx, dy) => movePlayer(dx, dy), aim: r => aimDir(r), say: (t, s) => say(t, s),
         cd: (id, k) => { if (G.cds[id] > 0) G.cds[id] = Math.max(0.05, G.cds[id] * k); }, peers: () => (net && net.joined ? net.peers : null), wim: w => (S.eq.weapon && ST && ST.wt === w ? P.itemImg(S.eq.weapon) : null) });
       // 중국 던전: 세 형제의 영혼 · 병마용 물결 · 여포 봉인 (cndg.js · 선생님 12/28)
       const cdg = window.GoRPGChinaDG.engine({ G, TS, Fx, S: () => S, ST: () => ST, hitMon, float, imm: immTxt, say: (t, s) => say(t, s), makeMon: (d, l) => makeMon(d, l), mDist: (m, x, y) => mDist(m, x, y), stand: (x, y) => canStand(G.map, x, y), img: n => img79(n), tier: () => dgTierRaw(), sync: () => ptSync(), room: () => roomKey(), send: m => { if (net && ptSync()) net.pSend(m); }, dirty: () => markDirty(true) });
@@ -7092,7 +7092,7 @@
         if (map.M.dr) drProps(list, now);   // v301 성벽·성문·지붕·넋
         js.list(list, now); ws.list(list, now); cdg.list(list, now); road.list(list, now); gather.list(list, now); quest.list(list, now); vill.list(list, now); list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
         lblHook(c); lblQ.length = 0; lblOn = !G.room && !lblDark(map);   // v333 여기부터 글자는 모아 두기
-        list.forEach(e => (e.me ? (js.hidden() || ws.hidden()) && !G.dead ? 0 : (js.riding() || ws.riding()) && !G.dead ? (c.save(), c.translate(0, -24), drawMe(c, now), c.restore(), js.horse(c, now)) : drawMe(c, now) : e.pet ? drawPetAt(c, e.pet.id, e.pet.x, e.pet.y, e.pet.face, now, e.pet.ph) : e.m ? drawMon(c, e.m, now) : e.n ? drawNpc(c, e.n, now) : e.pp ? drawPeer(c, e.pp, now) : e.drp ? e.drp(c) : drawObj(c, e.o, now)));
+        list.forEach(e => (e.me ? (js.hidden() || ws.hidden()) && !G.dead ? 0 : (js.riding() || ws.riding()) && !G.dead ? (c.save(), c.translate(0, -24), drawMe(c, now), c.restore(), js.horse(c, now)) : drawMe(c, now) : e.pet ? drawPetAt(c, e.pet.id, e.pet.x, e.pet.y, e.pet.face, now, e.pet.ph) : e.m ? drawMon(c, e.m, now) : e.n ? drawNpc(c, e.n, now) : e.pp ? (ws.peerHid(e.pp) ? 0 : drawPeer(c, e.pp, now)) : e.drp ? e.drp(c) : drawObj(c, e.o, now)));
         vill.drawCart(c, cx, cy, W);   // 호위하는 마차의 짐 막대 (bond.js)
         if (mood && MOODC[mood] && map.M.region !== 6 && map.M.region !== 8 || mood && map.paintV && MOODC[mood]) {   // v408 사람·나무·몬스터에 노을·달빛 색 (한 번 곱하기) · 밤에는 내 둘레가 은은하게 밝음
           c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = MOODC[mood][map.M.kind === 'village' ? 1 : 0]; c.fillRect(cx, cy, W, H);
@@ -7578,6 +7578,13 @@
         c.restore();
       }
       const myAura = () => { const w = S.eq.weapon && !S.hide && ITEMS[S.eq.weapon]; return w ? auraOf(w.en) : null; };
+      // 무기 스킬이 쓰는 내 캐릭터 그림 (뛰어오른 모습 · 분신) · pp = 다른 사람 · tint = 겹쳐 칠할 색 · V = 그 사람의 자세
+      function bodyAt(c, pp, x, y, a, tint, V) {
+        const q = pp || G, now = performance.now(), av = pp ? AV.normalize(pp.av || {}) : Hub.user ? Hub.user.avatar : AV.normalize({}), eq = pp ? pp.eq || {} : S.eq, hide = pp ? pp.hide : S.hide;
+        const pose = actPose(q, now), view = pose && q.view === 'b' ? 'f' : q.view || 'f', fs = figSet(av, eq, hide, 0, view), img = fs.img, s = img.width > AV.size.w ? 1 : 2, w = img.width * s, h = img.height * s;
+        c.save(); c.globalAlpha = Math.max(0, Math.min(1, a)); drawFig(c, img, Math.round(x - w / 2), Math.round(y - h + 2), w, h, (V && V.face) || q.face || 1, 0, false, eq.weapon && !hide ? 'left' : true, fs.side, 0, turnK(q), { pose, o: q, f: { av, eq, hide } }); c.restore();
+        if (tint) Fx.ghost(c, V || q, x, y, tint, a * 0.26); return true;
+      }
       function drawMe(c, now) {
         const pose = actPose(G, now), walkMv = (G.wamp || 0) > 0.02, fr = 0;   // v79 마법·공격 동작 · v105 걷기는 한 장을 조각내 부드럽게(drawFig) · v218 동작은 팔을 돌려서 (actPose · 걸으면서도)
         const view = pose && G.view === 'b' ? 'f' : G.view || 'f', fs = figSet(Hub.user ? Hub.user.avatar : AV.normalize({}), S.eq, S.hide, fr, view), img = fs.img;
@@ -7588,7 +7595,7 @@
         if (G.sageReady) { const fl = Math.sin(now / 120) * 2; c.save(); c.globalAlpha = 0.9; const fx0 = G.px, fy0 = G.py - 74 + fl; const g2 = c.createRadialGradient(fx0, fy0, 1, fx0, fy0, 13); g2.addColorStop(0, 'rgba(255,240,255,1)'); g2.addColorStop(0.45, 'rgba(199,155,255,.9)'); g2.addColorStop(1, 'rgba(140,80,230,0)'); c.fillStyle = g2; c.beginPath(); c.moveTo(fx0, fy0 - 15); c.quadraticCurveTo(fx0 + 11, fy0 + 2, fx0, fy0 + 9); c.quadraticCurveTo(fx0 - 11, fy0 + 2, fx0, fy0 - 15); c.fill(); c.restore(); }   // v261 현자의 깨달음 (보라 불꽃)
         if (G.rallyT > 0) { const r = 30 + Math.sin(now / 90) * 3; c.save(); c.globalAlpha = 0.45; const gr = c.createRadialGradient(G.px, G.py - 30, 6, G.px, G.py - 30, r); gr.addColorStop(0, 'rgba(255,122,107,0)'); gr.addColorStop(0.7, 'rgba(255,90,80,.35)'); gr.addColorStop(1, 'rgba(255,200,120,.85)'); c.fillStyle = gr; c.beginPath(); c.ellipse(G.px, G.py - 30, r, r * 1.2, 0, 0, Math.PI * 2); c.fill(); c.restore(); }   // v262 의병의 함성 (붉은 빛)
         if (G.dash) { const dc = Fx.pal(G.dash.els[0])[2], im = window.GoFigB && window.GoFigB.sil(G, dc, 0), L = G._dgh; if (!im) Fx.afterimage(img, x, y, w, h, G.face < 0, dc); else if (!L || L[2] !== G.dash || Math.hypot(G.px - L[0], G.py - L[1]) > 16) { G._dgh = [G.px, G.py, G.dash]; Fx.afterfig(im, G.px, y + h * 28.4 / 29, h, dc); } }
-        if (G.inv > 0 && !G.dash && Math.floor(now / 60) % 2) c.globalAlpha = 0.45;
+        if (G.inv > 0 && !G.dash && !(G.nbT > now) && Math.floor(now / 60) % 2) c.globalAlpha = 0.45;
         const AU = myAura(); if (AU) drawAura(c, 'ring', AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3);   // v243 고리는 땅에
         const mt = Fx.motionTf ? Fx.motionTf(G.mot, now, G.face, window.GoFigB ? G._aim : null) : null; G._spin = mt && mt.spin || 0;   // v153 마법 동작 (발밑을 기준으로 옮기고·기울이고·늘이고)
         if (mt) { c.save(); c.translate(G.px + mt.dx, G.py + mt.dy); c.rotate(mt.rot); c.scale(mt.sx, mt.sy); c.translate(-G.px, -G.py); }

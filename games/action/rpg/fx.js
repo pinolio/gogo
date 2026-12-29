@@ -130,7 +130,7 @@
       if (view && (p.x < view.x - 40 || p.x > view.x + view.w + 40 || p.y < view.y - 60 || p.y > view.y + view.h + 60)) continue;
       const k = p.t / p.life, a = p.fade === false ? 1 : 1 - k * k, s = p.size * (1 + (p.grow || 0) * k);
       const m = p.add ? (p.shape === 'glow' ? 'screen' : 'lighter') : 'source-over'; if (m !== mode) { ctx.globalCompositeOperation = m; mode = m; }
-      ctx.globalAlpha = clamp(a, 0, 1);
+      ctx.globalAlpha = clamp(a * (p.al || 1), 0, 1);
       switch (p.shape) {
         case 'glow': { const g = glow(p.color, s * 1.7);   /* v185 2→1.7 */ ctx.drawImage(g, p.x - g.width / 2, p.y - g.height / 2); break; }
         case 'spark': { ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(1, s * 0.5); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.04, p.y - p.vy * 0.04); ctx.stroke(); break; }
@@ -191,13 +191,13 @@
   }
   // 휘두르는 무기의 모양: c 색 · w 너비(닿는 거리의 배) · d 길이(초) · n 번 수
   const WPS = { ax: { c: '#FF9A4A', w: 2.5, d: 0.36 }, dg: { c: '#9CF0FF', w: 1.9, d: 0.2 }, bo: { c: '#FFD98A', w: 2.2, d: 0.3 }, db: { c: '#BFE6FF', w: 2.1, d: 0.24, n: 2 }, md: { c: '#8FF0C0', w: 2.2, d: 0.36 }, pg: { c: '#FFB4E0', w: 2.1, d: 0.3 } };
-  function weapon(k, x, y, dx, dy, R) {
+  function weapon(k, x, y, dx, dy, R, ns) {   // ns = 총 연기 없이
     const ang = Math.atan2(dy, dx), W = WPS[k], few = busy();
     if (W) { for (let i = 0; i < (W.n || 1); i++) { const go = () => slashX(x, y, dx, dy, { w: R * W.w * 0.82, col: W.c, dur: W.d, fl: !!i }); if (i) setTimeout(go, 110); else go(); } return; }
     if (k === 'bw') { add({ dur: 0.22, draw(c, q) { c.translate(x, y); c.rotate(ang); c.globalAlpha = 1 - q; c.strokeStyle = '#FFF3C0'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(20 + q * 14, 0, 4 + q * 5, 12 + q * 12, 0, 0, TAU); c.stroke(); } }); return; }
     if (k === 'gn') {
       add({ dur: 0.16, draw(c, q) { c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.rotate(ang); const a = 1 - q; drawGlow(c, 40, 0, 34 * a + 8, '#FFB040', a); c.globalAlpha = a; c.fillStyle = '#FFF0B0'; c.beginPath(); c.moveTo(30, 0); c.lineTo(46, -9 * a); c.lineTo(68, 0); c.lineTo(46, 9 * a); c.closePath(); c.fill(); } });
-      for (let i = 0; i < (few ? 2 : 6); i++) emit({ x: x + dx * 40, y: y + dy * 40, vx: dx * rand(20, 70) + rand(-18, 18), vy: dy * rand(20, 70) - rand(8, 34), life: rand(0.35, 0.7), size: rand(5, 9), color: i % 2 ? '#FFF4DC' : '#E8D8C0', shape: 'glow' }); return;
+      for (let i = 0; i < (ns ? 0 : few ? 2 : 6); i++) emit({ x: x + dx * 40, y: y + dy * 40, vx: dx * rand(20, 70) + rand(-18, 18), vy: dy * rand(20, 70) - rand(8, 34), life: rand(0.35, 0.7), size: rand(5, 9), color: i % 2 ? '#FFF4DC' : '#E8D8C0', shape: 'glow' }); return;
     }
     if (k === 'sr') { add({ dur: 0.16, draw(c, q) { c.translate(x, y); c.rotate(ang); c.globalAlpha = (1 - q) * 0.8; c.strokeStyle = '#CFF0FF'; c.lineWidth = 2; [-0.3, 0, 0.3].forEach(b => { c.beginPath(); c.moveTo(Math.cos(b) * 14, Math.sin(b) * 14); c.lineTo(Math.cos(b) * (22 + q * 22), Math.sin(b) * (22 + q * 22)); c.stroke(); }); } }); return; }
     if (k === 'fs') {   // 두 번 지르기: 주먹 앞에서 터지는 고리와 빛줄기
