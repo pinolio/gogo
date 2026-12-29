@@ -14,7 +14,7 @@
   const D = window.GoRPGData, KR = D.KOREA, VL = window.GoRPGVillage, R = window.GoRPGRegion, GU = window.GoRPGGuild, BY = VL.BY, VS = KR.VIL, H = 3600e3, KG = () => window.GoRPGKing;
   const CFG = {
     FERT: 0.84, STORE: 120, THIN: 20, THINK: 0.8, GROW: 0.002, ROOM: 1.5, LEAVE: 0.012, MOVE: 0.7, FULL: 1.7, LOW: 15, SELL: 45, BUY: 20, PRICE: 30, SPEND: 0.5,
-    NTAX: 0.2, AID: 3, AIDDAY: 15, AIDKEEP: 40, RESERVE: 2500, COURT: 0.004, GAP: 1.1, CHEAP: 0.7, DEAR: 1.15, HOTCUT: 0.25,
+    AID: 3, AIDDAY: 15, AIDKEEP: 40, RESERVE: 2500, COURT: 0.004, GAP: 1.1, CHEAP: 0.7, DEAR: 1.15, HOTCUT: 0.25,
     PEOPLE: [1, 1.2, 1.4]   // 세 나라 백성 수의 비: 명나라 > 일본 > 조선 (선생님 12/28)
   };
   const NAT = [['kr', '조선', '왕'], ['jp', '일본', '왕'], ['cn', '명나라', '황제']], CAPITAL = { 한양: 'kr', 교토: 'jp', 북경: 'cn' }, natOf = V => (V.nat === 'jp' ? 1 : V.nat === 'cn' ? 2 : 0);
@@ -58,7 +58,7 @@
       const s = vil(V.id), e = eat(s); s.food += crop(V, s, h, GU.around(E.hot, V.id)).reduce((a, x) => a + x, 0) - e * (days(s) < CFG.THIN ? CFG.THINK : 1);   // 곡식이 적으면 죽으로 아껴 먹음
       if (days(s) < CFG.LOW && s.gold > 100) {   // 이장이 이웃 마을에서 곡식을 사 옴
         let b = null, bv = 0; VL.near(V.id).forEach(([u, hop]) => { const q = days(vil(u)) - 10 * hop; if (days(vil(u)) > CFG.SELL && q > bv) { bv = q; b = u; } });
-        if (b) { const S = vil(b), n = Math.floor(Math.min(e * CFG.BUY, S.food - eat(S) * (CFG.SELL - 10), s.gold * CFG.SPEND / CFG.PRICE)); if (n > 0) { s.food += n; S.food -= n; s.gold -= n * CFG.PRICE; S.gold += n * CFG.PRICE; vnews(V.id, [t, 'q', n, b]); if (E.stat) E.stat.grain = (E.stat.grain || 0) + 1; } }
+        if (b) { const S = vil(b), MO = window.GoRPGMood, pr = (MO.price(s) + MO.price(S)) / 2, n = Math.floor(Math.min(e * CFG.BUY, S.food - eat(S) * (CFG.SELL - 10), s.gold * CFG.SPEND / pr)); if (n > 0) { s.food += n; S.food -= n; s.gold -= n * pr; S.gold += n * pr; vnews(V.id, [t, 'q', n, b]); if (E.stat) E.stat.grain = (E.stat.grain || 0) + 1; } }
       }
       if (s.food < 0) {
         const sh = Math.min(1, -s.food / e), out = s.pop * CFG.LEAVE * sh; s.food = 0; if (s.hun < 1 && s.hun + sh * 2 >= 1) vnews(V.id, [t, 'H']); s.hun = Math.min(10, s.hun + sh * 2); s.pop -= out;
@@ -66,7 +66,7 @@
       } else { s.hun = Math.max(0, s.hun - 0.5); s.food = Math.min(s.food, e * CFG.STORE); s.pop += s.pop * CFG.GROW * (1 - s.pop / (BASE[V.id] * CFG.ROOM)) * (days(s) > 20 ? 1 : 0.3); }
       s.pop = Math.max(BASE[V.id] * 0.3, s.pop);
     });
-    E.day = h; if (nd) { window.GoRPGLife.day(E, W, t, h); window.GoRPGSect.day(E, W, t, h); }   // 일꾼의 은퇴와 견습, 이장의 임기 (life.js) · 문파와 세력의 하루 (sect.js)
+    E.day = h; if (nd) { window.GoRPGLife.day(E, W, t, h); window.GoRPGSect.day(E, W, t, h); window.GoRPGMood.day(E, W, t, h, rnd); }   // 일꾼의 은퇴와 견습, 이장의 임기 (life.js) · 문파와 세력의 하루 (sect.js) · 민심과 민란, 나라 세율 (mood.js)
     // 왕: 굶는 마을 돕기 → 그날의 명령. 약한 나라는 싸게, 센 나라는 비싸게
     const P = power(E, vil), hi = Math.max(...P.map(a => a.score)), lo = Math.min(...P.map(a => a.score));
     E.n.forEach((K, i) => {
@@ -79,7 +79,7 @@
       { const c = K.gold * CFG.COURT, e = (K.fe || 0) * CFG.COURT * 2; K.gold -= c; K.fe = (K.fe || 0) - e; if (K.sp) K.sp[3] += c + e; }   // 궁궐 살림
     });
   }
-  // 이장이 하루 결산 때 나라에 내는 세금: 지난 결산 뒤 걷은 세금의 20%
-  function nationTax(E, V, s, t) { if (!E.n) return; if (KG().on(E, t, 'X').some(o => o.a === V.id)) { s.tx0 = s.tax; return; } const x = Math.min(s.gold, Math.round(Math.max(0, s.tax - (s.tx0 || 0)) * CFG.NTAX)); s.gold -= x; s.tx0 = s.tax; const K = E.n[natOf(V)], f = Math.round(x * KG().CFG.FUND); K.gold += x - 2 * f; K.wk = (K.wk || 0) + f; K.fe = (K.fe || 0) + f; }   // 10%는 큰 공사, 10%는 수도와 잔치 몫으로 따로 모음
+  // 이장이 하루 결산 때 나라에 내는 세금: 지난 결산 뒤 걷은 세금의 15~28% (mood.js taxOf)
+  function nationTax(E, V, s, t) { if (!E.n) return; if (KG().on(E, t, 'X').some(o => o.a === V.id)) { s.tx0 = s.tax; return; } const x = Math.min(s.gold, Math.round(Math.max(0, s.tax - (s.tx0 || 0)) * window.GoRPGMood.taxOf(E.n[natOf(V)]))); s.gold -= x; s.tx0 = s.tax; const K = E.n[natOf(V)], f = Math.round(x * KG().CFG.FUND); K.gold += x - 2 * f; K.wk = (K.wk || 0) + f; K.fe = (K.fe || 0) + f; }   // 10%는 큰 공사, 10%는 수도와 잔치 몫으로 따로 모음
   window.GoRPGFolk = { CFG, NAT, CAPITAL, natOf, SEASON, T0, HD, hourNo, dayNo, cal, BASE, FOOD, YEAR, harvest, eat, days, crop, moodOf, MOOD, jobs, start, power, step, nationTax };
 })();

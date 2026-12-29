@@ -29,7 +29,7 @@
     get() { const { E, vil } = VL.local(); if (!E.n || !E.g) return null; const L = E.hero || [], c = k => L.filter(h => h[2] === k).length; return { p: [loc.make(E, vil)], h: L.slice(0, 12), t: L.length ? [['나', c('I'), c('H'), c('A')]] : [], g: E.give && E.give[0] === today() ? E.give[1] : 0 }; },
     give(v, k, n) {
       const { E, vil, save } = VL.local(), s = vil(v), g = E.give && E.give[0] === today() ? E.give[1] : 0; if (g >= CFG.DAY) return { no: 'day' }; if (s.hun < 1 && FO.days(s) >= CFG.LOW) return { no: 'full' };
-      const nat = FO.natOf(VL.BY[v]); s.food += n * VL.PRICE[k] / CFG.K; s.hun = Math.max(0, s.hun - CFG.EASE); E.give = [today(), g + 1]; s.news.unshift([Date.now(), 'e', k, n]); (E.hero = E.hero || []).unshift([Date.now(), '나', 'A', v, nat, n]); E.hero.length = Math.min(40, E.hero.length);
+      const nat = FO.natOf(VL.BY[v]); s.food += n * VL.PRICE[k] / CFG.K; s.hun = Math.max(0, s.hun - CFG.EASE); { const o = window.GoRPGMood.of(E, v); o.m = Math.min(100, o.m + 5); } E.give = [today(), g + 1]; s.news.unshift([Date.now(), 'e', k, n]); (E.hero = E.hero || []).unshift([Date.now(), '나', 'A', v, nat, n]); E.hero.length = Math.min(40, E.hero.length);
       let mer = null; if (!g) { E.merit = E.merit || {}; mer = E.merit[nat] = (E.merit[nat] || 0) + 1; } save(); return { food: Math.round(s.food), hun: s.hun, c: g + 1, g: Math.round(n * VL.PRICE[k] * CFG.PAY), merit: mer, nat };
     }
   };
