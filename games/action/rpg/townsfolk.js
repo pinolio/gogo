@@ -144,7 +144,7 @@
     /* ---------- 마을에 들어올 때 ---------- */
     function enter(map, V) {
       if (on() && T && T.map === map && Date.now() - T.at < 9e5) { T.L.forEach(n => { n.say = null; if (n.st !== 'in') G.npcs.push(n); }); return; }   // 집 안에 들어갔다 나왔을 때는 하던 일을 이어서
-      T = null; if (!on()) return; const L = people(V, CFG.N[sizeOf(V)]); if (!L.length) return; const S = survey(map, V); T = { map, V, S, L: [], at: Date.now(), cap: L.length, hun: 2 }; try { const s = MK.state(V).s; if (s && s.pop) T.hun = FO.moodOf(s); } catch (e) { /* 아직 장부가 없으면 보통 */ }
+      T = null; if (!on()) return; const L = people(V, window.GoRPGAlive ? window.GoRPGAlive.crowd(V, CFG.N[sizeOf(V)]) : CFG.N[sizeOf(V)]); if (!L.length) return; const S = survey(map, V); T = { map, V, S, L: [], at: Date.now(), cap: L.length, hun: 2 }; try { const s = MK.state(V).s; if (s && s.pop) T.hun = FO.moodOf(s); } catch (e) { /* 아직 장부가 없으면 보통 */ }
       const road = [...S.ok.keys()].filter(c => S.ok[c] && map.at(c % S.w, Math.floor(c / S.w)) === 1), still = G.npcs.slice();
       L.forEach(p => {
         const n = make(p, S); T.L.push(n); if (Math.random() < share(V)) {   // 하던 일의 중간에서 시작

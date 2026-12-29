@@ -54,6 +54,7 @@
     const pp = window.GoRPGPaper.engine(X, { row, nm, vName, jo, F, ago, W: () => W, orderName: k => (OTN[k] || '') });   // 소식지 · 게시판과 전령 · 명예 비석 · 구휼 (paper.js)
     const sc = window.GoRPGSect.engine(X, { row, bar, nm, vName, jo, F, ago, left });   // 문파와 세력 (sect.js)
     const lf = LF.engine(X, { row, vName, jo });   // 날씨와 밤낮 · 사람의 일생 (life.js)
+    const al = window.GoRPGAlive.engine(X, { row, nm, vName, F, bar, okField: U.okField, wx: V => lf.wxAt(V) });   // 장날 · 소문과 사건 · 잔치 · 물가 · 작은 부탁 (alive.js)
     const bd = BD.engine(X, { W: () => W, call, okField: U.okField, row, dot, bar, left, nm, vName, jo, F });   // 상단 부탁 · 친분도 · 마차 호위 (bond.js)
     const dn = DM.engine(X, { W: () => W, call, okField: U.okField, row, bar, left, vName, jo, F, news: L => news(L), local: f => { const { E, save } = VL.local(), r = f(E); save(); return r; } });   // 요괴왕 · 침공 (demon.js)
     const natImg = V => ['kr_wagon', 'jp_wagon', 'cn_wagon'][FO.natOf(V)], gone = () => { G.npcs = G.npcs.filter(n => n.key !== 'cart'); };
@@ -76,7 +77,7 @@
     /* 마을 안: 다 지은 공사 · 공사 감독 · 잔칫상 (villageui.js 가 자리를 잡아 줌) */
     const WIMG = { T: ['prop_beacon', 104], R: ['kr_well', 70], B: ['dr_bridge', 64] };
     function workDefs(V, st) {
-      const s = st && st.s, out = dn.defs(V).concat(bd.defs(V), sc.defs(V), pp.defs(V)); if (!s) return out; Object.keys(KG.WORKS).forEach(k => { const [f, n, d] = KG.WORKS[k]; if (s[f]) out.push({ name: `${k === 'T' ? '봉수대' : n} ${s[f]}단계`, img: WIMG[k][0], h: WIMG[k][1], color: '#9CFFD8', still: true, lines: [`왕명으로 지은 ${n}`, ...d.split(', ')] }); });
+      const s = st && st.s, out = dn.defs(V).concat(bd.defs(V), sc.defs(V), pp.defs(V), al.defs(V)); if (!s) return out; Object.keys(KG.WORKS).forEach(k => { const [f, n, d] = KG.WORKS[k]; if (s[f]) out.push({ name: `${k === 'T' ? '봉수대' : n} ${s[f]}단계`, img: WIMG[k][0], h: WIMG[k][1], color: '#9CFFD8', still: true, lines: [`왕명으로 지은 ${n}`, ...d.split(', ')] }); });
       const o = (W.o || []).find(q => KG.WORKS[q.k] && q.a === V.id && q.till > Date.now()); if (o) out.push({ name: '공사 감독', img: 'npc_vil4', h: 64, color: '#FFD23F', lines: [`왕명으로 ${jo(KG.WORKS[o.k][1], '을', '를')} 짓고 있소. ${left(o.till)} 뒤면 끝나오.`, '돌 하나도 반듯하게 놓아야 오래간다오.'] });
       if (feastAt(V)) { out.push({ name: '잔칫상', img: 'prop_jars', h: 60, color: '#FFD23F', key: 'feast', still: true }); out.push({ name: '잔치 구경꾼', img: 'npc_vil1', h: 64, color: '#FFC0E8', lines: ['나라 잔치라 떡도 나누어 준대요!', '밤하늘에 불꽃이 정말 고와요.'] }); } return out;
     }
@@ -85,11 +86,11 @@
       return X.head('나라 잔치', `${FO.NAT[i][1]}의 ${FO.NAT[i][2]}가 요괴를 잘 막은 백성에게 베푸는 잔치 · ${left(o.till)} 남음`.replace('왕가', '왕이')) + `<ul class="rg-list">${row(X.icon('hp' + t), '잔칫상의 체력 포션 5개', '누구나 잔치마다 한 번')}${row(X.icon('mp' + t), '잔칫상의 마나 포션 5개', '누구나 잔치마다 한 번')}</ul><div class="rg-tabs" style="margin-top:12px"><button type="button" class="rg-mini" style="min-width:140px;padding:10px 16px;font-size:15px" data-feast="${t}" ${got ? 'disabled' : ''}>${got ? '이미 받았어요' : '잔칫상 받기'}</button></div>`;
     }
     function enter(M) {
-      const id = ++run, map = G.map; stay = 0; flush(); if (M.kind !== 'field') { if (M.kind === 'village') load().catch(() => {}); pp.enter(M); return; } sc.enter();
+      const id = ++run, map = G.map; stay = 0; flush(); al.enter(M); if (M.kind !== 'field') { if (M.kind === 'village') load().catch(() => {}); pp.enter(M); return; } sc.enter();
       load().then(() => { if (id !== run || G.map !== map) return; meet(cartAt(M.id)); lord(M); troop(M); dn.enter(M); });
     }
     function tick(dt) {
-      bd.tick(dt); dn.tick(dt);
+      bd.tick(dt); dn.tick(dt); al.tick(dt);
       if (G.map && !G.room && G.map.M.kind === 'village' && (pop -= dt) <= 0) { pop = 1.1; if (feastAt(G.map.M)) X.Fx.burst(G.px + (Math.random() - 0.5) * 560, G.py - 90 - Math.random() * 170, 20, X.Fx.pal(['fire', 'water', 'light', 'earth'][Math.floor(Math.random() * 4)]), { min: 60, max: 200, lmin: 0.5, lmax: 1, shape: 'glow', g: 60 }); }
       if ((hunt.t += dt) > 45) flush(); if (!U.okField()) return; if ((stay += dt) > 60) { stay = 0; const map = G.map; load().then(() => { if (G.map === map) meet(cartAt(map.M.id)); }); }
       const n = G.npcs.find(q => q.key === 'cart'); if (n && n.cart.at <= Date.now()) gone();
@@ -118,6 +119,7 @@
     }
     const kill = m => { if (m.rd !== 'cart' && m.rd !== 'cguard') return false; if (!m.dead) { m.dead = true; m.hp = 0; m.noRespawn = true; X.Fx.burst(m.x, m.y - 30, 18, X.Fx.pal('earth')); if (m.rd === 'cart') { dismiss(m); robbed(m); } } return true; };
     function drawMon(c, m, now) {
+      if (m.rd === 'ev') return al.drawMon(c, m, now);
       if (m.rd !== 'cart' && m.rd !== 'cguard') return false; Object.assign(m.nd, { x: m.x, y: m.y, face: m.rd === 'cart' ? (G.px > m.x ? -1 : 1) : G.px > m.x ? 1 : -1, moving: m.aggro, walk: now / 1000, walker: true }); c.save(); if (m.flash > 0) c.filter = 'brightness(1.8)'; X.drawArmy(c, m.nd, now); c.restore();
       const y = m.y - (m.rd === 'cart' ? 132 : 92), w = m.rd === 'cart' ? 90 : 56, k = Math.max(0, m.hp / m.max); c.fillStyle = '#1D2340'; c.fillRect(m.x - w / 2, y, w, 9); c.fillStyle = '#FF5A5A'; c.fillRect(m.x - w / 2 + 2, y + 2, (w - 4) * k, 5); return true;
     }
@@ -204,7 +206,7 @@
     // 성: 수도에서는 왕, 다른 성에서는 장군이 나라 사정을 알려 줌
     function castleHtml(M) { const i = FO.natOf(M), cap = FO.CAPITAL[M.name], who = cap ? `${FO.NAT[i][1]}의 ${FO.NAT[i][2]}` : '성을 지키는 장군', h = nationHtml(i); return h ? (W.o ? `<h4>${cap ? `${who}의 교지` : `${FO.NAT[i][1]} ${FO.NAT[i][2]}의 교지`}</h4>` + orderHtml(i, 6) : '') + `<h4>${jo(who, '이', '가')} 들려주는 나라 사정</h4>` + h : ''; }
     function click(d) {
-      if (bd.click(d) || dn.click(d) || pp.click(d) || sc.click(d)) return true;
+      if (al.click(d) || bd.click(d) || dn.click(d) || pp.click(d) || sc.click(d)) return true;
       if ('carthit' in d) { X.close(); attack(); return true; }
       if (d.feast) { const o = G.map && feastAt(G.map.M); if (!o || S().feast === o.id) return true; const a = X.item('hp' + d.feast, 5), b = X.item('mp' + d.feast, 5); if (!a && !b) { X.say('가방이 가득 찼어요', 3); return true; } S().feast = o.id; X.dirty(); X.say('잔칫상에서 포션을 받았어요', 3); X.redraw(['feast']); return true; }
       if (d.world) { X.open('world', { v: d.world }); return true; }
@@ -212,8 +214,8 @@
       if (d.gfine) { const g = +d.gfine, n = (W.hate || {})[g] || 0, fee = C.FINE * n; if (busy || !n || S().gold < fee) return true; busy = true; call('rpg_guild_fine', { p_g: g }, () => loc.fine(g)).then(r => { const x = (r && r.g) || 0; S().gold = Math.max(0, S().gold - x); delete W.hate[g]; X.dirty(); X.say(`${GL[g].name}에 배상금 ${F(x)} G를 냈어요`, 3); }).catch(e => X.say((e && e.message) || '배상금을 내지 못했어요', 3)).then(() => { busy = false; X.redraw(['world']); }); return true; }
       return false;
     }
-    const why = V => { const n = hateAt(V), o = owner(V); return n ? `<p class="sub"><b style="color:#FFB36B">${GL[o].name}의 미움 ${n}</b> · ${hateTxt(n)} · 이장 댁 「마을 살림」의 상단 목록에서 배상금을 내면 풀려요</p>` : o >= 0 && W.ask && bd.off(o) ? `<p class="sub"><b style="color:#7CF0A0">${GL[o].name}의 ${BD.rankOf(bd.fond(o))[1]}</b> · 이 마을의 물건을 ${Math.round(bd.off(o) * 100)}% 싸게 사요</p>` : ''; };
-    return { enter, tick, kill, drawMon, attack, guards, guarded, dismiss, guardLv, meet, lord, hunted, flush, cartHtml, feastHtml, askHtml: bd.html, sectHtml: sc.html, bonus: sc.bonus, siegeHtml: dn.siegeHtml, drawCart: (c, cx, cy, w) => { bd.draw(c); dn.draw(c, cx, cy, w); }, dn, lf, pp, workDefs, townOrder, popHtml, worldHtml, castleHtml, click, mul, why, FN, noMat: V => hateAt(V) >= C.NOMAT, noShop: V => hateAt(V) >= C.NOSHOP, guildOf: V => (GL[owner(V)] || {}).name };
+    const why = V => { const n = hateAt(V), o = owner(V); return n ? `<p class="sub"><b style="color:#FFB36B">${GL[o].name}의 미움 ${n}</b> · ${hateTxt(n)} · 이장 댁 「마을 살림」의 상단 목록에서 배상금을 내면 풀려요</p>` : o >= 0 && W.ask && bd.off(o) ? `<p class="sub"><b style="color:#7CF0A0">${GL[o].name}의 ${BD.rankOf(bd.fond(o))[1]}</b> · 이 마을의 물건을 ${Math.round(bd.off(o) * 100)}% 싸게 사요</p>` : ''; }, whyA = V => why(V) + (V.kind === 'village' ? al.why(V) : '');
+    return { enter, tick, kill, drawMon, attack, guards, guarded, dismiss, guardLv, meet, lord, hunted, flush, cartHtml, feastHtml, askHtml: bd.html, sectHtml: sc.html, bonus: sc.bonus, siegeHtml: dn.siegeHtml, drawCart: (c, cx, cy, w) => { bd.draw(c); dn.draw(c, cx, cy, w); }, dn, lf, pp, workDefs, townOrder, popHtml, worldHtml, castleHtml, click, mul: V => mul(V) * (1 - al.off(V)), why: whyA, al, FN, noMat: V => hateAt(V) >= C.NOMAT, noShop: V => hateAt(V) >= C.NOSHOP, guildOf: V => (GL[owner(V)] || {}).name };
   }
   window.GoRPGGuildUI = { engine, load, W: () => W, hotAt, hotOf, HOT, cartAt, onRoad };
 })();
