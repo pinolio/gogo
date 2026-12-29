@@ -602,8 +602,15 @@
     const fi = sk.fusion && sk.els && sk.els.length === 2 && FU_IMG.complete && FU_IMG.naturalWidth ? FU_ORDER.indexOf(sk.els.slice().sort().join('+')) : -1;
     const si = !sk.fusion && SK_IMG.complete && SK_IMG.naturalWidth ? SK_ORDER.indexOf(sk.id) : -1, bi = sk.nv && BK_IMG.complete && BK_IMG.naturalWidth ? BK_ORDER.indexOf(sk.id) : -1, wi = !sk.fusion && sk.ws && WS_IMG.complete && WS_IMG.naturalWidth ? WS_ORDER.indexOf(sk.ws) : -1, key = sk.id + size + (si >= 0 || fi >= 0 || bi >= 0 || wi >= 0 ? 'i' : '');
     if (iconC[key]) return iconC[key];
+    // 무기 스킬이 든 융합: 움직임을 주는 무기 스킬 그림 + 금빛 테두리 + 오른쪽 아래에 원소 융합 그림
+    const W = sk.fusion && sk.wf && window.GoRPGWpSkill && window.GoRPGData.SKILLS[sk.wf];
+    if (W && WS_IMG.complete && WS_IMG.naturalWidth) {
+      const k2 = key + 'w'; if (iconC[k2]) return iconC[k2]; const [c, x] = mk(size, size), q = size * 0.44, P1 = pal(sk.els[0]), P2 = pal(sk.els[sk.els.length - 1]); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(WS_IMG, W.wn * 72, WS_ORDER.indexOf(W.ws) * 72, 72, 72, 0, 0, size, size);
+      x.fillStyle = '#0A0E24'; x.fillRect(size - q - 1, size - q - 1, q, q); if (fi >= 0) x.drawImage(FU_IMG, fi * 48, 0, 48, 48, size - q, size - q, q - 2, q - 2); else { const g = x.createLinearGradient(size - q, size - q, size, size); g.addColorStop(0, P1[2]); g.addColorStop(1, P2[2]); x.fillStyle = g; x.beginPath(); x.arc(size - q / 2 - 1, size - q / 2 - 1, q * 0.38, 0, TAU); x.fill(); }
+      x.strokeStyle = '#FFD23F'; x.lineWidth = Math.max(2, size / 20); x.strokeRect(x.lineWidth / 2, x.lineWidth / 2, size - x.lineWidth, size - x.lineWidth); return (iconC[k2] = c);
+    }
     if (fi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(FU_IMG, fi * 48, 0, 48, 48, 0, 0, size, size); return (iconC[key] = c); }
-    if (wi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(WS_IMG, (sk.wn - 1) * 72, wi * 72, 72, 72, 0, 0, size, size); return (iconC[key] = c); }
+    if (wi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(WS_IMG, sk.wn * 72, wi * 72, 72, 72, 0, 0, size, size); return (iconC[key] = c); }
     if (bi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(BK_IMG, bi % 20 * 68, Math.floor(bi / 20) * 68, 68, 68, 0, 0, size, size); return (iconC[key] = c); }
     if (si >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(SK_IMG, si * 34, 0, 34, 34, 0, 0, size, size); return (iconC[key] = c); }
     const [c, x] = mk(size, size), s = size / 40, P = pal(sk.els[0]), P2 = pal(sk.els[sk.els.length - 1]);

@@ -201,12 +201,12 @@
   /* 한 적에게 모두 맞았을 때의 위력 (여러 번 때리는 종류는 횟수만큼) */
   const total = s => s.pow * (s.kind === 'rain' ? (s.count || 5) * 0.6 : s.kind === 'bolt' ? (s.pierce ? 1.2 : 1) * Math.min(3, s.count || 1) : s.kind === 'nova' ? (s.waves || 1) : s.kind === 'beam' ? (s.hits || 1) : s.kind === 'pool' ? (s.dur || 4) * 2 * (s.poolTick || 0.35) : 1);
   /* 예전 기본 스킬: 재사용 3~10초로 맞추고(위력·마나도 같은 비율), 1초에 내는 힘을 배우는 조건에 맞게 고름 */
-  const cR = {};
+  const cR = {}, HOT = { hwasan: 0.5, kagasr: 0.52, jeomhyeol: 0.55, dangga: 0.58, shuriken: 0.6, hyeongsan: 0.65, mudang: 0.66, wonang: 0.68, hanabi: 0.7, jongnam: 0.72, maehwa: 0.75, jeokbyeok: 0.78, paengga: 0.8, judgement: 0.85, shikigami: 0.85, bunsin: 0.88, hyeongui: 0.92 };   // 가까이서 여러 발이 다 맞아 셈보다 훨씬 세던 스킬 (실제로 써 보고 잰 값)
   function view(sk) {
     if (sk.ws) return sk; const c0 = sk.cd, cd = Math.max(3, Math.min(10, c0)), k = cd / c0; sk.cd = Math.round(cd * 10) / 10;
     if (sk.kind === 'heal' || sk.kind === 'shield') { if (k < 1) { sk.pow = Math.round(sk.pow * (0.5 + k / 2) * 100) / 100; sk.dur = sk.kind === 'shield' ? 5 : sk.dur; } return sk; }
     if (cR[sk.id] == null) { const g = B.GATE[sk.id] || 0, R = g ? [0, 3.05, 3.6, 4.2][g] : B.COMMON.includes(sk.id) ? (sk.id === 'magicarrow' ? 1.5 : 2.1) : 2.45, now = total(sk) * k / cd; cR[sk.id] = Math.max(R * 0.92, Math.min(R * 1.2, now)) / now; }
-    sk.pow = r1(sk.pow * k * cR[sk.id]); sk.mp = Math.round(sk.mp * Math.min(2, Math.max(1, k)) ** 0.7); return sk;
+    sk.pow = Math.max(0.1, r1(sk.pow * k * cR[sk.id] * (HOT[sk.id] || 1))); sk.mp = Math.round(sk.mp * Math.min(2, Math.max(1, k)) ** 0.7); return sk;
   }
   /* 새 무기 스킬이 든 융합: 센 쪽(없으면 새 스킬 쪽)의 움직임 + 다른 재료 · 위력은 예전 융합과 같은 자 */
   function fuse(sk, a, b, A, Bb) {
