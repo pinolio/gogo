@@ -4,13 +4,14 @@
  *
  *  부탁  : 상단마다 게임 하루(실제 6시간)에 하나. 관리하는 마을에 모자란 기본 채집물을 가져다 달라고 함. 한 사람이 부탁마다 한 번
  *  호위  : 사냥터에서 만난 마차를 노리는 요괴를 두 번 물리침. 호위한 마차는 도착할 때까지 짐을 잃지 않음. 한 사람이 게임 하루에 DAYE 번
+ *  길 지키기: 상단마다 게임 하루에 하나. 상단이 자주 다니는 길에서 요괴 KILL 마리를 잡으면 품삯과 친분 +HUNT. 날짜와 상단 번호만으로 정해져 서버에는 들어준 날(rpg_fond.hd)만 적음 (작업도구/rpg_ghunt_v13_run.sql)
  *  친분도: 0~100, 계정에 붙음(캐릭터 셋이 함께 씀). 높으면 그 상단이 관리하는 마을의 물건이 싸짐. 마차를 습격하면 크게 떨어지고, 미움이 있으면 부탁과 호위를 맡기지 않음
  *  ※ CFG 숫자를 고치면 gogo-work 작업도구/rpg_bond_v4_body.sql 도 같이 고칠 것
  * ========================================================= */
 (function () {
   'use strict';
   const VL = window.GoRPGVillage, GU = window.GoRPGGuild, FO = window.GoRPGFolk, D = window.GoRPGData, VS = D.KOREA.VIL, GL = GU.LIST;
-  const CFG = { VALUE: 500, MINQ: 10, MAXQ: 40, PAY: 1.2, PICK: 5, ASK: 8, ESC: 6, ROB: 25, MAX: 100, DAYE: 4, CUT: 0.3, INF: 0.5, WAVES: [3, 4], TIME: 80, NEAR: 120, LOAD: 100, BITE: 3, PRIZE: 15 };
+  const CFG = { VALUE: 500, MINQ: 10, MAXQ: 40, PAY: 1.2, PICK: 5, ASK: 8, ESC: 6, ROB: 25, MAX: 100, DAYE: 4, CUT: 0.3, INF: 0.5, WAVES: [3, 4], TIME: 80, NEAR: 120, LOAD: 100, BITE: 3, PRIZE: 15, KILL: 40, HUNT: 6, HROADS: 8, HCAP: 50 };
   const RANK = [[0, '처음 보는 사이', 0, '#9AE6FF'], [20, '단골', 0.05, '#7CF0A0'], [50, '벗', 0.1, '#FFD23F'], [80, '귀한 손님', 0.15, '#FF9FD6']], rankOf = n => RANK.filter(r => (n || 0) >= r[0]).pop();
   /* ---------- 게임 하루에 한 번 새 부탁 ---------- */
   function tick(E, W, MK, t, rnd) {
@@ -21,6 +22,9 @@
       g.ask = { d, v, k, q, w: Math.round(r * 100), pay: Math.round(q * P * Math.max(1, MK.rateAt(VL.BY[v], k, W.stock(VL.BY[v], k, t))) * CFG.PAY), hn: 0 };
     });
   }
+  /* ---------- 오늘의 길 지키기: 본거지에서 가까운 길 가운데 하나 ---------- */
+  const ROADS = GL.map(x => { const o = [], seen = new Set([x.home]); let L = [x.home]; while (L.length && o.length < CFG.HROADS) { const N = []; L.forEach(v => (GU.ADJ[v] || []).forEach(r => { const R = GU.ROAD[r], w = R.a === v ? R.b : R.a; if (R.S.length && !o.includes(r) && o.length < CFG.HROADS) o.push(r); if (!seen.has(w)) { seen.add(w); N.push(w); } })); L = N; } return o; });
+  const huntOf = (g, d) => { const R = ROADS[g]; return { d, r: R[Math.floor(window.GoRPGLife.hash(d, 960 + g) * R.length)], q: CFG.KILL }; };
   /* ---------- 이 기기의 세상 (서버가 없을 때) ---------- */
   const me = (E, g) => { const b = E.bond || (E.bond = {}); return b[g] || (b[g] = { n: 0, ad: null, ed: null, en: 0 }); }, today = () => FO.dayNo(Date.now());
   const loc = {
@@ -33,8 +37,18 @@
       const { E, save } = VL.local(), g = Math.floor(id / 100), c = E.g[g] && E.g[g].car[id % 100], b = me(E, g), d = today(); if (!c || !c.k || c.st !== 'g' || c.arr <= Date.now() || c.hit === c.dep || c.esc === c.dep) return { no: 'gone' }; if (hate[g]) return { no: 'hate' }; if (loc.esc(E) >= CFG.DAYE) return { no: 'day' };
       c.esc = c.dep; if (b.ed !== d) { b.ed = d; b.en = 0; } b.en++; b.n = Math.min(CFG.MAX, b.n + CFG.ESC); E.inf[c.to][g] += CFG.INF; save(); return { fond: b.n, g };
     },
+    hunts: () => { const { E } = VL.local(); return E.g ? { hd: Object.entries(E.bond || {}).filter(([, b]) => b.hd === today()).map(([g]) => +g) } : null; },
+    hunt(hate, g, d) { const { E, save } = VL.local(), b = me(E, g); if (d !== today()) return { no: 'old' }; if (hate[g]) return { no: 'hate' }; if (b.hd === d) return { no: 'done' }; b.hd = d; b.n = Math.min(CFG.MAX, b.n + CFG.HUNT); E.g[g].cap += CFG.HCAP; save(); return { fond: b.n }; },
     rob(E, g) { const b = me(E, g); b.n = Math.max(0, b.n - CFG.ROB); return b.n; }
   };
+
+  // 길 지키기는 다른 세상 소식과 따로 부름: 서버에 함수가 없으면 이 부탁만 조용히 숨김
+  let Q = { at: 0 }, okH = true, waitH = null;
+  async function callH(fn, arg, back) {
+    const h = window.GameHub; if (!(h && h.mode === 'online' && h._sb && h.user)) return back(); if (!okH) return null; const { data, error } = await h._sb.rpc(fn, arg);
+    if (error) { if (/schema cache|does not exist/i.test(error.message || '')) { okH = false; return null; } throw new Error(error.message || '부탁을 전하지 못했어요'); } return data;
+  }
+  const loadH = () => { if (Date.now() - Q.at < 90e3 && Q.d === today()) return Promise.resolve(Q); return (waitH = waitH || Promise.resolve().then(() => callH('rpg_ghunt_get', {}, loc.hunts)).then(r => { Q = Object.assign({}, r || {}, { at: Date.now(), d: today() }); }, () => { Q.at = Date.now() - 60e3; Q.d = today(); }).then(() => { waitH = null; return Q; })); };
 
   function engine(X, U) {   // U = guildui.js 가 넘겨주는 것 { W, call, hate, okField, row, dot, bar, left, nm, vName, jo, F, load }
     const { G } = X, S = () => X.S(), { row, dot, bar, left, nm, vName, jo, F } = U, W = U.W; let busy = false, run = null;   // run = { q 마차, n 마차 NPC, wave, t 남은 시간, load 짐 }
@@ -43,6 +57,24 @@
     const off = g => rankOf(fond(g))[2], endAt = () => FO.T0 + (today() + 1) * FO.HD * 3600e3;
     const NO = { old: '새 부탁이 올라왔어요. 다시 살펴보세요', hate: '이 상단이 아직 화가 나 있어요', done: '이 부탁은 이미 들어주었어요', gone: '마차가 이미 떠났거나 다른 사람이 호위했어요', day: `호위는 게임 하루에 ${CFG.DAYE}번까지 맡겨요` };
     function up(g, n) { const a = rankOf(fond(g)), b = rankOf(n); (W().fond = W().fond || {})[g] = n; if (b[0] > a[0]) G.title = { t: 0, text: `${jo(GL[g].name, '과', '와')} ${b[1]}`.replace(/ 벗$/, ' 벗이 되었어요').replace(/ (단골|귀한 손님)$/, ' $1 사이가 되었어요'), sub: `이 상단이 관리하는 마을의 물건이 ${Math.round(b[2] * 100)}% 싸져요` }; }
+    /* ---------- 길 지키기 ---------- */
+    let giving = false; const pend = {}, onH = () => on() && !!Q.hd, didH = g => (Q.hd || []).includes(g), box = () => { const s = S(), d = today(); if (!s.ghunt || s.ghunt.d !== d) s.ghunt = { d, k: {} }; return s.ghunt.k; };
+    const freshH = () => { if (Date.now() - Q.at > 90e3 || Q.d !== today()) loadH().then(() => X.redraw(['world', 'gask', 'stat'])); };
+    function huntRow(g, here) {
+      if (!onH()) return ''; const a = huntOf(g, today()), R = GU.ROAD[a.r], n = Math.min(a.q, box()[g] || 0), h = hate(g), dn = didH(g), vis = new Set(S().visited || []), st = R.S.filter(s => vis.has(s)).map(s => VL.BY[s] && VL.BY[s].name).filter(Boolean).slice(0, 3);
+      return row(dot(g), `${here ? '' : `<b style="color:${GL[g].color}">${GL[g].name}</b> `}마차가 다니는 길 지키기`, `${vName(R.a)} ~ ${vName(R.b)} 사이 길에서 요괴 ${a.q}마리 · 품삯 · 친분 +${CFG.HUNT}${st.length ? `<br>가 본 사냥터: ${st.join(', ')}` : ''}<br><b style="color:${h ? '#FFB36B' : dn ? '#7CF0A0' : '#FFD23F'}">${h ? '미움을 먼저 풀어야 해요' : dn ? '들어준 부탁이에요. 다음 부탁을 기다려 주세요' : `물리친 요괴 ${n}/${a.q}`}</b>${h || dn ? '' : bar(n, a.q, '#FFD23F')}`, !dn && !h && n >= a.q ? `<button type="button" class="rg-mini" data-ghunt="${g}" ${giving ? 'disabled' : ''}>품삯<br>받기</button>` : '');
+    }
+    function hunted(r, gold) {
+      if (!onH()) return; GL.forEach((_, g) => { if (didH(g) || hate(g)) return; const a = huntOf(g, today()); if (a.r !== r) return; const b = box(), n = b[g] = (b[g] || 0) + 1; if (gold) pend[g] = pend[g] ? pend[g] * 0.9 + gold * 0.1 : gold; if (n === 1) X.say(`${GL[g].name}의 부탁: 이 길의 요괴 ${a.q}마리를 물리쳐 주세요`, 3.5); if (n === a.q) { X.dirty(); giveH(g); } });
+    }
+    async function giveH(g) {
+      const d = today(), a = huntOf(g, d); if (giving || didH(g) || !onH() || (box()[g] || 0) < a.q) return; giving = true;
+      try {
+        const r = await callH('rpg_ghunt_done', { p_g: g, p_d: d }, () => loc.hunt(W().hate || {}, g, d));
+        if (!r || r.no) { X.say(NO[r && r.no] || '부탁을 전하지 못했어요', 3); if (r && r.no === 'done') Q.hd.push(g); else W().at = 0; }
+        else { const pay = Math.max(100, Math.round((pend[g] || S().lv * 4) * CFG.PRIZE)); S().gold += pay; Q.hd.push(g); up(g, r.fond); X.dirty(); X.float(G.px, G.py - 80, `+${F(pay)} G`, '#FFE45C', true); X.say(`${GL[g].name}의 길을 지켰어요 · 품삯 ${F(pay)} G · 친분 ${r.fond}`, 4.5); }
+      } catch (e) { X.say((e && e.message) || '부탁을 전하지 못했어요', 3); } giving = false; X.redraw(['gask', 'world', 'stat']);
+    }
     /* ---------- 상단 행수 (부탁이 있는 마을과 본거지) ---------- */
     const IMG = ['npc_vil4', 'npc_jp2', 'npc_cn2'];
     function defs(V) {
@@ -55,13 +87,13 @@
       return row(X.icon('m_' + a.k), `${here ? '' : `<b style="color:${GL[g].color}">${GL[g].name}</b> `}${nm(a.k)} ${a.q}개`, `${vName(a.v)}에 기준의 ${a.w}%뿐이에요 · 값 <b style="color:#FFD23F">${F(a.pay)} G</b> · 친분 +${CFG.ASK}<br><b style="color:${h ? '#FFB36B' : dn || ok ? '#7CF0A0' : '#9AE6FF'}">${T}</b>${here ? ` · ${left(endAt())} 남음` : ''}${a.hn ? ` · 도운 모험가 ${F(a.hn)}명` : ''}`, here && !dn && !h ? `<button type="button" class="rg-mini" data-gask="${g}" ${ok && !busy ? '' : 'disabled'}>건네기</button>` : '');
     }
     function html() {
-      const V = G.map.M, L = asksAt(V.id), home = GL.findIndex(x => x.home === V.id), g = L.length ? L[0] : home; if (g < 0 || !on()) return X.head('상단 행수', '행수가 길을 떠났어요'); const all = L.includes(home) || home < 0 ? L : [...L, home];
-      return X.head(`${GL[g].name} 행수`, GL[g].desc) + all.map(i => `<h4>${GL[i].name}</h4><ul class="rg-list">${L.includes(i) ? askRow(i, true) : askRow(i, false)}${fondRow(i)}</ul>`).join('') + `<p class="sub">부탁은 게임 하루(실제 6시간)마다 바뀌어요. 다른 마을에서 싸게 구해 와도 돼요. 부탁을 들어주면 그 마을에 물건이 채워지고 상단의 힘도 자라요.</p><p class="sub">길에서 만난 마차를 <b>호위</b>하면 친분 +${CFG.ESC}, 마차를 습격하면 친분 −${CFG.ROB}이에요.</p><div class="rg-tabs"><button type="button" class="rg-mini" data-world="g">상단 열 곳 보기</button></div>`;
+      const V = G.map.M, L = asksAt(V.id), home = GL.findIndex(x => x.home === V.id), g = L.length ? L[0] : home; if (g < 0 || !on()) return X.head('상단 행수', '행수가 길을 떠났어요'); freshH(); const all = L.includes(home) || home < 0 ? L : [...L, home];
+      return X.head(`${GL[g].name} 행수`, GL[g].desc) + all.map(i => `<h4>${GL[i].name}</h4><ul class="rg-list">${L.includes(i) ? askRow(i, true) : askRow(i, false)}${huntRow(i, true)}${fondRow(i)}</ul>`).join('') + `<p class="sub">부탁은 게임 하루(실제 6시간)마다 바뀌어요. 다른 마을에서 싸게 구해 와도 돼요. 부탁을 들어주면 그 마을에 물건이 채워지고 상단의 힘도 자라요.</p><p class="sub">길에서 만난 마차를 <b>호위</b>하면 친분 +${CFG.ESC}, 마차를 습격하면 친분 −${CFG.ROB}이에요.</p><div class="rg-tabs"><button type="button" class="rg-mini" data-world="g">상단 열 곳 보기</button></div>`;
     }
     /* ---------- 세상 소식 「상단」 위쪽 ---------- */
     function listHtml() {
-      if (!on()) return ''; const seen = new Set(S().visited || []), L = GL.map(x => x.i).filter(g => askOf(g)).sort((a, b) => did(a) - did(b) || seen.has(askOf(b).v) - seen.has(askOf(a).v)), here = G.map && G.map.M.id;
-      return `<h4>상단의 부탁 <small style="color:#9AE6FF">${left(endAt())} 뒤에 바뀌어요</small></h4><ul class="rg-list">${L.map(g => askRow(g, askOf(g).v === here)).join('')}</ul><h4>상단 열 곳</h4>`;
+      if (!on()) return ''; freshH(); const seen = new Set(S().visited || []), known = g => { const R = GU.ROAD[huntOf(g, today()).r]; return seen.has(R.a) + seen.has(R.b); }, HL = onH() ? GL.map(x => x.i).sort((a, b) => didH(a) - didH(b) || known(b) - known(a)) : [], L = GL.map(x => x.i).filter(g => askOf(g)).sort((a, b) => did(a) - did(b) || seen.has(askOf(b).v) - seen.has(askOf(a).v)), here = G.map && G.map.M.id;
+      return `<h4>상단의 부탁 <small style="color:#9AE6FF">${left(endAt())} 뒤에 바뀌어요</small></h4><ul class="rg-list">${L.map(g => askRow(g, askOf(g).v === here)).join('')}</ul>${HL.length ? `<h4>마차가 다니는 길 지키기</h4><ul class="rg-list">${HL.map(g => huntRow(g, false)).join('')}</ul>` : ''}<h4>상단 열 곳</h4>`;
     }
     const fondTxt = g => { if (!on()) return ''; const n = fond(g), r = rankOf(n); return `<br><b style="color:${r[3]}">친분 ${n} · ${r[1]}${r[2] ? ` · 물건 값 −${Math.round(r[2] * 100)}%` : ''}</b>`; };
     async function give(g) {
@@ -91,8 +123,8 @@
     }
     // 마차 위의 짐 막대 (game.js 가 NPC 를 그린 뒤 부름)
     function draw(c) { if (!run) return; const { x, y } = run.n, k = Math.max(0, run.load / CFG.LOAD); c.fillStyle = '#1D2340'; c.fillRect(x - 52, y - 150, 104, 12); c.fillStyle = k > 0.5 ? '#7CF0A0' : k > 0.25 ? '#FFD23F' : '#FF6B6B'; c.fillRect(x - 50, y - 148, 100 * k, 8); c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#1D2340'; const t = `짐 ${Math.ceil(run.load)} · ${Math.ceil(run.t)}초`; c.strokeText(t, x, y - 156); c.fillStyle = '#FFFFFF'; c.fillText(t, x, y - 156); }
-    function click(d) { if (d.gask != null) { give(+d.gask); return true; } if ('escort' in d) { X.close(); start(); return true; } return false; }
-    return { defs, html, listHtml, fondTxt, off, cartTxt, can, click, tick: tick2, draw, busy: () => !!run, asksAt, fond, up };
+    function click(d) { if (d.ghunt != null) { giveH(+d.ghunt); return true; } if (d.gask != null) { give(+d.gask); return true; } if ('escort' in d) { X.close(); start(); return true; } return false; }
+    return { defs, html, listHtml, fondTxt, off, cartTxt, can, click, tick: tick2, draw, busy: () => !!run, asksAt, fond, up, hunted, enter: () => { loadH().catch(() => {}); }, open: () => (on() ? GL.filter(x => askOf(x.i) && !did(x.i) && !hate(x.i)).length + (onH() ? GL.filter(x => !didH(x.i) && !hate(x.i)).length : 0) : 0) };
   }
-  window.GoRPGBond = { CFG, RANK, rankOf, tick, loc, engine };
+  window.GoRPGBond = { CFG, RANK, rankOf, ROADS, huntOf, tick, loc, engine };
 })();
