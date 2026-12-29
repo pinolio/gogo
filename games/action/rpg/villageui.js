@@ -66,13 +66,14 @@
       G.npcs.push({ key: 'ped', def, smith: true, ped: p, x: at.x, y: at.y, face: 1, ph: 1, h: 60 });
     }
     const row = (ic, a, b, c) => `<li class="rg-row">${ic}<span class="grow"><span class="nm">${a}</span><span class="ds">${b}</span></span>${c || ''}</li>`;
-    const gu = window.GoRPGGuildUI.engine(X, { okField, row });   // 상단 마차 · 요괴 기세 · 주민과 나라 (guildui.js)
+    const gu = window.GoRPGGuildUI.engine(X, { okField, row }); const tf = window.GoRPGTownsfolk.engine(Object.assign(Object.create(X), { wxAt: V => gu.lf.wxAt(V) }));   // 마을에서 살아가는 사람들 (townsfolk.js)
+      // 상단 마차 · 요괴 기세 · 주민과 나라 (guildui.js)
     function enter(M) {
-      gu.enter(M); const id = ++run, map = G.map; stay = 0; if (M.kind === 'village') { MK.stale(); const go = () => { if (id !== run || G.map !== map || !G.npcs.length) return; if (!map.objs) { setTimeout(go, 300); return; } X.gearPlace(map); place(map, folkDefs(M, MK.state(M)).concat(gu.workDefs(M, MK.state(M)))); }; Promise.all([MK.load(M).catch(() => {}), window.GoRPGGuildUI.load()]).then(go); VL.peds().catch(() => {}); return; }
+      gu.enter(M); const id = ++run, map = G.map; stay = 0; if (M.kind === 'village') { MK.stale(); const go = () => { if (id !== run || G.map !== map || !G.npcs.length) return; if (!map.objs) { setTimeout(go, 300); return; } X.gearPlace(map); place(map, folkDefs(M, MK.state(M)).concat(gu.workDefs(M, MK.state(M)))); tf.enter(map, M); }; Promise.all([MK.load(M).catch(() => {}), window.GoRPGGuildUI.load()]).then(go); VL.peds().catch(() => {}); return; }
       if (M.kind === 'field') VL.peds().then(() => { if (id === run && G.map === map) meet(VL.pedAt(M.id)); }).catch(() => {});
     }
     function tick(dt) {
-      gu.tick(dt); if (!okField()) return; if ((stay += dt) > 60) { stay = 0; const map = G.map; VL.peds().then(() => { if (G.map === map) meet(VL.pedAt(map.M.id)); }).catch(() => {}); }
+      tf.tick(dt); gu.tick(dt); if (!okField()) return; if ((stay += dt) > 60) { stay = 0; const map = G.map; VL.peds().then(() => { if (G.map === map) meet(VL.pedAt(map.M.id)); }).catch(() => {}); }
       const n = G.npcs.find(q => q.key === 'ped'); if (n && n.ped.at <= Date.now()) G.npcs = G.npcs.filter(q => q !== n);
       const m = G.mons.find(q => q.rd === 'ped' && !q.dead); if (m) gu.guarded(m); if (m && (m.t -= dt) <= 0) { m.dead = true; m.noRespawn = true; gu.dismiss(m); X.say('보부상이 짐을 지고 달아났어요', 3); }
     }
@@ -142,7 +143,7 @@
     // 막힌 마을이면 창을 띄우고 true. pass = 길로 걸어온 때 (둘레 길로 지나갈 수 있음)
     function gate(id, pass) { if (!VL.banned(id)) return false; X.open('ban', { id, pass: !!pass }); return true; }
     const town = id => { if (!VL.banned(id)) return id; const e = VL.near(id).find(q => S().visited.includes(q[0]) && !VL.banned(q[0])); return e ? e[0] : ['v1', 'v2', 'v3'].find(v => VL.BY[v] && !VL.banned(v)) || id; };
-    return { gu, hunted: gu.hunted, cartHtml: gu.cartHtml, worldHtml: gu.worldHtml, castleHtml: gu.castleHtml, feastHtml: gu.feastHtml, askHtml: gu.askHtml, sectHtml: gu.sectHtml, bonus: gu.bonus, siegeHtml: gu.siegeHtml, drawCart: gu.drawCart, lf: gu.lf, noMat: V => V.kind === 'village' && gu.noMat(V), why: gu.why, enter, tick, kill, drawMon, attack, meet, pedHtml, banHtml, chiefHtml, click, rate, tag, need, gate, town, potOut, gearOut, folkDefs, jobOf: (k, V) => JOB[JOBOF[k]] && JOB[JOBOF[k]].name[natI(V)] };
+    return { gu, tf, hunted: gu.hunted, cartHtml: gu.cartHtml, worldHtml: gu.worldHtml, castleHtml: gu.castleHtml, feastHtml: gu.feastHtml, askHtml: gu.askHtml, sectHtml: gu.sectHtml, bonus: gu.bonus, siegeHtml: gu.siegeHtml, drawCart: gu.drawCart, lf: gu.lf, noMat: V => V.kind === 'village' && gu.noMat(V), why: gu.why, enter, tick, kill, drawMon, attack, meet, pedHtml, banHtml, chiefHtml, click, rate, tag, need, gate, town, potOut, gearOut, folkDefs, jobOf: (k, V) => JOB[JOBOF[k]] && JOB[JOBOF[k]].name[natI(V)] };
   }
   window.GoRPGVillageUI = { JOB, JOBOF, engine, jo };
 })();

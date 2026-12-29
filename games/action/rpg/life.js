@@ -126,5 +126,5 @@
     function elder(V) { const d = dayN(), vn = VL.VN[V.id], n = FO.natOf(V); for (const [j] of seats(V)) { const o = seat(vn, j, d).old; if (o) { const w = WOMEN.includes(JOBS[j]); return { name: `마을 어른 ${o.name}`, img: w ? ['npc_vil1', 'npc_jp3', 'npc_cn3'][n] : ['npc_vil3', 'npc_jp2', 'npc_cn4'][n], h: 64, color: '#FFE0A0', lines: [`나는 ${jobName(V, j)} 일을 마흔 해나 했다네. 이제는 ${seat(vn, j, d).now.name}에게 맡겼지.`, '젊을 때는 하루에 고개를 셋이나 넘었어.', '세 나라가 손을 잡으면 요괴왕도 함부로 못 온다네.'] }; } } return null; }
     return { draw, chip, html, folkHtml, FN, dress, elder, watch: NW, isNight: () => dark(Date.now()) > 0.5, wxAt };
   }
-  window.GoRPGLife = { CFG, hash, ZONE, ZN, zoneOf, WX, wx, wxNow, slotNo, season, slow, yieldOf, inDay, dark, night, hotK, phase, JOBS, MAYOR, person, seat, seats, off, LEN, mayor, day, engine };
+  window.GoRPGLife = { NM, TR, CFG, hash, ZONE, ZN, zoneOf, WX, wx, wxNow, slotNo, season, slow, yieldOf, inDay, dark, night, hotK, phase, JOBS, MAYOR, person, seat, seats, off, LEN, mayor, day, engine };
 })();

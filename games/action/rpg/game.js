@@ -5608,7 +5608,7 @@
        *  소리: 음악 크기(설정 파일 0.35 × %) · 효과음 크기(SND.fin × %) · 켜기/끄기는 예전 버튼과 같은 값
        *  전투: 자동 체력 물약(기본 30% 아래면 마심 · 0 = 끔) · 자동 마나 물약(기본 끔) · 1초에 한 번 · 결투·계급전(대전) 중엔 안 마심 */
       const SET_KEY = 'gogogogo.rpgSet', SETD = { bri: 100, sat: 100, con: 100, shake: true, critSh: true, critFx: true, bgmV: 100, sfxV: 100, hpAuto: 30, mpAuto: 0,
-        dmgNum: 'all', getTxt: true, fxK: 100, autoFx: 'on', bossCut: 'on', peerFx: 'all', names: 'all', wx: true, cb: 'off', txt: 100, btn: 100, left: false, vib: true, chat: true, keys: {} };   // v351 두 번째 묶음 (선생님 "할 수 있는 설정 다")
+        dmgNum: 'all', getTxt: true, fxK: 100, autoFx: 'on', bossCut: 'on', peerFx: 'all', names: 'all', wx: true, folk: true, cb: 'off', txt: 100, btn: 100, left: false, vib: true, chat: true, keys: {} };   // v351 두 번째 묶음 (선생님 "할 수 있는 설정 다")
       const SET = Object.assign({}, SETD, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { return {}; } })()); SET.keys = Object.assign({}, SET.keys || {});
       function setSave() { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { /* noop */ } }
       function setApply() {
@@ -5987,7 +5987,7 @@
         gear: t => { const u = newUid(), rare = Math.random() < 0.3; S.gear[u] = { b: pickB(t, rare, false), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, false)) }; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; },
         quest: k => quest.bump(k), want: k => quest.want(k), busy: () => quest.busy(), ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 살아가는 마을: 일꾼 · 보부상 · 이장의 세금 (village.js · villageui.js · 선생님 12/27)
-      const vill = window.GoRPGVillageUI.engine({ G, TS, S: () => S, Fx, moodOf: M => P.moodOf(M), fxK: () => Fx.fxK, set: () => SET, float, say: (a, s) => say(a, s), solid: (m, x, y) => solidAt(m, x, y), gearPlace: m => gearPlace(m), roadSpot: (a, b) => road.roadSpot(a, b), sync: () => !!(G.party && ptMate() && ptSameMap()), mk: (d, l) => makeMon(d, l), item: (id, n) => addItem(id, n), take: (id, n) => takeItem(id, n), count: id => count(id), pane: () => pane, dirty: () => markDirty(true),
+      const vill = window.GoRPGVillageUI.engine({ G, TS, S: () => S, Fx, moodOf: M => P.moodOf(M), fxK: () => Fx.fxK, set: () => SET, float, say: (a, s) => say(a, s), img: n => img79(n), solid: (m, x, y) => solidAt(m, x, y), gearPlace: m => gearPlace(m), roadSpot: (a, b) => road.roadSpot(a, b), sync: () => !!(G.party && ptMate() && ptSameMap()), mk: (d, l) => makeMon(d, l), item: (id, n) => addItem(id, n), take: (id, n) => takeItem(id, n), count: id => count(id), pane: () => pane, dirty: () => markDirty(true),
         drawArmy: (c, n, now) => drawArmy(c, n, now), head: (a, b) => head(a, b), icon: id => itemIcon(id), open: (k, a) => openPanel(k, a), close: () => closePanel(), go: (id, how) => enter(id, how || 'door'), block: to => natBlock(to) || sxBlock(to), load: V => mkLoad(V), redraw: L => { if (L.includes(pane)) renderPanel(); } });
       // 최고 장비로 입기 · 일괄 판매 · 일괄 분해 · 자동 분해 (bulk.js · 선생님 12/28)
       const bulk = window.GoRPGBulk.engine({ G, S: () => S, stats: () => stats(), tab: () => tab, count: id => count(id), takeItem: (id, n) => takeItem(id, n), addItem: (id, n) => addItem(id, n), bagMax: () => bagMax(), sellPrice, gearKind, setOf, say: (a, b) => say(a, b), dirty: v => markDirty(v), fmt: n => fmtN(n), img: id => P.itemImg(id),
@@ -6664,6 +6664,7 @@
         (G.npcs || []).forEach(n => {
           const d = Math.hypot(G.px - n.x, G.py - n.y);
           if (n.sayT > 0) n.sayT -= dt;
+          if (n.life) return;   // 살아가는 마을 사람은 townsfolk.js 가 움직임
           if (n.walker) {   // 마을 사람: 큰길에서 좌우로 천천히 · 내가 가까이 오면 멈춰서 말 걸기
             if (d < 90) { n.vx = 0; if (!n.near) { n.near = true; n.say = pick(n.def.lines); n.sayT = 3.2; } }
             else { n.near = false; n.wt -= dt; const sp = n.spd || 32, rg = n.range == null ? 60 : n.range; if (n.wt <= 0) { n.wt = rand(1.5, 3.5); n.vx = rg && Math.random() < 0.6 ? (Math.random() < 0.5 ? -1 : 1) * sp : 0; if (Math.abs(n.x - n.hx) > rg) n.vx = Math.sign(n.hx - n.x) * sp; } else if (n.vx && Math.abs(n.x - n.hx) > rg + 4 && Math.sign(n.vx) === Math.sign(n.x - n.hx)) n.vx = -n.vx; }   // v80 병사: 순찰 폭(range)·빠르기(spd)
@@ -7029,7 +7030,7 @@
         const list = [];
         for (const o of map.objs) { if (o.x > cx + W + 40 || o.x + o.img.width < cx - 40 || o.y > cy + H + 40 || o.y + o.img.height < cy - 40) continue; list.push({ y: o.sy, o }); }
         G.mons.forEach(m => { if (!m.dead && !m.pvp) list.push({ y: m.y, m }); });
-        (G.npcs || []).forEach(n => list.push({ y: n.y, n }));
+        (G.npcs || []).forEach(n => { if (n.life && (n.x < cx - 60 || n.x > cx + W + 60 || n.y < cy - 20 || n.y > cy + H + 90)) return; list.push({ y: n.y, n }); });
         if (net) net.peers.forEach(pp => list.push({ y: pp.y, pp }));
         if (G.room) drawRoomFx(c, now, false);   // 벽난로 불·촛불 등은 사람보다 먼저 (머리 위 느낌표·말풍선이 가려지지 않게)
         // v149 펫: 나 · 다른 사람 옆을 따라다님 (작은 몬스터 그림)
@@ -8037,6 +8038,7 @@
         return { img, held: !!held, look: held && ITEMS[eq.weapon] ? ITEMS[eq.weapon].look : null, wp: split ? avatarSprite(av, eq, hide, 0, 'f', 'wp') : null, side: view === 's' ? { body: avatarSprite(av, eq, hide, 0, 's', 'noArm'), arm: avatarSprite(av, eq, hide, 0, 's', 'arm') } : null };
       }
       function drawNpc(c, n, now) {
+        if (n.life) return vill.tf.draw(c, n, now);   // 살아가는 마을 사람 (townsfolk.js)
         if (n.mural) return drawYsFrame(c, n, now);   // v174 빈 벽화 틀
         if (n.chest) return drawChest(c, n, now);   // v222 창고 보물상자
         if (n.gearNpc) return drawGearStall(c, n, now);
@@ -9081,7 +9083,7 @@
           h += '<div class="rg-set">'
             + `<section><h4>⚔ 전투</h4>${rg('hpAuto', '자동 체력 물약', 0, 100, 5)}${rg('mpAuto', '자동 마나 물약', 0, 100, 5)}<p class="tip">체력(마나)이 정한 % 아래로 떨어지면 가방의 포션을 1초에 한 번 저절로 마셔요 · 0% = 끔 · 대전 중엔 안 마셔요</p>${sel('dmgNum', '피해 숫자', [['all', '모두 보기'], ['hurt', '내가 받은 피해만'], ['off', '끄기']])}${ck('getTxt', '「획득: 물건」 글자 보기', SET.getTxt)}${ck('critSh', '크리티컬 진동 (화면이 흔들려요)', SET.critSh)}${ck('critFx', '크리티컬 효과 (분홍 번쩍임과 큰 글자)', SET.critFx)}</section>`
             + bulk.setHtml()
-            + `<section><h4>🖥 화면</h4>${rg('bri', '밝기', 50, 150, 5)}${rg('sat', '채도', 0, 200, 5)}${rg('con', '대비', 50, 150, 5)}${rg('txt', '창 글자 크기', 100, 140, 10)}${ck('shake', '화면 흔들림', SET.shake)}${ck('wx', '날씨와 밤낮 보기', SET.wx !== false)}<p class="tip">채도 0% = 흑백 · 어두운 던전이 안 보이면 밝기를 올려 보세요</p></section>`
+            + `<section><h4>🖥 화면</h4>${rg('bri', '밝기', 50, 150, 5)}${rg('sat', '채도', 0, 200, 5)}${rg('con', '대비', 50, 150, 5)}${rg('txt', '창 글자 크기', 100, 140, 10)}${ck('shake', '화면 흔들림', SET.shake)}${ck('wx', '날씨와 밤낮 보기', SET.wx !== false)}${ck('folk', '마을 사람 많이 보기', SET.folk !== false)}<p class="tip">채도 0% = 흑백 · 어두운 던전이 안 보이면 밝기를 올려 보세요</p></section>`
             + `<section><h4>✨ 효과·이름표</h4>${rg('fxK', '효과 양', 20, 100, 10)}${sel('autoFx', '렉 자동 줄이기', [['on', '켜기'], ['off', '끄기']])}${sel('bossCut', '보스 등장 장면', [['on', '보기'], ['off', '끄기']])}${sel('peerFx', '다른 사람 스킬', [['all', '모두 보기'], ['low', '마법진만'], ['off', '끄기']])}${sel('names', '이름표', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('cb', '색약 보정', [['off', '끄기'], ['p', '적록 색약 (1형)'], ['d', '적록 색약 (2형)'], ['t', '청황 색약']])}<p class="tip">컴퓨터가 느리면 「효과 양」을 줄여 보세요 · 색약 보정은 빨강·초록을 더 잘 구별되게 화면 색을 바꿔요</p></section>`
             + `<section><h4>🔊 소리·채팅</h4>${ck('bgm', '음악 켜기', !BGM.isMuted())}${ck('sfx', '효과음 켜기', !SND.muted)}${ck('chat', '채팅 창 보기', SET.chat)}${rg('bgmV', '음악 크기', 0, 100, 5)}${rg('sfxV', '효과음 크기', 0, 100, 5)}</section>`
             + `<section><h4>📱 휴대폰 조작</h4>${rg('btn', '버튼 크기', 80, 140, 5)}${ck('left', '왼손 모드 (버튼 왼쪽 · 조이스틱 오른쪽)', SET.left)}${ck('vib', '맞을 때 진동', SET.vib)}<p class="tip">진동은 안드로이드 휴대폰에서만 돼요 (아이폰 브라우저는 진동을 막아요)</p></section>`
