@@ -5,7 +5,7 @@
  *  bond.js 다음, guildui.js 앞에서 부를 것
  *
  *  요괴왕 : 게임 하루(실제 6시간)마다 형편을 보고 계략 하나. S 기세 부추기기 · L 길목 막기 · D 이간질 · I 침공. 군세가 차고 지난 침공에서 GAP 일이 지나야 침공함
- *  나라 사이: 세 짝 [조선·일본, 일본·명나라, 조선·명나라] 0~100. 힘 차이가 크면 견제로 멀어지고, 요괴왕의 군세가 강하면 가까워져 동맹을 맺음. 나라끼리 전쟁은 없음
+ *  나라 사이: 세 짝 [조선·일본, 일본·명나라, 조선·명나라] 0~100. 힘 차이가 크면 견제로 멀어지고, 요괴왕의 군세가 강하면 가까워져 동맹을 맺음. 나라끼리의 전쟁은 rift.js (v534)
  *  침공  : 마을 하나를 노림. 게임 하루 안에 need 마리를 물리쳐야 막음 = 마을과 나라 군사 + 동맹국 원군 + 모험가. 못 막으면 시설이 무너지고 금고와 곡식을 빼앗김(죽는 이야기는 넣지 않음)
  *  ※ CFG 숫자를 고치면 gogo-work 작업도구/rpg_demon_v5_body.sql 도 같이 고칠 것
  * ========================================================= */
@@ -96,7 +96,7 @@
       return `<p class="sub">요괴왕은 게임 하루(실제 6시간)마다 세상 형편을 보고 계략을 하나씩 써요. 군세가 ${CFG.INV}을 넘으면 마을로 쳐들어와요. 모두가 물리친 요괴를 더해 정해진 수를 채우면 침공을 막아요.</p>`
         + (I ? `<h4 style="color:#FF9A8A">지금 쳐들어온 곳</h4><ul class="rg-list">${invRow(I)}</ul>` : '')
         + `<ul class="rg-list">${row(`<b style="flex:none;width:52px;text-align:center;font-size:22px;color:${pw >= CFG.INV ? '#FF6B6B' : pw >= 40 ? '#FF9F45' : '#7CF0A0'}">${pw}</b>`, '요괴왕의 군세', `${pw >= CFG.INV ? '언제든 쳐들어올 수 있어요' : pw >= 40 ? '군사를 모으고 있어요' : '잠시 숨을 고르고 있어요'}${bar(pw, 100, pw >= CFG.INV ? '#FF6B6B' : '#FF9F45')}`)}${p ? row('<b style="flex:none;width:52px;text-align:center;font-size:15px;color:#C78BFF">계략</b>', `${p[0]}`, `<span style="color:#FFF4D0">「${p[1]}」</span>`) : ''}</ul>`
-        + `<h4>세 나라 사이</h4><ul class="rg-list">${PAIR.map((_, j) => { const t = tie(j); return row(`<b style="flex:none;width:52px;text-align:center;font-size:20px;color:${t[1]}">${Math.round(M.rel[j])}</b>`, `${PN(j)} <small style="color:${t[1]};white-space:nowrap">${t[0]}</small>`, `${ally(j) ? '한쪽이 침공당하면 원군을 보내요' : t[0] === '견제' ? '국경을 지키느라 침공을 막는 힘이 15% 줄어요' : '요괴왕의 군세가 커지면 가까워져요'}${bar(M.rel[j], 100, t[1])}`); }).join('')}</ul><p class="sub">힘이 한쪽으로 기울면 서로 견제하고, 요괴왕이 강해지면 손을 잡아요. 나라끼리 전쟁은 하지 않아요.</p>`
+        + `<h4>세 나라 사이</h4><ul class="rg-list">${PAIR.map((_, j) => { const t = tie(j); return row(`<b style="flex:none;width:52px;text-align:center;font-size:14px;color:${t[1]}">${t[0]}</b>`, `${PN(j)}`, `${ally(j) ? '한쪽이 침공당하면 원군을 보내요' : t[0] === '견제' ? '국경을 지키느라 침공을 막는 힘이 15% 줄어요' : '요괴왕의 군세가 커지면 가까워져요'}`); }).join('')}</ul><p class="sub">힘이 한쪽으로 기울면 서로 견제하고, 요괴왕이 강해지면 손을 잡아요. 점수와 무역, 방어 협정은 수도의 외교관이 알려 줘요.</p>`
         + (old.length ? `<h4>지난 침공</h4><ul class="rg-list">${old.slice(0, 5).map(invRow).join('')}</ul>` : '') + `<h4>요괴왕 소식</h4><ul class="rg-list">${U.news(M.news.filter(q => NEWS[q[1]]).slice(0, 8).map(q => [q[0], NEWS[q[1]](q)]))}</ul>`;
     }
     function siegeHtml() { const I = cur(); return X.head('수비 대장', I ? `${jo(vName(I.v), '을', '를')} 함께 지켜 주시오` : '침공이 끝났어요') + (I ? `<ul class="rg-list">${invRow(I)}</ul><p class="sub">마을 밖 싸움터에서 요괴를 잡으면 돼요. ${CFG.HELP}마리를 넘기면 상금과 공로를 받고, 막아 내면 승전 상도 받아요.</p>` : '') + '<div class="rg-tabs"><button type="button" class="rg-mini" data-world="y">요괴왕 소식 보기</button></div>'; }

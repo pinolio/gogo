@@ -144,10 +144,10 @@
     /* ---------- 마을에 들어올 때 ---------- */
     function enter(map, V) {
       if (on() && T && T.map === map && Date.now() - T.at < 9e5) { T.L.forEach(n => { n.say = null; if (n.st !== 'in') G.npcs.push(n); }); return; }   // 집 안에 들어갔다 나왔을 때는 하던 일을 이어서
-      T = null; if (!on()) return; const L = people(V, window.GoRPGAlive ? window.GoRPGAlive.crowd(V, CFG.N[sizeOf(V)]) : CFG.N[sizeOf(V)]); if (!L.length) return; const S = survey(map, V); T = { map, V, S, L: [], at: Date.now(), cap: L.length, hun: 2 }; try { const s = MK.state(V).s; if (s && s.pop) T.hun = FO.moodOf(s); } catch (e) { /* 아직 장부가 없으면 보통 */ }
+      T = null; if (!on()) return; const L = people(V, window.GoRPGAlive ? window.GoRPGAlive.crowd(V, CFG.N[sizeOf(V)]) : CFG.N[sizeOf(V)]); if (!L.length) return; const S = survey(map, V); T = { map, V, S, L: [], at: Date.now(), cap: Math.ceil(L.length * (1 - (X.hurt ? X.hurt(V) : 0))), hun: 2 }; try { const s = MK.state(V).s; if (s && s.pop) T.hun = FO.moodOf(s); } catch (e) { /* 아직 장부가 없으면 보통 */ }
       const road = [...S.ok.keys()].filter(c => S.ok[c] && map.at(c % S.w, Math.floor(c / S.w)) === 1), still = G.npcs.slice();
       L.forEach(p => {
-        const n = make(p, S); T.L.push(n); if (Math.random() < share(V)) {   // 하던 일의 중간에서 시작
+        const n = make(p, S); T.L.push(n); if (p.i < T.cap && Math.random() < share(V, 1)) {   // 하던 일의 중간에서 시작
           G.npcs.push(n); if (p.job === 'trade') n.stall = stallFor(n); plan(n); if (n.k === 'out' || n.k === 'home') plan(n, 1); const c = p.job === 'trade' || Math.random() < 0.55 || !road.length ? (n.cell >= 0 ? n.cell : own(n, n.goal)) : pick(road); put(n, c); if (c === n.cell) { arrive(n); n.t *= Math.random(); } else if (still.some(o => Math.hypot(o.x - n.x, o.y - n.y) < 40)) put(n, own(n, n.goal));
         }
       });
@@ -164,7 +164,7 @@
     }
     function make(p, S) { return { key: 'tf' + p.i, life: true, p, def: { name: p.name, img: p.img, h: 64, color: '#BFF7D0', lines: p.R.say }, x: 0, y: 0, face: p.i % 2 ? -1 : 1, ph: p.i * 1.7, walk: 0, home: S.homes[p.home % S.homes.length], ox: hash(p.i, 41) * 14 - 7, oy: hash(p.i, 42) * 8 - 4, spd: (p.R.spd || (p.age > 60 ? 21 : 30)) * (0.9 + hash(p.i, 43) * 0.25), acc: 0, st: 'in', t: rnd(4, 40), s: Math.floor(Math.random() * 9) }; }
     // 지금 거리에 나와 있을 몫: 밤·날씨
-    function share(V) { const w = X.wxAt(V), d = LF.inDay(Date.now()); return Math.min(d >= 4 && d < 5.7 ? CFG.NIGHT : 1 - CFG.HOME, w === 'h' ? CFG.STORM : w === 'r' || w === 's' ? CFG.RAIN : 1); }
+    function share(V, first) { if (!first && X.alarm && X.alarm(V)) return 0.1; const w = X.wxAt(V), d = LF.inDay(Date.now()); return Math.min(d >= 4 && d < 5.7 ? CFG.NIGHT : 1 - CFG.HOME, w === 'h' ? CFG.STORM : w === 'r' || w === 's' ? CFG.RAIN : 1); }
     const put = (n, c) => { n.at = c; n.x = (c % T.S.w + 0.5) * TS + n.ox; n.y = (Math.floor(c / T.S.w) + 0.75) * TS + n.oy; };
     /* ---------- 다음에 할 일 ---------- */
     function plan(n, force) {
@@ -198,9 +198,9 @@
       n.st = 'do'; n.t = w ? rnd(w[2], w[3]) : !n.p.job ? rnd(2, 7) : n.k === 'walk' ? rnd(4, 9) : n.k === 'school' ? rnd(30, 60) : rnd(10, 26); n.work = w ? w[1] : n.p.R.act ? 'make' : ''; n.pt = rnd(3, 7); if (n.work === 'drop' && n.haul) { n.pop = { k: n.haul, t: 0, up: 0 }; n.haul = null; } if (n.work === 'sell') n.face = n.p.i % 2 ? -1 : 1; if (n.wild) n.face = n.node.x < n.x ? -1 : 1;
     }
     function step(n, dt) {
-      if (n.pop && (n.pop.t += dt) > 1.6) n.pop = null; if (n.st === 'in') { if (T.wild || (n.t -= dt) > 0) return; if (n.p.i >= T.cap || T.L.filter(o => o.st !== 'in').length >= T.L.length * share(T.V)) { n.t = rnd(10, 30); return; } put(n, n.k === 'out' ? n.goal : n.home); n.a = 0; G.npcs.push(n); if (n.p.job === 'trade' && n.stall == null) n.stall = stallFor(n); n.goal = -1; plan(n); if (n.k === 'home') n.k = 'walk', n.goal = pick(T.S.spots.walk && T.S.spots.walk.length ? T.S.spots.walk : [n.home]), n.cell = own(n, n.goal); return; }
+      if (n.pop && (n.pop.t += dt) > 1.6) n.pop = null; if (n.st === 'down') { if ((n.t -= dt) <= 0) { n.st = 'in'; n.gone = 1; n.t = 9e9; const g = G.npcs.indexOf(n); if (g >= 0) G.npcs.splice(g, 1); } return; } if (n.st === 'in') { if (n.gone || T.wild || (n.t -= dt) > 0) return; if (n.p.i >= T.cap || T.L.filter(o => o.st !== 'in').length >= T.L.length * share(T.V)) { n.t = rnd(10, 30); return; } put(n, n.k === 'out' ? n.goal : n.home); n.a = 0; G.npcs.push(n); if (n.p.job === 'trade' && n.stall == null) n.stall = stallFor(n); n.goal = -1; plan(n); if (n.k === 'home') n.k = 'walk', n.goal = pick(T.S.spots.walk && T.S.spots.walk.length ? T.S.spots.walk : [n.home]), n.cell = own(n, n.goal); return; }
       if (n.st === 'do') { if (n.p.haul && (n.work === 'hoe' || n.work === 'pick' || n.work === 'fish' || n.work === 'make') && (n.pt -= dt) <= 0) { n.pt = rnd(7, 12); n.pop = { k: n.wild ? WPOP[n.wild] : n.p.haul, t: 0, up: 1 }; } if ((n.t -= dt) <= 0 && !(chat && (chat.a === n || chat.b === n))) { if (n.do && n.do[4]) n.haul = n.p.haul; plan(n); } return; }
-      const S = T.S, w = S.w, F = field(S, T.map, n.goal); if (!F) return; let left = n.spd * dt; n.moving = true; n.walk += dt * n.spd / 30;
+      const S = T.S, w = S.w, F = field(S, T.map, n.goal); if (!F) return; let left = n.spd * (T.scare ? 2.1 : 1) * dt; n.moving = true; n.walk += dt * n.spd / 30;
       while (left > 0) {
         if (n.nx == null) {   // 다음 칸
           const c = n.at, x = c % w, y = (c - x) / w; if (c === n.cell || (c === n.goal && n.cell < 0)) { arrive(n); return; } let b = -1;
@@ -220,11 +220,16 @@
       const idle = near.filter(n => n.st === 'do' && n.p.role !== 'kid'); for (const a of idle) { const b = idle.find(o => o !== a && Math.abs(o.x - a.x) < 110 && Math.abs(o.y - a.y) < 50); if (b && Math.random() < 0.5) { a.face = b.x < a.x ? -1 : 1; b.face = -a.face; chat = { a, b, p: pick(PAIR), n: 0, t: 3.2 }; a.say = chat.p[0]; a.sayT = 3; return; } }
       const s = near.find(n => n.p.cry && (n.p.mat == null || n.work === 'sell') && n.st !== 'in' && !(n.cryAt > t)); if (s) { s.cryAt = t + 20000; s.say = pick(s.p.cry); s.sayT = 2.6; sayAt = t + 5000; }
     }
+    // 적이 쳐들어오면 모두 집으로 뛰어감 (riftui.js). 쓰러진 사람은 죽지 않고 다침
+    const FLEE = ['어서 집으로 피하시오!', '저기 몰려온다!', '아이들부터 들여보내!', '문을 꼭 걸어 잠가!'];
+    function flee() { let k = 0; chat = null; T.L.forEach(n => { if (n.st === 'in' || n.st === 'down') return; n.st = 'go'; n.do = null; n.work = ''; n.haul = null; n.k = 'home'; n.goal = n.home; n.cell = -1; n.nx = null; if (k++ < 6 && Math.hypot(n.x - G.px, n.y - G.py) < 420) { n.say = pick(FLEE); n.sayT = 3; } }); }
+    const crowd = () => (T && !T.wild && T.map === G.map ? { size: () => T.L.length, out: () => T.L.filter(n => n.st !== 'in' && n.st !== 'down'), fall: n => { n.st = 'down'; n.t = 16; n.say = null; n.moving = false; }, calm: () => { T.scare = false; } } : null);
     function tick(dt) {
       wild(dt); if (!T || G.map !== T.map || G.room) { chat = null; return; } if (!on()) { G.npcs = G.npcs.filter(n => !n.life); T = chat = null; return; } const t = performance.now(); if (last && t - last > 4) { const g = Math.min(200, t - last); ema += (g - ema) * 0.03; } if (Math.abs(t - last) > 4) last = t; fr++;
       if (ema > CFG.SLOW_MS) { if ((slowT += dt) > 4) { slowT = 0; T.cap = Math.max(Math.ceil(T.L.length * CFG.SLOW_MIN), Math.floor(T.cap * 0.8)); } } else slowT = 0;   // 화면이 1초에 24장 아래로 떨어지면 몇 명은 집으로
+      { const z = !T.wild && !!X.alarm && X.alarm(T.V); if (z !== !!T.scare) { T.scare = z; if (z) flee(); } }
       for (const n of T.L) {
-        if (n.st === 'go' && Math.hypot(n.x - G.px, n.y - G.py) < 34) { n.moving = false; n.face = G.px < n.x ? -1 : 1; continue; }   // 바로 앞에 서면 멈춰 섬
+        if (n.st === 'go' && !T.scare && Math.hypot(n.x - G.px, n.y - G.py) < 34) { n.moving = false; n.face = G.px < n.x ? -1 : 1; continue; }   // 바로 앞에 서면 멈춰 섬
         if (n.a != null && n.a < 1) n.a = Math.min(1, n.a + dt * 2); if (Math.abs(n.x - G.px) > 760 || Math.abs(n.y - G.py) > 520) { n.acc += dt; if (n.acc < CFG.FAR) continue; step(n, n.acc); n.acc = 0; } else step(n, dt + n.acc), n.acc = 0;
       }
       talkTick(dt); T.nm = null; let nd = CFG.NAME; for (const n of T.L) if (n.st !== 'in') { const d = Math.hypot(n.x - G.px, n.y - G.py); if (d < nd) { nd = d; T.nm = n; } }   // 이름은 가장 가까운 한 사람만 (글자가 겹치지 않게)
@@ -233,6 +238,7 @@
     const MI = {}; function icon(c, k, x, y, sz) { let im; if (k[0] === 'g') im = X.img('tg_' + k.slice(1)); else { im = MI[k]; if (!im) { im = MI[k] = new Image(); im.src = 'games/action/rpg/img/mat/' + k.slice(2) + '.webp?v=471'; } if (!im.complete || !im.naturalWidth) return; } if (!im) return; const r = sz / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * r, h = im.naturalHeight * r; c.drawImage(im, x - w / 2, y - h / 2, w, h); }
     /* ---------- 그리기: 그림 한 장 + 다리 두 조각 ---------- */
     function draw(c, n, now) {
+      if (n.st === 'down') { const im = X.img('rs_hurt'); c.save(); c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(n.x, n.y, 20, 5, 0, 0, 7); c.fill(); if (n.t < 1) c.globalAlpha = Math.max(0, n.t); if (im) { const h = 46, w = h * im.naturalWidth / im.naturalHeight; c.drawImage(im, n.x - w / 2, n.y - h + 4, w, h); } c.restore(); return; }
       const b = bake(X.img, n.p, now), k = n.p.size; c.save(); if (n.a != null && n.a < 1) c.globalAlpha = n.a; c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(n.x, n.y, 14 * k, 4.5, 0, 0, Math.PI * 2); c.fill(); if (!b) { c.restore(); return; }
       const w = b.w, h = b.h, s = n.moving ? Math.sin(n.walk * 8) : 0, u = 0.86, cv = b.cv, W2 = cv.width, H2 = cv.height, cut = Math.round(H2 * u), mid = W2 >> 1, bob = n.moving ? -Math.abs(s) * 1.6 : Math.sin(now / 620 + n.ph) * 0.5, act = n.st === 'do' ? n.work : '', lean = n.moving ? s * 0.035 : act === 'hoe' || act === 'pick' || act === 'make' || act === 'mend' ? Math.max(0, Math.sin(now / 260 + n.ph)) * 0.16 : act === 'fish' ? Math.sin(now / 900 + n.ph) * 0.03 : 0;
       c.translate(n.x, n.y + 2); c.scale(n.face < 0 ? -k : k, k); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium';
@@ -245,7 +251,7 @@
       const y = n.y - h * k; if (T && T.nm === n) { c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340'; c.strokeText(n.p.name, n.x, y - 4); c.fillStyle = n.def.color; c.fillText(n.p.name, n.x, y - 4); }   
       if (n.say && n.sayT > 0) (G.sayQ || (G.sayQ = [])).push([n, y - 18]);
     }
-    return { enter, tick, draw, on, T: () => T, ema: () => ema };
+    return { crowd, enter, tick, draw, on, T: () => T, ema: () => ema };
   }
   window.GoRPGTownsfolk = { CFG, ROLE, ART, DYE, people, sizeOf, dyeOn, engine };
 })();

@@ -5966,7 +5966,7 @@
       }
       function dieNow() {   // v372 원래 쓰러짐 (경험치 5% · 죽음의 위험 · 부활 장소)
         G.ptDown = null;
-        G.dead = true; ptTrack(true); const loss = Math.round(D.F.need(S.lv) * (CFG.deathExpLoss || 0.05));
+        G.dead = true; ptTrack(true); const loss = Math.round(D.F.need(S.lv) * (CFG.deathExpLoss || 0.05)) * (G.map && G.map.M.kind === 'village' ? 0 : 1);   // v534 쳐들어온 적과 마을에서 싸우다 쓰러지면 잃는 것 없음
         const bsDie = !!(G.map && G.map.M.bs); if (bsDie) { S.bsg = [0, 0, 0, 0]; S.bsQuiet = [0, 0, 0, 0]; G.bsPend = null; G.bsAlarm = null; G.bsSpot = {}; G.bsBurn = {}; save(true); }   // v309 선생님 12/11: 부산왜성에서 쓰러지면 처음부터 (이긴 층 기록 지움)
         const lost = Math.min(S.exp, loss); S.exp -= lost;   // v427 창에는 실제로 잃은 만큼만
         const risk = deathRisk(), gone = risk ? vaporize() : [];
@@ -6660,7 +6660,7 @@
       function talk(n) {
         if (n.key === 'jjsoul') { jjSoulTalk(n); return; }
         if (n.key === 'dgguard') { n.say = null; openPanel('dgtier', { to: n.to, how: n.how, k: n.k }); return; }   // v358 던전 지킴이   // v224 사당의 넋 → 웹툰 → 등불
-        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'sect', 'siege', 'board', 'stele'].includes(n.key) && !vill.al.PANE[n.key]) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
+        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'sect', 'siege', 'board', 'stele', 'envoy'].includes(n.key) && !vill.al.PANE[n.key]) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
         if (n.key === 'board' || n.key === 'stele') { n.say = null; openPanel('world', { v: n.key === 'board' ? 'd' : 'h' }); return; }   // 마을 게시판 · 명예 비석 (paper.js)
         n.say = null; openPanel(n.key === 'sage' ? 'school' : n.key, { npc: n, place: n.key === 'sage' ? G.map.M.name : '', hello: n.def.hello && n.def.hello.length ? pick(n.def.hello) : '' });   // v180 인사말이 없는 NPC(송희립·벽화 틀)도 열리게
       }
@@ -7048,7 +7048,7 @@
         if (map.M.sx === 'king') kingProps(list, now);   // v411 검은 구름 · 풀려난 대왕
         if (map.M.bs) bsProps(list, now);   // v309 부산 소품·넋·천자문 글자
         if (map.M.dr) drProps(list, now);   // v301 성벽·성문·지붕·넋
-        js.list(list, now); cdg.list(list, now); road.list(list, now); gather.list(list, now); quest.list(list, now); list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
+        js.list(list, now); cdg.list(list, now); road.list(list, now); gather.list(list, now); quest.list(list, now); vill.list(list, now); list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
         lblHook(c); lblQ.length = 0; lblOn = !G.room && !lblDark(map);   // v333 여기부터 글자는 모아 두기
         list.forEach(e => (e.me ? js.hidden() && !G.dead ? 0 : js.riding() && !G.dead ? (c.save(), c.translate(0, -24), drawMe(c, now), c.restore(), js.horse(c, now)) : drawMe(c, now) : e.pet ? drawPetAt(c, e.pet.id, e.pet.x, e.pet.y, e.pet.face, now, e.pet.ph) : e.m ? drawMon(c, e.m, now) : e.n ? drawNpc(c, e.n, now) : e.pp ? drawPeer(c, e.pp, now) : e.drp ? e.drp(c) : drawObj(c, e.o, now)));
         vill.drawCart(c, cx, cy, W);   // 호위하는 마차의 짐 막대 (bond.js)
@@ -9013,6 +9013,7 @@
         } else if (k === 'cart') { h = vill.cartHtml();   // 상단 마차 (guildui.js)
         } else if (k === 'feast') { h = vill.feastHtml();   // 수도의 나라 잔치 (guildui.js)
         } else if (k === 'siege') { h = vill.siegeHtml();   // 수비 대장: 요괴왕의 침공 (demon.js)
+        } else if (k === 'envoy') { h = vill.relHtml();   // 수도의 외교관: 나라 사이의 관계도 (riftui.js)
         } else if (k === 'gask') { h = vill.askHtml();   // 상단 행수의 부탁과 친분 (bond.js)
         } else if (k === 'sect') { h = vill.sectHtml();   // 문파와 세력 (sect.js)
         } else if (k === 'world') { h = vill.worldHtml(paneArg);   // 세상 소식: 나라 · 상단 · 위험한 길

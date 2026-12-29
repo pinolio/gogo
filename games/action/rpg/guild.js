@@ -66,6 +66,7 @@
     KG().tick(E, W, t);   // 왕의 토벌대와 공사 (king.js)
     window.GoRPGBond.tick(E, W, MK, t, rnd);   // 상단의 새 부탁 (bond.js)
     window.GoRPGDemon.tick(E, W, t, rnd);   // 요괴왕과 침공 (demon.js)
+    const RF = window.GoRPGRift; RF.tick(E, W, t, rnd);   // 차원의 균열 · 나라 전쟁 · 재건 (rift.js)
     // 이장의 토벌: 둘레 길이 위험하면 금고를 열어 사람을 보냄
     ROAD.forEach(r => { if (E.hot[r.i] < CFG.HUNT || rnd() > 1 / 24) return; const v = vil(r.a).gold >= vil(r.b).gold ? r.a : r.b, s = vil(v), c = Math.round(CFG.HUNTG * (BY[v].big ? 1.6 : BY[v].small ? 0.7 : 1)); if (s.gold < c) return; s.gold -= c; E.hot[r.i] -= CFG.HUNTD; vnews(v, [t, 'h', v === r.a ? r.b : r.a, c]); if (E.stat) E.stat.hunt = (E.stat.hunt || 0) + 1; });
     E.g.forEach((g, i) => {
@@ -76,19 +77,19 @@
           c.at = c.to; c.st = 'r';
           if (c.k) {
             const h = Math.max(0, ...route(c.src, c.to).map(x => E.hot[x])); if (c.esc !== c.dep && rnd() < cartRisk(h) * (esc.includes(i) ? KG().CFG.ESCCUT : 1)) { const lost = Math.ceil(c.n * 0.4); c.n -= lost; news(i, [t, 'b', c.k, lost, c.to]); }
-            const V = BY[c.to], rev = c.n * P[c.k] * MK.rateAt(V, c.k, stock(V, c.k, t) + c.n / 2) * c.pm, o = own[c.to], toll = o >= 0 && o !== i ? rev * CFG.TOLL : 0, tx = Math.round(Math.max(0, rev - c.paid) * VL.CFG.TAX);
+            const V = BY[c.to], rev = RF.arrived(E, c.src, c.to, c.n * P[c.k] * MK.rateAt(V, c.k, stock(V, c.k, t) + c.n / 2) * c.pm), o = own[c.to], toll = o >= 0 && o !== i ? rev * CFG.TOLL : 0, tx = Math.round(Math.max(0, rev - c.paid) * VL.CFG.TAX);
             oAdd(c.to, c.k, c.n, t); g.cap += rev - toll - tx; if (toll) E.g[o].cap += toll; const s = vil(c.to); s.gold += tx; s.tax += tx; E.inf[c.to][i] += rev / CFG.INF * 8 / (8 + cnt[i]); if (E.stat) { E.stat.cart = (E.stat.cart || 0) + 1; E.stat.cp = (E.stat.cp || 0) + rev - c.paid; }
             if (c.n * P[c.k] > 1200) vnews(c.to, [t, 'c', c.k, c.n, i]); c.k = null;
           }
         }
         // 다음 장사 고르기
-        const V = BY[c.at], L = VL.near(c.at); if (!L.length) { c.arr = t + H; return; } let best = null;
+        const V = BY[c.at], L = VL.near(c.at); if (!L.length) { c.arr = t + H; return; } let best = null; const tr = {}; L.forEach(([w]) => { tr[w] = RF.tradeOf(E, c.at, w); });   // 나라 사이가 나쁘면 관세가 붙거나 길이 끊김
         VL.KEYS.forEach(k => {
           const nd = MK.need(V, k), st = stock(V, k, t); if (st / nd < 1.05) return;
           L.forEach(([w, h]) => {
-            const U = BY[w], nu = MK.need(U, k), su = stock(U, k, t); if (su / nu > 0.95) return;
+            if (!tr[w]) return; const U = BY[w], nu = MK.need(U, k), su = stock(U, k, t); if (su / nu > 0.95) return;
             const n = Math.floor(Math.min(unit, load / P[k], st - CFG.LEAVE * nd, nu * CFG.FULL - su, Math.max(0, g.cap) / P[k] / 1.2)); if (n < Math.max(5, CFG.MINN * Math.min(unit, load / P[k]))) return;
-            const paid = n * P[k] * 1.05 * MK.rateAt(V, k, st - n / 2), pm = 1 + CFG.FAR * h, e = (n * P[k] * MK.rateAt(U, k, su + n / 2) * pm * 0.97 - paid) / (h + 0.5) * (0.7 + 0.6 * rnd()) * (E.inf[w][i] > 10 ? 1.15 : 1);
+            const paid = n * P[k] * 1.05 * MK.rateAt(V, k, st - n / 2), pm = 1 + CFG.FAR * h, e = (n * P[k] * MK.rateAt(U, k, su + n / 2) * pm * tr[w] * 0.97 - paid) / (h + 0.5) * (0.7 + 0.6 * rnd()) * (E.inf[w][i] > 10 ? 1.15 : 1);
             if (e > 0 && (!best || e > best.e)) best = { e, k, n, w, h, pm, paid };
           });
         });
