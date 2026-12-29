@@ -1973,7 +1973,10 @@
   const fuBase = id => SKILLS[id] || (String(id).startsWith('js.') && window.GoRPGJobSkill ? window.GoRPGJobSkill.base(id) : null);   // 융합 재료 하나의 원소와 세기
   function skillOf(id) {
     if (!id || typeof id !== 'string') return null;   // v397 저장에 이상한 값이 있어도 열리게
-    if (SKILLS[id]) { const sk = bal(Object.assign({ els: [SKILLS[id].el] }, SKILLS[id])); sk.cd = Math.round(sk.cd * BCD * 100) / 100; return sk; }
+    if (SKILLS[id]) {
+      const S0 = SKILLS[id], W = window.GoRPGWpSkill; if (S0.ws) return Object.assign({ els: [S0.el] }, S0);   // 무기 스킬 (wpskill.js · 숫자를 그대로 씀)
+      const sk = bal(Object.assign({ els: [S0.el] }, S0)); sk.cd = Math.round(sk.cd * BCD * 100) / 100; return W ? W.view(sk) : sk;
+    }
     if (id.startsWith('js.')) { const J = window.GoRPGJobSkill; return J ? J.view(id) : null; }   // 스승의 스킬 (기본 스킬 칸 1~4)
     if (!id.startsWith('fu:')) return null;
     const J = window.GoRPGJobSkill, q = id.slice(3).split('+'), sp = J && q.length === 2 ? J.fuse(q[0], q[1]) : null; if (sp) return sp;   // 스승의 스킬 가운데 어울리는 짝 = 특별 융합 (jobfuse.js)
@@ -1984,9 +1987,11 @@
     const pow = kind === 'heal' ? Math.min(0.85, 0.35 + lv / 250) : kind === 'shield' ? Math.min(0.7, 0.4 + lv / 400) : Math.round((ap(A) + ap(B)) * 0.85 * 10) / 10;
     const sk = bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: A.el === B.el ? [A.el] : [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
     if (FUCD[kind]) sk.cd = Math.max(FUCD[kind], sk.cd);
-    return sk;
+    return window.GoRPGWpSkill && (A.ws || B.ws) ? window.GoRPGWpSkill.fuse(sk, a, b, A, B) : sk;
   }
+  // Skillcom Fight 에 넘기는 모습: 무기 스킬은 바탕 종류(탄·폭발·일직선…)의 숫자로
+  const fightOf = id => { const sk = skillOf(id); return sk && sk.ws ? bal(sk) : sk; };
   /* 선생님 12/26: 시즌 1 레벨을 이어 줌 — 시즌 1 에서 한 번이라도 환생했으면 Lv.100 (환생은 0) · 아니면 시즌 1 레벨 그대로 */
   const s1Lv = c => (+(c && c.reb) > 0 ? MAX_LV : Math.min(MAX_LV, Math.max(1, Math.floor(+(c && c.lv) || 1))));
-  window.GoRPGData = { s1Lv, MILE, ARTL, EQ_KEYS, slotOf, JOBS, SEASON, skillOf, fuBase, DGT, DBV, RBV, RB3, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { s1Lv, MILE, ARTL, EQ_KEYS, slotOf, JOBS, SEASON, skillOf, fightOf, fuBase, DGT, DBV, RBV, RB3, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();

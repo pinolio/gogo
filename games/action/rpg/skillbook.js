@@ -216,6 +216,14 @@
       const L = [...new Set(s.jset.filter(Boolean).concat(s.jk))].filter(id => s.jk.includes(id)).map(id => 'js.' + id).filter(id => !sl.includes(id)); for (let i = 0; i < 4; i++) if (!sl[i]) sl[i] = L.shift() || null;
     }
     delete s.jset;
+    /* 12/29 선생님: 기본 마법을 무기 스킬로 바꿈 → 배운 기본 마법은 한 번 모두 지우고 다시 배움 (s.wsm = 1 이면 지운 것)
+       배울 때 쓴 골드는 돌려줌 · 융합 스킬과 스승의 스킬은 그대로 · 지운 것은 s.omg 에 적어 둠(되돌릴 때 씀) */
+    if (s.wsm !== 1) {
+      const gone = (Array.isArray(s.skills) ? s.skills : []).filter(id => D.SKILLS[id]), ok = id => id && !D.SKILLS[id]; s.wsm = 1;
+      if (gone.length) { const P = s.pf && typeof s.pf === 'object' ? s.pf : {}; s.omg = {}; gone.forEach(id => { s.omg[id] = Math.floor(+P[id] || 0); if (id !== 'magicarrow') s._back += D.SKILLS[id].price || 0; }); }
+      s.skills = (Array.isArray(s.skills) ? s.skills : []).filter(ok); if (Array.isArray(s.slots)) s.slots = s.slots.map(id => (ok(id) ? id : null)); if (s.alt && Array.isArray(s.alt.s)) s.alt.s = s.alt.s.map(id => (ok(id) ? id : null));
+      [s.pf, s.auto && s.auto.m].forEach(o => { if (o && typeof o === 'object') Object.keys(o).forEach(id => { if (D.SKILLS[id]) delete o[id]; }); });
+    }
     const ob = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : null), old = ob(s.prof), now = ob(s.pf) && (!old || Object.keys(s.pf).length) ? s.pf : null, p = now || old || {}; s.pf = {}; Object.keys(p).forEach(id => { const v = num(!now ? fromOld(p[id]) : s.pfV === PV ? p[id] : bump(p[id])); if (v && id.length < 60 && D.skillOf(id)) s.pf[id] = v; }); delete s.prof;
     const m = s.mst && typeof s.mst === 'object' ? s.mst : {}; s.mst = {}; Object.keys(MASTER).forEach(k => { const v = Math.max(0, Math.min(4, Math.floor(+m[k] || 0))); if (v) s.mst[k] = v; });
     if (!s.mst[s.master]) s.master = '';
