@@ -150,7 +150,7 @@
     VG.trim(x, M1, rnd, SN); map.plazas.forEach(o => { for (let a = 0; a < 6.28; a += 0.2) if (rnd() < 0.5) VG.pebble(x, (o.x + Math.cos(a) * (o.rx + 0.15)) * TS, (o.y + Math.sin(a) * (o.ry + 0.15)) * TS, 2 + rnd() * 3, SN, rnd); });
     homes.forEach(o => { if (o.main || rnd() < 0.6) VG.steps(x, T, o.dx, o.by, Math.min(o.y1 - 14, o.by + 92), rnd, SN); });
     /* 논밭 */
-    (map.fields || []).forEach(f => { const n = SN ? 'snowfield' : f.k === 13 ? 'paddy' : f.c === 1 ? 'pepper' : 'cabbage', t = T.img79('vg_' + n); if (!t) need.push('vg_' + n); VG.plot(x, T, f, t, rnd, SN); });
+    (map.fields || []).forEach(f => { const n = SN ? 'snowfield' : f.k === 13 ? 'paddy' : f.c === 1 ? 'pepper' : 'cabbage', t = T.img79('vg_' + n); if (!t) need.push('vg_' + n); VG.plot(x, T, f, t, rnd, SN); if (f.k === 13 && !SN) window.GoRPGAlive.paddy(x, f, TS); });
     // 꽃
     for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) if (at(i, y) === 5) for (let k = 0; k < 3; k++) { const a = i * TS + 3 + rnd() * 24, b = y * TS + 3 + rnd() * 20, col = LK.fl[Math.floor(rnd() * LK.fl.length)]; if (!SN) VG.tuft(x, a, b + 7, 6, SN, rnd); x.fillStyle = col; for (let q = 0; q < 5; q++) { x.beginPath(); x.arc(a + Math.cos(q * 1.257) * 1.9, b + Math.sin(q * 1.257) * 1.6, 1.5, 0, 7); x.fill(); } x.fillStyle = '#FFE45C'; x.beginPath(); x.arc(a, b, 1.1, 0, 7); x.fill(); }
     HB.paint(map, x, T);

@@ -118,7 +118,7 @@
     /* ---------- 마을에 들어올 때 ---------- */
     function enter(map, V) {
       if (on() && T && T.map === map && Date.now() - T.at < 9e5) { T.L.forEach(n => { n.say = null; if (n.st !== 'in') G.npcs.push(n); }); return; }   // 집 안에 들어갔다 나왔을 때는 하던 일을 이어서
-      T = null; if (!on()) return; const L = people(V, CFG.N[sizeOf(V)]); if (!L.length) return; const S = survey(map, V); T = { map, V, S, L: [], at: Date.now(), cap: L.length, hun: 2 }; try { const s = MK.state(V).s; if (s && s.pop) T.hun = FO.moodOf(s); } catch (e) { /* 아직 장부가 없으면 보통 */ }
+      T = null; if (!on()) return; const L = people(V, window.GoRPGAlive ? window.GoRPGAlive.crowd(V, CFG.N[sizeOf(V)]) : CFG.N[sizeOf(V)]); if (!L.length) return; const S = survey(map, V); T = { map, V, S, L: [], at: Date.now(), cap: L.length, hun: 2 }; try { const s = MK.state(V).s; if (s && s.pop) T.hun = FO.moodOf(s); } catch (e) { /* 아직 장부가 없으면 보통 */ }
       const road = [...S.ok.keys()].filter(c => S.ok[c] && map.at(c % S.w, Math.floor(c / S.w)) === 1), still = G.npcs.slice();
       L.forEach(p => {
         const n = { key: 'tf' + p.i, life: true, p, def: { name: p.name, img: p.img, h: 64, color: '#BFF7D0', lines: p.R.say }, x: 0, y: 0, face: p.i % 2 ? -1 : 1, ph: p.i * 1.7, walk: 0, home: S.homes[p.home % S.homes.length], ox: hash(p.i, 41) * 14 - 7, oy: hash(p.i, 42) * 8 - 4, spd: (p.R.spd || (p.age > 60 ? 21 : 30)) * (0.9 + hash(p.i, 43) * 0.25), acc: 0, st: 'in', t: rnd(4, 40) };

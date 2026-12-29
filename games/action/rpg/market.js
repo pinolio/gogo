@@ -64,7 +64,8 @@
   const canBuy = (V, k) => Math.max(0, stock(V, k) - floor(V, k));   // 대표는 모두, 기본은 20%를 남기고, 다른 것은 누군가 팔고 갔거나 보부상이 가져온 것만
   // n개를 하나씩 사고팔 때의 합: 하나 팔 때마다 재고 +1, 살 때마다 −1
   let hateOf = () => 1;   // 마차를 습격해 상단의 미움을 사면 비싸짐 (guildui.js)
-  function sum(V, k, s, n, buy) { const hk = buy ? hateOf(V) : 1; let g = 0; for (let j = 0; j < n; j++) { g += buy ? Math.max(1, Math.ceil(PRICE[k] * CFG.FEE * hk * rateAt(V, k, s))) : Math.max(1, Math.floor(PRICE[k] * rateAt(V, k, s + 1))); s += buy ? -1 : 1; } return g; }
+  let levelOf = () => 1, feeOf = () => 1;   // 계절·가뭄·장마의 물가 (사고팔 때 똑같이) · 장날의 싼값 (alive.js)
+  function sum(V, k, s, n, buy) { const lv = levelOf(V, k), hk = lv * (buy ? hateOf(V) * feeOf(V, k) : 1); let g = 0; for (let j = 0; j < n; j++) { g += buy ? Math.max(1, Math.ceil(PRICE[k] * CFG.FEE * hk * rateAt(V, k, s))) : Math.max(1, Math.floor(PRICE[k] * hk * rateAt(V, k, s + 1))); s += buy ? -1 : 1; } return g; }
   const quote = (V, k, n, buy) => sum(V, k, stock(V, k), Math.min(n, CFG.MAXN), buy);
   // 사고팔기: 서버가 재고를 먼저 옮기고, 옮기기 바로 전 재고로 값을 셈함 → { 채집물: { n, g } }
   async function trade(V, list, buy) {
@@ -79,5 +80,5 @@
    *  쓰는 재료들의 (재고 ÷ 기준) 평균 = 넉넉함. 1 = 보통 값, 넉넉하면 싸고 모자라면 비쌈 */
   const plenty = (V, L) => { const a = L.filter((k, i) => PRICE[k] && L.indexOf(k) === i); return a.length ? a.reduce((s, k) => s + Math.min(1.6, stock(V, k) / need(V, k)), 0) / a.length : 1; };
   const byStock = (p, lo, hi) => Math.round(Math.min(hi, Math.max(lo, Math.pow(Math.max(0.05, p), -1.2))) * 100) / 100;
-  window.GoRPGMarket = { give: (v, k, n) => local.trade(v, [{ i: k, d: n, f: 0 }]), setHate: f => { hateOf = f; }, fade, soft, restAt, rateAt, basic, plenty, byStock, state: V => (ready(V) ? cur : null), stale: () => { if (cur) cur.old = 1; }, CFG, PRICE, reps, need, rest, stock, canBuy, rate: (V, k) => rateAt(V, k, stock(V, k)), quote, load, ready, trade, age: () => (cur && !cur.old ? Date.now() - cur.at : 1e9), isShared: () => live() && shared };
+  window.GoRPGMarket = { give: (v, k, n) => local.trade(v, [{ i: k, d: n, f: 0 }]), setHate: f => { hateOf = f; }, setLevel: (f, g) => { levelOf = f; feeOf = g; }, fade, soft, restAt, rateAt, basic, plenty, byStock, state: V => (ready(V) ? cur : null), stale: () => { if (cur) cur.old = 1; }, CFG, PRICE, reps, need, rest, stock, canBuy, rate: (V, k) => rateAt(V, k, stock(V, k)) * levelOf(V, k), quote, load, ready, trade, age: () => (cur && !cur.old ? Date.now() - cur.at : 1e9), isShared: () => live() && shared };
 })();
