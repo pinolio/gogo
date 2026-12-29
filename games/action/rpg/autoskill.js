@@ -47,7 +47,7 @@
     if (id === 'atk') return { atk: 1 };
     if (isJ(id)) return JOB[id.slice(3)] || { r: 100 };
     if (isF(id)) return FUSE[id.slice(3).split('+').map(x => x.slice(3)).join('+')] || { r: 100 };
-    return sk ? magic(sk) : { no: 1 };
+    return !sk ? { no: 1 } : sk.wr || magic(sk);   // wr = 무기 스킬 (wpskill.js 표)
   }
   const num = (v, d, max) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : d);
   function norm(a) {   // 이상한 저장 값 바로잡기
@@ -89,12 +89,12 @@
       const S = X.S(), T = X.ST(), a = A(), v = a.m[id], j = isJ(id), sk = j ? null : X.skill(id), R = ruleOf(id); if (!v || R.no || (!j && !sk) || bad[id] > now) return false;
       const live = G.mons.filter(m => !m.dead && !m.hidden && !m.pvp), y = G.py - 22, near = r => live.filter(m => X.mDist(m, G.px, y) < r);
       const J = js.J;
-      if (js.F.reOn(id)) {   // 다시 누르는 기술
-        if (!R.re || now - (last[id] || 0) < R.re || J.re.t < 0.2) return false; return near(R.r + 60).some(m => ok(m, [], !j));
+      if (js.F.reOn(id) || X.ws.reOn(id)) {   // 다시 누르는 기술
+        if (!R.re || now - (last[id] || 0) < R.re || (X.ws.reOn(id) ? X.ws.reT() : J.re.t) < 0.2) return false; return near(R.r + 60).some(m => ok(m, [], !j));
       }
       if (j ? js.left(id.slice(3)) > 0 || (js.on(id.slice(3)) && R.own) : (G.cds[id] || 0) > 0) return false;
       if (!j && G.pst && (G.pst.silence > 0) && !isF(id)) return false;
-      const d = j ? X.def(id.slice(3)) : null, cost = j ? Math.round(T.mp * d.mp / 100) : isF(id) ? Math.round(T.mp * sk.mpP / 100) : X.cost(sk); if (S.mp < cost) return false;
+      const d = j ? X.def(id.slice(3)) : null, cost = j ? Math.round(T.mp * d.mp / 100) : isF(id) ? Math.round(T.mp * sk.mpP / 100) : X.cost(sk); if (sk && !X.ws.can(sk)) return false; if (S.mp < cost) return false;
       if (R.heal) return a.hp > 0 && hpP() < a.hp;
       if (R.rest) return !G.moving && ((a.hp > 0 && hpP() < a.hp) || mpP() < 30) && !near(320).length;
       if (R.low && !(hpP() < Math.max(30, a.hp))) return false;
@@ -132,7 +132,7 @@
       // 회복 먼저, 그다음 가장 오래 안 쓴 것부터 → 한 가지만 계속 쓰지 않음
       const L = KEYS.map(k => [k, idOf(k)]).filter(q => mode(q[1])), w = id => (ruleOf(id).heal ? -1e9 : last[id] || 0); L.sort((a, b) => w(a[1]) - w(b[1]));
       for (const [k, id] of L) {
-        if (!ready(k, id)) continue; const re = js.F.reOn(id), r = X.use(k);
+        if (!ready(k, id)) continue; const re = js.F.reOn(id) || X.ws.reOn(id), r = X.use(k);
         if (isJ(id) ? r === true : re || (G.cds[id] || 0) > 0) { last[id] = now; wait = 0.32; api.n++; } else bad[id] = now + 1.5;   // 못 썼으면 잠깐 뒤에 다시
         return;
       }

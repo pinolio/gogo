@@ -101,7 +101,7 @@
     ax: 'cheoldo heukpung earthrage', dg: 'jangdo bunsin katon', gn: 'chongtong tanega hanabi', bo: 'bongdol sorimbong gaebang', db: 'jinjugm niten stormblade', md: 'woldo cheongryong paengga', pg: 'pyeongon muyeo', sr: 'kagasr shuriken makibishi dangga',
     fs: 'subak taekkyeon okite nahan maehwa chwigwon hyeongui baekhak dangrang jeomhyeol', ks: 'kusari suiton balhae', fn: 'hapjuk gale pansori jeokbyeok ganggang'
   }).forEach(([s, L]) => L.split(' ').forEach(id => { TAG[id] = s; }));
-  const MATCH = 1.15, match = (id, sid) => (sid && TAG[id] === sid ? MATCH : 1);
+  const MATCH = 1.15, match = () => 1;   // 12/29 기본 스킬은 그 무기를 들어야만 쓰므로 덤(+15%)을 없앰. 나눈 표는 wpskill.js OLDW
 
   const pTxt = s => { const p = TYPE[s].p, P = v => Math.round(v * 100) + '%', L = []; if (p.magK) L.push(`무기 공격력의 ${P(p.magK)}가 마력에도 더해져요`); if (p.cdCut) L.push(`스킬 쿨타임 −${P(p.cdCut)}`); if (p.dmgCut) L.push(`받는 피해 −${P(p.dmgCut)}`); if (p.crit) L.push(`치명타 확률 +${p.crit}%`); if (p.critD) L.push(`치명타 피해 +${P(p.critD)}`); if (p.spd) L.push(`이동 속도 +${p.spd}%`); if (p.mpRegen) L.push(`마나 회복 +${p.mpRegen}%`); if (p.hpP) L.push(`최대 체력 +${p.hpP}%`); return L.join(' · '); };
   window.GoRPGWeapon = { TYPE, SIDS, NEW: SIDS.slice(2), typeOf, TOWN, WHY, townsOf, shop, drops, local, LOCAL, need, lack, lv, RATE, PT, fix, TAG, MATCH, match, pTxt, RESET: 50000 };

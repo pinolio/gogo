@@ -245,7 +245,7 @@
     n = n || 14; const R = r || 60; const busyN = Fx.count ? Fx.count() : 0; n = Math.round(n * (busyN > 500 ? 0.2 : busyN > 250 ? 0.5 : 1)); if (!n) return;   // 렉 줄이기: 조각이 많으면 덜 뿌림
     for (let i = 0; i < n; i++) {
       const a = Math.random() * TAU, d = Math.random() * R, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.55;
-      if (k === 'steam') Fx.emit({ x: px, y: py, vx: rand(-20, 20), vy: rand(-90, -40), life: rand(0.7, 1.2), size: rand(6, 12), color: '#EAF4FF', shape: 'glow', grow: 2.5, add: false });
+      if (k === 'steam') Fx.emit({ x: px, y: py, vx: rand(-20, 20), vy: rand(-90, -40), life: rand(0.6, 1), size: rand(5, 9), color: '#EAF4FF', shape: 'glow', grow: 1.6, al: 0.34, add: false });
       else if (k === 'snow') Fx.emit({ x: px, y: py - 40, vx: rand(-120, 120), vy: rand(-40, 60), life: rand(0.6, 1.1), size: rand(2, 4), color: Math.random() < 0.5 ? '#FFFFFF' : '#CFEFFF', shape: 'star', spin: 6, add: true });
       else if (k === 'lava') Fx.emit({ x: px, y: py, vx: rand(-30, 30), vy: rand(-200, -90), g: 420, life: rand(0.4, 0.8), size: rand(3, 5), color: ['#FFE45C', '#FF9A3D', '#FF5A1F'][i % 3], shape: 'glow', add: true });
       else if (k === 'mud') Fx.emit({ x: px, y: py, vx: rand(-60, 60), vy: rand(-180, -80), g: 600, life: rand(0.4, 0.7), size: rand(3, 6), color: ['#7A5230', '#5A3A20', '#8FB8C8'][i % 3], shape: 'drop', add: false });
@@ -270,7 +270,7 @@
         Fx.drawGlow(c, px, py, 16, P[2], a); c.globalAlpha = a; c.fillStyle = P[0]; c.beginPath(); c.arc(px, py, 4, 0, TAU); c.fill();
         c.strokeStyle = P[1]; c.lineWidth = 2; c.beginPath(); c.arc(x, y, rr + 2, a0 + o - 0.9, a0 + o); c.stroke(); });
     } });
-    add({ t: -0.5, dur: 0.35, draw(c, k) { c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, y, 70 * (0.6 + k), P1[1], (1 - k) * 0.9); Fx.drawGlow(c, x, y, 40 * (0.6 + k), P2[1], (1 - k)); } });
+    add({ t: -0.5, dur: 0.35, draw(c, k) { c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, y, 40 * (0.6 + k), P1[1], (1 - k) * 0.45); Fx.drawGlow(c, x, y, 24 * (0.6 + k), P2[1], (1 - k) * 0.5); } });
     add({ t: -0.2, dur: 1.1, draw(c, k) {   // 융합 이름 (두 원소 색 글자)
       const a = k < 0.15 ? k / 0.15 : k > 0.7 ? (1 - k) / 0.3 : 1, yy = y - 58 - 18 * easeOut(k);
       c.globalAlpha = a; c.font = '900 17px Pretendard, "Noto Sans KR", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
