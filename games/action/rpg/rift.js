@@ -83,7 +83,7 @@
       if (sh >= 1) { const q = Math.min(Math.max(0, n), Math.ceil(sh / CFG.SCOST)); n -= q; sh -= q * CFG.SCOST; if (sh < 0) back = -sh; else if (sh >= 1) n -= Math.ceil(x.s * CFG.SQUIT); s.gold += back; }
       x.s = Math.max(0, x.s + n); if (x.h && !h0) vnews(V.id, ['rk', x.h]); if (E.stat) { E.stat.군비 = (E.stat.군비 || 0) + c; if (x.h) E.stat[x.h > 0 ? '왕도움' : '도움못받음'] = (E.stat[x.h > 0 ? '왕도움' : '도움못받음'] || 0) + 1; }
     });
-    R.tv.forEach((n, j) => { M.rel[j] = Math.min(100, M.rel[j] + Math.min(CFG.TMAX, n * CFG.TREL)); R.tv[j] = 0; if (R.war) { const p = PAIR[j], w = R.war; if (j !== w.j && M.ally[j]) { const foe = p.includes(w.a) ? w.a : w.b; if (foe === w.a) M.rel[pairOf(w.a, w.b)] = Math.max(0, M.rel[w.j]); } } });
+    R.tv.forEach((n, j) => { M.rel[j] = Math.min(100, M.rel[j] + Math.min(CFG.TMAX, n * CFG.TREL)); R.tv[j] = 0; });
     PAIR.forEach((p, j) => { if (R.war && R.war.j === j || rnd() >= CFG.EVP) return; const k = Math.floor(rnd() * EVT.length); M.rel[j] = clamp(M.rel[j] + EVT[k][0], 0, 100); news(['m', j, k]); });
     if (!R.war) { const j = [0, 1, 2].filter(q => M.rel[q] < CFG.WREL && !M.ally[q] && R.tr[q] <= day).sort((a, b) => M.rel[a] - M.rel[b])[0]; if (j != null && rnd() < CFG.WARP) { const P = FO.power(E, W.vil), [a, b] = PAIR[j], z = P[a].score + rnd() * 20 >= P[b].score + rnd() * 20; R.war = { j, a: z ? a : b, b: z ? b : a, at: t, till: t + CFG.WLEN * FO.HD * H, next: t + 6e5, wa: 0, wb: 0 }; M.rel[j] = Math.max(0, M.rel[j] - CFG.FOE); news(['w', R.war.a, R.war.b]); stat('전쟁'); } }
   }
