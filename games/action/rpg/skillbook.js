@@ -220,7 +220,7 @@
        배울 때 쓴 골드는 돌려줌 · 융합 스킬과 스승의 스킬은 그대로 · 지운 것은 s.omg 에 적어 둠(되돌릴 때 씀) */
     if (s.wsm !== 1) {
       const gone = (Array.isArray(s.skills) ? s.skills : []).filter(id => D.SKILLS[id]), ok = id => id && !D.SKILLS[id]; s.wsm = 1;
-      if (gone.length) { const P = s.pf && typeof s.pf === 'object' ? s.pf : {}; s.omg = {}; gone.forEach(id => { s.omg[id] = Math.floor(+P[id] || 0); if (id !== 'magicarrow') s._back += D.SKILLS[id].price || 0; }); }
+      if (gone.length) { const P = s.pf && typeof s.pf === 'object' ? s.pf : {}; s.omg = {}; gone.forEach(id => { s.omg[id] = Math.floor(+P[id] || 0); if (id !== 'magicarrow') { s._back += D.SKILLS[id].price || 0; s.omg._g = (s.omg._g || 0) + (D.SKILLS[id].price || 0); } }); }   // _g = 돌려준 골드, _s = 안내를 봄
       s.skills = (Array.isArray(s.skills) ? s.skills : []).filter(ok); if (Array.isArray(s.slots)) s.slots = s.slots.map(id => (ok(id) ? id : null)); if (s.alt && Array.isArray(s.alt.s)) s.alt.s = s.alt.s.map(id => (ok(id) ? id : null));
       [s.pf, s.auto && s.auto.m].forEach(o => { if (o && typeof o === 'object') Object.keys(o).forEach(id => { if (D.SKILLS[id]) delete o[id]; }); });
     }

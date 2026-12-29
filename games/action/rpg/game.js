@@ -6218,6 +6218,15 @@
           <ul>${atkCard()}${L.map(card).join('')}</ul>${rg('hp', '회복은 체력이', 95)}${rg('mp', '남겨 둘 마나', 90)}</section>`;
       };
       const autoRg = k => { const v = auto.A()[k]; return k === 'hp' ? (v ? v + '% 아래' : '안 씀') : v ? v + '%' : '다 씀'; };
+      // 기본 마법이 무기 스킬로 바뀐 안내 (12/29)
+      function wsNewHtml() {
+        const g = (S.omg && S.omg._g) || 0, w = wsT(), row = (a, b) => `<li class="rg-row"><span class="grow"><span class="nm">${a}</span><span class="ds" style="color:#FFF4D0">${b}</span></span></li>`;
+        return head('무기마다 스킬이 생겼어요!', '이제 손에 든 무기의 스킬을 배우고 써요') + `<p style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">${WS.BY[w].map(id => `<img class="rg-sk" src="${skPic(id)}" alt="${SKILLS[id].name}">`).join('')}</p><ul class="rg-list">`
+          + row('새 스킬 120가지', `무기 15종류마다 8가지씩이에요. 지금 든 ${wpN(w)}의 첫 스킬 「${SKILLS[WS.BY[w][0]].name}」은(는) 벌써 배웠어요.`)
+          + row('배우는 곳', '마을 도술 서원에서 배워요. 좋은 스킬은 던전 1·2·3단계를 깨고 관련 있는 고장에 가야 배울 수 있어요.')
+          + row('배웠던 기본 마법', `새로 배우도록 모두 비웠어요.${g ? ` 배울 때 쓴 <b style="color:#FFD23F">${fmtN(g)} G</b>는 돌려드렸어요.` : ''} 예전 기본 스킬도 어울리는 무기를 들면 다시 배울 수 있어요.`)
+          + row('그대로 남은 것', '융합 스킬, 스승에게 배운 스킬, 무기 숙련도') + '</ul>';
+      }
       /* 시즌 1 보상: 시즌 1 에서 이긴 던전의 전설 펫 중 하나 */
       function s1Html() {
         const A = S.s1 || { pets: [], box: 0 }; let h = head(`${D.SEASON.name} 시작!`, A.to ? `시즌 1 레벨을 이어서 <b style="color:#FFD23F">Lv.${A.to}</b>부터 해요` : '새 모험이 시작됐어요');
@@ -8651,7 +8660,7 @@
         if (pane === 'partyApply' && paneArg && net) net.fSend({ t: 'deny', to: paneArg.cid, why: 'no' });
         const was = pane; pane = null; panel.hidden = true; G.paused = false;
         if (was === 'party' || was === 'dgtier' || was === 'hell') { ptFindSync(); if (was !== 'party' && G.dgApply && net) { net.fSend({ t: 'deny', to: G.dgApply.cid, why: 'no' }); G.dgApply = null; } }
-        if ((was === 'help' || was === 'season') && Hub.user && net && !net.joined && !G.srvAsked) { G.srvAsked = true; openPanel('servers'); return; }
+        if ((was === 'help' || was === 'season' || was === 'wsnew') && Hub.user && net && !net.joined && !G.srvAsked) { G.srvAsked = true; openPanel('servers'); return; }
         if (wasDoor && G.onDoor) { const b = G.onDoor; G.px = (b.door.x + 0.5) * TS; G.py = (b.door.y + 1.9) * TS; G.onDoor = null; }
         if (!S.help) { S.help = true; markDirty(); }
         try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ }
@@ -8814,7 +8823,7 @@
         cape: '등에 두르는 망토예요. 방어와 체력을 올려 줘요.', belt: '허리에 매는 벨트예요. 공격과 체력을 올려 줘요.', neck: '목에 거는 목걸이예요. 공격과 마력, 마나를 올려 줘요.' };
       function itemBlurb(it) {
         const B = ITEMS[it.base] || it, d0 = it.desc || B.desc;
-        const wt = WP.typeOf(it), wtx = wt && WP.pTxt(wt), sw = wt ? `${wtx ? ` 쥐고 있으면: ${wtx}.` : ''} ${WP.TYPE[wt].name}에 어울리는 스킬은 피해 +${Math.round((WP.MATCH - 1) * 100)}%.` : '';
+        const wt = WP.typeOf(it), wtx = wt && WP.pTxt(wt), sw = wt ? `${wtx ? ` 쥐고 있으면: ${wtx}.` : ''} 이 무기를 들면 ${WP.TYPE[wt].name} 스킬을 배우고 쓸 수 있어요.` : '';
         if (d0) return ((it.kingSword || B.kingSword) && inKingRoom() ? (it.descKing || B.descKing || d0) : d0) + sw;
         const g = B.legend ? ' 전설 단계 — 아주 드물게 얻는 최고 장비예요.' : B.rare ? ' 정예 — 같은 단계 보통 장비보다 강해요.' : '';
         return (wt ? WP.TYPE[wt].tip : BLURB[it.slot] || '') + g + sw;
@@ -9038,6 +9047,7 @@
         } else if (k === 'master') { h = msHtml();
         } else if (k === 'taught') { h = msDoneHtml();
         } else if (k === 'season') { h = s1Html();
+        } else if (k === 'wsnew') { h = wsNewHtml();
         } else if (k === 'chief') {
           const vis = S.visited;
           const ct = tab.chief || 'quest';   // 12/28 선생님: 무료 이동은 없앰 (멀리 갈 때는 역참)
@@ -9992,6 +10002,7 @@
         else if (G.touch && innerHeight < 520 && !fsNow()) setTimeout(() => say('오른쪽 위 [ ] 버튼을 누르면 화면이 크게 보여요', 3.5), 1200);
         if (!Hub.user) openPanel('guest');   // v203 선생님 11/24: 손님이면 꼭 경고 (로그인하고 플레이) — 도움말보다 먼저
         else if (S.s1 && !S.s1.seen) { S.s1.seen = 1; markDirty(true); openPanel('season'); }   // 시즌 2 안내 (처음 한 번) → 닫으면 서버 고르기
+        else if (S.omg && !S.omg._s) { S.omg._s = 1; markDirty(true); openPanel('wsnew'); }   // 기본 마법이 무기 스킬로 바뀐 안내 (한 번)
         else if (!S.help) openPanel('help');
         else if (fresh) { G.srvAsked = true; joinServer('auto'); }   // v428 빈자리 있는 서버로 저절로
         else { G.srvAsked = true; openPanel('servers'); }
