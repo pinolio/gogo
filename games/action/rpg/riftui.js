@@ -13,6 +13,7 @@
   function engine(X, U) {   // U = { W, call, okField, row, bar, left, ago, vName, jo, ro, F, news, tf() }
     const { G } = X, S = () => X.S(), { row, bar, left, vName, jo, ro, F } = U, TS = X.TS, Fx = X.Fx, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
     const rf = () => U.W().rf || null, live = () => ((rf() || {}).raid || []).filter(I => I.ok == null && I.till > Date.now()), my = id => ((rf() || {}).my || {})[id] || 0, march = I => I.at + (I.k === 'r' ? C.MARCH : C.WMARCH) * 6e4, got = I => Math.min(I.need, Math.round(I.own + I.hunt)), who = I => (I.k === 'r' ? '요괴' : `${nn(I.f)} 군사`);
+    const SG = window.GoRPGSiege ? window.GoRPGSiege.engine(Object.assign(Object.create(X), { hash })) : null;   // 공성전 (siege.js)
     let P = null, B = null, acc = { id: 0, n: 0, t: 0 }, hud = null, ask = 0, seen = null, look = null;
     // 요괴왕의 본대가 쳐들어온 마을도 같은 싸움터로 (잡은 수는 그 마을 둘레 길의 사냥으로 셈)
     const demonAt = v => { const I = DM.now(U.W().dm); return I && I.v === v ? { id: 'd' + I.id, k: 'r', v, n: I.n, f: -1, need: I.need, own: I.own + I.aid, hunt: I.hunt, at: 0, till: I.till, ok: null, d: I, road: (DM.near[v] || []).find(r => GU.ROAD[r].S.length) } : null; };
@@ -53,6 +54,7 @@
       for (let i = 0; i < (n < 3 ? UI.FIRST : RF.big(cur) ? 3 : 2); i++) { let q = null; for (let t = 0; t < 8 && !q; t++) { const a = Math.random() * 6.28, r = rnd(26, 90), x = P.x + Math.cos(a) * r, y = P.y + 10 + Math.sin(a) * r * 0.5; if (!X.solid(P.map, x, y - 4)) q = { x, y }; } if (q) { const m = foe(cur, P.map.M, q, !P.big && P.t > 6); if (!P.big && P.t > 6) P.big = 1; m.hx = q.x; m.hy = q.y; if (cur.k === 'r') Fx.burst(q.x, q.y - 26, 14, ['#B45CFF', '#FF5AA8', '#FFB05A'], { min: 40, max: 150 }); } }
     }
     function list(L, now) {
+      if (SG) SG.list(L, now);
       if (P && P.map === G.map && !G.room) { const p = P, k = p.end ? Math.max(0, 1 - p.end / 2) : Math.min(1, p.t / 0.8); if (p.I.k === 'r') L.push({ y: p.y, drp: c => portal(c, p.x, p.y, k, now) }); else [[-78, -6, 1], [82, 4, 0]].forEach(([dx, dy, f]) => L.push({ y: p.y + dy, drp: c => tent(c, p.x + dx, p.y + dy, k, f) })); }
       if (B && B.map === G.map && !G.room) (B.map.fields || []).forEach((f, i) => { if (i < B.burnt) L.push({ y: f.y * TS - 40, drp: c => scorch(c, f, i, now) }); });
     }
@@ -94,7 +96,7 @@
       return out;
     }
     const down = V => { const q = V ? stOf(V.id) : [0, 0, 0]; return Math.min(0.6, q[2] / 100 + (q[4] || 0) / FO.BASE[V ? V.id : ''] || 0); }, alarm = V => !!(rf() && V && warAt(V.id));   // townsfolk.js 가 물어봄
-    function settle(map, V) { if (!rf()) { B = null; return; } send(); B = { map, V, I: null, H: houses(map, V), t: 0, sp: 1, broke: 0, burnt: 0, big: 0, ru: -1 }; B.obs = map.objs; envoy(); B.I = warAt(V.id); dress(); if (B.I) begin(); else { const s = soonAt(V.id); if (s) { X.say(`${jo(who(s), '이', '가')} 몰려오고 있어요! ${left(march(s))} 뒤에 닿아요`, 5); G.title = { t: 0, text: `${jo(who(s), '이', '가')} 오고 있어요`, sub: `${V.name}의 군사들이 채비하고 있어요 · ${left(march(s))}` }; } } }
+    function settle(map, V) { if (SG) SG.settle(map); if (!rf()) { B = null; return; } send(); B = { map, V, I: null, H: houses(map, V), t: 0, sp: 1, broke: 0, burnt: 0, big: 0, ru: -1 }; B.obs = map.objs; envoy(); B.I = warAt(V.id); dress(); if (B.I) begin(); else { const s = soonAt(V.id); if (s) { X.say(`${jo(who(s), '이', '가')} 몰려오고 있어요! ${left(march(s))} 뒤에 닿아요`, 5); G.title = { t: 0, text: `${jo(who(s), '이', '가')} 오고 있어요`, sub: `${V.name}의 군사들이 채비하고 있어요 · ${left(march(s))}` }; } } }
     function envoy() {   // 외교관은 궁궐 앞에 섬
       const n = G.npcs.find(q => q.key === 'envoy'), b = n && (B.map.buildings || []).find(q => q.type === 'castle'); if (!b) return; const N = NAV(B.map), c = N.near((b.door.x - 2.4) * TS, (b.door.y + 2) * TS, 5); if (c < 0) return; n.x = (c % N.w + 0.5) * TS; n.y = (Math.floor(c / N.w) + 0.75) * TS; n.walker = false; n.wander = 0;
     }
@@ -102,11 +104,11 @@
     function add(n, name) { const g = gate(); if (g) G.npcs.push({ key: 'rsol', aid: 1, smith: true, def: { name, img: SOL[n][0][0], h: 68, color: NC[n], lines: ['동맹의 약속을 지키러 왔소.'] }, x: g.x + rnd(-40, 40), y: g.y, face: 1, ph: Math.random() * 6 }); }
     /* 길 찾기: 목적지마다 걸음 수를 한 번 셈해 둠 */
     let nav = null; const NAV = map => {
-      if (nav && nav.map === map) return nav; const w = map.w, h = map.h, ok = new Uint8Array(w * h), q = [], fr = (x, y) => x > 0 && y > 0 && x < w - 1 && y < h - 1 && !X.solid(map, (x + 0.5) * TS, (y + 0.5) * TS), s = map.startL || { x: G.px, y: G.py };
+      const ver = SG ? SG.ver() : 0; if (nav && nav.map === map && nav.ver === ver) return nav; const w = map.w, h = map.h, ok = new Uint8Array(w * h), q = [], fr = (x, y) => x > 0 && y > 0 && x < w - 1 && y < h - 1 && !X.solid(map, (x + 0.5) * TS, (y + 0.5) * TS) && !(SG && SG.shut(map, x, y)), s = map.startL || { x: G.px, y: G.py };
       [[s.x, s.y], [G.px, G.py]].forEach(([a, b]) => { const x = Math.floor(a / TS), y = Math.floor((b - 4) / TS); if (fr(x, y) && !ok[y * w + x]) { ok[y * w + x] = 1; q.push(y * w + x); } }); for (let i = 0; i < q.length; i++) { const a = q[i], x = a % w, y = (a - x) / w; for (const [i1, j1] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const b = (y + j1) * w + x + i1; if (!ok[b] && fr(x + i1, y + j1)) { ok[b] = 1; q.push(b); } } }
       const near = (px, py, r) => { let best = -1, bd = 1e9; const x = px / TS, y = py / TS; for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if (i > 0 && j > 0 && i < w && j < h && ok[j * w + i]) { const d = (i + 0.5 - x) ** 2 + (j + 0.5 - y) ** 2; if (d < bd) { bd = d; best = j * w + i; } } return best; };
       const Fm = new Map(), flow = c => { let f = Fm.get(c); if (f) return f; if (nav.fr === G.t0) return null; nav.fr = G.t0; f = new Uint16Array(w * h).fill(65535); const Q = [c]; f[c] = 0; for (let i = 0; i < Q.length; i++) { const a = Q[i], e = f[a] + 1; for (const b of [a + 1, a - 1, a + w, a - w]) if (ok[b] && f[b] > e) { f[b] = e; Q.push(b); } } if (Fm.size > 14) Fm.delete(Fm.keys().next().value); Fm.set(c, f); return f; };
-      return (nav = { map, w, h, ok, near, flow, all: q });
+      G.mons.forEach(m => { if (m.rfI != null) { m.go = null; m.nx = null; } }); return (nav = { map, w, h, ok, near, flow, all: q, ver });
     };
     function go(o, c, sp) {   // o 를 칸 c 쪽으로 한 걸음. 닿으면 true
       const N = nav, f = N.flow(c); if (!f) return false; if (o.nx == null) { const at = N.near(o.x, o.y - 6, 2); if (at < 0) return true; if (at === c) return true; const x = at % N.w, y = (at - x) / N.w; let b = at, v = f[at]; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const e = (y + j) * N.w + x + i; if (!N.ok[e] || i && j && !(N.ok[y * N.w + x + i] && N.ok[(y + j) * N.w + x])) continue; if (f[e] < v) { v = f[e]; b = e; } } if (b === at) return true; o.nx = (b % N.w + 0.5) * TS + (o.jx || 0); o.ny = (Math.floor(b / N.w) + 0.75) * TS; }
@@ -115,18 +117,19 @@
     function gate() { const map = B.map, N = NAV(map), L = (map.gates || []).map(g => { const m = (g.a0 + g.a1 + 1) / 2, [x, y] = g.side === 'l' ? [4, m] : g.side === 'r' ? [map.w - 4, m] : g.side === 'u' ? [m, 4] : [m, map.h - 4]; return N.near(x * TS, y * TS, 4); }).filter(c => c >= 0).map(c => ({ c, x: (c % N.w + 0.5) * TS, y: (Math.floor(c / N.w) + 0.75) * TS })); if (!L.length) { const c = N.all[N.all.length - 1]; return c == null ? null : { c, x: (c % N.w + 0.5) * TS, y: (Math.floor(c / N.w) + 0.75) * TS }; } L.sort((a, b) => Math.hypot(a.x - G.px, a.y - G.py) - Math.hypot(b.x - G.px, b.y - G.py)); return Math.random() < 0.65 ? L[0] : pick(L); }
     const people = () => { const T = U.tf && U.tf(); return T ? T.out() : []; };
     function aim(m) {   // 적이 노릴 곳: 가까운 사람 · 성한 집
-      const L = people().filter(n => n.st !== 'down' && Math.hypot(n.x - m.x, n.y - m.y) < 420); if (L.length && Math.random() < 0.45) { const n = L.sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0]; m.go = { n, c: nav.near(n.x, n.y - 6, 2), t: 7 }; return; }
+      const z = SG && SG.aim(m, nav); if (z) { m.go = z; return; }
+      const L = people().filter(n => n.st !== 'down' && (!SG || SG.same(m, n)) && Math.hypot(n.x - m.x, n.y - m.y) < 420); if (L.length && Math.random() < 0.45) { const n = L.sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0]; m.go = { n, c: nav.near(n.x, n.y - 6, 2), t: 7 }; return; }
       const H = B.H.filter(q => q.k !== 2 && q.k !== 3).map(q => [Math.hypot(q.o.cx - m.x, q.o.by - m.y) + Math.random() * 240, q]).sort((a, b) => a[0] - b[0]); if (!H.length) { m.go = { c: pick(nav.all), t: 12 }; return; } const q = H[0][1], c = nav.near(q.o.cx + rnd(-50, 50), q.o.by + 14, 3); m.go = { q, c: c < 0 ? pick(nav.all) : c, t: 26 };
     }
     function villTick(dt) {
-      if (!B) return; if (B.map !== G.map) { B = nav = null; return; } if (G.room) return; if (B.obs !== B.map.objs) redo(); B.t += dt; const was = B.I, now = warAt(B.V.id);
+      if (SG) { SG.war(B && B.map === G.map ? B.I : null); SG.tick(dt); } if (!B) return; if (B.map !== G.map) { B = nav = null; return; } if (G.room) return; if (B.obs !== B.map.objs) redo(); B.t += dt; const was = B.I, now = warAt(B.V.id);
       if (!was && now) { B.I = now; dress(); begin(); } else if (was) { const cur = was.d ? now : ((rf() || { raid: [] }).raid.find(x => x.id === was.id) || was); if (!cur || cur.ok != null || cur.till <= Date.now()) { send(); rout(was.id); B.I = null; const ok = cur ? cur.ok : true, T = U.tf && U.tf(); G.npcs = G.npcs.filter(n => !n.aid); B.H.forEach(q => { if (q.k === 1) wreck(q, 0); else if (q.k === 2) wreck(q, 3); }); X.say(ok ? '적을 모두 물리쳤어요! 이장이 부서진 집을 고치기 시작해요' : '적이 물러갔어요. 이장이 부서진 집과 밭을 살피고 있어요', 5); if (T && T.calm) T.calm(); ask = 99; } else B.I = cur; } if (!B.I) { if (B.ru !== stOf(B.V.id)[1]) dress(); return; }
       const I = B.I; hud = I; NAV(B.map); if (X.sync()) return; const L = mine(I);
       if ((B.sp -= dt) <= 0 && !G.dead) { B.sp = UI.EVERY; const n = L.length < 3 ? UI.FIRST : 2; if (L.length < (RF.big(I) ? UI.BMOBS : UI.MOBS)) { const g = gate(), M = BY[I.st] && BY[I.st].mon ? BY[I.st] : BY[(RF.CAMP[I.v] || [RF.SPOT[0][0]])[0]]; if (g) for (let i = 0; i < n; i++) { const big = !B.big && B.t > 8, m = foe(I, M, { x: g.x + rnd(-14, 14), y: g.y }, big); if (big) B.big = 1; m.jx = rnd(-9, 9); m.cdh = rnd(0.2, 1); if (I.k === 'r') Fx.burst(m.x, m.y - 26, 8, ['#B45CFF', '#FF5AA8']); } } }
       L.forEach(m => {
-        m.hx = m.x; m.hy = m.y; m.wx = m.wy = 0; m.wt = 9; if (m.aggro && !G.dead) { m.nx = null; m.go = null; return; } const g = m.go; if (!g || (g.t -= dt) <= 0 || g.n && (g.n.st === 'in' || g.n.st === 'down') || g.q && g.q.k >= 2) { m.nx = null; aim(m); return; }
+        m.hx = m.x; m.hy = m.y; m.wx = m.wy = 0; m.wt = 9; if (SG && SG.mon(m, dt, nav)) return; if (m.aggro && !G.dead) { m.nx = null; m.go = null; return; } const g = m.go; if (!g || (g.t -= dt) <= 0 || g.n && (g.n.st === 'in' || g.n.st === 'down') || g.q && g.q.k >= 2 || g.s && g.s.hp <= 0) { m.nx = null; aim(m); return; }
         if (g.n) { const d = Math.hypot(g.n.x - m.x, g.n.y - m.y); if (d < 34) { m.lunge = 0.25; m.go = null; const T = U.tf && U.tf(); if (!T) return; if (B.fell == null) B.fell = 0; if (B.fell < Math.max(2, Math.round(T.size() * 0.18))) { B.fell++; T.fall(g.n); X.float(g.n.x, g.n.y - 70, '쓰러졌어요', '#FFB0A0', true); } return; } if (m.nx == null) g.c = nav.near(g.n.x, g.n.y - 6, 2); }
-        if (g.c < 0) { m.go = null; return; } if (go(m, g.c, m.spd * 0.62 * (m.slow > 0 ? 0.5 : 1) * dt)) { if (!g.q) { m.go = null; return; } if ((m.cdh = (m.cdh || 0) - dt) <= 0) { m.cdh = UI.HIT; m.lunge = 0.25; const q = g.q, o = q.o; q.h = (q.h || 0) + 1; Fx.burst(o.cx + rnd(-40, 40), o.by - rnd(20, 70), 8, Fx.pal('fire')); if (q.h === 1 && q.k !== 1) wreck(q, 1); if (q.h >= UI.BURN) { m.go = null; if (B.broke < Math.max(1, B.H.length * UI.LOCAL)) { B.broke++; wreck(q, 2); Fx.burst(o.cx, o.by - 40, 26, Fx.pal('earth')); if (Math.hypot(o.cx - G.px, o.by - G.py) < 420) G.shake = Math.max(G.shake || 0, 4); if (B.broke % 3 === 1 && B.burnt < (B.map.fields || []).length) B.burnt++; } else q.h = 1; } } }
+        if (g.c < 0) { m.go = null; return; } if (go(m, g.c, m.spd * 0.62 * (m.slow > 0 ? 0.5 : 1) * dt)) { if (g.s) { if ((m.cdh = (m.cdh || 0) - dt) <= 0) { m.cdh = UI.HIT; m.lunge = 0.25; if (Math.hypot(g.s.tx - m.x, g.s.ty - m.y) > 150 || SG.strike(g.s, m)) m.go = null; } return; } if (!g.q) { m.go = null; return; } if ((m.cdh = (m.cdh || 0) - dt) <= 0) { m.cdh = UI.HIT; m.lunge = 0.25; const q = g.q, o = q.o; q.h = (q.h || 0) + 1; Fx.burst(o.cx + rnd(-40, 40), o.by - rnd(20, 70), 8, Fx.pal('fire')); if (q.h === 1 && q.k !== 1) wreck(q, 1); if (q.h >= UI.BURN) { m.go = null; if (B.broke < Math.max(1, B.H.length * UI.LOCAL)) { B.broke++; wreck(q, 2); Fx.burst(o.cx, o.by - 40, 26, Fx.pal('earth')); if (Math.hypot(o.cx - G.px, o.by - G.py) < 420) G.shake = Math.max(G.shake || 0, 4); if (B.broke % 3 === 1 && B.burnt < (B.map.fields || []).length) B.burnt++; } else q.h = 1; } } }
       });
       G.npcs.forEach(n => {   // 군사: 가까운 적에게 달려가 싸움
         if (n.key !== 'rsol') return; if (n.ox0 == null) { n.ox0 = n.x; n.oy0 = n.y; } let t = null, d = 460; for (const m of L) if (!m.dead) { const q = Math.hypot(m.x - n.x, m.y - n.y); if (q < d) { d = q; t = m; } } n.moving = false; n.walk = (n.walk || 0) + dt;
@@ -182,7 +185,8 @@
     const by = (k, f) => (k === 'r' ? '균열의 요괴' : `${nn(f)} 군사`), FN = {
       ro: q => [q[2] === 'r' ? '가까운 들판에 차원의 균열이 열렸어요' : `${nn(q[3])} 군사가 쳐들어오고 있어요`, `적 ${F(q[4])}`], re: q => [`${jo(by(q[2], q[3]), '을', '를')} ${q[4] ? '막아 냈어요' : '막지 못했어요'}`, `${q[5] ? `집과 밭 ${q[5]}%가 부서짐` : '부서진 곳 없음'}${q[6] ? ` · 주민 ${F(q[6])}명이 줄어듦` : ''}`], rk: q => q[2] > 0 ? ['이장이 군사를 먹일 돈이 모자라 왕에게 도움을 청했어요', `나라 금고에서 ${F(q[2])} G를 보내 줌`] : ['이장이 왕에게 도움을 청했지만 나라 금고도 비어 있었어요', '군사 일부가 고향으로 돌아감'], rb: () => ['부서진 집과 밭을 모두 고쳤어요', '']
     };
-    return { defs, settle, loot, field, tick, draw, list, hunted, kill, drawMon, html, relHtml, townHtml, FN, alarm, down, warAt, soonAt, live, stOf, dbg: () => ({ P, B, hud, acc }) };
+    const fight = () => !!(B && B.I && B.map === G.map && !G.room);   // 적이 쳐들어온 마을: 이때만 마을에서도 공격할 수 있음
+    return { SG, fight, defs, settle, loot, field, tick, draw, list, hunted, kill, drawMon, html, relHtml, townHtml, FN, alarm, down, warAt, soonAt, live, stOf, dbg: () => ({ P, B, hud, acc }) };
   }
   window.GoRPGRiftUI = { UI, engine };
 })();

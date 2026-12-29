@@ -186,7 +186,7 @@
     // 4) 땅에 붙은 그림자
     map.props.forEach(p => { if (p.wet || p.flat || p.thru) return; VG.ao(x, (p.x + p.fw / 2) * TS, (p.y + p.fh) * TS + 1, p.pw * (p.ap || p.lm ? 1 : 0.86), p.ap || p.lm ? 1 : 0.6); }); homes.slice(map.props.filter(p => p.ap).length).forEach(([a, b, ww]) => VG.ao(x, a, b + 3, ww)); VG.free();
     // 5) 성벽
-    if (K !== 'small') { const wa = map.wallArt || (jp ? 'n_wall_jp' : ''); if (wa && !img(wa)) need.push(wa); walls(map, T, x); (map.sideWalls || []).forEach(q => sideWall(x, T, map, q)); }
+    if (K !== 'small') { const wa = map.wallArt || (jp ? 'n_wall_jp' : ''); if (wa && !img(wa)) need.push(wa); if (map.cityWall) ['n_kr_sungnye'].forEach(n => { if (!img(n)) need.push(n); }); walls(map, T, x); if (map.cityWall) T.cityWall(map, x, ''); (map.sideWalls || []).forEach(q => sideWall(x, T, map, q)); }
     // 6) 세우는 것들
     map.buildings.forEach(b => { if (b.noArt) return; map.objs.push({ img: { width: b.w * TS + 34, height: 220 }, x: b.x * TS - 17, y: (b.y + b.h) * TS - 214, sy: (b.y + b.h) * TS - 1, b }); map.glows.push({ x: (b.door.x + 0.5) * TS, y: (b.y + b.h - 1) * TS, r: 80, col: '#FFD27A' }); });
     if (map.forge) { const f = map.forge; map.objs.push({ img: { width: 150, height: 150 }, x: f.x * TS - 22, y: (f.y + f.h) * TS - 146, sy: (f.y + f.h) * TS - 1, forge: f }); map.glows.push({ x: (f.x + 0.7) * TS, y: (f.y + 1.2) * TS, r: 80, col: '#FF8A3D' }); }
