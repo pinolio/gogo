@@ -5,7 +5,7 @@
  *
  *  곡식 값: 마을에 남은 날치로 정해짐 gk = √(45 ÷ 남은 날치), 0.65~3배. 이장이 사 올 때와 모험가가 나를 때 이 값을 씀
  *  민심    : 0~100. 까닭 다섯 가지 [먹을 것, 세금, 난리, 안전, 이장] 을 52 에 더한 곳으로 게임 하루에 조금씩 움직임
- *            이장도 까닭이 됨: 시설을 잘 돌보면 오르고, 세금을 빼돌리는 욕심 많은 이장(greed)이면 36 내려감
+ *            이장도 까닭이 됨: 시설을 잘 돌보면 오르고, 세금을 빼돌리는 욕심 많은 이장(greed)이면 42 내려감
  *            20 아래면 도적 · 닷새 이어지면 이장 교체 · 사흘 이어지고 18 아래면 민란(나흘). 왕은 나흘에 한 곳씩 어사를 보냄
  *  세율    : 열이틀에 한 번 정함. 나라 금고가 비면 28%, 넉넉하면 15%, 보통 20%
  *  곡식 나르기: 40일치 넘는 마을에서 사서(35일치는 남김) 30일치가 안 되는 마을에 넘김. 한 번에 한 짐, 게임 하루에 세 번
@@ -15,8 +15,8 @@
 (function () {
   'use strict';
   const VL = window.GoRPGVillage, GU = window.GoRPGGuild, FO = window.GoRPGFolk, KG = window.GoRPGKing, D = window.GoRPGData, VS = D.KOREA.VIL, BY = VL.BY, H = 3600e3;
-  const CFG = { MID: 45, KLO: 0.65, KHI: 3, BASE: 52, PULL: 0.2, DOWN: 6, UP: 5, LOW: 20, BAD: 18, CALM: 34, DAYS: 4, REST: 24, MAXUP: 2, BANDIT: 0.3, RISK: 0.08, ENVOY: 30, ECOST: 500, EMIN: 900, EGAP: 8, EGAIN: 14, EGOLD: 300,
-    LOAD: 40, RICH: 40, LEAVE: 35, NEED: 30, FEE: 1.1, BACK: 0.7, DAYN: 3, MINN: 5, FOODK: 0.03, FOODD: 20, GREED: 0.05, GDAYS: 30, GHURT: 36, TDAYS: 12, EDAYS: 4 };
+  const CFG = { MID: 45, KLO: 0.65, KHI: 3, BASE: 52, PULL: 0.2, DOWN: 6, UP: 5, LOW: 20, BAD: 18, CALM: 34, DAYS: 4, REST: 24, MAXUP: 2, BANDIT: 0.3, RISK: 0.08, ENVOY: 20, ECOST: 500, EMIN: 900, EGAP: 8, EGAIN: 14, EGOLD: 300,
+    LOAD: 40, RICH: 40, LEAVE: 35, NEED: 30, FEE: 1.1, BACK: 0.7, DAYN: 3, MINN: 5, FOODK: 0.03, FOODD: 20, GREED: 0.05, GDAYS: 30, GHURT: 42, TDAYS: 12, EDAYS: 4 };
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), gk = d => clamp(Math.sqrt(CFG.MID / Math.max(1, d)), CFG.KLO, CFG.KHI), price = s => FO.CFG.PRICE * gk(FO.days(s));
   const fresh = () => ({ m: 55, lo: 0, til: null, cd: 0, am: -99, c: [0, 0, 0, 0, 0] }), of = (E, v) => { const M = E.mo || (E.mo = { v: {} }); return M.v[v] || (M.v[v] = fresh()); };
   const inc = (E, v) => { const o = E.mo && E.mo.v[v]; return o ? (o.til != null ? 0.2 : 0.75 + 0.5 * o.m / 100) : 1; }, unrest = (E, v) => { const o = E.mo && E.mo.v[v]; return o && (o.til != null || o.m < CFG.LOW) ? CFG.RISK : 0; };
