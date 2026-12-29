@@ -668,11 +668,12 @@
   const OW = 50, OH = 32, BW = 78, BH = 46, PASS = { v1: 40, v9: 39 };   // PASS = 아래 출구가 없는 그림 마을에서 아랫동네로 내려가는 칸 (그림 속 길 자리)
   /* 그림 마을의 새 동네 땅은 그 그림에서 풀밭·길 빛깔을 재어 같은 색으로 맞춤: [풀밭 칸 x, y, 길 칸 x, y] */
   const SAMPLE = { v1: [31.5, 21, 24, 12.2], v2: [14, 16.3, 14, 12], v3: [46, 25, 27, 12], v4: [9, 26.2, 31, 13.6], v5: [6, 24, 14, 12], v6: [14, 21, 12, 13.6], v7: [28.7, 17, 26, 23], v8: [16, 13.5, 12, 15.2], v9: [15, 14.5, 26.4, 22] };
+  const GRASS = { v4: [104, 98, 46] };   // 충주: 그림 속은 모래 마당이라 새 동네까지 흙빛이 되던 것을 그림 둘레의 풀빛으로
   const LOOK = { v3: 1, v4: 1, v7: 1, v9: 4 };   // 새 동네의 나무: 그림 속 숲과 어울리는 지역의 것으로 (선인장·수정·숯나무 대신)
   function extTex(map, TX) {
     const S = map.ext && map.paintV && SAMPLE[map.id], art = S && img79(vilArt(map.M)); if (!art) return null; const k = art.naturalWidth / OW;
     const avg = (im, a, b, s) => { const [, x] = mk(1, 1); x.imageSmoothingEnabled = true; const [c2, x2] = mk(16, 16); x2.drawImage(im, a, b, s, s, 0, 0, 16, 16); const d = x2.getImageData(0, 0, 16, 16).data, r = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let q = 0; q < 3; q++) r[q] += d[i + q] / 256; return r; };
-    return TX.map((n, i) => { const im = img79(n); if (i > 1) return im; const [c, x] = mk(im.naturalWidth, im.naturalHeight), want = avg(art, S[i * 2] * k, S[i * 2 + 1] * k, k * 0.8), have = avg(im, 0, 0, im.naturalWidth); x.drawImage(im, 0, 0); const D2 = x.getImageData(0, 0, c.width, c.height), d = D2.data; for (let p = 0; p < d.length; p += 4) { const g = ((d[p] + d[p + 1] + d[p + 2]) - (have[0] + have[1] + have[2])) / 3 * 0.42; for (let q = 0; q < 3; q++) d[p + q] = want[q] + g * (want[q] / 160 + 0.35); } x.putImageData(D2, 0, 0); return c; });
+    return TX.map((n, i) => { const im = img79(n); if (i > 1) return im; const [c, x] = mk(im.naturalWidth, im.naturalHeight), want = !i && GRASS[map.id] || avg(art, S[i * 2] * k, S[i * 2 + 1] * k, k * 0.8), have = avg(im, 0, 0, im.naturalWidth); x.drawImage(im, 0, 0); const D2 = x.getImageData(0, 0, c.width, c.height), d = D2.data; for (let p = 0; p < d.length; p += 4) { const g = ((d[p] + d[p + 1] + d[p + 2]) - (have[0] + have[1] + have[2])) / 3 * 0.42; for (let q = 0; q < 3; q++) d[p + q] = want[q] + g * (want[q] / 160 + 0.35); } x.putImageData(D2, 0, 0); return c; });
   }
   const MARKET = [['kr_pavil2', 62, 24, 4, 2, 166], ['dc_jars', 60, 28, 2, 1, 64], ['dc_lantern', 59, 23, 1, 1, 46], ['dc_lantern', 68, 25, 1, 1, 46], ['dc_jangseung', 61, 36, 1, 1, 70], ['dc_hay', 47, 42, 2, 1, 84], ['kr_well', 22, 42, 2, 1, 96], ['dc_hay', 33, 42, 2, 1, 80]];
   function bigTown(map) {
@@ -712,6 +713,10 @@
     map.lots = map.lots.concat([[60.5, 22.5], [67, 22.8], [60.5, 27.5], [66.5, 28.5], [64, 28.8], [23.5, 38.4], [26.8, 38.4]]).filter(([x, y]) => !SOLID[at(Math.floor(x), Math.floor(y))]);
     // 빈 풀밭에 나무·꽃 (길 옆과 빈터는 비움)
     for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { if (x < w + 1 && y < h + 1 || at(x, y) !== 0) continue; let near = false; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ([1, 10].includes(at(x + i, y + j))) near = true; for (let j = 1; j <= 4 && !near; j++) for (let i = -1; i <= 1; i++) if ([10, 6, 7].includes(at(x + i, y - j))) near = true; /* 나무가 집·돌담을 덮지 않게 */ if (map.lots.some(([a, b]) => Math.abs(a - x - 0.5) < 2.5 && Math.abs(b - y - 0.5) < 2)) near = true; const r = rnd(); if (!near && r < 0.07) set(x, y, 2); else if (r < 0.2) set(x, y, 5); }
+    // 새 동네의 빈 풀밭을 골고루 채움 (선생님 12/29): 나무에서 먼 곳부터. 집 앞과 위쪽 길은 덮지 않음
+    { const R2 = seeded('bigt-' + id), C = [], TR = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const v = at(x, y); if (v === 2) TR.push([x, y]); else if ((v === 0 || v === 5) && y > 2 && (x > w + 1 || y > h + 1)) C.push([x, y]); }
+      for (let i = C.length - 1; i > 0; i--) { const j = Math.floor(R2() * (i + 1)); [C[i], C[j]] = [C[j], C[i]]; }
+      for (const [gap, p] of [[4.2, 1], [3, 0.8], [2.4, 0.35]]) for (const [x, y] of C) { if (R2() > p || at(x, y) === 2 || TR.some(q => Math.hypot(q[0] - x, (q[1] - y) * 1.25) < gap) || map.lots.some(([a, b]) => Math.abs(a - x - 0.5) < 1.6 && Math.abs(b - y - 0.5) < 1.4)) continue; let bad = at(x, y - 1) === 1; for (let j = -1; j <= 3 && !bad; j++) for (let i = -1; i <= 1; i++) if ([10, 6, 7].includes(at(x + i, y - j))) bad = true; if (bad) continue; set(x, y, 2); TR.push([x, y]); } }
     // 출구·푯말 옮기기
     map.ext = true; map.spread = { a1: [73.5, mid + 2.3], a2: [54.5, 30.9], a3: [46, 39.4], v1: [13, 39.4], gear: [67.6, 27.2], e0: [59.5, 27], y1: [66, 31.2], y3: [54, 22] }; map.t = t; map.w = W; map.h = H; map.at = at; map.set = set; map.startR = { x: (W - 2.5) * TS, y: (mid + 1) * TS };
     if (map.ysSign) map.ysSign.y += (H - h) * TS;
@@ -1979,7 +1984,7 @@
       const im = new Image(); im.decoding = 'async'; e = V79[n] = { im, ok: false, bad: false, cbs: [] };
       im.onload = () => { e.ok = true; e.cbs.splice(0).forEach(f => { try { f(); } catch (er) { console.warn('[rpg] 그림', er); } }); };
       im.onerror = () => { if (WEBP.has(n) && orPng(im)) return; e.bad = true; e.cbs.length = 0; };
-      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^t[fg]_|^r[fsx]_|^rb\d(_3[a-z]|[bc]_)|^kr_|^n_|^vg_|^sg_|^(npc_)?(jp|cn)_?|^gear_/.test(n) ? '.webp' : '.png') + (/^(t[fg]_|r[fsx]_|n_|vg_|kr_|sg_|jp_|cn_|npc_(jp|cn))/.test(n) ? '?v=1' : /^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /^vilv2m?_/.test(n) ? '?v=479' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
+      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^t[fgw]_|^r[fsx]_|^rb\d(_3[a-z]|[bc]_)|^kr_|^n_|^vg_|^sg_|^(npc_)?(jp|cn)_?|^gear_/.test(n) ? '.webp' : '.png') + (/^(t[fgw]_|r[fsx]_|n_|vg_|kr_|sg_|jp_|cn_|npc_(jp|cn))/.test(n) ? '?v=1' : /^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /^vilv2m?_/.test(n) ? '?v=479' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
     }
     if (e.ok) return e.im;
     if (cb && !e.bad) e.cbs.push(cb);

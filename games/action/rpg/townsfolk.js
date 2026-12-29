@@ -104,7 +104,16 @@
   function bake(P, p, now) {
     const im = P(p.img); if (!im) return null; const key = p.img + '|' + p.dye; let b = BAKE.get(key); if (b) return b; if (now === bake.t) return null; bake.t = now;   // 한 화면에 한 장씩만
     const h = Math.round(im.naturalHeight * 64 / 170), w = Math.round(im.naturalWidth * 64 / 170), cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const c = cv.getContext('2d', { willReadFrequently: true }); c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, w * 2, h * 2);
-    if (p.dye && p.zone) dyeOn(c, w * 2, h * 2, p.zone, DYE[p.dye]); b = { cv, w, h }; if (BAKE.size > 90) BAKE = new Map(); BAKE.set(key, b); return b;
+    if (p.dye && p.zone) dyeOn(c, w * 2, h * 2, p.zone, DYE[p.dye]); b = { cv, w, h }; if (BAKE.size > 150) BAKE = new Map(); BAKE.set(key, b); return b;
+  }
+  /* ---------- 걷는 그림 (선생님 12/29 「뒤로 걸어다니는 NPC … 사진 하나가 옆으로 이동하는 느낌」): img/v79/tw_*.webp = 네 칸 [옆 큰 걸음, 옆 모은 걸음, 뒤 왼발, 뒤 오른발]
+   *  옆 그림은 모두 오른쪽을 봄. 그림 136점 = 앞모습의 키(어른 64) · 서 있을 때와 아래로 걸을 때는 앞모습 그림을 씀 */
+  const TWH = 136, OLDW = new Set(['npc_vil1', 'npc_vil2', 'npc_vil3', 'npc_vil4', 'npc_jp1', 'npc_jp2', 'npc_jp3', 'npc_jp4', 'npc_cn1', 'npc_cn2', 'npc_cn3', 'npc_cn4', 'npc_guard', 'jo_bow', 'jo_militia', 'jo_monk', 'jo_spear', 'jo_doctor', 'jo_porter', 'sg_ninja']);
+  const walkName = n => (/^tf_/.test(n) ? 'tw_' + n.slice(3) : OLDW.has(n) ? 'tw_' + n : null), STEP = 8;   // STEP = 그림이 바뀌는 거리(점)
+  const walkCell = (dir, dist) => (dir === 'u' ? 2 : 0) + (Math.floor(dist / STEP) & 1), walkBob = dist => -Math.abs(Math.sin(dist / STEP / 2 * Math.PI)) * 1.5;
+  function bakeW(P, p, now) {
+    const im = P(walkName(p.img)); if (!im) return null; const key = 'w' + p.img + '|' + p.dye; let b = BAKE.get(key); if (b) return b; if (now === bake.t) return null; bake.t = now;
+    const cv = document.createElement('canvas'), w = cv.width = im.naturalWidth, h = cv.height = im.naturalHeight, c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0); if (p.dye && p.zone) dyeOn(c, w, h, p.zone, DYE[p.dye]); b = { cv, w: w / 4, h }; BAKE.set(key, b); return b;
   }
   function dyeOn(c, w, h, Z, D) {   // 옷 자리(색상 Z[0]~Z[1], 진하기 Z[2] 넘는 곳, 키의 Z[3] 아래)만 다른 색으로
     let I; try { I = c.getImageData(0, 0, w, h); } catch (e) { return; } const d = I.data, y0 = Math.floor((Z[3] || 0) * h) * w * 4;
@@ -200,7 +209,7 @@
     function step(n, dt) {
       if (n.pop && (n.pop.t += dt) > 1.6) n.pop = null; if (n.st === 'down') { if ((n.t -= dt) <= 0) { n.st = 'in'; n.gone = 1; n.t = 9e9; const g = G.npcs.indexOf(n); if (g >= 0) G.npcs.splice(g, 1); } return; } if (n.st === 'in') { if (n.gone || T.wild || (n.t -= dt) > 0) return; if (n.p.i >= T.cap || T.L.filter(o => o.st !== 'in').length >= T.L.length * share(T.V)) { n.t = rnd(10, 30); return; } put(n, n.k === 'out' ? n.goal : n.home); n.a = 0; G.npcs.push(n); if (n.p.job === 'trade' && n.stall == null) n.stall = stallFor(n); n.goal = -1; plan(n); if (n.k === 'home') n.k = 'walk', n.goal = pick(T.S.spots.walk && T.S.spots.walk.length ? T.S.spots.walk : [n.home]), n.cell = own(n, n.goal); return; }
       if (n.st === 'do') { if (n.p.haul && (n.work === 'hoe' || n.work === 'pick' || n.work === 'fish' || n.work === 'make') && (n.pt -= dt) <= 0) { n.pt = rnd(7, 12); n.pop = { k: n.wild ? WPOP[n.wild] : n.p.haul, t: 0, up: 1 }; } if ((n.t -= dt) <= 0 && !(chat && (chat.a === n || chat.b === n))) { if (n.do && n.do[4]) n.haul = n.p.haul; plan(n); } return; }
-      const S = T.S, w = S.w, F = field(S, T.map, n.goal); if (!F) return; let left = n.spd * (T.scare ? 2.1 : 1) * dt; n.moving = true; n.walk += dt * n.spd / 30;
+      const S = T.S, w = S.w, F = field(S, T.map, n.goal); if (!F) return; const ox = n.x, oy = n.y; let left = n.spd * (T.scare ? 2.1 : 1) * dt; n.moving = true; n.walk += left / 30;
       while (left > 0) {
         if (n.nx == null) {   // 다음 칸
           const c = n.at, x = c % w, y = (c - x) / w; if (c === n.cell || (c === n.goal && n.cell < 0)) { arrive(n); return; } let b = -1;
@@ -209,6 +218,7 @@
         }
         const dx = n.nx - n.x, dy = n.ny - n.y, d = Math.hypot(dx, dy); if (d <= left) { n.x = n.nx; n.y = n.ny; n.at = n.to; n.nx = null; left -= d + 0.01; } else { n.x += dx / d * left; n.y += dy / d * left; if (Math.abs(dx) > 3) n.face = dx < 0 ? -1 : 1; left = 0; }
       }
+      const mx = Math.abs(n.x - ox), my = n.y - oy, dir = mx > Math.abs(my) * 0.55 ? 's' : my < 0 ? 'u' : 'd'; if (!n.dir || dir === n.dir) { n.dir = dir; n.turn = 0; } else if ((n.turn = (n.turn || 0) + dt) > 0.15) { n.dir = dir; n.turn = 0; }   // 옆 · 위 · 아래: 길이 살짝 꺾일 때 깜빡이지 않게 0.15초 뒤에 바꿈
     }
     /* ---------- 말: 한 번에 한 사람 (거리가 말풍선으로 덮이지 않게) ---------- */
     const words = n => { const d = LF.inDay(Date.now()), w = X.wxAt(T.V), L = n.p.R.say.concat(n.p.R.doing && n.st === 'do' && n.work && n.work !== 'drop' ? n.p.R.doing.concat(n.p.R.doing) : [], n.p.role === 'kid' ? [] : HUN[T.hun] || []); if (n.p.role !== 'kid') { if (w === 'r' || w === 'h') L.push(...WET); if (d >= 3.4 && d < 4.1) L.push(...DUSK); else if (d >= 4.1 && d < 5.7) L.push(...NITE); } return L; };
@@ -240,10 +250,12 @@
     function draw(c, n, now) {
       if (n.st === 'down') { const im = X.img('rs_hurt'); c.save(); c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(n.x, n.y, 20, 5, 0, 0, 7); c.fill(); if (n.t < 1) c.globalAlpha = Math.max(0, n.t); if (im) { const h = 46, w = h * im.naturalWidth / im.naturalHeight; c.drawImage(im, n.x - w / 2, n.y - h + 4, w, h); } c.restore(); return; }
       const b = bake(X.img, n.p, now), k = n.p.size; c.save(); if (n.a != null && n.a < 1) c.globalAlpha = n.a; c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(n.x, n.y, 14 * k, 4.5, 0, 0, Math.PI * 2); c.fill(); if (!b) { c.restore(); return; }
-      const w = b.w, h = b.h, s = n.moving ? Math.sin(n.walk * 8) : 0, u = 0.86, cv = b.cv, W2 = cv.width, H2 = cv.height, cut = Math.round(H2 * u), mid = W2 >> 1, bob = n.moving ? -Math.abs(s) * 1.6 : Math.sin(now / 620 + n.ph) * 0.5, act = n.st === 'do' ? n.work : '', lean = n.moving ? s * 0.035 : act === 'hoe' || act === 'pick' || act === 'make' || act === 'mend' ? Math.max(0, Math.sin(now / 260 + n.ph)) * 0.16 : act === 'fish' ? Math.sin(now / 900 + n.ph) * 0.03 : 0;
-      c.translate(n.x, n.y + 2); c.scale(n.face < 0 ? -k : k, k); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium';
-      c.drawImage(cv, 0, cut, mid, H2 - cut, -w / 2, -h * (1 - u) - Math.max(0, s) * 3, w / 2, h * (1 - u)); c.drawImage(cv, mid, cut, W2 - mid, H2 - cut, 0, -h * (1 - u) - Math.max(0, -s) * 3, w / 2, h * (1 - u));
-      c.rotate(lean); c.drawImage(cv, 0, 0, W2, cut + 2, -w / 2, -h + bob, w, h * u + 1); c.restore();
+      const w = b.w, h = b.h, s = n.moving ? Math.sin(n.walk * 30 / STEP / 2 * Math.PI) : 0, u = n.moving ? 0.82 : 0.86, cv = b.cv, W2 = cv.width, H2 = cv.height, cut = Math.round(H2 * u), mid = W2 >> 1, bob = n.moving ? -Math.abs(s) * 2 : Math.sin(now / 620 + n.ph) * 0.5, act = n.st === 'do' ? n.work : '', lean = n.moving ? s * 0.045 : act === 'hoe' || act === 'pick' || act === 'make' || act === 'mend' ? Math.max(0, Math.sin(now / 260 + n.ph)) * 0.16 : act === 'fish' ? Math.sin(now / 900 + n.ph) * 0.03 : 0;
+      const wk = n.moving && n.dir !== 'd' ? bakeW(X.img, n.p, now) : null, dist = n.walk * 30; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium';
+      if (wk) { const i = walkCell(n.dir, dist), z = 64 / TWH; c.translate(n.x, n.y + 2 + walkBob(dist) * k); c.scale(n.dir === 's' && n.face < 0 ? -k : k, k); c.drawImage(wk.cv, i * wk.w, 0, wk.w, wk.h, -wk.w * z / 2, -wk.h * z, wk.w * z, wk.h * z); c.restore(); } else {
+      c.translate(n.x, n.y + 2); c.scale(n.face < 0 ? -k : k, k);
+      c.drawImage(cv, 0, cut, mid, H2 - cut, -w / 2, -h * (1 - u) - Math.max(0, s) * 4.5, w / 2, h * (1 - u)); c.drawImage(cv, mid, cut, W2 - mid, H2 - cut, 0, -h * (1 - u) - Math.max(0, -s) * 4.5, w / 2, h * (1 - u));
+      c.rotate(lean); c.drawImage(cv, 0, 0, W2, cut + 2, -w / 2, -h + bob, w, h * u + 1); c.restore(); }
       if (n.haul && !act) icon(c, n.haul, n.x - n.face * 11 * k, n.y - h * k * 0.5 + bob, 21);   // 거둔 것을 메고 감
       if (act === 'sell' && n.p.mat != null) { const m = X.img('tg_' + n.p.mat); if (m) { const mw = 58, mh = mw * m.naturalHeight / m.naturalWidth; c.drawImage(m, n.x - mw / 2, n.y + 33 - mh, mw, mh); } }   // 앞에 편 좌판
       if ((act === 'hoe' || (act === 'pick' && n.wild !== 'herb')) && lean > 0.12) { c.fillStyle = act === 'hoe' ? '#A8743C' : '#E9D8A6'; for (let i = 0; i < 3; i++) c.fillRect(n.x + n.face * (15 + i * 4), n.y - 3 - ((now / 40 + i * 5) % 11), 2.5, 2.5); }   // 흙·부스러기
@@ -253,5 +265,5 @@
     }
     return { crowd, enter, tick, draw, on, T: () => T, ema: () => ema };
   }
-  window.GoRPGTownsfolk = { CFG, ROLE, ART, DYE, people, sizeOf, dyeOn, engine };
+  window.GoRPGTownsfolk = { CFG, ROLE, ART, DYE, people, sizeOf, dyeOn, walkName, walkCell, walkBob, TWH, engine };
 })();
