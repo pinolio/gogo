@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const RF = window.GoRPGRift, DM = window.GoRPGDemon, VL = window.GoRPGVillage, FO = window.GoRPGFolk, GU = window.GoRPGGuild, D = window.GoRPGData, BY = VL.BY, C = RF.CFG, PAIR = DM.PAIR, NT = FO.NAT;
-  const UI = { MOBS: 9, FIRST: 4, EVERY: 5, BURN: 4, HIT: 1.1, LOCAL: 0.35, SOLD: 6, DMG: 0.13, SEND: 8, DOWN: 16 };   // 한 화면의 적 수, 나오는 사이(초), 집이 무너질 때까지 맞는 횟수, 한 번 싸움에서 화면으로 무너지는 집의 몫
+  const UI = { MOBS: 9, FIRST: 4, EVERY: 5, BURN: 4, HIT: 1.1, LOCAL: 0.35, SOLD: 6, DMG: 0.13, SEND: 8, LOOT: 2, DOWN: 16 };   // 한 화면의 적 수, 나오는 사이(초), 집이 무너질 때까지 맞는 횟수, 한 번 싸움에서 화면으로 무너지는 집의 몫
   const NC = ['#7CF0A0', '#FF9FD6', '#FFD23F'], K3 = ['kr', 'jp', 'cn'], THATCH = [/_h[123]s?$|choga|small/, /_h[123]b?$/, /_h1$/], ENVOY = ['예조의 외교관', '막부의 외교관', '예부의 외교관'];
   const SOL = [[['rs_kr0', '창을 든 군사'], ['rs_kr1', '활을 든 군사']], [['rs_jp0', '아시가루'], ['rs_jp1', '무사']], [['rs_cn0', '창을 든 군사'], ['rs_cn1', '방패를 든 군사']]], nn = n => NT[n][1], hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
@@ -19,6 +19,7 @@
     const warAt = v => live().find(I => I.v === v && Date.now() >= march(I)) || demonAt(v), soonAt = v => live().find(I => I.v === v && Date.now() < march(I)) || null, stOf = v => ((rf() || {}).v || {})[v] || [0, 0, 0];
     /* ---------- 잡은 수 보내기 ---------- */
     function send() { const a = acc; if (!a.n) return; acc = { id: a.id, n: 0, t: 0 }; U.call('rpg_raid_hit', { p_id: a.id, p_n: a.n }, () => { const L = VL.local(), r = RF.loc.hit(L.E, L, a.id, a.n); L.save(); return r; }).then(r => { if (r && !r.no) result(r); }).catch(() => {}); }
+    const loot = m => (P && !P.end && P.I.k === 'r' && P.map === G.map || m.rf && m.rd !== 'rs' ? UI.LOOT : 1);   // 균열이 열린 들판의 몬스터 · 마을에 쳐들어온 균열의 요괴
     function hunted(m) { if (m.rfd != null) return m.rfd; if (!m.rf) return null; if (acc.id !== m.rf) { send(); acc = { id: m.rf, n: 0, t: 0 }; } acc.n++; if (acc.n >= UI.SEND) send(); return -1; }   // -1 = 여기서 셈
     function result(r) {
       const R = rf(), I = R && R.raid.find(x => x.id === r.id); if (!I) return; I.hunt = Math.max(I.hunt, r.got - I.own); (R.my = R.my || {})[I.id] = Math.max(my(I.id), r.n);
@@ -157,7 +158,7 @@
     function warRow(R) { const w = R.war; return w ? `<ul class="rg-list"><li class="rg-row" style="border-left:5px solid #FF6B6B"><span class="grow"><span class="nm"><b style="color:#FF9A8A">전쟁 중</b> <b style="color:${NC[w.a]}">${nn(w.a)} ${w.wa}승</b> · <b style="color:${NC[w.b]}">${nn(w.b)} ${w.wb}승</b></span><span class="ds">${left(w.till)} 뒤에 휴전해요. 진 나라는 금고의 10%를 배상금으로 내요. 두 나라 사이의 상단 마차는 다니지 않아요.</span></span></li></ul>` : ''; }
     function html() {
       const R = rf(); if (!R) return '<p class="sub">싸움 소식을 모으고 있어요…</p>'; const L = R.raid, A = live(), Z = L.filter(I => !A.includes(I) && I.ok != null);
-      return `<p class="sub">차원의 균열은 아무 들판에나 열리고 1시간 뒤에 닫혀요. 20분이 지나면 요괴가 가까운 마을에 닿아 집과 밭을 부숴요. 사이가 아주 나쁜 나라끼리는 전쟁도 나요. 들판이나 마을에서 적을 ${C.HELP}마리 물리치면 상금과 공로를 받아요.</p>` + warRow(R) + `<h4>지금 싸우는 곳</h4><ul class="rg-list">${A.length ? A.map(raidRow).join('') : '<li class="rg-row">지금은 조용해요</li>'}</ul>` + (Z.length ? `<h4>지난 싸움</h4><ul class="rg-list">${Z.slice(0, 6).map(raidRow).join('')}</ul>` : '') + `<h4>나라 사이 소식</h4><ul class="rg-list">${newsOf(R, ['w', 'p', 'm'], 6)}</ul><p class="sub">나라 사이의 점수와 무역, 방어 협정은 수도(한양, 교토, 북경)의 외교관이 알려 줘요.</p>`;
+      return `<p class="sub">차원의 균열은 아무 들판에나 열리고 1시간 뒤에 닫혀요. 20분이 지나면 요괴가 가까운 마을에 닿아 집과 밭을 부숴요. 사이가 아주 나쁜 나라끼리는 전쟁도 나요. 들판이나 마을에서 적을 ${C.HELP}마리 물리치면 상금과 공로를 받아요. <b style="color:#D9A8FF">균열이 열린 곳의 요괴는 장비를 ${UI.LOOT}배 자주 떨어뜨려요.</b></p>` + warRow(R) + `<h4>지금 싸우는 곳</h4><ul class="rg-list">${A.length ? A.map(raidRow).join('') : '<li class="rg-row">지금은 조용해요</li>'}</ul>` + (Z.length ? `<h4>지난 싸움</h4><ul class="rg-list">${Z.slice(0, 6).map(raidRow).join('')}</ul>` : '') + `<h4>나라 사이 소식</h4><ul class="rg-list">${newsOf(R, ['w', 'p', 'm'], 6)}</ul><p class="sub">나라 사이의 점수와 무역, 방어 협정은 수도(한양, 교토, 북경)의 외교관이 알려 줘요.</p>`;
     }
     // 두 나라의 형편: [이름, 색]
     const tie = (M, R, j) => { const r = M.rel[j], al = M.ally[j] > FO.dayNo(Date.now()); return R.war && R.war.j === j ? ['전쟁 중', '#FF6B6B'] : al ? ['동맹', '#7CF0A0'] : r < C.CUT ? ['원수', '#FF6B6B'] : r < C.TAX ? ['사이가 나쁨', '#FF9F45'] : r >= C.GOOD ? ['친한 사이', '#7CF0A0'] : ['보통', '#FFD23F']; };
@@ -180,7 +181,7 @@
     const by = (k, f) => (k === 'r' ? '균열의 요괴' : `${nn(f)} 군사`), FN = {
       ro: q => [q[2] === 'r' ? '가까운 들판에 차원의 균열이 열렸어요' : `${nn(q[3])} 군사가 쳐들어오고 있어요`, `적 ${F(q[4])}`], re: q => [`${jo(by(q[2], q[3]), '을', '를')} ${q[4] ? '막아 냈어요' : '막지 못했어요'}`, `${q[5] ? `집과 밭 ${q[5]}%가 부서짐` : '부서진 곳 없음'}${q[6] ? ` · 다친 사람 ${F(q[6])}명` : ''}`], rb: () => ['부서진 집과 밭을 모두 고쳤어요', '']
     };
-    return { defs, settle, field, tick, draw, list, hunted, kill, drawMon, html, relHtml, townHtml, FN, alarm, down, warAt, soonAt, live, stOf, dbg: () => ({ P, B, hud, acc }) };
+    return { defs, settle, loot, field, tick, draw, list, hunted, kill, drawMon, html, relHtml, townHtml, FN, alarm, down, warAt, soonAt, live, stOf, dbg: () => ({ P, B, hud, acc }) };
   }
   window.GoRPGRiftUI = { UI, engine };
 })();

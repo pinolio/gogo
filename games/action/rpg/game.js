@@ -5856,8 +5856,9 @@
           if (M.hell) roll(M.stage === 5 ? 0.5 : 0.15, ['g', true, true, 9]);   // v69 저승 보스: 전설 (대왕 50% · 옥졸·판관 15%)
           roll(1, 'hp' + (t + 1)); roll(1, 'hp' + (t + 1)); roll(1, 'mp' + (t + 1)); S.bosses[M.id] = (S.bosses[M.id] || 0) + 1; bossReward();
         } else {
-          roll(0.06, ['g', false, false, t]);
-          if (k >= 3) roll(0.025, ['g', true, false, t]);
+          const rfK = vill.gu.rf.loot(m);   // v534 선생님 12/29: 차원의 균열이 열린 곳의 요괴는 장비를 더 떨어뜨림 (riftui.js 의 UI.LOOT)
+          roll(0.06 * rfK, ['g', false, false, t]);
+          if (k >= 3) roll(0.025 * rfK, ['g', true, false, t]);
           if (t === 8 && k >= 7) roll(0.003, ['g', true, false, 9]);
           roll(0.10, () => (Math.random() < 0.6 ? 'hp' : 'mp') + (t + 1));
         }
