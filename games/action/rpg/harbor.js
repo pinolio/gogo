@@ -21,7 +21,12 @@
   /* 다 지은 마을(칸·물건·사람 자리)을 물이 있는 쪽으로 넓히고 옮김 (natcity.js · korvil.js 가 그림을 그리기 전에 부름) */
   function grow(map, D) {
     const gs = sides(D, map.gates); if (map.view) gs.push(map.view); if (!gs.length) return map;
-    const has = s => gs.some(g => g.side === s), ox = has('l') ? N.l : 0, oy = has('u') ? N.u : 0, w0 = map.w, h0 = map.h, w = w0 + ox + (has('r') ? N.r : 0), h = h0 + oy + (has('d') ? N.d : 0);
+    const has = s => gs.some(g => g.side === s), w0 = map.w, h0 = map.h, m = {}; for (const s in N) m[s] = has(s) ? N[s] : 0;
+    widen(map, m); dock(map, D, gs, { l: m.l, r: m.l + w0, u: m.u, d: m.u + h0 }); return map;
+  }
+  /* 네 쪽에 땅을 m = { l, r, u, d } 칸씩 더하고 모든 자리를 옮김 (natcity.js 의 성 밖 마을도 씀) */
+  function widen(map, m) {
+    const ox = m.l, oy = m.u, w0 = map.w, h0 = map.h, w = w0 + ox + m.r, h = h0 + oy + m.d;
     const t0 = map.t, p0 = map.pk, t = new Uint8Array(w * h), pk = new Uint8Array(w * h);
     for (let y = 0; y < h0; y++) for (let x = 0; x < w0; x++) { t[(y + oy) * w + x + ox] = t0[y * w0 + x]; if (p0) pk[(y + oy) * w + x + ox] = p0[y * w0 + x]; }
     Object.assign(map, { t, pk, w, h, mid: map.mid + oy, ox, oy, inner: { x: ox, y: oy, w: w0, h: h0 } });
@@ -31,7 +36,7 @@
     [map.trees, map.lamps, map.lots, map.folkAt].forEach(L => (L || []).forEach(q => mp(q))); mp(map.jobAt); mp(map.hellAt); mp(map.fxAt); mp(map.storeAt, TS); mp(map.shopAt, TS); px(map.way); px(map.startL); px(map.startR); (map.army || []).forEach(mv); (map.roads || []).forEach(r => { r.d = r.d.map(([x, y]) => [x + ox, y + oy]); r.pts = r.d; });
     if (map.gStele) { const g = map.gStele; g.tx += ox; g.ty += oy; px(g); }
     map.gates.concat(map.view || []).forEach(g => { const v = g.side === 'u' || g.side === 'd' ? ox : oy; g.a0 += v; g.a1 += v; });
-    dock(map, D, gs, { l: ox, r: ox + w0, u: oy, d: oy + h0 }); return map;
+    return map;
   }
 
   /* 물가·나루터·배를 놓음 · edge = 쪽마다 마을이 끝나는 칸 */
@@ -103,5 +108,5 @@
       const s = Math.sin(now / 260) * 2.5; c.translate(vx * s, vy * s * K); c.rotate(Math.atan2(vy, vx)); c.fillStyle = '#FFE45C'; c.beginPath(); c.moveTo(12, 0); c.lineTo(0, -10); c.lineTo(0, -4); c.lineTo(-11, -4); c.lineTo(-11, 4); c.lineTo(0, 4); c.lineTo(0, 10); c.closePath(); c.fill(); c.restore(); });
   }
   const zoneAt = (map, px, py) => { const g = (map.gates || []).find(q => q.zone && ((px - q.zone.x) / q.zone.rx) ** 2 + ((py - q.zone.y) / q.zone.ry) ** 2 < 1); return g || null; };
-  window.GoRPGHarbor = { grow, dock, paint, objs, draw, zoneAt, sides, deep, RIVER };
+  window.GoRPGHarbor = { widen, grow, dock, paint, objs, draw, zoneAt, sides, deep, RIVER };
 })();
