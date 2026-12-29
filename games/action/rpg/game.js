@@ -5761,7 +5761,7 @@
           else if (!F[K]) { F[K] = 1; float(m.x, m.y - m.spr.h - 50, '약점을 찾았다! ' + cjHint(m.def), '#FFE45C', true); } }
         if (m.inv2 > 0) { immTxt(m, m.def.cjBoss ? (m.hidden || (m.cast && m.cast.k === 'burrow') ? '물속에 잠겨 있다!' : '여의주의 힘! (무적)') : m.guardSay || '죽지 않는다!', '#FF4A3A'); return 0; }   // v173 죽지 않는 분노   // v173 와키자카: 왜선이 둘러싼 10초 동안 무적
         if (m.pvp) return duelHit(m, base, els, opt);   // v143 결투 상대
-        opt = opt || {};
+        opt = opt || {}; if (vill.gu.rf.SG) base *= vill.gu.rf.SG.hitK(m);   // 성벽 아래에서 위로 치면 절반 (siege.js)
         const diff = m.lvl - S.lv, lvF = diff > 0 ? Math.max(0.4, 1 - 0.06 * diff) : 1 + Math.min(0.3, -diff * 0.03);
         let dmg = (base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + (G.tailT > 0 ? ST.setTail || 0 : 0) + uiDmg(false) + gyDmg(false) + bkAtk(false) + uq.pct(m, els, opt)) / 100) - m.mdef * 0.5 * uq.pen()) * lvF;   // v262 의병 ①③   // v44 힘 → 주는 피해 +% · v255 순풍
         if ((els || []).some(e => ELEM[e].fx === 'heavy')) dmg *= 1.2;
@@ -5907,6 +5907,7 @@
         if (ok && PST[fx]) G.texts.push({ x: G.px, y: G.py - 82, text: PST[fx], color: ELEM[el].color, t: 0 });
       }
       function hitPlayer(dmg0, lvl, el, src) {
+        if (vill.gu.rf.SG) dmg0 *= vill.gu.rf.SG.hurtK(src);   // 성벽 위에 있으면 아래에서 온 공격은 절반 (siege.js)
         if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
         if (G.inv > 0 || G.dead) return;
         if (godOn()) { if (!(G.godT > 0)) { G.godT = 0.6; G.texts.push({ x: G.px, y: G.py - 64, text: '무적', color: '#FFD23F', t: 0 }); } return 0; }   // v176 무적 아이디
@@ -6017,10 +6018,10 @@
         net: id => { if (net && net.joined) { const [dx, dy] = aimDir(250); net.cast({ id, x: Math.round(G.px), y: Math.round(G.py - 22), dx: +dx.toFixed(2), dy: +dy.toFixed(2) }); } } });
       // 중국 던전: 세 형제의 영혼 · 병마용 물결 · 여포 봉인 (cndg.js · 선생님 12/28)
       const cdg = window.GoRPGChinaDG.engine({ G, TS, Fx, S: () => S, ST: () => ST, hitMon, float, imm: immTxt, say: (t, s) => say(t, s), makeMon: (d, l) => makeMon(d, l), mDist: (m, x, y) => mDist(m, x, y), stand: (x, y) => canStand(G.map, x, y), img: n => img79(n), tier: () => dgTierRaw(), sync: () => ptSync(), room: () => roomKey(), send: m => { if (net && ptSync()) net.pSend(m); }, dirty: () => markDirty(true) });
-      const shotSolid = (x, y) => solidAt(G.map, x, y + 16) && G.map.at(Math.floor(x / TS), Math.floor((y + 16) / TS)) !== 4;
+      const shotSolid = (x, y) => !(vill.gu.rf.SG && vill.gu.rf.SG.over({ mine: true }, x, y + 16)) && solidAt(G.map, x, y + 16) && G.map.at(Math.floor(x / TS), Math.floor((y + 16) / TS)) !== 4;
       // 마우스로 걷기·때리기 (mouse.js · 선생님 12/26)
       const mouse = window.GoRPGMouse.engine({ G, TS, nodeAt: (x, y) => gather.hit(x, y), nodeGo: n => { gather.A.go = n; }, stand: (m, x, y) => canStand(m, x, y), solid: shotSolid, gateAt, dungeonAt, mPt: (m, x, y) => mPt(m, x, y), mDist: (m, x, y) => mDist(m, x, y), hidden: m => !!m.hidden,
-        reach: () => (wpShot() ? wpB().r * (wpT() === 'st' ? 1 : 0.92) : wpB().r - 4) * uq.reach(), ranged: wpShot, hit: m => basicAttack(m), talk: n => talk(n), speed: () => 150 * (1 + windSpd() / 100), world: q => ({ x: q.x + cam.x, y: q.y + cam.y }), busy: () => !!(pane || toon || G.menuOpen), idleSec: CFG.autoIdleSec });
+        reach: () => (onWall() && !wpShot() ? 280 : wpShot() ? wpB().r * (wpT() === 'st' ? 1 : 0.92) : wpB().r - 4) * uq.reach(), ranged: wpShot, hit: m => basicAttack(m), talk: n => talk(n), speed: () => 150 * (1 + windSpd() / 100), world: q => ({ x: q.x + cam.x, y: q.y + cam.y }), busy: () => !!(pane || toon || G.menuOpen), idleSec: CFG.autoIdleSec });
       // 자동 스킬 (autoskill.js · 선생님 12/26)
       const auto = AUTO.engine({ G, S: () => S, ST: () => ST, js, skill: id => skill(id), def: id => JS.DEF[id], cost: sk => uq.mp(uq.skill(sk)), mDist: (m, x, y) => mDist(m, x, y), nearest: r => nearest(r),
         solid: (x, y) => shotSolid(x, y), inReach: m => mouse.inReach(m), target: () => mouse.target(), hit: m => basicAttack(m), exit: (x, y) => !G.room && !!(gateAt(G.map, x, y) || dungeonAt(G.map, x, y)), easy: () => cjEasy(), works: m => (m.def.bsBoss ? bsWpnEn() >= bsMinEn() : kingSwordOn()),
@@ -6213,7 +6214,7 @@
       /* 숙련도 올리기: 사냥터·던전에서 살아 있는 적이 가까이 있을 때 쓰면 1번 (훈련장·마을·대전은 안 됨 · 한 스킬은 1.5초에 한 번까지) */
       const profAt = {};
       function profUp(id) {
-        wpUp(); if (!S || !G.map || G.duel || G.map.M.train || G.map.M.kind !== 'field' || G.room) return; const nw = performance.now(); if (nw - (profAt[id] || -1e9) < 1500) return;
+        wpUp(); if (!S || !G.map || G.duel || G.map.M.train || G.map.M.kind !== 'field' && !vill.gu.rf.fight() || G.room) return; const nw = performance.now(); if (nw - (profAt[id] || -1e9) < 1500) return;
         if (!G.mons.some(m => !m.dead && !m.pvp && !m.hidden && mDist(m, G.px, G.py - 24) < 420)) return; profAt[id] = nw;
         const a = profOf(id); if (a >= BOOK.PMAX) return; S.pf = S.pf || {}; S.pf[id] = (S.pf[id] || 0) + Math.round(BOOK.ptOf(skill(id)) * vill.bonus() * 100) / 100; const b = profOf(id), nm = BOOK.nameOf(id); markDirty(); if (b === a) return;
         float(G.px, G.py - 104, `${nm} 숙련도 ${b}`, '#7DFFC4', b % 5 === 0);
@@ -6221,7 +6222,7 @@
       }
       // 무기 숙련도: 사냥터·던전에서 적이 가까이 있을 때 때리거나 스킬을 쓰면 1.5초에 한 번까지 오름
       function wpUp() {
-        const t = wpT(); if (!t || !S || !G.map || G.duel || G.map.M.kind !== 'field' || G.room) return; const nw = performance.now(); if (nw - (G.wpAt || -1e9) < 1500) return;
+        const t = wpT(); if (!t || !S || !G.map || G.duel || G.map.M.kind !== 'field' && !vill.gu.rf.fight() || G.room) return; const nw = performance.now(); if (nw - (G.wpAt || -1e9) < 1500) return;
         if (!G.mons.some(m => !m.dead && !m.pvp && !m.hidden && mDist(m, G.px, G.py - 24) < 420)) return; G.wpAt = nw;
         const a = WP.lv(S, t); if (a >= BOOK.PMAX) return; S.wpf = S.wpf || {}; S.wpf[t] = (S.wpf[t] || 0) + WP.PT; markDirty(); const b = WP.lv(S, t); if (b === a) return;
         restat(); float(G.px, G.py - 118, `${WP.TYPE[t].name} 숙련도 ${b}`, '#FFE45C', b % 5 === 0);
@@ -6238,7 +6239,7 @@
         if (G.pst && G.pst.stun > 0) return;   // v87 기절 중엔 마법 못 씀
         if (G.pst && (G.pst.silence > 0 || G.pst.fear > 0 || G.pst.charm > 0)) { if (!(G.silT > performance.now())) { G.silT = performance.now() + 900; say(G.pst.fear > 0 ? '공포에 질려 스킬을 쓸 수 없어요!' : '침묵! 지금은 스킬을 쓸 수 없어요', 1.2); } return; }   // v173
         if (G.duel && G.duel.st !== 'fight') return;   // v143 결투 시작 전·끝난 뒤
-        if (G.map.M.kind !== 'field' && !G.map.M.train && sk.kind !== 'heal' && sk.kind !== 'shield') {   // v144 훈련장은 공격 마법 됨
+        if (G.map.M.kind !== 'field' && !vill.gu.rf.fight() && !G.map.M.train && sk.kind !== 'heal' && sk.kind !== 'shield') {   // v144 훈련장은 공격 마법 됨
           say(G.room ? '건물 안에서는 공격 스킬을 쓸 수 없어요' : '마을에서는 공격 스킬을 쓸 수 없어요'); return; }
         if (!rep && (G.cds[id] || 0) > 0) return;
         if (S.mp < mpUse) { say('마나가 부족해요 (X: 마나 포션)'); return; }
@@ -6290,16 +6291,18 @@
         Fx.use(null);
       }
       const spear = () => !!S.eq.weapon && (wpT() === 'sp' || (S.job2 === '창술사' && wpT() !== 'st' && !wpShot()));   // 창을 들었거나 곽재우의 제자면 휘두르지 않고 찌름
+      const onWall = () => !!(vill.gu.rf.SG && vill.gu.rf.SG.up());   // 성벽 위 (siege.js)
       function basicAttack(tg) {   // tg = 때릴 적 (마우스로 고른 적·자동) · 없으면 가장 가까운 적 · 방식과 숫자는 weapons.js TYPE.b
         if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
         if (G.atkCd > 0 || G.dead || (G.pst && (G.pst.stun > 0 || G.pst.fear > 0 || G.pst.charm > 0)) || (G.duel && G.duel.st !== 'fight')) return;
         const wt = wpT() || 'sw', B = wpB(), far = wpShot(), SP = spear(), RC = uq.reach(), R0 = B.r * RC, king = window.GoRPGKingRoom && kingSwordOn();
         G.atkCd = ST.atkCd; G.poseK = SP ? 's' : B.pose; G.poseUntil = performance.now() + (SP && wt !== 'dg' ? 340 : clamp(ST.atkCd * 700, 190, far ? 400 : 380)); { const _a = tg ? dirTo(tg) : aimDir(420); G._aim = Math.atan2(_a[0], _a[1]); }   // v79 공격 동작
-        const [dx, dy] = tg ? dirTo(tg) : aimDir(far ? B.r + 10 : B.r + 12), ox = G.px, oy = G.py - 24;
+        const [dx, dy] = tg ? dirTo(tg) : aimDir(onWall() && !far ? 280 : far ? B.r + 10 : B.r + 12), ox = G.px, oy = G.py - 24;
         G.face = dx < 0 ? -1 : 1;
         if (SP) Fx.stab(ox, oy, dx, dy, R0 + 10, king ? '#FFD36A' : ''); else if (wt === 'sw' || wt === 'st') Fx.slash(ox, oy, dx, dy, wt === 'st', wt === 'sw' && king); else Fx.weapon(wt, ox, oy, dx, dy, R0);   // v151 왕을 죽인 검: 전당 안에서 금빛 불꽃 빛 꼬리
-        if (G.map.M.kind !== 'field' && !G.map.M.train) return;
+        if (G.map.M.kind !== 'field' && !vill.gu.rf.fight() && !G.map.M.train) return;
         uq.basic(dx, dy); js.basic(dx, dy); wpUp();
+        if (onWall() && !far && wt !== 'st') { G.shots.push({ x: ox, y: oy, vx: dx * 420, vy: dy * 420, life: 0.7, dmg: ST.atk * ST.basicK * 0.7, els: [], look: ['light'], pierce: false, hit: new Set(), r: 8, color: '#FFE9A8', color2: '#FFFFFF', mine: true }); return; }   // 성벽 위에서는 칼이 아래까지 닿지 않으므로 검기를 날림 (siege.js)
         if (wt === 'st') { G.shots.push({ x: ox, y: oy, vx: dx * 380, vy: dy * 380, life: 0.42 * RC, dmg: (ST.atk * 0.6 + ST.mag * 0.5) * ST.basicK, els: [], look: ['light'], pierce: false, hit: new Set(), r: 7, color: '#C8A8FF', color2: '#FFFFFF', mine: true }); return; }
         const pw = (B.k === 'cone' ? ST.atk * 0.6 + ST.mag * 0.5 : ST.atk) * B.mul * ST.basicK;
         if (B.k === 'shot') {   // 활 · 총 · 표창
@@ -6457,16 +6460,16 @@
       //  (예전엔 도착할 자리만 봐서, 1초에 15장 이하로 그려지는 느린 컴퓨터에서 돌진하면 나무·벽 너머로 넘어감)
       function movePlayer(dx, dy) {
         const map = G.map, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 6)), sx = dx / n, sy = dy / n;
-        let bx = !sx, by = !sy;
+        let bx = !sx, by = !sy; const sg = vill.gu.rf.SG, st = sg && sg.up() ? (q, x, y) => sg.stand(x, y) : canStand;   // 성벽 위에서는 성벽 길만 (siege.js)
         for (let i = 0; i < n && !(bx && by); i++) {
-          if (!bx) { if (canStand(map, G.px + sx, G.py)) G.px += sx; else bx = true; }
-          if (!by) { if (canStand(map, G.px, G.py + sy)) G.py += sy; else by = true; }
+          if (!bx) { if (st(map, G.px + sx, G.py)) G.px += sx; else bx = true; }
+          if (!by) { if (st(map, G.px, G.py + sy)) G.py += sy; else by = true; }
         }
         G.px = clamp(G.px, 4, map.w * TS - 4); G.py = clamp(G.py, 8, map.h * TS - 2);
         return !((sx && bx) || (sy && by));   // 끝까지 막힘 없이 갔는지
       }
       function moveMon(m, dx, dy) {
-        const map = G.map, ok = (x, y) => !solidAt(map, x - 8, y - 2) && !solidAt(map, x + 8, y - 2) && !solidAt(map, x, y), x0 = m.x, y0 = m.y;
+        const map = G.map, ok = (x, y) => m.up && vill.gu.rf.SG ? vill.gu.rf.SG.stand(x, y) : !solidAt(map, x - 8, y - 2) && !solidAt(map, x + 8, y - 2) && !solidAt(map, x, y), x0 = m.x, y0 = m.y;
         if (m.ghost > 0 || m.def.passAll) { m.x = clamp(m.x + dx, TS + 8, map.w * TS - TS - 8); m.y = clamp(m.y + dy, TS + 8, map.h * TS - TS - 2); return true; }   // v202 끼인 보스: 잠깐 나무·바위를 지나감
         const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 6)), sx = dx / n, sy = dy / n;   // v207 6점씩 나눠 벽 확인 (돌진이 벽을 뚫지 않게)
         let bx = !sx, by = !sy;
@@ -6862,7 +6865,7 @@
               if (m.cd <= 0 && d < 300 && !ptT) { m.cd = 2.2; m._va = performance.now(); const a = Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x); const rel = m.el || D.RG_EL[m.def.ri != null ? m.def.ri : G.map.M.region]; G.shots.push({ x: m.x, y: m.y - m.spr.h / 2, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, life: 1.6, dmg: m.atk * 0.8, lvl: m.lvl, r: 6, color: ELEM[rel].color, color2: ELEM[rel].light, mine: false, monEl: 'dark', el: rel }); m.lunge = 0.2; }
             } else {
               if (d > m.r + 12 && !m.cast) chaseMon(m, dx / d, dy / d, sp, dt);
-              if (d < m.r + 22 && m.cd <= 0 && !ptT) { m.cd = m.def.hard ? 0.8 : m.boss ? 1.4 : 1.2; m.lunge = 0.25; m._va = performance.now(); const md = hitPlayer(m.atk, m.lvl); if (md && m.el && Math.random() < 0.25) pStatus(m.el, md, m); }   // v87 몸통 박치기 = 물리 피해 + 25% 확률로 속성 효과
+              if (d < m.r + 22 && m.cd <= 0 && !ptT && !(vill.gu.rf.SG && vill.gu.rf.SG.apart(m))) { m.cd = m.def.hard ? 0.8 : m.boss ? 1.4 : 1.2; m.lunge = 0.25; m._va = performance.now(); const md = hitPlayer(m.atk, m.lvl, undefined, m.up ? m : undefined); if (md && m.el && Math.random() < 0.25) pStatus(m.el, md, m); }   // v87 몸통 박치기 = 물리 피해 + 25% 확률로 속성 효과
               if (m.boss) {
                 if (m.def.skills || m.skl) bossSkill(m, dt, d);   // v69 저승 보스 기술
                 else if (!m.slam && m.cd <= 0.2 && Math.random() < 0.01 + dt) m.slam = { t: 0, x: m.x, y: m.y - 20 };
@@ -6883,7 +6886,7 @@
         G.shots = G.shots.filter(s => {
           if (s.upd) s.upd(s, dt);   // v173 유도·부메랑·분열
           s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; Fx.trail(s, dt);
-          if (s.life <= 0 || solidAt(map, s.x, s.y + 16) && map.at(Math.floor(s.x / TS), Math.floor((s.y + 16) / TS)) !== 4) return false;
+          if (s.life <= 0 || solidAt(map, s.x, s.y + 16) && map.at(Math.floor(s.x / TS), Math.floor((s.y + 16) / TS)) !== 4 && !(vill.gu.rf.SG && vill.gu.rf.SG.over(s, s.x, s.y + 16))) return false;
           if (s.ghost) return true;   // 다른 사람 마법 그림 (피해 없음)
           if (s.mine) {
             for (const m of G.mons) {
@@ -7242,7 +7245,7 @@
           c.restore(); return;
         }
         if (o.sign) { const ri = D.SASIN.rockImg && img79(D.SASIN.rockImg); if (ri) { const ww = 104, hh = ri.naturalHeight * ww / ri.naturalWidth, cx = o.x + o.img.width / 2; c.drawImage(ri, Math.round(cx - ww / 2), Math.round(o.sy - hh + 8), ww, Math.round(hh)); } else c.drawImage(o.img, Math.round(o.x), Math.round(o.y)); return; }   // v151 입구 바위: Gemini 그림(SASIN.rockImg)이 들어오면 그림   // v150 글씨 새긴 바위
-        if (o.p79) { const im = img79(o.p79); if (im) { const hh = im.naturalHeight * o.pw / im.naturalWidth; if (o.flip) { c.save(); c.translate(Math.round(o.cx), 0); c.scale(-1, 1); c.drawImage(im, -o.pw / 2, Math.round(o.by - hh), o.pw, Math.round(hh)); c.restore(); } else c.drawImage(im, Math.round(o.cx - o.pw / 2), Math.round(o.by - hh), o.pw, Math.round(hh));
+        if (o.p79) { const im = img79(o.p79); if (im) { const hh = im.naturalHeight * o.pw / im.naturalWidth, al = o.under && vill.gu.rf.SG ? vill.gu.rf.SG.alpha(o) : 1; if (al < 1) { c.save(); c.globalAlpha = al; c.drawImage(im, Math.round(o.cx - o.pw / 2), Math.round(o.by - hh), o.pw, Math.round(hh)); c.restore(); } else if (o.flip) { c.save(); c.translate(Math.round(o.cx), 0); c.scale(-1, 1); c.drawImage(im, -o.pw / 2, Math.round(o.by - hh), o.pw, Math.round(hh)); c.restore(); } else c.drawImage(im, Math.round(o.cx - o.pw / 2), Math.round(o.by - hh), o.pw, Math.round(hh));
           if (o.dr) { if (o.fire || o.smoke) drFireFx(c, o.cx, o.by - hh * (o.smoke ? 0.5 : 0.62), o.pw * 0.8, now, !o.fire); }   // v306 동래성 던전 불·연기
           else if (o.fire) { const fl = 0.7 + 0.3 * Math.sin(performance.now() / 95 + o.cx) * Math.sin(performance.now() / 157); c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, o.cx, o.by - hh * 0.6, o.pw * 0.6, '#FF8A2A', 0.32 * fl); c.restore(); }   // v186 불타는 집: 불빛이 일렁임
           if (o.label) { c.font = '13px "Jua", "Malgun Gothic", sans-serif'; const lw = c.measureText(o.label).width + 20, ly = Math.max(o.by - hh - 2, 16), lx = o.cx; c.fillStyle = 'rgba(10,14,36,.82)'; c.fillRect(lx - lw / 2, ly - 11, lw, 22); c.fillStyle = '#5AD1FF'; c.fillRect(lx - lw / 2, ly + 10, lw, 2); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#9AE6FF'; c.fillText(o.label, lx, ly + 1); } } return; }   // v80 진영 소품   // v169 명소 이름표

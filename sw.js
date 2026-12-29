@@ -101,6 +101,7 @@ const SHELL = [
   './games/action/rpg/bond.js',
   './games/action/rpg/demon.js',
   './games/action/rpg/rift.js',
+  './games/action/rpg/siege.js',
   './games/action/rpg/riftui.js',
   './games/action/rpg/life.js',
   './games/action/rpg/mood.js',
