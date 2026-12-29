@@ -42,7 +42,7 @@
       ['굴러서 쏘기', 'wind', 'bolt', 3.5, 1.1, { r: 260, move: 1 }, '한 바퀴 구르며 공격을 피하고 센 화살을 쏘아요'],
       ['밀어내는 큰 화살', 'earth', 'bolt', 6, 1.05, { r: 230, aim: 1 }, '적을 멀리 밀어내요. 벽에 부딪히면 기절하고 더 다쳐요'],
       ['끝까지 당긴 활', 'fire', 'beam', 7, 1.05, { r: 360, aim: 1 }, '활을 끝까지 당겨요. <b>다시 누르면</b> 쏘아요. 오래 당길수록 세져요'],
-      ['독화살 터뜨리기', 'dark', 'bolt', 7, 1, { r: 320, re: 1.6 }, '독화살 네 대를 꽂아요. <b>다시 누르면</b> 독이 한꺼번에 터져요'],
+      ['독화살 터뜨리기', 'dark', 'bolt', 7, 1.2, { r: 320, re: 1.6 }, '독화살 네 대를 꽂아요. <b>다시 누르면</b> 독이 한꺼번에 터져요'],
       ['번쩍 옮겨 쏘기', 'thunder', 'bolt', 6, 1.05, { r: 320, move: 1 }, '걷던 쪽으로 순간 이동하고, 적을 쫓아가는 화살과 곧은 화살을 쏘아요'],
       ['얼음 수정 화살', 'water', 'bolt', 10, 1, { r: 400, aim: 1 }, '거대한 얼음 화살이 날아가 터지며 적을 2초 동안 얼려요']
     ],
@@ -60,7 +60,7 @@
       ['바깥 날 휘두르기', 'fire', 'nova', 4, 1, { r: 120 }, '도끼를 크게 돌려요. 바깥 날에 맞은 적은 더 다치고, 내 체력이 조금 차요'],
       ['던지고 줍기', 'water', 'bolt', 4, 1, { r: 280, aim: 1 }, '도끼를 던져 적을 느리게 해요. 떨어진 도끼를 주우면 바로 다시 던질 수 있어요'],
       ['갈고리 당기기', 'earth', 'nova', 6, 0.95, { r: 170, aim: 1 }, '앞에 있는 적을 도끼로 걸어 내 앞으로 끌어와요'],
-      ['돌고 도는 도끼', 'wind', 'bolt', 5, 1, { r: 260, aim: 1 }, '도끼가 날아갔다가 돌아와요. 돌아온 도끼를 받으면 재사용 시간이 절반으로 줄어요'],
+      ['돌고 도는 도끼', 'wind', 'bolt', 5, 0.8, { r: 260, aim: 1 }, '도끼가 날아갔다가 돌아와요. 돌아온 도끼를 받으면 재사용 시간이 절반으로 줄어요'],
       ['앞뒤 없는 강타', 'light', 'dash', 5, 1.25, { r: 85, aim: 1, hp: 30 }, '내 체력 4%를 바쳐 한 적을 아주 세게 내리쳐요'],
       ['모아 찍기', 'thunder', 'nova', 8, 1.05, { r: 120, aim: 1 }, '도끼를 들어 힘을 모아요. <b>다시 누르면</b> 내려찍어요. 오래 모을수록 세지고 오래 기절시켜요'],
       ['죽음의 쌍도끼', 'dark', 'beam', 9, 1, { r: 350, aim: 1 }, '커다란 도끼 두 자루가 끝까지 날아갔다가 되돌아와요'],
@@ -83,7 +83,7 @@
       ['물고기 로켓', 'fire', 'bolt', 4, 1, { r: 340, aim: 1, line: 1 }, '로켓을 쏘아 맞은 곳 둘레까지 터뜨려요'],
       ['총알 소나기', 'water', 'pool', 7, 0.95, { r: 330 }, '적이 있는 곳에 2.5초 동안 총알 비를 내려 느리게 해요'],
       ['네 번째 총알', 'dark', 'bolt', 8, 1, { r: 390, aim: 1, re: 0.55 }, '<b>네 번 이어 눌러요.</b> 한 발씩 쏘고, 네 번째 총알은 세 배로 세요'],
-      ['작은 포탑', 'thunder', 'pool', 10, 1, { r: 250 }, '포탑을 세워요. 9초 동안 가까운 적을 스스로 쏘아요'],
+      ['작은 포탑', 'thunder', 'pool', 10, 1.15, { r: 250 }, '포탑을 세워요. 9초 동안 가까운 적을 스스로 쏘아요'],
       ['쌍권총 난사', 'fire', 'rain', 10, 1.05, { r: 270, aim: 1 }, '2초 동안 앞쪽 넓은 곳에 총알을 쏟아부어요']
     ],
     bo: [
@@ -134,7 +134,7 @@
       ['연막 장막', 'earth', 'pool', 10, 0.9, { r: 110 }, '연막을 쳐요. 4초 동안 연막 안에 있으면 받는 피해가 절반이고, 들어온 적은 느려지고 다쳐요'],
       ['깃털 거두기', 'water', 'bolt', 6, 1, { r: 280, aim: 1, re: 0.8 }, '깃털 표창 다섯 개를 던져요. <b>다시 누르면</b> 모두 되돌아오며 적의 발을 묶어요'],
       ['세 장의 패', 'fire', 'bolt', 7, 1, { r: 320, aim: 1, re: 0.7 }, '패 세 장이 번갈아 나와요. <b>다시 눌러</b> 골라요. 빨강은 넓게 터지고, 파랑은 마나를 채우고, 금색은 기절시켜요'],
-      ['죽음의 표식', 'dark', 'dash', 10, 1.05, { r: 280, move: 1 }, '적에게 순간 이동해 표식을 새겨요. 2.5초 뒤 그림자 셋이 나타나 표식을 터뜨려요']
+      ['죽음의 표식', 'dark', 'dash', 10, 1.2, { r: 280, move: 1 }, '적에게 순간 이동해 표식을 새겨요. 2.5초 뒤 그림자 셋이 나타나 표식을 터뜨려요']
     ],
     ks: [
       ['사슬 채찍', 'wind', 'beam', 3, 1, { r: 190, aim: 1 }, '사슬을 길게 휘둘러 앞의 적을 때려요'],
@@ -163,7 +163,7 @@
       ['소리 구슬 둘', 'light', 'bolt', 4, 1, { r: 330 }, '소리 구슬 두 개가 가까운 적을 찾아가요'],
       ['불꽃 부채', 'fire', 'pool', 6, 1, { r: 320, aim: 1 }, '불꽃을 날려 터뜨려요. 터진 자리가 2초 동안 타오르다 한 번 더 터져요'],
       ['메아리 물결', 'water', 'beam', 7, 1, { r: 320, aim: 1 }, '물결을 두 번 보내요. 첫 물결은 느리게 하고, 두 번째 물결은 발을 묶어요'],
-      ['홀리는 걸음', 'dark', 'nova', 8, 1, { r: 160 }, '3초 동안 아주 빨라져요. 나에게 닿은 적은 홀려서 1.5초 동안 움직이지 못해요'],
+      ['홀리는 걸음', 'dark', 'nova', 8, 1.15, { r: 160 }, '3초 동안 아주 빨라져요. 나에게 닿은 적은 홀려서 1.5초 동안 움직이지 못해요'],
       ['폭풍의 눈', 'wind', 'nova', 10, 0.95, { r: 150 }, '둘레의 적을 멀리 밀어내요. 3초 동안 바람이 나를 감싸 적을 때리고 체력을 채워요']
     ]
   };
@@ -201,7 +201,7 @@
   /* 한 적에게 모두 맞았을 때의 위력 (여러 번 때리는 종류는 횟수만큼) */
   const total = s => s.pow * (s.kind === 'rain' ? (s.count || 5) * 0.6 : s.kind === 'bolt' ? (s.pierce ? 1.2 : 1) * Math.min(3, s.count || 1) : s.kind === 'nova' ? (s.waves || 1) : s.kind === 'beam' ? (s.hits || 1) : s.kind === 'pool' ? (s.dur || 4) * 2 * (s.poolTick || 0.35) : 1);
   /* 예전 기본 스킬: 재사용 3~10초로 맞추고(위력·마나도 같은 비율), 1초에 내는 힘을 배우는 조건에 맞게 고름 */
-  const cR = {}, HOT = { hwasan: 0.5, kagasr: 0.52, jeomhyeol: 0.55, dangga: 0.58, shuriken: 0.6, hyeongsan: 0.65, mudang: 0.66, wonang: 0.68, hanabi: 0.7, jongnam: 0.72, maehwa: 0.75, jeokbyeok: 0.78, paengga: 0.8, judgement: 0.85, shikigami: 0.85, bunsin: 0.88, hyeongui: 0.92 };   // 가까이서 여러 발이 다 맞아 셈보다 훨씬 세던 스킬 (실제로 써 보고 잰 값)
+  const cR = {}, HOT = { hwasan: 0.5, kagasr: 0.52, dangga: 0.58, shuriken: 0.6, hyeongsan: 0.65, mudang: 0.66, wonang: 0.68, hanabi: 0.7, jongnam: 0.72, maehwa: 0.75, jeokbyeok: 0.78, paengga: 0.8, judgement: 0.85, shikigami: 0.85, bunsin: 0.88, hyeongui: 0.92 };   // 가까이서 여러 발이 다 맞아 셈보다 훨씬 세던 스킬 (실제로 써 보고 잰 값)
   function view(sk) {
     if (sk.ws) return sk; const c0 = sk.cd, cd = Math.max(3, Math.min(10, c0)), k = cd / c0; sk.cd = Math.round(cd * 10) / 10;
     if (sk.kind === 'heal' || sk.kind === 'shield') { if (k < 1) { sk.pow = Math.round(sk.pow * (0.5 + k / 2) * 100) / 100; sk.dur = sk.kind === 'shield' ? 5 : sk.dur; } return sk; }
@@ -391,7 +391,7 @@
       /* ===== 월도 ===== */
       md: [
         p => { swing('md', 128, 1, p, { push: 5 }, 0.38); },
-        p => { if (rooted()) return false; let got = 0; const f = () => rush(165, p * 0.5, { on: () => { got = 1; }, end: (x, y, dx, dy) => slash(dx, dy, 190) }); f(); if (gh) return; again(2.5, () => { if (!got) { float(G.px, G.py - 92, '맞힌 적이 없어요', '#FFB06A'); return false; } f(); return false; }, '한 번 더'); },
+        p => { if (rooted()) return false; let got = 0, fin = 0; const f = () => rush(165, p * 0.5, { on: () => { got = 1; }, end: (x, y, dx, dy) => { fin = 1; slash(dx, dy, 190); } }); f(); if (gh) return; again(2.5, () => { if (!got && !fin) return true; if (!got) { float(G.px, G.py - 92, '맞힌 적이 없어요', '#FFB06A'); return false; } f(); return false; }, '한 번 더'); },
         p => { const L = swing('md', 130, 2, p, {}, 0.42); if (L.length) { heal(Math.min(8, 2 + L.length * 1.5)); L.slice(0, 6).forEach(m => add({ T: 0.5, draw(c) { const k = this.t / 0.5; lit(c, () => dot(c, m.x + (G.px - m.x) * k, m.y - 30 + (oy() - m.y + 30) * k, 22, '#FF5A8A', 1 - k * 0.4)); } })); } },
         p => { const m0 = near(140); for (let i = 0; i < 3; i++) later(() => { const [dx, dy] = aim(140), x = m0 && !m0.dead ? m0.x : G.px + dx * 60, y = m0 && !m0.dead ? m0.y - m0.spr.h / 2 : oy() + dy * 60; pose('a', 200); slash(dx, dy, 170 + i * 20, i % 2); area(x, y, 48, p / 3, { stun: i === 2 ? 1.3 : 0.3 }); Fx.nova(x, y, 40 + i * 10, ['thunder']); shake(3 + i * 2); }, i * 150); },
         p => { const [dx, dy] = aim(220), x0 = G.px, y0 = oy(); pose('a', 360); slash(dx, dy, 240); cone(dx, dy, 130, 0.3, p * 0.5, { stun: 0.6 }); later(() => { for (let i = 1; i <= 3; i++) add({ T: i * 0.07, end() { const x = x0 + dx * i * 62, y = y0 + dy * i * 62; Fx.nova(x, y, 50, ['water']); add({ T: 0.45, draw(c) { art(c, 'water', x, y - 10, 120, { a: 1 - this.t / 0.45 }); } }); } }); line(dx, dy, 220, 56, p * 0.5, { stun: 0.8 }, x0, y0); shake(5); }, 140); },
@@ -441,7 +441,7 @@
         p => { const [dx, dy] = aim(200), L = live().filter(m => gap(m) < 165); pose('a', 460); add({ T: 0.22, draw(c) { const k = this.t / 0.22; [-1, 1].forEach(s => wp(c, 'fs', G.px + s * (140 - 110 * k), oy(), 64, s > 0 ? Math.PI : 0, 1)); art(c, 'wind', G.px, oy(), 260 * (1 - k * 0.6), { rot: -k * 6, a: 0.8 }); }, tick(dt) { L.forEach(m => { if (m.dead || !free(m)) return; const X1 = G.px + (m.x > G.px ? 34 : -34) - m.x, Y1 = G.py - m.y; X.moveMon(m, X1 * dt * 9, Y1 * dt * 9); }); }, end() { const n = L.filter(m => !m.dead).length; L.forEach(m => { if (!m.dead) one(m, p, { stun: n > 1 ? 1.6 : 0.6 }, G.px, G.py); }); Fx.nova(G.px, oy(), 80, ['wind']); art && burst(G.px, oy(), 20, 'wind'); shake(n > 1 ? 11 : 6); if (n > 1) float(G.px, G.py - 92, '꽝!', '#BFFFE8', true); } }); return void (dx + dy); },
         p => { guard(1.25, 0.4); let n = 0; J.fon = () => { n = Math.min(5, n + 1); }; pose('a', 1200); add({ T: 1.2, draw(c, now) { const r = 60 + n * 12; art(c, 'cry', G.px, oy(), r * 2, { rot: now / 200, a: 0.75 }); wp(c, 'fs', G.px - (G.face || 1) * 22, oy(), 50 + n * 8 + 4 * Math.sin(now / 50), G.face > 0 ? 0 : Math.PI, 1); }, end() { J.fon = null; const [dx, dy] = aim(210), v = p * (0.9 + 0.12 * n); pose('a', 420); add({ T: 0.4, draw(c) { const k = Math.min(1, this.t / 0.12); wp(c, 'fs', G.px + dx * 130 * k, oy() + dy * 130 * k, 130 + n * 12, ang(dx, dy), 1 - Math.max(0, this.t - 0.15) / 0.25); art(c, 'fire', G.px + dx * 130 * k, oy() + dy * 130 * k, 170, { a: 1 - this.t / 0.4 }); } }); Fx.beam(G.px, oy(), dx, dy, 190, 50, ['fire']); line(dx, dy, 200, 88, v, { push: 40, stun: 0.6 }); shake(9 + n); if (n) float(G.px, G.py - 92, `참은 힘 ${n}!`, '#FFB04A', true); } }); },
         p => { if (rooted()) return false; const m = near(230); if (!m && !gh) return say(); if (!m) return; const a = Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px); G.inv = Math.max(G.inv, 1.1); rush(Math.max(10, gap(m) - 8), 0, { dir: [Math.cos(a), Math.sin(a)], w: -999, sp: 900, end() { for (let i = 0; i < 8; i++) later(() => { if (m.dead) return; if (free(m)) m.stun = Math.max(m.stun || 0, 0.3); const b = Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px), dx = Math.cos(b), dy = Math.sin(b); face(dx, dy); G.poseK = 'a'; G.poseUntil = performance.now() + 120; const X1 = m.x + (Math.random() - 0.5) * 36, Y1 = m.y - m.spr.h / 2 + (Math.random() - 0.5) * 36; add({ T: 0.16, draw(c) { const k = this.t / 0.16; wp(c, 'fs', G.px + (X1 - G.px) * Math.min(1, k * 1.6), oy() + (Y1 - oy()) * Math.min(1, k * 1.6), 48, b, 1 - k * 0.6); art(c, 'hit', X1, Y1, i === 7 ? 150 : 78, { a: 1 - k, col: i % 2 ? '#C08CFF' : '#FFFFFF' }); } }); one(m, p * (i === 7 ? 0.3 : 0.1), i === 7 ? { push: 30 } : {}, G.px, G.py); G.inv = Math.max(G.inv, 0.25); shake(i === 7 ? 9 : 2); }, 30 + i * 100); } }); },
-        p => { const m = near(130); if (!m && !gh) return say(); if (!m) return; const a = Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px), dx = Math.cos(a), dy = Math.sin(a); face(dx, dy); pose('a', 460); slash(dx, dy, 240); one(m, p, { stun: 1 }, G.px, G.py); G.flash = Math.max(G.flash || 0, 0.15); shake(13); const hs = new Set([m]); add({ T: 0.36, tick(dt) { if (free(m) && !m.dead) X.moveMon(m, dx * 820 * dt, dy * 820 * dt); this.x = free(m) ? m.x : G.px + dx * (40 + 820 * this.t); this.y = free(m) ? m.y - m.spr.h / 2 : oy() + dy * (40 + 820 * this.t); live().forEach(q => { if (!hs.has(q) && X.mDist(q, this.x, this.y) < 54) { hs.add(q); one(q, p * 0.6, { stun: 1 }, this.x - dx * 40, this.y - dy * 40); } }); }, draw(c) { if (this.x == null) return; pic(c, 'f_dragon', this.x, this.y, 150, a, 0.95, dx < 0 ? 2 : 0); art(c, 'dash', this.x - dx * 60, this.y - dy * 60, 260, { h: 110, rot: a, col: '#7CE8A0' }); }, end() { boom(this.x || m.x, this.y || m.y, 70, p * 0.0001, 'wind', {}, 6); } }); }
+        p => { const m = near(130); if (!m && !gh) return say(); if (!m) return; const a = Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px), dx = Math.cos(a), dy = Math.sin(a); face(dx, dy); pose('a', 460); slash(dx, dy, 240); one(m, p, { stun: 1 }, G.px, G.py); G.flash = Math.max(G.flash || 0, 0.15); shake(13); const hs = new Set([m]); add({ T: 0.36, tick(dt) { if (free(m) && !m.dead) X.moveMon(m, dx * 820 * dt, dy * 820 * dt); this.x = free(m) ? m.x : G.px + dx * (40 + 820 * this.t); this.y = free(m) ? m.y - m.spr.h / 2 : oy() + dy * (40 + 820 * this.t); live().forEach(q => { if (!hs.has(q) && X.mDist(q, this.x, this.y) < 54) { hs.add(q); one(q, p * 0.6, { stun: 1 }, this.x - dx * 40, this.y - dy * 40); } }); }, draw(c) { if (this.x == null) return; pic(c, 'f_dragon', this.x, this.y, 150, a, 0.95, dx < 0 ? 2 : 0); art(c, 'dash', this.x - dx * 60, this.y - dy * 60, 260, { h: 110, rot: a, col: '#7CE8A0' }); }, end() { boom(this.x || m.x, this.y || m.y, 70, 0.0001, 'wind', {}, 6); } }); }
       ],
       /* ===== 부채 ===== */
       fn: [
@@ -492,7 +492,8 @@
       take: src => { if (J.fon) J.fon(); return J.fgT > 0 ? (src && src.pvp ? (1 + J.fgK) / 2 : J.fgK) : 1; },
       block(src) { if (!(J.fb > 0) || (src && src.pvp)) return false; J.fb--; J.fbGot++; G.inv = Math.max(G.inv, 0.25); X0.float(G.px, G.py - 92, '막음!', '#9CF0FF'); X0.Fx.burst(G.px, G.py - 24, 8, X0.Fx.pal('light')); return true; },
       peer(sk, m, p) { if (gs.size > 8 || X0.Fx.count && X0.Fx.count() > 420) { X0.Fx.nova(p.x, p.y - 24, 70, sk.els || [sk.el]); return; } const g = ghostOf(p); g.t = 0; g.px.d = [+m.dx || 1, +m.dy || 0]; g.V.fx = g.px.d[0]; g.V.fy = g.px.d[1]; g.V.face = g.px.d[0] < 0 ? -1 : 1; g.e.use(sk, sk.els || [sk.el], 1); },
-      tick(dt) { if (G.dead || G.ptDown) { if (J.lv) { J.lv = 0; me.reset(); } } else { J.lv = 1; me.tick(dt); } const P = X0.peers(); gs.forEach((g, p) => { g.t += dt; const k = Math.min(1, dt * 5); g.off.x -= g.off.x * k; g.off.y -= g.off.y * k; if (g.t > 8 || !P || ![...P.values()].includes(p)) { gs.delete(p); return; } g.e.tick(dt); }); },
+      tick(dt) { if (G.dead || G.ptDown) { if (J.lv) { J.lv = 0; me.reset(); } } else { J.lv = 1; if (J.mp !== G.map) { if (J.mp) me.reset(); J.mp = G.map; } me.tick(dt); }   // 지도를 옮기면 묶임·빠르기·투명도 끝
+        const P = X0.peers(); gs.forEach((g, p) => { g.t += dt; const k = Math.min(1, dt * 5); g.off.x -= g.off.x * k; g.off.y -= g.off.y * k; if (g.t > 8 || !P || ![...P.values()].includes(p)) { gs.delete(p); return; } g.e.tick(dt); }); },
       floor(c, now) { gs.forEach(g => g.e.floor(c, now)); me.floor(c, now); }, draw(c, now) { gs.forEach(g => g.e.draw(c, now)); me.draw(c, now); }, list(L, now) { gs.forEach(g => g.e.list(L, now)); me.list(L, now); },
       reset() { me.reset(); gs.clear(); }
     };

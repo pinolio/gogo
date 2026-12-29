@@ -6000,7 +6000,7 @@
       }
       function dieNow() {   // v372 원래 쓰러짐 (경험치 5% · 죽음의 위험 · 부활 장소)
         G.ptDown = null;
-        G.dead = true; ptTrack(true); const loss = Math.round(D.F.need(S.lv) * (CFG.deathExpLoss || 0.05)) * (G.map && G.map.M.kind === 'village' ? 0 : 1);   // v534 쳐들어온 적과 마을에서 싸우다 쓰러지면 잃는 것 없음
+        G.dead = true; ws.reset(); ptTrack(true); const loss = Math.round(D.F.need(S.lv) * (CFG.deathExpLoss || 0.05)) * (G.map && G.map.M.kind === 'village' ? 0 : 1);   // v534 쳐들어온 적과 마을에서 싸우다 쓰러지면 잃는 것 없음
         const bsDie = !!(G.map && G.map.M.bs); if (bsDie) { S.bsg = [0, 0, 0, 0]; S.bsQuiet = [0, 0, 0, 0]; G.bsPend = null; G.bsAlarm = null; G.bsSpot = {}; G.bsBurn = {}; save(true); }   // v309 선생님 12/11: 부산왜성에서 쓰러지면 처음부터 (이긴 층 기록 지움)
         const lost = Math.min(S.exp, loss); S.exp -= lost;   // v427 창에는 실제로 잃은 만큼만
         const risk = deathRisk(), gone = risk ? vaporize() : [];
