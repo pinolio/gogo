@@ -111,7 +111,7 @@
     const g = it.grade != null ? it.grade : gradeOf(it.base || it.id, it.op);
     return Math.round((SELL.base + (it.req || 1) * SELL.perLv) * (SELL.grade[g] || 1) + enhSpent(it.en) * SELL.enh);
   }
-  const STORE_MAX = 500;   // v222 창고 칸 수 (선생님 11/27 100칸 → 12/30 500칸 · 서버 저장 크기 한도도 함께 늘려야 함: gogo-work 작업도구/rpg_save_size_v546.sql)
+  const STORE_MAX = 300;   // v222 창고 칸 수 (선생님 11/27 100칸 → 12/30 500칸 → 같은 날 300칸 · 서버 저장 크기 한도도 함께 늘려야 함: gogo-work 작업도구/rpg_save_size_v546.sql)
   function pruneGear(s) {   // 가방·장비 칸·창고(v222)에 없는 장비 정보는 지움
     const used = {}; (s.store || []).forEach(x => { if (String(x.id).startsWith('g:')) used[x.id.slice(2)] = 1; }); s.inv.forEach(x => { if (String(x.id).startsWith('g:')) used[x.id.slice(2)] = 1; }); Object.values(s.eq).forEach(id => { if (String(id).startsWith('g:')) used[id.slice(2)] = 1; });
     (Array.isArray(s.chars) ? s.chars : []).forEach((c, i) => { if (i !== s.ch && c && c.eq) Object.values(c.eq).forEach(id => { if (String(id).startsWith('g:')) used[id.slice(2)] = 1; }); });   // v394 다른 캐릭이 입은 장비
@@ -252,7 +252,7 @@
     const seenG = {}; s.inv = s.inv.filter(x => !String(x.id).startsWith('g:') || (!seenG[x.id] && (seenG[x.id] = 1)));
     // v222 창고 (모든 마을 같은 창고 · 최대 STORE_MAX 칸) — 가방과 같은 모양 [{id, n}] · 같은 장비가 가방·창고 둘 다에 있으면 가방 쪽만
     s.store = (Array.isArray(s.store) ? s.store : []).filter(x => x && ITEMS[x.id] && x.n > 0 && (!ITEMS[x.id].slot || ITEMS[x.id].base)).map(x => ({ id: x.id, n: ITEMS[x.id].slot ? 1 : Math.floor(x.n) }))
-      .filter(x => !String(x.id).startsWith('g:') || (!seenG[x.id] && (seenG[x.id] = 1))).slice(0, STORE_MAX + 100);   // v396 가득 찬 창고로 온 던전 보상이 불러올 때 잘리지 않게 (넣기는 그대로 STORE_MAX 까지)
+      .filter(x => !String(x.id).startsWith('g:') || (!seenG[x.id] && (seenG[x.id] = 1))).slice(0, 600);   // v548 창고를 500 → 300칸으로 줄여도 그 사이 넣어 둔 물건이 사라지지 않게 600칸까지 읽음 ·   // v396 가득 찬 창고로 온 던전 보상이 불러올 때 잘리지 않게 (넣기는 그대로 STORE_MAX 까지)
     Object.keys(s.eq).forEach(k => { if (!ITEMS[s.eq[k]].base) s.eq[k] = inst(s.eq[k]); else if (seenG[s.eq[k]]) delete s.eq[k]; });
     fixJob(s);
     if (s.s1 && typeof s.s1 === 'object') { s.s1.pets = (Array.isArray(s.s1.pets) ? s.s1.pets : []).filter(id => PETBY[id]); s.s1.box = s.s1.box ? 1 : 0; } else delete s.s1;
