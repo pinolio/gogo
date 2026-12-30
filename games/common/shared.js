@@ -106,6 +106,21 @@
       el.addEventListener('pointerdown', down);
       el.addEventListener('pointerup', up);
       return () => { el.removeEventListener('pointerdown', down); el.removeEventListener('pointerup', up); };
+    },
+    // 손가락을 떼지 않아도 미는 순간 바로 알려 줌. 누른 채 꺾으면 꺾을 때마다 다시 알려 줌 (스네이크)
+    swipeLive(el, cb, min) {
+      min = min || 14; let x = 0, y = 0, id = null;
+      const down = e => { if (id !== null && e.isPrimary === false) return; x = e.clientX; y = e.clientY; id = e.pointerId; try { el.setPointerCapture(id); } catch (err) { /* noop */ } };
+      const move = e => {
+        if (e.pointerId !== id) return;
+        const dx = e.clientX - x, dy = e.clientY - y, a = Math.abs(dx), b = Math.abs(dy), m = Math.max(a, b);
+        if (m < min || (m < min * 2.5 && m < Math.min(a, b) * 1.4)) return;   // 비스듬하면 조금 더 보고 정함
+        x = e.clientX; y = e.clientY; cb(a > b ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+      };
+      const up = e => { if (e.pointerId === id) { move(e); id = null; } }, stop = e => { if (e.pointerId === id) id = null; };
+      const L = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', stop]];
+      L.forEach(([k, f]) => el.addEventListener(k, f));
+      return () => L.forEach(([k, f]) => el.removeEventListener(k, f));
     }
   };
   window.GoPixel = P;

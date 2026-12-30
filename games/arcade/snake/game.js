@@ -70,9 +70,15 @@
   /* ---------- v445 3D 화면 「하늘 정원」 (snake3d.js) : 이 게임을 처음 열 때만 받음. 안 되면 예전 2D 그대로 ---------- */
   let g3P = null;
   function load3d() {
-    return g3P || (g3P = new Promise(ok => { if (window.GoSnake3D) return ok(); const sc = document.createElement('script'); sc.src = 'games/arcade/snake/snake3d.js?v=445'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoSnake3D && window.GoSnake3D.load()).catch(() => {}));
+    return g3P || (g3P = new Promise(ok => { if (window.GoSnake3D) return ok(); const sc = document.createElement('script'); sc.src = 'games/arcade/snake/snake3d.js?v=555'; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }).then(() => window.GoSnake3D && window.GoSnake3D.load()).catch(() => {}));
   }
   const G3 = () => window.GoSnake3D, qa = () => window.__GOGO_QA;
+  /* 방향키 반응 (12/30 선생님: 방향키가 잘 안 먹고 느리다)
+   *  LATE  : 칸을 막 지나친 뒤 이만큼(한 걸음의 비율) 안에 누르면 방금 그 칸에서 꺾은 것으로 침
+   *  RUSH  : 그보다 늦게 누르면 남은 걸음을 이 배수로 빨리 마치고 꺾음
+   *  GRACE : 벽·꼬리에 부딪히기 직전 이만큼(ms) 더 기다려 줌
+   *  KEEP  : 미리 눌러 둔 방향을 이만큼까지 기억 */
+  const LATE = 0.35, RUSH = 2.2, GRACE = 70, KEEP = 3;
   const WAIT_MS = 6000;   // 첫 판은 3D 를 받을 때까지 이만큼만 기다림
 
   window.GoGames.snake = {
@@ -96,6 +102,7 @@
       const clock = P.clock();
       let snake, dir, queue, food, score, apples, step, acc, state = 'ready', last = 0, raf = 0, fx = [], trail = [];
       const goal = (window.GoSettings && GoSettings.get && GoSettings.get('snake') || { goal: { apples: 10 } }).goal.apples;
+      let rush = false, fresh = false, hold = 0;   // hold: 부딪히기 직전 기다린 시간 · rush: 눌린 방향으로 빨리 꺾는 중 · fresh: 방금 걸음을 고쳐 꺾을 수 있음
       let tailWas = null, use3 = false, wait = 0, gone = false, note = null, fpsA = [], fpsT = 0;   // 보이는 것에만 씀
       load3d().then(() => { if (!gone && G3()) G3().reset(); });
       const loading = () => { const g = G3(); return !g3Done && (!g || g.state === 'load' || g.state === 'none') && !off3(); };
@@ -110,21 +117,36 @@
       }
       function reset() {
         snake = [{ x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }];
-        dir = { x: 1, y: 0 }; queue = []; score = 0; apples = 0; step = 140; acc = 0; clock.reset(); tailWas = null; if (G3() && G3().state === 'ok') G3().reset();
+        dir = { x: 1, y: 0 }; queue = []; rush = fresh = false; hold = 0; score = 0; apples = 0; step = 140; acc = 0; clock.reset(); tailWas = null; if (G3() && G3().state === 'ok') G3().reset();
         place(); hooks.onScore(0);
       }
       function turn(name) {
         const d = DIRS[name]; if (!d) return;
         const ref = queue.length ? queue[queue.length - 1] : dir;
         if ((ref.x === -d[0] && ref.y === -d[1]) || (ref.x === d[0] && ref.y === d[1])) return;
-        if (queue.length < 2) queue.push({ x: d[0], y: d[1] });
+        if (!queue.length && bend(d)) return;
+        if (queue.length < KEEP) { queue.push({ x: d[0], y: d[1] }); rush = true; }
+      }
+      // 이 방향으로 한 걸음 가면 부딪히는지 (꼬리 끝 칸은 비워지므로 괜찮음. 과일을 먹는 걸음이면 안 비워짐)
+      function hits(h, sn) {
+        const eat = h.x === food.x && h.y === food.y, n = sn.length - (eat ? 0 : 1);
+        if (h.x < 0 || h.y < 0 || h.x >= N || h.y >= N) return true;
+        for (let i = 0; i < n; i++) if (sn[i].x === h.x && sn[i].y === h.y) return true;
+        return false;
+      }
+      function bend(d) {   // 살짝 늦게 눌렀을 때: 방금 옮긴 머리를 새 방향의 칸으로 고침
+        if (!fresh || wait > 0 || acc >= step * LATE) return false;
+        const from = snake[1], h = { x: from.x + d[0], y: from.y + d[1] };
+        if ((h.x === food.x && h.y === food.y) || hits(h, snake.slice(1).concat(tailWas))) return false;   // 과일을 먹거나 부딪히는 칸이면 고치지 않고 다음 걸음에 꺾음
+        if (G3() && G3().bend) G3().bend(snake[0], h);
+        snake[0] = h; dir = { x: d[0], y: d[1] }; fresh = false; return true;
       }
       function advance() {
-        if (queue.length) dir = queue.shift();
+        fresh = !queue.length; if (queue.length) dir = queue.shift(); rush = queue.length > 0;
         const h = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
         const eating = h.x === food.x && h.y === food.y;
-        const body = eating ? snake : snake.slice(0, -1);
-        if (h.x < 0 || h.y < 0 || h.x >= N || h.y >= N || body.some(s => s.x === h.x && s.y === h.y)) return over();
+        if (hits(h, snake)) return over();
+        if (eating) fresh = false;
         snake.unshift(h);
         const tl = snake[snake.length - 1]; trail.push({ x: tl.x * C + C / 2, y: tl.y * C + C / 2, t: 0 });   // 지나간 자리 반짝이
         if (eating) {
@@ -180,10 +202,16 @@
         raf = requestAnimationFrame(tick);
         const gap = t - (last || t), dt = Math.min(100, gap); last = t;
         if (wait > 0 && state === 'playing') { wait -= dt; if (wait <= 0 || !loading()) { wait = 0; use3 = !!(G3() && G3().ready()); clock.start(); } draw(dt); return; }
-        if (state === 'playing') { acc += dt; while (acc >= step && state === 'playing') { acc -= step; advance(); } }
+        if (state === 'playing') {
+          acc += rush && acc < step ? Math.min(dt * RUSH, step - acc + dt) : dt;
+          while (acc >= step && state === 'playing') {
+            if (!queue.length && hold < GRACE && hits({ x: snake[0].x + dir.x, y: snake[0].y + dir.y }, snake)) { hold += dt; acc = step; break; }   // 부딪히기 직전 잠깐 봐줌
+            acc -= step; hold = 0; advance();
+          }
+        }
         draw(dt);
-        // 느리면 3D 를 저절로 가볍게 (2.5초씩 재어서). 가운데 값으로 재서 잠깐 멈칫한 것에는 속지 않음
-        if (use3 && state === 'playing' && !(qa() && qa().snake3dSoft) && gap < 500 && document.hasFocus()) { fpsA.push(gap); fpsT += gap; if (fpsT > 2500) { const g = G3(), fps = 1000 / fpsA.sort((a, b) => a - b)[fpsA.length >> 1]; if (fps < [44, 38, 27][g.lv]) g.slower(); fpsA = []; fpsT = 0; } }
+        // 느리면 3D 를 저절로 가볍게 (1.5초씩, 시작 전 화면에서도 재어서). 가운데 값으로 재서 잠깐 멈칫한 것에는 속지 않음
+        if (use3 && (state === 'playing' || state === 'ready') && !(qa() && qa().snake3dSoft) && gap < 500 && document.hasFocus()) { fpsA.push(gap); fpsT += gap; if (fpsT > 1500) { const g = G3(), fps = 1000 / fpsA.sort((a, b) => a - b)[fpsA.length >> 1]; if (fps < [50, 44, 27][g.lv]) g.slower(); fpsA = []; fpsT = 0; } }
       }
       const key = e => {   // V: 3D ↔ 예전 화면
         if (e.code !== 'KeyV' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(input|textarea|select)$/i.test(e.target && e.target.tagName || '')) return;

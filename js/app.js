@@ -702,7 +702,15 @@
     });
 
     // 터치 패드 (누르고 있으면 반복)
-    $$('#pad [data-act]').forEach(b => {
+    if (id === 'snake') {   // 스네이크: 버튼 사이 빈틈을 눌러도 가장 가까운 버튼으로, 누른 채 옆 버튼으로 미끄러져도 바로 꺾임
+      const pad = $('#pad'); let pid = null, was = '';
+      const near = e => { let best = '', bd = 1e9; $$('[data-act]', pad).forEach(b => { const r = b.getBoundingClientRect(), d = Math.hypot(e.clientX - (r.left + r.right) / 2, e.clientY - (r.top + r.bottom) / 2); if (d < bd) { bd = d; best = b.dataset.act; } }); return best; };
+      const press = e => { const act = near(e); if (act === was) return; was = act; if (session && session.state === 'playing') session.inst.action(act); };
+      pad.style.touchAction = 'none'; $$('button', pad).forEach(b => { b.style.touchAction = 'none'; });
+      pad.addEventListener('pointerdown', e => { e.preventDefault(); if (session.state === 'ready' || session.state === 'over') startGame(); pid = e.pointerId; was = ''; try { pad.setPointerCapture(pid); } catch (err) { /* noop */ } press(e); });
+      pad.addEventListener('pointermove', e => { if (e.pointerId === pid) press(e); });
+      ['pointerup', 'pointercancel'].forEach(ev => pad.addEventListener(ev, e => { if (e.pointerId === pid) pid = null; }));
+    } else $$('#pad [data-act]').forEach(b => {
       let t1 = 0, t2 = 0;
       const stop = () => { clearTimeout(t1); clearInterval(t2); };
       b.addEventListener('pointerdown', e => {
@@ -716,7 +724,7 @@
       cleanups.push(stop);
     });
     // 화면 밀기
-    cleanups.push(P.swipe($('#gameCanvas'), dir => {
+    cleanups.push((id === 'snake' ? P.swipeLive : P.swipe)($('#gameCanvas'), dir => {
       if (!session || session.state !== 'playing') return;
       session.inst.action(id === 'blocks' && dir === 'down' ? 'drop' : dir);
     }));
@@ -1540,9 +1548,9 @@
     const st = session.state;
     if (tag === 'button' && (e.code === 'Enter' || e.code === 'Space') && st !== 'playing') return;
     if (e.code === 'KeyP' || (e.code === 'Escape' && (st === 'playing' || st === 'paused'))) { e.preventDefault(); session.inst.togglePause(); return; }
-    const act = KEYMAP[e.code];
+    const act = KEYMAP[e.code] || KEYMAP[e.key];   // e.key: 숫자판 화살표 등 code 가 다른 자판
     if (st === 'ready' || st === 'over') {
-      if (e.code === 'Enter' || e.code === 'Space' || (st === 'ready' && act)) { e.preventDefault(); startGame(); }
+      if (e.code === 'Enter' || e.code === 'Space' || (st === 'ready' && act)) { e.preventDefault(); startGame(); if (act && session && session.id === 'snake') session.inst.action(act); }
       return;
     }
     if (st === 'playing' && act) { e.preventDefault(); session.inst.action(act); }
