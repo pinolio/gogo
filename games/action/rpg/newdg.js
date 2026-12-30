@@ -317,11 +317,11 @@
   });
 
   /* ───── 시간의 틈 (12/31 선생님 "각 던전에 전설 아이템들도 세트랑 특별 만들어줘") ─────
-   *  단계가 없는 마지막 던전이라 늘 Lv3 세기(dt 3 · 환생 20번 착용) · 주는 곳 = game.js tgDrop · ⚠ 그림은 현자 세트를 잠시 빌려 씀 */
+   *  단계가 없는 마지막 던전이라 늘 Lv3 세기(dt 3 · 환생 20번 착용) · 주는 곳 = game.js tgDrop */
   gear({
-    set: { id: 'tm', name: '자격루의 시간', color: '#7FE8D0', rallySec: 5, rallyCd: 60, rallyDr: 30, rallyName: '되감는 시간!',
+    set: { id: 'tm', name: '자격루의 시간', color: '#FFE08A', rallySec: 5, rallyCd: 60, rallyDr: 30, rallyName: '되감는 시간!',
       fx: [{ n: 2, key: 'setCdCut', v: 8, txt: '스킬 재사용 시간 −8%' }, { n: 3, key: 'setDr', v: 8, txt: '받는 피해 −8%' }, { n: 5, key: 'setRally', v: 20, txt: '되감는 시간 — 체력이 30% 아래가 되면 5초 동안 받는 피해 −30% · 주는 피해 +20% (60초마다)' }, { n: 7, key: 'setCdCut', v: 7, txt: '스킬 재사용 시간 −7% 더' }] },
-    setDesc: '스스로 때를 알리는 물시계 자격루의 빛을 담은 장비 (전설 세트). 시간을 삼킨 요괴왕을 이기면 30% 확률로 하나.', worn: 'sg',
+    setDesc: '스스로 때를 알리는 물시계 자격루의 빛을 담은 장비 (전설 세트). 시간을 삼킨 요괴왕을 이기면 30% 확률로 하나.', worn: 'tm',
     sp: { id: 'nkSun', base: 'nk10', name: '앙부일구 목걸이', desc: '하늘을 우러르는 솥 모양 해시계, 앙부일구를 본뜬 목걸이. 시간을 삼킨 요괴왕을 이기면 10% 확률로.', good: ['dmg', 'atkP', 'magP', 'critD', 'hpP'], fix: { critD: 25 } }
   }, '시간을 삼킨 요괴왕');
 })();
