@@ -45,6 +45,17 @@
   // 자세 6장(1 서기 · 2 걷기 · 3 준비 · 4 치기 · 5 마법 · 6 맞음) 그림 장수 (gogo-work 작업도구/새던전/sheet.py). bh = 팔을 든 자세까지 든 칸의 높이
   const sheet = (nm, bh) => { const f = i => nm + '_' + i; return { sheet: nm, img: f(1), bh, frames: { idle: f(1), walk: [f(2), f(1)], atk1: f(3), atk2: f(4), melee: f(4), cast: f(5), cast2: f(5), hit: f(6), down: f(6) } }; };
 
+  function gear(q, bossName) {   // 던전 전설 장비 만들기 · q = { set, setDesc, worn, sp }
+    // 세트 9부위 (data.js SETS 와 같은 모양) + 특별 장비 1개
+    const S = D.SETS[q.set.id] = Object.assign({ boss: bossName, drop: 0.30, spDrop: 0.10, genDrop: 0.05, pvpHalf: true }, q.set), U = q.set.id.toUpperCase();
+    [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지'], ['cp', 'cape', '망토'], ['bl', 'belt', '벨트'], ['nk', 'neck', '목걸이']].forEach(([p, slot, nm, ex], i) => {
+      const B = ITEMS[p + '10'], id = p + U; if (ITEMS[id]) throw new Error('이미 있는 장비 ' + id);
+      ITEMS[id] = Object.assign({ id, slot, name: S.name + ' ' + nm, tier: 9, rare: true, legend: true, set: S.id, req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true, desc: q.setDesc }, i < 6 ? { icon79: 'set_' + S.id + '_' + p } : {}, i < 5 ? { worn: q.worn } : {}, ex || {});
+    });
+    const X = q.sp, B = ITEMS[X.base];
+    ITEMS[X.id] = { id: X.id, slot: B.slot, name: X.name, tier: 9, rare: true, legend: true, special: true, req: 100, ...(B.look ? { look: B.look } : {}), ...(B.wpt ? { wpt: B.wpt } : {}), ...(X.icon79 ? { icon79: X.icon79 } : {}), st: Object.assign({}, ...Object.entries(B.st).map(([a, v]) => ({ [a]: Math.round(v * 1.2) }))), price: B.price, noTrade: true, desc: X.desc, goodOpts: X.good, fixOpt: X.fix };
+  }
+
   function add(q) {
     const k = q.k, home = NAME[q.home].id, lv = { mob: q.lv.mob, gen: q.lv.gen, boss: q.lv.boss }, at = {}; CELL.forEach(c => { at[c[1] + ',' + c[2]] = c[0]; });
     const rows = CELL.map(([nm, cx, cy, kind, i]) => {
@@ -61,14 +72,7 @@
     if (q.orb) D.ORB_MOVE.push([q.orb.n, q.orb.from]);   // [구슬 번호, 전에 주던 던전] · 순서를 바꾸지 말 것 (S.orbV = 옮긴 수)
     CELL.forEach(c => { if (q.art[c[0]] && q.art[c[0]].img) D.ND_IMG.push(q.art[c[0]].img); }); gens.concat(boss).forEach(g => { if (g.sheet) for (let i = 1; i <= 6; i++) D.ND_IMG.push(g.sheet + '_' + i); });
     KEYS.push(k); if (!D.KOREA.DGV.includes(home)) D.KOREA.DGV.push(home);
-    // 세트 9부위 (data.js SETS 와 같은 모양) + 특별 장비 1개
-    const S = D.SETS[q.set.id] = Object.assign({ boss: boss.name, drop: 0.30, spDrop: 0.10, genDrop: 0.05, pvpHalf: true }, q.set), U = q.set.id.toUpperCase();
-    [['sw', 'weapon', '검', { look: 'sword' }], ['st', 'weapon', '지팡이', { look: 'staff' }], ['hm', 'helmet', '투구'], ['ar', 'armor', '갑옷'], ['bt', 'boots', '신발'], ['rg', 'ring', '반지'], ['cp', 'cape', '망토'], ['bl', 'belt', '벨트'], ['nk', 'neck', '목걸이']].forEach(([p, slot, nm, ex], i) => {
-      const B = ITEMS[p + '10'], id = p + U; if (ITEMS[id]) throw new Error('이미 있는 장비 ' + id);
-      ITEMS[id] = Object.assign({ id, slot, name: S.name + ' ' + nm, tier: 9, rare: true, legend: true, set: S.id, req: 100, st: Object.assign({}, B.st), price: B.price, noTrade: true, desc: q.setDesc }, i < 6 ? { icon79: 'set_' + S.id + '_' + p } : {}, i < 5 ? { worn: q.worn } : {}, ex || {});
-    });
-    const X = q.sp, B = ITEMS[X.base];
-    ITEMS[X.id] = { id: X.id, slot: B.slot, name: X.name, tier: 9, rare: true, legend: true, special: true, req: 100, ...(B.look ? { look: B.look } : {}), ...(B.wpt ? { wpt: B.wpt } : {}), ...(X.icon79 ? { icon79: X.icon79 } : {}), st: Object.assign({}, ...Object.entries(B.st).map(([a, v]) => ({ [a]: Math.round(v * 1.2) }))), price: B.price, noTrade: true, desc: X.desc, goodOpts: X.good, fixOpt: X.fix };
+    gear(q, boss.name);
     q.titles.forEach(t => D.TITLES.push(t));
   }
 
@@ -311,4 +315,13 @@
     sp: { id: 'nkGourd', base: 'nk10', name: '금 호리병 목걸이', desc: '슈텐도지가 아끼던 호리병을 작게 본떴어요. 흔들면 찰랑 소리가 나요. 슈텐도지를 이기면 10% 확률로.', good: ['dmg', 'atkP', 'magP', 'critD', 'mpP'], fix: { critD: 25 } },
     titles: [{ id: 'oe', name: '오에산의 새 주인', color: '#FF6A5A', how: '오에산 도깨비 던전에서 슈텐도지를 이기면' }, { id: 'oe1', name: '최초의 오에산 새 주인', color: '#FFD0C8', how: '이번 시즌에 가장 먼저 슈텐도지를 이기면' }]
   });
+
+  /* ───── 시간의 틈 (12/31 선생님 "각 던전에 전설 아이템들도 세트랑 특별 만들어줘") ─────
+   *  단계가 없는 마지막 던전이라 늘 Lv3 세기(dt 3 · 환생 20번 착용) · 주는 곳 = game.js tgDrop */
+  gear({
+    set: { id: 'tm', name: '자격루의 시간', color: '#FFE08A', rallySec: 5, rallyCd: 60, rallyDr: 30, rallyName: '되감는 시간!',
+      fx: [{ n: 2, key: 'setCdCut', v: 8, txt: '스킬 재사용 시간 −8%' }, { n: 3, key: 'setDr', v: 8, txt: '받는 피해 −8%' }, { n: 5, key: 'setRally', v: 20, txt: '되감는 시간 — 체력이 30% 아래가 되면 5초 동안 받는 피해 −30% · 주는 피해 +20% (60초마다)' }, { n: 7, key: 'setCdCut', v: 7, txt: '스킬 재사용 시간 −7% 더' }] },
+    setDesc: '스스로 때를 알리는 물시계 자격루의 빛을 담은 장비 (전설 세트). 시간을 삼킨 요괴왕을 이기면 30% 확률로 하나.', worn: 'tm',
+    sp: { id: 'nkSun', base: 'nk10', name: '앙부일구 목걸이', desc: '하늘을 우러르는 솥 모양 해시계, 앙부일구를 본뜬 목걸이. 시간을 삼킨 요괴왕을 이기면 10% 확률로.', good: ['dmg', 'atkP', 'magP', 'critD', 'hpP'], fix: { critD: 25 } }
+  }, '시간을 삼킨 요괴왕');
 })();

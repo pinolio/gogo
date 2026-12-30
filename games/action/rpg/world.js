@@ -2111,7 +2111,7 @@
       e.im.addEventListener('load', done); e.im.addEventListener('error', () => setTimeout(() => { if (e.bad) done(); }, 0));
     }
   };
-  const NATW = /^([kcj][1-4]|sn|fx|js|qs|hs|on|wy|bf|cw|wl)$/, DSET = /^(sn|fx|js|qs|hs|on|wy|bf|cw|wl)$/;   // 조선·중국·일본 갑옷(natgear.js)은 입은 그림이 avatar/gear 에만 있음
+  const NATW = /^([kcj][1-4]|sn|fx|js|qs|hs|on|wy|bf|cw|wl|tm)$/, DSET = /^(sn|fx|js|qs|hs|on|wy|bf|cw|wl|tm)$/;   // 조선·중국·일본 갑옷(natgear.js)은 입은 그림이 avatar/gear 에만 있음
   const warm = n => { if (preWarmed) { warmQ.push(n); pump(); } else WARM.push(n); };   // 다른 파일(room.js)도 미리 받을 그림을 여기 맡김
   function preWarm() { if (preWarmed) return; preWarmed = true;
     Object.values(D.ITEMS).forEach(it => { if (it.icon79) warmQ.push(it.icon79); if (it.worn && !NATW.test(it.worn)) (it.slot === 'weapon' ? [it.look === 'staff' ? '3_st' : '3_sw'] : it.slot === 'boots' ? ['3_bt', '3_btb', '3_btf'] : []).forEach(q => warmQ.push(it.worn + q)); }); /* v272 부위에 맞는 그림만 (투구·갑옷·반지는 입은 그림이 없어 404 나던 것) */   // v252 세트·특별 장비 그림 미리

@@ -19,7 +19,7 @@
     KILL: 0.85, KWA: 0.12, KG: 0.05, AID: 0.25, AIDPAY: 60, DIE: 0.05, RU: 7, DD: 5, WALL: 0.15, LOOT: 0.03, POP: 0.0024, BACK: 0.08, PMIN: 0.3, HOLD: 0.15, RMAX: 70, DMAX: 60,
     IRU: 0.7, IDD: 0.5, IFR: 18, IFD: 10, FIX: 0.4, FIXPOOR: 0.15, FCOST: 28, HEAL: 6, HELPN: 4000,
     WREL: 28, WARP: 0.3, WLEN: 2, WREST: 16, WCOST: 300, WMIN: 200, WN0: 140, WN1: 120, WLIFE: 90, WMARCH: 30, WGAP: 60, WGAPR: 60, WAFTER: 36, WPAY: 0.1, WMEND: 0.5, FOE: 8,
-    EVP: 0.4, CUT: 20, TAX: 38, TAXR: 0.15, GOOD: 60, GOODR: 1.05, ALLYR: 1.08, TREL: 0.3, TMAX: 1.5, HELP: 20, SHOW: 24
+    EVP: 0.4, CUT: 20, THAW: 3, TAX: 38, TAXR: 0.15, GOOD: 60, GOODR: 1.05, ALLYR: 1.08, TREL: 0.3, TMAX: 1.5, HELP: 20, SHOW: 24
   };
   // 두 나라 사이에 생기는 일: [번호, 사이가 바뀌는 점수, 이름]. 하루에 짝마다 EVP 의 확률로 하나
   const EVT = [[8, '사신이 오가며 선물을 나누었어요'], [6, '바다에서 표류한 어부를 돌려보내 주었어요'], [10, '함께 큰 장터를 열었어요'], [-12, '국경에서 군사들끼리 시비가 붙었어요'], [-9, '몰래 물건을 빼돌리다 들켰어요'], [-11, '해적이 바닷가 마을을 털고 달아났어요'], [-8, '사신을 홀대했다는 소문이 퍼졌어요']];
@@ -87,6 +87,7 @@
     });
     R.tv.forEach((n, j) => { M.rel[j] = Math.min(100, M.rel[j] + Math.min(CFG.TMAX, n * CFG.TREL)); R.tv[j] = 0; });
     PAIR.forEach((p, j) => { if (R.war && R.war.j === j || rnd() >= CFG.EVP) return; const k = Math.floor(rnd() * EVT.length); M.rel[j] = clamp(M.rel[j] + EVT[k][0], 0, 100); news(['m', j, k]); });
+    if (M.rel[DM.NOWAR] < CFG.CUT) M.rel[DM.NOWAR] += CFG.THAW;   // 전쟁이 없는 짝(일본·건주여진)은 휴전으로 풀릴 일이 없어, 무역이 끊긴 채 오래 가지 않게
     if (!R.war) { const j = PAIR.map((_, i) => i).filter(q => q !== DM.NOWAR && M.rel[q] < CFG.WREL && !M.ally[q] && R.tr[q] <= day).sort((a, b) => M.rel[a] - M.rel[b])[0]; if (j != null && rnd() < CFG.WARP) { const P = FO.power(E, W.vil), [a, b] = PAIR[j], z = P[a].score + rnd() * 20 >= P[b].score + rnd() * 20; R.war = { j, a: z ? a : b, b: z ? b : a, at: t, till: t + CFG.WLEN * FO.HD * H, next: t + 6e5, wa: 0, wb: 0 }; M.rel[j] = Math.max(0, M.rel[j] - CFG.FOE); news(['w', R.war.a, R.war.b]); stat('전쟁'); } }
   }
   function close(E, W, I, ok, t) {
