@@ -26,7 +26,7 @@
         ord: [0, 1, 2, 3].map(n => (E.o || []).find(o => o.n === n && o.at > f)).filter(Boolean).map(o => [o.n, o.k, o.a, o.b, o.x, o.hn || 0]), nat: p.map(a => [a.score, a.pop, a.hun, a.v]), was: null,
         g: E.g.map((g, i) => [i, g.cap]).sort((a, b) => b[1] - a[1]).slice(0, 3), hun: KR.VIL.map(v => v.id).filter(v => vil(v).hun >= 1).slice(0, 5), hot: GU.ROAD.map(r => [r.a, r.b, Math.round(E.hot[r.i])]).sort((a, b) => b[2] - a[2]).slice(0, 2), dm: dm ? [Math.round(dm.pw), dm.ally.some(x => x > today()) ? 1 : 0] : null, hero: (E.hero || []).filter(h => h[0] > f).slice(0, 6).map(h => h.slice(1)) };
     },
-    get() { const { E, vil } = VL.local(); if (!E.n || !E.g) return null; const L = E.hero || [], c = k => L.filter(h => h[2] === k).length; return { p: [loc.make(E, vil)], h: L.slice(0, 12), t: L.length ? [['나', c('I'), c('H'), c('A')]] : [], g: E.give && E.give[0] === today() ? E.give[1] : 0 }; },
+    get() { const { E, vil } = VL.local(); if (!E.n || !E.g) return null; const L = E.hero || [], c = k => L.filter(h => h[2] === k).length; return { p: [loc.make(E, vil)], h: L.slice(0, 12), t: L.length ? [['나', c('I'), c('H'), c('A'), c('B'), c('M')]] : [], g: E.give && E.give[0] === today() ? E.give[1] : 0 }; },
     give(v, k, n) {
       const { E, vil, save } = VL.local(), s = vil(v), g = E.give && E.give[0] === today() ? E.give[1] : 0; if (g >= CFG.DAY) return { no: 'day' }; if (s.hun < 1 && FO.days(s) >= CFG.LOW) return { no: 'full' };
       const nat = FO.natOf(VL.BY[v]); s.food += n * VL.PRICE[k] / CFG.K; s.hun = Math.max(0, s.hun - CFG.EASE); { const o = window.GoRPGMood.of(E, v); o.m = Math.min(100, o.m + 5); } E.give = [today(), g + 1]; s.news.unshift([Date.now(), 'e', k, n]); (E.hero = E.hero || []).unshift([Date.now(), '나', 'A', v, nat, n]); E.hero.length = Math.min(40, E.hero.length);
@@ -59,7 +59,7 @@
     }
     function heroHtml() {
       if (!P.at) { load().then(() => X.redraw(['world'])); return '<p class="sub">비석의 글씨를 읽고 있어요…</p>'; } const T = P.t || [], L = P.h || [];
-      return `<p class="sub">요괴왕의 침공을 막거나, 토벌령을 받들거나, 굶는 마을을 도운 모험가의 이름을 돌에 새겨요.</p><h4>이름난 모험가</h4><ul class="rg-list">${T.length ? T.map(([w, i, h, a], r) => row(`<b style="flex:none;width:44px;text-align:center;font-size:20px;color:#FFD23F">${r + 1}</b>`, `${esc(w)} 님`, [i ? `승전 ${i}번` : '', h ? `토벌 ${h}번` : '', a ? `구휼 ${a}번` : ''].filter(Boolean).join(' · '))).join('') : '<li class="rg-row">아직 새겨진 이름이 없어요. 첫 이름의 주인공이 되어 보세요!</li>'}</ul>${L.length ? `<h4>최근에 새긴 일</h4><ul class="rg-list">${L.map(heroRow).join('')}</ul>` : ''}`;
+      return `<p class="sub">요괴왕의 침공을 막거나, 토벌령을 받들거나, 굶는 마을을 도운 모험가의 이름을 돌에 새겨요.</p><h4>이름난 모험가</h4><ul class="rg-list">${T.length ? T.map(([w, i, h, a, b, m], r) => row(`<b style="flex:none;width:44px;text-align:center;font-size:20px;color:#FFD23F">${r + 1}</b>`, `${esc(w)} 님`, [i ? `승전 ${i}번` : '', h ? `토벌 ${h}번` : '', a ? `구휼 ${a}번` : '', b ? `소탕 ${b}번` : '', m ? `의술 ${m}번` : ''].filter(Boolean).join(' · '))).join('') : '<li class="rg-row">아직 새겨진 이름이 없어요. 첫 이름의 주인공이 되어 보세요!</li>'}</ul>${L.length ? `<h4>최근에 새긴 일</h4><ul class="rg-list">${L.map(heroRow).join('')}</ul>` : ''}`;
     }
     /* ---------- 마을의 게시판 · 전령 · 비석 ---------- */
     function defs(V) {
