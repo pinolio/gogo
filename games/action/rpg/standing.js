@@ -51,7 +51,7 @@
       }
       was = q; if (sent !== n) { sent = n; if (X.retrack) X.retrack(); }
       if (G.map && !G.room && !G.duel) G.npcs.forEach(p => {   // 포졸이 알아보고 쫓아옴 (말만 걸고 싸우지는 않음)
-        if (!p.def.cop) return; if (!q.wanted) { p.walker = true; p.moving = false; return; } const dx = G.px - p.x, dy = G.py - p.y, d = Math.hypot(dx, dy), go = d < CFG.NEAR && d > 84 && Math.hypot(p.hx - p.x, p.hy - p.y) < CFG.NEAR * 1.5; p.walker = d >= CFG.NEAR; if (p.walker) { p.hx = p.x; p.hy = p.y; return; }
+        if (!p.def.cop) return; if (!q.wanted) { p.walker = true; p.moving = false; return; } const dx = G.px - p.x, dy = G.py - p.y, d = Math.hypot(dx, dy), go = d < CFG.NEAR && d > 125 && Math.hypot(p.hx - p.x, p.hy - p.y) < CFG.NEAR * 1.5; p.walker = d >= CFG.NEAR; if (p.walker) { p.hx = p.x; p.hy = p.y; return; }
         p.moving = false; if (d > 4) p.face = dx < 0 ? -1 : 1; if (go) { const vx = dx / d * CFG.SPD * dt, vy = dy / d * CFG.SPD * dt; if (!X.solid(G.map, p.x + vx + Math.sign(vx) * 10, p.y - 4)) { p.x += vx; p.moving = true; } if (!X.solid(G.map, p.x, p.y + vy - 4 + Math.sign(vy) * 4)) { p.y += vy; p.moving = true; } p.walk = (p.walk || 0) + dt; }
         if ((p.cst = (p.cst || 0) - dt) <= 0 && d < 240) { p.cst = 5; p.ci = ((p.ci == null ? Math.floor(Math.random() * 3) : p.ci) + 1) % 3; p.say = p.def.lines[p.ci]; p.sayT = 3.6; }
       });
