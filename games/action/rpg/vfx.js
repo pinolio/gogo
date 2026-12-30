@@ -239,6 +239,13 @@
     x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
     c.naturalWidth = c.width; c.naturalHeight = c.height; return (tintC2[key] = c);
   }
+  /* 길쭉한 그림(폭포)을 눕히거나 돌려 겹칠 때: 네모난 끝이 보이지 않게 가장자리를 흐리게 (12/30 점검: 세토 바다의 물살·큰 해일·물거미 걸음에서 잘린 네모가 보였음) */
+  const softC = {}, tallOf = o => o && o.naturalHeight > o.naturalWidth * 1.3;
+  function softImg(o, key) {
+    if (softC[key]) return softC[key]; const w = o.naturalWidth, h = o.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+    x.drawImage(o, 0, 0); x.globalCompositeOperation = 'destination-in'; [[w, 0, 0.3], [0, h, 0.32]].forEach(([X, Y, e]) => { const g = x.createLinearGradient(0, 0, X, Y); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(e, '#000'); g.addColorStop(1 - e, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+    c.naturalWidth = w; c.naturalHeight = h; return (softC[key] = c);
+  }
   const elsOf = f => { const e = f.els && f.els.length ? f.els : ['light']; return [e[0], e[e.length - 1]]; };
   /* 특수 입자 (k) */
   function fuParts(k, x, y, r, n) {
@@ -288,6 +295,7 @@
     } else if (kind === 'beam') {
       const ang = Math.atan2(q.dy, q.dx), long = o && o.naturalWidth / o.naturalHeight > 2.4;
       if (o && long) add({ t: -0.06, dur: 0.6, draw(c, t, now) { const L2 = q.len * Math.min(1, t / 0.18); sprite(c, o, q.x + q.dx * L2 / 2, q.y + q.dy * L2 / 2 + Math.sin(now / 30) * 3, L2, Math.max(H(o, q.len), q.w * 1.2), { ang, fy: Math.cos(ang) < 0, a: (t > 0.45 ? (1 - t) / 0.55 : 1) * 0.75, lit: true }); } });
+      else if (tallOf(o)) { const o2 = softImg(o, f.o + f.ot); add({ t: -0.06, dur: 0.6, draw(c, t, now) { const L2 = q.len * Math.min(1, t / 0.18); sprite(c, o2, q.x + q.dx * L2 / 2, q.y + q.dy * L2 / 2 + Math.sin(now / 30) * 3, q.w * 1.3, L2, { ang: ang - Math.PI / 2, a: (t > 0.45 ? (1 - t) / 0.55 : 1) * 0.6, lit: true }); } }); }
       else if (o) { add({ dur: 0.7, draw(c, t, now) { const w = (q.w * 2.4 + 80) * (0.5 + 0.6 * easeOut(Math.min(1, t / 0.3))); sprite(c, o, q.x + q.dx * q.len, q.y + q.dy * q.len, w, H(o, w), { ang: now / 500, a: (t > 0.5 ? (1 - t) / 0.5 : 1) * 0.85, lit: true }); } });
         add({ dur: 0.45, draw(c, t) { const w = 70 * (0.6 + 0.4 * t); sprite(c, o, q.x + q.dx * 18, q.y + q.dy * 18, w, H(o, w), { a: (1 - t) * 0.8, lit: true }); } }); }
       for (let i = 1; i <= 4; i++) add({ dur: 0.01, at: 0.08 * i, onAt: () => fuParts(k, q.x + q.dx * q.len * i / 4.2, q.y + q.dy * q.len * i / 4.2 + 10, q.w, 6) });
@@ -301,7 +309,8 @@
       fuParts(k, q.x, q.y + 20, 50, 16);
     } else if (kind === 'dash') {
       const ang = Math.atan2(q.dy, q.dx);
-      if (o) add({ dur: 0.5, draw(c, t) { const L2 = q.len * Math.min(1, t / 0.3); sprite(c, o, q.x + q.dx * L2 / 2, q.y + q.dy * L2 / 2, L2, H(o, q.len) * 1.2, { ang, fy: Math.cos(ang) < 0, a: (t > 0.5 ? (1 - t) / 0.5 : 1) * 0.8, lit: true }); } });
+      if (tallOf(o)) { const o2 = softImg(o, f.o + f.ot); add({ dur: 0.5, draw(c, t) { const L2 = q.len * Math.min(1, t / 0.3); sprite(c, o2, q.x + q.dx * L2 / 2, q.y + q.dy * L2 / 2, 90, L2, { ang: ang - Math.PI / 2, a: (t > 0.5 ? (1 - t) / 0.5 : 1) * 0.7, lit: true }); } }); }
+      else if (o) add({ dur: 0.5, draw(c, t) { const L2 = q.len * Math.min(1, t / 0.3); sprite(c, o, q.x + q.dx * L2 / 2, q.y + q.dy * L2 / 2, L2, H(o, q.len) * 1.2, { ang, fy: Math.cos(ang) < 0, a: (t > 0.5 ? (1 - t) / 0.5 : 1) * 0.8, lit: true }); } });
       for (let i = 1; i <= 4; i++) add({ dur: 0.01, at: 0.06 * i, onAt: () => fuParts(k, q.x + q.dx * q.len * i / 4, q.y + q.dy * q.len * i / 4, 30, 6) });
     }
   }
