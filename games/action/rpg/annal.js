@@ -29,7 +29,8 @@
       if (!A.e.F) { const r = R.filter(x => x.k === 'r').sort((a, b) => a.id - b.id)[0]; if (r) add('F', [r.at, 'F', r.v, r.n, 55, [], null]); }
       (rf.news || []).forEach(q => { if (q[1] === 'w' || q[1] === 'p') add(q[1] + q[0], [q[0], q[1].toUpperCase(), null, null, q[1] === 'w' ? 95 : 80, q.slice(2), null]); });
       (dm.news || []).forEach(q => { if (q[1] === 'A' || q[1] === 'D' && q[3]) add('D' + q[0] + q[1] + q[2], [q[0], q[1] === 'A' ? 'A' : 'X', null, null, q[1] === 'A' ? 45 : 40, [q[2]], null]); });
-      KR.VIL.forEach(V => (vil(V.id).news || []).forEach(q => { const k = { mu: 'U', mE: 'E', mm: 'M', ma: 'G' }[q[1]]; if (k) add(V.id + q[1] + q[0], [q[0], k, V.id, nat(V.id), { U: 75, E: 46, M: 30, G: q[3] ? 35 : 25 }[k], q.slice(2), null]); }));
+      KR.VIL.forEach(V => (vil(V.id).news || []).forEach(q => { const k = { mu: 'U', mE: 'E', mm: 'M', ma: 'G' }[q[1]]; if (k) add(V.id + q[1] + q[0], [q[0], k, V.id, nat(V.id), { U: 75, E: 46, M: 30, G: q[3] ? 35 : 25 }[k], q.slice(2), null]); if (q[1] === 'zw' || q[1] === 'zl' || q[1] === 'zs' && q[2] === 2 && q[3] < 2) add(V.id + q[1] + q[0], [q[0], { zw: 'K', zl: 'L', zs: 'C' }[q[1]], V.id, nat(V.id), q[1] === 'zw' ? (q[2] > 0 ? 52 : 44) : q[1] === 'zl' ? 42 : 50, q.slice(2), q[1] === 'zw' && q[2] > 0 ? '나' : null]); }));
+      (E.n || []).forEach((k, n) => (k.news || []).forEach(q => { if (q[1] === 'zD' || q[1] === 'zP') add('N' + n + q[1] + q[0] + q[2], [q[0], q[1] === 'zD' ? 'D' : 'Z', null, n, q[1] === 'zD' ? 65 : 72, q.slice(2), null]); }));
       const T = {}; (E.sc || []).forEach((s, i) => (s.news || []).forEach(q => { if (q[1] === 'W') (T[q[0]] = T[q[0]] || []).push([i, q[2]]); })); Object.keys(T).forEach(t => add('S' + t, [+t, 'S', null, null, 28, T[t], null]));
       (E.o || []).forEach(o => { if (['T', 'R', 'B'].includes(o.k) && o.ok && o.till <= now) add('B' + o.id, [o.till, 'B', o.a, o.n, o.k === 'T' ? 22 : 18, [o.k], null]); });
       for (let m = Math.max(0, c - 1); m <= c; m++) {
@@ -40,13 +41,13 @@
       Object.keys(A.r).forEach(k => { if (A.r[k][0] < c - 1) delete A.r[k]; }); Object.keys(A.e).forEach(k => { if (monOf(A.e[k][0]) < c - CFG.KEEP) delete A.e[k]; }); Object.keys(A.m).forEach(k => { if (+k < c - CFG.KEEP) delete A.m[k]; });
       save(); return { E, A, c };
     },
-    hero(E, a, b) { const L = (E.hero || []).filter(h => monOf(h[0]) >= a && monOf(h[0]) < b), n = k => L.filter(h => h[2] === k).length; return L.length ? [['나', n('I'), n('H'), n('A')]] : []; },
+    hero(E, a, b) { const L = (E.hero || []).filter(h => monOf(h[0]) >= a && monOf(h[0]) < b), n = k => L.filter(h => h[2] === k).length; return L.length ? [['나', n('I'), n('H'), n('A'), n('B'), n('M')]] : []; },
     get(m) { const { E, A, c } = loc.collect(); m = Math.max(0, Math.min(c, m == null ? c : m)); return { mon: m, cur: c, first: Math.min(...Object.keys(A.m).map(Number)), d: A.m[m] || {}, e: Object.values(A.e).filter(e => monOf(e[0]) === m).sort((x, y) => y[4] - x[4]).slice(0, 14), h: loc.hero(E, m, m + 1) }; },
     year(y) {
       const { E, A, c } = loc.collect(), a = y * 12, L = Object.values(A.e).filter(e => monOf(e[0]) >= a && monOf(e[0]) < a + 12), n = {}; L.forEach(e => { const k = e[1] === 'I' ? 'I' + e[5][0] : e[1]; n[k] = (n[k] || 0) + 1; });
       return { y, cur: c, m: Object.keys(A.m).map(Number).filter(m => m >= a && m < a + 12).sort((p, q) => p - q).map(m => [m, A.m[m]]), c: n, e: L.filter(e => e[4] >= 25), h: loc.hero(E, a, a + 12) };
     },
-    my() { const { E } = loc.collect(), L = E.hero || [], n = k => L.filter(h => h[2] === k).length; return { n: [n('I'), n('H'), n('A')], l: L.slice(0, 60).map(h => [h[0], h[2], h[3], h[4], h[5]]), top: [] }; }
+    my() { const { E } = loc.collect(), L = E.hero || [], n = k => L.filter(h => h[2] === k).length; return { n: [n('I'), n('H'), n('A'), n('B'), n('M')], l: L.slice(0, 60).map(h => [h[0], h[2], h[3], h[4], h[5]]), top: [] }; }
   };
   /* ---------- 받아 둔 장 (지난달은 바뀌지 않으므로 오래, 이달은 3분) ---------- */
   const PG = {}, wait = {};
@@ -78,12 +79,12 @@
 
   /* ---------- 화면 ---------- */
   function engine(X, U) {   // U = guildui.js 가 넘겨주는 것 { row, vName, jo, F }
-    const { row, vName, jo, F } = U, NT = FO.NAT, nn = i => (NT[i] || NT[0])[1], esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), PAIR = [[0, 1], [1, 2], [0, 2]], pn = j => `${jo(nn(PAIR[j][0]), '과', '와')} ${nn(PAIR[j][1])}`, ps = j => PAIR[j].map(nn).join('·'), sect = i => (window.GoRPGSect.LIST[i] || {}).name || '문파';
+    const { row, vName, jo, F } = U, NT = FO.NAT, nn = i => (NT[i] || NT[0])[1], esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), PAIR = [[0, 1], [1, 2], [0, 2]], pn = j => `${jo(nn(PAIR[j][0]), '과', '와')} ${nn(PAIR[j][1])}`, zone = z => { const n = (window.GoRPGLife.ZN || [])[z] || ''; return n || `${nn(Math.floor(z / 2))} 땅`; }, ps = j => PAIR[j].map(nn).join('·'), sect = i => (window.GoRPGSect.LIST[i] || {}).name || '문파';
     let mode = 'm', mon = null, yr = 0, pick = -1, grp = '', css = false;
     const YN = ['첫해', '둘째 해', '셋째 해', '넷째 해', '다섯째 해', '여섯째 해', '일곱째 해', '여덟째 해', '아홉째 해', '열째 해'], yn = y => YN[y] || `${y + 1}번째 해`, mn = m => `${yn(Math.floor(m / 12))} ${m % 12 + 1}월`, redo = () => X.redraw(['world']);
     const WORK = { T: ['성벽과 봉수대', '이', '가'], R: ['저수지', '이', '가'], B: ['다리', '이', '가'] }, wk = k => { const w = WORK[k] || ['공사']; return jo(w[0], '이', '가'); };
     /* 종류마다: 이름표 · 색 · 묶음 · 그림 · 한 줄 [제목, 자세한 글, 시간 띠에 적을 짧은 이름] */
-    const SCN = { fire: [['dr_fire_house1.png', 104], ['dr_gate_broken.png', 118], ['dc_charred.png', 84]], win: [['jo_horse.png', 92], ['bld_hanyang.webp', 118], ['jo_spear.png', 88]], war: [['dr_flag.png', 100], ['dr_camp.png', 100], ['dr_cannon.png', 78]], ally: [['npc_vil1.png', 84], ['cn_pavil.webp', 112], ['npc_jp1.webp', 84]], mob: [['npc_vil2.png', 84], ['dr_sign_broken.png', 92], ['npc_vil3.png', 84]], calm: [['dc_ginkgo.png', 100], ['bld_hanyang.webp', 112], ['jo_horse.png', 86]] };
+    const SCN = { fire: [['dr_fire_house1.png', 104], ['dr_gate_broken.png', 118], ['dc_charred.png', 84]], win: [['jo_horse.png', 92], ['bld_hanyang.webp', 118], ['jo_spear.png', 88]], war: [['dr_flag.png', 100], ['dr_camp.png', 100], ['dr_cannon.png', 78]], ally: [['npc_vil1.png', 84], ['cn_pavil.webp', 112], ['npc_jp1.webp', 84]], mob: [['npc_vil2.png', 84], ['dr_sign_broken.png', 92], ['npc_vil3.png', 84]], dry: [['env_tG.png', 100], ['dc_drytree.png', 104], ['npc_vil2.png', 84]], sick: [['jo_doctor.png', 96], ['dc_jars.png', 72], ['npc_vil3.png', 84]], calm: [['dc_ginkgo.png', 100], ['bld_hanyang.webp', 112], ['jo_horse.png', 86]] };
     const KIND = {
       I: ['침공', '#A3211A', 'w', e => (e[5][0] ? 'win' : 'fire'), e => { const v = vName(e[2]), [w, al, hn, tn] = e[5]; return [w ? `${v}에서 요괴왕의 군세를 ${al ? '이웃 나라의 원군과 함께 ' : ''}막아 냄` : `${jo(v, '이', '가')} 요괴왕의 군세에 짓밟힘`, `요괴왕의 군세가 ${v}에 쳐들어왔다. ${w ? `군사들이 ${al ? '이웃 나라의 원군과 함께 ' : ''}맞서 싸워 막아 냈다.` : '군사들이 맞섰으나 막지 못해 시설이 무너지고 곡식을 빼앗겼다.'} ${hn ? `모험가 ${hn}명이 달려왔고, ${jo(esc(e[6] || '이름 없는 모험가'), '이', '가')} ${F(tn)}마리를 물리쳐 으뜸이었다.` : '싸우러 온 모험가는 없었다.'}`, v]; }],
       R: ['균열', '#6A2C91', 'w', () => 'fire', e => { const v = vName(e[2]), [n, dd] = e[5]; return [n > 1 ? `${jo(v, '이', '가')} 균열에 ${n}번 무너짐` : `${jo(v, '이', '가')} 균열에 무너짐`, `${v} 들판에 차원의 균열이 ${n > 1 ? '잇달아 ' : ''}열렸다. 군사들이 맞섰으나 막지 못해 주민 ${F(dd)}명이 줄었다.`, v]; }],
@@ -96,6 +97,11 @@
       E: ['민심', '#1F6B3A', 'p', () => 'calm', e => { const v = vName(e[2]); return [[`${v}의 백성이 새 이장을 세우고 돌아감`, `어사가 ${v}의 민란을 가라앉힘`, `모험가의 곡식으로 ${v}의 민란이 가라앉음`][e[5][0]] || `${v}의 민란이 가라앉음`, `${v}의 백성이 모두 집으로 돌아가고 마을이 조용해졌다.`, v]; }],
       M: ['민심', '#9A5B00', 'p', () => 'mob', e => [`${vName(e[2])}의 백성이 새 이장을 뽑음`, `${vName(e[2])}의 백성이 살림을 못 돌본 이장을 내보내고 새 이장을 뽑았다.`, vName(e[2])]],
       G: ['어사', '#1D4F91', 'p', () => 'win', e => [`${vName(e[2])}에 ${['암행어사', '감찰관', '순안어사'][e[3]] || '암행어사'}가 다녀감`, e[5][1] ? `${nn(e[3])}의 ${jo(NT[e[3]][2], '이', '가')} 보낸 관리가 세금을 빼돌린 ${vName(e[2])} 이장을 내보냈다.` : `${nn(e[3])}의 ${jo(NT[e[3]][2], '이', '가')} 보낸 관리가 ${vName(e[2])} 백성의 억울한 일을 풀어 주었다.`, vName(e[2])]],
+      K: ['소탕', '#1F6B3A', 'd', () => 'win', e => { const v = vName(e[2]), n = +e[5][0] || 0; return [`${v} 둘레의 도적 소굴을 소탕함`, `${v} 둘레에 자리 잡았던 도적 소굴이 무너졌다. ${n ? `모험가 ${n}명이 도왔${e[6] ? `고, ${esc(e[6])}의 공이 으뜸이었다.` : '다.'}` : '관군이 스스로 물리쳤다.'}`, v]; }],
+      L: ['도적', '#7A2E00', 'd', () => 'fire', e => [`${jo(vName(e[2]), '이', '가')} 도적에게 털림`, `도적 떼가 ${vName(e[2])}에 들이닥쳐 마을 금고에서 ${F(e[5][0] || 0)} G를 빼앗아 갔다.`, vName(e[2])]],
+      C: ['이주', '#0E6C74', 'd', () => 'dry', e => [`사람이 떠난 ${vName(e[2])}의 가게가 문을 닫음`, `주민이 많이 떠나 ${vName(e[2])}의 장비 상인과 대장간이 문을 닫았다.`, vName(e[2])]],
+      D: ['가뭄', '#A34F00', 'd', () => 'dry', e => [`${zone(e[5][0])}에 가뭄이 듦`, `${zone(e[5][0])}에 오래도록 비가 오지 않아 논밭이 갈라졌다. 저수지가 있는 마을은 형편이 나았다.`, zone(e[5][0]).split(' ').pop()]],
+      Z: ['역병', '#5F5600', 'd', () => 'sick', e => [`${zone(e[5][0])}에 역병이 돎`, `${zone(e[5][0])}의 마을 ${F(e[5][1] || 1)}곳에 역병이 돌았다. 의원들이 약초를 구하러 다녔다.`, zone(e[5][0]).split(' ').pop()]],
       S: ['비무', '#1D4F91', 'c', () => 'win', e => { const L = e[5].map(x => sect(x[0])); return [`비무 대회에서 ${jo(L.slice(0, 2).join(', '), '이', '가')} 이김`, `문파들이 모여 실력을 겨루었다. ${e[5].map(([w, l]) => `${jo(sect(w), '이', '가')} ${jo(sect(l), '을', '를')} 이겼다`).join('. ')}.`, '비무 대회']; }],
       B: ['공사', '#0E6C74', 'c', () => 'calm', e => [`왕명으로 ${vName(e[2])}에 ${wk(e[5][0])} 섬`.replace('저수지가 섬', '저수지가 생김').replace('다리가 섬', '다리가 놓임'), `왕명으로 시작한 공사가 끝났다. ${vName(e[2])}의 백성이 모두 나와 기뻐했다.`, vName(e[2])]]
     };
@@ -103,7 +109,7 @@
     const rvs = d => ((d || {}).rv || []).filter(q => VL.BY[q[0]]).map(([v, n, dd, at]) => [at, 'R', v, FO.natOf(VL.BY[v]), Math.min(88, 58 + dd / 12), [n, dd], null]);
     const scene = k => `<div class="an-sc">${SCN[k].map(([f, h]) => `<img src="${IMG}${f}" style="height:${h}px" alt="" loading="lazy">`).join('')}</div>`, says = t => `<div class="an-sa"><img src="${IMG}gw_scholar.png" alt=""><span><b>사관의 말</b><br>${t}</span></div>`;
     const btn = (t, d, on, off) => `<button type="button" class="rg-mini${on ? ' on' : ''}" data-an="${d}" ${off ? 'disabled' : ''}>${t}</button>`, back = () => btn('세상 소식', 'back');
-    const deed = q => [q[1] ? `승전 ${q[1]}번` : '', q[2] ? `토벌 ${q[2]}번` : '', q[3] ? `구휼 ${q[3]}번` : ''].filter(Boolean).join(' · '), FACE = ['gw_scholar.png', 'gw_aunt.png', 'jo_militia.png'], who = (im, a, b) => `<div class="an-wh"><img src="${IMG}${im}" alt=""><span><b>${a}</b><br>${b}</span></div>`;
+    const deed = q => [q[1] ? `승전 ${q[1]}번` : '', q[2] ? `토벌 ${q[2]}번` : '', q[3] ? `구휼 ${q[3]}번` : '', q[4] ? `도적 소탕 ${q[4]}번` : '', q[5] ? `약초 나눔 ${q[5]}번` : ''].filter(Boolean).join(' · '), FACE = ['gw_scholar.png', 'gw_aunt.png', 'jo_militia.png'], who = (im, a, b) => `<div class="an-wh"><img src="${IMG}${im}" alt=""><span><b>${a}</b><br>${b}</span></div>`;
     const waiting = '<p class="sub">책장을 넘기고 있어요…</p>', none = p => (!ok || p.none ? `<p class="sub">연대기를 아직 펼 수 없어요. 잠시 뒤에 다시 열어 주세요.</p><div class="an-bar">${back()}</div>` : '');
 
     function monthHtml() {
@@ -115,7 +121,7 @@
       return `<div class="an-bk"><div class="an-pg">${left}</div><div class="an-pg">${right}</div></div><div class="an-bar">${btn('‹ 앞 달', 'm:' + (m - 1), 0, m <= (p.first || 0))}${btn('뒷 달 ›', 'm:' + (m + 1), 0, m >= p.cur)}${btn('한 해 보기', 'y:' + Math.floor(m / 12))}${btn('올해의 인물', 'p:' + Math.floor(m / 12))}${btn('내 이름 찾기', 'my')}${back()}</div>`;
     }
     const yearOf = () => page('y' + yr, 'rpg_annal_year', { p_y: yr }, () => loc.year(yr), redo), all = p => known(p.e).concat((p.m || []).flatMap(([, d]) => rvs(d).filter(e => e[5][1] >= CFG.RV)));
-    const GR = [['', '모두'], ['w', '전쟁과 침공'], ['p', '민심'], ['c', '문파와 공사']], NC = ['#7CC4FF', '#FFB0A0', '#FFD23F', '#B9F0C8'], SC = ['#1F5A38', '#7A4A00', '#7A2E1A', '#23498A'];
+    const GR = [['', '모두'], ['w', '전쟁과 침공'], ['p', '민심'], ['d', '도적과 재해'], ['c', '문파와 공사']], NC = ['#7CC4FF', '#FFB0A0', '#FFD23F', '#B9F0C8'], SC = ['#1F5A38', '#7A4A00', '#7A2E1A', '#23498A'];
     function yearHtml() {
       const p = yearOf(); if (!p) return waiting; if (none(p)) return none(p); const y = p.y, a = y * 12, xs = e => (e[0] - T0) / ML - a, P = [[], [], [], []];
       p.old = Math.floor(p.cur / 12) > y; all(p).filter(e => !grp || KIND[e[1]][2] === grp).sort((q, w) => w[4] - q[4] || q[0] - w[0]).forEach(e => { const r = P[e[3] == null ? 3 : e[3]], x = Math.max(0.3, Math.min(11.7, xs(e))); const n = Math.max(46, txt(e)[2].length * 12.5) / 113; if (r.every(o => Math.abs(o.x - x) >= o.n + n + 0.06)) r.push({ x, e, n }); });   // 이름이 서로 겹치지 않을 때만 놓음 (한 달 = 약 56px)
@@ -136,10 +142,10 @@
         + `<div class="an-pg"><h5 class="s">올해의 인물</h5>${L || '<p>아직 이름을 남긴 모험가가 없다. 침공을 막거나, 토벌령을 받들거나, 굶는 마을을 도우면 이곳에 이름이 적힌다.</p>'}${bv ? `<h5 class="s">가장 살기 좋은 마을</h5><p>${nn(FO.natOf(VL.BY[bv[0]]))} ${vName(bv[0])} · 민심 ${bv[1]}</p>` : ''}${last.pop ? `<h5 class="s">세 나라의 백성</h5><p>${last.pop.map((x, i) => `${nn(i)} ${F(x)}명`).join(', ')}</p>` : ''}${says(say)}</div></div><div class="an-bar">${btn('‹ 앞 해', 'p:' + (y - 1), 0, y <= 0)}${btn('뒷 해 ›', 'p:' + (y + 1), 0, y * 12 + 12 > p.cur)}${btn('책으로 보기', 'm:' + Math.min(p.cur, y * 12 + 11))}${btn('한 해 보기', 'y:' + y)}${btn('내 이름 찾기', 'my')}${back()}</div>`;
     }
     function myHtml() {
-      const p = page('my', 'rpg_annal_my', {}, () => loc.my(), redo); if (!p) return waiting; if (none(p)) return none(p); const n = p.n || [0, 0, 0], L = (p.l || []).filter(q => VL.BY[q[2]]), K = { I: ['승전', '#A3211A', q => `${vName(q[2])}의 침공을 막으며 요괴 ${F(q[4])}마리를 물리침`], H: ['토벌', '#9A5B00', q => `토벌령을 받들어 ${vName(q[2])} 길의 요괴 ${F(q[4])}마리를 물리침`], A: ['구휼', '#1F6B3A', q => `${vName(q[2])}의 백성에게 먹을 것을 나눔`] };
+      const p = page('my', 'rpg_annal_my', {}, () => loc.my(), redo); if (!p) return waiting; if (none(p)) return none(p); const n = p.n || [0, 0, 0], L = (p.l || []).filter(q => VL.BY[q[2]]), K = { I: ['승전', '#A3211A', q => `${vName(q[2])}의 침공을 막으며 요괴 ${F(q[4])}마리를 물리침`], H: ['토벌', '#9A5B00', q => `토벌령을 받들어 ${vName(q[2])} 길의 요괴 ${F(q[4])}마리를 물리침`], A: ['구휼', '#1F6B3A', q => `${vName(q[2])}의 백성에게 먹을 것을 나눔`], B: ['소탕', '#7A2E00', q => `${vName(q[2])} 둘레의 도적 ${F(q[4])}명을 물리침`], M: ['약초', '#5F5600', q => `역병이 도는 ${vName(q[2])}에 약초를 나눔`] };
       const LI = L.filter(q => K[q[1]]).map(q => `<li><b style="white-space:normal">${mn(monOf(q[0])).replace(' ', '<br>')}</b><span class="an-st" style="background:${K[q[1]][1]}">${K[q[1]][0]}</span><span>${K[q[1]][2](q)}</span></li>`), half = Math.max(4, Math.ceil(LI.length / 2));
       const T = (p.top || []).length;
-      return `<div class="an-bk"><div class="an-pg"><h5>연대기에 남은 내 이름</h5><div class="an-nu"><div><b>${F(n[0])}번</b>승전</div><div><b>${F(n[1])}번</b>토벌</div><div><b>${F(n[2])}번</b>구휼</div></div>${T ? `<p style="margin-top:8px">요괴왕의 침공에서 으뜸으로 싸운 것이 <b>${T}번</b>이다.</p>` : ''}${LI.length ? `<ul style="margin-top:8px">${LI.slice(0, half).join('')}</ul>` : '<p style="margin-top:10px">아직 적힌 일이 없다. 요괴왕의 침공을 막거나, 왕의 토벌령을 받들거나, 굶는 마을에 먹을 것을 나누면 이름이 적힌다.</p>'}</div><div class="an-pg">${LI.length > half ? `<ul>${LI.slice(half).join('')}</ul>` : ''}${says(LI.length ? '작은 도움도 빠짐없이 적어 둔다.' : '붓을 들고 기다리겠다.')}</div></div><div class="an-bar">${btn('책으로 보기', 'm:')}${btn('한 해 보기', 'y:' + yr)}${back()}</div>`;
+      return `<div class="an-bk"><div class="an-pg"><h5>연대기에 남은 내 이름</h5><div class="an-nu"><div><b>${F(n[0])}번</b>승전</div><div><b>${F(n[1])}번</b>토벌</div><div><b>${F(n[2])}번</b>구휼</div>${n[3] ? `<div><b>${F(n[3])}번</b>도적 소탕</div>` : ''}${n[4] ? `<div><b>${F(n[4])}번</b>약초 나눔</div>` : ''}</div>${T ? `<p style="margin-top:8px">요괴왕의 침공에서 으뜸으로 싸운 것이 <b>${T}번</b>이다.</p>` : ''}${LI.length ? `<ul style="margin-top:8px">${LI.slice(0, half).join('')}</ul>` : '<p style="margin-top:10px">아직 적힌 일이 없다. 요괴왕의 침공을 막거나, 왕의 토벌령을 받들거나, 굶는 마을에 먹을 것을 나누면 이름이 적힌다.</p>'}</div><div class="an-pg">${LI.length > half ? `<ul>${LI.slice(half).join('')}</ul>` : ''}${says(LI.length ? '작은 도움도 빠짐없이 적어 둔다.' : '붓을 들고 기다리겠다.')}</div></div><div class="an-bar">${btn('책으로 보기', 'm:')}${btn('한 해 보기', 'y:' + yr)}${back()}</div>`;
     }
     function html() {
       if (!css) { css = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap'; document.head.append(l); }
