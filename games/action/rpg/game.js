@@ -111,7 +111,7 @@
     const g = it.grade != null ? it.grade : gradeOf(it.base || it.id, it.op);
     return Math.round((SELL.base + (it.req || 1) * SELL.perLv) * (SELL.grade[g] || 1) + enhSpent(it.en) * SELL.enh);
   }
-  const STORE_MAX = 100;   // v222 창고 칸 수 (선생님 11/27)
+  const STORE_MAX = 500;   // v222 창고 칸 수 (선생님 11/27 100칸 → 12/30 500칸 · 서버 저장 크기 한도도 함께 늘려야 함: gogo-work 작업도구/rpg_save_size_v546.sql)
   function pruneGear(s) {   // 가방·장비 칸·창고(v222)에 없는 장비 정보는 지움
     const used = {}; (s.store || []).forEach(x => { if (String(x.id).startsWith('g:')) used[x.id.slice(2)] = 1; }); s.inv.forEach(x => { if (String(x.id).startsWith('g:')) used[x.id.slice(2)] = 1; }); Object.values(s.eq).forEach(id => { if (String(id).startsWith('g:')) used[id.slice(2)] = 1; });
     (Array.isArray(s.chars) ? s.chars : []).forEach((c, i) => { if (i !== s.ch && c && c.eq) Object.values(c.eq).forEach(id => { if (String(id).startsWith('g:')) used[id.slice(2)] = 1; }); });   // v394 다른 캐릭이 입은 장비
@@ -243,12 +243,12 @@
     Object.keys(s.gear).forEach(u => { const g = /^[a-z0-9]{4,16}$/.test(u) && validGear(s.gear[u]); if (g) { const B = D.ITEMS[g.b]; if (B && B.set && g.op && g.op[0] && g.op[0][1] < 0) g.op[0][1] = Math.abs(g.op[0][1]); s.gear[u] = g; regGear(u, g); } else delete s.gear[u]; });   // v260 이미 가진 세트 장비의 ④ 마이너스도 플러스로
     ['inv', 'store'].forEach(k => { if (!Array.isArray(s[k])) return; const at = {}; s[k] = s[k].filter(x => { if (!x || !ITEMS[x.id] || !ITEMS[x.id].stack) return true; x.id = realId(x.id); if (at[x.id]) { at[x.id].n += x.n; return false; } at[x.id] = x; return true; }); });   // 12/27 포션 5종류: 없앤 포션은 바꾸고 같은 것끼리 한 칸으로
     if (s.tool) s.tool = realId(s.tool);
-    s.inv = (Array.isArray(s.inv) ? s.inv : []).filter(x => x && ITEMS[x.id] && x.n > 0).slice(0, 120);   // v73 가방 늘리기(최대 80칸) 때문에 60 → 120 (예전엔 61칸째부터 불러올 때 사라질 뻔)
+    s.inv = (Array.isArray(s.inv) ? s.inv : []).filter(x => x && ITEMS[x.id] && x.n > 0).slice(0, 160);   // v546 가방 최대 100칸이라 120 → 160 · v73 가방 늘리기 때문에 60 → 120 (예전엔 61칸째부터 불러올 때 사라질 뻔)
     if (!s.eq || typeof s.eq !== 'object') s.eq = {};
     Object.keys(s.eq).forEach(k => { if (!ITEMS[s.eq[k]] || ITEMS[s.eq[k]].slot !== D.slotOf(k)) delete s.eq[k]; });
     if (s.eq.ring && s.eq.ring2 && gearKind(s.eq.ring) === gearKind(s.eq.ring2)) { s.inv.push({ id: s.eq.ring2, n: 1 }); delete s.eq.ring2; }   // 시즌 2 반지 두 개는 서로 다른 종류만 (같으면 가방으로)
     const inst = b => { const u = newUid(); s.gear[u] = { b, en: 0, op: [] }; return regGear(u, s.gear[u]); };
-    s.inv = s.inv.flatMap(x => { const it = ITEMS[x.id]; if (!it.slot) return [x]; if (it.base) return [{ id: x.id, n: 1 }]; return Array.from({ length: Math.min(40, Math.floor(x.n)) }, () => ({ id: inst(x.id), n: 1 })); }).slice(0, 120);   // v396 가방은 최대 80칸인데 60칸에서 잘려 61칸째부터 사라지던 것
+    s.inv = s.inv.flatMap(x => { const it = ITEMS[x.id]; if (!it.slot) return [x]; if (it.base) return [{ id: x.id, n: 1 }]; return Array.from({ length: Math.min(40, Math.floor(x.n)) }, () => ({ id: inst(x.id), n: 1 })); }).slice(0, 160);   // v546 최대 100칸 · v396 가방은 최대 80칸인데 60칸에서 잘려 61칸째부터 사라지던 것
     const seenG = {}; s.inv = s.inv.filter(x => !String(x.id).startsWith('g:') || (!seenG[x.id] && (seenG[x.id] = 1)));
     // v222 창고 (모든 마을 같은 창고 · 최대 STORE_MAX 칸) — 가방과 같은 모양 [{id, n}] · 같은 장비가 가방·창고 둘 다에 있으면 가방 쪽만
     s.store = (Array.isArray(s.store) ? s.store : []).filter(x => x && ITEMS[x.id] && x.n > 0 && (!ITEMS[x.id].slot || ITEMS[x.id].base)).map(x => ({ id: x.id, n: ITEMS[x.id].slot ? 1 : Math.floor(x.n) }))
@@ -917,6 +917,11 @@
   .rg-meteor img { width: 48px; height: 48px; image-rendering: auto; } .rg-meteor .grow { display: flex; flex-direction: column; gap: 3px; } .rg-meteor b { color: #FFD23F; } .rg-meteor small { color: #CFE0FF; }
   .rg-meteor .btns { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: none; } .rg-meteor .btns .rg-check { white-space: nowrap; margin: 0; } .ladder.met > * { box-shadow: 0 0 0 2px #8A6CFF inset; }   /* v223 원석 */
   .rg-store { background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(0,0,0,.14)); border: 2px solid #0A0E24; border-radius: 14px; padding: 10px; margin-top: 10px; } .rg-store h4 { margin: 0 0 8px; color: #FFD23F; font-size: 16px; } .rg-store h4 small { color: #9AE6FF; font-size: 13px; margin-left: 6px; }   /* v222 창고 */
+  .rg-st2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .rg-st2 .rg-store { min-width: 0; margin-top: 0; display: flex; flex-direction: column; }   /* v546 창고 500칸: 창고와 가방을 나란히, 칸은 안에서 굴림 */
+  .rg-grid.rg-stgrid { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); max-height: 380px; overflow-y: auto; padding: 4px; align-content: start; scrollbar-width: thin; scrollbar-color: #FFD23F #0A0E24; }
+  .rg-stbar .rg-mini { padding: 5px 10px; } .rg-stbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 36px; margin-bottom: 6px; } .rg-stbar h4 { margin: 0; flex: 1; white-space: nowrap; } .rg-stck { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; } .rg-stck .rg-check { margin: 0; padding: 3px 7px; gap: 4px; font-size: 12.5px; } .rg-stck .rg-check input { width: 15px; height: 15px; margin: 0; } .rg-stck small { color: #C8D4FF; }
+  @media (max-width: 640px) { .rg-st2 { grid-template-columns: 1fr; } .rg-grid.rg-stgrid { max-height: 38svh; } }
+  @media (max-height: 480px) { .rg-grid.rg-stgrid { max-height: 58svh; } }
   .rg-cell { position: relative; aspect-ratio: 1; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #2A3266, #12183A 75%); border: 2px solid var(--c, #2A3260); border-radius: 8px; padding: 0; cursor: pointer; transition: transform .1s, filter .1s; min-width: 0; }
   .rg-cell.empty { background: rgba(10,14,36,.5); border: 2px solid #20264E; cursor: default; box-shadow: inset 0 2px 4px rgba(0,0,0,.4); }
   .rg-cell img { width: 84%; height: 84%; image-rendering: auto; filter: drop-shadow(0 2px 2px rgba(5,8,24,.55)); }   /* v242 새 아이콘 (부드럽게 · 살짝 그림자) */
@@ -1482,6 +1487,23 @@
         e.n -= n; if (e.n <= 0) from.splice(from.indexOf(e), 1);
         if (t && !it.slot) t.n += n; else to.push({ id, n });
         markDirty(true);
+      }
+      /* v546 창고 일괄 이동 (선생님 12/30): 등급별 · 재료와 채집물 · 눌러서 고른 것만 — tab.stSel = { put: {id: 1}, get: {id: 1} } · tab.stMul = 누르면 고르기 (꺼져 있으면 바로 옮기기) */
+      const ST_GROUP = GRADE.map((g, i) => [String(i), g.name + ' 장비', g.color]).concat([['mat', '재료·채집물', '#9AE6FF'], ['use', '물약·물건', '#FFB8D0']]);
+      const stGroupOf = id => { const it = ITEMS[id]; return it.slot ? String(it.grade || 0) : MAT.is(id) || it.kind === 'meteor' ? 'mat' : 'use'; };
+      const stList = dir => (dir === 'put' ? S.inv : S.store), stSel = dir => { if (!tab.stSel) tab.stSel = { put: {}, get: {} }; return tab.stSel[dir]; }, stPicked = dir => stList(dir).filter(x => stSel(dir)[x.id]);
+      function storeCheck(dir, k, on) { const q = stSel(dir); tab.stMul = true; stList(dir).forEach(x => { if (stGroupOf(x.id) === k) { if (on) q[x.id] = 1; else delete q[x.id]; } }); }
+      function storeMoveSel(dir) {   // 고른 칸을 통째로 · 자리가 모자라면 들어가는 만큼만 옮기고 나머지는 고른 채로 둠
+        if (G.trade) { say('거래 중에는 창고를 쓸 수 없어요', 2); return; }
+        const from = stList(dir), to = stList(dir === 'put' ? 'get' : 'put'), max = dir === 'put' ? STORE_MAX : bagMax(), q = stSel(dir), gone = new Set(), at = new Map(to.map(x => [x.id, x])); let left = 0;
+        stPicked(dir).forEach(e => {
+          const t = !ITEMS[e.id].slot && at.get(e.id);
+          if (t) t.n += e.n; else if (to.length < max) { const x = { id: e.id, n: e.n }; to.push(x); at.set(e.id, x); } else { left++; return; }
+          gone.add(e); delete q[e.id];
+        });
+        const where = dir === 'put' ? '창고' : '가방';
+        if (gone.size) { const keep = from.filter(x => !gone.has(x)); from.length = 0; keep.forEach(x => from.push(x)); markDirty(true); }
+        say(!gone.size ? (left ? `${where}가 가득 찼어요 (${max}칸)`.replace('가방가', '가방이') : '먼저 옮길 물건을 골라 주세요') : `${gone.size}칸을 ${where}${dir === 'put' ? '에 맡겼어요' : '으로 꺼냈어요'}${left ? ` · 자리가 모자라 ${left}칸은 남았어요` : ''}`, 2.6);
       }
       function takeItem(id, n) { n = n || 1; const e = S.inv.find(x => x.id === id); if (!e || e.n < n) return false; e.n -= n; if (!e.n) S.inv.splice(S.inv.indexOf(e), 1); return true; }
 
@@ -8677,7 +8699,7 @@
         if (G.duel && kind !== 'help') { say('결투 중에는 창을 열 수 없어요', 2); return; }   // v143
         if (G.dead && pane === 'dead' && kind !== 'dead') return;   // v397 쓰러짐 창을 다른 창이 덮으면 되살아날 단추가 없어 멈추던 것
         pane = kind; paneArg = arg || null; G.grab = null; G.keys = {}; G.btnDown = {}; G.joy = null;
-        bulk.reset(); tab.brk = false; tab.jobAsk = null; tab.ttOpen = false; tab.trash = false; tab.trashAsk = null; tab.trashSel = []; tab.sellAsk = null; tab.matAll = false; tab.ysPz = null;   // v68 창을 새로 열면 버리기·팔기 확인은 꺼짐
+        bulk.reset(); tab.stSel = null; tab.stMul = false; tab.brk = false; tab.jobAsk = null; tab.ttOpen = false; tab.trash = false; tab.trashAsk = null; tab.trashSel = []; tab.sellAsk = null; tab.matAll = false; tab.ysPz = null;   // v68 창을 새로 열면 버리기·팔기 확인은 꺼짐
         G.paused = !(net && net.joined && kind !== 'help');   // 온라인이면 창을 열어도 세상은 계속 (다른 사람이 계속 움직임)
         if (kind === 'rank') { G.rkTop = null; rankTopLoad(); G.rkReq = false; rankLoad(); }   // v245
         if (kind === 'chan') { chList = null; loadChans(); clearInterval(srvTimer); srvTimer = setInterval(() => { if (pane === 'chan') loadChans(); else clearInterval(srvTimer); }, 4000); }
@@ -9143,13 +9165,15 @@
           }
         } else if (k === 'store') {   // v222 창고: 가방 ↔ 창고 (누르면 옮김 · 쌓이는 물건은 '한 개씩' 켜면 1개만)
           const one = !!tab.stOne, soft = c => /^#(F|E)[0-9A-F](F|E)[0-9A-F](F|E)[0-9A-F]$/i.test(c) ? '#8FD3FF' : c, tierStyle = it => it && it.slot ? (legKind(it) === 'set' ? '--c:#3DE0D0;--g:#7FF5E6' : legKind(it) === 'uq' ? '--c:#FF86E0;--g:#FFC0F0' : legKind(it) === 'sp' ? '--c:#FF8A3D;--g:#FFB070' : `--c:${soft(D.TIER[it.tier].color)};--g:${soft(D.TIER[it.tier].gem)}`) : '--c:#5A64A0;--g:#8FD3FF';   // v252 세트 청록 · 특별 주황   // v242
-          const cell = (x, k2) => { const it = ITEMS[x.id]; return `<button type="button" class="rg-cell${it.rare ? ' rare' : ''}" data-${k2}="${x.id}" style="${tierStyle(it)}" title="${it.name}${qTxt(it)}${x.n > 1 ? ' ×' + x.n : ''}"><img src="${P.itemImg(x.id)}" alt="${it.name}">${x.n > 1 ? `<span class="n">${x.n}</span>` : ''}${it.en ? `<span class="en">+${it.en}</span>` : ''}</button>`; };
-          const grid = (arr, k2, max) => { const cs = arr.map(x => cell(x, k2)); for (let i = arr.length; i < max; i++) cs.push('<span class="rg-cell empty"></span>'); return `<div class="rg-grid rg-stgrid">${cs.join('')}</div>`; };
-          h = head('창고', `모든 마을이 같은 창고예요 · 창고 <b>${S.store.length}</b>/${STORE_MAX}칸 · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`);
-          h += `<p class="sub">가방 물건을 누르면 <b>창고에 맡기고</b>, 창고 물건을 누르면 <b>가방으로 꺼내요</b>. 창고에 둔 물건은 쓰러져도 잃어버리지 않아요. 입고 있는 장비는 먼저 벗어야 맡길 수 있어요.</p>`;
-          h += `<label class="rg-check"><input type="checkbox" data-stone ${one ? 'checked' : ''}> 물약·물건을 <b>한 개씩</b> 옮기기 <small style="color:#AEB7E0">(끄면 한 칸을 통째로)</small></label>`;
-          h += `<section class="rg-store"><h4>🗝 창고 <small>${S.store.length}/${STORE_MAX}</small></h4>${grid(S.store, 'stget', Math.max(40, Math.ceil((S.store.length + 1) / 10) * 10))}</section>`;
-          h += `<section class="rg-store"><h4>🎒 가방 <small>${S.inv.length}/${bagMax()}</small></h4>${grid(S.inv, 'stput', bagMax())}</section>`;
+          const mul = !!tab.stMul;
+          const cell = (x, dir) => { const it = ITEMS[x.id], on = mul && !!stSel(dir)[x.id]; return `<button type="button" class="rg-cell${on ? ' bsel' : ''}${it.rare ? ' rare' : ''}" data-st${dir}="${x.id}"${mul ? ` aria-pressed="${on}"` : ''} style="${tierStyle(it)}" title="${it.name}${qTxt(it)}${it.slot ? ' · ' + GRADE[it.grade || 0].name : ''}${x.n > 1 ? ' ×' + x.n : ''}"><img src="${P.itemImg(x.id)}" alt="${it.name}">${x.n > 1 ? `<span class="n">${x.n}</span>` : ''}${it.en ? `<span class="en">+${it.en}</span>` : ''}${it.slot && it.grade ? `<span class="gd" style="--gd:${GRADE[it.grade].color}"></span>` : ''}${on ? '<span class="tck">✔</span>' : ''}</button>`; };
+          const box = (dir, title, max, cells) => {   // 창고 한 칸 묶음, 가방 한 칸 묶음
+            const arr = stList(dir), n = stPicked(dir).length, to = dir === 'put' ? '맡기기' : '꺼내기', cs = arr.map(x => cell(x, dir)); for (let i = arr.length; i < cells; i++) cs.push('<span class="rg-cell empty"></span>');
+            const ck = ST_GROUP.map(([g, nm, c]) => { const L = arr.filter(x => stGroupOf(x.id) === g), on = L.length > 0 && L.every(x => stSel(dir)[x.id]); return L.length ? `<label class="rg-check"><input type="checkbox" data-stck="${dir}:${g}" ${on ? 'checked' : ''}> <b style="color:${c}">${nm.replace(' 장비', '')}</b> <small>${L.length}</small></label>` : ''; }).join('');
+            return `<section class="rg-store"><div class="rg-stbar"><h4>${title} <small>${arr.length}/${max}칸</small></h4>${n ? `<button type="button" class="rg-mini ghost" data-stno="${dir}" title="고른 것을 모두 빼요">취소</button>` : ''}<button type="button" class="rg-mini" data-stmv="${dir}" ${n ? '' : 'disabled'}>${n ? `${n}칸 ` : ''}${to}</button></div>${ck ? `<div class="rg-stck">${ck}</div>` : ''}<div class="rg-grid rg-stgrid rg-bkgrid" data-stbox="${dir}">${cs.join('')}</div></section>`; };
+          h = head('창고', '모든 마을이 같은 창고예요 · 창고에 둔 물건은 쓰러져도 잃어버리지 않아요');
+          h += `<div class="rg-tabs"><button type="button" data-stmul="0" aria-pressed="${!mul}">누르면 바로 옮기기</button><button type="button" data-stmul="1" aria-pressed="${mul}">여러 개 골라 옮기기</button>${mul ? '' : `<label class="rg-check"><input type="checkbox" data-stone ${one ? 'checked' : ''}> 물약·물건을 <b>한 개씩</b></label>`}</div>`;
+          h += `<div class="rg-st2">${box('get', '🗝 창고', STORE_MAX, Math.max(40, Math.ceil((S.store.length + 1) / 10) * 10))}${box('put', '🎒 가방', bagMax(), bagMax())}</div><p class="sub" style="margin-top:8px">${mul ? '그림을 누르거나 등급을 체크해 고른 다음 <b>맡기기</b>나 <b>꺼내기</b>를 눌러요.' : '물건을 누르면 <b>바로</b> 옮겨져요. 등급을 체크하면 한꺼번에 고를 수 있어요.'} 입고 있는 장비는 먼저 벗어야 맡길 수 있어요.</p>`;
         } else if (k === 'ysnpc' || k === 'ysmural') {   // v172 이순신 장군님 던전 지킴이(이야기) · v174 빈 벽화 틀(퍼즐)
           h = ysPaneHtml(k === 'ysmural');
         } else if (k === 'sxnpc') {   // v150 사신의 땅 지킴이
@@ -9328,7 +9352,9 @@
         }
         panel.classList.toggle('rg-deco', !!k);   // v146 금테 꾸미기 · v164 가방·스탯 창도 같은 금테 (모든 창 통일)
         panel.classList.toggle('rg-fit', k === 'skill' || k === 'castle' || k === 'wmap' || k === 'side' || k === 'dgtier');   // v169 마법 창: 배운 마법이 적으면 창 높이를 내용에 맞춤 (아래 빈 공간 없앰)
+        const stTop = {}; if (k === 'store') panel.querySelectorAll('[data-stbox]').forEach(e => { stTop[e.dataset.stbox] = e.scrollTop; });   // v546 다시 그려도 창고 칸을 굴린 자리 그대로
         panel.innerHTML = h;
+        if (k === 'store') panel.querySelectorAll('[data-stbox]').forEach(e => { e.scrollTop = stTop[e.dataset.stbox] || 0; });
         if (k === 'wmap') window.GoRPGSky.mount(panel, { me: S.map, home: S.home, visited: S.visited, sq: S.sq, height: () => panel.parentElement.clientHeight * 0.92 - 118, world: window.GoRPGGuildUI });   // 창 내용이 들어간 다음에 붙임
         if (k === 'wmap') { const c = panel.querySelector('.rg-wm-c.cur'); if (c) requestAnimationFrame(() => { panel.scrollTop = Math.max(0, c.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 64); moreChk(); }); }   // 던전 지도가 길면 지금 있는 곳이 보이게
         if (k === 'inv' && tab.trashAsk) panel.scrollTop = 0;   // v68 버리기 경고가 보이게
@@ -9481,6 +9507,7 @@
         if (t.matches('[data-setck]')) { const k = t.dataset.setck; if (k === 'bgm') { if (t.checked === BGM.isMuted()) { BGM.toggleMute(); syncBgm(); } } else if (k === 'sfx') { if (t.checked === SND.muted) sfxToggle(); } else { SET[k] = t.checked; setSave(); setApply(); } return; }   // v351
         if (t.matches('[data-god]')) { S.godOff = !t.checked; markDirty(true); say(t.checked ? '무적을 켰어요 (피해를 받지 않아요)' : '무적을 껐어요 (밸런스 시험용)', 2.5); return; }   // v176
         if (t.matches('[data-fgmet]')) { tab.fgMet = t.checked; tab.fgAsk = null; renderPanel(); return; }   // v223 원석 쓰기
+        if (t.matches('[data-stck]')) { const q = t.dataset.stck.split(':'); storeCheck(q[0], q[1], t.checked); renderPanel(); return; }   // v546 창고 등급별 고르기
         if (t.matches('[data-stone]')) { tab.stOne = t.checked; renderPanel(); return; }   // v222 창고 한 개씩
         if (t.matches('[data-rkoff]')) { S.rkOff = t.checked; markDirty(true); if (net) net.retrack(); renderPanel(); return; }   // v245 계급 표시 끄기
         if (t.matches('[data-hide]')) { S.hide = t.checked; markDirty(); if (net) net.retrack(); renderPanel(); }
@@ -9524,7 +9551,10 @@
         if (d.dext != null) { tab.dexT = +d.dext; renderPanel(); return; }   // v264 도감 단계
         if (d.tab) { const [k, v] = d.tab.split(':'); tab[k] = v; tab.bulk = null; if (k === 'potion' && v === 'xchg') xchgLoad(); renderPanel(); return; }
         if ('yss' in d) { ysSlide(+d.yss); renderPanel(); return; }   // v172 벽화 퍼즐
-        if (d.stput || d.stget) { storeMove(d.stput ? 'put' : 'get', d.stput || d.stget); renderPanel(); return; }   // v222 창고
+        if (d.stput || d.stget) { const dir = d.stput ? 'put' : 'get', id = d.stput || d.stget; if (tab.stMul) { const q = stSel(dir); if (q[id]) delete q[id]; else q[id] = 1; } else storeMove(dir, id); renderPanel(); return; }   // v222 창고 · v546 여러 개 고르기
+        if (d.stmul) { tab.stMul = d.stmul === '1'; tab.stSel = null; renderPanel(); return; }
+        if (d.stmv) { storeMoveSel(d.stmv); renderPanel(); return; }
+        if (d.stno) { tab.stSel[d.stno] = {}; renderPanel(); return; }
         if ('yspz' in d) { tab.ysPz = d.yspz === '1' && pane === 'ysmural' && ysHave() >= 9 && !S.ysMural ? { b: ysShuffle(), moves: 0 } : null; renderPanel(); return; }
         if ('petdraw' in d) { petDraw(); renderPanel(); return; }   // v149 펫
         if ('peton' in d) {   // v213 선생님 11/25: 펫은 바꾸면 10분 뒤에 다시 바꿀 수 있음 (특수 능력을 번갈아 쓰지 못하게)
