@@ -3865,6 +3865,14 @@
         const m = makeMon(b, N.lv.boss, true); m.noRespawn = true; m.x = m.hx = cx; m.y = m.hy = cy - 3 * TS; m.aggro = true; G.mons.push(m);
         G.title = { t: 0, text: `${b.name} (Lv.${dgLv(N.lv.boss)})`, sub: `${b.cjRule ? `${cjHint(b)} · 받는 피해 −${Math.round(b.cjRule.cut * 100)}% · ` : ''}${N.txt.bossSub}` }; G.shake = 12; G.flash = 0.4; say(b.say, 5); G.bossT0 = Date.now();
       }
+      function tgDrop() {   // 시간의 틈 요괴왕: 특별 10% · 세트 30% · 단계가 없으니 늘 Lv3 세기
+        const SS = D.SETS.tm, roll = Math.random(); let id = null;
+        if (roll < SS.spDrop) { const base = ITEMS.nkSun, fix = Object.entries(base.fixOpt), good = pick(base.goodOpts.filter(o => !(o in base.fixOpt))), rest = rollOpts(9, 6).filter(o => o[0] !== good && !(o[0] in base.fixOpt)).slice(0, 2), u = newUid();
+          S.gear[u] = { b: 'nkSun', en: 0, q: rollQ(), op: fix.concat([[good, OPTS[good].max]], rest) }; id = regGear(u, S.gear[u]); }
+        else if (roll < SS.spDrop + SS.drop) id = makeSetGear('tm');
+        if (!id) return ''; const u = id.slice(2); S.gear[u].dt = 3; regGear(u, S.gear[u]);
+        const got = giveGear(id); return `${ndJo(ITEMS[id].name, '을', '를')} 얻었다!${got === 'store' ? ' (가방이 가득 차서 창고로)' : ''}`;
+      }
       function ndDrop(k, boss) {   // 보스: 특별 10% · 세트 30% / 장수: 세트 5%
         const N = D.ND[k], SS = D.SETS[N.set], roll = Math.random(); let id = null;
         if (boss && roll < SS.spDrop) { const base = ITEMS[N.sp], fix = Object.entries(base.fixOpt), good = pick(base.goodOpts), rest = rollOpts(9, 6).filter(o => o[0] !== good && !(o[0] in base.fixOpt)).slice(0, 2), u = newUid();
@@ -4694,11 +4702,11 @@
         G.title = { t: 0, text: '한양', sub: '현실로 돌아갔다가… 다시 이 땅에 섰다' }; markDirty(true);
       }
       function tgEnding(m) {
-        if (G.tgEndRun) return; G.tgEndRun = true;
+        if (G.tgEndRun) return; G.tgEndRun = true; const got = tgDrop();
         const first = !S.tgEnd; S.tgEnd = S.tgEnd || Date.now(); S.tgBack = 1; if (!S.pets.some(p => p.id === 'l6')) { S.pets.push({ u: newUid(), id: 'l6', en: 0 }); restat(); }   /* v328 보상 펫 「옥빛 시계 요정」 1마리 */ markDirty(true); save(true);
         G.mons.forEach(q => { if (!q.dead && q !== m) { q.dead = true; Fx.death(q.x, q.y - 20, q.def.colors, false); } });
         G.tgFall = { x: m.x, y: m.y, im: m.def.frames && m.def.frames.down, t: 0 }; G.flash = 0.8; G.shake = 14;
-        setTimeout(() => { G.title = { t: 0, text: '시간을 삼킨 요괴왕을 쓰러뜨렸다!', sub: first ? '🔮 구슬 각성! · 칭호 「시간을 되돌린 자」 · 전설 펫 「옥빛 시계 요정」 · 이장 댁 뽑기에 「천 개의 눈 요괴」' : '멈춘 시간이 다시 흐른다' }; }, 80);   // killMon 의 '보스 처치!' 뒤에
+        setTimeout(() => { G.title = { t: 0, text: '시간을 삼킨 요괴왕을 쓰러뜨렸다!', sub: first ? '🔮 구슬 각성! · 칭호 「시간을 되돌린 자」 · 전설 펫 「옥빛 시계 요정」 · 이장 댁 뽑기에 「천 개의 눈 요괴」' : got || '멈춘 시간이 다시 흐른다 · 이번에는 장비가 나오지 않았어요 (특별 10% · 자격루의 시간 세트 30%)' }; if (first && got) setTimeout(() => say(got, 6), 1500); }, 80);   // killMon 의 '보스 처치!' 뒤에
         setTimeout(() => { if (!G.map || G.map.M.tg !== 'boss') { G.tgEndRun = false; return; } G.paused = true;
           playMovie('tg_end', { first: true }).then(() => { G.paused = false; G.tgEndRun = false; tgGoHome(); }); }, 4000);
       }
