@@ -6766,8 +6766,8 @@
       function talk(n) {
         if (n.key === 'jjsoul') { jjSoulTalk(n); return; }
         if (n.key === 'dgguard') { n.say = null; openPanel('dgtier', { to: n.to, how: n.how, k: n.k }); return; }   // v358 던전 지킴이   // v224 사당의 넋 → 웹툰 → 등불
-        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'sect', 'siege', 'board', 'stele', 'envoy'].includes(n.key) && !vill.al.PANE[n.key]) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
-        if (n.key === 'board' || n.key === 'stele') { n.say = null; openPanel('world', { v: n.key === 'board' ? 'd' : 'h' }); return; }   // 마을 게시판 · 명예 비석 (paper.js)
+        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'sect', 'siege', 'board', 'stele', 'annal', 'envoy'].includes(n.key) && !vill.al.PANE[n.key]) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
+        if (n.key === 'board' || n.key === 'stele' || n.key === 'annal') { n.say = null; openPanel('world', { v: { board: 'd', stele: 'h', annal: 'a' }[n.key] }); return; }   // 마을 게시판 · 명예 비석 (paper.js)
         n.say = null; openPanel(n.key === 'sage' ? 'school' : n.key, { npc: n, place: n.key === 'sage' ? G.map.M.name : '', hello: n.def.hello && n.def.hello.length ? pick(n.def.hello) : '' });   // v180 인사말이 없는 NPC(송희립·벽화 틀)도 열리게
       }
       function updateNpcs(dt) {
