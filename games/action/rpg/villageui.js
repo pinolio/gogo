@@ -85,7 +85,7 @@
     async function robbed(m) {
       const p = m.ped, V = VL.BY[p.home]; let r; try { r = await VL.rob(p.home); } catch (e) { X.say((e && e.message) || '짐을 빼앗지 못했어요', 3); return; }
       if (!r.k) { X.say('짐이 이미 비어 있어요', 3); return; }
-      const got = X.item('m_' + r.k, r.n); X.float(G.px, G.py - 80, got ? `${nm(r.k)} +${F(r.n)}` : '가방이 가득 찼어요', '#FFE45C', true); X.dirty();
+      const got = X.item('m_' + r.k, r.n); X.float(G.px, G.py - 80, got ? `${nm(r.k)} +${F(r.n)}` : '가방이 가득 찼어요', '#FFE45C', true); gu.al.addFond(p.home, -window.GoRPGStanding.CFG.ROB); X.dirty();
       if (r.ban) { G.title = { t: 0, text: `${V.name} 출입 금지`, sub: `보부상을 ${r.cnt}번 공격해 이장이 문을 막았어요` }; }
       X.say(r.ban ? `${V.name} 이장이 ${left(r.ban)} 동안 출입을 막았어요` : `${got ? `${nm(r.k)} ${F(r.n)}개를 빼앗았어요` : '가방이 가득 차서 짐을 챙기지 못했어요'} · ${V.name} 이장의 경고 ${r.cnt}/${VL.CFG.ROB_BAN}`, 4.5);
     }

@@ -112,7 +112,7 @@
     const tw = () => { const s = S(); if (!s.tw || typeof s.tw !== 'object') s.tw = {}; if (!s.tw.f || typeof s.tw.f !== 'object') s.tw.f = {}; return s.tw; };
     const daily = (k, v) => { const t = tw(), d = today(); if (!Array.isArray(t[k]) || t[k][0] !== d) t[k] = [d, v]; return t[k][1]; }, done = (k, id) => daily(k, []).includes(id), mark = (k, id) => { const L = daily(k, []); if (!L.includes(id)) L.push(id); };
     const fond = v => tw().f[v] || 0, off = V => (V && V.kind === 'village' ? rankOf(fond(V.id))[2] : 0), itemN = id => X.count(id), nmOf = id => ITEMS[id].name, fName = f => (BY[f] || {}).name || '길목', fx = (t, c) => X.float(G.px, G.py - 80, t, c || '#FFE45C', true);
-    function addFond(v, n) { const a = rankOf(fond(v)); tw().f[v] = Math.max(0, Math.min(CFG.MAX, fond(v) + n)); const b = rankOf(fond(v)); if (b[0] > a[0]) G.title = { t: 0, text: `${vName(v)} 사람들과 ${jo(b[1], '이', '가')} 되었어요`, sub: `이 마을의 포션, 장비, 강화가 ${Math.round(b[2] * 100)}% 싸져요` }; X.dirty(); }
+    function addFond(v, n) { const a = rankOf(fond(v)); tw().f[v] = Math.max(window.GoRPGStanding.CFG.LOW, Math.min(CFG.MAX, fond(v) + n)); const b = rankOf(fond(v)); if (b[2] > a[2]) G.title = { t: 0, text: `${vName(v)} 사람들과 ${jo(b[1], '이', '가')} 되었어요`, sub: `이 마을의 포션, 장비, 강화가 ${Math.round(b[2] * 100)}% 싸져요` }; X.dirty(); }
     const left = () => { const m = Math.max(1, Math.ceil((FO.T0 + (today() + 1) * 6 * H - Date.now()) / 6e4)); return m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}`; };
     const hungry = V => { const s = MK.state(V); return !!(s && s.s && s.s.hun >= 1); }, party = V => (hungry(V) ? [] : feasts(V, today()));
 
@@ -200,7 +200,7 @@
     }
 
     /* ---------- 창 ---------- */
-    const big = (t, c, w) => `<b style="flex:none;width:${w || 58}px;text-align:center;font-size:15px;color:${c}">${t}</b>`, fondRow = V => { const n = fond(V.id), r = rankOf(n), x = RANK[RANK.indexOf(r) + 1]; return row(`<b style="flex:none;width:58px;text-align:center;font-size:20px;color:${r[3]}">${n}</b>`, `${V.name} 사람들과의 친분 <small style="color:${r[3]};white-space:nowrap">${r[1]}</small>`, `${r[2] ? `포션, 장비, 강화가 ${Math.round(r[2] * 100)}% 싸요` : '아직 깎아 주지 않아요'}${x ? ` · ${x[0]}이 되면 ${Math.round(x[2] * 100)}% 할인` : ''}${bar(n, CFG.MAX, r[3])}`); };
+    const big = (t, c, w) => `<b style="flex:none;width:${w || 58}px;text-align:center;font-size:15px;color:${c}">${t}</b>`, fondRow = V => { const n = fond(V.id), r = rankOf(n), x = RANK[RANK.indexOf(r) + 1]; return row(`<b style="flex:none;width:58px;text-align:center;font-size:20px;color:${r[3]}">${n}</b>`, `${V.name} 사람들과의 친분 <small style="color:${r[3]};white-space:nowrap">${r[1]}</small>`, `${r[2] ? `포션, 장비, 강화가 ${Math.round(r[2] * 100)}% 싸요` : n < 0 ? '이만큼 악명이 쌓여 있어요. 부탁을 들어주면 풀려요' : '아직 깎아 주지 않아요'}${x ? ` · ${x[0]}이 되면 ${Math.round(x[2] * 100)}% 할인` : ''}${bar(n, CFG.MAX, r[3])}`); };
     const way = (V, f) => { const R = VL.roads()[V.id] || {}, to = Object.keys(R).find(k => R[k].includes(f)); return to ? `${vName(to)} 가는 길` : '이웃 길'; };
     function rumorRow(V) { const r = rumor(V, today()); if (!r) return ''; const e = EV[r.k], ok = done('e', V.id), M = BY[r.f]; return row(big(ok ? '해결' : e.n, ok ? '#7CF0A0' : e.c, 74), ok ? `${V.name}: ${e.end}` : `<span style="white-space:normal">${e.say(`「${fName(r.f)}」`)}</span>`, `${V.name}에서 ${way(V, r.f)} · 권장 Lv.${M.rec}${ok ? '' : ` · 해결하면 약 ${F(prize(r))} G, ${V.name} 친분 +${CFG.EV}`}`); }
     function rumorHtml(V) {
