@@ -99,7 +99,7 @@
       const m = G.mons.find(q => q.rd === 'cart' && !q.dead); if (m) guarded(m); if (m && (m.t -= dt) <= 0) { m.dead = true; m.noRespawn = true; dismiss(m); X.say('마차가 멀리 달아났어요', 3); }
     }
     /* ---------- 호위무사: 짐을 습격하면 나타나 막아섬. 모두 쓰러뜨려야 짐을 칠 수 있음 (선생님 12/28 '레벨 높게') ---------- */
-    const GD = { ADD: 40, OVER: 20, MIN: 80, MAX: 300, HP: 24, ATK: 2.2, SPD: 125, IMG: [['npc_guard', 'jo_spear'], ['sg_ninja', 'sg_ninja'], ['sg_hwasan', 'jo_monk']], NM: [['호위무사', '창잡이 호위무사'], ['호위 무사', '그림자 호위'], ['표국의 호위', '무승 호위']] };
+    const GD = { ADD: 40, OVER: 20, MIN: 80, MAX: 300, HP: 24, ATK: 2.2, SPD: 125, IMG: [['npc_guard', 'jo_spear'], ['sg_ninja', 'sg_ninja'], ['sg_hwasan', 'jo_monk']], NM: [['호위무사', '창잡이 호위무사'], ['요진보', '시노비 호위'], ['표국의 표사', '무승 표사']] };
     const guardLv = lv => Math.min(GD.MAX, Math.max(GD.MIN, G.map.M.rec + GD.ADD, S().lv + GD.OVER) + (lv || 0) * 5), guardN = q => (q.g == null ? 1 : W.g && W.g[q.g] && W.g[q.g].lv >= 4 ? 3 : 2);
     const mob = (def, o, lv) => { const M = G.map.M, m = X.mk(Object.assign({}, M.mon, { name: def.name, kind: 'aggro' }), M.rec); Object.assign(m, { nd: { def, ph: 1, still: !!o.still }, hx: o.x, hy: o.y, noRespawn: true, gold: 0, exp: 0, el: null, aggro: true }, o); if (lv) { m.lvl = lv; m.max = m.hp = Math.round(D.F.monHp(lv) * GD.HP); m.atk = Math.round(D.F.monAtk(lv) * GD.ATK); m.mdef = D.F.monDef(lv); m.spd = GD.SPD; } G.mons.push(m); return m; };
     function guards(own, q, ni, lv) {   // own = 지키는 보부상이나 마차 (몬스터)
@@ -156,10 +156,11 @@
     const NN = { k: q => `${vName(q[2])}의 굶는 백성에게 ${vName(q[4])}의 곡식 ${F(q[3])}섬을 보냈어요`, a: q => `${jo(vName(q[2]), '과', '와')} ${vName(q[3])} 사이 길에 토벌대를 보냈어요`, w: q => `${vName(q[2])}의 ${(VL.FAC.find(f => f[0] === q[3]) || [0, '시설'])[1]} 공사를 도와 ${q[4]}단계가 되었어요`, ...md.NN };
     const FN = { ...rf.FN, ...md.FN, e: pp.FN.e, p: q => lf.FN(q), J: q => [`요괴왕의 군세가 쳐들어왔어요. ${F(q[2])}마리를 물리쳐야 해요`, '세상 소식의 요괴왕에서 볼 수 있어요'], j: q => (q[2] ? ['요괴왕의 침공을 막아 냈어요', '둘레 길의 요괴 기세가 크게 내려갔어요'] : ['요괴왕의 침공을 막지 못했어요', '시설이 무너지고 금고와 곡식을 빼앗겼어요']), Q: q => [`모험가가 ${GL[q[4]].name}의 부탁으로 ${nm(q[2])} ${F(q[3])}개를 가져왔어요`, ''], y: q => [`요괴 무리가 마을을 덮쳐 ${facN(q[2])}에 피해를 입었어요`, q[4] === 0 ? '무너진 시설은 없어요' : `${facN(q[2])} ${q[3]}단계`], O: q => [`왕명이 내려왔어요: ${OT[q[2]] ? OT[q[2]]({ k: q[2], a: 'v1', b: 'v1', x: q[3] || '0', q: q[4], n: 0 })[0] : '명령'}`, ''], E: q => [`${jo((KG.WORKS[q[2]] || [0, '공사'])[1], '이', '가')} 다 지어져 ${q[3]}단계가 되었어요`, '왕명으로 한 공사'], h: q => [`이장이 ${ro(vName(q[2]))} 가는 길의 요괴를 토벌했어요`, `토벌 비용 ${F(q[3])} G`], c: q => [`${GL[q[4]].name} 마차가 ${nm(q[2])} ${F(q[3])}개를 싣고 왔어요`, ''], q: q => [`곡식이 모자라 ${vName(q[3])}에서 ${F(q[2])}섬을 사 왔어요`, ''], H: () => ['곡식이 바닥나 이웃 마을로 이사하는 사람이 있어요', ''], k: q => [`나라에서 곡식 ${F(q[2])}섬을 보내 주었어요`, `${vName(q[3])}의 곡식`], A: q => [`${vName(q[2])} 쪽 길에 나라의 토벌대가 왔어요`, ''], K: q => [`나라의 도움으로 ${jo(facN(q[2]), '을', '를')} ${q[3]}단계로 올렸어요`, ''] }, facN = f => (VL.FAC.find(x => x[0] === f) || [0, '시설'])[1];
     /* ---------- 왕의 명령 ---------- */
+    const PO = o => ['포졸', '도신', '포쾌'][FO.natOf(VL.BY[o.a] || {})];   // 고을을 지키는 사람을 나라마다 부르는 이름
     const MERIT = [[1, '의병'], [5, '선봉'], [15, '부장'], [40, '나라의 기둥']], meritOf = n => MERIT.filter(m => n >= m[0]).pop() || [0, '아직 공로가 없어요'], TX = { w: '일터', m: '시장', g: '치안', f: '대장간' }, MD = { w: '부지런한', m: '장사를 좋아하는', g: '엄격한', f: '대장장이 출신' };
     const OT = {   // [이름, 색, 교지, 효과]
       H: o => ['토벌령', '#FF9F45', `${jo(vName(o.a), '과', '와')} ${vName(o.b)} 사이 길의 요괴 기세가 ${o.w}이다. ${jo(KG.TROOP[o.n][(GU.RID[o.a + '|' + o.b] || 0) % 2], '은', '는')} 나아가 길을 지켜라.`, '게임 날짜로 사흘 동안 기세가 45 내려가요. 이 길에서 사냥하면 두 배로 내려가요'],
-      P: o => ['포졸 보내기', '#FFB0A0', `${vName(o.a)} 둘레가 어수선하다. 비용의 절반을 나라가 댈 터이니 포졸을 늘려라.`, `치안 ${o.q}단계`],
+      P: o => [`${PO(o)} 보내기`, '#FFB0A0', `${vName(o.a)} 둘레가 어수선하다. 비용의 절반을 나라가 댈 터이니 ${jo(PO(o), '을', '를')} 늘려라.`, `치안 ${o.q}단계`],
       T: o => ['봉수대와 성벽 쌓기', '#9CFFD8', `${vName(o.a)}에 봉수대와 성벽을 쌓아 요괴의 습격에 대비하라.`, `${o.q}단계 · 습격 피해 ${Math.round((1 - KG.CFG.SAFE[o.q]) * 100)}% 줄어듦`],
       R: o => ['저수지 파기', '#8FE3FF', `${vName(o.a)}에 남은 곡식이 ${o.w}일치다. 저수지를 파서 가뭄을 막아라.`, `${o.q}단계 · 농사 +${o.q * 5}%`],
       B: o => ['다리 놓기', '#FFE45C', `${vName(o.a)}에 사는 백성이 ${F(o.w)}명이다. 다리를 놓아 장꾼이 편히 오가게 하라.`, `${o.q}단계 · 장터 세금 +${o.q * 5}%`],
@@ -222,7 +223,7 @@
       return `<section class="rg-rel">${L.map(([k, n, sum, body]) => `<div><button type="button" class="hd" data-relo="${k}" aria-expanded="${relo === k}"><b>${n}</b><span>${sum}</span><i>${relo === k ? '▲' : '▼'}</i></button>${relo === k ? `<div class="bd">${body}</div>` : ''}</div>`).join('')}</section>`;
     }
     // 성: 수도에서는 왕, 다른 성에서는 장군이 나라 사정을 알려 줌
-    function castleHtml(M) { const i = FO.natOf(M), cap = FO.CAPITAL[M.name], who = cap ? `${FO.NAT[i][1]}의 ${FO.NAT[i][2]}` : '성을 지키는 장군', h = nationHtml(i); return h ? (W.o ? `<h4>${cap ? `${who}의 교지` : `${FO.NAT[i][1]} ${FO.NAT[i][2]}의 교지`}</h4>` + orderHtml(i, 6) : '') + `<h4>${jo(who, '이', '가')} 들려주는 나라 사정</h4>` + h : ''; }
+    function castleHtml(M) { const i = FO.natOf(M), cap = FO.CAPITAL[M.name], who = cap ? `${FO.NAT[i][1]}의 ${FO.NAT[i][2]}` : ['성을 지키는 병마절도사', '성을 지키는 조다이', '성을 지키는 총병'][i], h = nationHtml(i); return h ? (W.o ? `<h4>${cap ? `${who}의 교지` : `${FO.NAT[i][1]} ${FO.NAT[i][2]}의 교지`}</h4>` + orderHtml(i, 6) : '') + `<h4>${jo(who, '이', '가')} 들려주는 나라 사정</h4>` + h : ''; }
     function click(d) {
       if (md.click(d) || al.click(d) || bd.click(d) || dn.click(d) || pp.click(d) || sc.click(d)) return true;
       if (d.relo) { relo = relo === d.relo ? '' : d.relo; X.redraw(['stat']); return true; }

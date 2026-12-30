@@ -22,12 +22,12 @@
   /* 동작 영상 장면(data.js DBV, 여섯째 값 = 걷기 장수)이 있는 중국 던전 장수·보스·영혼 → webp */
   Object.keys(D.DBV).forEach(k => { const V = D.DBV[k]; if (/^(cc|xa|lb|hy|pj)_/.test(k)) [['idl', V[1]], ['walk', V[5] || 0], ['atk', V[2]], ['cast', V[3]]].forEach(e => { for (let i = 1; i <= e[1]; i++) D.ND_IMG.push(V[0] + '_v' + e[0] + i); }); });
   const clay = (img79, name, kind, h) => ({ name, img79, h, shape: 'ashigaru', colors: { a: '#B08A62', b: '#6E5238', c: '#D8B890', d: '#5A4030' }, kind, ri: 7, k: 0, dot: true, el: 'earth' });
-  const CLAY = [clay('xa_s0', '병마용 보병', 'aggro', 72), clay('xa_s1', '병마용 궁수', 'shoot', 72), clay('xa_s2', '병마용 백부장', 'aggro', 104)];
+  const CLAY = [clay('xa_s0', '병마용 보병', 'aggro', 72), clay('xa_s1', '병마용 궁노수', 'shoot', 72), clay('xa_s2', '병마용 백장', 'aggro', 104)];
 
   // 길에 나오는 병사 = 원래 있는 몬스터(f)의 움직임에 이름과 그림만 바꿈
   const trooper = (f, img79, name, h, c) => { D.ND_IMG.push(img79, 'vm_' + img79); return { f, as: { name, img79, h, dot: true, shape: 'ashigaru', colors: { a: c, b: '#1D2340', c: '#FFE6B0', d: c } } }; };
-  const WEI = [trooper('k423', 'cc_s0', '위나라 창병', 76, '#3A5AAA'), trooper('k342', 'cc_s1', '위나라 궁수', 74, '#3A5AAA'), trooper('k347', 'cc_s2', '호표기', 88, '#3A5AAA')];
-  const LU = [trooper('k423', 'lb_s0', '여포군 창병', 76, '#B03040'), trooper('k342', 'lb_s1', '여포군 궁수', 74, '#B03040'), trooper('k347', 'lb_s2', '함진영 용사', 80, '#B03040')];
+  const WEI = [trooper('k423', 'cc_s0', '위나라 극사', 76, '#3A5AAA'), trooper('k342', 'cc_s1', '위나라 궁노수', 74, '#3A5AAA'), trooper('k347', 'cc_s2', '호표기', 88, '#3A5AAA')];
+  const LU = [trooper('k423', 'lb_s0', '여포군 극사', 76, '#B03040'), trooper('k342', 'lb_s1', '여포군 궁노수', 74, '#B03040'), trooper('k347', 'lb_s2', '함진영 용사', 80, '#B03040')];
 
   add({
     k: 'cc', name: '조조 던전', home: '낙양', region: 0, icon: '🐉', color: '#7FB0FF', img: 'cc_boss_1', bx: 1, lv: { mob: [700, 720], gen: 800, boss: 1100 },
@@ -108,7 +108,7 @@
 
   /* ───── 항우 던전 (서주 · 해하) ─────
    *  사기 항우본기: 기원전 202년 해하에서 한나라 군대가 사방에서 초나라 노래를 불러 초나라 군사의 마음을 꺾음(사면초가) → 네 노래 화톳불을 켜야 패왕의 기세가 꺾임 */
-  const CHU = [trooper('k423', 'hy_s0', '초나라 창병', 76, '#7A4AB0'), trooper('k342', 'hy_s1', '초나라 궁수', 74, '#7A4AB0'), trooper('k347', 'hy_s2', '강동의 자제', 80, '#7A4AB0')];
+  const CHU = [trooper('k423', 'hy_s0', '초나라 극사', 76, '#7A4AB0'), trooper('k342', 'hy_s1', '초나라 궁노수', 74, '#7A4AB0'), trooper('k347', 'hy_s2', '강동의 자제', 80, '#7A4AB0')];
   add({
     k: 'hy', name: '항우 던전', home: '서주', region: 3, icon: '🔥', color: '#C79BFF', img: 'hy_boss_1', bx: 1, lv: { mob: [700, 720], gen: 800, boss: 1100 },
     key: { name: '노래 두루마리', gate: '해하 진영 문', open: '해하 진영 문이 열렸다! 북쪽 항우에게로', col: '#C79BFF' },
@@ -148,7 +148,7 @@
 
   /* ───── 제갈량 던전 (성도 · 팔진도) ─────
    *  삼국지: 제갈량이 팔진도를 만듦 · 돌무더기로 쌓은 진. 여덟 문(휴·생·상·두·경·사·경·개) 가운데 개문·휴문·생문이 좋은 문 (기문둔갑) */
-  const STONE = [trooper('k423', 'pj_s0', '팔진도 돌 창병', 78, '#4AB8A0'), trooper('k342', 'pj_s1', '팔진도 돌 궁수', 78, '#4AB8A0'), trooper('k347', 'pj_s2', '움직이는 돌탑', 90, '#4AB8A0')];
+  const STONE = [trooper('k423', 'pj_s0', '팔진도 돌 극사', 78, '#4AB8A0'), trooper('k342', 'pj_s1', '팔진도 돌 궁노수', 78, '#4AB8A0'), trooper('k347', 'pj_s2', '움직이는 돌탑', 90, '#4AB8A0')];
   add({
     k: 'pj', name: '팔진도 던전', home: '성도', region: 1, icon: '☯', color: '#7AE0C8', img: 'pj_boss_1', bx: 1, lv: { mob: [700, 720], gen: 800, boss: 1100 },
     key: { name: '팔괘 조각', gate: '팔진도 문', open: '팔진도 문이 열렸다! 북쪽 제갈량에게로', col: '#7AE0C8' },

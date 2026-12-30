@@ -21,7 +21,7 @@
     mount: { name: '바위산', cat: 'ore', mat: ['stone', 'copper', 'iron'], rare: 'jade', mon: ['산양', '절벽 독수리', '산성 장승', '자갈 슬라임', '광부 도깨비'], jp: [1, 2], cn: [2] },
     cave: { name: '동굴과 광산', cat: 'ore', mat: ['crystal', 'copper', 'silver', 'iron'], rare: 'gold', mon: ['수정 슬라임', '메아리 박쥐', '동굴 거미', '수정 늑대', '광부 도깨비'], jp: [2], cn: [2] },
     volcano: { name: '화산', cat: 'ore', mat: ['lava', 'sulfur'], rare: 'obsidian', mon: ['용암 도마뱀', '용암 박쥐', '불꽃 정령', '불타는 해골'], jp: [2], cn: [2] },
-    war: { name: '성과 싸움터', cat: 'ore', mat: ['iron', 'powder', 'coin'], rare: 'silver', mon: ['왜군 창병', '왜군 조총병', '왜군 척후병', '왜군 돌격대', '왜군 조총대'], alt: ['협곡 해골', '산성 장승', '불타는 해골'], jp: [2], cn: [1, 0] },
+    war: { name: '성과 싸움터', cat: 'ore', mat: ['iron', 'powder', 'coin'], rare: 'silver', mon: ['왜군 야리 아시가루', '왜군 뎃포 아시가루', '왜군 모노미', '왜군 돌격대', '왜군 뎃포구미'], alt: ['협곡 해골', '산성 장승', '불타는 해골'], jp: [2], cn: [1, 0] },
     snow: { name: '눈밭', cat: '', mat: ['ice', 'resin', 'hide'], rare: 'snowflower', mon: ['눈 슬라임', '얼음 박쥐', '고드름 정령', '설산 구미호', '눈보라 도깨비'], jp: [1], cn: [3] },
     sea: { name: '바다', cat: '', mat: ['conch', 'salt', 'seaweed', 'pearl'], rare: 'coral', mon: ['모래 도깨비', '모래 슬라임', '파도 도깨비', '물귀신', '바다 박쥐'], jp: [0], cn: [0, 3] },
     sand: { name: '모래땅', cat: '', mat: ['bone', 'sting', 'coin'], rare: 'glass', mon: ['모래 슬라임', '사막 전갈', '모래 늑대', '미라 해골'], jp: [3], cn: [1] },

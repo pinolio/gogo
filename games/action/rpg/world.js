@@ -1140,7 +1140,7 @@
     }
     if (M.links) map.gates.filter(g => g.town).forEach(g => openGate(map, g));
     if (M.kind === 'village') waySpot(map);
-    if (M.big) { if (RING[id] && map.paintV && window.GO_RPG_WALL !== 0) ringTown(map); else bigTown(map); window.GoRPGShops.grow(map, D, SOLID); t = map.t; w = map.w; h = map.h; }
+    if (M.big) { if (RING[id] && map.paintV && window.GO_RPG_WALL !== 0) ringTown(map); else bigTown(map); map.inArt = (x, y) => inArt(map, x, y); window.GoRPGShops.grow(map, D, SOLID); t = map.t; w = map.w; h = map.h; }
     // 갈 수 없는 빈칸은 막기 (몬스터가 갇히지 않게) + 몬스터가 나올 칸 목록
     const s0x = M.flow || map.cityWall ? clamp(Math.floor(map.startL.x / TS), 1, w - 2) : 2, s0y = M.flow || map.cityWall ? clamp(Math.floor(map.startL.y / TS), 1, h - 2) : mid, seen = new Uint8Array(w * h), q = [[s0x, s0y]]; seen[s0y * w + s0x] = 1;
     while (q.length) {

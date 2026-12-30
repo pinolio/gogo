@@ -299,7 +299,7 @@
     { const g = Array.isArray(s.cjg) ? s.cjg : []; s.cjg = [0, 1, 2, 3].map(i => g[i] ? 1 : 0); if (!s.cjFound || typeof s.cjFound !== 'object') s.cjFound = {}; D.ND_KEYS.forEach(k => { const a = Array.isArray(s[k + 'g']) ? s[k + 'g'] : []; s[k + 'g'] = [0, 1, 2, 3].map(i => a[i] ? 1 : 0); }); }   // v269 탄금대 용소 · v270 찾은 약점
     { const g = Array.isArray(s.jjg) ? s.jjg : [], l = Array.isArray(s.jjl) ? s.jjl : []; s.jjg = [0, 1, 2].map(i => g[i] ? 1 : 0); s.jjl = [0, 1, 2].map(i => l[i] ? 1 : 0); s.jjWin = +s.jjWin || 0; s.jjAt = +s.jjAt || 0; s.undyAt = +s.undyAt || 0; }   // v224
     s.title = (D.TITLES || []).some(t => t.id === s.title) ? s.title : '';   // v176 고른 타이틀
-    const bw = s.bossWon && typeof s.bossWon === 'object' ? s.bossWon : {}; s.bossWon = {}; Object.keys(bw).slice(0, 400).forEach(k => { if (k.length <= 40) s.bossWon[k] = clamp(Math.floor(+bw[k] || 1), 1, 600); });   // v174 이긴 보스 (Skillcom Fight 보스 도전)
+    const bw = s.bossWon && typeof s.bossWon === 'object' ? s.bossWon : {}; s.bossWon = {}; Object.keys(bw).slice(0, 400).forEach(k => { if (k.length <= 40) { const nk = D.WAE_OLD[k] || k; s.bossWon[nk] = Math.max(s.bossWon[nk] || 0, clamp(Math.floor(+bw[k] || 1), 1, 600)); } });   // v174 이긴 보스 (Skillcom Fight 보스 도전)
     s.sq = SD.fix(s.sq);   // 샛길 부탁을 끝낸 갈래
     s.gcool = GA.fixCool(s.gcool);   // 채집한 자리가 다시 생기는 때 (gather.js)
     const total = (s.lv - 1) * (CFG.statPerLevel || 2) + s.reb * D.REBIRTH.bonus + SD.sp(s), used = D.STAT.keys.reduce((a, k) => a + s.stat[k], 0);
@@ -3915,7 +3915,7 @@
       }
       function drSummon(m, n) {
         const isBoss = !!m.def.drBoss, alive = G.mons.filter(q => !q.dead && q.drMin).length; if (alive >= 8) return;
-        for (let i = 0; i < n; i++) { const F = MAPBY[isBoss && i === 2 ? 'f18' : 'f36']; if (!F) continue; const q = makeMon(Object.assign({}, F.mon, { name: isBoss ? '고니시 1군 조총병' : '마쓰라 조총병' }), Math.max(600, m.lvl - 10));
+        for (let i = 0; i < n; i++) { const F = MAPBY[isBoss && i === 2 ? 'f18' : 'f36']; if (!F) continue; const q = makeMon(Object.assign({}, F.mon, { name: isBoss ? '고니시 1군 뎃포 아시가루' : '마쓰라 뎃포 아시가루' }), Math.max(600, m.lvl - 10));
           const a = Math.random() * 6.28, x = m.x + Math.cos(a) * 110, y = m.y + Math.sin(a) * 70; q.x = q.hx = canStand(G.map, x, y) ? x : m.x; q.y = q.hy = canStand(G.map, x, y) ? y : m.y; q.noRespawn = true; q.aggro = true; q.drMin = true; G.mons.push(q); Fx.nova(q.x, q.y - 20, 50, ['fire', 'fire']); }
       }
       function spawnDr(M) {
@@ -3969,7 +3969,7 @@
           if (G.mons.some(q => q.drSign && !q.dead && Math.hypot(q.x - m.x, q.y - m.y) < 230)) { immTxt(m, '목판의 힘! −80% (목판을 먼저 부숴요)', '#FFD23F'); k *= 0.2; }
           dmg *= k; if (!m.isClone && !m.drDoomDone && m.hp - dmg < m.max * DR.doomAt - 1) dmg = Math.max(1, m.hp - (m.max * DR.doomAt - 1));   // 즉사기 단계를 건너뛰지 않게
           return dmg; }
-        if (p === 'guns') { const n = G.mons.filter(q => q.drMin && !q.dead && Math.hypot(q.x - m.x, q.y - m.y) < 460).length; if (n >= 3) { immTxt(m, `조총병 ${n}명이 지켜요! −50% (조총병 먼저)`, '#FF9A3D'); return dmg * (1 - r.cut); } return dmg; }
+        if (p === 'guns') { const n = G.mons.filter(q => q.drMin && !q.dead && Math.hypot(q.x - m.x, q.y - m.y) < 460).length; if (n >= 3) { immTxt(m, `뎃포 아시가루 ${n}명이 지켜요! −50% (아시가루 먼저)`, '#FF9A3D'); return dmg * (1 - r.cut); } return dmg; }
         if (p === 'front') { if (m.ifc && Math.sign(G.px - m.x) === m.ifc) { immTxt(m, '큰 방패! −70% (등 뒤·옆을 노려요)', '#FFE45C'); return dmg * (1 - r.cut); } return dmg * 1.1; }
         if (p === 'fence') { if (m.drStun > 0) return dmg * 1.5; if (m.drFence > 0) { m.drFenceHp = (m.drFenceHp || 0) - 1; if (m.drFenceHp <= 0) { m.drFence = 0; float(m.x, m.y - m.spr.h - 40, '창 울타리를 부쉈다!', '#5AD88A', true); Fx.nova(m.x, m.y - 10, 150, ['wind', 'earth']); } else immTxt(m, `창 울타리! −60% (${m.drFenceHp}번 더 때리면 부서져요)`, '#5AD88A'); return dmg * (1 - r.cut); } return dmg; }
         if (p === 'smoke') { if (m.drClear) { immTxt(m, '연막이 걷혔다! 피해 ×2', '#FFE45C'); return dmg * 2; } immTxt(m, '연막 속! −50% (걷힐 때를 노려요)', '#9AE6FF'); return dmg * (1 - r.cut); }

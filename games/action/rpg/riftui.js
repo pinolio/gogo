@@ -8,7 +8,7 @@
   const RF = window.GoRPGRift, DM = window.GoRPGDemon, VL = window.GoRPGVillage, FO = window.GoRPGFolk, GU = window.GoRPGGuild, D = window.GoRPGData, BY = VL.BY, C = RF.CFG, PAIR = DM.PAIR, NT = FO.NAT;
   const UI = { MOBS: 9, FIRST: 4, EVERY: 5, BURN: 4, HIT: 1.1, LOCAL: 0.35, SOLD: 6, DMG: 0.13, SEND: 8, LOOT: 2, BMOBS: 14, DOWN: 16 };   // 한 화면의 적 수, 나오는 사이(초), 집이 무너질 때까지 맞는 횟수, 한 번 싸움에서 화면으로 무너지는 집의 몫
   const NC = ['#7CF0A0', '#FF9FD6', '#FFD23F'], K3 = ['kr', 'jp', 'cn'], THATCH = [/_h[123]s?$|choga|small/, /_h[123]b?$/, /_h1$/], ENVOY = ['예조의 외교관', '막부의 외교관', '예부의 외교관'];
-  const SOL = [[['rs_kr0', '창을 든 군사'], ['rs_kr1', '활을 든 군사']], [['rs_jp0', '아시가루'], ['rs_jp1', '무사']], [['rs_cn0', '창을 든 군사'], ['rs_cn1', '방패를 든 군사']]], nn = n => NT[n][1], hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const SOL = [[['rs_kr0', '창 든 살수'], ['rs_kr1', '활 든 사수']], [['rs_jp0', '야리 아시가루'], ['rs_jp1', '사무라이']], [['rs_cn0', '장창수'], ['rs_cn1', '등패수']]], CHIEF = ['병마절도사', '사무라이다이쇼', '총병'], nn = n => NT[n][1], hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
   function engine(X, U) {   // U = { W, call, okField, row, bar, left, ago, vName, jo, ro, F, news, tf() }
     const { G } = X, S = () => X.S(), { row, bar, left, vName, jo, ro, F } = U, TS = X.TS, Fx = X.Fx, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
@@ -31,7 +31,7 @@
     let kin = null, kinM = 0;   // 비슷한 레벨의 사냥터에서 두 종류를 더 데려옴
     function foe(I, M, p, big) {
       if (kinM !== M.id) { kinM = M.id; const L = RF.SPOT.map(s => BY[s[0]]).filter(q => q.id !== M.id && Math.abs(q.rec - M.rec) <= 6 && q.nat === M.nat); kin = [M.mon, M.mon, ...(L.length ? [pick(L).mon, pick(L).mon] : [])]; }
-      const M0 = !!B && B.map === G.map, w = I.k === 'w', a = w ? SOL[I.f][Math.random() < 0.65 ? 0 : 1] : null, base = w ? M.mon : pick(kin), m = X.mk(Object.assign({}, base, { name: w ? `${nn(I.f)} ${big ? '장수' : a[1]}` : `${big ? '균열의 우두머리' : '균열의'} ${base.name}`, kind: 'aggro', h: Math.round((base.h || 64) * (big ? 1.6 : 1)) }), M.rec);
+      const M0 = !!B && B.map === G.map, w = I.k === 'w', a = w ? SOL[I.f][Math.random() < 0.65 ? 0 : 1] : null, base = w ? M.mon : pick(kin), m = X.mk(Object.assign({}, base, { name: w ? `${nn(I.f)} ${big ? CHIEF[I.f] : a[1]}` : `${big ? '균열의 우두머리' : '균열의'} ${base.name}`, kind: 'aggro', h: Math.round((base.h || 64) * (big ? 1.6 : 1)) }), M.rec);
       Object.assign(m, { x: p.x, y: p.y, hx: p.x, hy: p.y, noRespawn: true, kind: M0 || M.rec <= 10 ? 'calm' : 'aggro', rfI: I.id, bornT: 0 }); if (I.d) { m.rfd = I.road; m.inv = true; } else m.rf = I.id; if (w) { m.rd = 'rs'; m.el = null; m.nd = { def: { name: m.def.name, img: big ? SOL[I.f][1][0] : a[0], h: big ? 88 : 68, color: '#FF9A8A' }, ph: Math.random() * 6 }; m.spr = Object.assign({}, m.spr, { w: 54, h: 66, wait: false }); }
       m.max = m.hp = Math.round(m.hp * (big ? 9 : 1.1)); if (big) { m.exp *= 6; m.gold *= 6; m.atk = Math.round(m.atk * 1.3); m.r = 22; } G.mons.push(m); return m;
     }
