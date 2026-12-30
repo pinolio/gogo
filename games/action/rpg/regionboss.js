@@ -55,5 +55,27 @@
     m.mon = { name, shape: b.shape, colors: L ? { a: L[0], b: L[1], c: L[2], d: L[3] } : { a: c.a, b: c.b, c: c.c, d: c.d }, kind: 'boss', ri, skin, k: 9, dot: false, el, skills, bh, region: true };
     DONE.push(m.id);
   });
-  D.REGBOSS = { LIST, DONE };
+  /* 일본·중국에도 조선의 보스 27마리 (선생님 12/30 "요괴 동물 66종 관련해서 보스도 일본이랑 중국에서도 나오게"). 위 LIST 의 다섯 곳씩에 이미 나오는 모습은 빼고 22곳씩
+   *  보통 사냥터에 보스 한 마리가 더 나옴: m.boss 는 켜지 않고 m.bossMon·m.lair 를 둠. 균열·침공·도적 소굴·채집 자리는 서버의 사냥터 표와 짝이라 m.boss 로 바꾸면 어긋남
+   *  한 줄 = [스테이지 이름, 바탕+모습, 새 이름(없으면 조선과 같은 이름)] · 조선 땅 이름이 붙은 보스만 그 고장 이름으로 바꿈 */
+  const LAIR = [
+    // 일본
+    ['이마리 포구', '3b'], ['요시노가리 마을터', '7b'], ['아키요시 돌벌판', '6'], ['운젠 지옥 골짜기', '4b'], ['아소 풀밭', '0'], ['이시즈치산', '6c'], ['이야 덩굴다리', '0c'], ['아즈치 갈대밭', '2c'], ['비와 호수', '8b', '비와 호수 이무기'], ['이부키산', '7'], ['만좌모 벼랑', '2b'],
+    ['미카타가하라', '3c'], ['오바스테 다랑논', '1c'], ['닛코 삼나무 길', '1b'], ['아사마 화산', '4c', '아사마 화산 용암 거인'], ['자오 화산 호수', '8'], ['가마이시 쇠산', '6b'], ['시라카미 숲', '1'], ['도와다 호수', '8c', '도와다 호수 이무기'], ['하야치네산', '7c', '하야치네산 바람 거인'], ['유후쓰 들판', '2'], ['시레토코', '5'],
+    // 중국
+    ['요하 갈대밭', '2'], ['사평 들길', '0'], ['왕청 숲', '1'], ['태산 돌계단', '4'], ['송화강 얼음길', '5b'], ['미산 갈대섬', '2c'], ['양천 탄골', '4c', '탄골 용암 거인'], ['태항산 벼랑', '1b'], ['수주 팔공산', '7c'], ['하포 갯벌', '3b'], ['섬주 땅속 집', '6b'],
+    ['종남산', '1c'], ['사파두 모래언덕', '3'], ['신농 숲', '0c'], ['종화 온천', '0b'], ['맥적산 굴', '6'], ['황과수 폭포', '8'], ['무지개 언덕', '4b'], ['하늘 끝 바위', '2b'], ['아홉 마을 골짜기', '8c', '아홉 골짜기 이무기'], ['네 자매 봉우리', '5c'], ['옥룡 설산', '5']
+  ];
+  const BIG = {   // 큰길 보스 9마리의 기술과 키 (일본·중국은 Lv.100 이 넘어 기술을 넷씩)
+    0: [['slam', 'leap', 'bounce', 'ring'], 165], 1: [['slam', 'boomer', 'blades', 'fan'], 165], 2: [['ring', 'swamp', 'homing', 'tentacle'], 165], 3: [['charge', 'fan', 'burrow', 'cross'], 165], 4: [['slam', 'orb', 'mines', 'chain'], 175],
+    5: [['slam', 'ice', 'split', 'fan'], 175], 6: [['slam', 'laser', 'donut', 'cross'], 170], 7: [['fan', 'laser', 'windwall', 'leap'], 175], 8: [['fan', 'whirl', 'spiral', 'charge'], 175]
+  };
+  const LAIRS = [];
+  LAIR.forEach(([place, look, name]) => {
+    const m = by[place], b = BASE[+look[0]], skin = look.slice(1), src = skin && LIST.find(r => r[2] + r[3] === look); if (!m || !b || m.boss || m.bossMon) return;
+    const L = LOOK[look], c = b.colors, [skills, bh] = src ? [src[5], src[6] + 15] : BIG[look];
+    m.bossMon = { name: name || (src ? src[1] : b.name), shape: b.shape, colors: L ? { a: L[0], b: L[1], c: L[2], d: L[3] } : { a: c.a, b: c.b, c: c.c, d: c.d }, kind: 'boss', ri: +look[0], skin, k: 9, dot: false, el: src ? src[4] : b.el, skills, bh, region: true };
+    m.bossLv = m.rec + 2; m.lair = true; LAIRS.push(m.id);
+  });
+  D.REGBOSS = { LIST, DONE, LAIR, LAIRS };
 })();

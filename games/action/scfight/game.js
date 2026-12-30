@@ -135,7 +135,7 @@
     if (D.SASIN && D.SASIN.boss) Object.keys(D.SASIN.boss).forEach(k => put(D.SASIN.boss[k], k === 'king' || k === 'yo' ? 'king' : 'sasin'));
     if (D.YS) { (D.YS.gens || []).forEach(g => put(g, 'ys')); put(D.YS.boss, 'ysBoss'); }
     [['JJ', 'jj'], ['CJ', 'cj'], ['DR', 'dr'], ['BS', 'bs'], ['TG', 'tg']].forEach(([k, t]) => { const T = D[k]; if (!T) return; (T.gens || []).forEach(g => put(g, t)); put(T.tiger, t); put(T.boss || (T.K && T.K.def), t + 'Boss'); });   // v399
-    (D.MAPS || []).forEach(m => { if (m.boss && m.mon && !m.mon.region) put(m.mon, 'field'); /* 12/27 갈림길 보스(regionboss.js)는 3D 모델이 없어 뺌 */ if (m.bossMon) put(m.bossMon, 'field'); });
+    (D.MAPS || []).forEach(m => { if (m.boss && m.mon && !m.mon.region) put(m.mon, 'field'); /* 12/27 갈림길 보스(regionboss.js)는 3D 모델이 없어 뺌 */ if (m.bossMon && !m.lair) put(m.bossMon, 'field'); });
     return BOSSDEF;
   }
   function bossList(rpg) {

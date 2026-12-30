@@ -64,9 +64,27 @@
     if (m.boss) return; const T = TR[m.tr], n = h(m.id + m.name), pool = (m.nat && T.alt ? T.alt : T.mon).map(k => DEF[k]).filter(Boolean), at = i => pool[i % pool.length];
     if (!m.kor) { if (wae(m.mon2) && !['war', 'field', 'sea', 'sand'].includes(m.tr)) { m.mon2 = at(n) === m.mon ? at(n + 1) : at(n); m.mix = 3; } return; }   // 큰길의 첫 90곳: 몬스터는 그대로(던전·펫이 함께 씀), 섞여 나오는 왜군만 땅에 맞게
     if (m.ship) return;   // 배 위 = 해적과 바다 요괴
-    if (m.nat) { const Y = ASIA.MON[m.nat], y = T[m.nat]; m.mon = Y[y[n % y.length]]; m.mon2 = at(n); m.mix = 2; return; }
+    if (m.nat) { const Y = ASIA.MON[m.nat], y = T[m.nat]; m.mon = Y[y[n % y.length]]; return; }   // 조선과 같은 요괴·동물 두 종류는 아래에서 고르게 나눔
     m.mon = at(n); if (m.tr === 'war') { if (!wae(m.mon2) || m.mon2 === m.mon) m.mon2 = at(n + 1); m.mix = 2; return; }
     if (!['field', 'sea', 'sand'].includes(m.tr) || !wae(m.mon2)) { m.mon2 = at(n + 1 + (n >> 4) % Math.max(1, pool.length - 1)); m.mix = 2; }
+  });
+  /* 일본·중국의 요괴와 동물 (선생님 12/30 "중국에도 66종이, 일본에도 66종이 나오게. 요괴와 동물은 어디든 있으니까" · "정말 특별한 것 빼고는 다")
+   *  MORE = 두 나라에서만 그 땅에 더하는 몬스터. 스테이지마다 그 나라 요괴 하나 + 그 땅에 맞는 두 종류(mon2·mon3)를, 나라마다 지금까지 가장 적게 나온 것부터 넣어 고르게 나눔
+   *  장승 세 종류는 우리나라 마을에만 있던 것이라 두 나라에서는 뺌 (ONLYKR) */
+  const DGUSE = new Set(['k162', 'k163', 'k164', 'k218', 'k219', 'k225', 'k226', 'k247', 'k249', 'k250', 'k251', 'k252', 'k284', 'k291', 'k305', 'k306', 'k307', 'k308', 'k309', 'k310', 'k311', 'k313', 'k342', 'k343', 'k346', 'k347', 'k423']);   // newdg.js · cndg.js 의 mob
+  const ONLYKR = /장승/, MORE = {
+    field: ['구름 슬라임', '벚꽃 정령', '무지개 박쥐', '숲 늑대', '반딧불 정령'], forest: ['하늘 구미호', '벚꽃 정령', '동굴 박쥐', '깃털 그리핀'], wet: ['다리 밑 도깨비', '뿌리 골렘', '물귀신', '반딧불 정령'],
+    mount: ['천둥 도깨비', '깃털 그리핀', '모래 늑대', '무지개 박쥐', '구름 슬라임', '바람 정령', '용암 도마뱀'], cave: ['빛 버섯', '보라 구미호', '자수정 용', '동굴 박쥐', '그림자 도깨비', '용암 박쥐', '마그마 골렘'], volcano: ['마그마 골렘', '새끼 용', '어둠 도깨비'],
+    war: ['협곡 해골', '불타는 해골', '어둠 도깨비', '그림자 도깨비', '별빛 유령', '천둥 도깨비', '미라 해골', '새끼 용', '진흙 들개', '불꽃 정령'], snow: ['얼음 골렘', '빙하 전갈', '별빛 유령'], sea: ['사막 전갈', '거머리 벌레', '모래 늑대'], sand: ['협곡 해골', '모래 도깨비', '동굴 거미', '불꽃 정령', '용암 도마뱀'], ruin: ['도깨비불', '보라 구미호', '메아리 박쥐']
+  };
+  ['jp', 'cn'].forEach(nat => {
+    const L = STAGE.filter(m => m.nat === nat && !m.ship && !m.boss).sort((a, b) => h(a.id + a.name) - h(b.id + b.name)), cnt = {};
+    const pool = {}; Object.keys(TR).forEach(k => { pool[k] = [...new Set((k === 'war' ? [] : TR[k].mon).concat(MORE[k] || []))].filter(q => DEF[q] && !ONLYKR.test(q)); });
+    const rare = {}; L.forEach(m => pool[m.tr].forEach(q => { rare[q] = (rare[q] || 0) + 1; }));   // 나올 수 있는 땅이 적은 것부터
+    const put = (m, not) => { const P = pool[m.tr].filter(q => !not.includes(q)), q = P.reduce((a, b) => ((cnt[b] || 0) - (cnt[a] || 0) || rare[b] - rare[a]) < 0 ? b : a); cnt[q] = (cnt[q] || 0) + 1; return q; };
+    // 그 나라에만 나오는 요괴와 동물 (asia.js WILD): 열 곳 가운데 일곱 곳쯤에서 그 나라 요괴 자리에 나옴. 새 던전이 몬스터를 빌려 쓰는 곳(DGUSE)은 그대로
+    const wn = {}; L.forEach((m, i) => { const W = i % 10 < 7 && !DGUSE.has(m.id) ? ASIA.WILD[nat].filter(q => q.land.includes(m.tr) && !nextTo(m).some(z => z.mon === q)) : []; if (!W.length) return; m.mon = W.reduce((a, b) => ((wn[b.name] || 0) < (wn[a.name] || 0) ? b : a)); wn[m.mon.name] = (wn[m.mon.name] || 0) + 1; });
+    ['mon2', 'mon3'].forEach(key => L.forEach(m => { const by = nextTo(m).flatMap(q => [q.mon2, q.mon3]).filter(Boolean).map(d => d.name), own = m.mon2 && key === 'mon3' ? [m.mon2.name] : []; let no = own.concat(by); if (pool[m.tr].every(q => no.includes(q))) no = own; m[key] = DEF[put(m, no)]; m.mix = 3; }));
   });
   /* ---------- 쓰는 곳 ---------- */
   const SIDE = { 광부: 'cave', 대장장이: 'cave', 어부: 'sea', 약초꾼: 'forest', 나무꾼: 'forest', 사냥꾼: 'forest', 농부: 'field', 목동: 'field' };

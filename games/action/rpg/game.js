@@ -1580,7 +1580,7 @@
         G.bossParty = !!(G.party && ptMate() && !ptMate().goneAt);   // v376 파티 던전: 보스 방에 들어갈 때 파티면 구슬·최단 기록 없음 (선생님 12/16 09:48)
         G.bossT0 = M.sx === 'king' || M.ys === 'boss' || M.jj === 'boss' ? Date.now() : 0;   // v256 보스 빨리 잡기 시계 (방에 들어간 때부터)
         G.map = map; S.map = id; G.room = null; G.npcs = M.kind === 'village' ? villagers(map).concat(smithNpc(map), stationNpc(map), hellNpc(map), storeNpc(map), msNpcs(M), moreNpc(map)) : msNpcs(M); if (map.paintV && map.paintV.npc) G.npcs.forEach(n => { const q = map.paintV.npc[n.key]; if (q) { n.x = q[0]; n.y = q[1]; if (n.hx != null) { n.hx = q[0]; n.hy = q[1]; } } }); if (map.spread) G.npcs.forEach(n => { const q = map.spread[n.key]; if (!q) return; n.x = q[0] * TS; n.y = q[1] * TS; if (n.gearNpc) n._placed = 1; if (n.hx != null) { n.hx = n.x; n.hy = n.y; } });   /* 사람을 새 동네까지 고르게 (world.js SPREAD) */ if (map.paintV || map.kv) G.npcs.forEach(n => { if (n.chest || n.stall || n.spot || !solidAt(map, n.x, n.y - 4)) return; const tx0 = Math.floor(n.x / TS), ty0 = Math.floor(n.y / TS); for (let r = 1; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = (tx0 + dx + 0.5) * TS, y = (ty0 + dy + 0.8) * TS; if (!solidAt(map, x, y - 4) && !solidAt(map, x, y - 20)) { n.x = x; n.y = y; if (n.home) { n.home.x = x; n.home.y = y; } if (n.hx != null) { n.hx = x; n.hy = y; } return; } } });   /* v233 그림 마을: 건물·숲 안에 선 사람은 가까운 빈칸으로 */ G.hellRun = null; G.hellWait = null; G.onNpc = null; G.pst = null; G.shots = []; G.fxs = []; G.pools = []; G.texts = []; Fx.reset(); G.hpGhost = null;
-        if (!quiet) G.title = { t: 0, text: M.kind === 'village' ? M.name : M.name, sub: dgTier() ? `${DGT.dg[dgKeyOf(M)].name} Lv${dgTier()} · 몬스터 Lv.${DGT.t[dgTier()].mob[0]}~${DGT.t[dgTier()].mob[1]}${M.boss || M.hell ? ' · 보스' : ''}` /* v372 단계 던전은 단계 레벨로 */ : M.custom ? `특별 지역 · 권장 Lv.${M.lvMin < M.rec ? M.lvMin + '~' + M.rec : M.rec}${M.boss ? ' · 보스' : ''}${M.test ? ' · 🔒 시험 중 (관리자만)' : ''}` : M.hell ? `저승 ${M.gate}관문 · 몬스터 Lv.${100 + (M.gate - 1) * 5 + M.stage}${M.stage >= 5 ? ' · 대왕 Lv.' + M.rec : M.stage >= 3 ? ` · ${D.HELL.kills}마리 뒤 ${M.stage === 3 ? '옥졸' : '판관'}` : ` · ${D.HELL.kills}마리 잡으면 통과`}` : M.kind === 'village' ? (M.id === 'v9' ? '마지막 마을 · 부산진성 도원수' : M.kor ? M.tale : `마을 ${M.region + 1}${D.REGIONS[M.region].castle ? ' · 성' : ''}`) : `${M.kor ? (M.ship ? '배 위 싸움터' : '사냥터') : M.sid ? '샛길 ' + M.sid : '사냥터 ' + M.no} · 권장 Lv.${M.rec}${M.boss ? ' · 보스' : ''}${M.tale && !M.sid ? ' · ' + M.tale : ''}` };
+        if (!quiet) G.title = { t: 0, text: M.kind === 'village' ? M.name : M.name, sub: dgTier() ? `${DGT.dg[dgKeyOf(M)].name} Lv${dgTier()} · 몬스터 Lv.${DGT.t[dgTier()].mob[0]}~${DGT.t[dgTier()].mob[1]}${M.boss || M.hell ? ' · 보스' : ''}` /* v372 단계 던전은 단계 레벨로 */ : M.custom ? `특별 지역 · 권장 Lv.${M.lvMin < M.rec ? M.lvMin + '~' + M.rec : M.rec}${M.boss ? ' · 보스' : ''}${M.test ? ' · 🔒 시험 중 (관리자만)' : ''}` : M.hell ? `저승 ${M.gate}관문 · 몬스터 Lv.${100 + (M.gate - 1) * 5 + M.stage}${M.stage >= 5 ? ' · 대왕 Lv.' + M.rec : M.stage >= 3 ? ` · ${D.HELL.kills}마리 뒤 ${M.stage === 3 ? '옥졸' : '판관'}` : ` · ${D.HELL.kills}마리 잡으면 통과`}` : M.kind === 'village' ? (M.id === 'v9' ? '마지막 마을 · 부산진성 도원수' : M.kor ? M.tale : `마을 ${M.region + 1}${D.REGIONS[M.region].castle ? ' · 성' : ''}`) : `${M.kor ? (M.ship ? '배 위 싸움터' : '사냥터') : M.sid ? '샛길 ' + M.sid : '사냥터 ' + M.no} · 권장 Lv.${M.rec}${M.boss || M.lair ? ' · 보스' : ''}${M.tale && !M.sid ? ' · ' + M.tale : ''}` };
         const p = side && typeof side === 'object' ? (side.from != null ? arrivePos(map, side.from) || map.startL : side) : side === 'R' ? map.startR : side === 'door' ? doorFront(map) : side === 'pos' && S.x ? { x: S.x, y: S.y } : map.startL;
         G.px = p.x; G.py = p.y;
         if (solidAt(map, G.px, G.py)) { const q = map.startL; G.px = q.x; G.py = q.y; }
@@ -2533,7 +2533,7 @@
         return ptLead() ? 'host' : 'guest';
       }
       function ptDefs(M) {   // 이 지도에서 나올 수 있는 몬스터 종류 (두 컴퓨터에서 같은 순서)
-        const L = [M.mon, M.mon2, M.bossMon]; if (M.boss) { const mi = M.minion || (D.MAPS.find(q => q.kind === 'field' && q.no === M.no - 1) || {}).mon; if (mi) L.push(mi); }
+        const L = [M.mon, M.mon2, M.bossMon, M.mon3]; if (M.boss) { const mi = M.minion || (D.MAPS.find(q => q.kind === 'field' && q.no === M.no - 1) || {}).mon; if (mi) L.push(mi); }
         (M.monList || []).forEach(e => L.push(e.mon));
         if (M.hell) { const g = D.HELL.gates[M.gate - 1]; if (g) [g.mob, g.mob2, g.guard, g.judge, g.boss].forEach(d => { if (d) L.push(d); }); }   // v380 저승 (dgRemap 이 g.boss 를 그대로 견줌)
         return L;
@@ -2643,7 +2643,7 @@
           const low = lvl < S.lv - 10 ? 0.2 : 1;
           gainExp(Math.round(e * low * (1 + (ST.expP || 0) / 100) * earlyExpK()));
           const gold = Math.round(g * (1 + (ST.goldP || 0) / 100)); S.gold += gold; if (q && gold) float(q.x, q.y - q.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F');
-          if (m.b && G.map) { S.bosses[G.map.M.id] = (S.bosses[G.map.M.id] || 0) + 1; const bk = q && q.def && q.def.name; if (bk) { const W = S.bossWon || (S.bossWon = {}); W[bk] = Math.max(W[bk] || 0, lvl); } bossReward(); if (q) G.title = { t: 0, text: '보스 처치!', sub: q.name + ' (파티)' }; }
+          if (m.b && G.map) { S.bosses[G.map.M.id] = (S.bosses[G.map.M.id] || 0) + 1; const bk = q && q.def && !q.def.region && q.def.name; if (bk) { const W = S.bossWon || (S.bossWon = {}); W[bk] = Math.max(W[bk] || 0, lvl); } bossReward(); if (q) G.title = { t: 0, text: '보스 처치!', sub: q.name + ' (파티)' }; }
         }
         const drops = [];
         (Array.isArray(m.d) ? m.d : []).slice(0, 20).forEach(sp => { const id = ptDropMake(sp); if (id) drops.push(id); });
@@ -2657,7 +2657,7 @@
       function ptDgKill(q) {
         if (!q || q.ptKilled || !G.map) return; q.ptKilled = true; const M = G.map.M;
         if (q.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(M), t = dgTierRaw(); if (k) { S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { S.dgClr[k] = t; dgNews(k, t); } } }   // 구슬은 파티라 없음
-        if (q.boss || q.def.kind === 'boss') { const bk = q.def.name; if (bk) { const W2 = S.bossWon || (S.bossWon = {}); W2[bk] = Math.max(W2[bk] || 0, q.lvl || 1); } }
+        if (q.boss || q.def.kind === 'boss') { const bk = !q.def.region && q.def.name; if (bk) { const W2 = S.bossWon || (S.bossWon = {}); W2[bk] = Math.max(W2[bk] || 0, q.lvl || 1); } }
         if (M.sx) sasinKill(q);
         if (M.ys) ysKill(q);   // v379
         if (M.jj) jjKill(q); if (M.nk) ndKill(q); if (M.cj) cjKill(q); if (M.dr) drKill(q); if (M.bs) bsKill(q); if (M.hell) hellKill(q);   // v380
@@ -2905,8 +2905,8 @@
       /* 보스 등장 장면 (fx3d.js · 3D 로 미리 찍은 영상). 혼자일 때만 · 접속마다 보스마다 한 번 */
       function bossIntro(M) {
         const T = window.GoRPG3; if (!T) return;
-        [M.prev, M.next].forEach(q => { if (q && MAPBY[q] && MAPBY[q].boss) T.warm(MAPBY[q]); });
-        if (!M.boss || G.party || G.duel || G.rq || pane || G.paused || SET.bossCut === 'off') return;
+        [M.prev, M.next].forEach(q => { if (q && MAPBY[q] && (MAPBY[q].boss || MAPBY[q].lair)) T.warm(MAPBY[q]); });
+        if (!(M.boss || M.lair) || G.party || G.duel || G.rq || pane || G.paused || SET.bossCut === 'off') return;
         T.play(screenEl, { M, lv: (G.mons.find(m => m.boss) || { lvl: M.rec }).lvl, start: () => { G.paused = true; G.cut3 = true; G.keys = {}; G.btnDown = {}; G.joy = null; },
           boom: () => sfxBoom(), end: full => { G.paused = false; G.cut3 = false; G.keys = {}; if (full) G.shake = Math.max(G.shake || 0, 8); try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ } } });
       }
@@ -2936,7 +2936,8 @@
           G.mons.push(makeMon(M.mon, M.rec + 2, true));
           const minion = M.minion || D.MAPS.find(m => m.kind === 'field' && m.no === M.no - 1).mon;
           for (let i = 0; i < 18; i++) G.mons.push(makeMon(minion, M.rec - 1));   /* v232 선생님 11/29: 2배 (9 → 18) */   // v109 몬스터 1.5배 (6 → 9)
-        } else for (let i = 0; i < 36; i++) G.mons.push(makeMon(M.mon2 && i % (M.mix || 3) === (M.mix || 3) - 1 ? M.mon2 : M.mon, M.rec - 1 + (Math.random() < 0.5 ? 0 : 1)));   // v80 왜군 진지: 다른 왜군이 섞여 나옴 · v109 몬스터 1.5배 (12 → 18)
+        } else { if (M.lair) G.mons.push(makeMon(M.bossMon, M.bossLv, true));   // 12/30 일본·중국 사냥터에 함께 나오는 보스 (regionboss.js LAIR)
+          for (let i = 0; i < (M.lair ? 24 : 36); i++) G.mons.push(makeMon(M.mon3 && i % 3 === 1 ? M.mon3 : M.mon2 && i % (M.mix || 3) === (M.mix || 3) - 1 ? M.mon2 : M.mon, M.rec - 1 + (Math.random() < 0.5 ? 0 : 1))); }   // v80 왜군 진지: 다른 왜군이 섞여 나옴 · v109 몬스터 1.5배 (12 → 18)
       }
       /* v69 저승 보스 기술: 기술 목록(data.js HELL.gates 의 skills)에서 골라 씀. 체력 절반 아래 = 분노(더 자주·더 많이)
        *  slam 내려찍기 · charge 돌진 · blades 칼비 · ring 사방 탄 · fan 부채꼴 탄 · summon 망령 3마리 */
@@ -5909,7 +5910,7 @@
         m.dead = true; m.respawn = m.boss ? (CFG.bossRespawnSec || 30) : (CFG.respawnSec || 3); S.kills++; quest.kill(m);
         if (ST.setKillHeal && !m.dummy && !G.dead && S.hp > 0) { const hh = Math.round(ST.hp * ST.setKillHeal / 100); S.hp = Math.min(ST.hp, S.hp + hh); G.texts.push({ x: G.px, y: G.py - 70, text: '+' + hh, color: '#7DFFC4', t: 0 }); }   // v262 의병 ② 잡으면 체력 5%
         if (ST.setTail && !m.dummy) { if (!(G.tailT > 0)) { float(G.px, G.py - 90, '순풍!', '#9EDCFF'); Fx.burst(G.px, G.py - 28, 12, Fx.pal('wind')); } G.tailT = (D.SETS.wh || {}).tailSec || 5; }   // v255 바람 사냥꾼 ③ 순풍
-        if (m.boss || m.def.kind === 'boss') { const bk = m.def.name; if (bk && !m.allRoom) { const W = S.bossWon || (S.bossWon = {}); W[bk] = Math.max(W[bk] || 0, m.lvl || 1); } }   // v174 Fight 보스 도전 열림   // v43 다시 나오는 시간 단축
+        if (m.boss || m.def.kind === 'boss') { const bk = m.def.name; if (bk && !m.allRoom && !m.def.region) { const W = S.bossWon || (S.bossWon = {}); W[bk] = Math.max(W[bk] || 0, m.lvl || 1); } }   // v174 Fight 보스 도전 열림   // v43 다시 나오는 시간 단축
         const tt0 = G.title;   // v396 던전이 띄운 보상 안내를 아래 '보스 처치!' 가 덮지 않게
         if (G.map.M.hell) hellKill(m);   // v69 저승 단계 진행
         if (G.map.M.sx) sasinKill(m);   // v150 사신의 땅

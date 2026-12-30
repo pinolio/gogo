@@ -28,7 +28,7 @@
   const VID = 'games/action/rpg/vid/', VER = 468, WAIT = 700;   // WAIT: 영상이 이만큼(ms) 안에 준비되지 않으면 건너뜀
   const seen = {}, pre = {};
   let on = null;
-  const of = M => (M && M.boss && M.mon ? INTRO[M.mon.ri + (M.mon.skin || '')] : null);
+  const who = M => (M && (M.lair ? M.bossMon : M.boss ? M.mon : null)), of = M => { const b = who(M); return b ? INTRO[b.ri + (b.skin || '')] : null; };
   /* 보스 방 바로 앞 맵에 오면 미리 받아 둠 */
   function warm(M) { const I = of(M); if (!I || pre[I.src] || seen[M.id]) return; const v = pre[I.src] = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = VID + I.src + '?v=' + VER; v.load(); }
   /* host = 게임 화면 칸 · o = { M, lv, boom(k), start(), end() } */
@@ -36,7 +36,7 @@
     const I = of(o.M); if (!I || on || seen[o.M.id] || !host) return false;
     warm(o.M); const v = pre[I.src]; seen[o.M.id] = 1;
     const el = document.createElement('div'); el.className = 'rg-bi'; el.innerHTML = '<div class="rg-bi-nm"><b></b><i></i></div><em>아무 키나 누르면 건너뛰기</em>';
-    el.style.cssText = '--c:' + I.col; el.querySelector('b').textContent = o.M.mon.name; el.querySelector('i').textContent = 'Lv.' + o.lv;
+    el.style.cssText = '--c:' + I.col; el.querySelector('b').textContent = who(o.M).name; el.querySelector('i').textContent = 'Lv.' + o.lv;
     el.insertBefore(v, el.firstChild); el.style.opacity = 0; host.appendChild(el);
     let done = false, hit = 0, raf = 0, began = false; const t0 = performance.now();
     const fin = skip => {

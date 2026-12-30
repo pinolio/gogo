@@ -80,8 +80,8 @@
       const m = BY[V.pick]; if (V.safe && WD) { const h = m ? WD.hotAt(m.id) : null; if (h != null) { note.textContent = `${title(m)} · 이 길의 요괴 기세 ${h} (${WD.hotOf(h)[1]})${WD.onRoad(WD.W().o, window.GoRPGGuild.RS[m.id]) ? ' · 토벌령이 내린 길' : ''}`; return; } if (!m) { note.textContent = WD.W().hot ? '초록 평온 · 노랑 술렁임 · 주황 위험 · 빨강 습격 · 깃발 토=토벌령, 공=공사, 잔=잔치, 침=요괴왕의 침공, 전=나라 전쟁, 보라색 균열 발생=차원의 균열이 열린 곳' : '길 소식을 받고 있어요…'; return; } }
       if (!m) { note.textContent = done ? `${C.name}를 모두 돌아보았어요!${askW}` : `${C.name} · 마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}${askW}`; return; }
       if (!vis.has(m.id) && m.big) { note.textContent = `${m.name} (큰 도시) · 아직 가 보지 않았어요 · Lv.${KR.lv0(m)}`; return; }
-      if (!vis.has(m.id)) { note.textContent = `아직 가 보지 않은 ${m.kind === 'village' ? '마을' : m.boss ? '보스 스테이지' : '스테이지'} · Lv.${m.kind === 'village' ? KR.lv0(m) : m.rec}`; return; }
-      note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (m.noForge ? ' · 대장간 없음' : ' · 대장간 있음') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}${m.boss ? ` · 보스 ${m.mon.name}` : ''}`) + ecoTxt(m) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
+      if (!vis.has(m.id)) { note.textContent = `아직 가 보지 않은 ${m.kind === 'village' ? '마을' : m.boss || m.lair ? '보스 스테이지' : '스테이지'} · Lv.${m.kind === 'village' ? KR.lv0(m) : m.rec}`; return; }
+      note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (m.noForge ? ' · 대장간 없음' : ' · 대장간 있음') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}${m.boss || m.lair ? ` · 보스 ${(m.lair ? m.bossMon : m.mon).name}` : ''}`) + ecoTxt(m) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
     };
     // 길 안전: 요괴 기세에 따라 길 색을 바꾸고 달리는 상단 마차를 보여 줌 (guildui.js)
     const WD = o.world, hotCol = (a, b) => { const h = WD.hotAt(a) != null ? WD.hotAt(a) : WD.hotAt(b); return h == null ? '#8FE3FF' : WD.hotOf(h)[2]; };
@@ -113,7 +113,7 @@
         if (vil && m.big) box.push([p[0] - r, p[1] - r, p[0] + r, p[1] + r]);
         c.lineWidth = far ? (m.big ? 1.8 : 0.8) : vil ? 2.5 : 2; c.strokeStyle = '#1D2340';
         if (vil && (been || m.big)) { c.fillStyle = !been ? '#BFE0FF' : DG[id] ? '#FF6B6B' : m.big ? '#FFD23F' : '#FFFFFF'; c.beginPath(); c.moveTo(p[0], p[1] - r); c.lineTo(p[0] + r, p[1] - r * 0.1); c.lineTo(p[0] + r * 0.7, p[1] - r * 0.1); c.lineTo(p[0] + r * 0.7, p[1] + r * 0.8); c.lineTo(p[0] - r * 0.7, p[1] + r * 0.8); c.lineTo(p[0] - r * 0.7, p[1] - r * 0.1); c.lineTo(p[0] - r, p[1] - r * 0.1); c.closePath(); c.fill(); c.stroke(); }
-        else { c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fillStyle = m.boss ? '#FF7A59' : !been ? '#CFE4FF' : m.ship ? '#5FD0FF' : '#FFE45C'; c.fill(); c.stroke(); if (!been && r > 4) { c.font = `${Math.round(r * 1.7)}px ${F}`; c.fillStyle = '#1D4FB8'; c.fillText('?', p[0], p[1] + 0.5); } }
+        else { c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fillStyle = m.boss || m.lair ? '#FF7A59' : !been ? '#CFE4FF' : m.ship ? '#5FD0FF' : '#FFE45C'; c.fill(); c.stroke(); if (!been && r > 4) { c.font = `${Math.round(r * 1.7)}px ${F}`; c.fillStyle = '#1D4FB8'; c.fillText('?', p[0], p[1] + 0.5); } }
         tags.push([id, m, p, r, been, vil]);
       });
       // 부탁 표시: 빨간 느낌표 = 아직 안 들어준 부탁 · 초록 체크 = 들어준 부탁
@@ -122,8 +122,8 @@
       const tagOf = ([id, m, p, r, been, vil]) => {
         if (id === me) { c.lineWidth = 3.5; c.strokeStyle = '#FF2F45'; c.beginPath(); c.arc(p[0], p[1], r + 5, 0, 7); c.stroke(); label(`나 · ${m.name}`, p, r + 6, 15, '#FF2F45', '#FFFFFF', true); return; }
         if (!been && m.big) { label(m.name, p, r, u > 0.6 ? 14 : 12, '#E3F1FF', '#1D4FB8'); return; }
-        if (!been) { label(`${m.boss ? '보스 ' : ''}Lv.${vil ? KR.lv0(m) : m.rec}`, p, r, 11, m.boss ? '#D63A2A' : '#2F6BD8', '#FFFFFF'); return; }
-        if (vil) { if ((m.small && u < 0.55 || far && !m.big) && id !== V.pick) return; label(m.name + (DG[id] && u > 0.75 ? ` · ${DG[id]}` : ''), p, r, (u > 0.6 ? 15 : 12) - (m.small ? 2 : 0), m.small ? '#FFF1B8' : '#FFD23F', '#1D2340'); } else if (u > 0.75 || id === V.pick) label((m.boss ? '보스 · ' : '') + (u > 1.1 || id === V.pick ? `${title(m)} Lv.${m.rec}` : title(m)), p, r, 12, m.boss ? '#D63A2A' : '#1D2340', m.boss ? '#FFFFFF' : '#FFF6C2');
+        if (!been) { label(`${m.boss || m.lair ? '보스 ' : ''}Lv.${vil ? KR.lv0(m) : m.rec}`, p, r, 11, m.boss || m.lair ? '#D63A2A' : '#2F6BD8', '#FFFFFF'); return; }
+        if (vil) { if ((m.small && u < 0.55 || far && !m.big) && id !== V.pick) return; label(m.name + (DG[id] && u > 0.75 ? ` · ${DG[id]}` : ''), p, r, (u > 0.6 ? 15 : 12) - (m.small ? 2 : 0), m.small ? '#FFF1B8' : '#FFD23F', '#1D2340'); } else if (u > 0.75 || id === V.pick) label((m.boss || m.lair ? '보스 · ' : '') + (u > 1.1 || id === V.pick ? `${title(m)} Lv.${m.rec}` : title(m)), p, r, 12, m.boss || m.lair ? '#D63A2A' : '#1D2340', m.boss || m.lair ? '#FFFFFF' : '#FFF6C2');
       };
       /* 산·강·바다·섬 이름: 큰 도시 다음에 자리를 잡고, 겹치면 적지 않음 (독도만은 꼭) · 산 = 초록 세모, 섬 = 점, 강·바다 = 테두리 글씨 */
       const TXT = { sea: ['#E6F7FF', '#1B5E96', 15], isle: ['#FFFFFF', '#1D2340', 12], land: ['#FFF6C2', '#4A3A12', 14], river: ['#D9F3FF', '#175C9A', 12], lake: ['#D9F3FF', '#175C9A', 11] };

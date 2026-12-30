@@ -256,6 +256,19 @@
     cn: [mon('cn_jiangshi', '콩콩 강시', 'aggro', 'dark', 66, 'ghost', ['#3A5A8A', '#22344E', '#D8E8C8', '#FFD23F']), mon('cn_terra', '깨어난 병마용', 'aggro', 'earth', 68, 'ashigaru', ['#B08A62', '#6E5238', '#D8B890', '#5A4030']),
       mon('cn_lion', '성난 돌사자', 'calm', 'earth', 64, 'imp', ['#9AA6B0', '#5E6A74', '#D8E0E6', '#FFD23F']), mon('cn_fox', '아홉 꼬리 흰 여우', 'shoot', 'light', 62, 'gumiho', ['#F0E8E0', '#B8A8A0', '#FFFFFF', '#FF8A3D'])]
   };
+  /* 그 나라에만 나오는 요괴와 동물 (선생님 12/30 "중국도 중국만의 요괴나 동물이 있다면 추가해줘. 일본도 마찬가지야"). region.js 가 땅에 맞게 나눔. 일본 = 에도 때 요괴 그림책 속 요괴와 일본원숭이 · 중국 = 『산해경』과 설날 이야기 속 괴수, 판다·들창코원숭이·쌍봉낙타
+   *  MON 의 차례는 새 던전이 쓰는 몬스터와 이어져 있어 거기에 더하지 않고 따로 둠. 맨 끝 = 나오는 땅 */
+  const wild = (land, ...a) => Object.assign(mon(...a), { land: land.split(' ') });
+  const WILD = {
+    jp: [wild('mount cave war ruin', 'jp_wall', '벽 요괴 누리카베', 'calm', 'earth', 70, 'golem', ['#9A9A96', '#5E5E5C', '#D0D0CA', '#7A9A5A']), wild('field war ruin', 'jp_nekomata', '두 꼬리 고양이 네코마타', 'aggro', 'fire', 62, 'imp', ['#E08A3A', '#4A3020', '#FFF0D8', '#7FD8FF']),
+      wild('forest cave ruin', 'jp_spider', '땅거미 요괴 쓰치구모', 'aggro', 'dark', 50, 'scorpion', ['#6A4A32', '#36241A', '#C89A6A', '#FFD23F']), wild('field mount wet', 'jp_weasel', '낫 족제비 가마이타치', 'aggro', 'wind', 62, 'ghost', ['#F4F0E4', '#A89A80', '#FFFFFF', '#8AD8A0']),
+      wild('mount volcano war', 'jp_raiju', '번개 짐승 라이주', 'aggro', 'thunder', 60, 'beast', ['#5A88D8', '#2C4A8A', '#C0DCFF', '#FFE45C']), wild('snow', 'jp_snow', '눈의 요괴 유키온나', 'shoot', 'water', 70, 'ghost', ['#D8F0FF', '#8AB8D8', '#FFFFFF', '#7FD8FF']),
+      wild('field forest wet', 'jp_tanuki', '둔갑 너구리', 'calm', 'earth', 60, 'imp', ['#8A6440', '#4A3422', '#E8D0A8', '#6BC86B']), wild('snow volcano forest', 'jp_monkey', '심술쟁이 온천 원숭이', 'aggro', 'fire', 58, 'imp', ['#A8967A', '#6A5A46', '#E0D2B8', '#E0605A'])],
+    cn: [wild('volcano sand mount war', 'cn_bifang', '외발 불새 필방', 'shoot', 'fire', 72, 'bat', ['#3A9A9A', '#1E5A64', '#D8F4F0', '#FF6A3D']), wild('wet cave', 'cn_xiangliu', '머리 많은 뱀 상류', 'shoot', 'water', 74, 'dragon', ['#3E7A44', '#1E4426', '#A8D890', '#FFD23F']),
+      wild('mount forest war', 'cn_qiongqi', '날개 호랑이 궁기', 'aggro', 'wind', 66, 'beast', ['#E08A3A', '#4A2A1A', '#FFF0D8', '#D8E8F0']), wild('ruin war cave', 'cn_taotie', '먹보 괴수 도철', 'aggro', 'dark', 64, 'beast', ['#4A8A78', '#24483E', '#A8D8C0', '#FFD23F']),
+      wild('snow field', 'cn_nian', '섣달그믐 괴수 연', 'aggro', 'fire', 66, 'beast', ['#D2343A', '#7A1A20', '#FFD890', '#FFD23F']), wild('forest wet', 'cn_panda', '싸움꾼 판다', 'calm', 'earth', 64, 'golem', ['#F0F0EA', '#2A2A30', '#FFFFFF', '#6BC86B']),
+      wild('forest mount snow', 'cn_goldmonkey', '황금 들창코원숭이', 'aggro', 'light', 60, 'imp', ['#F0A83A', '#A8641A', '#FFE8B0', '#7FC8F0']), wild('sand field', 'cn_camel', '성난 쌍봉낙타', 'aggro', 'earth', 72, 'beast', ['#A8764A', '#6A4628', '#E0BC90', '#FFF0D8'])]
+  };
   /* ---------- 마을 모습: 집 · 건물 · 장터 물건 · 명소 (world.js 가 씀) ---------- */
   /* 도시 꾸미기 자료 (natcity.js 가 씀): 그림 이름은 img/v79
    *  house 도시의 집 · hut 작은 마을의 집 = [그림, 폭px, 막는 칸 가로, 세로] · pond 광장 연못 · garden 정원 · tree 가로수 · bloom 꽃나무 · lamp 등불 · guard 명소 앞 한 쌍 · pot 화분 · stall 가판대 · shed 창고 · gate 아래 출구의 문 · water 운하가 흐르는 도시 */
@@ -303,5 +316,5 @@
   };
   const JOBNAME = { jp: { 상인: '떠돌이 상인', 목동: '말 돌보는 사람', 대장장이: '쇠 다루는 장인' }, cn: { 상인: '차 나르는 상인', 목동: '들판의 말몰이꾼', 대장장이: '쇠 다루는 장인' } };
   const NOSAY = /제주|닷새|온 나라/;   // 조선 이야기가 담긴 말은 두 나라에서 쓰지 않음
-  window.GoRPGAsia = { MON, LOOK, MARK, markOf, FOLK, STORY, JOBNAME, NOSAY, TOWNS, ROADS, FIX, GATE_LV, BIG: [...JP.big, ...CN.big], SIGHT: { jp: JP.sight, cn: CN.sight }, NAME: { jp: '일본', cn: '중국' } };
+  window.GoRPGAsia = { MON, WILD, LOOK, MARK, markOf, FOLK, STORY, JOBNAME, NOSAY, TOWNS, ROADS, FIX, GATE_LV, BIG: [...JP.big, ...CN.big], SIGHT: { jp: JP.sight, cn: CN.sight }, NAME: { jp: '일본', cn: '중국' } };
 })();
