@@ -2533,7 +2533,7 @@
         return ptLead() ? 'host' : 'guest';
       }
       function ptDefs(M) {   // 이 지도에서 나올 수 있는 몬스터 종류 (두 컴퓨터에서 같은 순서)
-        const L = [M.mon, M.mon2, M.bossMon, M.mon3]; if (M.boss) { const mi = M.minion || (D.MAPS.find(q => q.kind === 'field' && q.no === M.no - 1) || {}).mon; if (mi) L.push(mi); }
+        const L = [M.mon, M.mon2, M.bossMon, M.mon3, ...(M.foe || [])]; if (M.boss) { const mi = M.minion || (D.MAPS.find(q => q.kind === 'field' && q.no === M.no - 1) || {}).mon; if (mi) L.push(mi); }
         (M.monList || []).forEach(e => L.push(e.mon));
         if (M.hell) { const g = D.HELL.gates[M.gate - 1]; if (g) [g.mob, g.mob2, g.guard, g.judge, g.boss].forEach(d => { if (d) L.push(d); }); }   // v380 저승 (dgRemap 이 g.boss 를 그대로 견줌)
         return L;
@@ -2937,7 +2937,7 @@
           const minion = M.minion || D.MAPS.find(m => m.kind === 'field' && m.no === M.no - 1).mon;
           for (let i = 0; i < 18; i++) G.mons.push(makeMon(minion, M.rec - 1));   /* v232 선생님 11/29: 2배 (9 → 18) */   // v109 몬스터 1.5배 (6 → 9)
         } else { if (M.lair) G.mons.push(makeMon(M.bossMon, M.bossLv, true));   // 12/30 일본·중국 사냥터에 함께 나오는 보스 (regionboss.js LAIR)
-          for (let i = 0; i < (M.lair ? 24 : 36); i++) G.mons.push(makeMon(M.mon3 && i % 3 === 1 ? M.mon3 : M.mon2 && i % (M.mix || 3) === (M.mix || 3) - 1 ? M.mon2 : M.mon, M.rec - 1 + (Math.random() < 0.5 ? 0 : 1))); }   // v80 왜군 진지: 다른 왜군이 섞여 나옴 · v109 몬스터 1.5배 (12 → 18)
+          for (let i = 0; i < (M.lair ? 24 : 36); i++) G.mons.push(makeMon(window.GoRPGFoe && GoRPGFoe.at(M, i) || (M.mon3 && i % 3 === 1 ? M.mon3 : M.mon2 && i % (M.mix || 3) === (M.mix || 3) - 1 ? M.mon2 : M.mon), M.rec - 1 + (Math.random() < 0.5 ? 0 : 1))); }   // v80 왜군 진지: 다른 왜군이 섞여 나옴 · v109 몬스터 1.5배 (12 → 18)
       }
       /* v69 저승 보스 기술: 기술 목록(data.js HELL.gates 의 skills)에서 골라 씀. 체력 절반 아래 = 분노(더 자주·더 많이)
        *  slam 내려찍기 · charge 돌진 · blades 칼비 · ring 사방 탄 · fan 부채꼴 탄 · summon 망령 3마리 */
