@@ -9,7 +9,7 @@
  * ========================================================= */
 (function () {
   'use strict';
-  const CFG = { NAT: [4, 400], GUILD: [0.6, 300], TOWN: [0.5, 300], WANT: 3 };
+  const CFG = { NAT: [4, 400], GUILD: [0.6, 300], TOWN: [0.5, 300], WANT: 3, OFF: [0, 0.01, 0.01, 0.02, 0.02, 0.03, 0.03, 0.04, 0.05], GLV: 10, NEAR: 420, SPD: 105 };   // OFF 신분마다 포션·장비·강화 할인 (채집물은 되팔 수 있어 뺌) · GLV 수배 중 호위무사 레벨 더하기 · NEAR·SPD 포졸이 알아보는 거리와 걸음
   // [평판, 나라 공로, 상단 [친분, 몇 곳], 마을 [친분, 몇 곳], 색, [조선, 일본, 중국]]
   const STEP = [
     [0, 0, null, null, '#FFFFFF', ['백성', '조닌', '백성']],
@@ -31,5 +31,33 @@
     const nat = M.indexOf(Math.max(...M)), bad = sum(vals(d.hate)) + sum(vals(d.rob)), x = STEP[k + 1];
     return { k, nat, name: STEP[k][5][nat], color: STEP[k][4], sc, p, mer, bad, wanted: bad >= CFG.WANT, next: x ? { name: x[5][nat], sc: x[0], need: need(x) } : null };
   }
-  window.GoRPGStanding = { CFG, STEP, calc };
+  // 이름표에 쓰는 번호: 단계×3+나라 · WANTED 수배자 · −1 없음(백성이거나 숨김)
+  const WANTED = 27, code = z => (z.wanted ? WANTED : z.k ? z.k * 3 + z.nat : -1), tag = n => (n === WANTED ? ['수배자', '#FF8A7A'] : n > 2 && n < WANTED ? [STEP[Math.floor(n / 3)][5][n % 3], STEP[Math.floor(n / 3)][4]] : null);
+  const COP = [
+    { name: '포졸', img: 'npc_guard', lines: ['게 섰거라! 보부상을 친 자가 너로구나.', '방에 붙은 얼굴과 똑같구나. 순순히 배상하거라.', '이장 댁에서 상단에 배상금을 내면 방을 떼어 주겠다.'] },
+    { name: '도신', img: 'tf_jp21', lines: ['거기 멈추시오! 부교쇼에서 찾는 얼굴이군.', '마차를 친 죄가 무겁소. 어서 배상하시오.', '이장 댁에서 배상금을 내면 이름을 지워 주겠소.'] },
+    { name: '포쾌', img: 'rs_cn1', lines: ['멈춰라! 아문에서 너를 찾고 있다.', '표국의 짐을 친 자로군. 벌을 면하려면 배상해라.', '이장 댁에서 배상금을 내면 방문을 거두겠다.'] }
+  ];
+  function engine(X, U) {   // U = { W, FO, VL, onUp }
+    const { G } = X, S = () => X.S(); let z = null, at = 0, was = null, sent = null;
+    const now = f => { if (f || !z || Date.now() - at > 1000) { at = Date.now(); z = calc({ merit: U.W().merit, fond: U.W().fond, town: (S().tw || {}).f, hate: U.W().hate, rob: U.VL.W().cnt }); } return z; };
+    const ready = () => !!(U.W().n && U.W().g), off = () => { if (!ready()) return 0; const q = now(); return q.wanted ? 0 : CFG.OFF[q.k]; };
+    const defs = V => { if (!ready() || !now(true).wanted || !V.big) return []; const c = COP[U.FO.natOf(V)]; return [0, 1].map(() => ({ name: c.name, img: c.img, h: 66, color: '#FFB0A0', cop: true, lines: c.lines })); };
+    function tick(dt) {
+      if (!ready()) return; const q = now(), n = code(q);
+      if (was) {   // 처음 읽은 값은 알리지 않음
+        if (q.wanted && !was.wanted) G.title = { t: 0, text: '수배자가 되었어요', sub: '배상금을 내거나 사흘이 지나면 풀려요 · 스탯 창의 「신분」에서 볼 수 있어요' };
+        else if (!q.wanted && was.wanted) X.say('수배가 풀렸어요. 신분을 되찾았어요', 4); else if (!q.wanted && q.k > was.k) { G.title = { t: 0, text: `「${q.name}」 신분에 올랐어요`, sub: `종합 평판 ${q.sc} · 포션, 장비, 강화를 ${Math.round(CFG.OFF[q.k] * 100)}% 싸게 해요` }; X.Fx.levelUp(G.px, G.py); }
+      }
+      was = q; if (sent !== n) { sent = n; if (X.retrack) X.retrack(); }
+      if (G.map && !G.room && !G.duel) G.npcs.forEach(p => {   // 포졸이 알아보고 쫓아옴 (말만 걸고 싸우지는 않음)
+        if (!p.def.cop) return; if (!q.wanted) { p.walker = true; p.moving = false; return; } const dx = G.px - p.x, dy = G.py - p.y, d = Math.hypot(dx, dy), go = d < CFG.NEAR && d > 84 && Math.hypot(p.hx - p.x, p.hy - p.y) < CFG.NEAR * 1.5; p.walker = d >= CFG.NEAR; if (p.walker) { p.hx = p.x; p.hy = p.y; return; }
+        p.moving = false; if (d > 4) p.face = dx < 0 ? -1 : 1; if (go) { const vx = dx / d * CFG.SPD * dt, vy = dy / d * CFG.SPD * dt; if (!X.solid(G.map, p.x + vx + Math.sign(vx) * 10, p.y - 4)) { p.x += vx; p.moving = true; } if (!X.solid(G.map, p.x, p.y + vy - 4 + Math.sign(vy) * 4)) { p.y += vy; p.moving = true; } p.walk = (p.walk || 0) + dt; }
+        if ((p.cst = (p.cst || 0) - dt) <= 0 && d < 240) { p.cst = 5; p.ci = ((p.ci == null ? Math.floor(Math.random() * 3) : p.ci) + 1) % 3; p.say = p.def.lines[p.ci]; p.sayT = 3.6; }
+      });
+    }
+    const why = () => { if (!ready()) return ''; const q = now(), o = off(); return q.wanted ? '<p class="sub"><b style="color:#FFB36B">수배 중</b> · 신분 할인을 받을 수 없어요</p>' : o ? `<p class="sub"><b style="color:${q.color}">${q.name} 신분</b> · 포션, 장비, 강화를 ${Math.round(o * 100)}% 싸게 해요</p>` : ''; };
+    return { now, off, defs, tick, why, code: () => (ready() && !S().sdOff ? code(now()) : -1), guardN: () => (ready() && now().wanted ? 1 : 0), guardLv: () => (ready() && now().wanted ? CFG.GLV : 0) };
+  }
+  window.GoRPGStanding = { CFG, STEP, WANTED, calc, code, tag, engine };
 })();
