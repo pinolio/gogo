@@ -1,5 +1,5 @@
 /* =========================================================
- * 무기 스킬 — 무기 종류마다 8가지, 모두 120가지 (선생님 12/29 22:20)
+ * 무기 스킬 — 무기 종류마다 8가지 120가지 (선생님 12/29 22:20) + 기본 스킬 하 55가지 (MORE) + 기본 스킬 상 34가지 (SANG · 12/30)
  *  「검을 들고 있는데 마법을 쓰는 게 이상해. 무기를 들면 그 종류의 스킬을 기본 스킬로. 재사용은 3~10초. 좋은 스킬은 던전 1·2·3단계를 깨고 관련 있는 지역에서」
  *  - 1번은 그 무기를 처음 들 때 저절로 익힘 · 2~4번은 모든 마을 · 5·6번은 던전 1단계 · 7번은 2단계 · 8번은 3단계를 깨고 정해진 고장에서 (스킬마다 깨야 하는 던전이 정해져 있음: 아래 GDG)
  *  - 배우거나 쓰려면 그 종류의 무기를 들고 있어야 함 (맨손 = 전투 장갑) · 스킬 칸 1~4 는 무기 종류마다 따로 저장 (game.js wsSync)
@@ -13,7 +13,7 @@
 (function () {
   'use strict';
   const D = window.GoRPGData;
-  const LV = [1, 10, 20, 35, 50, 65, 80, 95], GATE = [0, 0, 0, 0, 1, 1, 2, 3], RATE = [1.5, 2.1, 2.3, 2.5, 3, 3.1, 3.6, 4.2], MP = [3, 7, 11, 16, 24, 28, 36, 44], PVP = [0.6, 0.75, 0.8, 0.9, 1, 1, 1.1, 1.2];
+  const LV = [1, 10, 20, 35, 50, 65, 80, 95, 5, 15, 25, 30, 40], GATE = [0, 0, 0, 0, 1, 1, 2, 3], RATE = [1.5, 2.1, 2.3, 2.5, 3, 3.1, 3.6, 4.2, 2, 2.2, 2.35, 2.45, 2.55], MP = [3, 7, 11, 16, 24, 28, 36, 44, 5, 9, 13, 15, 18], PVP = [0.6, 0.75, 0.8, 0.9, 1, 1, 1.1, 1.2, 0.7, 0.75, 0.8, 0.85, 0.9];   // 앞 8개 = 1~8번 · 그 뒤 = 9번부터 (모두 기본 스킬 하)
   const A = { r: 200, aim: 1 };
   const LIST = {
     sw: [
@@ -167,6 +167,163 @@
       ['폭풍의 눈', 'wind', 'nova', 10, 0.95, { r: 150 }, '둘레의 적을 멀리 밀어내요. 3초 동안 바람이 나를 감싸 적을 때리고 체력을 채워요']
     ]
   };
+  /* 기본 스킬 하 (마을에서 조건 없이 배움) 를 무기마다 11~12개로 늘리려고 더한 55가지 (선생님 12/30 16:09) · 번호는 9번부터 */
+  const MORE = {
+    sw: [
+      ['칼에 힘 싣기', 'light', 'nova', 5, 1, { r: 120, own: 1 }, '칼에 힘을 싣고 조금 빨라져요. 4초 안에 하는 다음 공격이 크게 베며 적을 기절시켜요'],
+      ['파고들어 찌르기', 'water', 'dash', 4.5, 1, { r: 210, aim: 1, move: 1 }, '앞으로 파고든 뒤 가장 가까운 적을 깊이 찔러요'],
+      ['검바람 세 줄', 'wind', 'bolt', 5, 1, { r: 260, aim: 1 }, '칼바람 세 줄을 부챗살처럼 날려요. 지나가는 길의 적을 모두 베어요'],
+      ['땅에 꽂은 칼', 'earth', 'pool', 8, 0.9, { r: 280 }, '큰 칼을 적 곁에 꽂아요. 4초 동안 칼에서 퍼지는 울림이 둘레를 때리고 느리게 해요'],
+      ['모아 가르기', 'fire', 'nova', 7, 1, { r: 130, aim: 1 }, '칼을 높이 들고 힘을 모아요. <b>다시 누르면</b> 불길과 함께 크게 갈라요. 오래 모을수록 세져요']
+    ],
+    st: [
+      ['도깨비불 셋', 'fire', 'bolt', 5, 1, { r: 330 }, '도깨비불 세 개가 둘레를 돌다가 가까운 적을 찾아가요']
+    ],
+    bw: [
+      ['하늘 화살비', 'light', 'rain', 7, 1, { r: 330 }, '하늘로 화살을 쏘아 올려요. 2초 동안 적이 있는 곳에 화살비가 내려요'],
+      ['쫓아가는 화살 셋', 'wind', 'bolt', 5, 1, { r: 330 }, '바람을 탄 화살 세 대가 휘어지며 가까운 적을 쫓아가요']
+    ],
+    sp: [
+      ['세 갈래 찌르기', 'light', 'beam', 4, 1, { r: 180, aim: 1 }, '창을 세 방향으로 한꺼번에 찔러 앞의 적을 넓게 맞혀요'],
+      ['물러나며 던지기', 'water', 'bolt', 5, 1, { r: 300, aim: 1, move: 1 }, '뒤로 훌쩍 물러나며 창을 던져요. 창은 적을 꿰뚫고 느리게 해요'],
+      ['창 돌리기', 'wind', 'nova', 6, 1, { r: 115 }, '1초 동안 창을 돌려 받는 피해를 줄이고, 끝에 둘레의 적을 밀어내요'],
+      ['솟아오르는 창', 'earth', 'beam', 7, 1, { r: 260, aim: 1 }, '땅을 찌르면 창날이 앞으로 줄지어 솟아 적을 띄워요']
+    ],
+    ax: [
+      ['빨아들이는 도끼', 'wind', 'nova', 7, 1, { r: 120 }, '2초 동안 도끼를 휘두르며 돌아요. 둘레의 적이 바람에 끌려와요'],
+      ['싸움의 함성', 'fire', 'nova', 8, 1, { r: 120, own: 1 }, '크게 소리쳐 둘레의 적을 느리게 해요. 다음 공격은 아주 세지고 내 체력이 6% 차요'],
+      ['땅 가르는 도끼질', 'earth', 'beam', 6, 1, { r: 260, aim: 1 }, '땅을 내려찍어요. 갈라진 틈이 앞으로 뻗으며 적을 때려요']
+    ],
+    dg: [
+      ['독 묻힌 칼', 'dark', 'nova', 4, 1, { r: 85, aim: 1 }, '독 묻힌 단검으로 베어요. 맞은 적은 3초 동안 독으로 더 다쳐요'],
+      ['어둠에 숨기', 'dark', 'dash', 7, 1, { r: 120, own: 1 }, '1.5초 동안 몸을 숨기고 빨라져요. 4초 안에 하는 다음 공격이 급소를 찔러요'],
+      ['칼날 뿌리기', 'wind', 'nova', 5, 1, { r: 140 }, '단검 열 자루를 사방으로 뿌려요'],
+      ['구르며 던지기', 'water', 'bolt', 4, 1, { r: 240, move: 1 }, '한 바퀴 구르며 공격을 피하고 단검 두 자루를 던져요']
+    ],
+    gn: [
+      ['산탄 쏘기', 'fire', 'nova', 4, 1, { r: 120, aim: 1 }, '넓게 퍼지는 탄을 쏘아요. 가까이 있는 적일수록 세게 맞고 뒤로 밀려나요'],
+      ['그물 쏘고 물러나기', 'earth', 'bolt', 7, 1, { r: 300, aim: 1, move: 1 }, '그물을 쏘아 적의 발을 묶고, 나는 뒤로 물러나요'],
+      ['연막탄', 'wind', 'pool', 8, 1, { r: 300 }, '연막탄을 던져요. 3초 동안 연기 속의 적은 느려지고 다쳐요'],
+      ['통통 튀는 폭탄', 'thunder', 'bolt', 5.5, 1, { r: 300 }, '폭탄이 세 번 통통 튀며 튈 때마다 터져요']
+    ],
+    bo: [
+      ['봉 던지기', 'wind', 'bolt', 5, 1, { r: 260, aim: 1 }, '봉이 빙글빙글 날아갔다가 손으로 돌아와요'],
+      ['세 박자 봉', 'thunder', 'nova', 6, 1, { r: 120, aim: 1, re: 0.4 }, '<b>세 번 이어 눌러요.</b> 찌르고, 휘두르고, 내려쳐 적을 기절시켜요'],
+      ['땅 두드리기', 'earth', 'nova', 6, 1, { r: 110 }, '봉으로 땅을 두 번 두드려요. 두 번째 울림은 더 넓게 퍼지고 적을 느리게 해요'],
+      ['봉 짚고 발차기', 'light', 'dash', 5, 1, { r: 230, move: 1 }, '봉을 짚고 날아올라 적을 걷어차 밀어내요'],
+      ['물결 두른 봉', 'water', 'nova', 8, 1, { r: 105 }, '3초 동안 물결이 몸을 감싸요. 받는 피해가 줄고, 적을 때리며 체력을 조금씩 채워요']
+    ],
+    db: [
+      ['엇갈려 베기', 'fire', 'nova', 3.5, 1, { r: 95, aim: 1 }, '두 칼을 엇갈려 가위표로 베어요'],
+      ['두 칼 던지기', 'wind', 'bolt', 5, 1, { r: 260, aim: 1 }, '칼 두 자루가 양쪽으로 휘어 날아갔다가 함께 돌아와요'],
+      ['나비 걸음', 'light', 'dash', 6, 1, { r: 260, move: 1 }, '나비처럼 적의 뒤로 돌아가 세 번 베어요'],
+      ['붉은 칼춤', 'dark', 'nova', 8, 1, { r: 100 }, '2.5초 동안 두 칼로 춤추며 둘레를 베어요. 맞힐 때마다 체력이 조금 차요']
+    ],
+    md: [
+      ['길게 내리베기', 'earth', 'beam', 4, 1, { r: 180, aim: 1 }, '월도를 높이 들었다가 앞으로 길게 내리베어요'],
+      ['뛰어올라 베기', 'wind', 'dash', 6, 1, { r: 250, move: 1 }, '높이 뛰어올라 적을 덮치며 둥글게 베어요'],
+      ['달빛 칼날', 'light', 'bolt', 5, 1, { r: 300, aim: 1 }, '커다란 반달 칼날을 날려요. 지나가는 길의 적을 모두 베어요'],
+      ['받아 넘기기', 'water', 'nova', 7, 1, { r: 115 }, '0.8초 동안 공격을 막고 둥글게 베어 밀어내요. 막아 냈다면 1.3배로 세져요']
+    ],
+    pg: [
+      ['사슬 추 던지기', 'dark', 'bolt', 5, 1, { r: 260, aim: 1 }, '편곤의 추를 멀리 던져 맞은 적을 1초 동안 기절시켜요'],
+      ['땅울림 걸음', 'earth', 'rain', 7, 1, { r: 120, aim: 1, move: 1 }, '앞으로 걸으며 땅을 세 번 내려쳐요'],
+      ['번개 두른 몸', 'thunder', 'nova', 8, 1, { r: 100 }, '3초 동안 번개가 몸을 감싸요. 받는 피해가 줄고 둘레의 적이 다쳐요']
+    ],
+    sr: [
+      ['표창 소나기', 'wind', 'rain', 6, 1, { r: 320 }, '적이 있는 곳에 표창을 소나기처럼 떨어뜨려요'],
+      ['통나무 바꿔치기', 'earth', 'nova', 7, 1, { r: 110, move: 1 }, '통나무를 두고 뒤로 물러나요. 잠시 뒤 통나무가 터지며 적을 기절시켜요'],
+      ['맴도는 표창', 'light', 'nova', 8, 1, { r: 110 }, '표창 네 개가 4초 동안 내 둘레를 돌며 적을 베어요'],
+      ['튕기는 표창', 'thunder', 'bolt', 5, 1, { r: 310 }, '표창이 적에게서 적에게로 네 번까지 튕겨요'],
+      ['잇달아 던지기', 'dark', 'bolt', 4, 1, { r: 320, aim: 1, line: 1 }, '표창 여섯 개를 아주 빠르게 잇달아 던져요']
+    ],
+    ks: [
+      ['낫 던지기', 'light', 'bolt', 4, 1, { r: 270, aim: 1 }, '낫을 던져요. 빙글빙글 날아갔다가 사슬을 따라 돌아와요'],
+      ['솟는 사슬', 'dark', 'beam', 6, 1, { r: 260, aim: 1 }, '땅속에서 사슬이 줄지어 솟아 적의 발을 묶어요'],
+      ['크게 돌리는 사슬', 'thunder', 'nova', 7, 1, { r: 150 }, '2초 동안 사슬을 길게 돌려요. 멀리 있는 적까지 닿아요']
+    ],
+    fs: [
+      ['바위 던지기', 'earth', 'bolt', 6, 1, { r: 300, aim: 1 }, '커다란 바위를 들어 던져요. 떨어진 둘레까지 다치고 느려져요'],
+      ['올려 치기', 'fire', 'nova', 4.5, 1, { r: 85, aim: 1 }, '불붙은 주먹을 아래에서 위로 쳐올려 적을 띄워요'],
+      ['발 구르기', 'thunder', 'nova', 6, 1, { r: 125 }, '발을 크게 굴러 둘레의 적을 때리고 느리게 해요'],
+      ['바람 돌려차기', 'wind', 'dash', 5, 1, { r: 190, aim: 1, move: 1 }, '앞으로 뛰어들며 두 바퀴 돌려 차요']
+    ],
+    fn: [
+      ['부채 던지기', 'wind', 'bolt', 4.5, 1, { r: 270, aim: 1 }, '펼친 부채를 던져요. 날아갔다가 돌아오며 두 번 베어요'],
+      ['나비 떼', 'dark', 'bolt', 6, 1, { r: 330 }, '부채에서 나비 네 마리가 날아올라 가까운 적을 찾아가요'],
+      ['큰 바람', 'water', 'nova', 6, 1, { r: 160, aim: 1 }, '부채를 크게 부쳐 물기 어린 바람으로 앞의 적을 멀리 밀어내요'],
+      ['꽃잎 바람', 'light', 'pool', 9, 1, { r: 115 }, '4초 동안 꽃잎이 흩날려요. 꽃잎 속의 적은 다치고, 나는 체력이 조금씩 차요']
+    ]
+  };
+  Object.keys(MORE).forEach(w => LIST[w].push(...MORE[w]));
+  /* 기본 스킬 상을 더한 34가지 (선생님 12/30 16:14 「하는 김에 기본스킬 상도 몇 개씩 더」) · 맨 뒤 = [단계, 배우는 곳, 깨야 하는 던전, 까닭] */
+  const SANG = {
+    sw: [
+      ['날아가는 칼 여섯', 'thunder', 'bolt', 8, 1, { r: 340 }, '칼 여섯 자루가 등 뒤에 떠올라 차례로 가까운 적에게 날아가요', [1, '경주', 'dr', '']],
+      ['회오리 돌진 베기', 'wind', 'dash', 7, 1, { r: 210, aim: 1, move: 1 }, '앞으로 베며 나아가고, 칼끝에서 큰 회오리가 이어서 날아가 적을 띄워요', [1, '낙양', 'cc', '하후돈의 큰 칼']]
+    ],
+    st: [
+      ['얼음 기둥 길', 'water', 'beam', 8, 1, { r: 300, aim: 1 }, '얼음 기둥이 앞으로 줄지어 솟아 적을 1.2초 동안 얼려요', [1, '교토', 'ns', '눈보라를 부르는 눈여인']],
+      ['별똥별 셋', 'fire', 'rain', 9, 1, { r: 330 }, '커다란 별똥별 세 개가 적이 있는 곳에 차례로 떨어져요. 마지막이 가장 세요', [1, '묘향산', 'bt', '']]
+    ],
+    bw: [
+      ['용 화살', 'thunder', 'bolt', 8, 1, { r: 380, aim: 1 }, '용의 기운을 두른 화살이 길 위의 적을 모두 꿰뚫어요', [1, '함흥', 'bt', '']],
+      ['불화살 울타리', 'fire', 'pool', 8, 1, { r: 300, aim: 1 }, '앞에 불화살을 줄지어 꽂아요. 4초 동안 타오르며 지나는 적을 태워요', [1, '국내성', 'sx', '']],
+      ['사방에서 오는 화살', 'dark', 'rain', 9, 1, { r: 340 }, '그림자 화살 열두 대가 적을 둥글게 둘러싼 뒤 한꺼번에 모여들어요', [2, '교토', 'oe', '']]
+    ],
+    sp: [
+      ['용오름 창', 'water', 'nova', 8, 1, { r: 125 }, '창을 돌리며 물회오리를 일으켜요. 2초 동안 둘레의 적을 때리고, 끝에 크게 띄워요', [1, '진주', 'jj', '']],
+      ['창 숲', 'dark', 'pool', 9, 1, { r: 300 }, '적의 발밑에서 창이 숲처럼 세 번 솟아요. 맞은 적은 느려져요', [1, '국내성', 'sx', '']]
+    ],
+    ax: [
+      ['얼음 도끼 찍기', 'water', 'dash', 7, 1, { r: 210, move: 1 }, '뛰어올라 얼음 도끼로 내리찍어 둘레의 적을 얼려요', [1, '함흥', 'bt', '']],
+      ['도끼 회오리', 'wind', 'pool', 8, 1, { r: 280 }, '도끼 세 자루가 회오리가 되어 3초 동안 적을 따라다녀요', [1, '원주', 'cj', '도깨비 장군의 씨름판']],
+      ['벼락 도끼 던지기', 'thunder', 'bolt', 9, 1, { r: 320, aim: 1 }, '도끼를 던져 꽂아요. 꽂힌 도끼에 벼락이 세 번 떨어져요', [2, '제남', 'hy', '계포의 두 도끼']]
+    ],
+    dg: [
+      ['그림자 네 번 찌르기', 'dark', 'dash', 8, 1, { r: 290, move: 1 }, '그림자처럼 적의 둘레를 옮겨 다니며 네 번 찔러요. 그동안 다치지 않아요', [1, '교토', 'oe', '']],
+      ['얼음 칼 부채', 'water', 'bolt', 7, 1, { r: 200, aim: 1 }, '얼음 단검 일곱 자루를 부챗살처럼 두 번 던져요. 맞은 적은 느려져요', [1, '안동', 'cj', '']]
+    ],
+    gn: [
+      ['큰 화포', 'fire', 'beam', 9, 1, { r: 380, aim: 1 }, '화포를 꺼내 굵은 불길을 쏘아요. 길 위의 적이 뒤로 밀려나요', [1, '여수', 'ys', '']],
+      ['얼음 폭죽탄', 'water', 'bolt', 7, 1, { r: 330, aim: 1 }, '얼음 탄환이 맞은 자리에서 여섯 조각으로 터져 나가요', [1, '울산', 'dr', '마쓰라의 조총 부대']]
+    ],
+    bo: [
+      ['하늘만 한 봉', 'light', 'rain', 8, 1, { r: 260 }, '봉이 하늘만큼 커져 적 위로 쿵 떨어져요. 맞은 적은 기절해요', [1, '묘향산', 'bt', '']],
+      ['봉 그림자 여섯', 'dark', 'rain', 8, 1, { r: 290 }, '봉 그림자 여섯이 여러 쪽에서 나타나 차례로 적을 내려쳐요', [1, '개봉', 'cc', '']]
+    ],
+    db: [
+      ['번개 가위', 'thunder', 'dash', 8, 1, { r: 260, move: 1 }, '번개처럼 적을 가위표로 두 번 꿰뚫고 지나가요', [1, '진주', 'jj', '']],
+      ['눈꽃 칼춤', 'water', 'nova', 9, 1, { r: 115 }, '2초 동안 눈꽃을 날리며 춤추고, 끝에 눈꽃이 터져 적을 얼려요', [1, '구마모토', 'bs', '구마모토 성주 가토가 있는 곳']]
+    ],
+    md: [
+      ['불 고리 월도', 'fire', 'nova', 8, 1, { r: 130 }, '월도를 세 바퀴 돌려요. 돌 때마다 불 고리가 더 넓게 퍼져요', [1, '수원', 'cj', '']],
+      ['용이 나가는 칼', 'wind', 'bolt', 9, 1, { r: 360, aim: 1 }, '월도를 휘두르면 푸른 용이 날아가 길 위의 적을 모두 덮쳐요', [1, '형주', 'cc', '관우와 형제들의 이야기']]
+    ],
+    pg: [
+      ['얼음 땅 깨기', 'water', 'beam', 8, 1, { r: 270, aim: 1 }, '땅을 내려쳐요. 얼음이 앞으로 갈라져 나가며 적을 얼려요', [1, '함흥', 'bt', '']],
+      ['불덩이 추', 'fire', 'nova', 8, 1, { r: 125 }, '불붙은 추를 2초 동안 크게 돌리고, 끝에 불길을 터뜨려요', [1, '길주', 'bt', '']],
+      ['하늘 종', 'light', 'rain', 9, 1, { r: 300 }, '커다란 종이 적 위로 떨어지고, 종소리가 두 번 더 울려 퍼져요', [2, '등주', 'cc', '허저의 쇠망치']]
+    ],
+    sr: [
+      ['얼음 표창 고리', 'water', 'nova', 7, 1, { r: 160 }, '얼음 표창 열 개가 둥글게 퍼졌다가 다시 나에게 모여들어요', [1, '창원', 'dr', '']],
+      ['거대한 표창', 'wind', 'pool', 8, 1, { r: 320 }, '집채만 한 표창이 적이 있는 곳에서 3초 동안 돌며 계속 베어요', [1, '스즈카 고개', 'oe', '']]
+    ],
+    ks: [
+      ['불 사슬 길', 'fire', 'beam', 7, 1, { r: 280, aim: 1 }, '불붙은 사슬을 길게 뻗어요. 잠시 뒤 사슬을 따라 불길이 터져요', [1, '정읍', 'jj', '']],
+      ['사슬로 엮기', 'light', 'nova', 8, 1, { r: 220 }, '가까운 적 다섯을 빛 사슬로 엮어요. 1초 뒤 사슬이 끊어지며 한꺼번에 터져요', [1, '여주', 'cj', '']],
+      ['낫 회오리', 'wind', 'pool', 9, 1, { r: 300 }, '낫 네 자루가 회오리를 이루어 3초 동안 둘레의 적을 빨아들이며 베어요', [2, '이세', 'oe', '푸른 오니의 쇠사슬']]
+    ],
+    fs: [
+      ['백 번 주먹', 'light', 'beam', 8, 1, { r: 140, aim: 1 }, '1.5초 동안 눈에 보이지 않을 만큼 빠르게 주먹을 내질러요', [1, '충주', 'cj', '도깨비 장군의 씨름판']],
+      ['호랑이 기운', 'thunder', 'bolt', 8, 1, { r: 320, aim: 1 }, '커다란 주먹 기운을 쏘아 보내요. 부딪힌 곳이 터지며 적이 기절해요', [1, '함흥', 'bt', '백두산 호랑이']]
+    ],
+    fn: [
+      ['눈보라 부채', 'water', 'pool', 8, 1, { r: 320 }, '부채를 부쳐 눈보라를 일으켜요. 4초 동안 눈보라 속의 적이 다치고 느려져요', [1, '시즈오카', 'ns', '눈보라를 부르는 눈여인']],
+      ['불새 부채', 'fire', 'bolt', 8, 1, { r: 320, aim: 1 }, '부채에서 불새가 날아올라 적을 꿰뚫고, 되돌아오며 한 번 더 태워요', [1, '전주', 'jj', '']]
+    ]
+  };
+  Object.keys(SANG).forEach(w => LIST[w].push(...SANG[w]));
   /* 좋은 스킬을 배우는 곳 (5·6·7·8번) — 그 무기를 파는 고을(weapons.js TOWN)이나 그 무술로 이름난 곳 */
   const AT = {
     sw: ['경주', '낙양', '융중 초가집', '화산 벼랑길'], st: ['금강산', '교토', '청성산', '형산'], bw: ['상주', '제주', '교토', '대동'], sp: ['의주', '국내성', '나라', '낙산 큰 부처'],
@@ -177,12 +334,13 @@
   const PRE = { bolt: l => 1.5 + l * 0.05, nova: l => 1.2 + l * 0.05, beam: l => 1.4 + l * 0.045, rain: l => 1.2 + l * 0.033, dash: l => 1.3 + l * 0.024, pool: l => 1.2 + l * 0.04 };   // 융합 재료·Skillcom Fight 에서 쓰는 세기 (예전 기본 스킬과 같은 자)
   const OLD = Object.keys(D.SKILLS), ALL = [], BY = {};   // OLD = 없앤 예전 기본 마법 (정의는 남겨 둠: 이미 만든 융합 스킬이 씀)
   const r1 = v => Math.round(v * 10) / 10;
-  Object.keys(LIST).forEach(w => { BY[w] = []; LIST[w].forEach(([name, el, kind, cd, k, wr, desc], i) => {
-    const id = 'w' + w + (i + 1), lv = LV[i]; ALL.push(id); BY[w].push(id);
-    D.SKILLS[id] = { id, ws: w, wn: i, name, el, lv, kind, pow: r1(PRE[kind](lv)), tp: r1(RATE[i] * cd * k), pvp: r1(PVP[i] * cd), mp: Math.round(MP[i] * (0.6 + cd / 12)), cd, village: 8, price: i ? Math.round(30 + lv * lv * 1.5) : 0, wr, desc };
+  Object.keys(LIST).forEach(w => { BY[w] = []; LIST[w].forEach(([name, el, kind, cd, k, wr, desc, sg], i) => {
+    const id = 'w' + w + (i + 1), g = sg ? sg[0] : 0, at = (T, U) => g ? U[g - 1] : T[i], lv = at(LV, [55, 75, 90]); ALL.push(id); BY[w].push(id);
+    D.SKILLS[id] = { id, ws: w, wn: i, name, el, lv, kind, pow: r1(PRE[kind](lv)), tp: r1(at(RATE, [3.05, 3.6, 4.2]) * cd * k), pvp: r1(at(PVP, [1, 1.1, 1.2]) * cd), mp: Math.round(at(MP, [26, 36, 44]) * (0.6 + cd / 12)), cd, village: 8, price: i ? Math.round(30 + lv * lv * 1.5) : 0, wr, desc };
     if (kind === 'bolt') Object.assign(D.SKILLS[id], { pierce: true });
   }); });
   const PLACE = {}, GT = {}; Object.keys(AT).forEach(w => AT[w].forEach((t, i) => { PLACE[BY[w][i + 4]] = t; GT[BY[w][i + 4]] = GATE[i + 4]; }));
+  Object.keys(LIST).forEach(w => LIST[w].forEach((q, i) => { if (q[7]) { PLACE[BY[w][i]] = q[7][1]; GT[BY[w][i]] = q[7][0]; } }));
   // 예전 기본 스킬 → 무기 (모든 스킬이 한 무기에만 들어감)
   const OLDW = {}; Object.entries({
     sw: 'windblade bonguk iai mudang hwasan hwasanno cheongseong hyeongsan namgung geomgi', st: 'magicarrow fireball darkorb heal1 holylight waterfall thunderfall elemental judgement shikigami fujifire',
@@ -193,6 +351,9 @@
   }).forEach(([w, L]) => L.split(' ').forEach(id => { OLDW[id] = w; }));
   const B = window.GoRPGBook; ALL.forEach(id => { D.SKILLS[id].wt = D.SKILLS[id].ws; }); OLD.forEach(id => { D.SKILLS[id].wt = OLDW[id] || 'st'; });
   // 배우는 곳 = skillbook.js 의 표에 더함
+  // 기본 스킬 하 = 마을에서 그냥 배움 · 기본 스킬 상 = 그 지역에 가서 던전 조건을 이루면 배움 (선생님 12/30 16:10 에 정하신 말)
+  // 조건이 없던 예전 지역 스킬도 모두 하로: 어느 마을에서나 배움 (세기는 그대로 = EASY)
+  const EASY = new Set(OLD.filter(id => B.PLACE[id] && !B.GATE[id] && !B.COMMON.includes(id))); EASY.delete('magicarrow'); EASY.forEach(id => { B.PLACE[id] = { rg: B.ALLTOWN, nat: 'all', town: B.ALLTOWN }; B.COMMON.push(id); });
   B.COMMON.unshift('magicarrow'); ALL.forEach(id => { if (!PLACE[id]) B.COMMON.push(id); }); B.COMMON.forEach(id => { if (!B.PLACE[id]) B.PLACE[id] = { rg: B.ALLTOWN, nat: 'all', town: B.ALLTOWN }; });
   ALL.forEach(id => { if (PLACE[id]) { const m = D.MAPS.find(q => q.name === PLACE[id]); B.PLACE[id] = { rg: '무기 스킬', nat: (m && m.nat) || 'kr', town: PLACE[id] }; B.GATE[id] = GT[id]; } });
   /* 어느 던전을 깨야 배우나 (선생님 12/30 「1단계인데 어떤 던전을 1단계 깨고 와야 배울 수 있다는 형식으로. 웬만하면 배우는 지역 근처의 던전이나, 그 스킬과 비슷한 무기나 기술을 쓰는 보스가 있는 던전」)
@@ -215,6 +376,7 @@
     hy: { '': 'namgung wgn8 wfn8', '계포의 두 도끼': 'heukpung wax8' },
     pj: { '': 'cheongseong danggadok dangga wst7 wdg8 wsr8', '제갈량이 살던 초가집': 'mudangwon mudang wsw7', '제갈량의 진법': 'paljin', '조운의 은빛 창': 'ami wsp8', '제갈량의 빛 도술': 'wst8' }
   }).forEach(([k, Q]) => Object.entries(Q).forEach(([why, L]) => L.split(' ').forEach(id => { GDG[id] = k; GWHY[id] = why; })));
+  Object.keys(LIST).forEach(w => LIST[w].forEach((q, i) => { if (q[7]) { GDG[BY[w][i]] = q[7][2]; GWHY[BY[w][i]] = q[7][3]; } }));
   const DG = k => D.DGT.dg[k] || {}, clrOf = (s, k) => Math.floor(+(((s && s.dgClr) || {})[k]) || 0);
   Object.assign(B, { GDG, GWHY, gateOk: (s, id) => !B.GATE[id] || clrOf(s, GDG[id]) >= B.GATE[id],
     dgHome: k => { const T = D.MAPS.find(m => m.id === ({ sx: D.SASIN, ys: D.YS, jj: D.JJ, cj: D.CJ, dr: D.DR, bs: D.BS }[k] || (D.ND || {})[k] || {}).home); return T ? T.name : ''; },
@@ -230,7 +392,7 @@
   function view(sk) {
     if (sk.ws) return sk; const c0 = sk.cd, cd = Math.max(3, Math.min(10, c0)), k = cd / c0; sk.cd = Math.round(cd * 10) / 10;
     if (sk.kind === 'heal' || sk.kind === 'shield') { if (k < 1) { sk.pow = Math.round(sk.pow * (0.5 + k / 2) * 100) / 100; sk.dur = sk.kind === 'shield' ? 5 : sk.dur; } return sk; }
-    if (cR[sk.id] == null) { const g = B.GATE[sk.id] || 0, R = g ? [0, 3.05, 3.6, 4.2][g] : B.COMMON.includes(sk.id) ? (sk.id === 'magicarrow' ? 1.5 : 2.1) : 2.45, now = total(sk) * k / cd; cR[sk.id] = Math.max(R * 0.92, Math.min(R * 1.2, now)) / now; }
+    if (cR[sk.id] == null) { const g = B.GATE[sk.id] || 0, R = g ? [0, 3.05, 3.6, 4.2][g] : B.COMMON.includes(sk.id) && !EASY.has(sk.id) ? (sk.id === 'magicarrow' ? 1.5 : 2.1) : 2.45, now = total(sk) * k / cd; cR[sk.id] = Math.max(R * 0.92, Math.min(R * 1.2, now)) / now; }
     sk.pow = Math.max(0.1, r1(sk.pow * k * cR[sk.id] * (HOT[sk.id] || 1))); sk.mp = Math.round(sk.mp * Math.min(2, Math.max(1, k)) ** 0.7); return sk;
   }
   /* 새 무기 스킬이 든 융합: 센 쪽(없으면 새 스킬 쪽)의 움직임 + 다른 재료 · 위력은 예전 융합과 같은 자 */
@@ -480,6 +642,182 @@
         p => { boom(G.px, oy(), 185, p * 0.3, 'wind', { push: 130 }, 10); pose('a', 700); const t0 = X.S().hp; zone({ T: 3, n: 9, r: 150, v: p * 0.7 / 9, follow: true, x: G.px, y: oy(), beat(z, k) { area(G.px, oy(), 150, p * 0.7 / 9, { push: 6 }); if (k % 3 === 0) heal(4); return z; }, floor(c, now) { floorArt(c, 'wind', G.px, G.py - 2, 430, now / 140, fade(this) * 0.8); }, draw(c, now) { const a = fade(this); art(c, 'dome', G.px, G.py - 34, 190, { a: a * 0.5, col: '#8FF0C0' }); for (let i = 0; i < 6; i++) { const q = now / 200 + i * TAU / 6; wp(c, 'fn', G.px + Math.cos(q) * 104, G.py - 22 + Math.sin(q) * 62, 42, q + 1.6, a); } } }); return void t0; }
       ]
     };
+
+    /* ===== 9번부터: 기본 스킬 하를 늘린 55가지 (MORE) ===== */
+    // 앞으로 줄지어 솟는 것 (한 적은 한 번만 맞음)
+    const erupt = (dx, dy, n, st, r, v, o, dr) => { const x0 = G.px, y0 = oy(), hs = new Set(); for (let i = 1; i <= n; i++) later(() => { const x = x0 + dx * i * st, y = y0 + dy * i * st; live().forEach(m => { if (!hs.has(m) && X.mDist(m, x, y) < r) { hs.add(m); one(m, v, o, x0, y0); } }); burst(x, y + 14, 6, el()); add({ T: 0.5, draw(c, now) { dr(c, x, y, Math.min(1, this.t / 0.12), Math.min(1, (0.5 - this.t) / 0.2), now, i); } }); shake(3); }, i * 70); };
+    // 적에게서 적에게로 튕기는 무기
+    const hop = (w, h, v, max) => { const m0 = near(350); if (!m0 && !gh) return say(); if (!m0) return; pose('a', 280); const hs = new Map(), to = (x, y, m, i) => { hs.set(m, (hs.get(m) || 0) + 1); seek({ x, y, a: Math.atan2(m.y - m.spr.h / 2 - y, m.x - x), m, v, o: {}, draw: (c, z, now) => fly(w, h, 30)(c, { x: z.x, y: z.y, dx: Math.cos(z.a), dy: Math.sin(z.a) }, now), on: q => { burst(q.x, q.y - q.spr.h / 2, 8, el()); if (i >= max) return; const n = live().filter(k => k !== q && (hs.get(k) || 0) < 2 && X.mDist(k, q.x, q.y) < 230).sort((a, b) => (hs.get(a) || 0) - (hs.get(b) || 0))[0]; if (n) to(q.x, q.y - q.spr.h / 2, n, i + 1); else if (!q.dead && i < 3) later(() => { if (!q.dead) { one(q, v, {}, G.px, G.py); burst(q.x, q.y - q.spr.h / 2, 6, el()); to2(q, i + 1); } }, 170); } }); }, to2 = (q, i) => { if (i < 3) later(() => { if (!q.dead) { one(q, v, {}, G.px, G.py); burst(q.x, q.y - q.spr.h / 2, 6, el()); } }, 170); }; to(G.px, oy(), m0, 1); };
+    // 뒤로 물러나기
+    const back = (dx, dy, n) => { if (!rooted()) warp(-dx * n, -dy * n); };
+    // 다음 공격에 힘을 싣는 표시 (공격하면 사라짐)
+    const ready = (T, f, dr) => { const E = J.emp = { t: T, n: 1, K: J.K, f }; add({ T, tick() { if (J.emp !== E) this.t = 99; }, draw(c, now) { if (J.emp === E) dr(c, now, fade(this)); } }); };
+    const roll = f => { const l = Math.hypot(G.fx, G.fy) || 1; dash({ dir: [G.fx / l, G.fy / l], len: 105, sp: 560, w: -999, v: 0, draw: (c, x, y, dx, dy, z, now) => { art(c, 'wind', x, y + 6, 96, { rot: now / 45, a: 0.5, col: col() }); art(c, 'dash', x - dx * 54, y - dy * 54, 150, { h: 70, rot: ang(dx, dy), col: col() }); body(c, G.px, G.py, 1); }, end: f }); };
+    const fly3 = (c, x, y, h, now, k, a) => { const f = 0.35 + 0.65 * Math.abs(Math.sin(now / 90)); c.save(); c.globalAlpha = a == null ? 1 : a; c.translate(x, y); c.strokeStyle = '#1D2340'; c.lineWidth = 1.6; c.fillStyle = k; [-1, 1].forEach(s => { c.beginPath(); c.ellipse(s * h * 0.36 * f, -h * 0.16, h * 0.36 * f, h * 0.34, s * 0.5, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.ellipse(s * h * 0.26 * f, h * 0.22, h * 0.24 * f, h * 0.22, -s * 0.4, 0, TAU); c.fill(); c.stroke(); }); c.fillStyle = '#1D2340'; c.beginPath(); c.ellipse(0, 0, 2.6, h * 0.36, 0, 0, TAU); c.fill(); c.restore(); };
+    const petal = (c, x, y, h, r, a) => { c.save(); c.globalAlpha = Math.max(0, a); c.translate(x, y); c.rotate(r); c.fillStyle = '#FFB0D0'; c.strokeStyle = '#8A2A5A'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(0, 0, h * 0.5, h * 0.28, 0, 0, TAU); c.fill(); c.stroke(); c.restore(); };
+    const links = (c, x0, y0, x1, y1, a) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.floor(L / 11)), r = Math.atan2(y1 - y0, x1 - x0); c.save(); c.globalAlpha = Math.max(0, a); c.strokeStyle = '#1D2340'; c.lineWidth = 1.5; for (let i = 0; i <= n; i++) { c.fillStyle = i % 2 ? '#E8F2FF' : col(); c.beginPath(); c.ellipse(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 6, 4, r, 0, TAU); c.fill(); c.stroke(); } c.restore(); };
+    const DO2 = {
+      sw: [
+        p => { Fx.nova(G.px, G.py - 14, 60, ['light']); if (gh) return; J.fsp = 1.6; float(G.px, G.py - 100, '칼에 힘을 실었다!', '#FFE27A', true); ready(4, (dx, dy) => { J.fsp = 0; slash(dx, dy, 260); cone(dx, dy, 125, 0.1, p, { stun: 0.6 }); crater(G.px + dx * 70, oy() + dy * 70, 160); shake(8); }, (c, now, a) => { const f = G.face || 1; art(c, 'light', G.px + f * 20, G.py - 50, 74, { rot: now / 260, a: a * 0.8 }); wp(c, 'sw', G.px + f * 20, G.py - 50, 60, -Math.PI / 2 + f * 0.25, a); }); },
+        p => { if (rooted()) return false; rush(125, p * 0.3, { sp: 760, end() { const m = near(130); if (!m) return; const a = Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px), dx = Math.cos(a), dy = Math.sin(a); face(dx, dy); pose('s', 300); thrust('sw', dx, dy, 120, 90); one(m, p * 0.7, { slow: 1 }, G.px, G.py); shake(6); } }); },
+        p => { const [dx, dy] = aim(300), a0 = ang(dx, dy), cnt = new Map(); pose('a', 340); slash(dx, dy, 170); for (let i = -1; i <= 1; i++) { const a = a0 + i * 0.3; shot({ x: G.px, y: oy(), dx: Math.cos(a), dy: Math.sin(a), sp: 520, len: 290, w: 34, v: p * 0.55, cnt, max: 2, draw: (c, z) => moon(c, z.x, z.y, 44, a, col(), Math.min(1, (z.T - z.t) * 8)) }); } shake(4); },
+        p => { const t = target(300), x = t.x, y = t.y; pose('a', 340); zone({ T: 4, n: 8, r: 110, v: p / 8, x, y, o: { slow: 0.7 }, floor(c, now) { const q = (this.t * 2) % 1, a = fade(this); ring(c, x, y + 20, 40 + 110 * q, '#FFC46A', 5, a * (1 - q)); floorArt(c, 'earth', x, y + 20, 190, 0, a * 0.55); }, list(L, now) { const k = Math.min(1, this.t / 0.18), a = fade(this, 0.05, 0.3); L.push({ y: y + 22, drp: c => { lit(c, () => dot(c, x, y - 10, 60, '#FFC46A', a * (0.4 + 0.2 * Math.sin(now / 120)))); wp(c, 'sw', x, y - 22 - 200 * (1 - k), 104, Math.PI / 2, a); } }); } }); later(() => { shake(6); crater(x, y, 180); }, 180); },
+        p => { hold(1.6, n => { const [dx, dy] = aim(200); pose('a', 420); slash(dx, dy, 230 + n * 30); cone(dx, dy, 112 + n * 14, 0.05, p * [0, 0.6, 0.85, 1.15][n], { slow: 1.5, stun: n > 2 ? 0.7 : 0 }); Fx.beam(G.px, oy(), dx, dy, 100 + n * 20, 44, ['fire']); shake(4 + n * 3); }, (c, n, now) => { const f = G.face || 1; art(c, 'fire', G.px, G.py - 92, 46 + n * 18, { a: 0.85 }); wp(c, 'sw', G.px, G.py - 74, 62 + n * 14, -Math.PI / 2 + f * 0.1 * Math.sin(now / 60), 1); }); }
+      ],
+      st: [
+        p => { const L = foes(370); if (!L.length && !gh) return say(); pose('c', 340); const n = Math.min(3, L.length); for (let i = 0; i < 3; i++) { const m = L[i % Math.max(1, n)]; if (!m) return; seek({ x: G.px + Math.cos(i * TAU / 3) * 34, y: oy() - 14 + Math.sin(i * TAU / 3) * 24, a: i * TAU / 3, wait: 0.12 * i, m, v: p / (n > 1 ? 2.2 : 3), o: {}, on: q => { burst(q.x, q.y - q.spr.h / 2, 12, 'fire'); Fx.nova(q.x, q.y - q.spr.h / 2, 34, ['fire']); shake(2); }, draw: (c, z, now) => { lit(c, () => dot(c, z.x, z.y, 46, '#FF8A3D', 0.7)); art(c, 'fire', z.x, z.y - 6, 52, { h: 66 + 8 * Math.sin(now / 70 + i), a: 0.95, fx: Math.floor(now / 110 + i) % 2 }); } }); } }
+      ],
+      bw: [
+        p => { const t = target(360), x = t.x, y = t.y; pose('s', 420); for (let i = 0; i < 4; i++) add({ T: 0.3, i, draw(c) { arrow(24)(c, { x: G.px + (this.i - 1.5) * 12, y: oy() - 30 - 700 * this.t, dx: 0, dy: -1 }); } }); later(() => zone({ T: 2, n: 8, r: 105, v: p / 8, x, y, floor(c) { ring(c, x, y + 18, 112, '#FFE27A', 4, fade(this)); }, draw(c, now) { const a = fade(this); c.save(); for (let i = 0; i < 12; i++) { const q = (now / 380 + i * 0.29) % 1, X1 = x + Math.cos(i * 2.4) * (14 + (i * 37) % 78), Y1 = y + 18 + Math.sin(i * 2.4) * (8 + (i * 23) % 44); if (q < 0.7) arrow(20)(c, { x: X1 - 24 * (1 - q / 0.7), y: Y1 - 230 * (1 - q / 0.7), dx: 0.1, dy: 0.995 }); else art(c, 'hit', X1, Y1, 40, { a: a * (1 - q) / 0.3, col: '#FFE27A' }); } c.restore(); } }), 280); },
+        p => { const L = foes(370); if (!L.length && !gh) return say(); if (!L.length) return; pose('a', 340); const n = Math.min(3, L.length), a0 = Math.atan2(L[0].y - oy(), L[0].x - G.px); for (let i = 0; i < 3; i++) seek({ x: G.px, y: oy(), a: a0 + (i - 1) * 1.1, m: L[i % n], v: p / (n > 1 ? 2.2 : 3), o: {}, on: q => { burst(q.x, q.y - q.spr.h / 2, 8, 'wind'); shake(2); }, draw: (c, z) => { const e = { x: z.x, y: z.y, dx: Math.cos(z.a), dy: Math.sin(z.a) }; art(c, 'dash', z.x - e.dx * 30, z.y - e.dy * 30, 110, { h: 46, rot: z.a, a: 0.8, col: '#8FF0DC' }); arrow(26)(c, e); } }); }
+      ],
+      sp: [
+        p => { const [dx, dy] = aim(220), a0 = ang(dx, dy), hs = new Set(); pose('s', 340); [-0.34, 0, 0.34].forEach(q => { const a = a0 + q, ax = Math.cos(a), ay = Math.sin(a); thrust('sp', ax, ay, 180); live().forEach(m => { if (!hs.has(m) && X.mBeam(m, G.px, oy(), ax, ay, 195, 32)) { hs.add(m); one(m, p, { push: 8 }, G.px, G.py); } }); }); shake(5); },
+        p => { const [dx, dy] = aim(330); back(dx, dy, 95); pose('a', 340); later(() => { shot({ x: G.px, y: oy(), dx, dy, sp: 620, len: 400, w: 30, v: p, o: { slow: 1.8 }, draw: fly('sp', 92, 0) }); shake(4); }, 90); },
+        p => { guard(1.1, 0.6); pose('a', 1000); zone({ T: 1, n: 5, r: 118, v: p * 0.13, follow: true, x: G.px, y: oy(), draw(c, now) { orbit(c, 'sp', 100, 2, now, fade(this, 0.05, 0.1), 96, 55); }, end() { boom(G.px, oy(), 130, p * 0.35, 'wind', { push: 60 }, 7); } }); },
+        p => { const [dx, dy] = aim(290); pose('a', 420); crater(G.px + dx * 26, oy() + dy * 26, 90); erupt(dx, dy, 6, 46, 46, p, { stun: 0.9 }, (c, x, y, k, a) => { art(c, 'earth', x, y + 8, 90, { a: a * 0.8 }); wp(c, 'sp', x, y + 34 - 46 * k, 88, -Math.PI / 2, a); }); }
+      ],
+      ax: [
+        p => { pose('a', 2100); zone({ T: 2, n: 8, r: 120, v: p / 8, follow: true, x: G.px, y: oy(), move(z, dt) { live().forEach(m => { const d = gap(m); if (d < 200 && d > 44 && free(m)) { const a = Math.atan2(G.py - m.y, G.px - m.x); X.moveMon(m, Math.cos(a) * 130 * dt, Math.sin(a) * 130 * dt); } }); }, floor(c, now) { floorArt(c, 'wind', G.px, G.py - 2, 380, -now / 180, fade(this) * 0.7); }, draw(c, now) { orbit(c, 'ax', 102, 2, now, fade(this), 70, 70); } }); },
+        p => { boom(G.px, oy(), 135, p * 0.35, 'fire', { slow: 1.8 }, 8); add({ T: 0.5, draw(c) { for (let i = 0; i < 3; i++) ring(c, G.px, oy(), 40 + 200 * Math.max(0, this.t - i * 0.08) / 0.5, '#FF9A5A', 5, 1 - this.t / 0.5); } }); if (gh) return; float(G.px, G.py - 100, '으라차차!', '#FF9A5A', true); ready(4, (dx, dy) => { slash(dx, dy, 260); cone(dx, dy, 120, 0.1, p * 0.65, {}); heal(6); shake(8); }, (c, now, a) => { art(c, 'fire', G.px, G.py - 84, 44, { h: 56 + 6 * Math.sin(now / 70), a: a * 0.85 }); }); },
+        p => { const [dx, dy] = aim(290); pose('a', 420); slash(dx, dy, 190); erupt(dx, dy, 6, 46, 50, p, { slow: 1.5 }, (c, x, y, k, a, now, i) => { art(c, 'earth', x, y - 4, 96 + i * 5, { a, h: 110 * k + 20 }); }); add({ T: 0.8, floor(c) { const n = Math.min(1, this.t / 0.42), x0 = G.px, y0 = oy(); if (!this.p) this.p = [x0, y0]; lit(c, () => { c.globalAlpha = 1 - this.t / 0.8; c.strokeStyle = '#FFB04A'; c.lineWidth = 8; c.beginPath(); c.moveTo(this.p[0], this.p[1] + 18); for (let i = 1; i < 7; i++) c.lineTo(this.p[0] + dx * 280 * n * i / 6 - dy * (i % 2 ? 9 : -9), this.p[1] + 18 + dy * 280 * n * i / 6 + dx * (i % 2 ? 9 : -9)); c.stroke(); }); } }); shake(7); }
+      ],
+      dg: [
+        p => { const [dx, dy] = aim(130); pose('a', 280); slash(dx, dy, 160); thrust('dg', dx, dy, 80, 60); cone(dx, dy, 98, 0.15, p * 0.35, {}).forEach(m => { for (let i = 1; i <= 4; i++) later(() => { if (!m.dead) { one(m, p * 0.1625, {}, m.x, m.y); burst(m.x, m.y - m.spr.h / 2, 4, 'dark'); } }, i * 700); add({ T: 2.9, tick() { if (m.dead) this.t = 99; }, draw(c, now) { const a = fade(this); for (let i = 0; i < 4; i++) { const q = (now / 700 + i / 4) % 1; lit(c, () => dot(c, m.x + Math.sin(i * 2.3 + now / 300) * 14, m.y - 8 - q * m.spr.h, 13, '#B06AFF', a * (1 - q))); } } }); }); },
+        p => { burst(G.px, G.py - 24, 16, 'dark'); if (gh) return; J.veil = 1.5; J.fsp = 1.5; J.fsp2 = 1.5; G.inv = Math.max(G.inv, 0.5); float(G.px, G.py - 100, '숨었다!', '#C8A0FF', true); ready(4, (dx, dy) => { J.veil = 0; J.fsp = J.fsp2 = 0; const m = near(150); thrust('dg', dx, dy, 110, 100); slash(dx, dy, 190); if (m) { one(m, p, { stun: 0.6 }, G.px, G.py); float(m.x, m.y - m.spr.h - 24, '급소!', '#C8A0FF', true); } shake(8); }, (c, now, a) => { for (let i = 0; i < 3; i++) { const q = now / 260 + i * TAU / 3; lit(c, () => dot(c, G.px + Math.cos(q) * 30, G.py - 24 + Math.sin(q) * 16, 18, '#A060FF', a * 0.7)); } }); },
+        p => { const cnt = new Map(), a0 = Math.random(); pose('a', 320); for (let i = 0; i < 10; i++) { const a = a0 + i * TAU / 10; shot({ x: G.px, y: oy(), dx: Math.cos(a), dy: Math.sin(a), sp: 520, len: 165, w: 30, v: p / 2, cnt, max: 2, o: { slow: 0.8 }, draw: fly('dg', 38, 0) }); } shake(4); },
+        p => { if (rooted()) return false; roll(() => { pose('a', 300); [0, 1].forEach(i => later(() => { const [dx, dy] = aim(300); bolt({ dx, dy, sp: 640, len: 320, w: 24, v: p / 2, draw: fly('dg', 44, 0) }); shake(2); }, i * 110)); }); }
+      ],
+      gn: [
+        p => { const [dx, dy] = aim(180), a0 = ang(dx, dy); pose('a', 300); Fx.weapon('gn', G.px, oy(), dx, dy, 90); for (let i = -3; i <= 3; i++) { const a = a0 + i * 0.13; shot({ x: G.px + dx * 20, y: oy() + dy * 20, dx: Math.cos(a), dy: Math.sin(a), sp: 640, len: 150, w: -999, v: 0, draw: bullet(15) }); } cone(dx, dy, 170, 0.8, m => p * (gap(m) < 80 ? 1.1 : gap(m) < 125 ? 0.85 : 0.6), { push: 34 }); shake(7); },
+        p => { const [dx, dy] = aim(330), K = J.K; pose('a', 300); Fx.weapon('gn', G.px, oy(), dx, dy, 80); const net = (c, x, y, r, a) => { c.save(); c.globalAlpha = Math.max(0, a); c.translate(x, y); [['#1D2340', 5], ['#FFE9B0', 2.4]].forEach(([k, w]) => { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); for (let i = -2; i <= 2; i++) { const q = r * Math.sqrt(1 - (i / 2.6) * (i / 2.6)); c.moveTo(i * r / 2.6, -q * 0.8); c.lineTo(i * r / 2.6, q * 0.8); c.moveTo(-q, i * r / 2.6 * 0.8); c.lineTo(q, i * r / 2.6 * 0.8); } c.stroke(); c.beginPath(); c.ellipse(0, 0, r, r * 0.8, 0, 0, TAU); c.stroke(); }); c.restore(); }; bolt({ dx, dy, sp: 560, len: 360, w: 34, v: p, o: { stun: 1.4 }, draw: (c, z) => net(c, z.x, z.y, 16 + Math.min(1, z.t * 4) * 16, 1), on: m => add({ T: 1.3, draw(c) { if (!m.dead) net(c, m.x, m.y - m.spr.h / 2, Math.max(26, m.spr.h * 0.55), fade(this)); } }) }); later(() => back(dx, dy, 85), 60); return void K; },
+        p => { const t = target(330), x = t.x, y = t.y; pose('a', 300); const x0 = G.px, y0 = oy(); add({ T: 0.3, draw(c, now) { const k = this.t / 0.3, X1 = x0 + (x - x0) * k, Y1 = y0 + (y - y0) * k - Math.sin(k * Math.PI) * 70; pic(c, 'm_stone', X1, Y1, 22, now / 60, 1); lit(c, () => dot(c, X1, Y1, 26, '#8FF0DC', 0.7)); }, end() { Fx.nova(x, y, 90, ['wind']); shake(4); zone({ T: 3, n: 6, r: 110, v: p / 6, x, y, o: { slow: 1 }, floor(c) { ring(c, x, y + 20, 114, '#8FF0DC', 4, fade(this)); }, draw(c, now) { const a = fade(this, 0.25, 0.6); c.save(); for (let i = 0; i < 16; i++) { const q = i * 2.4 + now / 2400, r = 18 + (i * 37) % 84, R = 30 + (i * 13) % 18 + 5 * Math.sin(now / 400 + i), X1 = x + Math.cos(q) * r, Y1 = y + 6 + Math.sin(q) * r * 0.6, g = c.createRadialGradient(X1, Y1, 2, X1, Y1, R); g.addColorStop(0, i % 3 ? 'rgba(150,240,220,.4)' : 'rgba(255,240,190,.4)'); g.addColorStop(1, 'rgba(150,240,220,0)'); c.globalAlpha = a; c.fillStyle = g; c.beginPath(); c.arc(X1, Y1, R, 0, TAU); c.fill(); } c.restore(); } }); } }); },
+        p => { const t = target(320), D1 = Math.hypot(t.x - G.px, t.y - oy()) || 1, dx = (t.x - G.px) / D1, dy = (t.y - oy()) / D1, x0 = G.px, y0 = oy(), st = Math.max(40, D1 / 2), hit1 = new Map(); face(dx, dy); pose('a', 300); add({ T: 0.87, n: 0, at(k) { return [x0 + dx * st * k, y0 + dy * st * k]; }, tick() { const n = Math.floor(this.t / 0.28); while (this.n < Math.min(3, n)) { this.n++; const [x, y] = this.at(this.n); live().forEach(m => { if (X.mDist(m, x, y) >= 84) return; const h = hit1.get(m) || 0; hit1.set(m, h + 1); if (h < 2) one(m, p * (h ? 0.35 : 0.65), {}, x, y); }); Fx.nova(x, y, 74, ['thunder']); crater(x, y, 110); shake(5); } }, draw(c, now) { const k = Math.min(3, this.t / 0.28), [x, y] = this.at(k), h = Math.abs(Math.sin((k % 1) * Math.PI)) * 62; c.save(); c.fillStyle = '#1D2340'; c.strokeStyle = '#FFE45C'; c.lineWidth = 3; c.beginPath(); c.arc(x, y - h, 13, 0, TAU); c.fill(); c.stroke(); c.restore(); lit(c, () => dot(c, x + 8, y - h - 14, 16 + 5 * Math.sin(now / 40), '#FFB04A', 1)); } }); }
+      ],
+      bo: [
+        p => { const [dx, dy] = aim(300); pose('a', 340); boomer({ dx, dy, len: 260, sp: 520, w: 46, v: p * 0.5, draw: fly('bo', 96, 45) }); },
+        p => { const near2 = () => aim(150), f1 = () => { const [dx, dy] = near2(); pose('s', 260); thrust('bo', dx, dy, 150); line(dx, dy, 160, 40, p * 0.27, {}); shake(3); }, f2 = () => { swing('bo', 118, 1, p * 0.3, { slow: 1 }, 0.32); }, f3 = () => { const [dx, dy] = near2(), x = G.px + dx * 62, y = oy() + dy * 62; pose('a', 380); fallAt(x, y, 84, 0.2, () => { boom(x, y, 92, p * 0.43, 'thunder', { stun: 1.1 }, 9); crater(x, y, 170); }, (c, k) => wp(c, 'bo', x, y - 90 * (1 - k), 110, Math.PI / 2, 1)); }; return steps([f1, f2, f3], 3, '두 번 더'); },
+        p => { [0, 1].forEach(i => later(() => { pose('a', 260); const r = i ? 165 : 110; add({ T: 0.18, draw(c) { wp(c, 'bo', G.px + (G.face || 1) * 22, oy() - 40 * (1 - this.t / 0.18), 84, Math.PI / 2, 1); } }); boom(G.px, oy(), r, p / 2, 'earth', i ? { slow: 1.8 } : {}, 6 + i * 3); crater(G.px, oy(), 170 + i * 80); }, i * 360)); },
+        p => { if (rooted()) return false; const x0 = G.px, y0 = G.py; add({ T: 0.36, list(L) { L.push({ y: y0, drp: c => wp(c, 'bo', x0 + (G.px - x0) * 0.3, y0 - 34, 92, -Math.PI / 2 + (G.face || 1) * this.t * 2.4, 1 - this.t) }); } }); leap({ len: 250, r: 70, h: 70, T: 0.32, end(x, y) { const [dx, dy] = aim(110); slash(dx, dy, 150); cone(dx, dy, 90, -0.2, p, { push: 70, stun: 0.5 }); Fx.nova(x + dx * 40, y + dy * 40, 46, ['light']); shake(7); } }); },
+        p => { guard(3, 0.7); zone({ T: 3, n: 6, r: 110, v: 0, follow: true, x: G.px, y: oy(), beat() { const L = foes(110); L.forEach(m => one(m, p / 6, { slow: 0.5 }, G.px, G.py)); if (L.length) heal(1); }, floor(c) { ring(c, G.px, G.py - 2, 112, '#5AC8FF', 4, fade(this) * 0.8); }, draw(c, now) { const a = fade(this); for (let i = 0; i < 3; i++) { const q = now / 260 + i * TAU / 3; art(c, 'water', G.px + Math.cos(q) * 74, G.py - 22 + Math.sin(q) * 44, 74, { a: a * 0.85, rot: q }); } const q2 = now / 90; wp(c, 'bo', G.px + Math.cos(q2) * 20, G.py - 26 + Math.sin(q2) * 10, 82, q2, a); } }); pose('a', 300); }
+      ],
+      db: [
+        p => { const [dx, dy] = aim(140); [0, 1].forEach(i => later(() => { pose('a', 200); const a = ang(dx, dy) + (i ? 0.7 : -0.7), x = G.px + dx * 48, y = oy() + dy * 48; Fx.slashX(x, y, Math.cos(a), Math.sin(a), { hot: 1, w: 190, fl: i }); add({ T: 0.2, draw(c) { const k = this.t / 0.2; wp(c, 'db', x + Math.cos(a) * 60 * (k - 0.5), y + Math.sin(a) * 60 * (k - 0.5), 58, a, 1 - k * 0.6); } }); cone(dx, dy, 108, 0.15, p / 2, {}); shake(3 + i * 2); }, i * 130)); },
+        p => { const [dx, dy] = aim(300), a0 = ang(dx, dy); pose('a', 340); [-1, 1].forEach(s => { const a = a0 + s * 0.16; boomer({ dx: Math.cos(a), dy: Math.sin(a), len: 260, sp: 540, w: 38, v: p * 0.25, draw: fly('db', 58, 36 * s) }); }); },
+        p => { if (rooted()) return false; const m = near(300); if (!m && !gh) return say(); if (!m) return; const s = m.x > G.px ? 1 : -1, x0 = G.px, y0 = oy(); add({ T: 0.7, draw(c, now) { for (let i = 0; i < 7; i++) fly3(c, x0 + (G.px - x0) * i / 7 + 8 * Math.sin(now / 90 + i), y0 + (oy() - y0) * i / 7 - 30 * this.t - 10 * Math.cos(i * 2), 20, now + i * 60, i % 2 ? '#FFF0A0' : '#FFD0E8', 1 - this.t / 0.7); } }); warp(m.x + s * ((m.r || 16) + 24) - G.px, m.y - G.py); face(-s, 0); for (let i = 0; i < 3; i++) later(() => { if (m.dead) return; const a = Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px), dx = Math.cos(a), dy = Math.sin(a); face(dx, dy); pose('a', 170); slash(dx, dy, 150 + i * 14, i % 2); cone(dx, dy, 100, 0, p / 3, { slow: 0.8 }); shake(3); }, 60 + i * 130); },
+        p => { pose('a', 2400); zone({ T: 2.5, n: 8, r: 105, v: 0, follow: true, x: G.px, y: oy(), beat(z, k) { const L = foes(105); L.forEach(m => one(m, p / 8, {}, G.px, G.py)); if (L.length) heal(0.8); G.face = k % 2 ? 1 : -1; }, floor(c, now) { floorArt(c, 'cry', G.px, G.py - 2, 230, now / 400, fade(this) * 0.6, '#FF5A8A'); }, draw(c, now) { const a = fade(this); orbit(c, 'db', 92, 2, now, a, 60, 62); for (let i = 0; i < 6; i++) petal(c, G.px + Math.cos(now / 200 + i) * (50 + i * 9), G.py - 24 + Math.sin(now / 200 + i) * (30 + i * 5), 14, now / 150 + i, a); } }); }
+      ],
+      md: [
+        p => { const [dx, dy] = aim(210), x = G.px, y = oy(), a = ang(dx, dy); pose('a', 400); add({ T: 0.17, draw(c) { const k = this.t / 0.17; wp(c, 'md', x + dx * 62, y + dy * 62 - 74 * (1 - k), 136, a - (G.face || 1) * 1.1 * (1 - k), 1); }, end() { slash(dx, dy, 200); line(dx, dy, 205, 48, p, { slow: 1.2 }, x, y); for (let i = 1; i < 4; i++) crater(x + dx * i * 54, y + dy * i * 54, 90); add({ T: 0.3, draw(c) { wp(c, 'md', x + dx * 74, y + dy * 74, 136, a, 1 - this.t / 0.3); } }); shake(7); } }); },
+        p => { if (rooted()) return false; leap({ len: 280, r: 90, h: 110, T: 0.36, end() { swing('md', 122, 2, p, { slow: 1 }, 0.36); crater(G.px, oy(), 180); shake(7); } }); },
+        p => { const [dx, dy] = aim(340), a = ang(dx, dy); pose('a', 360); slash(dx, dy, 220); shot({ x: G.px + dx * 16, y: oy() + dy * 16, dx, dy, sp: 460, len: 340, w: 58, v: p, draw: (c, z) => { moon(c, z.x - dx * 16, z.y - dy * 16, 62, a, '#FFC94A', 0.5); moon(c, z.x, z.y, 72, a, col(), Math.min(1, (z.T - z.t) * 8)); } }); shake(5); },
+        p => { J.fb = 6; J.fbGot = 0; pose('a', 780); add({ T: 0.8, draw(c, now) { const a = fade(this, 0.08, 0.08); art(c, 'shield', G.px, oy(), 118, { a: a * 0.85, col: '#5AC8FF' }); wp(c, 'md', G.px + (G.face || 1) * 18, oy(), 96, -Math.PI / 2 + 0.2 * Math.sin(now / 70), a); }, end() { const ok = J.fbGot > 0; J.fb = 0; swing('md', 128, 2, p * (ok ? 1.3 : 1), { push: 55, stun: ok ? 1 : 0 }, 0.38); shake(ok ? 9 : 5); if (ok) float(G.px, G.py - 92, '받아 넘겼다! 1.3배', '#8FD8FF', true); } }); }
+      ],
+      pg: [
+        p => { const [dx, dy] = aim(300); pose('a', 420); let q = null; q = bolt({ dx, dy, sp: 620, len: 290, w: 30, v: p, o: { stun: 1 }, on: m => { const x = m.x, y = m.y - m.spr.h / 2; Fx.nova(x, y, 46, ['dark']); shake(6); add({ T: 0.34, draw(c, now) { const k = Math.max(0, this.t - 0.1) / 0.24, X1 = x + (G.px - x) * k, Y1 = y + (oy() - y) * k; links(c, G.px, oy(), X1, Y1, 0.95); wp(c, 'pg', X1, Y1, 66, now / 60, 1); } }); }, draw: (c, z, now) => { links(c, G.px, oy(), z.x, z.y, 0.95); lit(c, () => dot(c, z.x, z.y, 44, '#A060FF', 0.7)); wp(c, 'pg', z.x, z.y, 66, now / 60, 1); } }); return void q; },
+        p => { if (rooted()) return false; const [ax, ay] = aim(180); for (let i = 0; i < 3; i++) later(() => { const [dx, dy] = near(200) ? aim(200) : [ax, ay], m = near(200); if (!m || gap(m) > 60) go(dx * 34, dy * 34); pose('a', 260); const x = G.px + dx * 46, y = oy() + dy * 46; add({ T: 0.14, draw(c) { wp(c, 'pg', x, y - 60 * (1 - this.t / 0.14), 84, Math.PI / 2, 1); }, end() { boom(x, y, 92, p / 3, 'earth', { slow: 1 }, 6 + i * 2); crater(x, y, 150 + i * 20); } }); }, i * 300); },
+        p => { guard(3, 0.65); pose('a', 300); Fx.nova(G.px, oy(), 80, ['thunder']); zone({ T: 3, n: 6, r: 105, v: p / 6, follow: true, x: G.px, y: oy(), floor(c) { ring(c, G.px, G.py - 2, 108, '#FFE45C', 4, fade(this) * 0.85); }, draw(c, now) { const a = fade(this); for (let i = 0; i < 4; i++) { const q = i * TAU / 4 + Math.floor(now / 110) * 0.9; art(c, 'thunder', G.px + Math.cos(q) * 56, G.py - 24 + Math.sin(q) * 36, 62, { a: a * 0.85, rot: q }); } } }); }
+      ],
+      sr: [
+        p => { const t = target(350), x = t.x, y = t.y; pose('a', 380); zone({ T: 1.5, n: 7, r: 100, v: p / 7, x, y, o: { slow: 0.4 }, floor(c) { ring(c, x, y + 18, 104, '#8FF0DC', 4, fade(this)); }, draw(c, now) { const a = fade(this); for (let i = 0; i < 10; i++) { const q = (now / 340 + i * 0.31) % 1, X1 = x + Math.cos(i * 2.4) * (12 + (i * 37) % 74), Y1 = y + 16 + Math.sin(i * 2.4) * (8 + (i * 23) % 42); if (q < 0.7) wp(c, 'sr', X1 + 30 * (1 - q / 0.7), Y1 - 210 * (1 - q / 0.7), 32, now / 40 + i, a); else { wp(c, 'sr', X1, Y1, 30, i, a * (1 - q) / 0.3); } } } }); },
+        p => { if (rooted()) return false; const x = G.px, y = G.py, [dx, dy] = aim(200); burst(x, y - 24, 16, 'earth'); back(dx, dy, 125); G.inv = Math.max(G.inv, 0.5); add({ T: 0.75, list(L, now) { L.push({ y, drp: c => { const s = this.t > 0.4 ? Math.sin(now / 24) * 3 : 0; c.save(); c.translate(x + s, y); c.strokeStyle = '#1D2340'; c.lineWidth = 2.5; c.fillStyle = '#A8703A'; c.beginPath(); c.rect(-14, -50, 28, 46); c.fill(); c.stroke(); c.strokeStyle = '#7A4A20'; c.lineWidth = 2; c.beginPath(); c.moveTo(-6, -44); c.lineTo(-6, -10); c.moveTo(4, -40); c.lineTo(4, -14); c.stroke(); c.strokeStyle = '#1D2340'; c.fillStyle = '#F0CE96'; c.beginPath(); c.ellipse(0, -50, 14, 7, 0, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.ellipse(0, -50, 7, 3.4, 0, 0, TAU); c.stroke(); c.restore(); } }); }, end() { boom(x, y - 24, 118, p, 'earth', { stun: 0.9 }, 9); crater(x, y - 20, 200); } }); },
+        p => { pose('a', 300); zone({ T: 4, n: 10, r: 112, v: p / 10, follow: true, x: G.px, y: oy(), draw(c, now) { const a = fade(this); for (let i = 0; i < 4; i++) { const q = now / 210 + i * TAU / 4, x = G.px + Math.cos(q) * 84, y = G.py - 24 + Math.sin(q) * 52; lit(c, () => dot(c, x, y, 36, '#FFE27A', a * 0.6)); moon(c, G.px + Math.cos(q - 0.3) * 62, G.py - 24 + Math.sin(q - 0.3) * 38, 30, q + Math.PI / 2, col(), a * 0.5); wp(c, 'sr', x, y, 44, now / 40, a); } } }); },
+        p => hop('sr', 40, p / 3, 4),
+        p => { pose('a', 520); for (let i = 0; i < 6; i++) later(() => { const [dx, dy] = aim(360), s = (i % 2 ? 1 : -1) * 9; bolt({ x: G.px + dx * 16 - dy * s, y: oy() + dy * 16 + dx * s, dx, dy, sp: 640, len: 370, w: 22, v: p / 6, draw: fly('sr', 32, 26) }); }, i * 75); }
+      ],
+      ks: [
+        p => { const [dx, dy] = aim(300); pose('a', 340); boomer({ dx, dy, len: 260, sp: 540, w: 40, v: p * 0.5, draw: (c, z, now) => { links(c, G.px, oy(), z.x, z.y, 0.8); fly('ks', 70, 38)(c, z, now); } }); },
+        p => { const [dx, dy] = aim(290); pose('a', 420); erupt(dx, dy, 6, 46, 46, p, { stun: 1 }, (c, x, y, k, a) => { art(c, 'dark', x, y + 8, 76, { a: a * 0.75 }); links(c, x, y + 26, x + 5, y + 26 - 74 * k, a); wp(c, 'ks', x + 5, y + 18 - 80 * k, 40, -Math.PI / 2, a); }); },
+        p => { pose('a', 1900); zone({ T: 2, n: 8, r: 158, v: p / 8, follow: true, x: G.px, y: oy(), floor(c) { ring(c, G.px, G.py - 2, 160, '#FFE45C', 4, fade(this) * 0.8); }, draw(c, now) { const a = fade(this), q = now / 85; [0, Math.PI].forEach(o => { const x = G.px + Math.cos(q + o) * 128, y = G.py - 24 + Math.sin(q + o) * 78; links(c, G.px, G.py - 24, x, y, a); art(c, 'thunder', x, y, 60, { a: a * 0.7 }); wp(c, 'ks', x, y, 58, q + o + 0.6, a); }); } }); }
+      ],
+      fs: [
+        p => { const [dx, dy] = aim(330); pose('a', 480); add({ T: 0.22, draw(c) { pic(c, 'm_stone', G.px, G.py - 40 - 44 * this.t / 0.22, 58, 0, 1); }, end() { bolt({ x: G.px, y: oy() - 20, dx, dy, sp: 430, len: 340, w: 34, r: 92, v: p, o: { slow: 1.6 }, sh: 9, draw: (c, z) => { art(c, 'dash', z.x - z.dx * 40, z.y - z.dy * 40, 150, { h: 80, rot: ang(z.dx, z.dy), col: '#E8A850' }); pic(c, 'm_stone', z.x, z.y, 58, z.t * 9, 1); }, boom: (x, y) => crater(x, y, 190) }); } }); },
+        p => { const [dx, dy] = aim(120); pose('a', 420); const x = G.px + dx * 44, y = oy() + dy * 44; add({ T: 0.38, draw(c, now) { const k = Math.min(1, this.t / 0.16), a = 1 - Math.max(0, this.t - 0.18) / 0.2; art(c, 'fire', x, y + 26 - 78 * k, 96, { h: 120, a: a * 0.9, fx: Math.floor(now / 80) % 2 }); wp(c, 'fs', x, y + 30 - 92 * k, 74, -Math.PI / 2, a); } }); cone(dx, dy, 98, 0, p, {}).forEach(m => lift(m, 0.9)); Fx.nova(x, y, 44, ['fire']); shake(7); },
+        p => { pose('a', 420); add({ T: 0.16, draw(c) { art(c, 'thunder', G.px, oy(), 80 * (1 + this.t * 3), { a: 0.8 }); }, end() { boom(G.px, oy(), 140, p, 'thunder', { slow: 1.8, stun: 0.3 }, 11); crater(G.px, oy(), 250); } }); },
+        p => { if (rooted()) return false; rush(115, 0, { sp: 700, w: -999, end() { [0, 1].forEach(i => later(() => { swing('fs', 104 + i * 14, 2, p / 2, { push: i ? 24 : 0 }, 0.28); add({ T: 0.28, draw(c, now) { art(c, 'wind', G.px, G.py - 22, 190, { rot: now / 60, a: 0.6 * (1 - this.t / 0.28) }); } }); }, i * 230)); } }); }
+      ],
+      fn: [
+        p => { const [dx, dy] = aim(300); pose('a', 340); boomer({ dx, dy, len: 270, sp: 520, w: 42, v: p * 0.5, draw: (c, z, now) => { art(c, 'wind', z.x, z.y, 90, { rot: now / 70, a: 0.7 }); fly('fn', 70, 48)(c, z, now); } }); },
+        p => { const L = foes(370); if (!L.length && !gh) return say(); if (!L.length) return; const [dx, dy] = aim(300); pose('a', 340); Fx.weapon('fn', G.px, oy(), dx, dy, 90); const n = Math.min(4, L.length); for (let i = 0; i < 4; i++) seek({ x: G.px + dx * 20, y: oy() + dy * 20, a: ang(dx, dy) + (i - 1.5) * 0.9, m: L[i % n], v: p / (n > 2 ? 2.4 : n > 1 ? 3 : 4), o: { slow: 0.8 }, on: q => burst(q.x, q.y - q.spr.h / 2, 9, 'dark'), draw: (c, z, now) => { lit(c, () => dot(c, z.x, z.y, 38, '#C08CFF', 0.7)); fly3(c, z.x, z.y + 5 * Math.sin(now / 80 + i), 36, now + i * 70, i % 2 ? '#E0A8FF' : '#FFB0E8'); } }); },
+        p => { const [dx, dy] = aim(210), a = ang(dx, dy); pose('a', 420); Fx.weapon('fn', G.px, oy(), dx, dy, 170); cone(dx, dy, 185, 0.5, p, { push: 85, slow: 1.2 }); for (let i = 0; i < 3; i++) add({ T: 0.42 + i * 0.08, i, draw(c, now) { const k = this.t / this.T; waves(c, G.px + dx * (30 + 150 * k), oy() + dy * (30 + 150 * k), dx, dy, 60 + 80 * k, now + this.i * 90, (1 - k) * 0.7); } }); shake(6); return void a; },
+        p => { const x = G.px, y = oy(); pose('c', 340); zone({ T: 4, n: 8, r: 120, v: p / 8, x, y, o: { slow: 0.3 }, beat(z) { area(x, y, 120, p / 8, { slow: 0.3 }); if (gap2(x, y) < 125) heal(1); return z; }, floor(c, now) { floorArt(c, 'light', x, y + 20, 260, now / 900, fade(this) * 0.45); ring(c, x, y + 20, 122, '#FFB0D0', 4, fade(this)); }, draw(c, now) { const a = fade(this, 0.3, 0.5); for (let i = 0; i < 20; i++) { const q = now / 520 + i * 2.4, r = 20 + (i * 37) % 96; petal(c, x + Math.cos(q) * r, y + 10 + Math.sin(q) * r * 0.6 - 18 * Math.abs(Math.sin(now / 400 + i)), 16, q * 2, a); } } }); }
+      ]
+    };
+    const gap2 = (x, y) => Math.hypot(G.px - x, (oy() - y) * 1.4);
+    Object.keys(DO2).forEach(w => DO[w].push(...DO2[w]));
+    /* ===== 기본 스킬 상 34가지 (SANG) ===== */
+    const ice = (c, x, y, h, a) => { c.save(); c.globalAlpha = Math.max(0, a); c.translate(x, y); c.strokeStyle = '#1D2340'; c.lineWidth = 2; [[-14, 0.62, -0.18], [14, 0.7, 0.2], [0, 1, 0]].forEach(([dx, k, r]) => { c.save(); c.translate(dx, 0); c.rotate(r); const H1 = h * k, g = c.createLinearGradient(0, -H1, 0, 0); g.addColorStop(0, '#F4FCFF'); g.addColorStop(0.5, '#9FE0FF'); g.addColorStop(1, '#3E9BE8'); c.fillStyle = g; c.beginPath(); c.moveTo(0, -H1); c.lineTo(9, -H1 * 0.7); c.lineTo(10, 0); c.lineTo(-10, 0); c.lineTo(-9, -H1 * 0.7); c.closePath(); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(-4, -H1 * 0.7, 3, H1 * 0.55); c.restore(); }); c.restore(); };
+    const flake = (c, x, y, h, r, a) => { c.save(); c.globalAlpha = Math.max(0, a); c.translate(x, y); c.rotate(r); c.lineCap = 'round'; [['#2E6FC8', 4.5], ['#F4FCFF', 2.2]].forEach(([k, w]) => { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); for (let i = 0; i < 3; i++) { const q = i * Math.PI / 3; c.moveTo(Math.cos(q) * h / 2, Math.sin(q) * h / 2); c.lineTo(-Math.cos(q) * h / 2, -Math.sin(q) * h / 2); } c.stroke(); }); c.restore(); };
+    const bell = (c, x, y, h, a) => { c.save(); c.globalAlpha = Math.max(0, a); c.translate(x, y); const g = c.createLinearGradient(-h * 0.4, 0, h * 0.4, 0); g.addColorStop(0, '#B8791E'); g.addColorStop(0.4, '#FFE9A0'); g.addColorStop(1, '#C98A24'); c.fillStyle = g; c.strokeStyle = '#1D2340'; c.lineWidth = 3; c.beginPath(); c.moveTo(-h * 0.4, 0); c.quadraticCurveTo(-h * 0.36, -h * 0.85, 0, -h * 0.88); c.quadraticCurveTo(h * 0.36, -h * 0.85, h * 0.4, 0); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.arc(0, -h * 0.94, h * 0.08, 0, TAU); c.stroke(); c.lineWidth = 2.5; c.strokeStyle = '#8A5510'; [0.14, 0.24, 0.62].forEach(k => { c.beginPath(); c.moveTo(-h * (0.39 - k * 0.07), -h * k); c.lineTo(h * (0.39 - k * 0.07), -h * k); c.stroke(); }); c.beginPath(); c.arc(0, -h * 0.43, h * 0.1, 0, TAU); c.stroke(); c.restore(); };
+    const bird = (c, x, y, dx, dy, h, now) => { const f = Math.sin(now / 80), s = dx < 0 ? -1 : 1; lit(c, () => dot(c, x, y, h * 1.3, '#FF8A3D', 0.7)); c.save(); c.translate(x, y); c.rotate(ang(dx, dy)); c.scale(1, s); c.strokeStyle = '#7A1E08'; c.lineWidth = 2; c.lineJoin = 'round'; [-0.34, 0, 0.34].forEach((q, i) => { c.fillStyle = i === 1 ? '#FFC94A' : '#FF7A2E'; c.beginPath(); c.moveTo(-h * 0.1, 0); c.quadraticCurveTo(-h * 0.55, q * h - h * 0.12, -h * (i === 1 ? 1.15 : 0.95), q * h * 1.3 + 4 * f); c.quadraticCurveTo(-h * 0.5, q * h + h * 0.12, -h * 0.1, 0); c.fill(); c.stroke(); }); [1, -1].forEach(q => { const g = c.createLinearGradient(0, 0, -h * 0.35, q * h * 0.85); g.addColorStop(0, '#FFF0A0'); g.addColorStop(0.45, '#FFA83A'); g.addColorStop(1, '#F0401A'); c.fillStyle = g; const T = q * h * (0.85 + 0.14 * f); c.beginPath(); c.moveTo(h * 0.24, 0); c.quadraticCurveTo(h * 0.26, T * 0.62, -h * 0.2, T); [0.78, 0.56, 0.34].forEach((u, i) => { c.lineTo(-h * (0.1 + i * 0.05), T * (u + 0.05)); c.lineTo(-h * (0.42 - i * 0.03), T * u * 0.92); }); c.lineTo(-h * 0.2, q * h * 0.06); c.closePath(); c.fill(); c.stroke(); }); c.fillStyle = '#FFD65C'; c.beginPath(); c.ellipse(h * 0.06, 0, h * 0.3, h * 0.13, 0, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.arc(h * 0.36, 0, h * 0.12, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#F0401A'; c.beginPath(); c.moveTo(h * 0.46, -h * 0.05); c.lineTo(h * 0.64, 0); c.lineTo(h * 0.46, h * 0.05); c.fill(); c.stroke(); c.fillStyle = '#1D2340'; c.beginPath(); c.arc(h * 0.39, -h * 0.03, 2.4, 0, TAU); c.fill(); c.restore(); };
+    const tilt = (c, x, y, dx, dy) => { c.translate(x, y); c.scale(dx < 0 ? -1 : 1, 1); c.rotate(Math.max(-0.55, Math.min(0.55, Math.atan2(dy, Math.abs(dx))))); };   // 용·대포: 위아래로 쏠 때도 눕거나 뒤집히지 않게 조금만 기울임
+    const DO3 = {
+      sw: [
+        p => { const L = foes(380); if (!L.length && !gh) return say(); pose('c', 500); add({ T: 1.1, draw(c, now) { for (let i = 0; i < 6; i++) if (this.t < 0.35 + i * 0.11) { const k = Math.min(1, this.t / 0.25), q = -Math.PI / 2 + (i - 2.5) * 0.42; const x = G.px + Math.cos(q) * 62 * k, y = G.py - 40 + Math.sin(q) * 56 * k; lit(c, () => dot(c, x, y, 26, '#FFE45C', 0.7)); wp(c, 'sw', x, y, 50, q, k); } } }); for (let i = 0; i < 6; i++) later(() => { const L1 = foes(420), n = Math.min(3, L1.length), m = L1[i % Math.max(1, n)]; if (!m) return; const q = -Math.PI / 2 + (i - 2.5) * 0.42, x = G.px + Math.cos(q) * 62, y = G.py - 40 + Math.sin(q) * 56; seek({ x, y, a: Math.atan2(m.y - 24 - y, m.x - x), m, v: p / (n > 2 ? 4 : n > 1 ? 4.6 : 6), o: {}, on: z => { Fx.nova(z.x, z.y - z.spr.h / 2, 30, ['thunder']); shake(3); }, draw: (c, z, now) => { art(c, 'dash', z.x - Math.cos(z.a) * 34, z.y - Math.sin(z.a) * 34, 110, { h: 44, rot: z.a, col: '#FFE45C' }); wp(c, 'sw', z.x, z.y, 56, z.a, 1); } }); }, 350 + i * 110); },
+        p => { if (rooted()) return false; rush(120, p * 0.45, { sp: 720, end(x, y) { const [dx, dy] = aim(260), hs = new Set(), x0 = G.px, y0 = oy(); pose('a', 340); slash(dx, dy, 210); add({ T: 0.9, tick() { const k = this.t * 330; live().forEach(m => { if (!hs.has(m) && X.mDist(m, x0 + dx * k, y0 + dy * k) < 62) { hs.add(m); one(m, p * 0.55, {}, x0, y0); lift(m, 1); shake(4); } }); }, draw(c, now) { const k = this.t * 330; twister(c, x0 + dx * k, y0 + dy * k + 26, 0.9, now, ['#8FF0DC', '#FFFFFF', '#5AD8C0'], fade(this, 0.08, 0.2)); } }); } }); }
+      ],
+      st: [
+        p => { const [dx, dy] = aim(320); pose('c', 420); erupt(dx, dy, 7, 44, 48, p, { stun: 1.2 }, (c, x, y, k, a) => { floorArt(c, 'ice', x, y + 24, 90, 0, a * 0.8); ice(c, x, y + 30, 84 * k, a); }); },
+        p => { const t = target(350), x = t.x, y = t.y; pose('c', 700); [[-46, 10, 0.27], [44, -8, 0.27], [0, 0, 0.46]].forEach(([ox, oy2, v], i) => later(() => { const big = i === 2; fallAt(x + ox, y + oy2, big ? 120 : 100, 0.45, () => { boom(x + ox, y + oy2, big ? 125 : 105, p * v, 'fire', { slow: 1.4, stun: big ? 0.6 : 0 }, 7 + i * 2); crater(x + ox, y + oy2, big ? 230 : 160); }, (c, k, now) => { const h = big ? 78 : 54, X1 = x + ox + 130 * (1 - k), Y1 = y + oy2 - 330 * (1 - k); lit(c, () => dot(c, X1, Y1, h * 1.3, '#FF8A3D', 0.8)); art(c, 'dash', X1 + h * 0.5, Y1 - h * 1.2, h * 3, { h: h * 1.3, rot: 1.95, col: '#FF9A4A' }); pic(c, 'm_stone', X1, Y1, h, k * 7, 1); art(c, 'fire', X1, Y1, h * 1.1, { a: 0.75 }); }); }, i * 330)); }
+      ],
+      bw: [
+        p => { const [dx, dy] = aim(420), a = ang(dx, dy); pose('s', 460); shot({ x: G.px + dx * 20, y: oy() + dy * 20, dx, dy, sp: 620, len: 430, w: 52, v: p, o: { push: 20 }, draw: (c, z, now) => { lit(c, () => { dot(c, z.x, z.y, 84, '#FFE45C', 0.6); }); art(c, 'dash', z.x - dx * 70, z.y - dy * 70, 230, { h: 100, rot: a, col: '#FFE45C' }); c.save(); tilt(c, z.x, z.y, dx, dy); pic(c, 'f_dragon', 0, 4 * Math.sin(now / 60), 92, 0, 0.95); c.restore(); arrow(44)(c, { x: z.x + dx * 40, y: z.y + dy * 40, dx, dy }); } }); shake(7); },
+        p => { const [dx, dy] = aim(240), d = Math.min(150, Math.max(80, near(260) ? gap(near(260)) : 130)), x = G.px + dx * d, y = oy() + dy * d; pose('a', 380); zone({ T: 4, n: 8, r: 0, v: 0, x, y, beat() { live().forEach(m => { const rx = m.x - x, ry = (m.y - m.spr.h * 0.3) - y; if (Math.abs(rx * dx + ry * dy) < 52 + (m.r || 16) && Math.abs(-rx * dy + ry * dx) < 140 + (m.r || 16)) one(m, p / 8, { slow: 0.6 }, G.px, G.py); }); }, list(L, now) { const a = fade(this, 0.05, 0.5); for (let i = -3; i <= 3; i++) { const X1 = x - dy * i * 42, Y1 = y + dx * i * 42, k = Math.min(1, Math.max(0, (this.t - Math.abs(i) * 0.05) / 0.16)); L.push({ y: Y1 + 20, drp: c => { arrow(24)(c, { x: X1 - 60 * (1 - k), y: Y1 - 160 * (1 - k), dx: 0.35, dy: 0.937 }); if (k >= 1) art(c, 'fire', X1, Y1 - 4, 62, { h: 78 + 9 * Math.sin(now / 80 + i), a: a * 0.9, fx: Math.floor(now / 100 + i) % 2 }); } }); } } }); },
+        p => { const t = target(360), x = t.x, y = t.y; pose('a', 420); add({ T: 0.85, f: 0, tick() { if (this.t > 0.62 && !this.f) { this.f = 1; boom(x, y, 105, p, 'dark', { stun: 0.6 }, 9); } }, draw(c, now) { const T = this.t; for (let i = 0; i < 12; i++) { const q = i * TAU / 12, k = T < 0.42 ? 1 : Math.max(0, 1 - (T - 0.42) / 0.2), X1 = x + Math.cos(q) * (18 + 112 * k), Y1 = y + Math.sin(q) * (12 + 78 * k); if (T > i * 0.025 && T < 0.64) { lit(c, () => dot(c, X1, Y1, 26, '#A060FF', 0.7)); arrow(22)(c, { x: X1, y: Y1, dx: -Math.cos(q), dy: -Math.sin(q) }); } } ring(c, x, y, 110, '#C08CFF', 4, Math.max(0, 1 - T)); } }); }
+      ],
+      sp: [
+        p => { pose('a', 2100); zone({ T: 2, n: 8, r: 125, v: p * 0.09, follow: true, x: G.px, y: oy(), floor(c, now) { floorArt(c, 'wave', G.px, G.py - 2, 250, now / 200, fade(this) * 0.8); }, draw(c, now) { const a = fade(this); for (let i = 0; i < 4; i++) { const q = now / 230 + i * TAU / 4; art(c, 'water', G.px + Math.cos(q) * 96, G.py - 26 + Math.sin(q) * 58, 78, { a: a * 0.9, rot: q + 1.5 }); } orbit(c, 'sp', 78, 2, now, a, 96, 60); }, end() { boom(G.px, oy(), 138, p * 0.28, 'water', {}, 9); foes(140).forEach(m => lift(m, 1)); } }); },
+        p => { const t = target(320), x = t.x, y = t.y; pose('c', 420); zone({ T: 2.1, n: 3, r: 115, v: p / 3, x, y, o: { slow: 1.3 }, beat() { area(x, y, 115, p / 3, { slow: 1.3 }); shake(6); }, floor(c) { ring(c, x, y + 20, 120, '#A060FF', 4, fade(this)); }, list(L, now) { const T0 = 2.1 / 3; const n = Math.floor(this.t / T0), u = this.t % T0, k = Math.min(1, u / 0.12), a = u > 0.45 ? Math.max(0, 1 - (u - 0.45) / 0.2) : 1; for (let i = 0; i < 9; i++) { const q = i * 2.4 + n, r = 12 + (i * 37) % 88, X1 = x + Math.cos(q) * r, Y1 = y + 20 + Math.sin(q) * r * 0.6; L.push({ y: Y1, drp: c => { floorArt(c, 'dark', X1, Y1, 44, 0, a * 0.7); wp(c, 'sp', X1, Y1 - 40 * k + 14, 86, -Math.PI / 2 + ((i % 3) - 1) * 0.12, a); } }); } } }); }
+      ],
+      ax: [
+        p => { if (rooted()) return false; leap({ len: 230, r: 80, h: 90, T: 0.34, end(x, y) { boom(x, y, 118, p, 'water', { stun: 1.1 }, 9); add({ T: 0.9, list(L) { for (let i = 0; i < 7; i++) { const q = i * TAU / 7, X1 = x + Math.cos(q) * 76, Y1 = y + 22 + Math.sin(q) * 46, k = Math.min(1, this.t / 0.12), a = fade(this, 0.01, 0.3); L.push({ y: Y1, drp: c => ice(c, X1, Y1, 50 * k, a) }); } } }); add({ T: 0.3, draw(c) { wp(c, 'ax', x + (G.face || 1) * 26, y, 92, Math.PI / 2, 1 - this.t / 0.3); } }); } }); },
+        p => { const t = target(300), S = { x: t.x, y: t.y }; pose('a', 380); zone({ T: 3, n: 9, r: 105, v: p / 9, x: S.x, y: S.y, move(z, dt) { const m = live().sort((a, b) => X.mDist(a, z.x, z.y) - X.mDist(b, z.x, z.y))[0]; if (m && X.mDist(m, z.x, z.y) < 300) { const a = Math.atan2(m.y - m.spr.h / 2 - z.y, m.x - z.x), d = Math.min(X.mDist(m, z.x, z.y), 110 * dt); z.x += Math.cos(a) * d; z.y += Math.sin(a) * d; } }, draw(c, now) { const a = fade(this); twister(c, this.x, this.y + 30, 1, now, ['#8FF0DC', '#FFFFFF', '#5AD8C0'], a * 0.8); for (let i = 0; i < 3; i++) { const q = now / 110 + i * TAU / 3; wp(c, 'ax', this.x + Math.cos(q) * 70, this.y - 6 + Math.sin(q) * 40, 62, q + 1.2, a); } } }); },
+        p => { const [dx, dy] = aim(340), m = near(340), d = m ? Math.min(320, gap(m)) : 220, x0 = G.px, y0 = oy(), x = x0 + dx * d, y = y0 + dy * d, T = Math.max(0.16, d / 640); pose('a', 340); add({ T, draw(c, now) { const k = this.t / T; fly('ax', 80, 36)(c, { x: x0 + (x - x0) * k, y: y0 + (y - y0) * k, dx, dy }, now); }, end() { shake(4); add({ T: 1.5, n: 0, tick() { if (this.n < 3 && this.t > 0.15 + this.n * 0.42) { this.n++; boom(x, y, 105, p / 3, 'thunder', { stun: this.n === 3 ? 0.9 : 0.2 }, 6 + this.n); crater(x, y, 140); } }, list(L) { L.push({ y: y + 24, drp: c => wp(c, 'ax', x, y - 12, 88, Math.PI / 2 + 0.3, fade(this, 0.01, 0.2)) }); }, draw(c) { const u = this.t - 0.15 - (this.n - 1) * 0.42; if (this.n && u < 0.22) { lit(c, () => { c.globalAlpha = 1 - u / 0.22; [['#FFE45C', 11], ['#FFFFFF', 4]].forEach(([k, w]) => { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(x + 24, y - 330); for (let i = 1; i < 7; i++) c.lineTo(x + ((i * this.n * 13) % 40 - 20) * (1 - i / 7), y - 330 + i * 47); c.lineTo(x, y); c.stroke(); }); }); } } }); } }); }
+      ],
+      dg: [
+        p => { if (rooted()) return false; const m = near(300); if (!m && !gh) return say(); if (!m) return; const x0 = G.px, y0 = G.py; G.inv = Math.max(G.inv, 1); pose('s', 800); for (let i = 0; i < 4; i++) later(() => { if (m.dead) return; const q = [0, Math.PI, -Math.PI / 2, Math.PI / 2][i], R = (m.r || 16) + 34, X1 = m.x + Math.cos(q) * R, Y1 = m.y + Math.sin(q) * R * 0.7; const ox = G.px, oy1 = G.py; add({ T: 0.3, draw(c) { body(c, ox, oy1, 0.6 * (1 - this.t / 0.3), '#A060FF'); } }); warp(X1 - G.px, Y1 - G.py); const a = Math.atan2(m.y - m.spr.h / 2 - oy(), m.x - G.px), dx = Math.cos(a), dy = Math.sin(a); face(dx, dy); thrust('dg', dx, dy, 90, 60); slash(dx, dy, 130, i % 2); one(m, p / 4, i === 3 ? { stun: 0.8 } : {}, G.px, G.py); burst(m.x, m.y - m.spr.h / 2, 8, 'dark'); shake(3 + i); }, i * 170); return void [x0, y0]; },
+        p => { [0, 1].forEach(i => later(() => { const [dx, dy] = aim(240), a0 = ang(dx, dy), cnt = new Map(); pose('a', 260); for (let j = -3; j <= 3; j++) { const a = a0 + (j + (i ? 0.5 : 0)) * 0.17; shot({ x: G.px, y: oy(), dx: Math.cos(a), dy: Math.sin(a), sp: 560, len: 230, w: 26, v: p / 6, cnt, max: 3, o: { slow: 1.4 }, draw: (c, z, now) => { lit(c, () => dot(c, z.x, z.y, 22, '#8FD8FF', 0.8)); fly('dg', 40, 0)(c, z, now); } }); } shake(3); }, i * 260)); }
+      ],
+      gn: [
+        p => { const [dx, dy] = aim(400), x0 = G.px, y0 = oy(); pose('c', 700); add({ T: 0.34, draw(c, now) { c.save(); tilt(c, x0 + dx * 46, y0 + dy * 40 + 12, dx, dy); pic(c, 'm_cannon', 0, 0, 74, 0, 1); c.restore(); lit(c, () => dot(c, x0 + dx * 66, y0 + dy * 66, 30 + 90 * this.t, '#FFB04A', 0.9)); }, end() { line(dx, dy, 400, 60, p, { push: 60 }, x0, y0); Fx.beam(x0 + dx * 50, y0 + dy * 50, dx, dy, 370, 88, ['fire']); for (let i = 1; i < 6; i++) later(() => Fx.nova(x0 + dx * i * 72, y0 + dy * i * 72, 42, ['fire']), i * 30); add({ T: 0.35, draw(c) { c.save(); tilt(c, x0 + dx * (46 - 14 * (1 - this.t)), y0 + dy * 36 + 12, dx, dy); pic(c, 'm_cannon', 0, 0, 74, 0, 1 - this.t / 0.35); c.restore(); } }); shake(12); } }); },
+        p => { const [dx, dy] = aim(360); pose('a', 300); Fx.weapon('gn', G.px, oy(), dx, dy, 86); let dn = 0; const pop = (x, y) => { if (dn) return; dn = 1; area(x, y, 78, p * 0.55, { slow: 1.6 }); Fx.nova(x, y, 80, ['water']); shake(6); const cnt = new Map(); for (let i = 0; i < 6; i++) { const q = i * TAU / 6 + 0.3; shot({ x: x + Math.cos(q) * 6, y: y + Math.sin(q) * 6, dx: Math.cos(q), dy: Math.sin(q), sp: 420, len: 130, w: 24, v: p * 0.45, cnt, max: 1, o: { slow: 1 }, draw: (c, z, now) => flake(c, z.x, z.y, 28, now / 90, Math.min(1, (z.T - z.t) * 8)) }); } }; shot({ x: G.px + dx * 20, y: oy() + dy * 20, dx, dy, sp: 580, len: 350, w: 30, v: 0.0001, on(m, z) { z.t = z.T; }, draw: (c, z, now) => { art(c, 'ice', z.x, z.y, 46, { rot: now / 100 }); flake(c, z.x, z.y, 34, now / 80, 1); }, end(z) { pop(z.x, z.y); } }); }
+      ],
+      bo: [
+        p => { const t = target(280), x = t.x, y = t.y; pose('c', 500); add({ T: 0.75, f: 0, tick() { if (this.t > 0.45 && !this.f) { this.f = 1; boom(x, y, 122, p, 'light', { stun: 1.3 }, 13); crater(x, y, 260); } }, floor(c) { c.save(); c.globalAlpha = 0.35 * Math.min(1, this.t / 0.4); c.fillStyle = '#1D2340'; c.beginPath(); c.ellipse(x, y + 20, 100, 56, 0, 0, TAU); c.fill(); c.restore(); ring(c, x, y + 20, 122, '#FFE27A', 4, 1 - this.t / 0.75); }, draw(c) { const k = Math.min(1, this.t / 0.45), a = this.t > 0.55 ? 1 - (this.t - 0.55) / 0.2 : 1; lit(c, () => dot(c, x, y - 120 - 260 * (1 - k * k), 150, '#FFE27A', 0.4 * a)); wp(c, 'bo', x, y - 128 - 330 * (1 - k * k), 320, Math.PI / 2, a); } }); },
+        p => { const t = target(310); pose('c', 700); for (let i = 0; i < 6; i++) later(() => { const m = near(330), x = m ? m.x : t.x, y = m ? m.y - m.spr.h / 2 : t.y, q = i * 2.2, s = i % 2 ? 1 : -1; add({ T: 0.34, f: 0, tick() { if (this.t > 0.16 && !this.f) { this.f = 1; area(x, y, 74, p / 6, { slow: 0.7 }); Fx.nova(x, y, 50, ['dark']); shake(3); } }, draw(c) { const k = Math.min(1, this.t / 0.16), a = this.t > 0.2 ? 1 - (this.t - 0.2) / 0.14 : 1; lit(c, () => dot(c, x + Math.cos(q) * 40 * (1 - k), y - 30, 70, '#A060FF', 0.5 * a)); wp(c, 'bo', x + Math.cos(q) * 34, y + Math.sin(q) * 24, 116, Math.atan2(Math.sin(q), Math.cos(q)) + Math.PI + s * 1.3 * (1 - k), a); } }); }, i * 130); }
+      ],
+      db: [
+        p => { if (rooted()) return false; const m = near(280); if (!m && !gh) return say(); if (!m) return; G.inv = Math.max(G.inv, 0.7); const a0 = Math.atan2(m.y - G.py, m.x - G.px); [0, 1].forEach(i => later(() => { if (m.dead) return; const x0 = G.px, y0 = oy(), a = i ? a0 + Math.PI - 1.1 : a0, R = (m.r || 16) + 62, X1 = m.x + Math.cos(a) * R, Y1 = m.y + Math.sin(a) * R * 0.7; warp(X1 - G.px, Y1 - G.py); const x1 = G.px, y1 = oy(), L = Math.hypot(x1 - x0, y1 - y0) || 1, dx = (x1 - x0) / L, dy = (y1 - y0) / L; face(dx, dy); pose('a', 260); const hs = new Set([m]); one(m, p / 2, { stun: i ? 0.8 : 0.3 }, x0, y0); live().forEach(q => { if (!hs.has(q) && X.mBeam(q, x0, y0, dx, dy, L, 34)) { hs.add(q); one(q, p / 2, {}, x0, y0); } }); add({ T: 0.4, draw(c) { const k = 1 - this.t / 0.4; lit(c, () => { c.globalAlpha = k; [['#FFE45C', 15], ['#FFFFFF', 5]].forEach(([q, w]) => { c.strokeStyle = q; c.lineWidth = w * k; c.beginPath(); c.moveTo(x0, y0); for (let j = 1; j < 6; j++) c.lineTo(x0 + dx * L * j / 6 - dy * (j % 2 ? 10 : -10), y0 + dy * L * j / 6 + dx * (j % 2 ? 10 : -10)); c.lineTo(x1, y1); c.stroke(); }); }); } }); slash(dx, dy, 170, i); shake(6); }, i * 280)); },
+        p => { pose('a', 2100); zone({ T: 2, n: 8, r: 118, v: p * 0.085, follow: true, x: G.px, y: oy(), floor(c, now) { floorArt(c, 'ice', G.px, G.py - 2, 240, now / 500, fade(this) * 0.6); }, draw(c, now) { const a = fade(this); orbit(c, 'db', 96, 2, now, a, 60, 62); for (let i = 0; i < 9; i++) { const q = now / 330 + i * TAU / 9, r = 48 + (i * 29) % 62; flake(c, G.px + Math.cos(q) * r, G.py - 26 + Math.sin(q) * r * 0.6, 22, now / 200 + i, a); } }, end() { boom(G.px, oy(), 132, p * 0.32, 'water', { stun: 1.1 }, 9); for (let i = 0; i < 10; i++) { const q = i * TAU / 10; shot({ x: G.px, y: oy(), dx: Math.cos(q), dy: Math.sin(q), sp: 420, len: 135, w: -999, v: 0, draw: (c, z, now) => flake(c, z.x, z.y, 28, now / 100, Math.min(1, (z.T - z.t) * 8)) }); } } }); }
+      ],
+      md: [
+        p => { [0, 1, 2].forEach(i => later(() => { const r = 92 + i * 34; swing('md', r, 1, p * [0.3, 0.33, 0.37][i], i === 2 ? { push: 40 } : {}, 0.32); add({ T: 0.42, draw(c, now) { const k = Math.min(1, this.t / 0.3), a = 1 - this.t / 0.42; for (let j = 0; j < 10 + i * 3; j++) { const q = j * TAU / (10 + i * 3) + now / 500; art(c, 'fire', G.px + Math.cos(q) * r * k, G.py - 24 + Math.sin(q) * r * k * 0.62, 42, { h: 52, a, fx: j % 2 }); } } }); shake(4 + i * 2); }, i * 340)); },
+        p => { const [dx, dy] = aim(400); pose('a', 440); swing('md', 60, 1, 0.0001, {}, 0.3); shot({ x: G.px + dx * 20, y: oy() + dy * 20, dx, dy, sp: 430, len: 400, w: 66, v: p, o: { slow: 1.2 }, draw: (c, z, now) => { const f = Math.min(1, (z.T - z.t) * 7); for (let i = 5; i > 0; i--) { const u = Math.min(z.t * 430, i * 26), w = Math.sin(now / 90 - i * 0.7) * 13; art(c, 'wind', z.x - dx * u - dy * w, z.y - dy * u + dx * w, 74 - i * 7, { rot: now / 130 + i, a: f * 0.8 }); } c.save(); tilt(c, z.x, z.y, dx, dy); pic(c, 'f_dragon', 6, 5 * Math.sin(now / 80), 112, 0, f); c.restore(); } }); shake(8); }
+      ],
+      pg: [
+        p => { const [dx, dy] = aim(290); pose('a', 440); add({ T: 0.14, draw(c) { wp(c, 'pg', G.px + dx * 34, oy() + dy * 34 - 60 * (1 - this.t / 0.14), 84, Math.PI / 2, 1); } }); erupt(dx, dy, 6, 46, 52, p, { stun: 1.1 }, (c, x, y, k, a, now, i) => { floorArt(c, 'ice', x, y + 22, 90, 0, a * 0.8); ice(c, x - dy * (i % 2 ? 12 : -12), y + 30 + dx * (i % 2 ? 9 : -9), (52 + i * 7) * k, a); }); },
+        p => { pose('a', 2000); zone({ T: 1.9, n: 7, r: 125, v: p * 0.095, follow: true, x: G.px, y: oy(), draw(c, now) { const a = fade(this), q = now / 115, x = G.px + Math.cos(q) * 98, y = G.py - 24 + Math.sin(q) * 60; for (let i = 6; i > 0; i--) { const u = q - i * 0.17; art(c, 'fire', G.px + Math.cos(u) * 98, G.py - 28 + Math.sin(u) * 60, 60 - i * 5, { a: a * (1 - i / 8), fx: i % 2 }); } links(c, G.px, G.py - 24, x, y, a); wp(c, 'pg', x, y, 62, q + 0.6, a); lit(c, () => dot(c, x, y, 58, '#FF8A3D', a * 0.7)); }, end() { boom(G.px, oy(), 142, p * 0.335, 'fire', { push: 50, slow: 1 }, 10); crater(G.px, oy(), 230); } }); },
+        p => { const t = target(320), x = t.x, y = t.y; pose('c', 480); fallAt(x, y, 112, 0.42, () => { boom(x, y, 115, p * 0.5, 'light', { stun: 0.9 }, 12); crater(x, y, 220); add({ T: 1.5, n: 0, tick() { if (this.n < 2 && this.t > 0.42 + this.n * 0.42) { this.n++; area(x, y, 130 + this.n * 22, p * 0.25, { slow: 1.4 }); shake(5); } }, list(L, now) { L.push({ y: y + 28, drp: c => { const s = Math.sin(now / 50) * (this.t % 0.42 < 0.2 ? 0.05 : 0); c.save(); c.translate(x, y + 28); c.rotate(s); bell(c, 0, 0, 128, fade(this, 0.01, 0.3)); c.restore(); } }); }, draw(c) { for (let i = 0; i < 3; i++) { const u = this.t - i * 0.42; if (u > 0 && u < 0.5) { ring(c, x, y, 40 + 260 * u, '#FFE27A', 6, 1 - u / 0.5); ring(c, x, y, 20 + 260 * u, '#FFFFFF', 3, 1 - u / 0.5); } } } }); }, (c, k) => bell(c, x, y + 28 - 340 * (1 - k * k), 128, 1)); }
+      ],
+      sr: [
+        p => { pose('a', 320); const cnt = new Map(), a0 = Math.random(); for (let i = 0; i < 10; i++) { const a = a0 + i * TAU / 10; boomer({ dx: Math.cos(a), dy: Math.sin(a), len: 165, sp: 430, w: 28, v: p / 4, cnt, max: 4, o: { slow: 1.2 }, draw: (c, z, now) => { lit(c, () => dot(c, z.x, z.y, 26, '#8FD8FF', 0.8)); fly('sr', 36, 32)(c, z, now); } }); } shake(4); },
+        p => { const t = target(350), x = t.x, y = t.y, x0 = G.px, y0 = oy(); pose('a', 380); add({ T: 0.25, draw(c, now) { const k = this.t / 0.25; wp(c, 'sr', x0 + (x - x0) * k, y0 + (y - y0) * k, 50 + 100 * k, now / 40, 1); }, end() { zone({ T: 3, n: 10, r: 108, v: p / 10, x, y, o: { slow: 0.4 }, floor(c, now) { floorArt(c, 'wind', x, y + 22, 260, -now / 160, fade(this) * 0.6); }, draw(c, now) { const a = fade(this); wp(c, 'sr', x, y, 168, now / 55, a); art(c, 'spin', x, y, 190, { rot: now / 80, a: a * 0.45, col: '#8FF0DC' }); } }); shake(5); } }); }
+      ],
+      ks: [
+        p => { const [dx, dy] = aim(300), x0 = G.px, y0 = oy(); pose('a', 460); line(dx, dy, 290, 36, p * 0.35, { slow: 1.4 }, x0, y0); add({ T: 0.62, draw(c, now) { const k = Math.min(1, this.t / 0.15), a = fade(this, 0.01, 0.12), x = x0 + dx * 280 * k, y = y0 + dy * 280 * k; links(c, x0, y0, x, y, a); for (let i = 1; i < 8; i++) if (i / 8 < k) art(c, 'fire', x0 + dx * 280 * i / 8, y0 + dy * 280 * i / 8 - 10, 34, { h: 44, a: a * 0.85, fx: Math.floor(now / 90 + i) % 2 }); wp(c, 'ks', x, y, 56, ang(dx, dy), a); }, end() { line(dx, dy, 300, 58, p * 0.65, {}, x0, y0); for (let i = 1; i < 7; i++) Fx.nova(x0 + dx * i * 46, y0 + dy * i * 46, 44, ['fire']); shake(9); } }); },
+        p => { const L = foes(240).slice(0, 5); if (!L.length && !gh) return say(); pose('a', 400); L.forEach(m => one(m, p * 0.3, { slow: 1.2 }, G.px, G.py)); add({ T: 1, draw(c, now) { const a = fade(this, 0.08, 0.05), Q = L.filter(m => !m.dead); let px = G.px, py = G.py - 24; Q.forEach(m => { const x = m.x, y = m.y - m.spr.h / 2; links(c, px, py, x, y, a); lit(c, () => dot(c, x, y, 34 + 12 * Math.sin(now / 60), '#FFE27A', a * 0.7)); px = x; py = y; }); if (Q.length > 2) links(c, px, py, G.px, G.py - 24, a); }, end() { L.forEach(m => { if (m.dead) return; one(m, p * 0.7, { stun: 0.8 }, G.px, G.py); Fx.nova(m.x, m.y - m.spr.h / 2, 58, ['light']); }); shake(9); } }); },
+        p => { const t = target(320), x = t.x, y = t.y; pose('a', 380); zone({ T: 3, n: 10, r: 112, v: p / 10, x, y, move(z, dt) { live().forEach(m => { const d = X.mDist(m, x, y); if (d < 210 && d > 26 && free(m)) { const a = Math.atan2(y + 20 - m.y, x - m.x); X.moveMon(m, Math.cos(a) * 120 * dt, Math.sin(a) * 120 * dt); } }); }, floor(c, now) { floorArt(c, 'wind', x, y + 22, 270, -now / 170, fade(this) * 0.6); }, draw(c, now) { const a = fade(this); twister(c, x, y + 34, 1.1, now, ['#8FF0DC', '#FFFFFF', '#5AD8C0'], a * 0.75); for (let i = 0; i < 4; i++) { const q = now / 120 + i * TAU / 4; links(c, x + Math.cos(q) * 22, y + Math.sin(q) * 13, x + Math.cos(q) * 84, y + Math.sin(q) * 50, a); wp(c, 'ks', x + Math.cos(q) * 92, y + Math.sin(q) * 55, 50, q + 1.3, a); } } }); }
+      ],
+      fs: [
+        p => { let n = 0; pose('a', 1600); zone({ T: 1.5, n: 12, r: 0, v: 0, follow: true, x: G.px, y: oy(), beat() { const [dx, dy] = aim(170), L = n >= 11; n++; face(dx, dy); pose('a', 140); line(dx, dy, 145, 52, p * (L ? 0.23 : 0.07), L ? { push: 60, stun: 0.8 } : { slow: 0.3 }); for (let i = 0; i < 3; i++) { const s = ((n * 3 + i) * 29) % 60 - 30, x0 = G.px - dy * s, y0 = oy() + dx * s * 0.7; add({ T: 0.16, draw(c) { const k = this.t / 0.16; art(c, 'dash', x0 + dx * 70 * k, y0 + dy * 70 * k, 100, { h: 40, rot: ang(dx, dy), a: 1 - k, col: '#FFE27A' }); wp(c, 'fs', x0 + dx * (30 + 90 * k), y0 + dy * (30 + 90 * k), L ? 62 : 42, ang(dx, dy), 1 - k * 0.6); } }); } shake(L ? 9 : 2); } }); },
+        p => { const [dx, dy] = aim(350), a = ang(dx, dy); pose('s', 420); bolt({ dx, dy, sp: 400, len: 350, w: 34, r: 95, v: p, o: { stun: 1 }, sh: 10, draw: (c, z, now) => { art(c, 'dash', z.x - dx * 62, z.y - dy * 62, 210, { h: 110, rot: a, col: '#FFE45C' }); lit(c, () => dot(c, z.x, z.y, 100, '#FFE45C', 0.75)); wp(c, 'fs', z.x, z.y, 104, a, 1); for (let i = 0; i < 3; i++) { const q = now / 60 + i * 2.1; art(c, 'thunder', z.x + Math.cos(q) * 26, z.y + Math.sin(q) * 26, 48, { rot: q, a: 0.8 }); } }, boom: (x, y) => { crater(x, y, 210); add({ T: 0.3, draw(c) { const k = this.t / 0.3; wp(c, 'fs', x, y, 104 + 40 * k, a, 1 - k); } }); } }); }
+      ],
+      fn: [
+        p => { const t = target(350), x = t.x, y = t.y, [dx, dy] = aim(350); pose('a', 420); Fx.weapon('fn', G.px, oy(), dx, dy, 120); zone({ T: 4, n: 9, r: 118, v: p / 9, x, y, o: { slow: 1 }, floor(c, now) { floorArt(c, 'ice', x, y + 20, 270, now / 900, fade(this) * 0.7); ring(c, x, y + 20, 122, '#8FD8FF', 4, fade(this)); }, draw(c, now) { const a = fade(this, 0.2, 0.5); twister(c, x, y + 30, 0.9, now, ['#BFE8FF', '#FFFFFF', '#6FB8FF'], a * 0.5); for (let i = 0; i < 20; i++) { const q = (now / 900 + i * 0.137) % 1, r = (i * 47) % 200 - 100; flake(c, x + r + 60 * (q - 0.5), y - 70 + 110 * q + (i * 17) % 30, 16 + (i % 3) * 6, now / 300 + i, a * Math.sin(q * Math.PI)); } } }); },
+        p => { const [dx, dy] = aim(350); pose('a', 420); Fx.weapon('fn', G.px, oy(), dx, dy, 70); boomer({ dx, dy, len: 320, sp: 500, w: 50, v: p * 0.55, v2: p * 0.45, draw: (c, z, now) => { for (let i = 1; i < 4; i++) art(c, 'fire', z.x - z.dx * (40 + i * 26), z.y - z.dy * (40 + i * 26), 62 - i * 9, { a: 0.8 - i * 0.18, fx: i % 2 }); bird(c, z.x, z.y, z.dx, z.dy, 74, now); } }); shake(4); }
+      ]
+    };
+    Object.keys(DO3).forEach(w => DO[w].push(...DO3[w]));
     function feather(c, x, y, h, r, k, a) { c.save(); c.globalAlpha = a == null ? 1 : Math.max(0, a); c.translate(x, y); c.rotate(r); c.beginPath(); c.moveTo(h * 0.8, 0); c.quadraticCurveTo(h * 0.1, -h * 0.42, -h * 0.6, 0); c.quadraticCurveTo(h * 0.1, h * 0.42, h * 0.8, 0); c.fillStyle = k; c.fill(); c.strokeStyle = '#1D2340'; c.lineWidth = 1.6; c.stroke(); c.beginPath(); c.moveTo(h * 0.7, 0); c.lineTo(-h * 0.85, 0); c.stroke(); c.restore(); }
 
     const paint = (k, c, now) => F.Z.forEach(z => { if (z[k]) withK(z.K, z.fu, () => z[k](c, now)); });   // 그릴 때도 그 스킬의 색·무기로
