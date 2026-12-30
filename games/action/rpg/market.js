@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   const D = window.GoRPGData, R = window.GoRPGRegion, MAT = window.GoRPGMat, VL = window.GoRPGVillage;
-  const CFG = { POW: 0.6, LOW: 0.5, HIGH: 2, FEE: 1.25, REP: 1.3, BAS: 1, ETC: 0.8, KEEP: 0.2, HALF: 12, FULL: 1.2, SPARE: 0.4, FAST: 4, MAXN: 2000 };   // FEE = 살 때 상인 몫 (판 것을 바로 되사면 손해) · KEEP = 기본 채집물은 기준의 20%를 남겨 둠
+  const CFG = { POW: 0.6, LOW: 0.5, HIGH: 2, FEE: 1.25, LEAST: 1.06, REP: 1.3, BAS: 1, ETC: 0.8, KEEP: 0.2, HALF: 12, FULL: 1.2, SPARE: 0.4, FAST: 4, MAXN: 2000 };   // FEE = 살 때 상인 몫 (판 것을 바로 되사면 손해) · LEAST = 상단 할인과 장날이 겹쳐도 파는 값의 1.06배보다 싸게는 안 팖 (그보다 싸면 한자리에서 사고팔아 골드가 늘어남) · KEEP = 기본 채집물은 기준의 20%를 남겨 둠
   const PRICE = {}; MAT.LIST.forEach(l => { PRICE[l[0]] = l[2]; });
   const JOBMAT = { 약초꾼: 'herbs', 농부: 'cotton', 광부: 'silver', 대장장이: 'iron', 어부: 'seaweed', 도공: 'celadon', 나무꾼: 'resin', 사냥꾼: 'hide', 목동: 'hide', 상인: 'coin' };
   /* ---------- 대표 채집물 4가지: 둘레 스테이지의 특산을 많이 나는 차례로 + 마을 사람이 하는 일 ---------- */
@@ -66,7 +66,7 @@
   // n개를 하나씩 사고팔 때의 합: 하나 팔 때마다 재고 +1, 살 때마다 −1
   let hateOf = () => 1;   // 마차를 습격해 상단의 미움을 사면 비싸짐 (guildui.js)
   let levelOf = () => 1, feeOf = () => 1;   // 계절·가뭄·장마의 물가 (사고팔 때 똑같이) · 장날의 싼값 (alive.js)
-  function sum(V, k, s, n, buy) { if (fixed(k)) return fixed(k) * n; const lv = levelOf(V, k), hk = lv * (buy ? hateOf(V) * feeOf(V, k) : 1); let g = 0; for (let j = 0; j < n; j++) { g += buy ? Math.max(1, Math.ceil(PRICE[k] * CFG.FEE * hk * rateAt(V, k, s))) : Math.max(1, Math.floor(PRICE[k] * hk * rateAt(V, k, s + 1))); s += buy ? -1 : 1; } return g; }
+  function sum(V, k, s, n, buy) { if (fixed(k)) return fixed(k) * n; const lv = levelOf(V, k), hk = lv * (buy ? Math.max(CFG.LEAST, CFG.FEE * hateOf(V) * feeOf(V, k)) : 1); let g = 0; for (let j = 0; j < n; j++) { g += buy ? Math.max(1, Math.ceil(PRICE[k] * hk * rateAt(V, k, s))) : Math.max(1, Math.floor(PRICE[k] * hk * rateAt(V, k, s + 1))); s += buy ? -1 : 1; } return g; }
   const quote = (V, k, n, buy) => sum(V, k, fixed(k) ? 0 : stock(V, k), Math.min(n, CFG.MAXN), buy);
   // 사고팔기: 서버가 재고를 먼저 옮기고, 옮기기 바로 전 재고로 값을 셈함 → { 채집물: { n, g } }
   async function trade(V, list, buy) {
