@@ -36,11 +36,33 @@
 
   /* 이 지도에서 나오는 나라: 일본·중국 지도는 그 나라 것만, 한반도는 조선 + 북쪽은 중국 + 왜군·해적이 나오는 곳은 일본 */
   const NORTH = 39, WAE = /왜군|해적|왜구|닌자/;
+  // 던전 지도에는 나라 표시가 없으므로 따로 적음: 교토·나스·오에산 = 일본 / 진시황릉·조조·여포·항우·팔진도 = 중국 / 안시성 = 고구려와 당나라 / 왜군과 싸우는 진주성·동래성·이순신 던전 = 조선과 일본
+  const DG = { bs: ['jp'], ns: ['jp'], oe: ['jp'], xa: ['cn'], cc: ['cn'], lb: ['cn'], hy: ['cn'], pj: ['cn'], as: ['kr', 'cn'], jj: ['kr', 'jp'], dr: ['kr', 'jp'], ys: ['kr', 'jp'] };
+  const dgOf = M => M.nk || ['bs', 'jj', 'dr', 'ys', 'sx', 'cj', 'tg', 'hell'].find(k => M[k]) || '';
   function natsOf(M) {
-    if (!M) return ['kr']; if (M.nat) return NAT[M.nat] ? [M.nat] : ['kr']; const L = ['kr'];
+    if (!M) return ['kr']; const dk = dgOf(M); if (dk) return DG[dk] || ['kr']; if (M.nat) return NAT[M.nat] ? [M.nat] : ['kr']; const L = ['kr'];
     if (M.geo && M.geo[1] >= NORTH) L.push('cn');
     if ([M.mon, M.mon2].some(m => m && WAE.test(m.name || '')) || (M.kind === 'village' && M.geo && M.geo[1] < 35.6 && M.geo[0] > 127.5)) L.push('jp');
     return L;
+  }
+  /* ---------- 일본·중국에서는 그 나라 물건만 (선생님 2026-12-30 "중국던전을 깨거나 중국지역에서 몬스터 잡는데 일본 풍 아이템이나오면 안되는것처럼 상식적으로 맞게") ----------
+     1) 우리나라 이야기가 담긴 고유 장비(KRONLY)는 일본·중국에서 안 나옴
+     2) 보통 장비는 저장에 na: 'jp' | 'cn' 을 적어 이름과 모습만 그 나라 것으로 바꿈 (능력치·값·확률은 그대로 · 예전에 얻은 장비도 그대로) */
+  const KRONLY = new Set('uq02 uq03 uq04 uq05 uq06 uq08 uq10 uq14 uq16 uq18 uq19 uq20 uq21 uq22 uq23 uq24 uq25 uq28 uq30 uq31 uq33 uq34 uq40 uq42 uq44 uq48 uk02 uk03 uk04 uk05 uk09 uk17 um01 um03 um05 um14 us01 us02 us03 up01 up03 ue02 uc06'.split(' '));
+  const onlyNat = M => { const N = natsOf(M); return N.length === 1 && N[0] !== 'kr' ? N[0] : ''; };
+  D.UQ_OK = id => !onlyNat(here()) || !KRONLY.has(id);
+  const NOUN = {
+    jp: { sw: '일본도', st: '신관의 지팡이', bw: '와큐 활', sp: '야리 창', ax: '마사카리 도끼', dg: '탄토 단검', gn: '다네가시마 조총', bo: '로쿠샤쿠 봉', db: '다이쇼 쌍검', md: '나기나타 월도', pg: '치기리키 편곤', sr: '수리검 표창', fs: '뎃코 장갑', ks: '구사리가마 사슬낫', fn: '뎃센 부채', cp: '진바오리 망토', bl: '오비 벨트', nk: '마가타마 목걸이', rg: '벚꽃 반지', hm: '가부토 투구', ar: '구족 갑옷', bt: '무사의 정강이받이' },
+    cn: { sw: '한나라 장검', st: '도사의 지팡이', bw: '만주 활', sp: '홍영창', ax: '선화 도끼', dg: '비수 단검', gn: '명나라 조총', bo: '소림 봉', db: '원앙 쌍검', md: '대륙 언월도', pg: '양절 편곤', sr: '비표 표창', fs: '철권 장갑', ks: '강호 사슬낫', fn: '비단 부채', cp: '피풍 망토', bl: '옥대 벨트', nk: '옥패 목걸이', rg: '비취 반지', hm: '투구', ar: '갑옷', bt: '장화' }
+  };
+  const PLAIN = /^([a-z]{2})\d+r?$/, sidOf = b => { const q = PLAIN.exec(b), it = ITEMS[b]; return q && it && it.slot && !it.uq && !it.set && !it.special && NOUN.jp[q[1]] ? q[1] : ''; };
+  const naOk = (na, b) => (NOUN[na] && sidOf(b) ? na : '');
+  const tag = (b, M) => { const na = naOk(onlyNat(M || here()), b); return na ? { b, na } : { b }; };   // 새 장비에 적을 것
+  // 그 나라 이름과 모습 (투구·갑옷·신발은 나라 갑옷 그림, 나머지는 같은 단계 그림)
+  function view(b, na) {
+    const s = sidOf(b), it = ITEMS[b]; if (!naOk(na, b)) return null;
+    const n = it.legend ? 4 : it.rare ? 3 : it.tier >= 4 ? 2 : 1, wear = PART[s], art = na[0] + n;
+    return { name: `${it.rare && !it.legend ? '정예 ' : ''}${D.TIER[it.tier].name} ${wear && na === 'cn' ? (n % 2 ? '명나라 ' : '청나라 ') : ''}${NOUN[na][s]}`, look: wear ? 'n' + art + s : '', worn: wear ? art : '' };
   }
   const RATE = { mob: 0.12, boss: 0.2, legend: 0.25 }, base0 = UQ.pickBase;
   let here = () => null;   // 지금 있는 지도 (game.js 가 넣어 줌)
@@ -61,6 +83,6 @@
     });
     return out;
   }
-  const where = it => it.legend ? { kr: '한반도 사냥터와 던전', cn: '중국 사냥터', jp: '일본 사냥터' }[it.nat] : { kr: '한반도 사냥터 · 마을 장비 상인', cn: '중국과 한반도 북쪽 사냥터 · 장비 상인', jp: '일본과 왜군·해적이 나오는 사냥터 · 장비 상인' }[it.nat];
-  window.GoRPGNatGear = { SETS, NAT, ART, BASE, ALL, natsOf, shop, where, setHere: f => { here = f; } };
+  const where = it => KRONLY.has(it.id) ? '한반도 사냥터와 던전' : it.legend ? { kr: '한반도 사냥터와 던전', cn: '중국 사냥터와 던전', jp: '일본 사냥터와 던전' }[it.nat] : { kr: '한반도 사냥터 · 마을 장비 상인', cn: '중국 사냥터와 던전 · 한반도 북쪽 사냥터 · 장비 상인', jp: '일본 사냥터와 던전 · 왜군·해적이 나오는 곳 · 장비 상인' }[it.nat];
+  window.GoRPGNatGear = { KRONLY, onlyNat, tag, naOk, view, SETS, NAT, ART, BASE, ALL, natsOf, shop, where, setHere: f => { here = f; } };
 })();

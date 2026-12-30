@@ -76,17 +76,18 @@
     const out = { b: g.b, en: clamp(Math.floor(+g.en || 0), 0, ENH.max), op }, q = clamp(Math.round(+g.q || 0), -Q_MAX, Q_MAX);
     if (q) out.q = q;   // v210
     { const fx = clamp(Math.floor(+g.fx || 0), 0, 100); if (fx && out.en < ENH.max) out.fx = fx; }   // 강화 실패 경험치(%)
+    { const na = window.GoRPGNatGear.naOk(g.na, g.b); if (na) out.na = na; }   // 일본·중국에서 얻은 장비
     if (g.nt) out.nt = 1;   // 시즌 2 오늘의 부탁 보상: 거래 안 됨
     if (g.dt === 1 || g.dt === 2 || g.dt === 3) out.dt = g.dt;   // v358 던전 단계 전설 (Lv2·Lv3)
     // v210 기본 능력치 ±% (0 이면 안 적음 = 예전 장비 그대로)
     return out;
   }
   function regGear(uid, g) {
-    const B = ITEMS[g.b], id = 'g:' + uid, T = g.dt && D.DGT && D.DGT.t[g.dt];
+    const B = ITEMS[g.b], NV = g.na ? window.GoRPGNatGear.view(g.b, g.na) : null, id = 'g:' + uid, T = g.dt && D.DGT && D.DGT.t[g.dt];
     const B2 = T ? Object.assign({}, B, { st: Object.fromEntries(Object.entries(B.st).map(([k, v]) => [k, k === 'spd' ? v : Math.round(v * ((B.special ? 1.2 : 1) + T.gear) / (B.special ? 1.2 : 1))])) }) : B;   // v358 선생님 12/15: 전설 성능 기본·세트 100→140→180% · 특별 120→160→200% (Lv1·Lv2·Lv3)
     const st = gearSt(B2, g.q, g.en);
     ITEMS[id] = Object.assign({}, B, { id, base: g.b, uid, en: g.en, fx: g.fx || 0, q: g.q || 0, op: g.op, grade: gradeOf(g.b, g.op), st, dt: g.dt || 0, noTrade: !!(B.noTrade || g.nt), rebReq: T ? T.wear : B.rebReq || 0,
-      name: (g.en ? '+' + g.en + ' ' : '') + (T ? `[Lv${g.dt}] ` : '') + B.name, price: Math.round(B.price * (T ? 1 + T.gear : 1) * (1 + 0.35 * g.op.filter(o => o[1] > 0).length) * (1 + 0.5 * g.en)) });
+      name: (g.en ? '+' + g.en + ' ' : '') + (T ? `[Lv${g.dt}] ` : '') + (NV ? NV.name : B.name), ...(NV ? { na: g.na, desc: `${window.GoRPGNatGear.NAT[g.na]}에서 얻은 장비예요.` + (B.desc ? ' ' + B.desc : '') } : {}), ...(NV && NV.look ? { naLook: NV.look, worn: NV.worn } : {}), price: Math.round(B.price * (T ? 1 + T.gear : 1) * (1 + 0.35 * g.op.filter(o => o[1] > 0).length) * (1 + 0.5 * g.en)) });
     return id;
   }
   function rollOpts(t, n) {   // 단계 t(0~9) 장비에 옵션 n개
@@ -1574,7 +1575,7 @@
       const roomKey = () => (G.room ? (G.room.duel ? 'duel-' + G.room.id : 'r-' + G.room.type + '-' + (/^w/.test(G.room.village) ? G.room.village : G.map.M.region)) : G.map && G.map.M.solo ? (G.party && ptDgOpen(G.map.M) ? 'solo-p' + G.party.id + '-' + S.map : 'solo-' + Hub.clientId) : S.map);   /* v376 파티 던전 = 파티 둘만의 방 */   // v150 사신의 땅 = 나 혼자 채널   // v143 결투장 = 두 사람만의 채널
       const netRoom = () => { if (net && net.joined) net.setRoom(roomKey()); };
       let net = null;
-      const baseEq = () => { const o = {}; Object.keys(S.eq).forEach(k => { const it = ITEMS[S.eq[k]]; if (it) o[k] = it.base || it.id; }); return o; };   // v60 다른 사람에게는 기본 장비 id 만 (그림용)
+      const baseEq = () => { const o = {}; Object.keys(S.eq).forEach(k => { const it = ITEMS[S.eq[k]]; if (it) o[k] = it.naLook || it.base || it.id; }); return o; };   // v60 다른 사람에게는 기본 장비 id 만 (그림용)
       function makeNet() {
         net = window.GoRPGNet.create({
           me: () => ({ nick: Hub.user ? Hub.user.nickname : '손님', title: myTitle(), lv: S.lv, av: Hub.user ? Hub.user.avatar : AV.normalize({}), eq: baseEq(), rk: S.rkOff ? -1 : G.rk ? G.rk.tier : 0, wen: (S.eq.weapon && ITEMS[S.eq.weapon] && ITEMS[S.eq.weapon].en) || 0, hide: S.hide, pet: myPetId(), x: G.px, y: G.py }),   /* v241 wen = 무기 강화 (아우라용) */
@@ -2700,7 +2701,7 @@
         if (!Array.isArray(sp) || sp[0] !== 'g') return null;
         const tt = clamp(Math.floor(+sp[3] || 0), 0, 9), rare = !!sp[1], boss = !!sp[2];
         const b0 = pickB(tt, rare, boss); if (!b0) return null;
-        const u = newUid(); S.gear[u] = { b: b0, en: 0, q: rollQ(), op: rollOpts(tt, optCount(rare, boss, tt >= 9)) }; return regGear(u, S.gear[u]);
+        const u = newUid(); S.gear[u] = { ...NG.tag(b0), en: 0, q: rollQ(), op: rollOpts(tt, optCount(rare, boss, tt >= 9)) }; return regGear(u, S.gear[u]);
       }
       // 파티 드롭 굴리기: 확률 p 짜리 하나 → 파티면 1.5p 개 (1을 넘으면 1개 + 남은 확률)
       const ptRollN = p => { const k = G.party && G.party.sync === 'host' ? 1.5 : 1, x = p * k; return Math.floor(x) + (Math.random() < x - Math.floor(x) ? 1 : 0); };
@@ -5889,7 +5890,7 @@
         const M = G.map.M, t = M.dropR != null ? M.dropR : M.region, k = ((M.dropNo || M.no) - 1) % 10, drops = [];   // v134 특별 지역은 고른 몬스터의 사냥터 기준
         // v60 장비는 떨어질 때마다 새 장비(옵션 무작위) · 드랍률 올림: 보통 6% · 정예 2.5%(사냥터 4번째부터) · 물약 10%
         //  보스: 장비 1개 + 25% 로 1개 더 · 마지막 보스(사냥터 90) 35% 전설 · 마지막 사냥터 3곳(98~100) 0.3% 전설
-        const gear = (rare, boss, tt) => { tt = tt == null ? t : tt; const u = newUid(); S.gear[u] = { b: pickB(tt, rare, boss), en: 0, q: rollQ(), op: rollOpts(tt, optCount(rare, boss, tt >= 9)) }; return regGear(u, S.gear[u]); };
+        const gear = (rare, boss, tt) => { tt = tt == null ? t : tt; const u = newUid(); S.gear[u] = { ...NG.tag(pickB(tt, rare, boss)), en: 0, q: rollQ(), op: rollOpts(tt, optCount(rare, boss, tt >= 9)) }; return regGear(u, S.gear[u]); };
         // v372 파티(방장 쪽): 확률 × 1.5 로 굴리고 나온 것을 번갈아 (파티원 몫은 mateD 로 보냄) · 파티가 아니면 예전과 똑같음
         const put = sp => { if (PS) { G.party.turn = !G.party.turn; if (G.party.turn) { mateD.push(sp); return; } } const id = typeof sp === 'string' ? realId(sp) : gear(sp[1], sp[2], sp[3]); if (id) drops.push(id); };
         const roll = (p, sp) => { for (let n = ptRollN(p); n > 0; n--) put(typeof sp === 'function' ? sp() : sp); };
@@ -6031,7 +6032,7 @@
       const uq = UQ.engine({ G, S: () => S, ST: () => ST, hitMon, mDist: (m, x, y) => mDist(m, x, y), float, Fx, moveMon: (m, dx, dy) => moveMon(m, dx, dy), cast: i => cast(i), skill: id => skill(id) });   // 시즌 2 고유 장비 (uniq.js)
       // 시즌 2 길에서 생기는 일: 샛길 보물 상자 · 황금 도깨비 · 길에서 만나는 사람 (roadside.js)
       const road = RD.engine({ G, S: () => S, F: D.F, Fx, float, say: (t, s) => say(t, s), gatePos: (m, g) => P.gatePos(m, g), mk: (d, l) => makeMon(d, l), move: (m, dx, dy) => moveMon(m, dx, dy), spots: m => openSpawns(m), sync: () => !!(G.party && ptMate() && ptSameMap()), exp: n => gainExp(Math.round(n * (1 + (ST.expP || 0) / 100) * earlyExpK())), item: (id, n) => addItem(id, n), full: () => S.inv.length >= bagMax(), dirty: () => markDirty(), save: () => markDirty(true),
-        gear: t => { const u = newUid(), rare = Math.random() < 0.3; S.gear[u] = { b: pickB(t, rare, false), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, false)) }; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; },
+        gear: t => { const u = newUid(), rare = Math.random() < 0.3; S.gear[u] = { ...NG.tag(pickB(t, rare, false)), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, false)) }; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; },
         quest: k => quest.bump(k), want: k => quest.want(k), busy: () => quest.busy(), ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 채집: 약초 · 나무 · 광석 · 사냥 (gather.js · 선생님 12/29)
       const gather = GA.engine({ G, S: () => S, Fx, float, say: (t, s) => say(t, s), item: (id, n) => addItem(id, n), room: id => count(id) > 0 || S.inv.length < bagMax(), spots: m => openSpawns(m), gatePos: (m, g) => P.gatePos(m, g), busy: () => !!(pane || G.trade || mouse.target()), ding: () => sfxCast({ els: ['light'], kind: 'heal' }), dirty: () => markDirty(), stopWalk: () => mouse.stop() });
@@ -6049,7 +6050,7 @@
         for (let i = 0; i < 40; i++) { const b = pickB(0, false, false); if (b && ITEMS[b].req <= lv && !wpLack(ITEMS[b]).length) return questGear(0, false, nt, b); }
         return '';
       }
-      const questGear = (t, rare, nt, base) => { const u = newUid(); S.gear[u] = { b: base || pickB(t, rare, false), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, t === 9)) }; if (nt) S.gear[u].nt = 1; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; };
+      const questGear = (t, rare, nt, base) => { const u = newUid(); S.gear[u] = { ...NG.tag(base || pickB(t, rare, false)), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, t === 9)) }; if (nt) S.gear[u].nt = 1; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; };
       const quest = window.GoRPGQuest.engine({ G, face: (n, src) => faceHtml(n, src), move: (m, dx, dy) => moveMon(m, dx, dy), solid: (x, y) => solidAt(G.map, x, y), S: () => S, F: D.F, Fx, float, say: (t, s) => say(t, s), mk: (d, l) => makeMon(d, l), mon: no => MAPBY['f' + no].mon, spots: m => openSpawns(m), sync: () => !!(G.party && ptMate() && ptSameMap()), exp: n => gainExp(Math.round(n * (1 + (ST.expP || 0) / 100) * earlyExpK())), item: (id, n) => addItem(id, n), full: () => S.inv.length >= bagMax(), dirty: () => markDirty(), save: () => markDirty(true),
         vill: i => D.REGIONS[i].name, gear: (t, rare) => questGear(t, rare), legend: () => questGear(9, true, true), fit: () => fitGear(S.lv, true), room: n => bagMax() - S.inv.length >= n, img: id => img79(id), restat: () => restat(), rwTxt: r => SD.rwTxt(r, ELEM), open: () => openPanel('side'), free: () => !pane && !G.trade, hurt: k => { S.hp = Math.max(1, S.hp - ST.hp * k); float(G.px, G.py - 90, '-' + Math.round(ST.hp * k), '#FF7A5A', true); }, ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
       // 시즌 2 전직 기술 20개 (jobskill.js)
@@ -6677,6 +6678,7 @@
       const wpHere = V => { const L = WP.shop(V), nm = s => WP.TYPE[s].name; return L.length ? `<p class="rg-wphere"><b>${V.name}의 무기</b> ${L.map(s => `<span>${nm(s)}</span>`).join('')}${WP.WHY[V.name] ? `<small>${WP.WHY[V.name]}</small>` : ''}<small>둘레 사냥터 몬스터도 떨어뜨려요</small></p>` : ''; };
       const shopBase = V => gearBase(V).concat(NG.shop(V, KR.tier(V)));   // 장비 상인이 파는 것 = 마을 단계 장비 + 조선·중국·일본 갑옷 (natgear.js · 만들기에는 안 나옴)
       NG.setHere(() => G.map && G.map.M);
+      const naShow = (b, V) => { const q = NG.tag(b, V), v = q.na && NG.view(b, q.na); return { name: v ? v.name : ITEMS[b].name, icon: (v && v.look) || b }; };   // 일본·중국 고을에서는 그 나라 이름과 그림
       const gearCost = (b, g, V) => Math.max(1, Math.round(ITEMS[b].price * GEAR_MUL[g] * vill.rate(V, 'gear')));
       const potCost = (it, V) => ((it.kind === 'hp' || it.kind === 'mp') && V.kind === 'village' ? Math.max(1, Math.round(it.price * vill.rate(V, 'potion'))) : it.price);   // 체력·마나 포션만 마을 시세
       const rateTag = (V, what) => { vill.need(V); return vill.tag(V, what); }, enhCost = en => Math.max(1, Math.round(ENH.cost(en) * vill.rate(townM(), 'forge')));   // 마을 재고로 정해지는 값 (villageui.js)
@@ -6695,7 +6697,7 @@
         const V = townM(); if (V.kind !== 'village' || !gearBase(V).includes(b) || !(g >= 0 && g <= 3)) return;
         if (G.trade) { say('거래 중에는 만들 수 없어요', 2); return; }
         const L = CR.gear(b, g), fee = makeFee(b, g, V); if (!L || S.gold < fee || !takeMats(L)) return;
-        const u = newUid(); S.gear[u] = { b, en: 0, q: rollQ(), op: rollOpts(Math.min(8, KR.tier(V)), g + 1) }; const id = regGear(u, S.gear[u]);
+        const u = newUid(); S.gear[u] = { ...NG.tag(b, V), en: 0, q: rollQ(), op: rollOpts(Math.min(8, KR.tier(V)), g + 1) }; const id = regGear(u, S.gear[u]);
         if (addItem(id, 1)) { S.gold -= fee; tab.makeLast = id; say(`${ITEMS[id].name}을(를) 만들었어요`, 2.2); markDirty(true); } else { delete S.gear[u]; delete ITEMS[id]; giveMats(L); }
       }
       function makeGearHtml() {
@@ -6703,7 +6705,7 @@
         let h = `<div class="rg-tabs">${[0, 1, 2, 3].map(i => `<button type="button" data-tab="mkg:${i}" aria-pressed="${g === i}">${GRADE[i].name}</button>`).join('')}</div>`;
         if (L && ITEMS[L]) h += `<div class="rg-sellall"><span>방금 만든 장비 <b style="color:${GRADE[ITEMS[L].grade].color}">${ITEMS[L].name}</b> · ${ITEMS[L].op.map(optTxt).join(', ')}</span></div>`;
         h += `<p class="sub">채집물과 수공비로 만들어요. 수공비는 <b>장비 상인 값의 ${Math.round(CR.FEE * 100)}%</b>예요. <b style="color:${GRADE[g].color}">${GRADE[g].name}</b> 장비는 옵션이 ${g + 1}개 붙고, 어떤 옵션인지는 만들면 정해져요.${g === 2 ? ' 귀한 재료가 들어요.' : g === 3 ? ' 귀한 재료와 보스가 주는 요괴의 정수가 들어요.' : ''} 모자란 채집물은 잡화상에서 살 수 있어요.</p>`;
-        return h + `<ul class="rg-list">${gearBase(V).map(b => { const it = ITEMS[b], M = CR.gear(b, g), fee = makeFee(b, g, V), ok = CR.times(M, count) >= 1; return `<li class="rg-row">${itemIcon(b)}<span class="grow"><span class="nm" style="color:${GRADE[g].color}">${it.name}</span><span class="ds">${D.SLOT_NAME[it.slot]} · <b style="color:${S.lv >= it.req ? '#7CF0A0' : '#FF9A8A'}">Lv.${it.req}부터</b> · ${WP.need(it).length ? needTxt(it) + ' · ' : ''}${Object.entries(it.st).map(([q, v]) => `${NMS[q] || q} ${v}`).join(', ')}</span>${matLine(M)}</span><button type="button" class="rg-mini" data-mkgear="${b}:${g}" ${ok && S.gold >= fee ? '' : 'disabled'}>${!ok ? '재료 부족' : S.gold < fee ? '골드 부족' : '만들기'}<br>${fmtN(fee)} G</button></li>`; }).join('')}</ul>`;
+        return h + `<ul class="rg-list">${gearBase(V).map(b => { const it = ITEMS[b], M = CR.gear(b, g), fee = makeFee(b, g, V), ok = CR.times(M, count) >= 1, nv = naShow(b, V); return `<li class="rg-row">${itemIcon(nv.icon)}<span class="grow"><span class="nm" style="color:${GRADE[g].color}">${nv.name}</span><span class="ds">${D.SLOT_NAME[it.slot]} · <b style="color:${S.lv >= it.req ? '#7CF0A0' : '#FF9A8A'}">Lv.${it.req}부터</b> · ${WP.need(it).length ? needTxt(it) + ' · ' : ''}${Object.entries(it.st).map(([q, v]) => `${NMS[q] || q} ${v}`).join(', ')}</span>${matLine(M)}</span><button type="button" class="rg-mini" data-mkgear="${b}:${g}" ${ok && S.gold >= fee ? '' : 'disabled'}>${!ok ? '재료 부족' : S.gold < fee ? '골드 부족' : '만들기'}<br>${fmtN(fee)} G</button></li>`; }).join('')}</ul>`;
       }
       const stationNpc = map => (map.station ? [{ key: 'station', def: D.npcDef(D.STATION, map.M.region), x: map.station.nx * TS, y: (map.station.y + map.station.h + 0.4) * TS, face: map.station.nx > map.station.x ? -1 : 1, ph: 3, smith: true }] : []);
       const villageNo = id => +String(id).slice(1) - 1;   // 'v3' → 2
@@ -7481,7 +7483,7 @@
             + Object.keys(BOOK.MASTER).map(nm => { const M = BOOK.MASTER[nm]; return `<h4 style="color:${M.col}">${nm} · ${M.way} (${M.town})</h4><p class="sub">${M.why}</p>${jsHtml([...new Set(BOOK.lessons(nm).flat())], '배우는 스킬')}${passHtml([M.cls, M.sub, nm], '스승의 힘')}`; }).join('');
         }
         if (t === 'gear') return H('장비 칸 9개') + ul(['투구, 망토, 갑옷, 벨트, 신발, 무기, 목걸이, 반지 두 개를 입어요.', '반지 두 개는 <b>서로 다른 종류</b>여야 해요.', '장비마다 입을 수 있는 레벨이 달라요. 레벨만 되면 누구나 입을 수 있어요.', '아바타에 보이는 모습이 싫으면 가방에서 <b>장비 안보이기</b>를 눌러요.'])
-          + H('등급과 옵션') + ul([`등급은 ${D.GRADE.map(g => `<b style="color:${g.color}">${g.name}</b>`).join(', ')} 순서로 좋아요.`, '몬스터가 떨어뜨려요. 떨어질 때마다 옵션이 다르고, 기본 능력치도 −5%에서 +5%까지 달라져요.', `<b style="color:#FF86E0">고유 장비</b> ${D.UNIQ.length}개는 저마다 특별한 효과가 있고, 같은 레벨 사냥터에서 드물게 나와요.`, `<b style="color:#FFD23F">조선·중국·일본 갑옷과 투구</b> ${NG.SETS.length}벌은 나라마다 모습이 달라요. 그 나라 사냥터에서 나오고, 전설이 아닌 것은 마을 <b>장비 상인</b>도 팔아요.`, '메뉴의 <b>장비 도감</b>에서 어디에서 무엇이 나오는지 볼 수 있어요.'])
+          + H('등급과 옵션') + ul([`등급은 ${D.GRADE.map(g => `<b style="color:${g.color}">${g.name}</b>`).join(', ')} 순서로 좋아요.`, '몬스터가 떨어뜨려요. 떨어질 때마다 옵션이 다르고, 기본 능력치도 −5%에서 +5%까지 달라져요.', `<b style="color:#FF86E0">고유 장비</b> ${D.UNIQ.length}개는 저마다 특별한 효과가 있고, 같은 레벨 사냥터에서 드물게 나와요.`, `<b style="color:#FFD23F">조선·중국·일본 갑옷과 투구</b> ${NG.SETS.length}벌은 나라마다 모습이 달라요. 그 나라 사냥터에서 나오고, 전설이 아닌 것은 마을 <b>장비 상인</b>도 팔아요.`, '<b>일본과 중국의 사냥터와 던전</b>에서는 그 나라 장비만 나와요. 무기는 그 고을에서 이름난 종류가 많이 나와요.', '메뉴의 <b>장비 도감</b>에서 어디에서 무엇이 나오는지 볼 수 있어요.'])
           + H('강화') + ul([`+${D.ENH.max}까지 할 수 있고, 1강마다 기본 능력치가 ${D.ENH.per * 100}% 올라요.`, '실패해도 장비는 <b>없어지지 않고 그대로</b>예요. 대신 <b>실패 경험치</b>가 쌓여요.', '실패 경험치가 <b>100%</b>가 되면 다음 강화는 무조건 성공해요. 성공하면 0%부터 다시 모아요.']) + tbl(['도전', '성공 확률', '실패 경험치', '골드'], D.ENH.rate.map((p, i) => [`+${i + 1}`, p + '%', p >= 100 ? '필요 없음' : `+${D.ENH.fx[i]}%`, fmtN(D.ENH.cost(i))]))
           + H('강화 전승') + ul(['대장간의 <b>강화 전승</b>에서 한 장비의 강화를 <b>같은 자리</b>의 다른 장비로 옮겨요. 무기는 종류가 달라도 돼요.', '레벨 장비, 환생 10번 장비, 환생 20번 장비 순서로 한 단계 위로 옮기면 2, 두 단계 위로 옮기면 4가 줄어요.', '예: +15 검은 레벨 100 활에 옮기면 +15, 환생 10번 검이면 +13, 환생 20번 검이면 +11이 돼요.', '강화를 넘겨준 장비는 +0이 돼요.', '전승 골드는 넘겨줄 장비를 그 단계까지 강화하는 골드의 절반이에요. 예: +10은 ' + fmtN(Math.round(enhSpent(10) * D.ENH.passFee)) + ' G, +15는 ' + fmtN(Math.round(enhSpent(15) * D.ENH.passFee)) + ' G'])
           + H('세트 장비') + '<p class="sub">던전 마지막 보스가 떨어뜨려요. 같은 세트를 2, 3, 5, 7개 입을 때마다 효과가 켜져요. 거래할 수 없어요.</p>' + Object.values(D.SETS).map(x => `<p style="margin:8px 0 2px"><b style="color:${x.color}">${x.name}</b> <small>(${x.boss})</small></p>${ul(x.fx.map(f => `${f.n}개: ${f.txt}`))}`).join('');
@@ -8922,7 +8924,7 @@
           const SLS = [...new Set(D.UNIQ.map(id => ITEMS[id].slot))], nat = NG.NAT[tab.dexJ] ? tab.dexJ : '', sel = SLS.includes(tab.dexJ) ? tab.dexJ : nat;
           let h = `<div class="rg-dexchips">${['', ...SLS].map(j => `<button type="button" data-dexj="${j}" aria-pressed="${j === sel}" style="--tc:#FF86E0">${j ? D.SLOT_NAME[j] : `전체 ${D.UNIQ.length}`}</button>`).join('')}${Object.entries(NG.NAT).map(([j, n]) => `<button type="button" data-dexj="${j}" aria-pressed="${j === sel}" style="--tc:#FFD23F">${n} 갑옷</button>`).join('')}</div>`;
           h += `<p class="rg-dexnote"><b style="color:#FF86E0">고유 장비</b> — 장비마다 <b>★ 특별한 효과</b>가 하나씩 있어요 · 같은 레벨 사냥터에서 드물게 떨어져요 · 레벨만 되면 <b>누구나</b> 입을 수 있어요 · ★ 효과는 대전에서는 꺼져요 (능력치가 오르는 효과는 그대로)</p><div class="rg-dexg wide">`;
-          return h + D.UNIQ.filter(id => !sel || (nat ? ITEMS[id].nat === nat : ITEMS[id].slot === sel)).map(id => dexCard(id, own, `<p class="ds">${ITEMS[id].desc}</p><ul class="rg-opts rg-uq">${UQ.fxTxt(ITEMS[id]).map(x => `<li>★ ${x}</li>`).join('')}</ul>${ITEMS[id].nat ? `<p class="ds"><b>얻는 곳</b> ${NG.where(ITEMS[id])}</p>` : ''}`, '--c:#FF86E0')).join('') + '</div>';
+          return h + D.UNIQ.filter(id => !sel || (nat ? ITEMS[id].nat === nat : ITEMS[id].slot === sel)).map(id => dexCard(id, own, `<p class="ds">${ITEMS[id].desc}</p><ul class="rg-opts rg-uq">${UQ.fxTxt(ITEMS[id]).map(x => `<li>★ ${x}</li>`).join('')}</ul>${ITEMS[id].nat || NG.KRONLY.has(id) ? `<p class="ds"><b>얻는 곳</b> ${NG.where(ITEMS[id])}</p>` : ''}`, '--c:#FF86E0')).join('') + '</div>';
         }
         // 옵션 목록
         const rows = Object.entries(OPTS).filter(([q, O]) => !O.special).map(([q, O]) => `<tr><td class="nm">${O.name}</td>${[0, 3, 6, 8, 9].map(ti => `<td>${r1(O.max * (0.25 + 0.75 * ti / 9))}%</td>`).join('')}</tr>`).join('');
@@ -9108,7 +9110,7 @@
           if (bk) h += bulk.html('sell');
           else {
           if (L && ITEMS[L]) h += `<div class="rg-sellall"><span>방금 산 장비 <b style="color:${GRADE[ITEMS[L].grade].color}">${ITEMS[L].name}</b> · ${ITEMS[L].op.map(optTxt).join(', ')}</span></div>`;
-          h += `<p class="sub"><b style="color:${GRADE[g].color}">${GRADE[g].name}</b> 장비는 옵션이 ${g + 1}개 붙어요. 어떤 옵션인지는 사면 정해지고, 깎이는 옵션이 붙을 수도 있어요.</p>${gOut[0] === '@' ? '<div class="rg-sellall"><span>마차를 여러 번 습격해 <b>장비를 팔지 않아요</b>. 배상금을 내거나 72시간을 기다려 보세요.</span></div>' : gOut.length ? `<div class="rg-sellall"><span>${ITEMS['m_' + gOut[0]].name}${gOut[1] ? `, ${ITEMS['m_' + gOut[1]].name}` : ''} 재고가 모자라 지금은 <b>${GRADE[g].name} 장비가 없어요</b>. 잡화상에 가져다 팔거나 보부상을 기다려 보세요.</span></div>` : ''}<ul class="rg-list">${(gOut.length ? [] : shopBase(V)).map(b => { const it = ITEMS[b], cost = gearCost(b, g, V); return `${it.nat && !NG.shop(V, KR.tier(V)).indexOf(b) ? '</ul><h4>조선·중국·일본 갑옷과 투구</h4><p class="sub">나라마다 모습이 다르고, 저마다 <b>★ 특별한 효과</b>가 하나씩 있어요.</p><ul class="rg-list">' : ''}<li class="rg-row">${itemIcon(b)}<span class="grow"><span class="nm" style="color:${GRADE[g].color}">${it.name}</span><span class="ds">${D.SLOT_NAME[it.slot]} · <b style="color:${S.lv >= it.req ? '#7CF0A0' : '#FF9A8A'}">Lv.${it.req}부터</b> · ${WP.need(it).length ? needTxt(it) + ' · ' : ''}${Object.entries(it.st).map(([q, v]) => `${NMS[q] || q} ${v}`).join(', ')}</span>${it.uq ? `<span class="ds" style="color:#FFC0F0">★ ${UQ.fxTxt(it).join(' · ')}</span>` : ''}</span><button type="button" class="rg-mini" data-gearbuy="${b}:${g}" ${S.gold >= cost ? '' : 'disabled'}>${fmtN(cost)} G</button></li>`; }).join('')}</ul>`;
+          h += `<p class="sub"><b style="color:${GRADE[g].color}">${GRADE[g].name}</b> 장비는 옵션이 ${g + 1}개 붙어요. 어떤 옵션인지는 사면 정해지고, 깎이는 옵션이 붙을 수도 있어요.</p>${gOut[0] === '@' ? '<div class="rg-sellall"><span>마차를 여러 번 습격해 <b>장비를 팔지 않아요</b>. 배상금을 내거나 72시간을 기다려 보세요.</span></div>' : gOut.length ? `<div class="rg-sellall"><span>${ITEMS['m_' + gOut[0]].name}${gOut[1] ? `, ${ITEMS['m_' + gOut[1]].name}` : ''} 재고가 모자라 지금은 <b>${GRADE[g].name} 장비가 없어요</b>. 잡화상에 가져다 팔거나 보부상을 기다려 보세요.</span></div>` : ''}<ul class="rg-list">${(gOut.length ? [] : shopBase(V)).map(b => { const it = ITEMS[b], cost = gearCost(b, g, V), nv = naShow(b, V); return `${it.nat && !NG.shop(V, KR.tier(V)).indexOf(b) ? '</ul><h4>조선·중국·일본 갑옷과 투구</h4><p class="sub">나라마다 모습이 다르고, 저마다 <b>★ 특별한 효과</b>가 하나씩 있어요.</p><ul class="rg-list">' : ''}<li class="rg-row">${itemIcon(nv.icon)}<span class="grow"><span class="nm" style="color:${GRADE[g].color}">${nv.name}</span><span class="ds">${D.SLOT_NAME[it.slot]} · <b style="color:${S.lv >= it.req ? '#7CF0A0' : '#FF9A8A'}">Lv.${it.req}부터</b> · ${WP.need(it).length ? needTxt(it) + ' · ' : ''}${Object.entries(it.st).map(([q, v]) => `${NMS[q] || q} ${v}`).join(', ')}</span>${it.uq ? `<span class="ds" style="color:#FFC0F0">★ ${UQ.fxTxt(it).join(' · ')}</span>` : ''}</span><button type="button" class="rg-mini" data-gearbuy="${b}:${g}" ${S.gold >= cost ? '' : 'disabled'}>${fmtN(cost)} G</button></li>`; }).join('')}</ul>`;
           }
         } else if (k === 'shop') {   // v223 잡화상: 원석 · 귀환 주문서
           const MP = D.METEOR.price, sc = ITEMS.scroll;
@@ -9592,7 +9594,7 @@
         } else if (d.gearbuy) {   // 장비 상인에게서 사기
           const [b, g0] = d.gearbuy.split(':'), g = +g0, V = townM(); if (G.trade) { say('거래 중에는 살 수 없어요', 2); return; }
           if (V.kind !== 'village' || !shopBase(V).includes(b) || !(g >= 0 && g <= 3) || vill.gearOut(V, g).length) return; const cost = gearCost(b, g, V); if (S.gold < cost) return;
-          const u = newUid(); S.gear[u] = { b, en: 0, q: rollQ(), op: rollOpts(Math.min(8, ITEMS[b].nat ? ITEMS[b].tier : KR.tier(V)), g + 1) }; const id = regGear(u, S.gear[u]);
+          const u = newUid(); S.gear[u] = { ...NG.tag(b, V), en: 0, q: rollQ(), op: rollOpts(Math.min(8, ITEMS[b].nat ? ITEMS[b].tier : KR.tier(V)), g + 1) }; const id = regGear(u, S.gear[u]);
           if (addItem(id, 1)) { S.gold -= cost; tab.gearLast = id; say(`${ITEMS[id].name}을(를) 샀어요`, 2.2); markDirty(true); } else { delete S.gear[u]; delete ITEMS[id]; }
         } else if ('bagup' in d) {   // v72 가방 늘리기
           const bu = S.bagUp || 0, bc = D.BAG.cost(bu); if (bu >= D.BAG.max || S.gold < bc) return;
