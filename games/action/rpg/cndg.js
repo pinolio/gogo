@@ -62,7 +62,7 @@
       cjRule: { only: ['light', 'fire'], cut: 0.5, txt: '빛·불 스킬만 통해요' }, spdK: 1.6 }),
     set: { id: 'wy', name: '위왕의 야망', color: '#7FB0FF',
       fx: [{ n: 2, key: 'setCdCut', v: 6, txt: '스킬 재사용 시간 −6%' }, { n: 3, key: 'setSage', v: 40, txt: '간웅의 계략 — 10초마다 다음 스킬 하나의 피해 +40% (평타 제외)' }, { n: 5, key: 'setShield', v: 12, txt: '30초마다 5초 동안 보호막 (최대 체력의 12%)' }, { n: 7, key: 'setSage', v: 25, txt: '간웅의 계략 피해 +25% 더' }] },
-    setDesc: '남색 비단에 푸른 용을 수놓은 위나라 왕의 장비 (전설 세트). 조조의 영혼을 이기면 30% · 장수 넷을 이기면 5% 확률로 하나.', worn: 'gy',
+    setDesc: '남색 비단에 푸른 용을 수놓은 위나라 왕의 장비 (전설 세트). 조조의 영혼을 이기면 30% · 장수 넷을 이기면 5% 확률로 하나.', worn: 'wy',
     sp: { id: 'swYt', base: 'sw10', name: '의천검', icon79: 'ic_sw_yt', desc: '하늘에 기댄다는 이름을 가진 조조의 보검. 조조의 영혼을 이기면 10% 확률로.', good: ['dmg', 'critD', 'crit', 'hpP', 'magP'], fix: { atkP: 12 } },
     titles: [{ id: 'cc', name: '도원의 넷째', color: '#7FB0FF', how: '조조 던전에서 조조의 영혼을 이기면' }, { id: 'cc1', name: '최초의 도원 넷째', color: '#CFE2FF', how: '이번 시즌에 가장 먼저 조조의 영혼을 이기면' }]
   });
@@ -101,7 +101,7 @@
       phase2: { at: 0.8, skills: ['chargeslam', 'charge3', 'sweep', 'leap', 'meteor', 'spin', 'laser', 'quake', 'shadowleap', 'blades', 'roar', 'cross'], say: '여포의 투기가 폭발한다! 돌격과 휩쓸기가 잦아져요' }, spdK: 1.75 }),
     set: { id: 'bf', name: '비장 여포', color: '#FF5A6A',
       fx: [{ n: 2, key: 'setSpd', v: 6, txt: '이동 속도 +6%' }, { n: 3, key: 'setTail', v: 15, txt: '적토마 — 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15%' }, { n: 5, key: 'setLowDmg', v: 15, txt: '체력 50% 아래일 때 주는 피해 +15%' }, { n: 7, key: 'setGust', v: 20, txt: '화극의 바람 — 공격이 맞으면 20% 확률로 칼날 한 번 더 (공격력·마력 중 큰 쪽의 50%, 바람 속성)' }] },
-    setDesc: '붉은 비단과 검은 쇠, 긴 꿩 깃으로 꾸민 무신의 장비 (전설 세트). 여포를 이기면 30% · 지키는 넷을 이기면 5% 확률로 하나.', worn: 'dr',
+    setDesc: '붉은 비단과 검은 쇠, 긴 꿩 깃으로 꾸민 무신의 장비 (전설 세트). 여포를 이기면 30% · 지키는 넷을 이기면 5% 확률로 하나.', worn: 'bf',
     sp: { id: 'spBc', base: 'sp10', name: '방천화극', desc: '초승달 날이 달린 여포의 창. 무신 여포를 이기면 10% 확률로.', good: ['dmg', 'critD', 'crit', 'hpP', 'magP'], fix: { atkP: 14 } },
     titles: [{ id: 'lb', name: '무신을 묶은 자', color: '#FF5A6A', how: '여포 던전에서 무신 여포를 이기면' }, { id: 'lb1', name: '최초로 무신을 묶은 자', color: '#FFC8CE', how: '이번 시즌에 가장 먼저 무신 여포를 이기면' }]
   });
@@ -141,7 +141,7 @@
       phase2: { at: 0.7, skills: ['charge3', 'chargeslam', 'leap', 'meteor', 'quake', 'sweep', 'roar', 'spin', 'laser', 'summon', 'charge', 'blades'], say: '"스물여덟 기병이면 충분하다!" 항우의 돌격이 잦아져요' }, spdK: 1.7 }),
     set: { id: 'cw', name: '서초패왕', color: '#C79BFF',
       fx: [{ n: 2, key: 'setLowDmg', v: 8, txt: '체력 50% 아래일 때 주는 피해 +8%' }, { n: 3, key: 'setKillHeal', v: 5, txt: '몬스터를 잡으면 체력 5% 회복' }, { n: 5, key: 'setTail', v: 18, txt: '오추마 — 몬스터를 잡으면 5초 동안 주는 피해 +18% · 이동 속도 +18%' }, { n: 7, key: 'setLowDmg', v: 15, txt: '체력 50% 아래일 때 주는 피해 +15% 더' }] },
-    setDesc: '보라 비단과 검은 쇠에 금빛 불꽃을 새긴 패왕의 장비 (전설 세트). 항우를 이기면 30% · 지키는 넷을 이기면 5% 확률로 하나.', worn: 'sg',
+    setDesc: '보라 비단과 검은 쇠에 금빛 불꽃을 새긴 패왕의 장비 (전설 세트). 항우를 이기면 30% · 지키는 넷을 이기면 5% 확률로 하나.', worn: 'cw',
     sp: { id: 'mdXy', base: 'md10', name: '패왕의 월도', desc: '산을 뽑는 힘을 가진 항우의 월도. 서초패왕 항우를 이기면 10% 확률로.', good: ['dmg', 'critD', 'crit', 'hpP', 'magP'], fix: { atkP: 14 } },
     titles: [{ id: 'hy', name: '사면초가', color: '#C79BFF', how: '항우 던전에서 서초패왕 항우를 이기면' }, { id: 'hy1', name: '최초의 사면초가', color: '#EBDCFF', how: '이번 시즌에 가장 먼저 항우를 이기면' }]
   });
@@ -181,7 +181,7 @@
       phase2: { at: 0.6, skills: ['realm', 'meteor', 'barrage', 'homing', 'laser', 'split', 'cage', 'spiral', 'orbit', 'windwall', 'tele', 'cross'], say: '"제법이오. 그렇다면 이것은 어떻소?" 별이 떨어지고 화살이 쏟아져요' }, spdK: 1.4 }),
     set: { id: 'wl', name: '와룡 선생', color: '#7AE0C8',
       fx: [{ n: 2, key: 'setCdCut', v: 7, txt: '스킬 재사용 시간 −7%' }, { n: 3, key: 'setEva', v: 6, txt: '공격을 6% 확률로 피함' }, { n: 5, key: 'setSage', v: 50, txt: '와룡의 지혜 — 10초마다 다음 스킬 하나의 피해 +50% (평타 제외)' }, { n: 7, key: 'setCdCut', v: 7, txt: '스킬 재사용 시간 −7% 더' }] },
-    setDesc: '흰 학의 깃과 옥빛 비단, 팔괘를 수놓은 와룡 선생의 장비 (전설 세트). 제갈량의 영혼을 이기면 30% · 장수 넷을 이기면 5% 확률로 하나.', worn: 'wh',
+    setDesc: '흰 학의 깃과 옥빛 비단, 팔괘를 수놓은 와룡 선생의 장비 (전설 세트). 제갈량의 영혼을 이기면 30% · 장수 넷을 이기면 5% 확률로 하나.', worn: 'wl',
     sp: { id: 'fnWl', base: 'fn10', name: '백우선', desc: '제갈량이 늘 손에 들었던 흰 깃 부채. 제갈량의 영혼을 이기면 10% 확률로.', good: ['dmg', 'magP', 'critD', 'crit', 'hpP'], fix: { magP: 14 } },
     titles: [{ id: 'pj', name: '와룡의 벗', color: '#7AE0C8', how: '팔진도 던전에서 제갈량의 영혼을 이기면' }, { id: 'pj1', name: '최초의 와룡의 벗', color: '#D6FFF4', how: '이번 시즌에 가장 먼저 제갈량의 영혼을 이기면' }]
   });

@@ -111,7 +111,7 @@
       drPose: { charge: 'pounce', leap: 'pounce', roar: 'roar', charge3: 'run', shadowleap: 'pounce', sweep: 'pounce', spin: 'pounce', fan: 'pounce' }, frames: D.BS.tiger.frames },
     set: { id: 'sn', name: '백두 산군', color: '#FF9A3D', gustK: 0.5, rallySec: 5, rallyCd: 60, rallyDr: 30, rallyName: '산군의 포효!',
       fx: [{ n: 2, key: 'setSpd', v: 6, txt: '이동 속도 +6%' }, { n: 3, key: 'setGust', v: 15, txt: '발톱 바람 — 공격이 맞으면 15% 확률로 바람 칼날 한 번 더 (공격력·마력 중 큰 쪽의 50%, 바람 속성)' }, { n: 5, key: 'setRally', v: 20, txt: '산군의 포효 — 체력이 30% 아래가 되면 5초 동안 받는 피해 −30% · 주는 피해 +20% (60초마다)' }, { n: 7, key: 'setGust', v: 12, txt: '발톱 바람이 불 확률 +12%' }] },
-    setDesc: '백두산을 지키는 산군의 줄무늬를 새긴 장비 (전설 세트). 백두산 호랑이를 이기면 30% · 수호 요괴 넷을 이기면 5% 확률로 하나.', worn: 'bk',
+    setDesc: '백두산을 지키는 산군의 줄무늬를 새긴 장비 (전설 세트). 백두산 호랑이를 이기면 30% · 수호 요괴 넷을 이기면 5% 확률로 하나.', worn: 'sn',
     sp: { id: 'nkBell', base: 'nk10', name: '산신령의 방울 목걸이', desc: '흔들면 산이 대답한다는 산신령의 방울. 백두산 호랑이를 이기면 10% 확률로.', good: ['dmg', 'atkP', 'magP', 'critD', 'hpP'], fix: { crit: 10 } },
     titles: [{ id: 'bt', name: '산군을 잠재운 자', color: '#FFB45C', how: '백두산 천지 던전에서 백두산 호랑이를 이기면' }, { id: 'bt1', name: '최초로 산군을 잠재운 자', color: '#FF8A3D', how: '이번 시즌에 가장 먼저 백두산 호랑이를 이기면' }]
   });
@@ -151,7 +151,7 @@
       cjRule: { only: ['dark', 'thunder'], cut: 0.5, txt: '어둠·번개 스킬만 통해요' }, spdK: 1.6 }),
     set: { id: 'fx', name: '여우 달빛', color: '#5CF0DC',
       fx: [{ n: 2, key: 'setEva', v: 5, txt: '공격을 5% 확률로 피함' }, { n: 3, key: 'setSage', v: 40, txt: '여우불 — 10초마다 다음 스킬 하나의 피해 +40% (평타 제외)' }, { n: 5, key: 'setCdCut', v: 10, txt: '스킬 재사용 시간 −10%' }, { n: 7, key: 'setSage', v: 25, txt: '여우불의 피해 +25% 더' }] },
-    setDesc: '아홉 꼬리 여우의 금빛 털과 푸른 여우불을 두른 장비 (전설 세트). 타마모노마에를 이기면 30% · 지키는 요괴 넷을 이기면 5% 확률로 하나.', worn: 'wh',
+    setDesc: '아홉 꼬리 여우의 금빛 털과 푸른 여우불을 두른 장비 (전설 세트). 타마모노마에를 이기면 30% · 지키는 요괴 넷을 이기면 5% 확률로 하나.', worn: 'fx',
     sp: { id: 'nkMirror', base: 'nk10', name: '여우 거울 목걸이', desc: '타마모노마에가 들고 있던 청동 거울. 둔갑을 비추어 낸다고 해요. 타마모노마에를 이기면 10% 확률로.', good: ['dmg', 'magP', 'atkP', 'critD', 'mpP'], fix: { critD: 25 } },
     titles: [{ id: 'ns', name: '여우불을 끈 자', color: '#5CF0DC', how: '나스 살생석 던전에서 타마모노마에를 이기면' }, { id: 'ns1', name: '최초로 여우불을 끈 자', color: '#B8FFF4', how: '이번 시즌에 가장 먼저 타마모노마에를 이기면' }]
   });
@@ -190,7 +190,7 @@
       cjRule: { only: ['wind', 'water'], cut: 0.5, txt: '바람·물 스킬만 통해요' }, spdK: 1.6 }),
     set: { id: 'js', name: '안시성 수호', color: '#FF9A4A',
       fx: [{ n: 2, key: 'setDr', v: 8, txt: '받는 피해 −8%' }, { n: 3, key: 'setRefl', v: 10, txt: '받은 피해의 10%를 공격한 몬스터에게 되돌림' }, { n: 5, key: 'setShield', v: 15, txt: '30초마다 5초 동안 보호막 (최대 체력의 15%)' }, { n: 7, key: 'setRefl', v: 12, txt: '되돌리는 피해 +12% 더' }] },
-    setDesc: '삼족오를 새긴 고구려 성벽 수비대의 장비 (전설 세트). 당 태종의 원혼을 이기면 30% · 장수 넷을 이기면 5% 확률로 하나.', worn: 'cr',
+    setDesc: '삼족오를 새긴 고구려 성벽 수비대의 장비 (전설 세트). 당 태종의 원혼을 이기면 30% · 장수 넷을 이기면 5% 확률로 하나.', worn: 'js',
     sp: { id: 'nkBow', base: 'nk10', name: '안시성 활 목걸이', desc: '성을 지킨 성주의 활을 본뜬 목걸이. 당 태종의 눈을 맞혔다는 이야기가 전해져요. 당 태종의 원혼을 이기면 10% 확률로.', good: ['dmg', 'atkP', 'magP', 'critD', 'hpP'], fix: { critD: 25 } },
     titles: [{ id: 'as', name: '안시성을 지킨 자', color: '#FF9A4A', how: '안시성 던전에서 당 태종의 원혼을 이기면' }, { id: 'as1', name: '최초로 안시성을 지킨 자', color: '#FFD9A8', how: '이번 시즌에 가장 먼저 당 태종의 원혼을 이기면' }]
   });
@@ -229,7 +229,7 @@
       cjRule: { only: ['light', 'fire'], cut: 0.5, txt: '빛·불 스킬만 통해요' }, spdK: 1.6 }),
     set: { id: 'qs', name: '황릉의 위엄', color: '#B98CFF',
       fx: [{ n: 2, key: 'setShield', v: 12, txt: '30초마다 5초 동안 보호막 (최대 체력의 12%)' }, { n: 3, key: 'setGust', v: 20, txt: '청동 검기 — 공격이 맞으면 20% 확률로 칼날 한 번 더 (공격력·마력 중 큰 쪽의 50%, 바람 속성)' }, { n: 5, key: 'setCdCut', v: 10, txt: '스킬 재사용 시간 −10%' }, { n: 7, key: 'setGust', v: 12, txt: '청동 검기가 나올 확률 +12%' }] },
-    setDesc: '검은 옻칠과 금빛 용을 두른 황제의 장비 (전설 세트). 깨어난 진시황을 이기면 30% · 지키는 넷을 이기면 5% 확률로 하나.', worn: 'sg',
+    setDesc: '검은 옻칠과 금빛 용을 두른 황제의 장비 (전설 세트). 깨어난 진시황을 이기면 30% · 지키는 넷을 이기면 5% 확률로 하나.', worn: 'qs',
     sp: { id: 'nkSeal', base: 'nk10', name: '황제의 옥새 목걸이', desc: '금빛 용이 손잡이가 된 흰 옥 도장. 천하를 하나로 묶은 황제의 것이라고 해요. 깨어난 진시황을 이기면 10% 확률로.', good: ['dmg', 'magP', 'atkP', 'critD', 'hpP'], fix: { critD: 25 } },
     titles: [{ id: 'xa', name: '황릉을 잠재운 자', color: '#B98CFF', how: '진시황릉 던전에서 깨어난 진시황을 이기면' }, { id: 'xa1', name: '최초로 황릉을 잠재운 자', color: '#E6D4FF', how: '이번 시즌에 가장 먼저 깨어난 진시황을 이기면' }]
   });
@@ -268,7 +268,7 @@
       cjRule: { only: ['water', 'fire'], cut: 0.5, txt: '물·불 스킬만 통해요' }, spdK: 1.5 }),
     set: { id: 'hs', name: '한라 장군', color: '#FFB5D0',
       fx: [{ n: 2, key: 'setDr', v: 7, txt: '받는 피해 −7%' }, { n: 3, key: 'setStand', v: 12, txt: '2초 이상 제자리에 서 있으면 받는 피해 −12%' }, { n: 5, key: 'setKillHeal', v: 5, txt: '몬스터를 잡으면 체력 5% 회복' }, { n: 7, key: 'setLowDmg', v: 12, txt: '체력 50% 아래일 때 주는 피해 +12%' }] },
-    setDesc: '검은 현무암에 철쭉이 핀 한라산 장군의 장비 (전설 세트). 오백장군 돌거인을 이기면 30% · 지키는 넷을 이기면 5% 확률로 하나.', worn: 'gy',
+    setDesc: '검은 현무암에 철쭉이 핀 한라산 장군의 장비 (전설 세트). 오백장군 돌거인을 이기면 30% · 지키는 넷을 이기면 5% 확률로 하나.', worn: 'hs',
     sp: { id: 'nkHareu', base: 'nk10', name: '돌하르방 목걸이', desc: '분홍 끈에 단 작은 돌하르방. 지니고 있으면 든든해요. 오백장군 돌거인을 이기면 10% 확률로.', good: ['dmg', 'hpP', 'atkP', 'magP', 'critD'], fix: { critD: 25 } },
     titles: [{ id: 'hn', name: '한라산을 깨운 자', color: '#FFB5D0', how: '한라산 영실 던전에서 오백장군 돌거인을 이기면' }, { id: 'hn1', name: '최초로 한라산을 깨운 자', color: '#FFE0EC', how: '이번 시즌에 가장 먼저 오백장군 돌거인을 이기면' }]
   });
@@ -307,7 +307,7 @@
       cjRule: { only: ['water', 'light'], cut: 0.5, txt: '물·빛 스킬만 통해요' }, spdK: 1.6 }),
     set: { id: 'on', name: '오니 우두머리', color: '#FF6A5A',
       fx: [{ n: 2, key: 'setSpd', v: 6, txt: '이동 속도 +6%' }, { n: 3, key: 'setLowDmg', v: 12, txt: '체력 50% 아래일 때 주는 피해 +12%' }, { n: 5, key: 'setTail', v: 15, txt: '기세 — 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15%' }, { n: 7, key: 'setLowDmg', v: 10, txt: '체력 50% 아래일 때 주는 피해 +10% 더' }] },
-    setDesc: '붉은 옻칠과 검은 쇠, 금빛 뿔로 만든 오니의 장비 (전설 세트). 슈텐도지를 이기면 30% · 오니 넷을 이기면 5% 확률로 하나.', worn: 'dr',
+    setDesc: '붉은 옻칠과 검은 쇠, 금빛 뿔로 만든 오니의 장비 (전설 세트). 슈텐도지를 이기면 30% · 오니 넷을 이기면 5% 확률로 하나.', worn: 'on',
     sp: { id: 'nkGourd', base: 'nk10', name: '금 호리병 목걸이', desc: '슈텐도지가 아끼던 호리병을 작게 본떴어요. 흔들면 찰랑 소리가 나요. 슈텐도지를 이기면 10% 확률로.', good: ['dmg', 'atkP', 'magP', 'critD', 'mpP'], fix: { critD: 25 } },
     titles: [{ id: 'oe', name: '오에산의 새 주인', color: '#FF6A5A', how: '오에산 도깨비 던전에서 슈텐도지를 이기면' }, { id: 'oe1', name: '최초의 오에산 새 주인', color: '#FFD0C8', how: '이번 시즌에 가장 먼저 슈텐도지를 이기면' }]
   });

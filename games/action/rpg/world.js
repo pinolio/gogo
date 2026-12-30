@@ -2105,7 +2105,7 @@
       e.im.addEventListener('load', done); e.im.addEventListener('error', () => setTimeout(() => { if (e.bad) done(); }, 0));
     }
   };
-  const NATW = /^[kcj][1-4]$/;   // 조선·중국·일본 갑옷(natgear.js)은 입은 그림이 avatar/gear 에만 있음
+  const NATW = /^([kcj][1-4]|sn|fx|js|qs|hs|on|wy|bf|cw|wl)$/, DSET = /^(sn|fx|js|qs|hs|on|wy|bf|cw|wl)$/;   // 조선·중국·일본 갑옷(natgear.js)은 입은 그림이 avatar/gear 에만 있음
   const warm = n => { if (preWarmed) { warmQ.push(n); pump(); } else WARM.push(n); };   // 다른 파일(room.js)도 미리 받을 그림을 여기 맡김
   function preWarm() { if (preWarmed) return; preWarmed = true;
     Object.values(D.ITEMS).forEach(it => { if (it.icon79) warmQ.push(it.icon79); if (it.worn && !NATW.test(it.worn)) (it.slot === 'weapon' ? [it.look === 'staff' ? '3_st' : '3_sw'] : it.slot === 'boots' ? ['3_bt', '3_btb', '3_btf'] : []).forEach(q => warmQ.push(it.worn + q)); }); /* v272 부위에 맞는 그림만 (투구·갑옷·반지는 입은 그림이 없어 404 나던 것) */   // v252 세트·특별 장비 그림 미리
@@ -2118,7 +2118,7 @@
       const im = new Image(); im.decoding = 'async'; e = V79[n] = { im, ok: false, bad: false, cbs: [] };
       im.onload = () => { e.ok = true; e.cbs.splice(0).forEach(f => { try { f(); } catch (er) { console.warn('[rpg] 그림', er); } }); };
       im.onerror = () => { if (WEBP.has(n) && orPng(im)) return; e.bad = true; e.cbs.length = 0; };
-      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^t[fgw]_|^r[fsx]_|^rb\d(_3[a-z]|[bc]_)|^kr_|^n_|^vg_|^sg_|^(npc_)?(jp|cn)_?|^gear_/.test(n) ? '.webp' : '.png') + (/^(t[fgw]_|r[fsx]_|n_|vg_|kr_|sg_|jp_|cn_|npc_(jp|cn))/.test(n) ? '?v=1' : /^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /^vilv2m?_/.test(n) ? '?v=479' : /m_(ground|path)$/.test(n) ? '?v=408' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
+      im.src = IMG_DIR + 'v79/' + n + (/_(ground|path|water)$|^hellfloor/.test(n) ? '.jpg' : WEBP.has(n) || /^t[fgw]_|^r[fsx]_|^rb\d(_3[a-z]|[bc]_)|^kr_|^n_|^vg_|^sg_|^(npc_)?(jp|cn)_?|^gear_/.test(n) ? '.webp' : '.png') + (/^(t[fgw]_|r[fsx]_|n_|vg_|kr_|sg_|jp_|cn_|npc_(jp|cn))/.test(n) ? '?v=1' : /^(npc_|jo_|gw_|sx_npc$|ys_yi$|jang_yeongsil$)/.test(n) ? '?v=403' : /^vilv2m?_/.test(n) ? '?v=479' : /m_(ground|path)$/.test(n) ? '?v=408' : /^set_sn_/.test(n) ? '?v=550' : '?v=80');   // v403 새 NPC 그림은 번호를 올려 바로 바뀌게
     }
     if (e.ok) return e.im;
     if (cb && !e.bad) e.cbs.push(cb);
@@ -2218,6 +2218,7 @@
   const wornBoots = (it, view, side) => { const w = wornOf(it); if (!w) return null; const nm = w + '3_' + (view === 'b' ? 'btb' : side ? 'bt' : 'btf'), im = img79(nm); return im ? { nm, im } : null; };
   const wornKey = eq => { const w = eq && eq.weapon && wornOf(D.ITEMS[eq.weapon]), b = eq && eq.boots && wornOf(D.ITEMS[eq.boots]); return (w ? w + (img79(w + '3_sw') ? 1 : 0) + (img79(w + '3_st') ? 1 : 0) : '') + '/' + (b ? b + (img79(b + '3_bt') ? 1 : 0) + (img79(b + '3_btb') ? 1 : 0) + (img79(b + '3_btf') ? 1 : 0) : ''); };
   function wpPick(wp) {
+    if (DSET.test(wp.worn || '')) { const nm = 'set_' + wp.worn + '_' + (wp.look === 'staff' ? 'st' : 'sw'), im = img79(nm); if (im) return { nm, im, one: true }; }   // 던전 세트 무기: 손에 든 그림은 avatar/gear 의 sw·st<세트>
     { const w = wornOf(wp); if (w) { const nm = w + '3_' + (wp.look === 'staff' ? 'st' : 'sw'), im = img79(nm); if (im) return { nm, im, one: true }; } }
     if (kingWp(wp)) { const nm = window.GoRPGKingRoom ? 'ic_sw_holyh' : 'ic_sw_kingp', im = img79(nm); if (im) return { nm, im, one: true }; }
     const n3 = wp.look === 'staff' ? 'ic3_st' : 'ic3_sw', i3 = imgOk(n3); if (i3) return { nm: n3, im: i3, one: false };   // v244 손에 든 무기 = 새 그림 (가방 아이콘을 세운 것)
@@ -2484,7 +2485,7 @@
     if (it.slot === 'cape' || it.slot === 'belt' || it.slot === 'neck') return IMG_DIR + 'uq/' + id + '.webp?v=430';   // 시즌 2 망토·허리띠·목걸이 (기본·세트·고유 모두)
     if (it.art) return IMG_DIR + 'uq/' + it.art + '.webp?v=480';   // 조선·중국·일본 갑옷 (natgear.js · 명장의 것은 같은 그림)
     if (it.uq) return IMG_DIR + 'uq/' + id + '.webp?v=430';   // 시즌 2 고유 장비 (uniq.js)
-    if (IC4.has(id)) return IMG_DIR + 'ic4/' + id + '.webp?v=407';   // v407 새 아바타 느낌의 아이템 그림 (192px · 아이템마다 한 장)
+    if (IC4.has(id)) return IMG_DIR + 'ic4/' + id + '.webp?v=' + (/(CR|WH|JJ|JR)$/.test(id) ? 550 : 407);   // v407 새 아바타 느낌의 아이템 그림 (192px · 아이템마다 한 장)
     if (it.icon79 || (D.ITEMS[it.base] || {}).icon79) {   // v151 따로 그린 아이콘 (광개토대왕의 반지 ic_rg_king · Gemini) — 그림이 있을 때만
       const nm = it.icon79 || D.ITEMS[it.base].icon79, im = img79(nm, () => { delete icC[id]; });   // v252 그림이 늦게 오면 임시 그림 기억을 지움
       if (im) { if (icC[nm]) return icC[nm]; const C = im.naturalWidth >= 128 ? 128 : 80, [c2, x2] = mk(C, C); x2.imageSmoothingEnabled = true; x2.imageSmoothingQuality = 'high'; x2.drawImage(im, 0, 0, C, C); return (icC[nm] = c2.toDataURL()); }   // v252 128px 아이콘은 그대로
