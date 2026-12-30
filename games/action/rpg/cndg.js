@@ -17,7 +17,7 @@
     { nm: '장비', sheet: 'cc_a2', h: 114, col: '#FFB45C', iv: 1.6, far: 0, free: '으하하! 답답해 죽는 줄 알았네! 가자!', go: '연인 장비가 여기 있다!' }
   ];
   D.CNDG = { SOUL, WAVE: { xa: { g0: [10, 14], g1: [10, 14], g2: [12, 16], g3: [12, 16], h2: [18, 22, 26, 28, 32] } }, ROPE: 3, CUT: 0.01, BREAK: [0.66, 0.33],
-    SONG: { cut: [0.1, 0.3, 0.5, 0.75, 1], sec: 18, hold: 0.7 }, GATE: { cut: 0.1, sec: 14, hold: 0.8, hurt: 0.2, names: ['생문', '개문', '휴문', '상문', '두문', '경문', '사문', '놀람의 문'], good: 3 } };
+    SONG: { cut: [0.1, 0.3, 0.5, 0.75, 1], sec: 18, hold: 0.7 }, TORCH: { cut: [0.1, 0.3, 0.6, 1], sec: 18, hold: 0.7 }, GATE: { cut: 0.1, sec: 14, hold: 0.8, hurt: 0.2, names: ['생문', '개문', '휴문', '상문', '두문', '경문', '사문', '놀람의 문'], good: 3 } };
   D.ND_IMG.push('xa_s0', 'xa_s1', 'xa_s2', 'vm_xa_s0', 'vm_xa_s1', 'vm_xa_s2', 'ic_sw_yt'); SOUL.forEach(s => { for (let i = 1; i <= 6; i++) D.ND_IMG.push(s.sheet + '_' + i); });
   /* 동작 영상 장면(data.js DBV, 여섯째 값 = 걷기 장수)이 있는 중국 던전 장수·보스·영혼 → webp */
   Object.keys(D.DBV).forEach(k => { const V = D.DBV[k]; if (/^(cc|xa|lb|hy|pj)_/.test(k)) [['idl', V[1]], ['walk', V[5] || 0], ['atk', V[2]], ['cast', V[3]]].forEach(e => { for (let i = 1; i <= e[1]; i++) D.ND_IMG.push(V[0] + '_v' + e[0] + i); }); });
@@ -322,25 +322,26 @@
     const net = (m, v) => (m.isClone ? v : m.def.yeopo ? (m.seal ? stopAt(m, v) : v) : m.def.jojo && !m.ccSh ? wall(m, v) : v);   // 파티원이 준 피해 (줄이는 것은 그쪽에서 이미 함)
 
     /* ---- 방 바닥의 자리 밟기: 항우의 화톳불 넷 · 팔진도의 문 여덟 ---- */
-    let P = null; const SONGS = ['동쪽 노래', '남쪽 노래', '서쪽 노래', '북쪽 노래'];
+    let P = null; const SONGS = ['동쪽 노래', '남쪽 노래', '서쪽 노래', '북쪽 노래'], FIRE = () => P.kind !== 'gate', CF = () => (P.kind === 'song' ? C.SONG : P.kind === 'torch' ? C.TORCH : C.GATE), TOR = () => P.kind === 'torch';   // torch = 황산대첩의 횃불 셋 (hwangsan.js)
     const spotBoss = () => G.mons.find(m => m.def.spot && !m.dead && !m.isClone);
     const shuffle = () => { const a = [0, 1, 2, 3, 4, 5, 6, 7]; for (let i = 7; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    function spotIn() { P = null; const m = M(), N = m && m.nd === 'boss' && D.ND[m.nk].boss.spot; if (!N) return; const n = N === 'song' ? 4 : 8, el = D.ND[m.nk].art ? D.ND[m.nk].art.boss.el : [20, 16, 14, 7.4];
-      P = { kind: N, map: G.map, on: Array(n).fill(0), open: 0, hold: 0, at: -1, ids: N === 'gate' ? shuffle() : [0, 1, 2, 3], L: Array.from({ length: n }, (_, i) => { const a = (i + 0.5) * TAU / n; return { x: (el[0] + Math.cos(a) * el[2] * 0.74) * TS, y: (el[1] + Math.sin(a) * el[3] * 0.72) * TS }; }) }; }
-    const good = i => P.ids[i] < C.GATE.good, cutK = () => (!P ? 1 : P.open > 0 ? 1 : P.kind === 'song' ? C.SONG.cut[P.on.filter(Boolean).length] : C.GATE.cut);
+    function spotIn() { P = null; const m = M(), N = m && m.nd === 'boss' && D.ND[m.nk].boss.spot; if (!N) return; const n = N === 'song' ? 4 : N === 'torch' ? 3 : 8, el = D.ND[m.nk].art ? D.ND[m.nk].art.boss.el : [20, 16, 14, 7.4];
+      P = { kind: N, map: G.map, on: Array(n).fill(0), open: 0, hold: 0, at: -1, ids: N === 'gate' ? shuffle() : N === 'torch' ? [0, 1, 2] : [0, 1, 2, 3], L: Array.from({ length: n }, (_, i) => { const a = (i + 0.5) * TAU / n; return { x: (el[0] + Math.cos(a) * el[2] * 0.74) * TS, y: (el[1] + Math.sin(a) * el[3] * 0.72) * TS }; }) }; }
+    const good = i => P.ids[i] < C.GATE.good, cutK = () => (!P ? 1 : P.open > 0 ? 1 : FIRE() ? CF().cut[P.on.filter(Boolean).length] : C.GATE.cut);
     function press(i) {   // 방장(혼자)만 부름
       if (!P || P.open > 0 || P.on[i] || !(i >= 0 && i < P.L.length)) return; P.on[i] = 1;
-      if (P.kind === 'song' ? P.on.every(Boolean) : good(i)) P.open = P.kind === 'song' ? C.SONG.sec : C.GATE.sec; show(i);
+      if (FIRE() ? P.on.every(Boolean) : good(i)) P.open = CF().sec; show(i);
     }
-    function show(i) { const q = P.L[i]; Fx.nova(q.x, q.y - 20, 90, P.kind === 'song' ? ['fire', 'light'] : good(i) ? ['light', 'light'] : ['dark', 'dark']); G.shake = Math.max(G.shake, 5);
-      if (P.kind === 'song') { const n = P.on.filter(Boolean).length; P.open > 0 ? title('사면초가!', `사방에서 초나라 노래가 울린다! ${C.SONG.sec}초 동안 피해가 100% 들어가요`) : title(`초나라 노래 ${n}/4`, `항우의 기세가 꺾인다! 지금 피해 ${Math.round(cutK() * 100)}%`); }
+    function show(i) { const q = P.L[i]; Fx.nova(q.x, q.y - 20, 90, FIRE() ? ['fire', 'light'] : good(i) ? ['light', 'light'] : ['dark', 'dark']); G.shake = Math.max(G.shake, 5);
+      if (TOR()) { const n = P.on.filter(Boolean).length; P.open > 0 ? title('투구가 벗겨졌다!', `이성계의 화살이 투구 꼭지를 맞혔다! ${C.TORCH.sec}초 동안 피해가 100% 들어가요`) : title(`횃불 ${n}/3`, `골짜기가 밝아진다! 지금 피해 ${Math.round(cutK() * 100)}%`); }
+      else if (P.kind === 'song') { const n = P.on.filter(Boolean).length; P.open > 0 ? title('사면초가!', `사방에서 초나라 노래가 울린다! ${C.SONG.sec}초 동안 피해가 100% 들어가요`) : title(`초나라 노래 ${n}/4`, `항우의 기세가 꺾인다! 지금 피해 ${Math.round(cutK() * 100)}%`); }
       else if (good(i)) title(`${C.GATE.names[P.ids[i]]}! 팔진도가 열렸다`, `${C.GATE.sec}초 동안 피해가 100% 들어가요`); else title(`${C.GATE.names[P.ids[i]]}… 나쁜 문이다`, '생문, 개문, 휴문을 찾아요'); }
-    function shut() { P.open = 0; P.on.fill(0); if (P.kind === 'gate') P.ids = shuffle(); title(P.kind === 'song' ? '노랫소리가 잦아들었다' : '팔진도가 다시 움직인다', P.kind === 'song' ? '항우의 기세가 되살아났다! 화톳불을 다시 켜요' : '문의 자리가 바뀌었다! 좋은 문을 다시 찾아요'); }
+    function shut() { P.open = 0; P.on.fill(0); if (P.kind === 'gate') P.ids = shuffle(); if (TOR()) { title('아지발도가 투구를 고쳐 썼다', '횃불이 꺼졌다! 셋을 다시 밝혀요'); return; } title(P.kind === 'song' ? '노랫소리가 잦아들었다' : '팔진도가 다시 움직인다', P.kind === 'song' ? '항우의 기세가 되살아났다! 화톳불을 다시 켜요' : '문의 자리가 바뀌었다! 좋은 문을 다시 찾아요'); }
     function spotTick(dt) {
       if (!P || P.map !== G.map || !spotBoss()) return; const here = P.L.findIndex(q => Math.hypot(q.x - G.px, (q.y - G.py) / 0.7) < 52);
       if (P.open > 0) { P.skip = here; P.at = -1; P.hold = 0; P.open -= dt; if (P.open <= 0) { if (guest()) P.open = 0; else shut(); } return; }
       if (G.dead) return; if (here !== P.skip) P.skip = -1;   // 닫힐 때 서 있던 자리는 한 번 나갔다 와야 밟힘
-      const C1 = P.kind === 'song' ? C.SONG : C.GATE, i = here >= 0 && here !== P.skip && !P.on[here] ? here : -1;
+      const C1 = CF(), i = here >= 0 && here !== P.skip && !P.on[here] ? here : -1;
       if (i !== P.at) { P.at = i; P.hold = 0; } if (i < 0 || (P.hold += dt) < C1.hold) return; P.hold = 0; P.at = -1;
       if (P.kind === 'gate' && !good(i)) { const S = X.S(), n = Math.round(X.ST().hp * C.GATE.hurt); S.hp = Math.max(1, S.hp - n); X.float(G.px, G.py - 80, '−' + n, '#FF8AA0', true); G.flash = 0.3; }
       if (guest()) { X.send({ t: 'nds', r: X.room(), n: 20 + i }); P.at = -2; } else press(i);
@@ -348,17 +349,17 @@
     function spotNet(a) {   // 파티원: 방장 것 그대로
       if (!P) return; const on = P.on.slice(), was = P.open; if (Array.isArray(a[2]) && a[2].length === P.ids.length) P.ids = a[2].map(v => Math.max(0, Math.min(7, Math.floor(+v) || 0)));
       P.on = P.on.map((_, i) => (+a[0] >> i & 1)); P.open = Math.max(0, +a[1] || 0) / 10; const i = P.on.findIndex((v, j) => v && !on[j]);
-      if (i >= 0) show(i); else if (was > 0 && !P.open) title(P.kind === 'song' ? '노랫소리가 잦아들었다' : '팔진도가 다시 움직인다', '자리를 다시 밟아요');
+      if (i >= 0) show(i); else if (was > 0 && !P.open) title(TOR() ? '아지발도가 투구를 고쳐 썼다' : P.kind === 'song' ? '노랫소리가 잦아들었다' : '팔진도가 다시 움직인다', '자리를 다시 밟아요');
     }
     function drawSpots(c, now) {
-      if (!P || P.map !== G.map || !spotBoss()) return; const C1 = P.kind === 'song' ? C.SONG : C.GATE;
+      if (!P || P.map !== G.map || !spotBoss()) return; const C1 = CF();
       P.L.forEach((q, i) => { const on = P.on[i], lit = P.open > 0, bad = P.kind === 'gate' && on && !good(i), col = bad ? '#FF7A90' : on || lit ? '#7CFFB2' : '#FFD23F';
         ring(c, q.x, q.y, 50, '#1D2340', 8, 0.5); ring(c, q.x, q.y, 50, col, 4, 0.75 + 0.2 * Math.sin(now / 220 + i));
         if (P.at === i && P.hold > 0) { c.save(); c.strokeStyle = '#FFFFFF'; c.lineWidth = 6; c.beginPath(); c.ellipse(q.x, q.y, 50, 27, 0, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, P.hold / C1.hold)); c.stroke(); c.restore(); }
         if (P.kind === 'song' && (on || lit)) [0, 1, 2].forEach(j => { const t = (now / 1400 + j / 3 + i * 0.2) % 1; c.save(); c.globalAlpha = 1 - t; label(c, j % 2 ? '♪' : '♬', q.x + 16 * Math.sin(t * 6 + j * 2), q.y - 74 - t * 60, '#FFE9A0', 22); c.restore(); });
-        label(c, P.kind === 'song' ? SONGS[i] : C.GATE.names[P.ids[i]], q.x, q.y + 38, col, 16); });
+        label(c, TOR() ? '횃불' : P.kind === 'song' ? SONGS[i] : C.GATE.names[P.ids[i]], q.x, q.y + 38, col, 16); });
     }
-    function spotObjs(L, now) { if (!P || P.map !== G.map || !spotBoss()) return; P.L.forEach((q, i) => L.push({ y: q.y - 6, drp: c => (P.kind === 'song' ? drawFire(c, q, now, P.on[i] || P.open > 0, i) : drawGate(c, q, now, P.on[i], good(i))) })); }
+    function spotObjs(L, now) { if (!P || P.map !== G.map || !spotBoss()) return; P.L.forEach((q, i) => L.push({ y: q.y - 6, drp: c => (FIRE() ? drawFire(c, q, now, P.on[i] || P.open > 0, i) : drawGate(c, q, now, P.on[i], good(i))) })); }
     function drawFire(c, q, now, on, i) { c.save(); c.fillStyle = '#1D2340'; c.fillRect(q.x - 24, q.y - 26, 48, 8); c.fillStyle = '#8A4A22'; [[-20, 12], [-6, 16], [8, 12]].forEach(([x, w]) => c.fillRect(q.x + x, q.y - 24, w, 20)); c.fillStyle = '#FFB04A'; c.fillRect(q.x - 22, q.y - 26, 44, 4);
       if (on) { c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, q.x, q.y - 44, 60, '#FF9A3D', 0.55); [['#FF6A2A', 20, 46], ['#FFB03D', 14, 34], ['#FFF0A0', 7, 20]].forEach(([k, w, h]) => { const f = 1 + 0.14 * Math.sin(now / 80 + i * 2 + w); c.fillStyle = k; c.beginPath(); c.moveTo(q.x - w, q.y - 26); c.quadraticCurveTo(q.x - w, q.y - 26 - h * 0.6, q.x + 4 * Math.sin(now / 130 + i), q.y - 26 - h * f); c.quadraticCurveTo(q.x + w, q.y - 26 - h * 0.6, q.x + w, q.y - 26); c.fill(); }); } c.restore(); }
     function drawGate(c, q, now, on, ok) { const col = on ? (ok ? '#7CFFB2' : '#FF7A90') : '#9AF0DC', B = (x, y, w, h, k) => { c.fillStyle = '#12302E'; c.fillRect(q.x + x - 2, q.y + y - 2, w + 4, h + 4); c.fillStyle = k; c.fillRect(q.x + x, q.y + y, w, h); };
@@ -371,7 +372,7 @@
         return stopAt(m, v); }
       if (m.def.jojo && !m.isClone) {
         if (m.ccSh) { X.imm(m, '푸른 용의 방패! −90%', '#7FB0FF'); return v * 0.1; } return wall(m, v); }
-      if (m.def.spot && !m.isClone) { const k = cutK(); if (k < 0.5) X.imm(m, m.def.spot === 'song' ? `패왕의 기세! 피해 ${Math.round(k * 100)}% · 화톳불에 서요` : '팔진도가 지킨다! 피해 10% · 좋은 문을 찾아요', '#FFD23F'); return v * k; }
+      if (m.def.spot && !m.isClone) { const k = cutK(); if (k < 0.5) X.imm(m, m.def.spot === 'torch' ? `온몸을 덮은 갑옷! 피해 ${Math.round(k * 100)}% · 횃불을 밝혀요` : m.def.spot === 'song' ? `패왕의 기세! 피해 ${Math.round(k * 100)}% · 화톳불에 서요` : '팔진도가 지킨다! 피해 10% · 좋은 문을 찾아요', '#FFD23F'); return v * k; }
       return v;
     }
 

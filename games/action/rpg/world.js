@@ -169,6 +169,7 @@
     if (D.YS && MAPBY[D.YS.entry] && MAPBY[D.YS.home]) add(D.YS.home, { side: 'd', to: D.YS.entry });
     if (D.JJ && MAPBY[D.JJ.entry] && MAPBY[D.JJ.home]) add(D.JJ.home, { side: 'u', to: D.JJ.entry });
     if (D.CJ && MAPBY[D.CJ.entry] && MAPBY[D.CJ.home]) add(D.CJ.home, { side: 'u', to: D.CJ.entry });   // v269 충주 위쪽(12시) 출구 → 탄금대 용소 (관리자만 등록)   // v224 진주 위쪽(12시) 출구 → 진주성 던전   // v172 통영 아래쪽 출구 → 이순신 장군님 던전 (던전이 등록된 사람 = 관리자만)
+    if (D.ND.hg && MAPBY[D.ND.hg.entry]) add(D.ND.hg.home, { side: 'u', to: D.ND.hg.entry });   // 남원 위쪽 출구 → 황산대첩 던전 (그림 마을이라 동굴 대신 길 · wars.js)
     if (D.DR && MAPBY[D.DR.entry] && MAPBY[D.DR.home]) add(D.DR.home, { side: 'u', to: D.DR.entry });   // v301 동래 위쪽(12시) 출구 → 동래성 던전 (관리자만 등록)
     return list.map(M => M.id);
   }
