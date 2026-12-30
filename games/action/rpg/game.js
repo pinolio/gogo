@@ -585,6 +585,8 @@
   .rg-rel li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto auto; gap: 2px 6px; align-items: center; font-size: 13px; color: #FFFFFF; }
   .rg-rel .ic { width: 20px; height: 20px; border-radius: 50%; color: #1D2340; font-size: 12px; font-weight: 700; display: grid; place-items: center; } .rg-rel .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rg-rel li b { font-size: 12px; white-space: nowrap; } .rg-rel li em { font-style: normal; font-weight: 700; color: #FFE45C; min-width: 20px; text-align: right; white-space: nowrap; }
+  .rg-rel .sd .bar { display: flex; height: 12px; margin-top: 10px; border-radius: 6px; overflow: hidden; background: #0A0E24; } .rg-rel .sd .bar u { display: block; height: 100%; }
+  .rg-rel .sd ol { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; } .rg-rel .sd ol li { display: block; padding: 3px 8px; border: 1px solid #5A6CA8; border-radius: 6px; background: #0A0E24; font-size: 12px; text-align: center; } .rg-rel .sd ol li small { display: block; font-size: 10px; color: #9AE6FF; } .rg-rel .sd ol li.on { border: 2px solid #FFD23F; background: #2A3570; }
   .rg-rel li i { grid-column: 2 / -1; height: 4px; border-radius: 2px; background: #0A0E24; overflow: hidden; } .rg-rel li u { display: block; height: 100%; }
   .rg-rkcard { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; padding: 14px 10px; border: 2px solid #C9A24A; border-radius: 6px; background: linear-gradient(180deg, #232F5E, #121A3C); text-align: center; }
   .rg-rkcard .tt { font-family: var(--f-display); color: #FFD23F; font-size: 15px; }
