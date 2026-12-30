@@ -1492,7 +1492,17 @@
       const ST_GROUP = GRADE.map((g, i) => [String(i), g.name + ' 장비', g.color]).concat([['mat', '재료·채집물', '#9AE6FF'], ['use', '물약·물건', '#FFB8D0']]);
       const stGroupOf = id => { const it = ITEMS[id]; return it.slot ? String(it.grade || 0) : MAT.is(id) || it.kind === 'meteor' ? 'mat' : 'use'; };
       const stList = dir => (dir === 'put' ? S.inv : S.store), stSel = dir => { if (!tab.stSel) tab.stSel = { put: {}, get: {} }; return tab.stSel[dir]; }, stPicked = dir => stList(dir).filter(x => stSel(dir)[x.id]);
-      function storeCheck(dir, k, on) { const q = stSel(dir); tab.stMul = true; stList(dir).forEach(x => { if (stGroupOf(x.id) === k) { if (on) q[x.id] = 1; else delete q[x.id]; } }); }
+      /* v551 선생님 12/30: 일괄로 고를 때 옮길 곳의 빈칸만큼만 골라짐 (이미 같은 것이 있어 합쳐지는 물건은 칸을 쓰지 않음) */
+      const stJoin = (dir, id) => !ITEMS[id].slot && stList(dir === 'put' ? 'get' : 'put').some(x => x.id === id);
+      const stRoom = dir => Math.max(0, (dir === 'put' ? STORE_MAX : bagMax()) - stList(dir === 'put' ? 'get' : 'put').length - stPicked(dir).filter(x => !stJoin(dir, x.id)).length);
+      const stFull = dir => say(dir === 'put' ? '창고에 빈칸이 없어요' : '가방에 빈칸이 없어요. 가방을 비우고 다시 골라 주세요', 2.4);
+      function storeCheck(dir, k, on) {
+        const q = stSel(dir), L = stList(dir).filter(x => stGroupOf(x.id) === k); tab.stMul = true;
+        if (!on) { L.forEach(x => { delete q[x.id]; }); return; }
+        let room = stRoom(dir), left = 0; L.forEach(x => { if (q[x.id]) return; if (stJoin(dir, x.id)) q[x.id] = 1; else if (room > 0) { room--; q[x.id] = 1; } else left++; });
+        const n = L.length - left; if (left) { if (n) say(`${dir === 'put' ? '창고' : '가방'} 빈칸만큼 ${n}칸만 골랐어요`, 2.6); else stFull(dir); }
+      }
+      function storePick(dir, id) { const q = stSel(dir); if (q[id]) delete q[id]; else if (stJoin(dir, id) || stRoom(dir) > 0) q[id] = 1; else stFull(dir); }
       function storeMoveSel(dir) {   // 고른 칸을 통째로 · 자리가 모자라면 들어가는 만큼만 옮기고 나머지는 고른 채로 둠
         if (G.trade) { say('거래 중에는 창고를 쓸 수 없어요', 2); return; }
         const from = stList(dir), to = stList(dir === 'put' ? 'get' : 'put'), max = dir === 'put' ? STORE_MAX : bagMax(), q = stSel(dir), gone = new Set(), at = new Map(to.map(x => [x.id, x])); let left = 0;
@@ -9169,7 +9179,7 @@
           const cell = (x, dir) => { const it = ITEMS[x.id], on = mul && !!stSel(dir)[x.id]; return `<button type="button" class="rg-cell${on ? ' bsel' : ''}${it.rare ? ' rare' : ''}" data-st${dir}="${x.id}"${mul ? ` aria-pressed="${on}"` : ''} style="${tierStyle(it)}" title="${it.name}${qTxt(it)}${it.slot ? ' · ' + GRADE[it.grade || 0].name : ''}${x.n > 1 ? ' ×' + x.n : ''}"><img src="${P.itemImg(x.id)}" alt="${it.name}">${x.n > 1 ? `<span class="n">${x.n}</span>` : ''}${it.en ? `<span class="en">+${it.en}</span>` : ''}${it.slot && it.grade ? `<span class="gd" style="--gd:${GRADE[it.grade].color}"></span>` : ''}${on ? '<span class="tck">✔</span>' : ''}</button>`; };
           const box = (dir, title, max, cells) => {   // 창고 한 칸 묶음, 가방 한 칸 묶음
             const arr = stList(dir), n = stPicked(dir).length, to = dir === 'put' ? '맡기기' : '꺼내기', cs = arr.map(x => cell(x, dir)); for (let i = arr.length; i < cells; i++) cs.push('<span class="rg-cell empty"></span>');
-            const ck = ST_GROUP.map(([g, nm, c]) => { const L = arr.filter(x => stGroupOf(x.id) === g), on = L.length > 0 && L.every(x => stSel(dir)[x.id]); return L.length ? `<label class="rg-check"><input type="checkbox" data-stck="${dir}:${g}" ${on ? 'checked' : ''}> <b style="color:${c}">${nm.replace(' 장비', '')}</b> <small>${L.length}</small></label>` : ''; }).join('');
+            const ck = ST_GROUP.map(([g, nm, c]) => { const L = arr.filter(x => stGroupOf(x.id) === g), c1 = L.filter(x => stSel(dir)[x.id]).length, on = c1 > 0 && (c1 === L.length || !stRoom(dir)); return L.length ? `<label class="rg-check"><input type="checkbox" data-stck="${dir}:${g}" ${on ? 'checked' : ''}> <b style="color:${c}">${nm.replace(' 장비', '')}</b> <small>${L.length}</small></label>` : ''; }).join('');
             return `<section class="rg-store"><div class="rg-stbar"><h4>${title} <small>${arr.length}/${max}칸</small></h4>${n ? `<button type="button" class="rg-mini ghost" data-stno="${dir}" title="고른 것을 모두 빼요">취소</button>` : ''}<button type="button" class="rg-mini" data-stmv="${dir}" ${n ? '' : 'disabled'}>${n ? `${n}칸 ` : ''}${to}</button></div>${ck ? `<div class="rg-stck">${ck}</div>` : ''}<div class="rg-grid rg-stgrid rg-bkgrid" data-stbox="${dir}">${cs.join('')}</div></section>`; };
           h = head('창고', '모든 마을이 같은 창고예요 · 창고에 둔 물건은 쓰러져도 잃어버리지 않아요');
           h += `<div class="rg-tabs"><button type="button" data-stmul="0" aria-pressed="${!mul}">누르면 바로 옮기기</button><button type="button" data-stmul="1" aria-pressed="${mul}">여러 개 골라 옮기기</button>${mul ? '' : `<label class="rg-check"><input type="checkbox" data-stone ${one ? 'checked' : ''}> 물약·물건을 <b>한 개씩</b></label>`}</div>`;
@@ -9551,7 +9561,7 @@
         if (d.dext != null) { tab.dexT = +d.dext; renderPanel(); return; }   // v264 도감 단계
         if (d.tab) { const [k, v] = d.tab.split(':'); tab[k] = v; tab.bulk = null; if (k === 'potion' && v === 'xchg') xchgLoad(); renderPanel(); return; }
         if ('yss' in d) { ysSlide(+d.yss); renderPanel(); return; }   // v172 벽화 퍼즐
-        if (d.stput || d.stget) { const dir = d.stput ? 'put' : 'get', id = d.stput || d.stget; if (tab.stMul) { const q = stSel(dir); if (q[id]) delete q[id]; else q[id] = 1; } else storeMove(dir, id); renderPanel(); return; }   // v222 창고 · v546 여러 개 고르기
+        if (d.stput || d.stget) { const dir = d.stput ? 'put' : 'get', id = d.stput || d.stget; if (tab.stMul) storePick(dir, id); else storeMove(dir, id); renderPanel(); return; }   // v222 창고 · v546 여러 개 고르기
         if (d.stmul) { tab.stMul = d.stmul === '1'; tab.stSel = null; renderPanel(); return; }
         if (d.stmv) { storeMoveSel(d.stmv); renderPanel(); return; }
         if (d.stno) { tab.stSel[d.stno] = {}; renderPanel(); return; }
