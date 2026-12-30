@@ -33,7 +33,7 @@
   let dictP = null;
   function dict() {
     if (dictP) return dictP;
-    const get = f => fetch('games/study/wordchain/' + f).then(r => { if (!r.ok) throw new Error('사전 파일을 불러오지 못했어요'); return r.text(); });
+    const get = f => fetch('games/study/wordchain/' + f + '?v=20261230')   /* 사전을 바꾸면 이 숫자도 올림 */.then(r => { if (!r.ok) throw new Error('사전 파일을 불러오지 못했어요'); return r.text(); });
     dictP = Promise.all([get('words.txt'), get('common.txt')]).then(([a, c]) => {
       const all = new Set(a.split('\n').map(s => s.trim()).filter(Boolean));
       const common = c.split('\n').map(s => s.trim()).filter(Boolean);
