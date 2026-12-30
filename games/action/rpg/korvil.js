@@ -175,7 +175,7 @@
     const glow = (cx, cy, rx, ry) => { x.save(); x.translate(cx, cy); x.scale(rx / ry, 1); const g = x.createRadialGradient(0, 0, 0, 0, 0, ry); g.addColorStop(0, 'rgba(255,250,215,.38)'); g.addColorStop(1, 'rgba(255,245,200,0)'); x.fillStyle = g; x.fillRect(-ry, -ry, ry * 2, ry * 2); x.restore(); };
     map.gates.forEach(g => { if (g.zone) return; const m = (g.a0 + g.a1 + 1) / 2 * TS; if (g.side === 'l') glow(0, m, 130, 90); else if (g.side === 'r') glow(W, m, 130, 90); else glow(m, g.side === 'u' ? 0 : H, 90, 110); });
     map.objs.sort((a, b) => a.sy - b.sy); map.mini = mini(map, T, LK);
-    if (need.length && !map.texWait) { map.texWait = true; window.GoRPGVGround.whenReady(T, need, () => { map.texWait = false; map.ground = paint(map, T); map.gv = (map.gv | 0) + 1; }); }
+    if (need.length && !map.texWait) { map.texWait = true; window.GoRPGVGround.whenReady(T, need, () => { map.texWait = false; map.ground = paint(map, T); window.GoRPGShops.art(map); map.gv = (map.gv | 0) + 1; }); }
     return c;
   }
   // 돌담: 담 그림(img/v79/n_wall_*)의 왼쪽 끝 + 가운데 + 오른쪽 끝을 이어 길이에 맞춤

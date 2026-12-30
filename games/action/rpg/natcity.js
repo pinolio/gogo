@@ -170,7 +170,7 @@
       DG.t.forEach((r, j) => [...r].forEach((ch, i) => set(x0 + i, y0 + j, ch === 'D' ? 13 : ch === '.' ? 1 : 10))); road(x0, U - 2, x0 + dw - 1, U - 2, 5); map.dgs.push({ k: 'dg_cave', x: x0, y: y0, to: D.ND[nk].entry }); map.props.push({ n: 'n_dg_cave', x: x0, y: y0, fw: dw, fh: dh, pw: DG.n, label: D.ND[nk].name, lm: true, glow: D.ND[nk].color }); }
     // 3) 성 밖의 동네: 길가 자리마다 집(절반) · 그 나라 건물(열에 둘) · 대숲과 돌이 있는 뜰(열에 셋)을 섞음 (선생님 12/30 13:06 "집들만 빼곡히 … 다 비슷해보여 … 나무랑 돌들도 넣어서 자연스럽게")
     const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }, bag = src => { let b = [], last; return () => { if (!b.length) b = mix(src); let i = b.length - 1; const nm = q => (Array.isArray(q) ? q[0].replace(/b$/, '') : 0); while (i > 0 && last && nm(b[i]) && nm(b[i]) === nm(last)) i--; last = b.splice(i, 1)[0]; return last; }; };
-    const kind = bag('hhhhhggGss'.split('')), nextH = bag(LK.house.concat(LK.hut.filter(q => q[0] !== 'n_jp_h3'))), nextS = bag(LK.spot.concat([['stall']])), yards = [], made = {};
+    const kind = bag('hhhhhggGss'.split('')), nextH = bag(LK.house.concat(LK.hut)), nextS = bag(LK.spot.concat([['stall']])), yards = [], made = {};
     const home = (x, yb) => { for (let y = yb - 4; y <= yb; y++) for (let i = x; i < x + 6; i++) if (i < 0 || y < 0 || i >= w || ![0, 2, 5].includes(at(i, y))) return; for (let i = x; i < x + 6; i++) if (at(i, yb + 1) !== 1) return;
       const k = kind(); if (k === 'g' || k === 'G') { yards.push([x, yb, k === 'G']); return; }
       let H = k === 's' ? nextS() : nextH(); if (k === 's') { const m = made[H[0]] = (made[H[0]] || 0) + 1; if (m > (H[4] || 2)) H = nextH(); } const own = LK.spot.includes(H); map.lots.push([x + 3, yb + 1.6]);
@@ -260,7 +260,7 @@
     const glow = (cx, cy, rx, ry) => { x.save(); x.translate(cx, cy); x.scale(rx / ry, 1); const g = x.createRadialGradient(0, 0, 0, 0, 0, ry); g.addColorStop(0, 'rgba(255,250,215,.38)'); g.addColorStop(1, 'rgba(255,245,200,0)'); x.fillStyle = g; x.fillRect(-ry, -ry, ry * 2, ry * 2); x.restore(); };
     window.GoRPGHarbor.objs(map); map.gates.forEach(g => { if (g.zone) return; const m = (g.a0 + g.a1 + 1) / 2 * TS; if (g.side === 'l') glow(0, m, 130, 90); else if (g.side === 'r') glow(W, m, 130, 90); else glow(m, g.side === 'u' ? 0 : H, 90, 110); });
     map.objs.sort((a, b) => a.sy - b.sy); map.mini = mini(map, T);
-    if (need.length && !map.texWait) { map.texWait = true; window.GoRPGVGround.whenReady(T, need, () => { map.texWait = false; map.ground = paint(map, T); map.gv = (map.gv | 0) + 1; }); }
+    if (need.length && !map.texWait) { map.texWait = true; window.GoRPGVGround.whenReady(T, need, () => { map.texWait = false; map.ground = paint(map, T); window.GoRPGShops.art(map); map.gv = (map.gv | 0) + 1; }); }
     return c;
   }
   function mini(map, T) { const { w, h, at, pk } = map, [c, x] = T.mk(w, h), jp = map.M.nat === 'jp'; for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const v = at(i, y), k = pk[y * w + i]; x.fillStyle = k === 8 ? '#F0D898' : k === 10 ? '#C08A4E' : v === 4 ? '#4FB4C8' : v === 7 ? '#FFD27A' : v === 6 ? '#E0913A' : v === 9 ? '#FF8A3D' : v === 11 ? '#9AE6FF' : v === 2 ? '#3E7A34' : k === 4 ? '#FFF6DC' : k ? '#E6D3A4' : v === 10 ? (jp ? '#5E78B0' : '#C2583E') : '#7DB455'; x.fillRect(i, y, 1, 1); } return c; }
