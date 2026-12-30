@@ -3434,7 +3434,7 @@
       /* 일본·중국으로 나가는 길: 이 레벨이 되거나 이미 가 본 사람만 (낮은 레벨이 의주·부산에서 잘못 나가지 않게) */
       const snowVil = () => G.map.kv && G.map.M.region === 5;   // 눈 고을
       const natLook = () => (G.map && (G.map.nc || G.map.kv) && window.GoRPGAsia.LOOK[G.map.M.nat || 'kr'] || null);   // 새로 지은 마을: 조선·일본·중국 마을의 창고·가판대
-      const natBld = t => { const n = G.map && (G.map.M.nat || (G.map.kv ? 'kr' : '')); return n ? img79(window.GoRPGAsia.LOOK[n].bld + t) : null; };   // 일본·중국 마을의 건물 그림 (아직이면 원래 그림)
+      const natBld = t => { const n = G.map && (G.map.M.nat || (G.map.kv ? 'kr' : '')); const L = n && window.GoRPGAsia.LOOK[n]; return L ? img79(L.art && L.art[t] || L.bld + t) : null; };   // 일본·중국 마을의 건물 그림 (아직이면 원래 그림)
       /* 마을 목록을 나라별로: 지금 있는 나라가 먼저 · natHead = 나라가 바뀌는 자리의 제목 */
       const natOf = m => m.nat || 'kr', natSort = hereM => (x, y) => (natOf(x) === natOf(hereM) ? -1 : 0) - (natOf(y) === natOf(hereM) ? -1 : 0) || 'krjpcn'.indexOf(natOf(x)) - 'krjpcn'.indexOf(natOf(y)) || (x === hereM ? -1 : y === hereM ? 1 : 0) || KR.lv0(x) - KR.lv0(y);
       const natHead = () => { let last = ''; return (m, tag) => { const n = natOf(m); if (n === last) return ''; const first = !last; last = n; return first && n === 'kr' && !S.visited.some(id => MAPBY[id] && MAPBY[id].nat) ? '' : `<${tag} class="rg-nat">${KR.NAT[n] || '한반도'}</${tag}>`; }; };
