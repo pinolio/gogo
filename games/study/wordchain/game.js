@@ -1,7 +1,7 @@
 /*
  * gogo?gogo! — 끝말잇기 (공부?, 2~4명)
  *  - AI 대전(컴퓨터 1~3명) · 한 기기(돌아가며 입력) · 온라인(방 코드, 빈자리는 컴퓨터)
- *  - 앞 낱말의 끝 글자로 시작하는, 사전에 있는 명사(2~5글자)를 시간 안에 입력. 한 번 나온 낱말은 다시 못 씀
+ *  - 앞 낱말의 끝 글자로 시작하는, 사전에 있는 명사·사자성어(2~8글자)를 시간 안에 입력. 한 번 나온 낱말은 다시 못 씀
  *  - 두음법칙 인정: 끝 글자가 '력' 이면 '력'·'역' 둘 다 가능, '녀' → '여', '라' → '나' …
  *  - 시간 안에 못 이으면 탈락 → 마지막까지 남은 사람이 1등
  *  - 온라인: 방장 기기가 낱말 확인·시간·컴퓨터를 맡고 상태를 보냄. 다른 사람은 입력한 낱말만 보냄
@@ -39,21 +39,23 @@
       const host = canvas.parentElement;
       const form = document.createElement('form');
       form.className = 'wc-form'; form.hidden = true; form.setAttribute('autocomplete', 'off');
-      form.innerHTML = '<input type="text" maxlength="8" placeholder="낱말 입력 후 Enter" aria-label="낱말 입력" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button class="btn btn-sun" type="submit">입력</button>';
+      form.innerHTML = '<input type="text" maxlength="24" placeholder="낱말 입력 후 Enter" aria-label="낱말 입력" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button class="btn btn-sun" type="submit">입력</button>';
       host.appendChild(form);
       const inp = form.querySelector('input');
       inp.addEventListener('focus', () => { if (window.innerWidth < 900) setTimeout(() => { try { canvas.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* noop */ } }, 250); });
       form.addEventListener('submit', e => {
         e.preventDefault();
-        const w = inp.value.trim().replace(/\s+/g, '');
+        const w = clean(inp.value);
         if (!w || !g || g.phase !== 'play') return;
         if (w === lastSubmit.w && performance.now() - lastSubmit.t < 400) return;   // 한글 입력기 Enter 두 번 막기
         lastSubmit = { w, t: performance.now() };
         const slot = g.turn, p = g.P[slot];
         if (!canType(p)) return;
         inp.value = '';
+        setTimeout(() => { if (inp.value && inp.value === w.slice(-1)) inp.value = ''; }, 0);   // 한글 입력기가 마지막 글자를 다시 남기는 기기: 다음 낱말 앞에 붙지 않게
         if (isHost()) submit(slot, w); else send({ k: 'w', s: slot, w });
       });
+      const clean = s => String(s || '').normalize('NFC').replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9]/g, '');   // 띄어쓰기·마침표·따옴표는 빼고, 자음·모음이 나뉘어 들어온 글자는 합침
       const canType = p => p && !p.out && (online() ? p.mine : p.human);
       const whose = p => (mode !== 'local' && p.mine ? '내' : p.name);   // '나 차례' → '내 차례'
 
@@ -64,7 +66,7 @@
         if (word.length < 2) return '두 글자 이상이어야 해요';
         if (!req.includes(word[0])) return `'${req.join("' 또는 '")}' (으)로 시작해야 해요`;
         if (g.used.has(word)) return '이미 나온 낱말이에요';
-        if (!D.all.has(word)) return '사전에 없는 낱말이에요 (명사만 가능)';
+        if (!D.all.has(word)) return window.GoFilter && window.GoFilter.has(word) ? '고운 낱말로 이어 주세요' : '「' + word + '」: 사전에 없는 낱말이에요 (명사만 가능)';
         return '';
       }
       // 이 낱말 뒤에 올 수 있는 (아직 안 쓴) 자주 쓰는 낱말 수
@@ -222,10 +224,11 @@
           T.text(ctx, `${whose(p)} 차례 · ${secs}초`, W / 2, 330, 22, secs <= 3 ? '#E0313A' : INK.accent, 'center');
         }
         // 지나온 낱말들
-        const hist = g.chain.slice(-7, -1);
-        if (hist.length) T.text(ctx, hist.map(c => c.w).join(' → ') + ' →', W / 2, 372, 16, INK.sub, 'center', 400);
+        const hist = g.chain.slice(-7, -1), small = canvas.clientWidth > 0 && canvas.clientWidth < 600;   // 휴대폰: 입력 칸이 알림 줄을 가려서, 알림을 지나온 낱말 자리에 크게
+        const showMsg = g.msg && performance.now() - g.msgT < 3500 && (g.msgFor === -1 || canType(g.P[g.msgFor]));
+        if (hist.length && !(small && showMsg)) T.text(ctx, hist.map(c => c.w).join(' → ') + ' →', W / 2, 372, 16, INK.sub, 'center', 400);
         // 알림 (틀린 이유는 입력한 사람에게만)
-        if (g.msg && performance.now() - g.msgT < 3500 && (g.msgFor === -1 || canType(g.P[g.msgFor]))) T.text(ctx, g.msg, W / 2, 410, 20, g.msgBad ? (lit ? '#D9333A' : '#FF8A8A') : (lit ? '#1E9E5A' : '#7DFFC4'), 'center');
+        if (showMsg) T.text(ctx, g.msg, W / 2, small ? 374 : 410, small ? Math.min(30, 1150 / g.msg.length) : 20, g.msgBad ? (lit ? '#D9333A' : '#FF8A8A') : (lit ? '#1E9E5A' : '#7DFFC4'), 'center');
         if (g.phase === 'play' && !canType(g.P[g.turn])) T.text(ctx, g.P[g.turn].cpu ? '컴퓨터가 생각하는 중…' : g.P[g.turn].name + ' 님이 입력하는 중…', W / 2, 418 + 30, 18, INK.sub, 'center', 400);
       }
       let lastBc = 0; const fx = []; let fxLen = 0, fxT = 0;   // v206 효과
@@ -278,7 +281,7 @@
             return;
           }
           if (net.host) {
-            if (m.k === 'w' && g.P[m.s] && g.P[m.s].netId && !g.P[m.s].mine) submit(m.s, String(m.w || '').slice(0, 8));
+            if (m.k === 'w' && g.P[m.s] && g.P[m.s].netId && !g.P[m.s].mine) submit(m.s, clean(String(m.w || '').slice(0, 24)).slice(0, 12));
             else if (m.k === 'resign' && g.P[m.s]) knockOut(m.s, '기권');
             else if (m.k === 'hi') broadcast();
           } else {
