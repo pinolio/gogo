@@ -5830,10 +5830,11 @@
         if (m.ysInv) { immTxt(m, '무적!', '#FF4A8A'); return 0; }
         if (m.jd) { immTxt(m, '시전 중 무적!', '#FFD23F'); return 0; }
         if (m.def.noFusion && els && els.fu) { immTxt(m, '융합 스킬 무효!', '#FFD23F'); return 0; }   // v224 선생님 11/28: 진주성 왜장 3명 · 우키타는 융합 마법이 통하지 않음 (기본 마법·평타만)   // v224 우키타 즉사기 시전 4초
-        if (m.def.cjRule && !(opt && opt.soul)) { const cr = m.def.cjRule, e = els || []; const ok = cr.only ? e.some(x => cr.only.includes(x)) : cr.basic ? (e.length > 0 && !e.fu) : cr.fu ? (cjEasy() ? e.length > 0 : !!e.fu) : true;   // v269 선생님 12/1: 요괴 장군마다 통하는 공격이 다름
-          if (!ok) { immTxt(m, '통하지 않는다! (' + cjHint(m.def) + ')', m.def.light || '#FFD23F'); return 0; }
-          const F = S.cjFound || (S.cjFound = {}), K = m.def.cjKey;
-          if (cr.only) { const got = Array.isArray(F[K]) ? F[K] : (F[K] = []), nw = e.filter(x => cr.only.includes(x) && !got.includes(x)); if (nw.length) { got.push(...nw); float(m.x, m.y - m.spr.h - 50, '약점을 찾았다! ' + cjHint(m.def), '#FFE45C', true); } }
+        let cjLow = false; if (m.def.cjRule && !(opt && opt.soul)) { const cr = m.def.cjRule, e = els || []; const ok = cr.only ? e.some(x => cr.only.includes(x)) : cr.basic ? (e.length > 0 && !e.fu) : cr.fu ? (cjEasy() ? e.length > 0 : !!e.fu) : true;   // v269 선생님 12/1: 요괴 장군마다 통하는 공격이 다름
+          cjLow = !ok && !!cr.only && cjEasy() && e.length > 0;   // 12/30 점검: 스킬이 무기마다 나뉘어 1단계 장수의 약점 속성이 없는 무기가 생김 (도끼로는 탄금대 보스를 못 깨고, 그 보스를 깨야 도끼의 빛 스킬을 배움) → 1단계에서만 다른 속성 스킬도 40%
+          if (!ok) immTxt(m, (cjLow ? '약하게 통한다 (' : '통하지 않는다! (') + cjHint(m.def) + ')', m.def.light || '#FFD23F'); if (!ok && !cjLow) return 0;
+          const F = cjLow ? { [m.def.cjKey]: 1 } : S.cjFound || (S.cjFound = {}), K = m.def.cjKey;
+          if (cjLow) { /* 약점을 찾은 것이 아님 */ } else if (cr.only) { const got = Array.isArray(F[K]) ? F[K] : (F[K] = []), nw = e.filter(x => cr.only.includes(x) && !got.includes(x)); if (nw.length) { got.push(...nw); float(m.x, m.y - m.spr.h - 50, '약점을 찾았다! ' + cjHint(m.def), '#FFE45C', true); } }
           else if (!F[K]) { F[K] = 1; float(m.x, m.y - m.spr.h - 50, '약점을 찾았다! ' + cjHint(m.def), '#FFE45C', true); } }
         if (m.inv2 > 0) { immTxt(m, m.def.cjBoss ? (m.hidden || (m.cast && m.cast.k === 'burrow') ? '물속에 잠겨 있다!' : '여의주의 힘! (무적)') : m.guardSay || '죽지 않는다!', '#FF4A3A'); return 0; }   // v173 죽지 않는 분노   // v173 와키자카: 왜선이 둘러싼 10초 동안 무적
         if (m.pvp) return duelHit(m, base, els, opt);   // v143 결투 상대
@@ -5851,6 +5852,7 @@
         let weakHit = false;
         if (m.el && !m.def.immune) { if ((els || []).includes(m.el)) dmg *= D.HELL.resist; if ((els || []).includes(D.HELL.weak[m.el])) { dmg *= D.HELL.weakMul * uq.weak(); weakHit = true; } }   // v69 저승 몬스터 속성: 같은 원소 ×0.7 · 약점 ×1.3
         const crit = Math.random() < (ST.crit + uq.crit()) / 100 || petOn('eye') || uq.mustCrit(m); if (crit) dmg *= ST.critD || D.STAT.critDmg;
+        if (cjLow) dmg *= 0.4;
         if (m.def.cjRule) dmg *= (1 - m.def.cjRule.cut) * (1 - (m.cjCut || 0));
         if (m.def.bsK || m.bsObj || m.bsGuard) dmg = bsDmg(m, dmg, els);   // v309 부산 층 풀이
         if (m.def.tgBoss) { dmg = tgDmg(m, dmg); if (dmg <= 0) return 0; }   // v324 시간의 틈 맵 보스 장치
