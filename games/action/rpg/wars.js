@@ -70,7 +70,7 @@
       phase2: { at: 0.6, skills: ['charge3', 'sweep', 'leap', 'laser', 'chargeslam', 'shadowleap', 'blades', 'meteor', 'spin', 'summon', 'cross', 'quake'], say: '아지발도의 창이 달빛처럼 빨라진다! 돌격과 휩쓸기가 잦아져요' }, spdK: 1.65 }),
     set: { id: 'hw', name: '황산의 보름달', color: '#FFE08A',
       fx: [{ n: 2, key: 'setSpd', v: 6, txt: '이동 속도 +6%' }, { n: 3, key: 'setGust', v: 18, txt: '백발백중 — 공격이 맞으면 18% 확률로 달빛 화살 하나 더 (공격력·마력 중 큰 쪽의 50%, 바람 속성)' }, { n: 5, key: 'setLowDmg', v: 12, txt: '체력 50% 아래일 때 주는 피해 +12%' }, { n: 7, key: 'setTail', v: 15, txt: '승리의 북소리 — 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15%' }] },
-    setDesc: '은빛 비늘에 금빛 보름달을 새긴 고려 장수의 장비 (전설 세트). 아지발도의 그림자를 이기면 30% · 대장 넷을 이기면 5% 확률로 하나.', worn: 'js',
+    setDesc: '은빛 비늘에 금빛 보름달을 새긴 고려 장수의 장비 (전설 세트). 아지발도의 그림자를 이기면 30% · 대장 넷을 이기면 5% 확률로 하나.', worn: 'hw',
     sp: { id: 'bwYi', base: 'bw10', name: '이성계의 큰 활', desc: '투구 꼭지를 맞혀 떨어뜨렸다는 큰 활. 아지발도의 그림자를 이기면 10% 확률로.', good: ['dmg', 'critD', 'crit', 'hpP', 'atkP'], fix: { critD: 25 } },
     titles: [{ id: 'hg', name: '황산의 명궁', color: '#FFE08A', how: '황산대첩 던전에서 아지발도의 그림자를 이기면' }, { id: 'hg1', name: '최초의 황산 명궁', color: '#FFF3CC', how: '이번 시즌에 가장 먼저 아지발도의 그림자를 이기면' }]
   });
@@ -111,7 +111,7 @@
       phase2: { at: 0.6, skills: ['chargeslam', 'charge3', 'donut', 'blades', 'sweep', 'laser', 'spiral', 'meteor', 'shadowleap', 'summon', 'ring', 'cross'], say: '폭풍이 몰려온다! 해적왕의 칼끝에서 더 큰 파도가 일어나요' }, spdK: 1.65 }),
     set: { id: 'dw', name: '대마도의 물결', color: '#7FC8FF',
       fx: [{ n: 2, key: 'setSpd', v: 6, txt: '이동 속도 +6%' }, { n: 3, key: 'setGust', v: 18, txt: '함대의 불화살 — 공격이 맞으면 18% 확률로 화살 하나 더 (공격력·마력 중 큰 쪽의 50%, 바람 속성)' }, { n: 5, key: 'setLowDmg', v: 12, txt: '체력 50% 아래일 때 주는 피해 +12%' }, { n: 7, key: 'setTail', v: 15, txt: '순풍 — 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15%' }] },
-    setDesc: '남색 비늘에 은빛 물결을 새긴 조선 수군 장수의 장비 (전설 세트). 해적왕의 그림자를 이기면 30% · 대장 넷을 이기면 5% 확률로 하나.', worn: 'wh',
+    setDesc: '금빛 비늘에 은빛 물결을 두른 조선 수군 장수의 장비 (전설 세트). 해적왕의 그림자를 이기면 30% · 대장 넷을 이기면 5% 확률로 하나.', worn: 'dw',
     sp: { id: 'swJm', base: 'sw10', name: '이종무의 환도', icon79: 'ic_sw_jm', desc: '함대를 이끌고 바다를 건넌 장수의 칼. 해적왕의 그림자를 이기면 10% 확률로.', good: ['dmg', 'critD', 'crit', 'hpP', 'atkP'], fix: { atkP: 12 } },
     titles: [{ id: 'dm', name: '대마도의 제독', color: '#7FC8FF', how: '대마도 정벌 던전에서 해적왕의 그림자를 이기면' }, { id: 'dm1', name: '최초의 대마도 제독', color: '#DDF2FF', how: '이번 시즌에 가장 먼저 해적왕의 그림자를 이기면' }]
   });
@@ -152,7 +152,7 @@
       phase2: { at: 0.6, skills: ['spiral', 'meteor', 'donut', 'laser', 'charge3', 'barrage', 'homing', 'sweep', 'cross', 'summon', 'ring', 'chargeslam'], say: '바람이 두 배로 거세진다! 벼락과 돛대가 쉬지 않고 떨어져요' }, spdK: 1.65 }),
     set: { id: 'yw', name: '잠든 폭풍', color: '#B8A8FF',
       fx: [{ n: 2, key: 'setCdCut', v: 6, txt: '스킬 재사용 시간 −6%' }, { n: 3, key: 'setSage', v: 40, txt: '모이는 번개 — 10초마다 다음 스킬 하나의 피해 +40% (평타 제외)' }, { n: 5, key: 'setShield', v: 12, txt: '태풍의 눈 — 30초마다 5초 동안 보호막 (최대 체력의 12%)' }, { n: 7, key: 'setLowDmg', v: 12, txt: '체력 50% 아래일 때 주는 피해 +12%' }] },
-    setDesc: '보랏빛 비늘에 금빛 구름과 번개를 새긴 바다 지킴이의 장비 (전설 세트). 폭풍의 용을 이기면 30% · 대장 넷을 이기면 5% 확률로 하나.', worn: 'qs',
+    setDesc: '흰 비늘과 보랏빛 비단에 금빛 구름과 번개를 새긴 바다 지킴이의 장비 (전설 세트). 폭풍의 용을 이기면 30% · 대장 넷을 이기면 5% 확률로 하나.', worn: 'yw',
     sp: { id: 'axGo', base: 'ax10', name: '고려 도목수의 큰 도끼', icon79: 'ic_ax_go', desc: '배를 짓던 도목수의 큰 도끼. 돌아갈 배를 짓겠다는 다짐이 새겨져 있다. 폭풍의 용을 이기면 10% 확률로.', good: ['dmg', 'critD', 'crit', 'hpP', 'atkP'], fix: { hpP: 12 } },
     titles: [{ id: 'wn', name: '폭풍을 잠재운 자', color: '#B8A8FF', how: '원나라의 일본 원정 던전에서 폭풍의 용을 이기면' }, { id: 'wn1', name: '최초로 폭풍을 잠재운 자', color: '#EDE6FF', how: '이번 시즌에 가장 먼저 폭풍의 용을 이기면' }]
   });
@@ -193,7 +193,7 @@
       phase2: { at: 0.6, skills: ['charge3', 'meteor', 'sweep', 'laser', 'spiral', 'blades', 'barrage', 'chargeslam', 'ice', 'shadowleap', 'donut', 'summon'], say: '눈보라가 더 거세진다! 포성과 화살이 쉬지 않고 쏟아져요' }, spdK: 1.65 }),
     set: { id: 'nh', name: '남한산성의 눈꽃', color: '#CFEFFF',
       fx: [{ n: 2, key: 'setCdCut', v: 6, txt: '스킬 재사용 시간 −6%' }, { n: 3, key: 'setSage', v: 40, txt: '언 손을 녹이는 불 — 10초마다 다음 스킬 하나의 피해 +40% (평타 제외)' }, { n: 5, key: 'setShield', v: 12, txt: '굳게 닫은 성문 — 30초마다 5초 동안 보호막 (최대 체력의 12%)' }, { n: 7, key: 'setLowDmg', v: 12, txt: '체력 50% 아래일 때 주는 피해 +12%' }] },
-    setDesc: '남색 두정갑에 은빛 눈꽃을 새긴 산성 장수의 장비 (전설 세트). 홍타이지의 그림자를 이기면 30% · 대장 넷을 이기면 5% 확률로 하나.', worn: 'js',
+    setDesc: '남색 두정갑에 은빛 눈꽃을 새긴 산성 장수의 장비 (전설 세트). 홍타이지의 그림자를 이기면 30% · 대장 넷을 이기면 5% 확률로 하나.', worn: 'nh',
     sp: { id: 'gnGk', base: 'gn10', name: '광교산의 조총', icon79: 'ic_gn_gk', desc: '눈 덮인 광교산에서 산성을 구하러 온 군사들의 조총. 홍타이지의 그림자를 이기면 10% 확률로.', good: ['dmg', 'critD', 'crit', 'hpP', 'atkP'], fix: { critD: 25 } },
     titles: [{ id: 'bj', name: '남한산성을 지킨 자', color: '#CFEFFF', how: '병자호란 던전에서 홍타이지의 그림자를 이기면' }, { id: 'bj1', name: '최초로 남한산성을 지킨 자', color: '#EEFAFF', how: '이번 시즌에 가장 먼저 홍타이지의 그림자를 이기면' }]
   });
@@ -234,7 +234,7 @@
       phase2: { at: 0.6, skills: ['charge3', 'spiral', 'sweep', 'chargeslam', 'summon', 'laser', 'donut', 'shadowleap', 'barrage', 'blades', 'quake', 'slam'], say: '땅이 울린다! 철기병의 돌격과 모래 회오리가 잦아져요' }, spdK: 1.65 }),
     set: { id: 'br', name: '버드나무 아래의 맹세', color: '#FFD87A',
       fx: [{ n: 2, key: 'setSpd', v: 6, txt: '이동 속도 +6%' }, { n: 3, key: 'setGust', v: 18, txt: '끝까지 쏘는 활 — 공격이 맞으면 18% 확률로 화살 하나 더 (공격력·마력 중 큰 쪽의 50%, 바람 속성)' }, { n: 5, key: 'setLowDmg', v: 12, txt: '체력 50% 아래일 때 주는 피해 +12%' }, { n: 7, key: 'setTail', v: 15, txt: '물러서지 않는 마음 — 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15%' }] },
-    setDesc: '붉은 두정갑에 은빛 버들잎을 새긴 조선 장수의 장비 (전설 세트). 누르하치의 그림자를 이기면 30% · 대장 넷을 이기면 5% 확률로 하나.', worn: 'wh',
+    setDesc: '붉은 두정갑에 은빛 버들잎을 새긴 조선 장수의 장비 (전설 세트). 누르하치의 그림자를 이기면 30% · 대장 넷을 이기면 5% 확률로 하나.', worn: 'br',
     sp: { id: 'bwKh', base: 'bw10', name: '김응하의 활', icon79: 'ic_bw_kh', desc: '버드나무 아래에서 끝까지 시위를 당겼다는 장수의 활. 누르하치의 그림자를 이기면 10% 확률로.', good: ['dmg', 'critD', 'crit', 'hpP', 'atkP'], fix: { atkP: 12 } },
     titles: [{ id: 'sr', name: '버드나무의 장군', color: '#FFD87A', how: '사르후 던전에서 누르하치의 그림자를 이기면' }, { id: 'sr1', name: '최초의 버드나무 장군', color: '#FFF3CC', how: '이번 시즌에 가장 먼저 누르하치의 그림자를 이기면' }]
   });
