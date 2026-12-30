@@ -337,7 +337,7 @@
   function pickBase(t, rare, boss, s, rnd) {
     rnd = rnd || Math.random;
     if (rnd() < (t >= 9 ? RATE.legend : boss ? RATE.boss : RATE.mob)) {
-      const L = []; LIST.forEach(r => { const it = ITEMS[r[0]]; if (it.tier === t && (t >= 9 || it.rare === !!rare)) L.push(it.id); });
+      const L = []; LIST.forEach(r => { const it = ITEMS[r[0]]; if (D.UQ_OK && !D.UQ_OK(r[0])) return; if (it.tier === t && (t >= 9 || it.rare === !!rare)) L.push(it.id); });
       if (L.length) return L[Math.floor(rnd() * L.length)];
     }
     const ids = D.GEAR_BASE.filter(id => { const it = ITEMS[id]; return it.tier === t && (t >= 9 || it.rare === !!rare); });

@@ -136,7 +136,7 @@
     '형산': { t: '형산파', name: '형산파 검객', color: '#8AD0FF', img: 'sg_hyeong', hello: ['기러기는 이 봉우리에서 쉬었다가 봄이면 돌아간다네.'], nearSay: '기러기의 날갯짓을 본 적이 있는가?' },
     '스즈카 고개': { t: '닌자의 고개', name: '떠돌이 닌자', color: '#A88AFF', img: 'sg_ninja', hello: ['쉿! 나를 알아보다니 눈이 좋군.', '숨고, 살피고, 살아서 돌아가는 것. 그것이 닌자의 길이다.'], nearSay: '쉿! 이쪽이다.' }
   };
-  /* 좋은 스킬은 던전을 깨야 배움 (선생님 12/27 15:58) — 숫자 = 깨야 하는 던전 단계(Lv1·Lv2·Lv3) · 단계가 있는 던전 어느 곳이든 · 여기 없는 스킬은 조건 없음
+  /* 좋은 스킬은 던전을 깨야 배움 (선생님 12/27 15:58) — 숫자 = 깨야 하는 던전 단계(Lv1·Lv2·Lv3) · 어느 던전인지는 wpskill.js GDG (12/30) · 여기 없는 스킬은 조건 없음
    *  깬 단계 = s.dgClr (한 계정의 캐릭터 셋이 함께 씀) · 이미 배운 스킬과 스승의 가르침에는 쓰지 않음 */
   const GATE = {}; [
     [1, 'judgement elemental niten okite hozoin yukionna fujifire makibishi katon nahan taegeuk balhae baekhak mudangwon cheongseong gongdong gaebang danggadok kagasr kusari tanega gisa'],

@@ -73,8 +73,10 @@
     return (AROUND[id] = []);
   }
   // 이 지도에서 나오는 무기 종류 (고을 = 파는 것 · 사냥터 = 떨어지는 것 · 저승처럼 고을이 없는 곳은 모든 종류)
+  // 던전은 들어가는 고을의 무기 (선생님 12/30 "그지역 관련 무기들이 나오게")
+  const dgHome = M => { const Q = M.nk ? (D.ND || {})[M.nk] : M.bs ? D.BS : M.sx ? D.SASIN : M.ys ? D.YS : M.jj ? D.JJ : M.cj ? D.CJ : M.dr ? D.DR : null; return (Q && Q.home) || null; };
   const shop = V => (V && OF[V.id]) || [];
-  const drops = M => { if (!M) return []; if (M.kind === 'village') return around(M.id); const t = !M.hell && KR.near(M); return t ? around(t) : SIDS.slice(2); };
+  const drops = M => { if (!M) return []; if (M.kind === 'village') return around(M.id); const t = !M.hell && (dgHome(M) || KR.near(M)); return t ? around(t) : SIDS.slice(2); };
   const LOCAL = 0.6;   // 떨어진 검·지팡이가 그 지역 무기로 바뀌는 비율
   function local(id, M, rnd) {
     const it = ITEMS[id]; rnd = rnd || Math.random; if (!it || !/^s[wt]\d+r?$/.test(id) || rnd() >= LOCAL) return id;

@@ -1,7 +1,7 @@
 /* =========================================================
  * 무기 스킬 — 무기 종류마다 8가지, 모두 120가지 (선생님 12/29 22:20)
  *  「검을 들고 있는데 마법을 쓰는 게 이상해. 무기를 들면 그 종류의 스킬을 기본 스킬로. 재사용은 3~10초. 좋은 스킬은 던전 1·2·3단계를 깨고 관련 있는 지역에서」
- *  - 1번은 그 무기를 처음 들 때 저절로 익힘 · 2~4번은 모든 마을 · 5·6번은 던전 1단계 · 7번은 2단계 · 8번은 3단계를 깨고 정해진 고장에서
+ *  - 1번은 그 무기를 처음 들 때 저절로 익힘 · 2~4번은 모든 마을 · 5·6번은 던전 1단계 · 7번은 2단계 · 8번은 3단계를 깨고 정해진 고장에서 (스킬마다 깨야 하는 던전이 정해져 있음: 아래 GDG)
  *  - 배우거나 쓰려면 그 종류의 무기를 들고 있어야 함 (맨손 = 전투 장갑) · 스킬 칸 1~4 는 무기 종류마다 따로 저장 (game.js wsSync)
  *  - [이름, 원소, 바탕 종류(융합·Skillcom Fight 에서 쓰는 모양), 재사용(초), 세기 배수, 자동 스킬 규칙, 설명]
  *    위력(한 적에게 다 맞았을 때의 합) = RATE[번호] × 재사용 × 세기 배수
@@ -195,6 +195,31 @@
   // 배우는 곳 = skillbook.js 의 표에 더함
   B.COMMON.unshift('magicarrow'); ALL.forEach(id => { if (!PLACE[id]) B.COMMON.push(id); }); B.COMMON.forEach(id => { if (!B.PLACE[id]) B.PLACE[id] = { rg: B.ALLTOWN, nat: 'all', town: B.ALLTOWN }; });
   ALL.forEach(id => { if (PLACE[id]) { const m = D.MAPS.find(q => q.name === PLACE[id]); B.PLACE[id] = { rg: '무기 스킬', nat: (m && m.nat) || 'kr', town: PLACE[id] }; B.GATE[id] = GT[id]; } });
+  /* 어느 던전을 깨야 배우나 (선생님 12/30 「1단계인데 어떤 던전을 1단계 깨고 와야 배울 수 있다는 형식으로. 웬만하면 배우는 지역 근처의 던전이나, 그 스킬과 비슷한 무기나 기술을 쓰는 보스가 있는 던전」)
+   *  단계 = B.GATE 그대로 · 던전 = B.GDG[스킬] · 까닭 = B.GWHY[스킬] (글이 없으면 배우는 곳에서 가까운 던전) · 새 스킬을 GATE 에 넣으면 여기에도 꼭 넣을 것 */
+  const GDG = {}, GWHY = {}; Object.entries({
+    sx: { '': 'wsp6 wbo5 wfn6' },
+    ys: { '': 'wgn6 wmd6 wsr6', '왜군 수군을 막던 진법': 'wonang', '가고시마 성주 시마즈가 있는 곳': 'wgn7' },
+    jj: { '': 'wdb5 wdb6 wks5 wfn5', '후쿠오카 성주가 되는 구로다가 있는 곳': 'wpg7' },
+    cj: { '': 'wbw5 wax5 wax6 wdg5 wmd5 wks6 wfs6', '도깨비 장군의 씨름판': 'wfs5' },
+    dr: { '': 'judgement elemental wsw5 wdg6 wbo6', '마쓰라의 조총 부대': 'tanega wgn5', '소 요시토시의 연막': 'wsr5' },
+    bs: { '': 'wbw7', '가토의 십자창': 'hozoin wsp7', '구마모토 성주 가토가 있는 곳': 'niten wdb7', '이시다의 날아다니는 두루마리': 'shikigami' },
+    bt: { '': 'wpg5 wpg6', '백두산 호랑이': 'balhae', '바위를 던지는 거인': 'wst5' },
+    ns: { '': 'fujifire hanabi wax7 wdg7', '눈보라를 부르는 눈여인': 'yukionna', '여우불 무사의 칼': 'iai', '여우 요괴의 구슬': 'wst6', '사람을 홀리는 타마모노마에': 'wfn7' },
+    as: { '': 'hyeongui dangrang wfs8', '북방 궁수 장수의 활': 'gisa wbw8', '당나라 창 장수의 돌격': 'wsp5' },
+    xa: { '': 'gongdong jongnam hwasan hwasanno wsw8 wdb8 wks8', '청동 학의 깃털': 'baekhak hyeongsan' },
+    hn: { '돌하르방의 돌주먹': 'okite', '큰 뱀의 독': 'wbw6' },
+    oe: { '': 'makibishi katon kagasr shuriken bunsin wsr7 wmd7', '푸른 오니의 쇠사슬': 'kusari wks7' },
+    cc: { '': 'nahan maehwa sorimbong yeokgeun jeomhyeol geomgi wbo8 wfs7', '적벽에서 싸운 조조': 'jeokbyeok', '관우와 형제들의 이야기': 'cheongryong', '하후돈의 큰 칼': 'wsw6', '허저의 쇠망치': 'wpg8' },
+    lb: { '': 'taegeuk gaebang wbo7', '여포의 긴 창': 'yangga', '화웅의 큰 칼': 'paengga', '달리는 적토마': 'wmd8' },
+    hy: { '': 'namgung wgn8 wfn8', '계포의 두 도끼': 'heukpung wax8' },
+    pj: { '': 'cheongseong danggadok dangga wst7 wdg8 wsr8', '제갈량이 살던 초가집': 'mudangwon mudang wsw7', '제갈량의 진법': 'paljin', '조운의 은빛 창': 'ami wsp8', '제갈량의 빛 도술': 'wst8' }
+  }).forEach(([k, Q]) => Object.entries(Q).forEach(([why, L]) => L.split(' ').forEach(id => { GDG[id] = k; GWHY[id] = why; })));
+  const DG = k => D.DGT.dg[k] || {}, clrOf = (s, k) => Math.floor(+(((s && s.dgClr) || {})[k]) || 0);
+  Object.assign(B, { GDG, GWHY, gateOk: (s, id) => !B.GATE[id] || clrOf(s, GDG[id]) >= B.GATE[id],
+    dgHome: k => { const T = D.MAPS.find(m => m.id === ({ sx: D.SASIN, ys: D.YS, jj: D.JJ, cj: D.CJ, dr: D.DR, bs: D.BS }[k] || (D.ND || {})[k] || {}).home); return T ? T.name : ''; },
+    gateTxt: id => `${DG(GDG[id]).name} ${B.GATE[id]}단계`, gateWhy: id => GWHY[id] || '배우는 곳에서 가까운 던전', dgSkills: (k, t) => Object.keys(GDG).filter(id => GDG[id] === k && (!t || B.GATE[id] === t)) });
+
   const COMMON = B.COMMON, is = id => !!(D.SKILLS[id] && D.SKILLS[id].ws), starter = w => 'w' + w + 1;
   const of = w => Object.keys(D.SKILLS).filter(id => D.SKILLS[id].wt === w).sort((a, b) => (is(b) - is(a)) || (B.GATE[a] || 0) - (B.GATE[b] || 0) || D.SKILLS[a].lv - D.SKILLS[b].lv);
 
