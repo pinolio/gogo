@@ -37,7 +37,7 @@
   /* 이 지도에서 나오는 나라: 일본·중국 지도는 그 나라 것만, 한반도는 조선 + 북쪽은 중국 + 왜군·해적이 나오는 곳은 일본 */
   const NORTH = 39, WAE = /왜군|해적|왜구|닌자/;
   // 던전 지도에는 나라 표시가 없으므로 따로 적음: 교토·나스·오에산 = 일본 / 진시황릉·조조·여포·항우·팔진도 = 중국 / 안시성 = 고구려와 당나라 / 왜군과 싸우는 진주성·동래성·이순신 던전 = 조선과 일본
-  const DG = { bs: ['jp'], ns: ['jp'], oe: ['jp'], xa: ['cn'], cc: ['cn'], lb: ['cn'], hy: ['cn'], pj: ['cn'], as: ['kr', 'cn'], hg: ['kr', 'jp'], dm: ['kr', 'jp'], jj: ['kr', 'jp'], dr: ['kr', 'jp'], ys: ['kr', 'jp'] };
+  const DG = { bs: ['jp'], ns: ['jp'], oe: ['jp'], xa: ['cn'], cc: ['cn'], lb: ['cn'], hy: ['cn'], pj: ['cn'], as: ['kr', 'cn'], hg: ['kr', 'jp'], dm: ['kr', 'jp'], wn: ['kr', 'jp'], jj: ['kr', 'jp'], dr: ['kr', 'jp'], ys: ['kr', 'jp'] };
   const dgOf = M => M.nk || ['bs', 'jj', 'dr', 'ys', 'sx', 'cj', 'tg', 'hell'].find(k => M[k]) || '';
   function natsOf(M) {
     if (!M) return ['kr']; const dk = dgOf(M); if (dk) return DG[dk] || ['kr']; if (M.nat) return NAT[M.nat] ? [M.nat] : ['kr']; const L = ['kr'];
