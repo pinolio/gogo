@@ -301,6 +301,7 @@
     if (e.goal) { S.goal = true; crownT = 0; const F = ['#FF6B9D', '#FFE066', '#6FE3FF', '#B98BFF', '#7DFF9E']; for (let i = 0; i < 9; i++) timers.push([0.15 + i * 0.3, () => firework([-8, 7, 0, -4, 9, -10, 3, 6, -1][i], rnd(2, 5), -11.5 + rnd(-1, 1), F[i % 5])]); for (let i = 0; i < 50; i++) spark({ x: rnd(-11, 11), y: rnd(5, 9), z: rnd(-11, 8), vy: -rnd(1.2, 2.2), vx: rnd(-0.5, 0.5), c: F[i % 5], s: rnd(0.22, 0.36), k: 7, r: rnd(0, 6), vr: rnd(-5, 5), d: rnd(2.2, 3.6), add: 0 }); }
   }
   function firework(x, y, z, c) { spark({ x, y, z, s: 6, c, d: 0.35 }); for (let i = 0; i < 46; i++) { const u = rnd(-1, 1), a = rnd(0, TAU), r = Math.sqrt(1 - u * u), v = rnd(3.6, 4.6); spark({ x, y, z, vx: Math.cos(a) * r * v, vy: u * v, vz: Math.sin(a) * r * v, g: 1.6, c: i % 4 ? c : '#FFFFFF', s: rnd(0.3, 0.5), k: i % 3 ? 0 : 1, d: rnd(0.8, 1.3), drag: 1.6 }); } }
+  S.bend = function (a, b) { if (S.last && S.last.x === a.x && S.last.y === a.y) S.last = { x: b.x, y: b.y }; };   // 방금 걸음의 방향만 고침 (새 걸음으로 세지 않음)
   S.dead = function () { S.deadT = 0; shakeT = 0.55; };
 
   /* ---------- 한 장 그리기 ----------
