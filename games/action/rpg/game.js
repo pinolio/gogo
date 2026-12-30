@@ -8778,7 +8778,7 @@
         for (const id of Object.keys(FIRST)) { try { const L = await Hub.extraTopN(GAME, FIRST[id][0], 2); F[id] = (L || []).filter(x => L[0].value - x.value <= FIRST_GAP).map(x => x.user_id); } catch (e) { F[id] = (G.firsts || {})[id] || []; } if (!alive) return; }
         G.firsts = F; if (net) net.retrack(); if (pane === 'stat') renderPanel();
       }
-      const titleHave = id => FIRST[id] ? !!(S[FIRST[id][1]] && Hub.user && G.firsts && (G.firsts[id] || []).includes(Hub.user.id)) : id === 'reb10' ? (S.reb || 0) >= 10 : id === 'reb20' ? (S.reb || 0) >= 20 : id === 'king' ? !!S.kingAt : id === 'ys' ? !!S.ysAt : id === 'jj' ? !!S.jjAt : id === 'bs' ? !!S.bsAt : id === 'tg' ? !!S.tgEnd : D.ND[id] ? !!S[id + 'At'] : id === 'pal' ? !!(S.q && S.q.st >= 9) : false;
+      const titleHave = id => FIRST[id] ? !!(S[FIRST[id][1]] && Hub.user && G.firsts && (G.firsts[id] || []).includes(Hub.user.id)) : id === 'reb10' ? (S.reb || 0) >= 10 : id === 'reb20' ? (S.reb || 0) >= 20 : id === 'king' ? !!S.kingAt : id === 'ys' ? !!S.ysAt : id === 'jj' ? !!S.jjAt : id === 'bs' ? !!S.bsAt : id === 'tg' ? !!S.tgEnd : D.ND[id] ? !!S[id + 'At'] : id === 'pal' ? !!(S.q && S.q.st >= 9) : id === 'warAll' ? window.GoRPGWars.all(S) : false;
       const myTitle = () => (S && S.title && titleHave(S.title) ? S.title : '');
       const titleBox = () => { const have = TT.filter(t => titleHave(t.id));
         const cur = ttBy(myTitle()), open = !!tab.ttOpen, L = have.concat(TT.filter(t => !have.includes(t)));   // 얻은 것 먼저

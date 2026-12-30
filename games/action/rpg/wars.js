@@ -24,18 +24,18 @@
     { id: 'cg', y: '1561년', n: '척계광의 태주 싸움', who: '명나라 / 왜구', why: '왜구가 중국 절강 바닷가를 휩쓸자 척계광이 농부와 광부를 뽑아 새 군대를 길렀어요.', end: '열두 사람이 한 몸처럼 움직이는 원앙진으로 태주에서 거듭 이겼어요. 이 전법은 임진왜란 때 조선에도 전해졌어요.', p: '도저성', on: 1 },
     { id: 'nd', y: '1583년과 1587년', n: '니탕개의 난과 녹둔도 싸움', who: '조선 / 두만강 건너 여진', why: '1583년에 니탕개가 이끈 여진이 6진을 쳤고, 1587년 가을에는 여진이 두만강 어귀 녹둔도의 추수를 노렸어요.', end: '녹둔도에서는 조산보 만호 이순신과 경흥 부사 이경록이 쫓아가 붙잡힌 백성을 되찾았어요. 그래도 피해가 커서 이순신은 벼슬 없이 싸우는 백의종군을 하게 되었어요.', p: '두만강 상류', at: 'f64', on: 1 },
     { id: 'rk', y: '1609년', n: '사쓰마의 류큐 침공', who: '류큐 왕국 / 일본 사쓰마', why: '남쪽 바다의 무역을 손에 넣으려는 사쓰마가 오키나와의 류큐 왕국으로 배를 보냈어요.', end: '류큐의 쇼네이 왕이 붙잡혀 갔다가 돌아왔고, 류큐는 왕국을 지키면서도 사쓰마의 지배를 받게 되었어요.', p: '류큐 뱃길', on: 1 },
-    { id: 'sr', y: '1619년', n: '사르후 전투', who: '명나라와 조선 / 후금', why: '누르하치의 후금이 명나라에 맞서자 명나라가 조선에도 군사를 청했어요.', end: '네 길로 나뉜 명나라 군대가 차례로 무너졌어요. 조선의 김응하는 버드나무 아래에서 끝까지 싸우다 쓰러졌고, 강홍립은 남은 군사와 함께 항복했어요.', p: '건주여진 땅', big: 1 },
-    { id: 'jm', y: '1627년', n: '정묘호란', who: '조선 / 후금', why: '명나라와 가까운 조선을 묶어 두려고 후금이 압록강을 건넜어요.', end: '안주성의 남이흥이 끝까지 지키다 목숨을 잃었고, 두 나라는 형제의 맹약을 맺었어요.', p: '안주' },
-    { id: 'bj', y: '1636년과 1637년', n: '병자호란', who: '조선 / 청나라', why: '나라 이름을 바꾼 청나라가 임금과 신하의 사이를 요구했고 조선이 받아들이지 않았어요.', end: '인조가 남한산성에서 사십여 일을 버티다 항복했어요. 많은 백성이 청나라로 끌려갔어요.', p: '한양과 남한산성', big: 1 },
-    { id: 'sh', y: '1644년', n: '산해관 싸움', who: '이자성의 군대 / 오삼계와 청나라', why: '이자성이 북경을 차지해 명나라가 무너지자, 산해관을 지키던 오삼계가 청나라에 손을 내밀었어요.', end: '이자성이 크게 지고, 청나라가 산해관을 지나 북경으로 들어갔어요.', p: '산해관' },
-    { id: 'ns', y: '1654년과 1658년', n: '나선정벌', who: '조선과 청나라 / 러시아', why: '흑룡강으로 내려온 러시아 사람들과 청나라가 부딪치자 청나라가 조선의 조총수를 청했어요.', end: '변급과 신유가 이끈 조선 조총수들이 두 번 모두 이기고 돌아왔어요.', p: '송화강' },
+    { id: 'sr', y: '1619년', n: '사르후 전투', who: '명나라와 조선 / 후금', why: '누르하치의 후금이 명나라에 맞서자 명나라가 조선에도 군사를 청했어요.', end: '네 길로 나뉜 명나라 군대가 차례로 무너졌어요. 조선의 김응하는 버드나무 아래에서 끝까지 싸우다 쓰러졌고, 강홍립은 남은 군사와 함께 항복했어요.', p: '허투알라', at: 'w296', dg: 'sr', big: 1, on: 1 },
+    { id: 'jm', y: '1627년', n: '정묘호란', who: '조선 / 후금', why: '명나라와 가까운 조선을 묶어 두려고 후금이 압록강을 건넜어요.', end: '안주성의 남이흥이 끝까지 지키다 목숨을 잃었고, 두 나라는 형제의 맹약을 맺었어요.', p: '청천강 살수', on: 1 },
+    { id: 'bj', y: '1636년과 1637년', n: '병자호란', who: '조선 / 청나라', why: '나라 이름을 바꾼 청나라가 임금과 신하의 사이를 요구했고 조선이 받아들이지 않았어요.', end: '인조가 남한산성에서 사십여 일을 버티다 항복했어요. 많은 백성이 청나라로 끌려갔어요.', p: '수원', at: 'w11', dg: 'bj', big: 1, on: 1 },
+    { id: 'sh', y: '1644년', n: '산해관 싸움', who: '이자성의 군대 / 오삼계와 청나라', why: '이자성이 북경을 차지해 명나라가 무너지자, 산해관을 지키던 오삼계가 청나라에 손을 내밀었어요.', end: '이자성이 크게 지고, 청나라가 산해관을 지나 북경으로 들어갔어요.', p: '맹강녀 사당', on: 1 },
+    { id: 'ns', y: '1654년과 1658년', n: '나선정벌', who: '조선과 청나라 / 러시아', why: '흑룡강으로 내려온 러시아 사람들과 청나라가 부딪치자 청나라가 조선의 조총수를 청했어요.', end: '변급과 신유가 이끈 조선 조총수들이 두 번 모두 이기고 돌아왔어요.', p: '송화강 얼음길', on: 1 },
     { id: 'cj', y: '1894년', n: '청일전쟁', who: '청나라 / 일본', why: '동학 농민군이 일어났을 때 조선에 들어온 두 나라 군대가 조선을 두고 맞붙었어요.', end: '성환과 평양 같은 조선 땅에서 싸움이 벌어져 백성의 피해가 컸고, 일본이 이겨 조선에 더 깊이 끼어들었어요.', p: '천안 삼거리', on: 1 }
   ];
 
   /* ───── ② 황산대첩 던전 (남원 운봉) ─────
    *  고려사·태조실록: 왜구가 황산 북서쪽 정산 봉우리에 진을 치고, 온몸을 갑옷으로 감싼 열대여섯 살 장수 아지발도가 앞장섬.
    *  이성계가 투구 꼭지를 맞혀 떨어뜨리자 이두란이 쏘아 쓰러뜨림 · 냇물이 엿새 이레 동안 붉었다는 피바위 이야기 → 횃불을 밝혀 투구를 벗기는 규칙, 붉은 바위 냇가 */
-  D.ND_IMG.push('ic_sw_jm', 'ic_ax_go', 'fo_mongol', 'fo_ronin', 'fo_qing94', 'fo_jp94', 'fo_wokou', 'fo_jurchen_bow', 'fo_jurchen_hunt', 'fo_jurchen_lance'); ['hg_yi', 'hg_sun', 'hg_mani', 'wr_cg', 'wr_cgb', 'wr_sp', 'wr_spb', 'wr_em', 'wr_emb', 'dm_yi', 'wn_do', 'wr_bg', 'wr_bgb', 'wr_rk', 'wr_rkb', 'wr_cj', 'wr_cjb'].forEach(s => { for (let i = 1; i <= 6; i++) D.ND_IMG.push(s + '_' + i); });
+  D.ND_IMG.push('ic_sw_jm', 'ic_ax_go', 'ic_gn_gk', 'ic_bw_kh', 'fo_qing_bow', 'fo_qing_horse', 'fo_rebel_nx', 'fo_ru_gun', 'fo_ru_axe', 'fo_mongol', 'fo_ronin', 'fo_qing94', 'fo_jp94', 'fo_wokou', 'fo_jurchen_bow', 'fo_jurchen_hunt', 'fo_jurchen_lance'); ['hg_yi', 'hg_sun', 'hg_mani', 'wr_cg', 'wr_cgb', 'wr_sp', 'wr_spb', 'wr_em', 'wr_emb', 'dm_yi', 'wn_do', 'wr_bg', 'wr_bgb', 'wr_rk', 'wr_rkb', 'wr_cj', 'wr_cjb', 'sr_ha', 'bj_si', 'wr_jm', 'wr_jmb', 'wr_sh', 'wr_shb', 'wr_ns', 'wr_nsb'].forEach(s => { for (let i = 1; i <= 6; i++) D.ND_IMG.push(s + '_' + i); });
   const WG = [{ f: 'k423', as: pic('fo_wokou', '그림자 왜구', 74, 'aggro', '#3A5A8A', 'water') }, { f: 'k342', as: pic('wae_bow', '그림자 왜구 궁수', 72, 'shoot', '#7A5A3A', 'wind') }, { f: 'k347', as: pic('wae_spear', '그림자 왜구 창병', 76, 'aggro', '#6A3A3A', 'dark') }];
   const el = [20, 16, 14.6, 7.2];
   add({
@@ -134,7 +134,7 @@
     gens: [
       Object.assign(sheet('wn_g0', 295), { name: '초원 궁수 대장', el: 'wind', light: '#8FC8FF', baseCol: '#8FC8FF', colors: { a: '#2E4A8A', b: '#1E2438', c: '#F0C8A0', d: '#8FC8FF' }, say: '"바다를 건너도 초원의 활은 빗나가지 않는다!" 털모자를 쓴 대장이 짧은 활을 당겼다!',
         skills: ['volley', 'homing', 'fan', 'barrage', 'tele', 'laser', 'spiral', 'cross', 'charge', 'mines'], skName: { volley: '잇달아 쏘기', homing: '따라오는 화살', fan: '다섯 화살', barrage: '화살 비', tele: '바람처럼 물러서기', laser: '꿰뚫는 화살', spiral: '회오리 화살', cross: '십자 화살', charge: '짧은 돌격', mines: '모래 속 덫' },
-        cjRule: { only: ['fire', 'ice'], cut: 0.2, txt: '불·얼음 스킬만 통해요' } }),
+        cjRule: { only: ['fire', 'water'], cut: 0.2, txt: '불·물 스킬만 통해요' } }),
       Object.assign(sheet('wn_g1', 295), { name: '화약 대장', el: 'fire', light: '#FFB04A', baseCol: '#FFB04A', colors: { a: '#8A6A2A', b: '#2A2018', c: '#F0C8A0', d: '#FFB04A' }, say: '"이 소리를 들으면 말도 사람도 주저앉지!" 대장이 심지에 불이 붙은 쇠공을 치켜들었다!',
         skills: ['mines', 'meteor', 'ring', 'boomer', 'donut', 'fan', 'quake', 'barrage', 'mist', 'cross'], skName: { mines: '땅에 묻은 쇠공', meteor: '쇠공 쏟기', ring: '불꽃 고리', boomer: '쇠공 굴리기', donut: '터지는 고리', fan: '쇳조각 부채', quake: '큰 폭발', barrage: '불똥 비', mist: '화약 연기', cross: '십자 폭발' },
         cjRule: { only: ['water', 'wind'], cut: 0.2, txt: '물·바람 스킬만 통해요' } }),
@@ -157,6 +157,88 @@
     titles: [{ id: 'wn', name: '폭풍을 잠재운 자', color: '#B8A8FF', how: '원나라의 일본 원정 던전에서 폭풍의 용을 이기면' }, { id: 'wn1', name: '최초로 폭풍을 잠재운 자', color: '#EDE6FF', how: '이번 시즌에 가장 먼저 폭풍의 용을 이기면' }]
   });
 
+  /* ───── ②-4 병자호란 던전 (수원에서 남한산성으로) ─────
+   *  1636년 12월 청군이 언 강을 건너 내려오고 인조는 남한산성에 들어감. 군사들이 동상에 걸릴 만큼 추웠고, 수원 광교산에서는 전라 병사 김준룡의 군사가 이겨 청 태종의 사위 양고리가 죽음 (민족문화대백과 E0010555).
+   *  → 모닥불 셋을 지펴 성안 군사의 언 손을 녹이는 규칙. 진 전쟁이므로 이기는 까닭은 성안 백성을 지키는 것 · 조선 군사는 적으로 나오지 않음 */
+  const QW = [{ f: 'k342', as: pic('fo_qing_horse', '그림자 청군 기병', 84, 'aggro', '#C89A3A', 'wind') }, { f: 'k347', as: pic('fo_qing_bow', '그림자 청군 궁수', 74, 'shoot', '#2E5AA0', 'dark') }, { f: 'k423', as: pic('fo_jurchen_lance', '그림자 청군 창기병', 84, 'aggro', '#5A5A64', 'earth') }];
+  add({
+    k: 'bj', name: '병자호란 던전', home: '수원', region: 5, icon: '❄️', color: '#CFEFFF', img: 'bj_boss_1', bx: 0.55, lv: { mob: [370, 400], gen: 540, boss: 880 },
+    key: { name: '성문의 빗장', gate: '남한산성 남문', open: '빗장 넷을 모아 성문을 열었다! 북쪽 성문 앞으로', col: '#CFEFFF' },
+    txt: { hub: ['서쪽 눈보라 선봉장 · 동쪽 달밤의 정찰 대장', '서쪽 사다리 부대장 · 동쪽 홍이포 대장'], bossSub: '모닥불 셋을 지피면 성안 군사들이 함께 쏴요',
+      win: '눈보라가 그치고 성문 위로 해가 떠올랐다!', done: '성안의 백성들이 따뜻한 밥을 지어요. 대장 넷을 다시 이기고 성문의 빗장을 모으면 또 도전할 수 있어요', first: '병자호란의 기억을 처음으로 되찾았어요!' },
+    rooms: { in: '광교산 눈길', h1: '얼어붙은 갈림길', r0: '나루로 가는 길', g0: '얼어붙은 나루', r1: '눈 쌓인 솔숲', g1: '숲속의 야영지', r2: '남한산 오르막', h2: '남한산성 남문 앞', r3: '성벽 안길', g2: '성벽 위 마당', r4: '맞은편 봉우리 길', g3: '홍이포 언덕', boss: '눈 내리는 성문 앞' },
+    path: {
+      in: { lv: 370, mob: [QW[0], QW[1], QW[2]], tree: 10, rock: 5, pond: 1 }, r0: { lv: 380, mob: [QW[0], QW[2], QW[1]], tree: 4, rock: 5, pond: 7 }, r1: { lv: 380, mob: [QW[1], QW[0], QW[2]], tree: 14, rock: 3, pond: 0 },
+      r2: { lv: 390, mob: [QW[2], QW[0], QW[1]], tree: 8, rock: 8, pond: 0 }, r3: { lv: 400, mob: [QW[0], QW[1], QW[2]], tree: 6, rock: 8, pond: 1 }, r4: { lv: 400, mob: [QW[2], QW[1], QW[0]], tree: 7, rock: 9, pond: 0 }
+    },
+    art: { g0: { img: 'arena_bj_g0', mood: 'snow', el: [20.8, 15.8, 14, 6.9] }, g1: { img: 'arena_bj_g1', mood: 'snow', el: [20, 16, 15, 7.6] }, g2: { img: 'arena_bj_g2', el: [20, 16.4, 14.6, 7.3] }, g3: { img: 'arena_bj_g3', mood: 'snow', el: [20, 16.4, 14, 7] }, boss: { img: 'arena_bj_boss', mood: 'snow', el: [20, 16.6, 15, 7.2] } },
+    gens: [
+      Object.assign(sheet('bj_g0', 300), { name: '눈보라 선봉장', el: 'wind', light: '#BFE8FF', baseCol: '#BFE8FF', colors: { a: '#E8E0D0', b: '#5A2A2E', c: '#F0C8A0', d: '#BFE8FF' }, say: '"강이 얼었으니 길이 열렸다!" 흰 갑옷의 선봉장이 언 강을 건너 긴 창을 겨누었다!',
+        skills: ['charge3', 'laser', 'sweep', 'fan', 'leap', 'cross', 'spin', 'summon', 'ring', 'blades'], skName: { charge3: '얼음판 돌격', laser: '꿰뚫는 창끝', sweep: '긴 창 휩쓸기', fan: '눈보라 부채', leap: '뛰어 찌르기', cross: '십자 찌르기', spin: '창 돌리기', summon: '기병 부르기', ring: '얼음 고리', blades: '창바람' },
+        cjRule: { only: ['fire', 'earth'], cut: 0.2, txt: '불·땅 스킬만 통해요' } }),
+      Object.assign(sheet('bj_g1', 295), { name: '달밤의 정찰 대장', el: 'dark', light: '#C8A8FF', baseCol: '#C8A8FF', colors: { a: '#2A3458', b: '#141830', c: '#F0C8A0', d: '#C8A8FF' }, say: '"불을 피우다니, 여기 있다고 알려 주는구나." 검은 털옷의 대장이 숲에서 활을 겨누었다!',
+        skills: ['volley', 'tele', 'homing', 'barrage', 'laser', 'mines', 'fan', 'spiral', 'mist', 'cross'], skName: { volley: '잇달아 쏘기', tele: '눈숲에 숨기', homing: '따라오는 화살', barrage: '화살 비', laser: '꿰뚫는 화살', mines: '눈 속의 덫', fan: '다섯 화살', spiral: '회오리 화살', mist: '달밤 안개', cross: '십자 화살' },
+        cjRule: { only: ['light', 'thunder'], cut: 0.2, txt: '빛·번개 스킬만 통해요' } }),
+      Object.assign(sheet('bj_g2', 310), { name: '사다리 부대장', el: 'earth', light: '#FFD08A', baseCol: '#FFD08A', colors: { a: '#8A2A2E', b: '#2A1418', c: '#F0C8A0', d: '#FFD08A' }, say: '"이 성벽을 오늘 밤 안에 넘는다!" 붉은 갑옷의 부대장이 커다란 나무망치를 메고 성벽에 올라섰다!',
+        skills: ['slam', 'quake', 'chargeslam', 'leap', 'donut', 'spin', 'boomer', 'charge', 'roar', 'chain'], skName: { slam: '망치 내려치기', quake: '성벽 울리기', chargeslam: '온 힘으로 내려치기', leap: '사다리에서 뛰어내리기', donut: '돌조각 고리', spin: '망치 돌리기', boomer: '망치 던지기', charge: '어깨로 밀기', roar: '우렁찬 고함', chain: '이어 치기' },
+        cjRule: { basic: true, cut: 0.3, txt: '기본 스킬만 통해요 (평타·융합 스킬 무효)' } }),
+      Object.assign(sheet('bj_g3', 300), { name: '홍이포 대장', el: 'fire', light: '#FFB06A', baseCol: '#FFB06A', colors: { a: '#2E4066', b: '#161C30', c: '#F0C8A0', d: '#FFB06A' }, say: '"성벽이 아무리 단단해도 이 소리는 막지 못한다!" 대장이 불붙은 막대를 대포 심지에 갖다 댔다!',
+        skills: ['meteor', 'laser', 'quake', 'mines', 'donut', 'fan', 'barrage', 'ring', 'cross', 'boomer'], skName: { meteor: '포탄 쏟기', laser: '대포 한 발', quake: '땅 울리는 포성', mines: '땅에 묻은 화약', donut: '화약 연기 고리', fan: '불똥 부채', barrage: '불똥 비', ring: '불꽃 고리', cross: '십자 폭발', boomer: '꽂을대 던지기' },
+        cjRule: { fu: true, cut: 0.4, txt: '융합 스킬만 통해요 (평타·기본 스킬 무효)' } })
+    ],
+    boss: Object.assign(sheet('bj_boss', 350), { name: '홍타이지의 그림자', spot: 'ember', el: 'water', light: '#BFE8FF', baseCol: '#BFE8FF', colors: { a: '#C89A3A', b: '#1A2A4A', c: '#F0C8A0', d: '#BFE8FF' },
+      say: '금빛 갑옷에 흰 털 망토를 두른 그림자가 눈보라를 몰고 왔다. "성문을 열어라. 겨울은 나의 편이다." 이시백이 외친다. "모닥불을 지펴 주시오! 군사들의 손이 얼었소!"',
+      skills: ['sweep', 'charge3', 'laser', 'ice', 'blades', 'leap', 'summon', 'meteor', 'donut', 'chargeslam', 'barrage', 'spiral', 'cross', 'shadowleap', 'ring', 'quake'],
+      skName: { sweep: '금빛 칼 휩쓸기', charge3: '눈보라 돌격', laser: '큰 활 한 발', ice: '얼음판 깔기', blades: '얼음 칼바람', leap: '성문 앞 뛰어들기', summon: '기병 부르기', meteor: '홍이포 쏟기', donut: '눈보라의 눈', chargeslam: '온 힘으로 내려 베기', barrage: '화살 비', spiral: '회오리 눈보라', cross: '십자 베기', shadowleap: '눈보라 속 습격', ring: '서리 고리', quake: '성벽 울리기' },
+      phase2: { at: 0.6, skills: ['charge3', 'meteor', 'sweep', 'laser', 'spiral', 'blades', 'barrage', 'chargeslam', 'ice', 'shadowleap', 'donut', 'summon'], say: '눈보라가 더 거세진다! 포성과 화살이 쉬지 않고 쏟아져요' }, spdK: 1.65 }),
+    set: { id: 'nh', name: '남한산성의 눈꽃', color: '#CFEFFF',
+      fx: [{ n: 2, key: 'setCdCut', v: 6, txt: '스킬 재사용 시간 −6%' }, { n: 3, key: 'setSage', v: 40, txt: '언 손을 녹이는 불 — 10초마다 다음 스킬 하나의 피해 +40% (평타 제외)' }, { n: 5, key: 'setShield', v: 12, txt: '굳게 닫은 성문 — 30초마다 5초 동안 보호막 (최대 체력의 12%)' }, { n: 7, key: 'setLowDmg', v: 12, txt: '체력 50% 아래일 때 주는 피해 +12%' }] },
+    setDesc: '남색 두정갑에 은빛 눈꽃을 새긴 산성 장수의 장비 (전설 세트). 홍타이지의 그림자를 이기면 30% · 대장 넷을 이기면 5% 확률로 하나.', worn: 'js',
+    sp: { id: 'gnGk', base: 'gn10', name: '광교산의 조총', icon79: 'ic_gn_gk', desc: '눈 덮인 광교산에서 산성을 구하러 온 군사들의 조총. 홍타이지의 그림자를 이기면 10% 확률로.', good: ['dmg', 'critD', 'crit', 'hpP', 'atkP'], fix: { critD: 25 } },
+    titles: [{ id: 'bj', name: '남한산성을 지킨 자', color: '#CFEFFF', how: '병자호란 던전에서 홍타이지의 그림자를 이기면' }, { id: 'bj1', name: '최초로 남한산성을 지킨 자', color: '#EEFAFF', how: '이번 시즌에 가장 먼저 홍타이지의 그림자를 이기면' }]
+  });
+
+  /* ───── ②-5 사르후 던전 (허투알라) ─────
+   *  1619년 3월. 명나라 군대가 네 길로 나뉘어 차례로 무너지고, 조선군은 부차에서 싸움. 김응하는 3천 군사로 맞서다 전사, 명나라가 요동백에 봉하고 조선이 영의정을 내림 (민족문화대백과 E0010157).
+   *  → 모래바람은 시간의 요괴가 일으킨 것(지어낸 이야기). 바람막이 깃발 셋을 세우면 조총 연기가 걷히고 김응하의 군사가 함께 쏨. 조선·명나라 군사는 적으로 나오지 않음 */
+  const JW = [{ f: 'k342', as: pic('fo_jurchen_lance', '그림자 후금 창기병', 84, 'aggro', '#5A5A64', 'earth') }, { f: 'k347', as: pic('fo_jurchen_bow', '그림자 후금 궁기병', 80, 'shoot', '#3E7C80', 'wind') }, { f: 'k423', as: pic('fo_qing_horse', '그림자 팔기 기병', 84, 'aggro', '#C89A3A', 'fire') }];
+  add({
+    k: 'sr', name: '사르후 던전', home: '허투알라', region: 4, icon: '🌾', color: '#FFD87A', img: 'sr_boss_1', bx: 0.55, lv: { mob: [410, 440], gen: 570, boss: 940 },
+    key: { name: '네 길의 군령기', gate: '부차 들판', open: '흩어진 네 길의 군령기를 모았다! 북쪽 부차 들판으로', col: '#FFD87A' },
+    txt: { hub: ['서쪽 노란 깃발 칼잡이 · 동쪽 흰 깃발 궁수', '서쪽 붉은 깃발 방패 · 동쪽 푸른 깃발 창'], bossSub: '바람막이 깃발 셋을 세우면 조선군이 함께 쏴요',
+      win: '모래바람이 멎고 버드나무 잎이 흔들린다!', done: '흩어졌던 군사들이 서로를 찾아 고향으로 걸어가요. 대장 넷을 다시 이기고 군령기를 모으면 또 도전할 수 있어요', first: '사르후 전투의 기억을 처음으로 되찾았어요!' },
+    rooms: { in: '사르후 산길', h1: '네 갈래 길', r0: '녹다 만 강가', g0: '눈 녹는 들판', r1: '참호 사이 길', g1: '상간하다의 진영', r2: '연기 오르는 고개', h2: '부차 들판 어귀', r3: '안개 낀 숲길', g2: '숲속의 방패 진영', r4: '돌 많은 비탈', g3: '산성의 앞마당', boss: '부차의 버드나무 들판' },
+    path: {
+      in: { lv: 410, mob: [JW[0], JW[1], JW[2]], tree: 9, rock: 5, pond: 1 }, r0: { lv: 420, mob: [JW[0], JW[2], JW[1]], tree: 4, rock: 5, pond: 6 }, r1: { lv: 420, mob: [JW[1], JW[0], JW[2]], tree: 3, rock: 8, pond: 0 },
+      r2: { lv: 430, mob: [JW[2], JW[0], JW[1]], tree: 7, rock: 7, pond: 1 }, r3: { lv: 440, mob: [JW[0], JW[1], JW[2]], tree: 14, rock: 3, pond: 1 }, r4: { lv: 440, mob: [JW[2], JW[1], JW[0]], tree: 5, rock: 11, pond: 0 }
+    },
+    art: { g0: { img: 'arena_sr_g0', el: [20.4, 15.6, 15, 8] }, g1: { img: 'arena_sr_g1', mood: 'dust', el: [20, 14.6, 14, 7.6] }, g2: { img: 'arena_sr_g2', el: [20, 16.2, 14.2, 7.4] }, g3: { img: 'arena_sr_g3', el: [20, 15.8, 14.4, 7.2] }, boss: { img: 'arena_sr_boss', mood: 'dust', el: [20, 16.6, 14.6, 6.9] } },
+    gens: [
+      Object.assign(sheet('sr_g0', 300), { name: '정황기 칼잡이 대장', el: 'earth', light: '#FFD87A', baseCol: '#FFD87A', colors: { a: '#C89A3A', b: '#2A2018', c: '#F0C8A0', d: '#FFD87A' }, say: '"네 길로 나뉘어 왔다고? 우리는 한 길로만 간다!" 노란 갑옷의 대장이 휘어진 칼을 들었다!',
+        skills: ['charge3', 'blades', 'slam', 'spin', 'fan', 'leap', 'cross', 'summon', 'ring', 'chain'], skName: { charge3: '세 번 달려들기', blades: '칼바람', slam: '내려 베기', spin: '칼 돌리기', fan: '흙먼지 부채', leap: '뛰어 베기', cross: '십자 베기', summon: '팔기군 부르기', ring: '흙먼지 고리', chain: '이어 베기' },
+        cjRule: { only: ['water', 'wind'], cut: 0.2, txt: '물·바람 스킬만 통해요' } }),
+      Object.assign(sheet('sr_g1', 295), { name: '정백기 궁수 대장', el: 'wind', light: '#CFEFFF', baseCol: '#CFEFFF', colors: { a: '#D8D0C0', b: '#3A3030', c: '#F0C8A0', d: '#CFEFFF' }, say: '"참호 속에 숨어도 화살은 하늘에서 떨어진다!" 흰 갑옷의 대장이 큰 활을 당겼다!',
+        skills: ['barrage', 'volley', 'laser', 'fan', 'homing', 'cross', 'spiral', 'tele', 'mines', 'charge'], skName: { barrage: '화살 비', volley: '잇달아 쏘기', laser: '꿰뚫는 화살', fan: '다섯 화살', homing: '따라오는 화살', cross: '십자 화살', spiral: '회오리 화살', tele: '모래바람 속으로', mines: '참호 속 덫', charge: '짧은 돌격' },
+        cjRule: { only: ['fire', 'thunder'], cut: 0.2, txt: '불·번개 스킬만 통해요' } }),
+      Object.assign(sheet('sr_g2', 310), { name: '정홍기 방패 대장', el: 'fire', light: '#FF9A7A', baseCol: '#FF9A7A', colors: { a: '#7A2A2E', b: '#24141A', c: '#F0C8A0', d: '#FF9A7A' }, say: '"나무 방패를 앞세워라!" 붉은 갑옷의 대장이 두꺼운 방패를 세우고 도끼를 들었다!',
+        skills: ['charge', 'slam', 'windwall', 'quake', 'spin', 'boomer', 'donut', 'roar', 'chargeslam', 'sweep'], skName: { charge: '방패 밀기', slam: '도끼 내려찍기', windwall: '방패 울타리', quake: '숲 울리기', spin: '도끼 돌리기', boomer: '도끼 던지기', donut: '모닥불 고리', roar: '우렁찬 고함', chargeslam: '온 힘으로 내려찍기', sweep: '크게 휘두르기' },
+        cjRule: { basic: true, cut: 0.3, txt: '기본 스킬만 통해요 (평타·융합 스킬 무효)' } }),
+      Object.assign(sheet('sr_g3', 305), { name: '정람기 창 대장', el: 'dark', light: '#C8A8FF', baseCol: '#C8A8FF', colors: { a: '#2E3A66', b: '#161C34', c: '#F0C8A0', d: '#C8A8FF' }, say: '"성문까지 온 것은 칭찬해 주마." 푸른 갑옷의 대장이 갈고리 달린 창을 돌렸다!',
+        skills: ['sweep', 'laser', 'shadowleap', 'charge', 'cage', 'spin', 'cross', 'fan', 'summon', 'spiral'], skName: { sweep: '갈고리 휩쓸기', laser: '꿰뚫는 창끝', shadowleap: '그림자 찌르기', charge: '창 돌격', cage: '창 울타리', spin: '창 돌리기', cross: '십자 찌르기', fan: '창끝 부채', summon: '창병 부르기', spiral: '그림자 회오리' },
+        cjRule: { fu: true, cut: 0.4, txt: '융합 스킬만 통해요 (평타·기본 스킬 무효)' } })
+    ],
+    boss: Object.assign(sheet('sr_boss', 350), { name: '누르하치의 그림자', spot: 'wind', el: 'earth', light: '#FFD87A', baseCol: '#FFD87A', colors: { a: '#B88A2A', b: '#2A1E3A', c: '#F0C8A0', d: '#FFD87A' },
+      say: '용 무늬 갑옷의 늙은 임금의 그림자가 긴 칼을 땅에 짚었다. "네 길로 오면 네 번 이기면 될 뿐." 버드나무 아래에서 김응하가 활을 든다. "바람만 막아 주시오. 우리 군사는 아직 쏠 수 있소!"',
+      skills: ['charge3', 'sweep', 'slam', 'spiral', 'blades', 'summon', 'laser', 'donut', 'leap', 'chargeslam', 'quake', 'barrage', 'cross', 'shadowleap', 'fan', 'ring'],
+      skName: { charge3: '철기병의 돌격', sweep: '긴 칼 휩쓸기', slam: '내려 베기', spiral: '모래 회오리', blades: '흙먼지 칼바람', summon: '팔기군 부르기', laser: '땅을 가르는 칼', donut: '모래바람의 눈', leap: '들판 뛰어넘기', chargeslam: '온 힘으로 내려 베기', quake: '말발굽 소리', barrage: '화살 비', cross: '십자 베기', shadowleap: '먼지 속 습격', fan: '모래 부채', ring: '흙먼지 고리' },
+      phase2: { at: 0.6, skills: ['charge3', 'spiral', 'sweep', 'chargeslam', 'summon', 'laser', 'donut', 'shadowleap', 'barrage', 'blades', 'quake', 'slam'], say: '땅이 울린다! 철기병의 돌격과 모래 회오리가 잦아져요' }, spdK: 1.65 }),
+    set: { id: 'br', name: '버드나무 아래의 맹세', color: '#FFD87A',
+      fx: [{ n: 2, key: 'setSpd', v: 6, txt: '이동 속도 +6%' }, { n: 3, key: 'setGust', v: 18, txt: '끝까지 쏘는 활 — 공격이 맞으면 18% 확률로 화살 하나 더 (공격력·마력 중 큰 쪽의 50%, 바람 속성)' }, { n: 5, key: 'setLowDmg', v: 12, txt: '체력 50% 아래일 때 주는 피해 +12%' }, { n: 7, key: 'setTail', v: 15, txt: '물러서지 않는 마음 — 몬스터를 잡으면 5초 동안 주는 피해 +15% · 이동 속도 +15%' }] },
+    setDesc: '붉은 두정갑에 은빛 버들잎을 새긴 조선 장수의 장비 (전설 세트). 누르하치의 그림자를 이기면 30% · 대장 넷을 이기면 5% 확률로 하나.', worn: 'wh',
+    sp: { id: 'bwKh', base: 'bw10', name: '김응하의 활', icon79: 'ic_bw_kh', desc: '버드나무 아래에서 끝까지 시위를 당겼다는 장수의 활. 누르하치의 그림자를 이기면 10% 확률로.', good: ['dmg', 'critD', 'crit', 'hpP', 'atkP'], fix: { atkP: 12 } },
+    titles: [{ id: 'sr', name: '버드나무의 장군', color: '#FFD87A', how: '사르후 던전에서 누르하치의 그림자를 이기면' }, { id: 'sr1', name: '최초의 버드나무 장군', color: '#FFF3CC', how: '이번 시즌에 가장 먼저 누르하치의 그림자를 이기면' }]
+  });
+
   /* ───── ③ 싸움터 ─────  st = 사냥터 · ally = 함께 싸우는 사람 · foe = 물결에 나오는 군사 · wave = 물결마다 마릿수 · folk = 구할 백성 */
   const ALLY = {
     yi: { nm: '이성계', sheet: 'hg_yi', h: 108, col: '#FFE08A', iv: 1.5, k: 1.1, els: ['light'], hi: '왜구가 운봉까지 들어왔소. 이 활로 길을 열 테니 함께 갑시다.', go: '하늘이 도우신다! 맞아라!' },
@@ -168,7 +250,12 @@
     do: { nm: '고려 도목수', sheet: 'wn_do', h: 106, col: '#FFD98A', iv: 1.6, k: 1.2, els: ['light'], hi: '변산에서 배를 짓다가 여기까지 끌려왔네. 뱃사람들을 데리고 집으로 돌아가고 싶네.', go: '밧줄을 던져라!' },
     js: { nm: '지수신', sheet: 'wr_bg', h: 106, col: '#D8B8FF', iv: 1.5, k: 1.1, els: ['light'], hi: '임존성을 지키는 지수신이오. 강가로 피란하는 사람들부터 지켜 주시오.', go: '한 사람도 내줄 수 없다!' },
     jn: { nm: '자나 웨카타', sheet: 'wr_rk', h: 104, col: '#FFB8C8', iv: 1.5, k: 1.1, els: ['wind'], hi: '류큐의 자나 웨카타라 하오. 나하의 포구에 쇠사슬을 걸어 두었소. 함께 막아 주시오.', go: '포구를 닫아라!' },
-    em: { nm: '마을 어머니', sheet: 'wr_cj', h: 98, col: '#FFE9A0', iv: 1.3, k: 1.0, els: ['light'], hi: '남의 나라 군대끼리 왜 우리 마을에서 싸운단 말이오. 아이들부터 피하게 도와주시오.', go: '아이들에게서 떨어져라!' }
+    em: { nm: '마을 어머니', sheet: 'wr_cj', h: 98, col: '#FFE9A0', iv: 1.3, k: 1.0, els: ['light'], hi: '남의 나라 군대끼리 왜 우리 마을에서 싸운단 말이오. 아이들부터 피하게 도와주시오.', go: '아이들에게서 떨어져라!' },
+    kh: { nm: '김응하', sheet: 'sr_ha', h: 108, col: '#FFE08A', iv: 1.5, k: 1.1, els: ['light'], hi: '선천에서 온 김응하요. 네 길의 군사가 흩어졌소. 한 사람이라도 더 고향으로 돌려보냅시다.', go: '물러서지 마라! 쏘아라!' },
+    si: { nm: '이시백', sheet: 'bj_si', h: 106, col: '#CFEFFF', iv: 1.5, k: 1.1, els: ['fire'], hi: '산성을 지키는 이시백이오. 성안의 백성이 추위와 배고픔에 떨고 있소. 길을 열어 주시오.', go: '모두 함께 쏘아라!' },
+    nm: { nm: '남이흥', sheet: 'wr_jm', h: 106, col: '#FFD87A', iv: 1.5, k: 1.1, els: ['fire'], hi: '안주성의 남이흥이오. 백성들이 강을 건널 때까지만 버팁시다.', go: '성벽의 활이여, 쏘아라!' },
+    dr: { nm: '피란길의 의원', sheet: 'wr_sh', h: 98, col: '#FFE9A0', iv: 1.4, k: 1.0, els: ['light'], hi: '누가 이기든 다치는 사람은 똑같아요. 피란하는 사람들을 함께 옮겨 주세요.', go: '다친 사람에게서 떨어져요!' },
+    sy: { nm: '신유', sheet: 'wr_ns', h: 106, col: '#FFC88A', iv: 1.7, k: 1.3, els: ['fire'], hi: '조총수 이백 명을 이끌고 온 신유요. 먼 강까지 왔으니 한 사람도 빠짐없이 집으로 돌아갑시다.', go: '조총 대열, 한꺼번에 쏴라!' }
   };
   const BF = {
     nd: { st: 'f64', name: '녹둔도의 가을', sub: '1587년 두만강 어귀', col: '#8FD0FF', ally: 'sun', nat: 'kr', wave: [8, 11, 14], folk: ['npc_vil1', 'npc_vil2', 'npc_vil3'], save: '붙잡힌 백성',
@@ -219,10 +306,31 @@
       lines: ['아이를 업은 마을 사람이 피했어요! 총소리가 가까워져요', '마을 사람이 또 피했어요! 두 군대가 양쪽에서 몰려와요', '마을 사람들이 모두 피했어요! 버려진 대포가 저절로 움직이기 시작했어요'],
       boss: Object.assign(sheet('wr_cjb', 190), { name: '전쟁을 먹는 쇠대포', el: 'dark', light: '#D8A8FF', baseCol: '#D8A8FF', shape: 'golem', kind: 'boss', human: false, noKnock: true, aura: true, spdK: 0.95, nb: 3, immune: null, colors: { a: '#34343E', b: '#18181E', c: '#8A5A34', d: '#D8A8FF' },
         skills: ['laser', 'meteor', 'charge', 'quake', 'donut', 'ring'], skName: { laser: '포 쏘기', meteor: '포탄 쏟기', charge: '굴러와 들이받기', quake: '땅 울리는 포성', donut: '화약 연기 고리', ring: '쇳조각 고리' } }), bossSay: '두 군대가 버린 대포에 요괴왕의 검은 숨이 깃들었다! 포구 안에서 보랏빛 눈이 번쩍인다!',
-      win: '포성이 멎고 매미 소리가 들려요. 마을 어머니: "살아남은 사람들이 또 씨를 뿌리겠지요. 고맙습니다."' }
+      win: '포성이 멎고 매미 소리가 들려요. 마을 어머니: "살아남은 사람들이 또 씨를 뿌리겠지요. 고맙습니다."' },
+    jm: { st: 'k4', name: '안주성의 새벽', sub: '1627년 청천강', col: '#FFD87A', ally: 'nm', nat: 'kr', wave: [9, 11, 13], folk: ['npc_vil1', 'npc_vil3', 'npc_vil2'], save: '강을 건너는 백성', fall: { every: 3, name: '성벽의 화살 비', el: 'light', good: true },
+      foe: [pic('fo_jurchen_lance', '그림자 후금 창기병', 84, 'aggro', '#5A5A64', 'earth'), pic('fo_jurchen_bow', '그림자 후금 궁기병', 80, 'shoot', '#3E7C80', 'wind'), pic('fo_qing_horse', '그림자 팔기 기병', 84, 'aggro', '#C89A3A', 'dark')],
+      tell: ['1627년 정월, 후금의 군사 수만 명이 압록강을 건너 안주성 앞까지 내려왔어요.', '평안도 병마절도사 남이흥과 목사 김준이 적은 군사로 성문을 지켰어요. 백성들은 얼어붙은 청천강을 건너 남쪽으로 피하고 있어요.', '요괴왕은 이 새벽을 끝나지 않게 붙잡아 두고 있어요. 백성들이 모두 강을 건널 때까지 함께 버텨 주세요.'], rule: '푸른 동그라미에 성벽의 화살이 쏟아져요. 나는 다치지 않으니 그림자 군사를 그 안으로 끌어들이세요.',
+      lines: ['첫 번째 사람들이 강을 건넜어요! 활을 든 기병이 달려와요', '두 번째 사람들도 건넜어요! 금빛 갑옷의 기병까지 몰려와요', '백성들이 모두 강을 건넜어요! 푸른 갑옷의 대장이 성문 앞에 섰어요'],
+      boss: Object.assign(sheet('wr_jmb', 185), { name: '그림자 후금 대장', el: 'water', light: '#9AD0FF', baseCol: '#9AD0FF', shape: 'golem', kind: 'boss', noKnock: true, aura: true, spdK: 1.15, nb: 3, immune: null, colors: { a: '#2E4A8A', b: '#141C34', c: '#F0C8A0', d: '#9AD0FF' },
+        skills: ['sweep', 'charge', 'slam', 'spin', 'summon', 'ring'], skName: { sweep: '언월도 휩쓸기', charge: '얼음 돌격', slam: '내려 베기', spin: '언월도 돌리기', summon: '기병 부르기', ring: '서리 고리' } }), bossSay: '"성문 하나 여는 데 하루면 충분하다!" 푸른 갑옷의 대장이 언월도를 끌며 다가왔다!',
+      win: '강 건너에서 아침밥 짓는 연기가 올라요. 남이흥: "모두 건넜구려. 나는 이 성에 남겠소. 이름 없이 싸운 군사들을 기억해 주시오."' },
+    sh: { st: 'k322', name: '산해관의 모래바람', sub: '1644년 봄', col: '#FFE9A0', ally: 'dr', nat: 'cn', wave: [10, 12, 14], folk: ['npc_cn2', 'npc_cn4', 'npc_cn3'], save: '피란하는 사람', fall: { every: 2.8, name: '모래 회오리', el: 'wind' },
+      foe: [pic('fo_rebel_nx', '그림자 이자성군', 76, 'aggro', '#A0342E', 'fire'), pic('fo_qing_bow', '그림자 청군 궁수', 74, 'shoot', '#2E5AA0', 'dark'), pic('fo_qing_horse', '그림자 청군 기병', 84, 'aggro', '#C89A3A', 'wind')],
+      tell: ['1644년 봄, 이자성의 군대와 오삼계의 군대가 산해관 앞에서 맞붙고, 청나라 기병도 싸움에 끼어들었어요. 그날 거센 모래바람이 불었다고 전해요.', '맹강녀 사당 앞 들판에는 세 군대 사이에 갇힌 피란민들이 있어요.', '이 싸움에서는 어느 편도 들지 않아요. 군대의 그림자를 물러가게 하고 피란민을 관문 밖으로 보내 주세요.'], rule: '붉은 동그라미에서 모래 회오리가 솟아요. 피하면서 그림자 군사를 그 안으로 끌어들이세요.',
+      lines: ['피란민의 수레 한 대가 지나갔어요! 화살이 날아와요', '두 번째 수레도 지나갔어요! 기병이 모래를 일으키며 달려와요', '피란민이 모두 지나갔어요! 그런데 모래바람이 한곳으로 뭉쳐요'],
+      boss: Object.assign(sheet('wr_shb', 195), { name: '전쟁이 낳은 모래 늑대', el: 'wind', light: '#FFD98A', baseCol: '#FFD98A', shape: 'golem', kind: 'boss', human: false, noKnock: true, aura: true, spdK: 1.15, nb: 3, immune: null, colors: { a: '#B88A3A', b: '#3A2A4A', c: '#F0C8A0', d: '#FFD98A' },
+        skills: ['spiral', 'charge', 'slam', 'meteor', 'donut', 'quake'], skName: { spiral: '모래 회오리', charge: '모래 돌진', slam: '발톱 내려치기', meteor: '부서진 방패 쏟기', donut: '모래바람의 눈', quake: '들판 울리기' } }), bossSay: '모래바람이 부서진 방패와 찢어진 깃발을 감아올려 커다란 늑대가 되었다! 보랏빛 눈이 번쩍인다!',
+      win: '바람이 멎고 바다가 보여요. 피란길의 의원: "깃발은 바뀌어도 사람들은 살아가야 하니까요. 고맙습니다."' },
+    ns: { st: 'k443', name: '먼 강의 조총 소리', sub: '1658년 송화강 어귀', col: '#FFC88A', ally: 'sy', nat: 'ju', wave: [10, 12, 15], folk: ['npc_vil2', 'npc_vil1', 'npc_vil3'], save: '길을 잃은 조선 군사', near: 1.25, nearNm: '조총 대열',
+      foe: [pic('fo_ru_axe', '그림자 러시아 도끼병', 78, 'aggro', '#8A2A2E', 'earth'), pic('fo_ru_gun', '그림자 러시아 총잡이', 78, 'shoot', '#2E4A8A', 'fire')],
+      tell: ['1658년, 청나라의 부탁을 받은 조선이 조총수 이백 명을 북쪽 먼 강으로 보냈어요. 이끄는 사람은 신유였어요.', '흑룡강에서 내려온 러시아 배들이 강에 늘어서 있어요. 낯선 땅에서 조선 군사들은 추위와 배고픔과도 싸웠어요.', '요괴왕은 이들이 집으로 돌아가는 길을 얼려 버렸어요. 길을 잃은 군사들을 찾아 함께 돌아가요.'], rule: '신유 가까이에서 싸우면 조총 대열이 되어 주는 피해가 25% 늘어요.',
+      lines: ['길을 잃은 군사 한 명을 찾았어요! 배에서 총소리가 들려요', '두 번째 군사도 찾았어요! 더 많은 배가 강가에 닿아요', '군사를 모두 찾았어요! 그런데 언 강이 갈라지며 거대한 것이 일어나요'],
+      boss: Object.assign(sheet('wr_nsb', 195), { name: '돌아갈 길을 막는 얼음 거인', el: 'water', light: '#A8DCFF', baseCol: '#A8DCFF', shape: 'golem', kind: 'boss', human: false, noKnock: true, aura: true, spdK: 1.0, nb: 3, immune: null, colors: { a: '#4A88C8', b: '#1A2A4A', c: '#F0C8A0', d: '#A8DCFF' },
+        skills: ['slam', 'boomer', 'ice', 'quake', 'donut', 'summon'], skName: { slam: '얼음 닻 내려찍기', boomer: '얼음 닻 던지기', ice: '강물 얼리기', quake: '얼음 깨기', donut: '서리 고리', summon: '그림자 부르기' } }), bossSay: '언 강이 쩍 갈라지며 부서진 배를 어깨에 두른 얼음 거인이 일어섰다! "아무도 돌아가지 못한다…"',
+      win: '강의 얼음이 녹아 남쪽으로 흘러요. 신유: "백마흔한 날 만에 집으로 가는구려. 함께 걸어 주어 고맙소."' }
   };
   Object.values(BF).forEach(b => b.foe.forEach(f => { f.ri = 7; f.k = 0; }));
-  const DGA = { hg: 'yi', dm: 'mu', wn: 'do' }, OPEN = { torch: '투구 꼭지를 맞혔다!', flag: '함대여, 쏘아라!', lamp: '밧줄을 던져라!' };   // 던전에서 함께 걷는 사람
+  const DGA = { hg: 'yi', dm: 'mu', wn: 'do', bj: 'si', sr: 'kh' }, OPEN = { torch: '투구 꼭지를 맞혔다!', flag: '함대여, 쏘아라!', lamp: '밧줄을 던져라!', ember: '모두 함께 쏘아라!', wind: '지금이다, 쏘아라!' };   // 던전에서 함께 걷는 사람
   const AT = {}; Object.keys(BF).forEach(k => { AT[BF[k].st] = k; });
   const CFG = { HP: 1.4, BHP: 9, BATK: 1.25, GOLD: 45, EXP: 45, MAXN: 9 }, FALL = { R: 88, ME: 1.1, MON: 3 };
   const day = () => Math.floor((Date.now() + 9 * 3600e3) / 864e5);   // 한국 날짜
@@ -232,6 +340,10 @@
 .wr-c b{font-size:16px;line-height:1.3}.wr-c small{font-size:13px;color:#7A2E00;font-weight:700}.wr-c i{font-style:normal;font-size:12.5px;margin-top:auto}.wr-c.no{background:#23306A;color:#DCE4FF;border-style:dashed}.wr-c.no small{color:#FFD23F}.wr-c.ok{box-shadow:inset 0 0 0 2px #1F6B3A}.wr-c.ok i{color:#1F6B3A;font-weight:700}
 .wr-c:hover,.wr-c:focus-visible,.wr-c[aria-pressed=true]{outline:3px solid #FFD23F;outline-offset:1px}.wr-p{background:#F7EACB;color:#3B2212;border:3px solid #C79A3C;border-radius:8px;padding:12px 16px;margin:8px 0;word-break:keep-all}.wr-p h5{margin:0 0 4px;font-size:20px}.wr-p h5 small{font-size:14px;color:#7A2E00}.wr-p p{margin:5px 0;font-size:15px;line-height:1.6}.wr-p p b{color:#8E1F17}
 .wr-t{display:flex;gap:12px;align-items:flex-end;background:#101B3C;border:2px solid #C79A3C;border-radius:8px;padding:10px 12px;color:#FFF1C4}.wr-t img{height:112px;flex:none}.wr-t p{margin:4px 0;font-size:15px;line-height:1.6;word-break:keep-all}`;
+
+  // 전쟁 15개를 모두 되찾았는지 (칭호 「시간의 전쟁을 끝낸 자」 = game.js titleHave)
+  const all = s => WAR.every(w => (w.dg ? s[w.dg + 'At'] : ((s.war || {})[w.id] || [0])[0]));
+  D.TITLES.push({ id: 'warAll', name: '시간의 전쟁을 끝낸 자', color: '#8FD0FF', how: '전쟁의 기억 책에서 전쟁 15개를 모두 되찾으면' });
 
   /* ═════════════ 게임 안에서 도는 부분 ═════════════ */
   function engine(X) {
@@ -283,9 +395,9 @@
     }
     // 하늘에서 떨어지는 것 (불붙은 돛 · 포탄): 붉은 동그라미가 1.4초 보인 뒤 터짐. 안에 있으면 그림자 군사도 나도 다침
     function fallTick(dt) {
-      const f = B.b.fall; if (!f) return; if (B.st === 'on' || B.st === 'boss') { if ((B.fk = (B.fk == null ? 2 : B.fk) - dt) <= 0) { B.fk = f.every; const L = G.mons.filter(m => m.war && !m.dead), m = Math.random() < 0.5 && L.length ? L[Math.floor(Math.random() * L.length)] : null, q = m || { x: G.px, y: G.py }; B.fx.push({ x: q.x + (Math.random() - 0.5) * 60, y: q.y + (Math.random() - 0.5) * 40, t: 1.4 }); } }
-      B.fx = B.fx.filter(q => { if ((q.t -= dt) > 0) return true; const IN = (x, y) => Math.hypot(x - q.x, (y - q.y) / 0.62) < FALL.R, L = G.mons.filter(m => m.war && !m.dead); Fx.nova(q.x, q.y - 14, 120, [f.el, 'fire']); Fx.burst(q.x, q.y - 20, 18, Fx.pal('fire')); G.shake = Math.max(G.shake, 7);
-        const top = L.find(m => m.boss) || L[0], hit = L.filter(m => IN(m.x, m.y)); if (top && IN(G.px, G.py)) X.hurt(top.atk * FALL.ME, top.lvl, f.el, top); hit.forEach(m => X.hitMon(m, base() * FALL.MON, [f.el], { uq: true, soul: true, noStun: true })); return false; });
+      const f = B.b.fall; if (!f) return; if (B.st === 'on' || B.st === 'boss') { if ((B.fk = (B.fk == null ? 2 : B.fk) - dt) <= 0) { B.fk = f.every; const L = G.mons.filter(m => m.war && !m.dead), m = Math.random() < (f.good ? 0.8 : 0.5) && L.length ? L[Math.floor(Math.random() * L.length)] : null, q = m || { x: G.px, y: G.py }; B.fx.push({ x: q.x + (Math.random() - 0.5) * 60, y: q.y + (Math.random() - 0.5) * 40, t: 1.4 }); } }
+      B.fx = B.fx.filter(q => { if ((q.t -= dt) > 0) return true; const IN = (x, y) => Math.hypot(x - q.x, (y - q.y) / 0.62) < FALL.R, L = G.mons.filter(m => m.war && !m.dead); Fx.nova(q.x, q.y - 14, 120, [f.el, f.good || f.el === 'wind' ? 'earth' : 'fire']); Fx.burst(q.x, q.y - 20, 18, Fx.pal(f.good || f.el === 'wind' ? f.el : 'fire')); G.shake = Math.max(G.shake, 7);
+        const top = L.find(m => m.boss) || L[0], hit = L.filter(m => IN(m.x, m.y)); if (top && !f.good && IN(G.px, G.py)) X.hurt(top.atk * FALL.ME, top.lvl, f.el, top); hit.forEach(m => X.hitMon(m, base() * FALL.MON, [f.el], { uq: true, soul: true, noStun: true })); return false; });
     }
     const mine = () => G.mons.filter(m => m.war && !m.dead).length;
     function stop(why) { if (!B) return; const b = B; B = null; al = null; shots = []; if (G.map === b.map) { G.mons = G.mons.filter(m => !m.war || m.dead && m.boss).concat(b.old); if (P) P.met = true; } if (why) X.say(why, 5); }
@@ -299,7 +411,7 @@
     function win() {
       const S = X.S(), b = B.b, w = S.war || (S.war = {}), q = w[B.k] || (w[B.k] = [0, 0]), first = !q[0], d = day(), big = q[1] !== d, k = B.k, lv = B.lv; q[0]++; let txt = '오늘 큰 상은 이미 받았어요. 내일 다시 받을 수 있어요';
       if (big) { q[1] = d; const g = Math.round(D.F.monGold(lv) * CFG.GOLD), e = Math.round(D.F.monExp(lv) * CFG.EXP); S.gold += g; X.exp(e); const nm = X.gear(b.nat); txt = `골드 ${F(g)} · 경험치 ${F(e)}${nm ? ` · ${nm}` : ''}`; }
-      stop(''); if (P) P.met = true; title(`「${b.name}」${jo(b.name) === '이' ? '을' : '를'} 지켜 냈다!`, txt); G.flash = 0.6; G.shake = 12; Fx.levelUp(G.px, G.py); X.save(); setTimeout(() => X.say(b.win, 6), 2600); if (first) setTimeout(() => { sel = k; X.say('「전쟁의 기억」 책에 새 장이 열렸어요. 세상 소식에서 볼 수 있어요', 6); }, 9200);
+      stop(''); if (P) P.met = true; title(`「${b.name}」${jo(b.name) === '이' ? '을' : '를'} 지켜 냈다!`, txt); G.flash = 0.6; G.shake = 12; Fx.levelUp(G.px, G.py); X.save(); setTimeout(() => X.say(b.win, 6), 2600); if (first) setTimeout(() => { sel = k; X.say(all(S) ? '전쟁 15개의 기억을 모두 되찾았어요! 칭호 「시간의 전쟁을 끝낸 자」를 얻었어요' : '「전쟁의 기억」 책에 새 장이 열렸어요. 세상 소식에서 볼 수 있어요', 6); }, 9200);
     }
 
     /* ---- 창 ---- */
@@ -310,7 +422,7 @@
     }
     function book() {   // 전쟁의 기억
       style(); const n = WAR.filter(wins).length, w = WAR.find(q => q.id === sel);
-      return `<p class="sub" style="margin:8px 0">시간의 요괴가 흩어 놓은 전쟁의 조각이에요. 되찾은 기억 <b style="color:#FFD23F">${n}/${WAR.length}</b></p>` + (w ? page(w) : '') + `<div class="wr-l">${WAR.map(q => { const ok = wins(q); return `<button type="button" class="wr-c${q.on ? ok ? ' ok' : '' : ' no'}" data-war="b:${q.id}" aria-pressed="${sel === q.id}"><small>${q.y}</small><b>${q.n}</b><i>${ok ? `✔ 되찾음 · ${ok}번` : q.on ? `${q.big ? '던전' : '싸움터'} · ${q.p}` : '아직 닫혀 있어요'}</i></button>`; }).join('')}</div>`;
+      return `<p class="sub" style="margin:8px 0">시간의 요괴가 흩어 놓은 전쟁의 조각이에요. 되찾은 기억 <b style="color:#FFD23F">${n}/${WAR.length}</b>${n >= WAR.length ? ' · 칭호 <b style="color:#8FD0FF">시간의 전쟁을 끝낸 자</b>를 얻었어요!' : ' · 모두 되찾으면 칭호 「시간의 전쟁을 끝낸 자」를 얻어요'}</p>` + (w ? page(w) : '') + `<div class="wr-l">${WAR.map(q => { const ok = wins(q); return `<button type="button" class="wr-c${q.on ? ok ? ' ok' : '' : ' no'}" data-war="b:${q.id}" aria-pressed="${sel === q.id}"><small>${q.y}</small><b>${q.n}</b><i>${ok ? `✔ 되찾음 · ${ok}번` : q.on ? `${q.big ? '던전' : '싸움터'} · ${q.p}` : '아직 닫혀 있어요'}</i></button>`; }).join('')}</div>`;
     }
     const page = w => `<div class="wr-p"><h5>${w.n} <small>${w.y}</small></h5><p><b>누가</b> ${w.who}</p><p><b>왜</b> ${w.why}</p><p><b>어떻게 끝났나</b> ${wins(w) || !w.on ? w.end : '이 기억을 되찾으면 읽을 수 있어요.'}</p><p><b>${w.big ? '던전' : '싸움터'}</b> ${w.p}${w.on ? '' : ' · 준비하고 있어요'}</p></div>`;
     function click(d) {
@@ -323,7 +435,7 @@
       tick(dt) {
         const m = M(); if (G.map !== mapWas) { mapWas = G.map; al = null; shots = []; P = null; B = null; opened = 0; const g = m && DGA[m.nk]; if (g) { al = mkAlly(g, G.px - 50, G.py); if (m.id === m.nk + '_in') setTimeout(() => { if (al && G.map && G.map.M === m) X.say(`${ALLY[g].nm}: "${ALLY[g].hi}"`, 5); }, 2600); } else if (m && m.kind === 'field') open1(m); }
         if (!m) return; allyTick(dt); shotTick(dt); battle(dt);
-        if (DGA[m.nk] && m.nd === 'boss') { const s = X.spots(), o = s ? s.open : 0; if (o > 0 && !(opened > 0) && al) { const t = G.mons.find(q => q.def.spot && !q.dead && !q.isClone); if (t) { al.big = 11; al.k = 2; X.float(al.x, al.y - al.d.h - 14, OPEN[s.kind], al.d.col, true); shoot(al, t, 5, true); if (s.kind === 'flag') rain(t); } } opened = o; }
+        if (DGA[m.nk] && m.nd === 'boss') { const s = X.spots(), o = s ? s.open : 0; if (o > 0 && !(opened > 0) && al) { const t = G.mons.find(q => q.def.spot && !q.dead && !q.isClone); if (t) { al.big = 11; al.k = 2; X.float(al.x, al.y - al.d.h - 14, OPEN[s.kind], al.d.col, true); shoot(al, t, 5, true); if (s.kind === 'flag' || s.kind === 'ember' || s.kind === 'wind') rain(t); } } opened = o; }
         if (P && !B && P.map === G.map) { P.t += dt; const d = Math.hypot(G.px - P.x, G.py - P.y); if (d > 110) P.met = false; else if (d < 48 && !P.met && !G.dead && !G.paused && !X.pane() && !G.duel) { P.met = true; X.open('war', { k: P.k }); } }
       },
       list(L, now) {
@@ -331,16 +443,16 @@
         L.push({ y: p.y - 4, drp: c => { const t = now / 1000, a = B ? 0.35 : 0.8; c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(0, p.y - 190, 0, p.y); g.addColorStop(0, 'rgba(120,190,255,0)'); g.addColorStop(1, `rgba(140,205,255,${a})`); c.fillStyle = g; c.beginPath(); c.moveTo(p.x - 20, p.y - 190); c.lineTo(p.x + 20, p.y - 190); c.lineTo(p.x + 32, p.y); c.lineTo(p.x - 32, p.y); c.fill(); Fx.drawGlow(c, p.x, p.y - 40, 80, b.col, 0.4 + 0.12 * Math.sin(t * 3)); c.globalCompositeOperation = 'source-over';
           for (let i = 0; i < 6; i++) { const k = (t * 0.35 + i / 6) % 1, x = p.x + Math.sin(i * 2.4 + t) * 26, y = p.y - k * 150; c.save(); c.globalAlpha = 1 - k; c.translate(x, y); c.rotate(t + i); c.fillStyle = i % 2 ? '#DDF2FF' : b.col; c.beginPath(); c.moveTo(0, -8); c.lineTo(5, 2); c.lineTo(-3, 7); c.fill(); c.restore(); }
           c.restore(); label(c, `조각난 시간 · ${b.name}`, p.x, p.y - 200, '#CFEAFF', 15); } });
-        if (B && B.fx.length) L.push({ y: -1e9, drp: c => B && B.fx.forEach(q => { const k = 1 - q.t / 1.4; c.save(); c.globalAlpha = 0.35; c.fillStyle = '#FF4A2E'; c.beginPath(); c.ellipse(q.x, q.y, FALL.R * k, FALL.R * 0.62 * k, 0, 0, 6.3); c.fill(); c.globalAlpha = 1; c.lineWidth = 5; c.strokeStyle = '#1D2340'; c.beginPath(); c.ellipse(q.x, q.y, FALL.R, FALL.R * 0.62, 0, 0, 6.3); c.stroke(); c.lineWidth = 3; c.strokeStyle = '#FFD23F'; c.stroke(); c.restore(); }) });
+        if (B && B.fx.length) L.push({ y: -1e9, drp: c => B && B.fx.forEach(q => { const k = 1 - q.t / 1.4; c.save(); c.globalAlpha = 0.35; c.fillStyle = B.b.fall.good ? '#3A9AFF' : '#FF4A2E'; c.beginPath(); c.ellipse(q.x, q.y, FALL.R * k, FALL.R * 0.62 * k, 0, 0, 6.3); c.fill(); c.globalAlpha = 1; c.lineWidth = 5; c.strokeStyle = '#1D2340'; c.beginPath(); c.ellipse(q.x, q.y, FALL.R, FALL.R * 0.62, 0, 0, 6.3); c.stroke(); c.lineWidth = 3; c.strokeStyle = '#FFD23F'; c.stroke(); c.restore(); }) });
         if (B) b.folk.forEach((im, i) => { const freed = i < B.free, k = freed && i === B.free - 1 ? Math.min(1, (performance.now() - B.fT) / 2600) : freed ? 1 : 0; if (k >= 1) return; const x = p.x + 54 + i * 34 + k * 170, y = p.y + 16 + (i % 2) * 14; L.push({ y, drp: c => { const g = X.img(im); if (!g || !g.naturalHeight) return; const h = 62, w = h * g.naturalWidth / g.naturalHeight; c.save(); c.globalAlpha = 1 - k * 0.8; c.drawImage(g, x - w / 2, y - h - (k ? Math.abs(Math.sin(now / 90)) * 5 : 0), w, h); if (!freed) { c.strokeStyle = '#6A4420'; c.lineWidth = 6; [0.42, 0.54].forEach(q => { c.beginPath(); c.ellipse(x, y - h * q, w * 0.36, 5, 0, 0, 6.3); c.stroke(); }); c.strokeStyle = '#F0C870'; c.lineWidth = 3; [0.42, 0.54].forEach(q => { c.beginPath(); c.ellipse(x, y - h * q, w * 0.36, 5, 0, 0, 6.3); c.stroke(); }); } c.restore(); } }); });
       },
       draw(c, now, view) {
         shots.forEach(s => { c.save(); c.translate(s.x, s.y); c.rotate(s.a || 0); const L = s.big ? 46 : 30; c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, 0, 0, s.big ? 44 : 20, s.col, s.big ? 0.7 : 0.4); c.globalCompositeOperation = 'source-over'; c.strokeStyle = '#1D2340'; c.lineWidth = 5; c.beginPath(); c.moveTo(-L, 0); c.lineTo(6, 0); c.stroke(); c.strokeStyle = s.big ? '#FFF3B0' : '#F0D8A0'; c.lineWidth = 3; c.beginPath(); c.moveTo(-L, 0); c.lineTo(6, 0); c.stroke(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.moveTo(14, 0); c.lineTo(2, -5); c.lineTo(2, 5); c.fill(); c.restore(); });
-        if (B && B.map === G.map) B.fx.forEach(q => { if (q.t > 0.5) return; const y = q.y - 20 - q.t * 1100, F1 = B.b.fall.el === 'fire'; c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, q.x, y, 54, '#FF8A3A', 0.7); c.globalCompositeOperation = 'source-over'; c.translate(q.x, y); c.rotate(F1 ? q.t * 6 : 0); c.fillStyle = '#1D2340'; if (F1) { c.fillRect(-7, -40, 14, 80); c.fillRect(-30, -30, 60, 44); c.fillStyle = '#E8B05A'; c.fillRect(-26, -26, 52, 36); c.fillStyle = '#FF6A2A'; c.fillRect(-26, 0, 52, 10); } else { c.beginPath(); c.ellipse(0, 0, 13, 19, 0, 0, 6.3); c.fill(); c.fillStyle = '#FFB04A'; c.beginPath(); c.ellipse(-3, -5, 4, 7, 0, 0, 6.3); c.fill(); } c.restore(); });
-        if (B && B.map === G.map && B.b.near && al) { const on = Math.hypot(al.x - G.px, al.y - G.py) < 190; c.save(); c.globalAlpha = on ? 0.8 : 0.4; c.strokeStyle = on ? '#FFD23F' : '#8FD0FF'; c.lineWidth = 4; c.setLineDash([14, 9]); c.beginPath(); c.ellipse(al.x, al.y, 190, 110, 0, 0, 6.3); c.stroke(); c.restore(); if (on) label(c, '원앙진 +25%', al.x, al.y + 24, '#FFD23F', 14); }
+        if (B && B.map === G.map) B.fx.forEach(q => { if (q.t > 0.5) return; const y = q.y - 20 - q.t * 1100, F1 = B.b.fall.el === 'fire'; if (B.b.fall.good) { c.save(); for (let i = 0; i < 7; i++) { const x = q.x + (i - 3) * 22, Y = y - (i * 53 % 90); c.strokeStyle = '#1D2340'; c.lineWidth = 6; c.beginPath(); c.moveTo(x, Y - 44); c.lineTo(x, Y); c.stroke(); c.strokeStyle = '#FFE9A0'; c.lineWidth = 3; c.stroke(); } c.restore(); return; } if (B.b.fall.el === 'wind') { const k = 1 - q.t / 0.5; c.save(); c.lineWidth = 7; for (let i = 0; i < 6; i++) { const w = (16 + i * 11) * k, Y = q.y - i * 26 * k; c.strokeStyle = i % 2 ? '#FFE0A0' : '#C8862E'; c.beginPath(); c.ellipse(q.x + Math.sin(now / 60 + i) * 7, Y, w, w * 0.32, 0, 0, 5.2); c.stroke(); } c.restore(); return; } c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, q.x, y, 54, '#FF8A3A', 0.7); c.globalCompositeOperation = 'source-over'; c.translate(q.x, y); c.rotate(F1 ? q.t * 6 : 0); c.fillStyle = '#1D2340'; if (F1) { c.fillRect(-7, -40, 14, 80); c.fillRect(-30, -30, 60, 44); c.fillStyle = '#E8B05A'; c.fillRect(-26, -26, 52, 36); c.fillStyle = '#FF6A2A'; c.fillRect(-26, 0, 52, 10); } else { c.beginPath(); c.ellipse(0, 0, 13, 19, 0, 0, 6.3); c.fill(); c.fillStyle = '#FFB04A'; c.beginPath(); c.ellipse(-3, -5, 4, 7, 0, 0, 6.3); c.fill(); } c.restore(); });
+        if (B && B.map === G.map && B.b.near && al) { const on = Math.hypot(al.x - G.px, al.y - G.py) < 190; c.save(); c.globalAlpha = on ? 0.8 : 0.4; c.strokeStyle = on ? '#FFD23F' : '#8FD0FF'; c.lineWidth = 4; c.setLineDash([14, 9]); c.beginPath(); c.ellipse(al.x, al.y, 190, 110, 0, 0, 6.3); c.stroke(); c.restore(); if (on) label(c, `${B.b.nearNm || '원앙진'} +25%`, al.x, al.y + 24, '#FFD23F', 14); }
         if (B && B.map === G.map && !(G.title && G.title.t < 2.2)) { const x = view.x + view.w / 2, y = view.y + 84, t = B.st === 'boss' ? '적장을 물리쳐요' : B.st === 'on' ? `물결 ${B.i + 1}/${B.b.wave.length} · 남은 그림자 군사 ${mine() + B.left}` : B.i < B.b.wave.length ? `곧 ${B.i + 1}번째 물결이 와요` : '적장이 다가와요'; c.save(); c.fillStyle = 'rgba(29,35,64,.86)'; c.strokeStyle = '#8FD0FF'; c.lineWidth = 2; c.beginPath(); c.rect(x - 140, y - 17, 280, 34); c.fill(); c.stroke(); c.restore(); label(c, t, x, y + 1, '#FFE9A0', 17); }
       }
     };
   }
-  window.GoRPGWars = { WAR, BF, ALLY, CFG, AT, fix, engine };
+  window.GoRPGWars = { all, WAR, BF, ALLY, CFG, AT, fix, engine };
 })();
