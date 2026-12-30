@@ -1973,6 +1973,14 @@
     return sk;
   }
   const fuBase = id => SKILLS[id] || (String(id).startsWith('js.') && window.GoRPGJobSkill ? window.GoRPGJobSkill.base(id) : null);   // 융합 재료 하나의 원소와 세기
+  /* 옛 스킬끼리의 융합 고르게 (12/30 점검: 써 보고 재니 1초 세기가 1.3 ~ 16.7배로 13배까지 벌어져 있었음)
+   *  hitsOf = 한 번 쓸 때 적 하나가 맞는 양 ÷ pow (실제로 써서 잰 값) · 1초 세기가 EVEN.hi 보다 크면 넘는 만큼을 줄이고, EVEN.lo 보다 작으면 올림 (순서는 그대로) */
+  const EVEN = { lo: 3, hi: 6, top: 8, dn: 0.15, up: 0.3, cut: 1.2 };
+  const hitsOf = sk => ({ rain: (sk.count || 7) * (sk.radius === 65 ? 1.1 : 0.93), pool: (sk.dur || 5) * 1.2, nova: 2.72, beam: 2.72, dash: 0.9, bolt: (sk.count || 1) * 0.93 })[sk.kind] || 0;
+  function even(sk) {
+    const h = hitsOf(sk); if (!h || !sk.pow) return sk; const v = h * sk.pow / sk.cd * EVEN.cut, t = v > EVEN.hi ? Math.min(EVEN.top, EVEN.hi + (v - EVEN.hi) * EVEN.dn) : v < EVEN.lo ? EVEN.lo - (EVEN.lo - v) * EVEN.up : v;
+    if (t !== v) sk.pow = Math.round(sk.pow * t / v * 10) / 10; return sk;
+  }
   function skillOf(id) {
     if (!id || typeof id !== 'string') return null;   // v397 저장에 이상한 값이 있어도 열리게
     if (SKILLS[id]) {
@@ -1989,7 +1997,7 @@
     const pow = kind === 'heal' ? Math.min(0.85, 0.35 + lv / 250) : kind === 'shield' ? Math.min(0.7, 0.4 + lv / 400) : Math.round((ap(A) + ap(B)) * 0.85 * 10) / 10;
     const sk = bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: A.el === B.el ? [A.el] : [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
     if (FUCD[kind]) sk.cd = Math.max(FUCD[kind], sk.cd);
-    return window.GoRPGWpSkill && (A.ws || B.ws) ? window.GoRPGWpSkill.fuse(sk, a, b, A, B) : sk;
+    return window.GoRPGWpSkill && (A.ws || B.ws) ? window.GoRPGWpSkill.fuse(sk, a, b, A, B) : even(sk);
   }
   // Skillcom Fight 에 넘기는 모습: 무기 스킬은 바탕 종류(탄·폭발·일직선…)의 숫자로
   const fightOf = id => { const sk = skillOf(id); return sk && sk.ws ? bal(sk) : sk; };
