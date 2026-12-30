@@ -3,7 +3,7 @@
  *  선생님 2026-12-27 「시간은 너가 추천한 대로 하고 NPC 일생도 추천한 대로 해줘」 · 12-28 「다 되면 다음 단계로 가줘」 (기획서 15장)
  *  demon.js 다음, guildui.js 앞에서 부를 것
  *
- *  날씨  : 세 나라를 남북(일본은 동서)으로 나눈 여섯 고장마다 실제 2시간씩 바뀜. 시각만 알면 누구나 같은 날씨가 나오므로 서버에 적지 않음
+ *  날씨  : 나라를 남북(일본은 동서)으로 나눈 고장마다 실제 2시간씩 바뀜. 시각만 알면 누구나 같은 날씨가 나오므로 서버에 적지 않음
  *  밤낮  : 게임 하루(실제 6시간) 가운데 4시간이 낮, 2시간이 밤. 한국 시각 4~6 · 10~12 · 16~18 · 22~24시가 밤
  *  일생  : 일꾼은 20세에 자리를 맡아 45세에 장인, 60세에 은퇴. 56세부터 견습이 따라다니다 뒤를 이음. 죽는 이야기는 넣지 않음
  *  이장  : 임기는 게임 한 해(실제 90일). 마을이 잘 돌아가면 한 번 더 맡고, 아니면 마을에 모자란 것을 잘 다루는 사람이 새로 뽑힘
@@ -20,8 +20,8 @@
   };
   /* ---------- 정해진 우연: 같은 수를 넣으면 화면과 서버에서 같은 값(0~1) ---------- */
   const P31 = 2147483647, hash = (a, b) => { let x = (a * 7919 + b * 104729 + 1013) % P31; for (let i = 0; i < 3; i++) x = x * 48271 % P31; return x / P31; };
-  /* ---------- 고장 여섯: 조선 북·남, 일본 동·서, 명나라 북·남 ---------- */
-  const zoneAt = (nat, g) => nat * 2 + (nat === 0 ? (g[1] >= 37.2 ? 0 : 1) : nat === 1 ? (g[0] >= 136.5 ? 0 : 1) : g[1] >= 33 ? 0 : 1), ZN = ['조선 북쪽', '조선 남쪽', '일본 동쪽', '일본 서쪽', '명나라 북쪽', '명나라 남쪽'];
+  /* ---------- 고장 여덟: 조선 북·남, 일본 동·서, 명나라 북·남, 건주여진 북·남 ---------- */
+  const zoneAt = (nat, g) => nat * 2 + (nat === 0 ? (g[1] >= 37.2 ? 0 : 1) : nat === 1 ? (g[0] >= 136.5 ? 0 : 1) : nat === 3 ? (g[1] >= 43 ? 0 : 1) : g[1] >= 33 ? 0 : 1), ZN = ['조선 북쪽', '조선 남쪽', '일본 동쪽', '일본 서쪽', '명나라 북쪽', '명나라 남쪽', '건주여진 북쪽', '건주여진 남쪽'];
   const ZONE = {}; VS.forEach(V => { ZONE[V.id] = V.geo ? zoneAt(FO.natOf(V), V.geo) : FO.natOf(V) * 2 + 1; });
   const zoneOf = M => { if (!M) return 1; if (ZONE[M.id] != null) return ZONE[M.id]; const r = GU.ROAD[GU.RS[M.id]]; return r ? ZONE[r.a] : FO.natOf(M) * 2 + 1; };
   /* ---------- 날씨 ---------- */
@@ -41,7 +41,8 @@
   /* ---------- 사람: (마을, 자리, 몇째 사람) → 이름·성격·고향. 성이 없는 옛 이름만 써서 실제 사람과 겹치지 않게 함 ---------- */
   const NM = [[['돌쇠', '덕배', '막동이', '바우', '칠복이', '개똥이', '만득이', '쇠돌이', '점박이', '큰놈이', '억쇠', '먹쇠', '삼돌이', '복돌이', '차돌이', '갑돌이', '떡쇠', '봉달이', '마당쇠', '두꺼비'], ['삼월이', '언년이', '분이', '간난이', '곱단이', '끝순이', '꽃님이', '버들이', '점순이', '달래', '이쁜이', '섣달이', '오월이', '순덕이', '갑순이', '복실이']],
     [['다로', '지로', '사부로', '고로', '로쿠스케', '시치베에', '하치로', '규스케', '곤베에', '모헤이', '사스케', '간타', '도라마쓰', '이와키치', '우메키치', '요헤이'], ['오하나', '오유키', '오하루', '오타케', '오쓰루', '오마쓰', '오키쿠', '오우메', '오린', '오나쓰']],
-    [['아복', '아귀', '대우', '소호', '철단', '석두', '아보', '이구', '삼보', '흑우', '아수', '노육', '소칠', '아창', '금보', '토생'], ['소홍', '아란', '취아', '소련', '아매', '행아', '소옥', '계화', '춘매', '아리']]];
+    [['아복', '아귀', '대우', '소호', '철단', '석두', '아보', '이구', '삼보', '흑우', '아수', '노육', '소칠', '아창', '금보', '토생'], ['소홍', '아란', '취아', '소련', '아매', '행아', '소옥', '계화', '춘매', '아리']],
+    [['사하리', '보코', '무커', '투와', '알린', '타스하', '인다훈', '노로', '야르하', '부커', '니마하', '가하', '모린', '쿠부', '하단', '울란'], ['일하', '비야', '어르더', '시라', '후아샨', '주쿠', '샤냔', '니오왕', '푸르기', '도로']]];   // 만주어로 물·불·산·꽃·달 같은 말에서 지은 이름
   const TR = ['부지런한', '말수가 적은', '잘 웃는', '꼼꼼한', '호탕한', '겁이 많은', '노래를 좋아하는', '잠이 많은', '마음씨 좋은', '호기심 많은'], WOMEN = ['연못지기', '잠녀', '베짜는이'];
   // 자리 번호 (villageui.js JOB 의 차례와 같음 · 뒤에만 더할 것). 90 = 이장
   const JOBS = ['약초꾼', '심마니', '농부', '연못지기', '나무꾼', '어부', '잠녀', '염한', '광부', '사냥꾼', '응사', '땅꾼', '도공', '베짜는이', '장꾼'], MAYOR = 90;
@@ -54,7 +55,7 @@
   }
   const jobOf = () => (window.GoRPGVillageUI || {}).JOBOF || {}, SEAT = {};
   function seats(V) { if (SEAT[V.id]) return SEAT[V.id]; const J = jobOf(), o = []; if (!J.wood) return o; window.GoRPGMarket.reps(V).forEach(k => { const j = JOBS.indexOf(J[k]); if (j >= 0 && !o.some(x => x[0] === j) && o.length < 3) o.push([j, k]); }); return (SEAT[V.id] = o); }   // 마을을 대표하는 자리(많아야 셋) [자리, 대는 물건]
-  const jobName = (V, j) => { const J = ((window.GoRPGVillageUI || {}).JOB || {})[JOBS[j]]; return J ? J.name[FO.natOf(V)] : '일꾼'; };
+  const jobName = (V, j) => { const J = ((window.GoRPGVillageUI || {}).JOB || {})[JOBS[j]]; return J ? J.name[FO.natOf(V)] || J.name[0] : '일꾼'; };
   /* ---------- 이장 ---------- */
   function mayor(V, s, d) { const vn = VL.VN[V.id], p = person(vn, MAYOR, s.mp || 0), ms = s.ms == null ? d - Math.floor(hash(vn, 900) * CFG.TERM) : s.ms; return Object.assign(p, { age: 42 + Math.floor(hash(vn * 7 + (s.mp || 0), 901) * 16) + Math.floor(Math.max(0, d - ms) / YR), left: Math.max(0, Math.min(CFG.TERM, ms + CFG.TERM - d)), again: s.mr || 0, mind: VL.mind(V, s)[1] }); }
   /* ---------- 하루가 바뀔 때 (folk.js 에서 부름) ---------- */
@@ -124,7 +125,7 @@
       const i = JOBS.indexOf(j); if (i < 0) return def; const q = seat(VL.VN[V.id], i, dayN()), a = q.now, L = def.lines.concat(SAY[wxAt(V)]); L.push(a.step === '장인' ? `이 일을 한 지 ${a.age - 20}년째라네. 이제 눈 감고도 하지.` : a.step === '새 일꾼' ? '스승님께 자리를 물려받은 지 얼마 안 되어 아직 서툴다오.' : `올해 ${a.age}이 되었소. ${a.home === V.id ? '이 마을에서 나고 자랐지' : `${vName(a.home)}에서 왔지`}.`); if (q.kid) L.push(`요즘 ${q.kid.name}에게 일을 가르치고 있다네.`);
       return Object.assign(def, { name: `${def.name} ${a.name}`, lines: L });
     }
-    function elder(V) { const d = dayN(), vn = VL.VN[V.id], n = FO.natOf(V); for (const [j] of seats(V)) { const o = seat(vn, j, d).old; if (o) { const w = WOMEN.includes(JOBS[j]); return { name: `마을 어른 ${o.name}`, img: w ? ['npc_vil1', 'npc_jp3', 'npc_cn3'][n] : ['npc_vil3', 'npc_jp2', 'npc_cn4'][n], h: 64, color: '#FFE0A0', lines: [`나는 ${jobName(V, j)} 일을 마흔 해나 했다네. 이제는 ${seat(vn, j, d).now.name}에게 맡겼지.`, '젊을 때는 하루에 고개를 셋이나 넘었어.', '세 나라가 손을 잡으면 요괴왕도 함부로 못 온다네.'] }; } } return null; }
+    function elder(V) { const d = dayN(), vn = VL.VN[V.id], n = FO.natOf(V); for (const [j] of seats(V)) { const o = seat(vn, j, d).old; if (o) { const w = WOMEN.includes(JOBS[j]); return { name: `마을 어른 ${o.name}`, img: w ? ['npc_vil1', 'npc_jp3', 'npc_cn3', 'npc_ju3'][n] : ['npc_vil3', 'npc_jp2', 'npc_cn4', 'npc_ju4'][n], h: 64, color: '#FFE0A0', lines: [`나는 ${jobName(V, j)} 일을 마흔 해나 했다네. 이제는 ${seat(vn, j, d).now.name}에게 맡겼지.`, '젊을 때는 하루에 고개를 셋이나 넘었어.', '나라들이 손을 잡으면 요괴왕도 함부로 못 온다네.'] }; } } return null; }
     return { draw, chip, html, folkHtml, FN, dress, elder, watch: NW, isNight: () => dark(Date.now()) > 0.5, wxAt };
   }
   window.GoRPGLife = { NM, TR, jobName, CFG, hash, ZONE, ZN, zoneOf, WX, wx, wxNow, slotNo, season, slow, yieldOf, inDay, dark, night, hotK, phase, JOBS, MAYOR, person, seat, seats, off, LEN, mayor, day, engine };

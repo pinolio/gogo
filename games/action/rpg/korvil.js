@@ -150,7 +150,7 @@
     VG.fill(x, T, W, H, VG.mask(T, W, H, q => yards(q, -4), { blur: 34, rag: 0.5, soft: 0.3 }), yd, SN ? 0.4 : 0.9);
     VG.fill(x, T, W, H, VG.mask(T, W, H, q => RD.forEach(r => line(q, r, r.w * TS * 0.46)), { blur: 34, rag: 0.4, soft: 0.42 }), SN ? 'rgba(236,244,255,.30)' : 'rgba(255,238,200,.20)');   // 밟혀서 밝아진 가운데
     /* 돌길과 광장: 가장자리 돌은 흙에 묻힘 */
-    const stone = tx(M.nat === 'jp' ? 'cob' : M.nat === 'cn' ? 'slab' : 'flag', 0.72) || '#BDB29C', pave = q => { RD.filter(r => r.k === 6).forEach(r => line(q, r, r.w * TS - 12)); map.plazas.forEach(o => oval(q, o, -2)); }, S1 = VG.mask(T, W, H, pave, { blur: 14, rag: 0.7, soft: 0.1 });
+    const stone = tx(M.nat === 'jp' ? 'cob' : M.nat === 'cn' || M.nat === 'ju' ? 'slab' : 'flag', 0.72) || '#BDB29C', pave = q => { RD.filter(r => r.k === 6).forEach(r => line(q, r, r.w * TS - 12)); map.plazas.forEach(o => oval(q, o, -2)); }, S1 = VG.mask(T, W, H, pave, { blur: 14, rag: 0.7, soft: 0.1 });
     VG.fill(x, T, W, H, S1, 'rgba(58,40,18,.5)', 1, 2); VG.fill(x, T, W, H, S1, stone); if (SN) VG.fill(x, T, W, H, S1, 'rgba(232,240,252,.3)');
     VG.trim(x, M1, rnd, SN); map.plazas.forEach(o => { for (let a = 0; a < 6.28; a += 0.2) if (rnd() < 0.5) VG.pebble(x, (o.x + Math.cos(a) * (o.rx + 0.15)) * TS, (o.y + Math.sin(a) * (o.ry + 0.15)) * TS, 2 + rnd() * 3, SN, rnd); });
     homes.forEach(o => { if (o.main || rnd() < 0.6) VG.steps(x, T, o.dx, o.by, Math.min(o.y1 - 14, o.by + 92), rnd, SN); });

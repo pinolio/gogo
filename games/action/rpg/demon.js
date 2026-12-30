@@ -5,14 +5,14 @@
  *  bond.js 다음, guildui.js 앞에서 부를 것
  *
  *  요괴왕 : 게임 하루(실제 6시간)마다 형편을 보고 계략 하나. S 기세 부추기기 · L 길목 막기 · D 이간질 · I 침공. 군세가 차고 지난 침공에서 GAP 일이 지나야 침공함
- *  나라 사이: 세 짝 [조선·일본, 일본·명나라, 조선·명나라] 0~100. 힘 차이가 크면 견제로 멀어지고, 요괴왕의 군세가 강하면 가까워져 동맹을 맺음. 나라끼리의 전쟁은 rift.js (v534)
+ *  나라 사이: 여섯 짝 [조선·일본, 일본·명나라, 조선·명나라, 조선·건주여진, 명나라·건주여진, 일본·건주여진] 0~100 (건주여진 12/30). 힘 차이가 크면 견제로 멀어지고, 요괴왕의 군세가 강하면 가까워져 동맹을 맺음. 나라끼리의 전쟁은 rift.js (v534)
  *  침공  : 마을 하나를 노림. 게임 하루 안에 need 마리를 물리쳐야 막음 = 마을과 나라 군사 + 동맹국 원군 + 모험가. 못 막으면 시설이 무너지고 금고와 곡식을 빼앗김(죽는 이야기는 넣지 않음)
  *  ※ CFG 숫자를 고치면 gogo-work 작업도구/rpg_demon_v5_body.sql 도 같이 고칠 것
  * ========================================================= */
 (function () {
   'use strict';
   const VL = window.GoRPGVillage, GU = window.GoRPGGuild, FO = window.GoRPGFolk, D = window.GoRPGData, VS = D.KOREA.VIL, BY = VL.BY, H = 3600e3;
-  const PAIR = [[0, 1], [1, 2], [0, 2]], CFG = {
+  const PAIR = [[0, 1], [1, 2], [0, 2], [0, 3], [2, 3], [1, 3]], REL0 = [45, 45, 45, 44, 32, 45], LEAN = [0, 0, 0, -1, -12, 0], NOWAR = 5, CFG = {
     PW0: 35, GROW: 5, HOTG: 0.2, INV: 60, GAP: 4, KEEP: 12, WINPW: 45, LOSEPW: 30, NEED: 200, NEEDP: 4, SCOUT: 0.95, SCOUTR: 0.25,
     OWN: 5, OWNG: 1.5, OWNW: 2, PAY: 40, PAYK: 4, AIDK: 6, AIDPAY: 30, WATCH: 0.85, UP: 20, UPMAX: 85, DOWN: 25, LOSEUP: 15,
     PULL: 0.06, MID: 47, GAPS: 0.05, RIVAL: 3, RIVK: 30, FEAR: 40, FEARK: 8, ALLYPW: 45, ALLY: 52, ALLYD: 6, BREAK: 40, COLD: 38, SPLIT: 14, WINREL: 8,
@@ -25,7 +25,8 @@
   const cold = (M, n) => PAIR.some((p, j) => p.includes(n) && M.rel[j] < CFG.COLD), guard = (E, M, s, n) => (CFG.OWN + CFG.OWNG * s.g + CFG.OWNW * (s.wa || 0) + (E.n[n].gold >= 1000 ? CFG.PAYK : 0)) * (cold(M, n) ? CFG.WATCH : 1);
   /* ---------- 셈: 10분마다 ---------- */
   function tick(E, W, t, rnd) {
-    if (!E.n) return; const { vil } = W, day = FO.dayNo(t), M = E.dm || (E.dm = { pw: CFG.PW0, rel: [45, 45, 45], ally: [0, 0, 0], plan: null, lastn: -1, lastd: day - 2, day, news: [], inv: [], id: 0 });
+    if (!E.n) return; const { vil } = W, day = FO.dayNo(t), M = E.dm || (E.dm = { pw: CFG.PW0, rel: REL0.slice(), ally: PAIR.map(() => 0), plan: null, lastn: -1, lastd: day - 2, day, news: [], inv: [], id: 0 });
+    while (M.rel.length < PAIR.length) { M.rel.push(REL0[M.rel.length]); M.ally.push(0); }   // 나라가 셋이던 때의 기록
     const news = a => { M.news.unshift([t, ...a]); if (M.news.length > 14) M.news.length = 14; }, vnews = (v, a) => { const n = vil(v).news; n.unshift([t, ...a]); if (n.length > 12) n.length = 12; }, stat = (k, n) => { if (E.stat) E.stat[k] = (E.stat[k] || 0) + (n || 1); };
     const I = M.inv.find(x => x.ok == null);
     if (I) {   // 막는 중: 마을과 나라의 군사, 동맹국의 원군
@@ -37,17 +38,17 @@
     /* 하루가 바뀌면: 나라 사이 → 요괴왕의 계략 */
     const P = FO.power(E, vil), hot = E.hot.reduce((a, x) => a + x, 0) / E.hot.length, top = Math.max(...P.map(a => a.score)); M.pw = Math.min(100, Math.max(5, M.pw + CFG.GROW + CFG.HOTG * (hot - 35)));
     PAIR.forEach(([a, b], j) => {
-      let r = M.rel[j]; r += (CFG.MID - r) * CFG.PULL + rnd() * 6 - 3; r -= Math.min(CFG.RIVAL, Math.max(0, Math.abs(P[a].score - P[b].score) / top - CFG.GAPS) * CFG.RIVK); if (M.pw >= CFG.FEAR) r += (M.pw - CFG.FEAR) / CFG.FEARK; M.rel[j] = r = Math.min(100, Math.max(0, r));
+      let r = M.rel[j]; r += (CFG.MID + LEAN[j] - r) * CFG.PULL + rnd() * 6 - 3; r -= Math.min(CFG.RIVAL, Math.max(0, Math.abs(P[a].score - P[b].score) / top - CFG.GAPS) * CFG.RIVK); if (M.pw >= CFG.FEAR) r += (M.pw - CFG.FEAR) / CFG.FEARK; M.rel[j] = r = Math.min(100, Math.max(0, r));
       if (M.ally[j] && M.ally[j] <= day) { M.ally[j] = 0; news(['Z', j]); } if (!M.ally[j] && M.pw >= CFG.ALLYPW && r >= CFG.ALLY) { M.ally[j] = day + CFG.ALLYD; news(['A', j]); stat('동맹'); }
     });
     if (M.inv.some(x => x.ok == null)) { M.plan = { k: 'I', d: day }; return; }
-    const strong = [0, 1, 2].filter(n => n !== M.lastn).map(n => [P[n].score + rnd() * 15, n]).sort((a, b) => b[0] - a[0])[0][1];
+    const strong = FO.NAT.map((_, i) => i).filter(n => n !== M.lastn).map(n => [P[n].score + rnd() * 15, n]).sort((a, b) => b[0] - a[0])[0][1];
     if (M.pw >= CFG.INV && day - M.lastd >= CFG.GAP) {   // 침공: 가장 센 나라(지난번에 친 나라는 빼고)의 요괴가 들끓는 마을
       const V = VS.filter(v => FO.natOf(v) === strong && !FO.CAPITAL[v.name] && (near[v.id] || []).some(r => GU.ROAD[r].S.length) && !(vil(v.id).iv > day - CFG.KEEP)).map(v => [GU.around(E.hot, v.id) + rnd() * 30 + (v.big ? 8 : 0), v]).sort((a, b) => b[0] - a[0])[0][1];
       const al = PAIR.map((p, j) => (p.includes(strong) && M.ally[j] ? other(j, strong) : -1)).filter(n => n >= 0), o = { id: ++M.id, n: strong, v: V.id, need: Math.round(Math.max(CFG.NEED + CFG.NEEDP * M.pw, guard(E, M, vil(V.id), strong) * FO.HD * 6 * (CFG.SCOUT + CFG.SCOUTR * rnd()))), own: 0, aid: 0, hunt: 0, al, at: t, till: t + FO.HD * H, ok: null, hn: 0, top: '' };
       M.inv.unshift(o); M.lastn = strong; M.lastd = day; vil(V.id).iv = day; near[V.id].forEach(r => { E.hot[r] = Math.max(E.hot[r], Math.min(CFG.UPMAX, E.hot[r] + CFG.UP)); }); news(['I', strong, V.id, o.need]); vnews(V.id, ['J', o.need]); M.plan = { k: 'I', n: strong, v: V.id, d: day }; stat('침공'); return;
     }
-    const bj = [0, 1, 2].sort((a, b) => M.rel[b] - M.rel[a])[0], u = { S: 30 + rnd() * 20, L: 24 + rnd() * 20, D: M.rel[bj] - 28 + (M.ally[bj] ? 14 : 0) + rnd() * 14 }, k = Object.keys(u).sort((a, b) => u[b] - u[a])[0], R = GU.ROAD.filter(r => FO.natOf(BY[r.a]) === strong && r.S.length);
+    const bj = PAIR.map((_, i) => i).sort((a, b) => M.rel[b] - M.rel[a])[0], u = { S: 30 + rnd() * 20, L: 24 + rnd() * 20, D: M.rel[bj] - 28 + (M.ally[bj] ? 14 : 0) + rnd() * 14 }, k = Object.keys(u).sort((a, b) => u[b] - u[a])[0], R = GU.ROAD.filter(r => FO.natOf(BY[r.a]) === strong && r.S.length);
     if (k === 'S') { const L = R.map(r => [rnd(), r.i]).sort((a, b) => a[0] - b[0]).slice(0, 4); L.forEach(([, r]) => { E.hot[r] = Math.max(E.hot[r], Math.min(CFG.UPMAX, E.hot[r] + CFG.STIR)); }); M.plan = { k, n: strong, d: day }; news(['S', strong]); }
     else if (k === 'L') { const r = R.map(q => [E.hot[q.i] + rnd() * 25, q.i]).sort((a, b) => b[0] - a[0])[0][1]; E.hot[r] = Math.max(E.hot[r], Math.min(CFG.UPMAX, E.hot[r] + CFG.BLOCK)); M.plan = { k, n: strong, r, d: day }; news(['L', r]); }
     else { M.rel[bj] = Math.max(0, M.rel[bj] - CFG.SPLIT); let br = 0; if (M.ally[bj] && M.rel[bj] < CFG.BREAK) { M.ally[bj] = 0; br = 1; } M.plan = { k, j: bj, d: day }; news(['D', bj, br]); } stat('계략' + k);
@@ -68,7 +69,7 @@
     win(E, id) { const I = E.dm && E.dm.inv.find(x => x.id === id), w = E.ivw = E.ivw || []; if (!I || !I.ok || ((E.ivh || {})[id] || 0) < CFG.HELP) return { no: 'none' }; if (w.includes(id)) return { no: 'done' }; w.unshift(id); if (w.length > 20) w.length = 20; return { ok: 1 }; }
   };
   /* ---------- 화면. U = guildui.js 가 넘겨주는 것 { W, call, okField, row, bar, left, vName, jo, F, news } ---------- */
-  const NT = FO.NAT, NCOL = ['#7CF0A0', '#FF9FD6', '#FFD23F'], nn = n => NT[n][1];
+  const NT = FO.NAT, NCOL = ['#7CF0A0', '#FF9FD6', '#FFD23F', '#FFA766'], AIDER = ['npc_guard', 'sg_ninja', 'jo_monk', 'rs_ju0'], KEEPER = ['수성장', '성 지키는 반가시라', '성 지키는 수비', '성 지키는 우크신'], nn = n => NT[n][1];
   function engine(X, U) {
     const { G } = X, S = () => X.S(), { row, bar, left, vName, jo, F } = U, dm = () => U.W().dm || null; let busy = false, sp = 0, cap = null, seen = 0, hud = 0;
     const cur = () => { const M = dm(); return M && M.inv.find(x => x.ok == null && x.till > Date.now()) || null; }, got = I => Math.min(I.need, I.own + I.aid + I.hunt), here = () => { const I = cur(); return I && G.map && !G.room && onRoad(I, GU.RS[G.map.M.id]) ? I : null; }, my = id => ((dm() || {}).my || {})[id] || 0;
@@ -96,19 +97,19 @@
       return `<p class="sub">요괴왕은 게임 하루(실제 6시간)마다 세상 형편을 보고 계략을 하나씩 써요. 군세가 ${CFG.INV}을 넘으면 마을로 쳐들어와요. 모두가 물리친 요괴를 더해 정해진 수를 채우면 침공을 막아요.</p>`
         + (I ? `<h4 style="color:#FF9A8A">지금 쳐들어온 곳</h4><ul class="rg-list">${invRow(I)}</ul>` : '')
         + `<ul class="rg-list">${row(`<b style="flex:none;width:52px;text-align:center;font-size:22px;color:${pw >= CFG.INV ? '#FF6B6B' : pw >= 40 ? '#FF9F45' : '#7CF0A0'}">${pw}</b>`, '요괴왕의 군세', `${pw >= CFG.INV ? '언제든 쳐들어올 수 있어요' : pw >= 40 ? '군사를 모으고 있어요' : '잠시 숨을 고르고 있어요'}${bar(pw, 100, pw >= CFG.INV ? '#FF6B6B' : '#FF9F45')}`)}${p ? row('<b style="flex:none;width:52px;text-align:center;font-size:15px;color:#C78BFF">계략</b>', `${p[0]}`, `<span style="color:#FFF4D0">「${p[1]}」</span>`) : ''}</ul>`
-        + `<h4>세 나라 사이</h4><ul class="rg-list">${PAIR.map((_, j) => { const t = tie(j); return row(`<b style="flex:none;width:52px;text-align:center;font-size:14px;color:${t[1]}">${t[0]}</b>`, `${PN(j)}`, `${ally(j) ? '한쪽이 침공당하면 원군을 보내요' : t[0] === '견제' ? '국경을 지키느라 침공을 막는 힘이 15% 줄어요' : '요괴왕의 군세가 커지면 가까워져요'}`); }).join('')}</ul><p class="sub">힘이 한쪽으로 기울면 서로 견제하고, 요괴왕이 강해지면 손을 잡아요. 점수와 무역, 방어 협정은 수도의 외교관이 알려 줘요.</p>`
+        + `<h4>네 나라 사이</h4><ul class="rg-list">${PAIR.map((_, j) => { const t = tie(j); return row(`<b style="flex:none;width:52px;text-align:center;font-size:14px;color:${t[1]}">${t[0]}</b>`, `${PN(j)}`, `${ally(j) ? '한쪽이 침공당하면 원군을 보내요' : t[0] === '견제' ? '국경을 지키느라 침공을 막는 힘이 15% 줄어요' : '요괴왕의 군세가 커지면 가까워져요'}`); }).join('')}</ul><p class="sub">힘이 한쪽으로 기울면 서로 견제하고, 요괴왕이 강해지면 손을 잡아요. 점수와 무역, 방어 협정은 수도의 외교관이 알려 줘요.</p>`
         + (old.length ? `<h4>지난 침공</h4><ul class="rg-list">${old.slice(0, 5).map(invRow).join('')}</ul>` : '') + `<h4>요괴왕 소식</h4><ul class="rg-list">${U.news(M.news.filter(q => NEWS[q[1]]).slice(0, 8).map(q => [q[0], NEWS[q[1]](q)]))}</ul>`;
     }
-    function siegeHtml() { const I = cur(); return X.head(['수성장', '성 지키는 반가시라', '성 지키는 수비'][I ? I.n : 0], I ? `${jo(vName(I.v), '을', '를')} 함께 지켜 주시오` : '침공이 끝났어요') + (I ? `<ul class="rg-list">${invRow(I)}</ul><p class="sub">마을 밖 싸움터에서 요괴를 잡으면 돼요. ${CFG.HELP}마리를 넘기면 상금과 공로를 받고, 막아 내면 승전 상도 받아요.</p>` : '') + '<div class="rg-tabs"><button type="button" class="rg-mini" data-world="y">요괴왕 소식 보기</button></div>'; }
+    function siegeHtml() { const I = cur(); return X.head(KEEPER[I ? I.n : 0], I ? `${jo(vName(I.v), '을', '를')} 함께 지켜 주시오` : '침공이 끝났어요') + (I ? `<ul class="rg-list">${invRow(I)}</ul><p class="sub">마을 밖 싸움터에서 요괴를 잡으면 돼요. ${CFG.HELP}마리를 넘기면 상금과 공로를 받고, 막아 내면 승전 상도 받아요.</p>` : '') + '<div class="rg-tabs"><button type="button" class="rg-mini" data-world="y">요괴왕 소식 보기</button></div>'; }
     const invadedAt = V => { const I = cur(); return I && I.v === V.id ? I : null; };
     function defs(V) {
-      const I = invadedAt(V); if (!I) return []; return [{ key: 'siege', name: ['수성장', '성 지키는 반가시라', '성 지키는 수비'][I.n], img: ['npc_guard', 'npc_jp2', 'jo_militia'][I.n], h: 68, color: '#FF9A8A', nearSay: '요괴왕의 군세가 몰려오고 있소!', lines: ['힘을 보태 주시오.'] },
-        ...I.al.map(n => ({ name: `${nn(n)} 원군`, img: ['npc_guard', 'sg_ninja', 'jo_monk'][n], h: 66, color: NCOL[n], lines: [`${nn(n)}에서 도우러 왔소. 요괴 앞에서는 이웃이오.`] }))];
+      const I = invadedAt(V); if (!I) return []; return [{ key: 'siege', name: KEEPER[I.n], img: ['npc_guard', 'npc_jp2', 'jo_militia', 'rs_ju0'][I.n], h: 68, color: '#FF9A8A', nearSay: '요괴왕의 군세가 몰려오고 있소!', lines: ['힘을 보태 주시오.'] },
+        ...I.al.map(n => ({ name: `${nn(n)} 원군`, img: AIDER[n], h: 66, color: NCOL[n], lines: [`${nn(n)}에서 도우러 왔소. 요괴 앞에서는 이웃이오.`] }))];
     }
     /* ---------- 싸움터 ---------- */
     function enter(M) {
       sp = 2; cap = null; const I = here(); if (!I || !U.okField()) return; X.say(`요괴왕의 군세가 ${jo(vName(I.v), '으로', '로').replace('울으로', '울로')} 가고 있어요. 요괴를 물리쳐 침공을 막으세요!`, 5);
-      [I.n, ...I.al].forEach((n, j) => { const p = X.roadSpot(100 + j * 60, 420 + j * 80); if (p) G.npcs.push({ key: 'troop', def: { name: j ? `${nn(n)} 원군` : `${nn(n)} 군사`, img: ['npc_guard', 'sg_ninja', 'jo_monk'][n], h: 66, color: NCOL[n], lines: [j ? '동맹의 약속을 지키러 왔소.' : '여기가 뚫리면 마을이 위험하오!'] }, worker: true, x: p.x, y: p.y, hx: p.x, hy: p.y, face: j ? -1 : 1, ph: j * 2, wt: 1, vx: 0, vy: 0, walker: true, range: 40, spd: 26 }); });
+      [I.n, ...I.al].forEach((n, j) => { const p = X.roadSpot(100 + j * 60, 420 + j * 80); if (p) G.npcs.push({ key: 'troop', def: { name: j ? `${nn(n)} 원군` : `${nn(n)} 군사`, img: AIDER[n], h: 66, color: NCOL[n], lines: [j ? '동맹의 약속을 지키러 왔소.' : '여기가 뚫리면 마을이 위험하오!'] }, worker: true, x: p.x, y: p.y, hx: p.x, hy: p.y, face: j ? -1 : 1, ph: j * 2, wt: 1, vx: 0, vy: 0, walker: true, range: 40, spd: 26 }); });
     }
     function put(M, p, o, k) { const m = X.mk(Object.assign({}, M.mon, o), M.rec); Object.assign(m, { inv: true, x: p.x, y: p.y, hx: p.x, hy: p.y, noRespawn: true, aggro: true }); m.max = m.hp = Math.round(m.hp * k); G.mons.push(m); return m; }
     function tick(dt) {
@@ -133,5 +134,5 @@
     }
     return { html, siegeHtml, defs, enter, tick, draw, result, click, here, cur };
   }
-  window.GoRPGDemon = { CFG, PAIR, pairOf, other, near, onRoad, tick, end, loc, engine, now: M => (M && M.inv.find(x => x.ok == null && x.till > Date.now())) || null };
+  window.GoRPGDemon = { NOWAR, REL0, CFG, PAIR, pairOf, other, near, onRoad, tick, end, loc, engine, now: M => (M && M.inv.find(x => x.ok == null && x.till > Date.now())) || null };
 })();

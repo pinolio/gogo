@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const D = window.GoRPGData, UQ = window.GoRPGUniq, ITEMS = D.ITEMS;
-  const NAT = { kr: '조선', cn: '중국', jp: '일본' }, PART = { hm: 'helmet', ar: 'armor', bt: 'boots' };
+  const NAT = { kr: '조선', cn: '중국', jp: '일본', ju: '건주여진' }, PART = { hm: 'helmet', ar: 'armor', bt: 'boots' };
   // [이름표(입은 모습), 나라, 단계, 정예, 빛깔, [투구 이름, 효과, 설명], [갑옷 …], [신발 …]]
   const SETS = [
     ['k1', 'kr', 0, 0, '#7FA8E8', ['포졸의 벙거지', [['exp', 8]], '고을을 지키던 포졸이 쓰던 모자. 붉은 술이 달려 있어요.'], ['포졸의 군복', [['farGuard', 8]], '흰 저고리 위에 남색 쾌자를 겹쳐 입은 군복.'], ['포졸의 검은 신', [['move', 8]], '밤새 고을을 돌아도 발이 편한 검은 신.']],
@@ -21,6 +21,7 @@
     ['c4', 'cn', 9, 1, '#FFC93A', ['황제의 대열 투구', [['goldUp', 15], ['exp', 10]], '청나라 황제가 군사를 둘러볼 때 쓰던 투구.'], ['황제의 대열갑', [['resAll', 10], ['manaSh', 15]], '노란 비단에 용을 수놓은 청나라 황제의 갑옷.'], ['황제의 비단 장화', [['castSpd', 20, { sec: 2 }], ['mpKill', 2]], '용이 구름을 타고 노는 노란 비단 장화.']],
     ['j4', 'jp', 9, 1, '#9FE0FF', ['금뿔 대갑옷 투구', [['critDmg', 25]], '금빛 두 뿔을 높이 세운 옛 무사 대장의 투구.'], ['오요로이 대갑옷', [['ward', 15]], '흰 끈과 하늘색 끈으로 엮은 가장 크고 화려한 일본 갑옷.'], ['대갑옷 정강이받이', [['move', 14], ['critDmg', 8]], '금 장식을 단 무사 대장의 정강이받이.']]
   ];
+  const JU = new Set(['c2', 'c4']), fits = (it, n) => it.nat === n || (n === 'ju' && JU.has(it.worn));   // 건주여진 땅에서는 팔기군과 대열갑 두 벌이 나옴 (12/30)
   const ART = new Set(SETS.map(s => s[0])), BASE = [], ALL = [];
   const add = (id, sid, t, rare, name, fx, desc, col, w, nat, art) => {
     const B = ITEMS[sid + (t + 1) + (rare && t < 9 ? 'r' : '')], st = {};
@@ -37,7 +38,7 @@
   /* 이 지도에서 나오는 나라: 일본·중국 지도는 그 나라 것만, 한반도는 조선 + 북쪽은 중국 + 왜군·해적이 나오는 곳은 일본 */
   const NORTH = 39, WAE = /왜군|해적|왜구|닌자/;
   // 던전 지도에는 나라 표시가 없으므로 따로 적음: 교토·나스·오에산 = 일본 / 진시황릉·조조·여포·항우·팔진도 = 중국 / 안시성 = 고구려와 당나라 / 왜군과 싸우는 진주성·동래성·이순신 던전 = 조선과 일본
-  const DG = { bs: ['jp'], ns: ['jp'], oe: ['jp'], xa: ['cn'], cc: ['cn'], lb: ['cn'], hy: ['cn'], pj: ['cn'], as: ['kr', 'cn'], hg: ['kr', 'jp'], dm: ['kr', 'jp'], jj: ['kr', 'jp'], dr: ['kr', 'jp'], ys: ['kr', 'jp'] };
+  const DG = { bs: ['jp'], ns: ['jp'], oe: ['jp'], xa: ['cn'], cc: ['cn'], lb: ['cn'], hy: ['cn'], pj: ['cn'], as: ['kr', 'cn'], hg: ['kr', 'jp'], dm: ['kr', 'jp'], wn: ['kr', 'jp'], jj: ['kr', 'jp'], dr: ['kr', 'jp'], ys: ['kr', 'jp'] };
   const dgOf = M => M.nk || ['bs', 'jj', 'dr', 'ys', 'sx', 'cj', 'tg', 'hell'].find(k => M[k]) || '';
   function natsOf(M) {
     if (!M) return ['kr']; const dk = dgOf(M); if (dk) return DG[dk] || ['kr']; if (M.nat) return NAT[M.nat] ? [M.nat] : ['kr']; const L = ['kr'];
@@ -47,13 +48,14 @@
   }
   /* ---------- 일본·중국에서는 그 나라 물건만 (선생님 2026-12-30 "중국던전을 깨거나 중국지역에서 몬스터 잡는데 일본 풍 아이템이나오면 안되는것처럼 상식적으로 맞게") ----------
      1) 우리나라 이야기가 담긴 고유 장비(KRONLY)는 일본·중국에서 안 나옴
-     2) 보통 장비는 저장에 na: 'jp' | 'cn' 을 적어 이름과 모습만 그 나라 것으로 바꿈 (능력치·값·확률은 그대로 · 예전에 얻은 장비도 그대로) */
+     2) 보통 장비는 저장에 na: 'jp' | 'cn' | 'ju' 를 적어 이름과 모습만 그 나라 것으로 바꿈 (능력치·값·확률은 그대로 · 예전에 얻은 장비도 그대로) */
   const KRONLY = new Set('uq02 uq03 uq04 uq05 uq06 uq08 uq10 uq14 uq16 uq18 uq19 uq20 uq21 uq22 uq23 uq24 uq25 uq28 uq30 uq31 uq33 uq34 uq40 uq42 uq44 uq48 uk02 uk03 uk04 uk05 uk09 uk17 um01 um03 um05 um14 us01 us02 us03 up01 up03 ue02 uc06'.split(' '));
   const onlyNat = M => { const N = natsOf(M); return N.length === 1 && N[0] !== 'kr' ? N[0] : ''; };
   D.UQ_OK = id => !onlyNat(here()) || !KRONLY.has(id);
   const NOUN = {
     jp: { sw: '일본도', st: '신관의 지팡이', bw: '와큐 활', sp: '야리 창', ax: '마사카리 도끼', dg: '탄토 단검', gn: '다네가시마 조총', bo: '로쿠샤쿠 봉', db: '다이쇼 쌍검', md: '나기나타 월도', pg: '치기리키 편곤', sr: '수리검 표창', fs: '뎃코 장갑', ks: '구사리가마 사슬낫', fn: '뎃센 부채', cp: '진바오리 망토', bl: '오비 벨트', nk: '마가타마 목걸이', rg: '벚꽃 반지', hm: '가부토 투구', ar: '구족 갑옷', bt: '무사의 정강이받이' },
-    cn: { sw: '한나라 장검', st: '도사의 지팡이', bw: '만주 활', sp: '홍영창', ax: '선화 도끼', dg: '비수 단검', gn: '명나라 조총', bo: '소림 봉', db: '원앙 쌍검', md: '대륙 언월도', pg: '양절 편곤', sr: '비표 표창', fs: '철권 장갑', ks: '강호 사슬낫', fn: '비단 부채', cp: '피풍 망토', bl: '옥대 벨트', nk: '옥패 목걸이', rg: '비취 반지', hm: '투구', ar: '갑옷', bt: '장화' }
+    cn: { sw: '한나라 장검', st: '도사의 지팡이', bw: '만주 활', sp: '홍영창', ax: '선화 도끼', dg: '비수 단검', gn: '명나라 조총', bo: '소림 봉', db: '원앙 쌍검', md: '대륙 언월도', pg: '양절 편곤', sr: '비표 표창', fs: '철권 장갑', ks: '강호 사슬낫', fn: '비단 부채', cp: '피풍 망토', bl: '옥대 벨트', nk: '옥패 목걸이', rg: '비취 반지', hm: '투구', ar: '갑옷', bt: '장화' },
+    ju: { sw: '환도', st: '사만의 북채 지팡이', bw: '물소뿔 활', sp: '기병 장창', ax: '사냥 도끼', dg: '사냥 단검', gn: '사냥 화승총', bo: '자작나무 봉', db: '우크신 쌍검', md: '기병 언월도', pg: '쇠도리깨 편곤', sr: '사냥 표창', fs: '쇠 장갑', ks: '갈고리 사슬낫', fn: '매 깃 부채', cp: '담비 털 망토', bl: '사슴 가죽 벨트', nk: '사슴뿔 목걸이', rg: '활깍지 반지', hm: '투구', ar: '면갑', bt: '가죽 장화' }
   };
   const PLAIN = /^([a-z]{2})\d+r?$/, sidOf = b => { const q = PLAIN.exec(b), it = ITEMS[b]; return q && it && it.slot && !it.uq && !it.set && !it.special && NOUN.jp[q[1]] ? q[1] : ''; };
   const naOk = (na, b) => (NOUN[na] && sidOf(b) ? na : '');
@@ -61,15 +63,15 @@
   // 그 나라 이름과 모습 (투구·갑옷·신발은 나라 갑옷 그림, 나머지는 같은 단계 그림)
   function view(b, na) {
     const s = sidOf(b), it = ITEMS[b]; if (!naOk(na, b)) return null;
-    const n = it.legend ? 4 : it.rare ? 3 : it.tier >= 4 ? 2 : 1, wear = PART[s], art = na[0] + n;
-    return { name: `${it.rare && !it.legend ? '정예 ' : ''}${D.TIER[it.tier].name} ${wear && na === 'cn' ? (n % 2 ? '명나라 ' : '청나라 ') : ''}${NOUN[na][s]}`, look: wear ? 'n' + art + s : '', worn: wear ? art : '' };
+    const n = it.legend ? 4 : it.rare ? 3 : it.tier >= 4 ? 2 : 1, wear = PART[s], art = na === 'ju' ? (n > 3 ? 'c4' : 'c2') : na[0] + n;
+    return { name: `${it.rare && !it.legend ? '정예 ' : ''}${D.TIER[it.tier].name} ${wear && na === 'cn' ? (n % 2 ? '명나라 ' : '청나라 ') : wear && na === 'ju' ? '팔기 ' : ''}${NOUN[na][s]}`, look: wear ? 'n' + art + s : '', worn: wear ? art : '' };
   }
   const RATE = { mob: 0.12, boss: 0.2, legend: 0.25 }, base0 = UQ.pickBase;
   let here = () => null;   // 지금 있는 지도 (game.js 가 넣어 줌)
   UQ.pickBase = (t, rare, boss, s, rnd) => {
     const r = rnd || Math.random;
     if (r() < (t >= 9 ? RATE.legend : boss ? RATE.boss : RATE.mob)) {
-      const N = natsOf(here()), L = ALL.filter(id => { const it = ITEMS[id]; return N.includes(it.nat) && it.tier === t && (t >= 9 || it.rare === !!rare); });
+      const N = natsOf(here()), L = ALL.filter(id => { const it = ITEMS[id]; return N.some(n => fits(it, n)) && it.tier === t && (t >= 9 || it.rare === !!rare); });
       if (L.length) return L[Math.floor(r() * L.length)];
     }
     return base0(t, rare, boss, s, rnd);
@@ -78,7 +80,7 @@
   function shop(V, tier) {
     const out = [], t = Math.min(8, tier);
     natsOf(V).forEach(n => {
-      if (V.nat) { out.push(...ALL.filter(id => ITEMS[id].nat === n && ITEMS[id].tier === 8)); return; }
+      if (V.nat) { out.push(...ALL.filter(id => fits(ITEMS[id], n) && ITEMS[id].tier === 8)); return; }
       const S = SETS.filter(q => q[1] === n && q[2] <= t).sort((a, b) => b[2] - a[2])[0]; if (S) out.push(...['hm', 'ar', 'bt'].map(s => 'n' + S[0] + s));
     });
     return out;

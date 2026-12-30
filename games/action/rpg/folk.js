@@ -15,34 +15,34 @@
   const CFG = {
     FERT: 0.84, STORE: 120, THIN: 20, THINK: 0.8, GROW: 0.002, ROOM: 1.5, LEAVE: 0.012, MOVE: 0.7, FULL: 1.7, LOW: 15, SELL: 45, BUY: 20, PRICE: 30, SPEND: 0.5,
     AID: 3, AIDDAY: 15, AIDKEEP: 40, RESERVE: 2500, COURT: 0.004, GAP: 1.1, CHEAP: 0.7, DEAR: 1.15, HOTCUT: 0.25,
-    PEOPLE: [1, 1.2, 1.4]   // 세 나라 백성 수의 비: 명나라 > 일본 > 조선 (선생님 12/28)
+    PEOPLE: [1, 1.2, 1.4, 0.3]   // 나라 백성 수의 비: 명나라 > 일본 > 조선 (선생님 12/28) > 건주여진 (마을 20곳, 12/30)
   };
-  const NAT = [['kr', '조선', '왕'], ['jp', '일본', '왕'], ['cn', '명나라', '황제']], CAPITAL = { 한양: 'kr', 교토: 'jp', 북경: 'cn' }, natOf = V => (V.nat === 'jp' ? 1 : V.nat === 'cn' ? 2 : 0);
+  const NAT = [['kr', '조선', '왕'], ['jp', '일본', '왕'], ['cn', '명나라', '황제'], ['ju', '건주여진', '칸']], CAPITAL = { 한양: 'kr', 교토: 'jp', 북경: 'cn', 심양: 'ju' }, natOf = V => (V.nat === 'jp' ? 1 : V.nat === 'cn' ? 2 : V.nat === 'ju' ? 3 : 0), TURN = [0, 120, 240, 60];   // TURN 큰 풍년이 도는 차례
   /* ---------- 달력 ---------- */
   const T0 = Date.UTC(2026, 11, 26, 15), HD = 6, hourNo = t => Math.floor((t - T0) / H), dayNo = t => Math.floor(hourNo(t) / HD), SEASON = ['봄', '여름', '가을', '겨울'];
   const cal = t => { const d = dayNo(t), y = Math.floor(d / 360), n = d - y * 360; return { y: y + 1, m: Math.floor(n / 30) + 1, d: n % 30 + 1, s: Math.floor(n / 90), n }; };
   const swing = (n, top, a) => 1 + a * Math.cos(2 * Math.PI * (n - top) / 360), YEAR = [n => swing(n, 225, 0.6), n => swing(n, 135, 0.25), n => swing(n, 315, 0.3)];   // 농사 · 고기잡이 · 사냥
-  const harvest = (vn, nat, h) => { const s = (p, q) => Math.sin(2 * Math.PI * (h / p + q / 360)); return 1 + 0.28 * s(240, (vn * 47) % 360) + 0.16 * s(97, (vn * 83) % 360) + 0.1 * s(500, nat * 120); };   // 마을마다 다른 풍년과 흉년 + 나라마다 차례로 도는 큰 흐름
+  const harvest = (vn, nat, h) => { const s = (p, q) => Math.sin(2 * Math.PI * (h / p + q / 360)); return 1 + 0.28 * s(240, (vn * 47) % 360) + 0.16 * s(97, (vn * 83) % 360) + 0.1 * s(500, TURN[nat]); };   // 마을마다 다른 풍년과 흉년 + 나라마다 차례로 도는 큰 흐름
   /* ---------- 마을마다: 보통 때 주민 수와 먹을 것이 나는 곳 [농사, 고기잡이, 사냥] ---------- */
   const LAND = { field: [3, 0, 0.3], wet: [2, 1.6, 0], forest: [1, 0, 1.8], mount: [0.6, 0, 1.5], cave: [0.5, 0, 0.8], volcano: [0.6, 0, 0.6], war: [1.4, 0, 0.4], snow: [0.3, 0.4, 2], sea: [0.6, 2.8, 0], sand: [0.7, 0, 0.6], ruin: [1.2, 0, 0.5] };
   const JOBF = { 농부: [2, 0, 0], 어부: [0, 2, 0], 사냥꾼: [0, 0, 2], 목동: [0.6, 0, 1.2], 나무꾼: [0, 0, 0.8], 약초꾼: [0.4, 0, 0.6] };
   const BASE = {}, FOOD = {};
   {
-    const raw = VS.map((V, i) => (V.big ? 2600 : V.small ? 220 : 900) * (0.8 + ((i * 37) % 41) / 100) * (CAPITAL[V.name] ? 2.5 : 1)), sum = [0, 0, 0], made = [0, 0, 0]; VS.forEach((V, i) => { sum[natOf(V)] += raw[i]; });
+    const raw = VS.map((V, i) => (V.big ? 2600 : V.small ? 220 : 900) * (0.8 + ((i * 37) % 41) / 100) * (CAPITAL[V.name] ? 2.5 : 1)), sum = NAT.map(() => 0), made = NAT.map(() => 0); VS.forEach((V, i) => { sum[natOf(V)] += raw[i]; });
     VS.forEach((V, i) => {   // 마을 수가 달라도 세 나라의 백성은 정한 비(PEOPLE)로
       BASE[V.id] = Math.round(raw[i] * CFG.PEOPLE[natOf(V)] * sum[0] / sum[natOf(V)] / 10) * 10; const L = R.local(V), a = [0, 1, 2].map(j => L.reduce((s, m) => s + LAND[R.traitOf(m)][j], L.length ? 0 : [1, 0.3, 0.5][j]) / Math.max(1, L.length) + ((JOBF[V.job] || [])[j] || 0)), n = a[0] + a[1] + a[2];
       const f = Math.min(1.3, Math.max(0.8, 0.7 + n * 0.12)) * (V.big ? 0.85 : V.small ? 1.2 : 1); FOOD[V.id] = a.map(x => x / n * f); made[natOf(V)] += BASE[V.id] * f;
     });
-    const tot = [0, 0, 0]; VS.forEach(V => { tot[natOf(V)] += BASE[V.id]; }); VS.forEach(V => { const n = natOf(V); FOOD[V.id] = FOOD[V.id].map(x => +(x * CFG.FERT * tot[n] / made[n]).toFixed(3)); });
+    const tot = NAT.map(() => 0); VS.forEach(V => { tot[natOf(V)] += BASE[V.id]; }); VS.forEach(V => { const n = natOf(V); FOOD[V.id] = FOOD[V.id].map(x => +(x * CFG.FERT * tot[n] / made[n]).toFixed(3)); });
   }
   const eat = s => s.pop / 100, days = s => s.food / Math.max(0.01, eat(s));
   // 오늘 나는 먹을 것 [농사, 고기잡이, 사냥]
   const crop = (V, s, h, hot) => { const n = ((h % 360) + 360) % 360, k = BASE[V.id] / 100 * Math.pow(s.pop / BASE[V.id], 0.6) * harvest(VL.VN[V.id], natOf(V), h) * (1 - CFG.HOTCUT * Math.max(0, (hot - 50) / 50)) * (1 + 0.04 * s.w), re = 1 + 0.05 * (s.re || 0), y = window.GoRPGLife.yieldOf(V, h); return FOOD[V.id].map((f, j) => f * YEAR[j](n) * k * (j ? 1 : re * window.GoRPGLand.farm(V, s, h)) * y[j]); };   // y = 그날 날씨 (life.js)
   const MOOD = [['굶주림', '먹을 것이 없어 이웃 마을로 떠나는 사람이 있어요', '#FF6B6B'], ['빠듯함', '하루 두 끼를 죽으로 때워요', '#FF9F45'], ['보통', '세 끼는 거르지 않아요', '#FFD23F'], ['넉넉함', '창고에 곡식이 쌓여 있어요', '#7CF0A0']], moodOf = s => (s.hun >= 1 ? 0 : days(s) < 12 ? 1 : days(s) < 50 ? 2 : 3);
   // 주민이 하는 일 (보여 주기): 일하는 사람은 100명 가운데 58명
-  function jobs(V, s) { const F = FOOD[V.id], f = F[0] + F[1] + F[2], w = s.pop * 0.58, r = 0.7 - 0.12 * (V.big ? 1 : 0), o = [['농부', r * F[0] / f], ['어부', r * F[1] / f], ['사냥꾼', r * F[2] / f], ['채집꾼과 광부', 0.12 + 0.01 * s.w], ['장사꾼', 0.07 + 0.01 * s.m], ['장인', 0.06 + 0.01 * s.f], [['포졸', '도신', '포쾌'][V.nat === 'jp' ? 1 : V.nat === 'cn' ? 2 : 0], 0.03 + 0.01 * s.g]], z = o.reduce((a, x) => a + x[1], 0); return o.map(([n, x]) => [n, Math.round(w * x / z)]).filter(x => x[1] > 0); }
+  function jobs(V, s) { const F = FOOD[V.id], f = F[0] + F[1] + F[2], w = s.pop * 0.58, r = 0.7 - 0.12 * (V.big ? 1 : 0), o = [['농부', r * F[0] / f], ['어부', r * F[1] / f], ['사냥꾼', r * F[2] / f], ['채집꾼과 광부', 0.12 + 0.01 * s.w], ['장사꾼', 0.07 + 0.01 * s.m], ['장인', 0.06 + 0.01 * s.f], [['포졸', '도신', '포쾌', '우크신'][natOf(V)], 0.03 + 0.01 * s.g]], z = o.reduce((a, x) => a + x[1], 0); return o.map(([n, x]) => [n, Math.round(w * x / z)]).filter(x => x[1] > 0); }
   /* ---------- 처음 ---------- */
-  function start(E, vil) { VS.forEach((V, i) => { const s = vil(V.id); if (s.pop) return; s.pop = Math.round(BASE[V.id] * (0.92 + (i * 13 % 17) / 100)); s.food = Math.round(eat(s) * (40 + i * 29 % 40)); s.hun = 0; s.tx0 = s.tax; }); if (!E.n) E.n = NAT.map(() => ({ gold: 6000, news: [], aid: 0, army: 0 })); }
+  function start(E, vil) { VS.forEach((V, i) => { const s = vil(V.id); if (s.pop) return; s.pop = Math.round(BASE[V.id] * (0.92 + (i * 13 % 17) / 100)); s.food = Math.round(eat(s) * (40 + i * 29 % 40)); s.hun = 0; s.tx0 = s.tax; }); if (!E.n) E.n = []; while (E.n.length < NAT.length) E.n.push({ gold: 6000, news: [], aid: 0, army: 0 }); }
   /* ---------- 나라 견주기: 백성 35 · 마을 25 · 안전 20 · 곡식 20 ---------- */
   function power(E, vil) {
     const o = NAT.map(() => ({ pop: 0, base: 0, v: 0, lv: 0, hot: 0, r: 0, food: 0, hun: 0 }));

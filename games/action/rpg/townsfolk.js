@@ -78,6 +78,10 @@
     ['tf_cn18', 1, 'root', [200, 235, 0.3, 0.35]], ['tf_cn19', 0, 'song', [165, 200, 0.3, 0.35]], ['tf_cn20', 0, 'cook'], ['tf_cn21', 0, 'clerk', [200, 230, 0.35, 0.38]], ['tf_cn22', 1, 'herb'], ['tf_cn23', 1, 'maid', [125, 170, 0.3, 0.45]],
     ['tf_cn24', 0, 'hunter'], ['tf_cn25', 0, 'fish'], ['tf_cn26', 1, 'pick', [80, 130, 0.2, 0.35]], ['tf_cn27', 0, 'miner']
   ]];
+  ART[3] = ART[2].filter(a => a[2] !== 'monk');   // 건주여진 (12/30): 걷는 사람 그림은 요동의 이웃인 명나라 사람 그림을 함께 씀
+  // 건주여진에서 달리 부르는 일 [이름, 좌판, 나르는 것, 외치는 말] · 없으면 명나라 것과 같음
+  const JU = { trade: { name: '모피 파는', cry: ['담비 가죽이오! 겨울이 따뜻해지오!', '인삼 보고 가시오!'] }, trip: { name: '떠돌이 의원' }, cook: { name: '양고기 국 파는' }, inn: { name: '젖차 집 하는' }, pick: { name: '버섯 따는', haul: 'm:mush' }, clerk: { name: '글 맡은 박시' }, song: { name: '호금 켜는' }, sell: { name: '떡 파는', cry: ['수수떡이오! 꿀 찍어 드시오!', '따끈한 떡이 왔소!'] } };
+  const at3 = (role, k, x, nat) => (nat === 3 && JU[role] && JU[role][k] != null ? JU[role][k] : Array.isArray(x) ? x[Math.min(nat, 2)] : x);
   // 옷 색: [색상, 진하기 곱, 밝기 곱]. 첫째는 그림 그대로
   const DYE = [null, [212, 0.9, 0.95], [355, 0.95, 0.95], [140, 0.6, 0.85], [32, 0.75, 0.85], [178, 0.7, 0.85], [48, 0.85, 1.12], [222, 0.45, 0.62], [15, 0.9, 1]];
   const PAIR = [['요즘 물건 값이 어떻습디까?', '어제보다는 조금 내렸다오.'], ['밤에 요괴 우는 소리 들었소?', '들었지. 문을 꼭 걸고 잤다오.'], ['아이가 벌써 저리 컸네!', '밥을 두 그릇씩 먹는답니다.'], ['저녁에 우리 집에 들르시오.', '좋지! 나물이라도 들고 가리다.'], ['이장님이 요즘 바쁘시더군.', '마을 일이 어디 하나둘이겠소.'], ['상단 마차가 언제 온답디까?', '길만 안전하면 곧 온다 했소.'], ['허리는 좀 어떠시오?', '약방 약을 먹고 한결 낫다오.'], ['저 사람은 처음 보는 얼굴인데.', '모험가라 하더이다. 요괴를 잡는다던데.']];
@@ -93,8 +97,8 @@
     for (let i = 0; L.length < n && i < n * 4; i++) { const a = i < len ? L0[i] : ord[i % len]; if (!ROLE[a[2]].job) { if (kids >= Math.max(1, Math.round(n * 0.2))) continue; kids++; } L.push(a); }
     L.forEach(([img, sex, role, dye], i) => {
       const NL = LF.NM[nat][sex], R = ROLE[role]; let nm = NL[Math.floor(h(i, 1) * NL.length)]; for (let k = 1; used[nm] && k < NL.length; k++) nm = NL[(NL.indexOf(nm) + 1) % NL.length]; used[nm] = 1;
-      const seen = cnt[img] = (cnt[img] || 0) + 1, age = !R.job ? 6 + Math.floor(h(i, 2) * 6) : R.suf || R.old ? 62 + Math.floor(h(i, 2) * 20) : 18 + Math.floor(h(i, 2) * 36), at = x => (Array.isArray(x) ? x[nat] : x);
-      out.push({ i, img, sex, role, R, nat, age, job: R.job || '', mat: at(R.mat), haul: at(R.haul), cry: R.cryN ? R.cryN[nat] : R.cry, name: R.only ? R.name[nat] : `${R.name[nat]} ${nm}${R.suf || ''}`, trait: LF.TR[Math.floor(h(i, 3) * LF.TR.length)], dye: dye && seen > 1 ? 1 + (Math.floor(h(i, 4) * 3) + (seen - 1) * 3) % (DYE.length - 1) : 0, zone: dye, size: 0.95 + h(i, 5) * 0.1, home: Math.floor(i / 2.5) });
+      const seen = cnt[img] = (cnt[img] || 0) + 1, age = !R.job ? 6 + Math.floor(h(i, 2) * 6) : R.suf || R.old ? 62 + Math.floor(h(i, 2) * 20) : 18 + Math.floor(h(i, 2) * 36);
+      out.push({ i, img, sex, role, R, nat, age, job: R.job || '', mat: at3(role, 'mat', R.mat, nat), haul: at3(role, 'haul', R.haul, nat), cry: nat === 3 && JU[role] && JU[role].cry || (R.cryN ? R.cryN[Math.min(nat, 2)] : R.cry), name: R.only ? at3(role, 'name', R.name, nat) : `${at3(role, 'name', R.name, nat)} ${nm}${R.suf || ''}`, trait: LF.TR[Math.floor(h(i, 3) * LF.TR.length)], dye: dye && seen > 1 ? 1 + (Math.floor(h(i, 4) * 3) + (seen - 1) * 3) % (DYE.length - 1) : 0, zone: dye, size: 0.95 + h(i, 5) * 0.1, home: Math.floor(i / 2.5) });
     });
     return out;
   }

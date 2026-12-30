@@ -31,7 +31,7 @@
 
   const PRE = [[/수정/, 'crystal'], [/눈|얼음|고드름|서리|빙하|설산/, 'ice'], [/바다|산호|파도|물|갯벌|안개/, 'pearl'], [/용암|불|마그마|화산|온천/, 'lava'], [/벚꽃|꽃/, 'petal'], [/모래|자갈|바위/, 'stone']];
   const RULE = [
-    [/누리카베/, 'stone', 'wood'], [/네코마타|족제비|너구리|원숭이|궁기|낙타/, 'hide', 'fang'], [/쓰치구모/, 'web', 'sting'], [/라이주/, 'fang', 'hide'], [/유키온나/, 'ice', 'cloth'], [/필방/, 'feather', 'lava'], [/상류$/, 'scale', 'sting'], [/도철|괴수 연/, 'horn', 'hide'], [/판다/, 'hide', 'bamboo'],   // 12/30 일본·중국만의 요괴와 동물
+    [/누리카베/, 'stone', 'wood'], [/네코마타|족제비|너구리|원숭이|궁기$|낙타/, 'hide', 'fang'], [/쓰치구모/, 'web', 'sting'], [/라이주/, 'fang', 'hide'], [/유키온나/, 'ice', 'cloth'], [/필방/, 'feather', 'lava'], [/상류$/, 'scale', 'sting'], [/도철|괴수 연/, 'horn', 'hide'], [/판다/, 'hide', 'bamboo'],   // 12/30 일본·중국만의 요괴와 동물
     [/병마용/, 'clay', 'iron'], [/강시/, 'paper', 'cloth'], [/우산/, 'paper', 'wood'], [/갓파|집게|현무/, 'shell', 'pearl'], [/텐구/, 'feather', 'horn'], [/돌사자/, 'stone', 'fang'],
     [/도깨비불/, 'dust', '*lava'], [/도깨비|오니/, 'horn', '*cloth'], [/여우|구미호/, 'fox', 'foxbead'],
     [/망령|원혼|옥졸|판관/, 'soul', 'cloth'], [/슬라임|온천/, 'jelly', '*vine'], [/버섯/, 'mush', 'petal'],

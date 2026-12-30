@@ -22,7 +22,8 @@
   const LIST = [
     ['송상', '개성', 3, '#FF6B6B', '신용을 가장 무겁게 여겨요'], ['경강상단', '한양', 3, '#FFD23F', '가까운 곳을 부지런히 오가요'], ['만상', '의주', 2, '#7CF0A0', '국경 너머 먼 길을 좋아해요'],
     ['내상', '동래', 2, '#5FD0FF', '바닷길 장사에 밝아요'], 
-    ['오사카 상단', '오사카', 3, '#C78BFF', '큰 장사를 즐겨요'], ['에도 상단', '에도', 2, '#FF9F45', '부지런히 새 길을 열어요'], ['하카타 상단', '후쿠오카', 1, '#FFB0D8', '이웃 나라 물건을 좋아해요'], ['산서 상단', '북경', 3, '#FF7AC8', '돈을 모아 크게 써요'], ['휘주 상단', '남경', 2, '#D8FF8A', '차와 비단을 잘 골라요'], ['광동 상단', '광동 광주', 1, '#9CFFD8', '먼바다 물건을 잘 알아봐요']
+    ['오사카 상단', '오사카', 3, '#C78BFF', '큰 장사를 즐겨요'], ['에도 상단', '에도', 2, '#FF9F45', '부지런히 새 길을 열어요'], ['하카타 상단', '후쿠오카', 1, '#FFB0D8', '이웃 나라 물건을 좋아해요'], ['산서 상단', '북경', 3, '#FF7AC8', '돈을 모아 크게 써요'], ['휘주 상단', '남경', 2, '#D8FF8A', '차와 비단을 잘 골라요'], ['광동 상단', '광동 광주', 1, '#9CFFD8', '먼바다 물건을 잘 알아봐요'],
+    ['건주 상단', '무순', 2, '#FFA766', '모피와 인삼을 싣고 국경을 넘어요']   // 12/30 네 번째 나라 · 새 상단은 맨 끝에만
   ].map(([name, home, lv, color, desc], i) => ({ i, name, home: homeOf(home), homeName: home, lv, color, desc }));
   const CAP0 = [0, 20000, 60000, 150000], CAR0 = [0, 2, 2, 3];
   /* ---------- 길 (마을과 마을 사이) ---------- */
@@ -51,9 +52,13 @@
     E.hot = ROAD.map(r => hot0(r.i)); E.inf = {}; KR.VIL.forEach(v => { E.inf[v.id] = LIST.map(() => 0); });
     E.g = LIST.map(L => { E.inf[L.home][L.i] = 100; VL.near(L.home).slice(0, 3).forEach(n => { E.inf[n[0]][L.i] = 45; }); return { cap: CAP0[L.lv], lv: L.lv, may: t + rnd() * DAY, news: [], car: Array.from({ length: CAR0[L.lv] }, () => ({ at: L.home, st: 'r', arr: t + rnd() * H })) }; });
   }
+  function grow(E, t, rnd) {   // 마을·길·상단이 늘어나기 전에 저장한 이 기기의 세상: 없는 것만 채움
+    for (let i = E.hot.length; i < ROAD.length; i++) E.hot[i] = hot0(i); KR.VIL.forEach(v => { const a = E.inf[v.id] || (E.inf[v.id] = []); while (a.length < LIST.length) a.push(0); });
+    LIST.slice(E.g.length).forEach(L => { E.inf[L.home][L.i] = 100; VL.near(L.home).slice(0, 3).forEach(n => { E.inf[n[0]][L.i] = 45; }); E.g.push({ cap: CAP0[L.lv], lv: L.lv, may: t + rnd() * DAY, news: [], car: Array.from({ length: CAR0[L.lv] }, () => ({ at: L.home, st: 'r', arr: t + rnd() * H })) }); });
+  }
   /* ---------- 세상 굴리기: 10분에 한 번. W = village.js engine 의 { stock, vil, oAdd }, MK = market.js ---------- */
   function tick(E, W, MK, t, rnd) {
-    if (!E.g) seed(E, t, rnd);
+    if (!E.g) seed(E, t, rnd); else if (E.hot.length < ROAD.length || E.g.length < LIST.length) grow(E, t, rnd);
     const { stock, vil, oAdd } = W, esc = KG().on(E, t, 'G').map(o => +o.x), P = VL.PRICE, news = (g, a) => { const n = E.g[g].news; n.unshift(a); if (n.length > 8) n.length = 8; }, vnews = (v, a) => { const n = vil(v).news; n.unshift(a); if (n.length > 12) n.length = 12; };
     const own = {}, cnt = LIST.map(() => 0); KR.VIL.forEach(v => { const o = own[v.id] = ownOf(E.inf[v.id]); if (o >= 0) cnt[o]++; });
     // 요괴 기세

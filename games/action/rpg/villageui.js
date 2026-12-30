@@ -1,32 +1,32 @@
 /* =========================================================
  * skillcom RPG — 살아가는 마을의 화면: 일꾼 · 보부상 · 이장 댁 「마을 살림」 · 출입 금지 (선생님 2026-12-27)
  *  셈은 village.js · 재고는 market.js · craft.js 다음에 부를 것 · game.js 가 engine 을 만들어 씀 (vill)
- *  JOB : 채집물을 가져오는 일꾼. mats = 가져오는 것, img = 나라마다 쓰는 그림, name = [한반도, 일본, 중국]
+ *  JOB : 채집물을 가져오는 일꾼. mats = 가져오는 것, img = 나라마다 쓰는 그림, name = [한반도, 일본, 명나라, 건주여진]
  * ========================================================= */
 (function () {
   'use strict';
   const VL = window.GoRPGVillage, MK = window.GoRPGMarket, D = window.GoRPGData, KR = D.KOREA, ITEMS = D.ITEMS, CR = window.GoRPGCraft;
   const JOB = {
-    약초꾼: { name: ['약초꾼', '약초 캐는 사람', '약초꾼'], img: ['npc_vil3', 'npc_jp4', 'npc_cn4'], color: '#9AF0B0', mats: ['mugwort', 'herbs', 'mush', 'petal'], lines: ['약초는 뿌리를 조금 남겨 두어야 내년에 또 난다네.', '약방에서 급하다기에 새벽부터 산에 다녀왔지.'] },
-    심마니: { name: ['심마니', '산나물 캐는 사람', '산삼 캐는 사람'], img: ['npc_vil3', 'npc_jp4', 'npc_cn4'], color: '#FFB0C0', mats: ['ginseng', 'honey', 'snowflower'], lines: ['산에 들 때는 마음부터 깨끗이 해야 한다네.', '산삼을 보면 심봤다 하고 세 번 외치지.'] },
-    농부: { name: ['농부', '농부', '농부'], img: ['npc_vil2', 'npc_jp2', 'npc_cn4'], color: '#FFE45C', mats: ['cotton', 'tea', 'silk'], lines: ['목화는 밤이슬이 마른 뒤에 따야 하얗다네.', '두레가 모이면 넓은 밭도 하루면 끝나지.'] },
-    연못지기: { name: ['연밥 따는 사람', '연밥 따는 사람', '연밥 따는 사람'], img: ['npc_vil1', 'npc_jp3', 'npc_cn3'], color: '#9CFFD8', mats: ['lotus', 'jelly', 'vine'], lines: ['연잎은 아침 일찍 따야 싱싱하답니다.', '연못가에는 미끄러운 젤리가 많으니 조심하세요.'] },
-    나무꾼: { name: ['나무꾼', '나무꾼', '나무꾼'], img: ['npc_vil2', 'npc_jp2', 'npc_cn4'], color: '#9AF0B0', mats: ['wood', 'resin', 'bamboo'], lines: ['한 그루를 베면 어린 나무를 한 그루 심는다네.', '송진은 불씨를 살릴 때 으뜸이지.'] },
-    어부: { name: ['어부', '어부', '어부'], img: ['npc_vil4', 'npc_jp2', 'npc_cn4'], color: '#8FE3FF', mats: ['scale', 'coral'], lines: ['물때를 알아야 그물이 묵직해지지.', '작은 고기는 놓아주어야 바다가 넉넉해.'] },
-    잠녀: { name: ['잠녀', '아마', '진주 캐는 사람'], img: ['npc_vil1', 'npc_jp3', 'npc_cn3'], color: '#FFC0E8', mats: ['pearl', 'conch', 'seaweed'], lines: ['숨을 참고 들어가면 바다 밑이 훤히 보인답니다.', '욕심내지 않고 숨이 남을 때 올라와야 해요.'] },
-    염한: { name: ['소금 굽는 염한', '소금 굽는 사람', '소금 굽는 사람'], img: ['npc_vil4', 'npc_jp2', 'npc_cn2'], color: '#FFFFFF', mats: ['salt'], lines: ['바닷물을 졸이고 또 졸여야 소금이 된다네.', '소금은 산골로 갈수록 귀한 대접을 받지.'] },
-    광부: { name: ['광부', '광부', '광부'], img: ['npc_vil4', 'npc_jp2', 'npc_cn2'], color: '#9AE6FF', mats: ['iron', 'stone', 'copper', 'silver', 'gold', 'crystal', 'ice', 'jade', 'sulfur', 'obsidian', 'lava', 'powder'], lines: ['곡괭이 소리가 맑으면 좋은 돌이 있다는 뜻이지.', '굴에는 꼭 둘이 함께 들어간다네.'] },
-    사냥꾼: { name: ['사냥꾼', '사냥꾼', '사냥꾼'], img: ['npc_vil4', 'npc_jp2', 'npc_cn2'], color: '#FF9F45', mats: ['hide', 'fang', 'fox', 'horn', 'bone'], lines: ['바람을 안고 다가가야 짐승이 모른다네.', '새끼 밴 짐승은 잡지 않는 것이 약속이야.'] },
-    응사: { name: ['매를 부리는 응사', '매 부리는 사람', '매 부리는 사람'], img: ['npc_vil4', 'npc_jp2', 'npc_cn2'], color: '#FFE0A0', mats: ['feather', 'bat'], lines: ['매는 배가 조금 고파야 잘 난다네.', '시치미를 떼면 누구 매인지 알 수가 없지.'] },
-    땅꾼: { name: ['땅꾼', '뱀 잡는 사람', '뱀 잡는 사람'], img: ['npc_vil3', 'npc_jp2', 'npc_cn4'], color: '#D8FF8A', mats: ['sting', 'web', 'dust'], lines: ['풀숲을 막대로 툭툭 치며 걸어야 안전하지.', '독도 잘 쓰면 약이 된다네.'] },
-    도공: { name: ['도공', '도공', '도공'], img: ['npc_vil4', 'npc_jp2', 'npc_cn2'], color: '#FFF4D0', mats: ['celadon', 'glass', 'clay'], lines: ['가마 불은 사흘 밤낮을 지켜봐야 한다네.', '금이 간 그릇은 아까워도 깨고 다시 빚지.'] },
-    베짜는이: { name: ['베 짜는 사람', '베 짜는 사람', '비단 짜는 사람'], img: ['npc_vil1', 'npc_jp3', 'npc_cn3'], color: '#FFC0E8', mats: ['cloth', 'paper'], lines: ['실이 고르면 베도 고와진답니다.', '한 필을 짜려면 꼬박 며칠이 걸려요.'] },
-    장꾼: { name: ['장꾼', '떠돌이 상인', '찻길 상인'], img: ['jo_porter', 'npc_jp2', 'npc_cn2'], color: '#FFE45C', mats: ['coin', 'soul', 'shell', 'foxbead', 'core'], lines: ['닷새마다 서는 장을 따라 걷는다오.', '싸게 사서 비싸게 파는 것이 장사지. 저울은 속이지 않는다오.'] }
+    약초꾼: { name: ['약초꾼', '약초 캐는 사람', '약초꾼', '약초 캐는 사람'], img: ['npc_vil3', 'npc_jp4', 'npc_cn4', 'npc_ju4'], color: '#9AF0B0', mats: ['mugwort', 'herbs', 'mush', 'petal'], lines: ['약초는 뿌리를 조금 남겨 두어야 내년에 또 난다네.', '약방에서 급하다기에 새벽부터 산에 다녀왔지.'] },
+    심마니: { name: ['심마니', '산나물 캐는 사람', '산삼 캐는 사람', '인삼 캐는 사람'], img: ['npc_vil3', 'npc_jp4', 'npc_cn4', 'npc_ju4'], color: '#FFB0C0', mats: ['ginseng', 'honey', 'snowflower'], lines: ['산에 들 때는 마음부터 깨끗이 해야 한다네.', '산삼을 보면 심봤다 하고 세 번 외치지.'] },
+    농부: { name: ['농부', '농부', '농부', '농부'], img: ['npc_vil2', 'npc_jp2', 'npc_cn4', 'npc_ju2'], color: '#FFE45C', mats: ['cotton', 'tea', 'silk'], lines: ['목화는 밤이슬이 마른 뒤에 따야 하얗다네.', '두레가 모이면 넓은 밭도 하루면 끝나지.'] },
+    연못지기: { name: ['연밥 따는 사람', '연밥 따는 사람', '연밥 따는 사람', '연밥 따는 사람'], img: ['npc_vil1', 'npc_jp3', 'npc_cn3', 'npc_ju3'], color: '#9CFFD8', mats: ['lotus', 'jelly', 'vine'], lines: ['연잎은 아침 일찍 따야 싱싱하답니다.', '연못가에는 미끄러운 젤리가 많으니 조심하세요.'] },
+    나무꾼: { name: ['나무꾼', '나무꾼', '나무꾼', '나무꾼'], img: ['npc_vil2', 'npc_jp2', 'npc_cn4', 'npc_ju4'], color: '#9AF0B0', mats: ['wood', 'resin', 'bamboo'], lines: ['한 그루를 베면 어린 나무를 한 그루 심는다네.', '송진은 불씨를 살릴 때 으뜸이지.'] },
+    어부: { name: ['어부', '어부', '어부', '어부'], img: ['npc_vil4', 'npc_jp2', 'npc_cn4', 'npc_ju4'], color: '#8FE3FF', mats: ['scale', 'coral'], lines: ['물때를 알아야 그물이 묵직해지지.', '작은 고기는 놓아주어야 바다가 넉넉해.'] },
+    잠녀: { name: ['잠녀', '아마', '진주 캐는 사람', '진주 캐는 사람'], img: ['npc_vil1', 'npc_jp3', 'npc_cn3', 'npc_ju3'], color: '#FFC0E8', mats: ['pearl', 'conch', 'seaweed'], lines: ['숨을 참고 들어가면 바다 밑이 훤히 보인답니다.', '욕심내지 않고 숨이 남을 때 올라와야 해요.'] },
+    염한: { name: ['소금 굽는 염한', '소금 굽는 사람', '소금 굽는 사람', '소금 굽는 사람'], img: ['npc_vil4', 'npc_jp2', 'npc_cn2', 'npc_ju2'], color: '#FFFFFF', mats: ['salt'], lines: ['바닷물을 졸이고 또 졸여야 소금이 된다네.', '소금은 산골로 갈수록 귀한 대접을 받지.'] },
+    광부: { name: ['광부', '광부', '광부', '광부'], img: ['npc_vil4', 'npc_jp2', 'npc_cn2', 'npc_ju2'], color: '#9AE6FF', mats: ['iron', 'stone', 'copper', 'silver', 'gold', 'crystal', 'ice', 'jade', 'sulfur', 'obsidian', 'lava', 'powder'], lines: ['곡괭이 소리가 맑으면 좋은 돌이 있다는 뜻이지.', '굴에는 꼭 둘이 함께 들어간다네.'] },
+    사냥꾼: { name: ['사냥꾼', '사냥꾼', '사냥꾼', '숲의 사냥꾼'], img: ['npc_vil4', 'npc_jp2', 'npc_cn2', 'npc_ju2'], color: '#FF9F45', mats: ['hide', 'fang', 'fox', 'horn', 'bone'], lines: ['바람을 안고 다가가야 짐승이 모른다네.', '새끼 밴 짐승은 잡지 않는 것이 약속이야.'] },
+    응사: { name: ['매를 부리는 응사', '매 부리는 사람', '매 부리는 사람', '해동청을 부리는 사람'], img: ['npc_vil4', 'npc_jp2', 'npc_cn2', 'npc_ju2'], color: '#FFE0A0', mats: ['feather', 'bat'], lines: ['매는 배가 조금 고파야 잘 난다네.', '시치미를 떼면 누구 매인지 알 수가 없지.'] },
+    땅꾼: { name: ['땅꾼', '뱀 잡는 사람', '뱀 잡는 사람', '뱀 잡는 사람'], img: ['npc_vil3', 'npc_jp2', 'npc_cn4', 'npc_ju4'], color: '#D8FF8A', mats: ['sting', 'web', 'dust'], lines: ['풀숲을 막대로 툭툭 치며 걸어야 안전하지.', '독도 잘 쓰면 약이 된다네.'] },
+    도공: { name: ['도공', '도공', '도공', '도공'], img: ['npc_vil4', 'npc_jp2', 'npc_cn2', 'npc_ju2'], color: '#FFF4D0', mats: ['celadon', 'glass', 'clay'], lines: ['가마 불은 사흘 밤낮을 지켜봐야 한다네.', '금이 간 그릇은 아까워도 깨고 다시 빚지.'] },
+    베짜는이: { name: ['베 짜는 사람', '베 짜는 사람', '비단 짜는 사람', '베 짜는 사람'], img: ['npc_vil1', 'npc_jp3', 'npc_cn3', 'npc_ju3'], color: '#FFC0E8', mats: ['cloth', 'paper'], lines: ['실이 고르면 베도 고와진답니다.', '한 필을 짜려면 꼬박 며칠이 걸려요.'] },
+    장꾼: { name: ['장꾼', '떠돌이 상인', '찻길 상인', '모피 상인'], img: ['jo_porter', 'npc_jp2', 'npc_cn2', 'npc_ju2'], color: '#FFE45C', mats: ['coin', 'soul', 'shell', 'foxbead', 'core'], lines: ['닷새마다 서는 장을 따라 걷는다오.', '싸게 사서 비싸게 파는 것이 장사지. 저울은 속이지 않는다오.'] }
   };
   const JOBOF = {}; Object.keys(JOB).forEach(j => JOB[j].mats.forEach(k => { JOBOF[k] = j; }));
-  const GUARD = { name: ['포졸', '순찰 도는 무사', '순찰 도는 포쾌'], img: ['jo_militia', 'jo_militia', 'jo_militia'], color: '#FFB0A0', lines: ['요즘 길목에 도적이 있으니 조심하시오.', '이장님이 걷은 세금으로 순찰을 늘렸소.'] };
-  const PED = { name: ['보부상', '행상', '행상'], img: ['jo_porter', 'npc_jp2', 'npc_cn2'], color: '#FFE45C' };
-  const natI = V => (V.nat === 'jp' ? 1 : V.nat === 'cn' ? 2 : 0), nm = k => ITEMS['m_' + k].name, F = n => Math.round(n).toLocaleString('ko-KR');
+  const GUARD = { name: ['포졸', '순찰 도는 무사', '순찰 도는 포쾌', '순찰 도는 우크신'], img: ['jo_militia', 'jo_militia', 'jo_militia', 'rs_ju0'], color: '#FFB0A0', lines: ['요즘 길목에 도적이 있으니 조심하시오.', '이장님이 걷은 세금으로 순찰을 늘렸소.'] };
+  const PED = { name: ['보부상', '행상', '행상', '모피 행상'], img: ['jo_porter', 'npc_jp2', 'npc_cn2', 'npc_ju2'], color: '#FFE45C' };
+  const natI = V => window.GoRPGFolk.natOf(V), nm = k => ITEMS['m_' + k].name, F = n => Math.round(n).toLocaleString('ko-KR');
   const defOf = (J, V, lines) => { const i = natI(V); return { name: J.name[i], img: J.img[i], h: J.img[i] === 'jo_porter' ? 58 : 64, color: J.color, lines: lines || J.lines }; };
   const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
   const left = t => { const m = Math.max(1, Math.ceil((t - Date.now()) / 6e4)); return m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}`; };

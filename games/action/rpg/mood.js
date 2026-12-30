@@ -68,7 +68,7 @@
 
   /* ---------- 화면. U = guildui.js 가 넘겨주는 것 { W, call, row, bar, nm, vName, jo, F, load } ---------- */
   const STEP = [[20, '폭발 직전', '#FF6B6B', '백성이 더는 참지 못해요. 도적이 되는 사람까지 있어요'], [35, '들끓음', '#FF9F45', '장터마다 이장을 탓하는 소리가 들려요'], [55, '보통', '#FFD23F', '불평도 있지만 살 만하다고 해요'], [75, '좋음', '#7CF0A0', '이장을 믿고 따라요'], [101, '태평성대', '#8FE3FF', '노랫소리가 끊이지 않아요']], stepOf = m => STEP.find(x => m < x[0]);
-  const CN = ['먹을 것', '세금', '난리', '안전', '이장'], ENV = ['암행어사', '감찰관', '순안어사'], FOODS = () => window.GoRPGPaper.CFG.FOOD;
+  const CN = ['먹을 것', '세금', '난리', '안전', '이장'], ENV = ['암행어사', '감찰관', '순안어사', '칸의 자르구치'], FOODS = () => window.GoRPGPaper.CFG.FOOD;
   let WD = () => ({});   // 세상 소식(rpg_world_get)의 mo 를 읽는 곳
   const daysAt = v => { const st = window.GoRPGMarket && window.GoRPGMarket.state(BY[v]); if (st && st.s.food != null && st.s.pop) return FO.days(st.s); const a = (WD().mo || {}).d; return a ? a[VL.VN[v]] : null; };
   // 곡식이 스무 날치보다 적은 마을은 먹을 채집물도 비싸짐 (많아야 1.6배). alive.js 의 물가가 곱함
@@ -96,11 +96,11 @@
       return `<p class="sub">마을은 거둔 곡식을 날마다 먹어요. 모자라면 값이 오르고 백성이 떠나요. 굶주림, 무거운 세금, 균열과 전쟁의 피해가 쌓이면 <b>민심</b>이 떨어지고, 20보다 낮은 날이 이어지면 도적이 나오거나 이장이 바뀌거나 민란이 일어나요.</p>`
         + (b.n ? `<ul class="rg-list">${row(big(`${b.n}섬`, '#FFE45C'), `${vName(b.v)}에서 산 곡식을 지고 있어요`, '아래 「곡식이 모자란 마을」의 이장 댁에 넘기세요')}</ul>` : '')
         + (ups.length ? `<h4 style="color:#FF9A8A">민란이 일어난 마을</h4><ul class="rg-list">${ups.map(x => row(big('민란', '#FF6B6B', 17), x.V.name, `${tag(x)} · 민심 ${x.m} · 가라앉기까지 ${left(M.up[x.V.id])}`)).join('')}</ul>` : '')
-        + `<h4>세 나라의 민심</h4><ul class="rg-list">${[0, 1, 2].map(i => { const B = L.filter(x => x.n === i), m = Math.round(avg(B, 'm')), [, n, c] = stepOf(m), t = Math.round(M.tr[i] * 100); return row(big(m, c), `${FO.NAT[i][1]} <small style="color:${c}">${n}</small>`, `나라 세금 <b style="color:${t > 20 ? '#FF9F45' : t < 20 ? '#7CF0A0' : '#FFD23F'}">${t}%</b>${t > 20 ? ' (금고가 비어 무겁게 걷어요)' : t < 20 ? ' (금고가 넉넉해 가볍게 걷어요)' : ''} · 곡식 평균 ${Math.round(avg(B, 'd'))}일치${bar(m, 100, c)}`); }).join('')}</ul>`
+        + `<h4>네 나라의 민심</h4><ul class="rg-list">${FO.NAT.map((_, i) => { const B = L.filter(x => x.n === i), m = Math.round(avg(B, 'm')), [, n, c] = stepOf(m), t = Math.round(M.tr[i] * 100); return row(big(m, c), `${FO.NAT[i][1]} <small style="color:${c}">${n}</small>`, `나라 세금 <b style="color:${t > 20 ? '#FF9F45' : t < 20 ? '#7CF0A0' : '#FFD23F'}">${t}%</b>${t > 20 ? ' (금고가 비어 무겁게 걷어요)' : t < 20 ? ' (금고가 넉넉해 가볍게 걷어요)' : ''} · 곡식 평균 ${Math.round(avg(B, 'd'))}일치${bar(m, 100, c)}`); }).join('')}</ul>`
         + `<h4>곡식이 모자란 마을</h4><ul class="rg-list">${hungry.length ? hungry.map(gr).join('') : '<li class="rg-row">지금은 곡식이 모자란 마을이 없어요</li>'}</ul><h4>${FO.NAT[nat][1]}에서 곡식을 살 수 있는 마을</h4><ul class="rg-list">${rich.length ? rich.map(gr).join('') : '<li class="rg-row">지금은 남는 곡식이 있는 마을이 없어요</li>'}</ul><h4>${FO.NAT[nat][1]}에서 민심이 낮은 마을</h4><ul class="rg-list">${low.map(one).join('')}</ul>`;
     }
     /* ---- 마을에 서 있는 사람 ---- */
-    const IMG = [['npc_vil1', 'npc_vil4', 'jo_militia'], ['npc_jp3', 'npc_jp2', 'npc_jp2'], ['npc_cn3', 'npc_cn2', 'npc_cn4']];
+    const IMG = [['npc_vil1', 'npc_vil4', 'jo_militia'], ['npc_jp3', 'npc_jp2', 'npc_jp2'], ['npc_cn3', 'npc_cn2', 'npc_cn4'], ['npc_ju3', 'npc_ju2', 'npc_ju4']];
     function defs(V, st) { return st && st.mo && st.mo.til != null ? [] : folk(V, st); }   // 민란 때 모인 사람은 crowd() 가 따로 세움
     function folk(V, st) {
       const o = st && st.mo, s = st && st.s; if (!o) return []; const I = IMG[FO.natOf(V)], w = o.c.indexOf(Math.min(...o.c)), WHY = ['창고가 바닥인데 곡식 값만 오르고 있소!', '세금이 너무 무겁소. 남는 것이 없소!', '집이 무너졌는데 돌봐 주는 이가 없소!', '길이 험해 장에도 못 나가오!', '이장이 세금을 빼돌린다는 소문이 파다하오!'];
