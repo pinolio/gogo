@@ -274,12 +274,12 @@
   }
   // 궁궐 담 옆면 (위에서 본 모습) · capital.js
   function sideWall(x, T, map, [tx, y0, y1]) {
-    const X = tx * TS + 6, Y = y0 * TS - 30, L = (y1 - y0 + 1) * TS + 30, P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); }, cn = map.M.nat === 'cn', roof = cn ? ['#B8862C', '#8A5E1A', '#E8BC54'] : ['#3B4356', '#20283A', '#6A7690'];
+    const X = tx * TS + 6, Y = y0 * TS - 30, L = (y1 - y0 + 1) * TS + 30, P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); }, cn = map.M.nat !== 'jp', roof = cn ? ['#B8862C', '#8A5E1A', '#E8BC54'] : ['#3B4356', '#20283A', '#6A7690'];
     P(X - 3, Y, 26, L, 'rgba(30,18,10,.32)'); P(X, Y, 20, L, roof[0]); for (let b = 0; b < L; b += 9) { P(X, Y + b, 20, 1, roof[1]); P(X, Y + b + 1, 20, 1, roof[2]); } P(X + 8, Y, 4, L, roof[1]); P(X + 9, Y, 2, L, roof[2]);
   }
   function walls(map, T, x) {
     const I = map.inner || { x: 0, y: 0, w: map.w, h: map.h }, { w, h } = I, gates = map.gates.concat(map.view || []).map(g => { const o = g.side === 'u' || g.side === 'd' ? I.x : I.y; return { side: g.side, a0: (g.zone ? g.wa0 : g.a0) - o, a1: (g.zone ? g.wa1 : g.a1) - o }; }), jp = map.M.nat === 'jp', W = w * TS, H = h * TS, P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); };
-    x.save(); x.translate(I.x * TS, I.y * TS); T = Object.assign({}, T, { wa: map.wallArt && map.M.nat !== 'cn' ? map.wallArt : '' });
+    x.save(); x.translate(I.x * TS, I.y * TS); T = Object.assign({}, T, { wa: map.wallArt && map.M.nat !== 'cn' && map.M.nat !== 'ju' ? map.wallArt : '' });
     const runs = (s, n) => { const o = []; let a = 0; for (let k = 0; k <= n; k++) if (k === n || gates.some(g => g.side === s && k >= g.a0 && k <= g.a1)) { if (k > a) o.push([a, k - a]); a = k + 1; } return o; };
     runs('u', w).forEach(([a, n]) => { face(x, T, jp, a * TS, 0, n * TS, 3 * TS - 6); const g = x.createLinearGradient(0, 3 * TS - 6, 0, 3 * TS + 18); g.addColorStop(0, 'rgba(20,14,30,.4)'); g.addColorStop(1, 'rgba(20,14,30,0)'); x.fillStyle = g; x.fillRect(a * TS, 3 * TS - 6, n * TS, 24); });
     ['l', 'r'].forEach(s => runs(s, h).forEach(([a, n]) => { const X = s === 'l' ? 0 : W - 2 * TS, Y = a * TS + (a ? 0 : 0), L = n * TS; if (jp || T.wa) { P(X, Y, 64, L, '#454C5C'); for (let b = 0; b < L; b += 8) { P(X, Y + b, 64, 1, '#262B36'); P(X, Y + b + 1, 64, 2, '#6C7488'); } P(X + 29, Y, 6, L, '#262B36'); P(X + 30, Y, 3, L, '#8C95A8'); } else { P(X, Y, 64, L, '#C9A07A'); for (let b = 0; b < L; b += 16) { P(X + 12, Y + b, 40, 1, '#A07A52'); } for (let b = 0; b < L; b += 32) [X, X + 52].forEach(q => { P(q, Y + b, 12, 21, '#E0B486'); P(q, Y + b + 18, 12, 3, '#8A5C38'); P(q, Y + b + 21, 12, 11, '#A8764E'); }); }

@@ -30,7 +30,8 @@
   const CAMP = {}; SPOT.forEach(([s, v]) => (CAMP[v] = CAMP[v] || []).push(s));   // 마을 → 적이 진을 치는 사냥터
   /* 국경: 나라를 잇는 길에서 몇 마을 안쪽인지. 일본과 명나라는 바로 이어진 길이 없어 바닷길로 건너옴 */
   const EDGE = PAIR.map(() => ({}));
-  { const id = n => (VS.find(v => v.name === n) || {}).id, seeds = PAIR.map(() => new Set()); GU.ROAD.forEach(r => { const a = FO.natOf(BY[r.a]), b = FO.natOf(BY[r.b]); if (a !== b) { const s = seeds[pairOf(a, b)]; s.add(r.a); s.add(r.b); } }); ['이즈하라', '적산 법화원', '임해'].forEach(n => { if (id(n)) seeds[1].add(id(n)); });
+  { const id = n => (VS.find(v => v.name === n) || {}).id, seeds = PAIR.map(() => new Set()); GU.ROAD.forEach(r => { const a = FO.natOf(BY[r.a]), b = FO.natOf(BY[r.b]); if (a !== b) { const s = seeds[pairOf(a, b)]; s.add(r.a); s.add(r.b); } }); ['이즈하라', '적산 법화원', '임해'].forEach(n => { if (id(n)) seeds[1].add(id(n)); }); seeds[DM.NOWAR].clear();   // 일본과 건주여진은 땅이 멀어 전쟁은 하지 않음 (바다 건너 사신만)
+   
     seeds.forEach((S, j) => { let L = [...S]; L.forEach(v => { EDGE[j][v] = 0; }); for (let h = 1; h <= 3; h++) { const N = []; L.forEach(v => (GU.ADJ[v] || []).forEach(r => { const R = GU.ROAD[r], w = R.a === v ? R.b : R.a; if (EDGE[j][w] == null && FO.natOf(BY[w]) === FO.natOf(BY[v]) && PAIR[j].includes(FO.natOf(BY[w]))) { EDGE[j][w] = h; N.push(w); } })); L = N; } }); }
   /* ---------- 나라 사이가 장사에 주는 영향: 0 끊김 · 0.85 관세 · 1 보통 · 1.05 우대 · 1.08 동맹 ---------- */
   const trade = (M, war, a, b) => { if (a === b || !M) return 1; const j = pairOf(a, b); if (war && war.j === j) return 0; const r = M.rel[j]; return M.ally[j] ? CFG.ALLYR : r < CFG.CUT ? 0 : r < CFG.TAX ? 1 - CFG.TAXR : r >= CFG.GOOD ? CFG.GOODR : 1; };
@@ -39,7 +40,7 @@
     const a = FO.natOf(BY[u]), b = FO.natOf(BY[v]); if (a === b || !E.dm) return rev; const j = pairOf(a, b), k = tradeOf(E, u, v); if (E.rf) E.rf.tv[j] = (E.rf.tv[j] || 0) + 1; if (k >= 1) return rev * k; const t = rev * CFG.TAXR; if (E.n) E.n[b].gold += t; if (E.stat) E.stat.관세 = (E.stat.관세 || 0) + t; return rev - t;
   }
   /* ---------- 셈: 10분마다 ---------- */
-  const seed = (E, t) => { const R = E.rf = { id: 0, raid: [], day: FO.dayNo(t), war: null, tr: [0, 0, 0], tv: [0, 0, 0], news: [], v: {} }; VS.forEach(V => { R.v[V.id] = { s: Math.round(full(V) * 0.85), r: 0, d: 0 }; }); return R; };
+  const seed = (E, t) => { const R = E.rf = { id: 0, raid: [], day: FO.dayNo(t), war: null, tr: PAIR.map(() => 0), tv: PAIR.map(() => 0), news: [], v: {} }; VS.forEach(V => { R.v[V.id] = { s: Math.round(full(V) * 0.85), r: 0, d: 0 }; }); return R; };
   const st0 = (R, v) => R.v[v] || (R.v[v] = { s: Math.round(full(BY[v]) * 0.85), r: 0, d: 0 });
   // 군사를 얼마나 둘지: 둘레 요괴 기세가 높을수록, 싸우는 나라와 맞닿을수록 많이
   const want = (E, V) => { const w = E.rf.war, e = w && EDGE[w.j][V.id] != null ? CFG.SBORD : 0; return Math.round(full(V) * Math.min(CFG.SMAX, CFG.SLOW + CFG.SHI * clamp((GU.around(E.hot, V.id) - 20) / 50, 0, 1) + e)); };
@@ -50,7 +51,7 @@
     if (x.d > d0) x.t = t; const p = Math.max(0, Math.min((s.pop || 0) * CFG.POP * dd * wall, (s.pop || 0) - FO.BASE[V.id] * CFG.PMIN)); if (p) { s.pop -= p; x.l = (x.l || 0) + p; } if (I) { I.ru = (I.ru || 0) + x.r - r0; I.dd = (I.dd || 0) + p; } if (E.stat) E.stat.인구잃음 = (E.stat.인구잃음 || 0) + p; return x;
   }
   function tick(E, W, t, rnd) {
-    if (!E.n || !E.dm) return; const R = E.rf || seed(E, t), M = E.dm, day = FO.dayNo(t), stat = (k, n) => { if (E.stat) E.stat[k] = (E.stat[k] || 0) + (n || 1); }, news = a => { R.news.unshift([t, ...a]); if (R.news.length > 16) R.news.length = 16; }, vnews = (v, a) => { const n = W.vil(v).news; n.unshift([t, ...a]); if (n.length > 12) n.length = 12; };
+    if (!E.n || !E.dm) return; const R = E.rf || seed(E, t); while (R.tr.length < PAIR.length) { R.tr.push(0); R.tv.push(0); } const M = E.dm, day = FO.dayNo(t), stat = (k, n) => { if (E.stat) E.stat[k] = (E.stat[k] || 0) + (n || 1); }, news = a => { R.news.unshift([t, ...a]); if (R.news.length > 16) R.news.length = 16; }, vnews = (v, a) => { const n = W.vil(v).news; n.unshift([t, ...a]); if (n.length > 12) n.length = 12; };
     const live = R.raid.filter(x => x.ok == null), busy = v => live.some(x => x.v === v) || M.inv.some(x => x.ok == null && x.v === v);
     const open = (k, v, st, f, need, life) => { const V = BY[v], o = { id: ++R.id, k, v, n: FO.natOf(V), f, st, need: Math.round(need), own: 0, hunt: 0, at: t, till: t + life * 6e4, ok: null, hn: 0, top: '', ru: 0, dd: 0 }; R.raid.unshift(o); live.push(o); news(['o', k, v, f, o.need, st]); vnews(v, ['ro', k, f, o.need]); stat(k === 'r' ? '균열' : '출병'); return o; };
     /* 싸움 */
@@ -86,7 +87,7 @@
     });
     R.tv.forEach((n, j) => { M.rel[j] = Math.min(100, M.rel[j] + Math.min(CFG.TMAX, n * CFG.TREL)); R.tv[j] = 0; });
     PAIR.forEach((p, j) => { if (R.war && R.war.j === j || rnd() >= CFG.EVP) return; const k = Math.floor(rnd() * EVT.length); M.rel[j] = clamp(M.rel[j] + EVT[k][0], 0, 100); news(['m', j, k]); });
-    if (!R.war) { const j = [0, 1, 2].filter(q => M.rel[q] < CFG.WREL && !M.ally[q] && R.tr[q] <= day).sort((a, b) => M.rel[a] - M.rel[b])[0]; if (j != null && rnd() < CFG.WARP) { const P = FO.power(E, W.vil), [a, b] = PAIR[j], z = P[a].score + rnd() * 20 >= P[b].score + rnd() * 20; R.war = { j, a: z ? a : b, b: z ? b : a, at: t, till: t + CFG.WLEN * FO.HD * H, next: t + 6e5, wa: 0, wb: 0 }; M.rel[j] = Math.max(0, M.rel[j] - CFG.FOE); news(['w', R.war.a, R.war.b]); stat('전쟁'); } }
+    if (!R.war) { const j = PAIR.map((_, i) => i).filter(q => q !== DM.NOWAR && M.rel[q] < CFG.WREL && !M.ally[q] && R.tr[q] <= day).sort((a, b) => M.rel[a] - M.rel[b])[0]; if (j != null && rnd() < CFG.WARP) { const P = FO.power(E, W.vil), [a, b] = PAIR[j], z = P[a].score + rnd() * 20 >= P[b].score + rnd() * 20; R.war = { j, a: z ? a : b, b: z ? b : a, at: t, till: t + CFG.WLEN * FO.HD * H, next: t + 6e5, wa: 0, wb: 0 }; M.rel[j] = Math.max(0, M.rel[j] - CFG.FOE); news(['w', R.war.a, R.war.b]); stat('전쟁'); } }
   }
   function close(E, W, I, ok, t) {
     const R = E.rf, s = W.vil(I.v); I.ok = ok; I.till = Math.min(I.till, t); I.ru = Math.round((I.ru || 0) * 10) / 10; R.news.unshift([t, 'e', I.k, I.v, I.f, ok ? 1 : 0, Math.round(I.ru), Math.round(I.dd)]); if (R.news.length > 16) R.news.length = 16; s.news.unshift([t, 're', I.k, I.f, ok ? 1 : 0, Math.round(I.ru), Math.round(I.dd)]); if (s.news.length > 12) s.news.length = 12;

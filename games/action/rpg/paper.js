@@ -23,7 +23,7 @@
     make(E, vil) {
       const p = FO.power(E, vil), f = Date.now() - 24 * H, dm = E.dm;
       return { id: Math.floor(Date.now() / (24 * H)), at: Date.now(), inv: ((dm && dm.inv) || []).filter(x => x.ok != null && x.till > f).slice(0, 3).map(x => ({ v: x.v, n: x.n, ok: x.ok, al: (x.al || []).length, hn: x.hn || 0, top: x.hn ? '나' : '', topn: x.hunt || 0 })),
-        ord: [0, 1, 2].map(n => (E.o || []).find(o => o.n === n && o.at > f)).filter(Boolean).map(o => [o.n, o.k, o.a, o.b, o.x, o.hn || 0]), nat: p.map(a => [a.score, a.pop, a.hun, a.v]), was: null,
+        ord: [0, 1, 2, 3].map(n => (E.o || []).find(o => o.n === n && o.at > f)).filter(Boolean).map(o => [o.n, o.k, o.a, o.b, o.x, o.hn || 0]), nat: p.map(a => [a.score, a.pop, a.hun, a.v]), was: null,
         g: E.g.map((g, i) => [i, g.cap]).sort((a, b) => b[1] - a[1]).slice(0, 3), hun: KR.VIL.map(v => v.id).filter(v => vil(v).hun >= 1).slice(0, 5), hot: GU.ROAD.map(r => [r.a, r.b, Math.round(E.hot[r.i])]).sort((a, b) => b[2] - a[2]).slice(0, 2), dm: dm ? [Math.round(dm.pw), dm.ally.some(x => x > today()) ? 1 : 0] : null, hero: (E.hero || []).filter(h => h[0] > f).slice(0, 6).map(h => h.slice(1)) };
     },
     get() { const { E, vil } = VL.local(); if (!E.n || !E.g) return null; const L = E.hero || [], c = k => L.filter(h => h[2] === k).length; return { p: [loc.make(E, vil)], h: L.slice(0, 12), t: L.length ? [['나', c('I'), c('H'), c('A')]] : [], g: E.give && E.give[0] === today() ? E.give[1] : 0 }; },
@@ -46,7 +46,7 @@
       (d.inv || []).forEach(x => o.push([x.ok ? '승전' : '침공', x.ok ? '#7CF0A0' : '#FF6B6B', x.ok ? `${vName(x.v)}에서 요괴왕의 군세를 막아 냈어요` : `요괴왕의 군세가 ${jo(vName(x.v), '을', '를')} 짓밟았어요`, `${x.al ? `이웃 나라 ${x.al}곳이 원군을 보냈어요 · ` : ''}${x.hn ? `모험가 ${x.hn}명이 함께 싸웠고 ${esc(x.top || '이름 없는 모험가')} 님이 ${F(x.topn)}마리로 으뜸이에요` : '함께 싸운 모험가는 없었어요'}`]));
       if (d.dm) o.push(['요괴왕', '#C78BFF', d.dm[0] >= 80 ? '요괴왕의 힘이 하늘을 찌를 듯해요' : d.dm[0] >= 45 ? '요괴왕이 힘을 모으고 있어요' : '요괴왕이 숨을 고르고 있어요', `요괴왕의 힘 ${d.dm[0]}${d.dm[1] ? ' · 나라들이 손을 잡고 맞서고 있어요' : ''}`]);
       (d.ord || []).forEach(([n, k, a, b, x, hn]) => { const t = U.orderName(k); if (t) o.push(['어명', '#FFD23F', `${king(n)} 「${t}」 명을 내렸어요`, `${VL.BY[a] ? vName(a) : ''}${k === 'H' && VL.BY[b] ? ` ~ ${vName(b)}` : ''}${k === 'H' ? (hn ? ` · 모험가 ${hn}명이 따랐어요` : ' · 아직 따른 모험가가 없어요') : ''}`]); });
-      if (d.nat) { const w = d.was, h = d.nat.reduce((a, x) => a + x[2], 0), v = d.nat.reduce((a, x) => a + x[3], 0); o.push(['백성', '#9AE6FF', d.nat.map((x, i) => `${NK(i)[1]} ${F(x[1])}명`).join(' · '), w ? d.nat.map((x, i) => { const g = Math.round(x[1] - w[i][1]); return `${NK(i)[1]} ${g > 0 ? '+' : ''}${F(g)}`; }).join(' · ') + ' (하루 사이)' : '세 나라의 백성 수예요']);
+      if (d.nat) { const w = d.was, h = d.nat.reduce((a, x) => a + x[2], 0), v = d.nat.reduce((a, x) => a + x[3], 0); o.push(['백성', '#9AE6FF', d.nat.map((x, i) => `${NK(i)[1]} ${F(x[1])}명`).join(' · '), w && w.length === d.nat.length ? d.nat.map((x, i) => { const g = Math.round(x[1] - w[i][1]); return `${NK(i)[1]} ${g > 0 ? '+' : ''}${F(g)}`; }).join(' · ') + ' (하루 사이)' : '네 나라의 백성 수예요']);
         o.push(['곡식', h ? '#FFB36B' : '#7CF0A0', h ? `마을 ${v}곳 가운데 ${h}곳이 굶주리고 있어요` : '굶는 마을이 한 곳도 없어요', h ? `${(d.hun || []).map(vName).join(', ')} · 이장 댁 「마을 살림」에서 먹을 것을 나눌 수 있어요` : '올해 살림이 넉넉해요']); }
       if (d.g && d.g[0]) o.push(['상단', '#FFB0D8', `${jo((GL[d.g[0][0]] || {}).name || '상단', '이', '가')} 으뜸 상단이에요`, d.g.map(([i, c], r) => `${r + 1}위 ${(GL[i] || {}).name} ${F(c)} G`).join(' · ')]);
       if (d.hot && d.hot[0] && d.hot[0][2] >= 55) o.push(['조심', '#FF6B6B', `${jo(vName(d.hot[0][0]), '과', '와')} ${vName(d.hot[0][1])} 사이 길이 가장 위험해요`, `요괴 기세 ${d.hot[0][2]} · 이 길에서 사냥하면 기세가 내려가요`]);
@@ -64,7 +64,7 @@
     /* ---------- 마을의 게시판 · 전령 · 비석 ---------- */
     function defs(V) {
       if (V.small) return []; load(); const i = FO.natOf(V), cap = FO.CAPITAL[V.name], d = (P.p || [])[0], L = d ? lines(d).filter(x => x[0] !== '백성').slice(0, 4).map(x => `${x[2]}!`) : [], out = [{ name: '마을 게시판', img: 'dr_sign', h: 72, color: '#FFD23F', key: 'board', still: true }];
-      if (V.big) out.push({ name: '소식을 외치는 전령', img: ['jo_horse', 'npc_jp1', 'npc_cn1'][i], h: i ? 66 : 92, color: '#9AE6FF', lines: L.length ? L : ['새 소식이오! 새벽마다 새 소식지가 나온다오!'], nearSay: L[0] || '새 소식이오!' });
+      if (V.big) out.push({ name: '소식을 외치는 전령', img: ['jo_horse', 'npc_jp1', 'npc_cn1', 'npc_ju1'][i], h: i ? 66 : 92, color: '#9AE6FF', lines: L.length ? L : ['새 소식이오! 새벽마다 새 소식지가 나온다오!'], nearSay: L[0] || '새 소식이오!' });
       if (cap) out.push({ name: '명예 비석', img: 'gw_stele', h: 128, color: '#9CFFD8', key: 'stele', still: true }); return out;
     }
     // 하루에 한 번 저절로 펼침 (갓 시작한 사람과 싸움 중에는 하지 않음)
@@ -90,7 +90,7 @@
     const admin = () => { const h = Hub(); return !!(live() && h.isAdmin && h.isAdmin()); };
     function healthHtml() {
       if (Date.now() - HL.at > 60e3) { HL.at = Date.now(); call('rpg_health_get', {}, () => null).then(r => { HL = Object.assign({ at: Date.now() }, r || {}); X.redraw(['world']); }).catch(() => {}); } const L = HL.h || [], A = HL.s || []; if (!L.length) return '<p class="sub">점검 기록을 모으고 있어요…</p>'; const m = L[0].m, day = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}시`; };
-      return `<p class="sub">관리자에게만 보여요. 새벽 4시 5분마다 세상을 보관하고 스스로 점검해요.</p><h4>마지막 점검 <small style="color:${L[0].ok ? '#7CF0A0' : '#FF6B6B'}">${L[0].ok ? '문제 없음' : '살펴볼 것이 있어요'}</small></h4><ul class="rg-list">${L[0].bad.map(b => row(big('주의', '#FF6B6B'), esc(b), day(L[0].at))).join('')}${row(big('나라', '#FFD23F'), `조선 ${m.score[0]} · 일본 ${m.score[1]} · 명나라 ${m.score[2]}`, `주민은 보통 때의 ${m.pop}% · 굶는 마을 ${m.hun}/${m.v}곳 · 요괴 기세 평균 ${m.hot}`)}${row(big('돈', '#9AF0B0'), `마을 금고 평균 ${F(m.gold)} G`, `상단 자금 ${F(m.cap[0])} ~ ${F(m.cap[1])} G · 재고가 크게 치우친 물건 ${m.odd}가지 · 서버 저장 공간 ${Math.round(m.db / 1048576)}MB`)}</ul>
+      return `<p class="sub">관리자에게만 보여요. 새벽 4시 5분마다 세상을 보관하고 스스로 점검해요.</p><h4>마지막 점검 <small style="color:${L[0].ok ? '#7CF0A0' : '#FF6B6B'}">${L[0].ok ? '문제 없음' : '살펴볼 것이 있어요'}</small></h4><ul class="rg-list">${L[0].bad.map(b => row(big('주의', '#FF6B6B'), esc(b), day(L[0].at))).join('')}${row(big('나라', '#FFD23F'), m.score.map((x, i) => `${NK(i)[1]} ${x}`).join(' · '), `주민은 보통 때의 ${m.pop}% · 굶는 마을 ${m.hun}/${m.v}곳 · 요괴 기세 평균 ${m.hot}`)}${row(big('돈', '#9AF0B0'), `마을 금고 평균 ${F(m.gold)} G`, `상단 자금 ${F(m.cap[0])} ~ ${F(m.cap[1])} G · 재고가 크게 치우친 물건 ${m.odd}가지 · 서버 저장 공간 ${Math.round(m.db / 1048576)}MB`)}</ul>
         <h4>지난 점검</h4><ul class="rg-list">${L.slice(1, 8).map(x => row(big(x.ok ? '좋음' : '주의', x.ok ? '#7CF0A0' : '#FF6B6B'), day(x.at), x.ok ? `굶는 마을 ${x.m.hun}곳 · 나라 ${x.m.score.join(' / ')}` : x.bad.map(esc).join(' · '))).join('') || '<li class="rg-row">아직 없어요</li>'}</ul><h4>보관한 세상 ${A.length}개</h4><p class="sub">${A.map(x => `${x.id}번 ${day(x.at)}`).join(' · ')}<br>되돌리려면 Claude에게 번호를 말씀해 주세요.</p>`;
     }
     const FN = { e: q => [`어느 모험가가 ${nm(q[2])} ${F(q[3])}개를 나누어 주었어요`, '굶주린 백성이 기운을 차렸어요'] };

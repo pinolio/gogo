@@ -82,6 +82,7 @@ const SHELL = [
   './games/action/rpg/materials.js',
   './games/action/rpg/asia.js',
   './games/action/rpg/asia2.js',
+  './games/action/rpg/jurchen.js',
   './games/action/rpg/harbor.js',
   './games/action/rpg/vground.js',
   './games/action/rpg/natcity.js',

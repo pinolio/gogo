@@ -14,7 +14,7 @@
     kr: { name: '한반도', iw: 2100, ih: 3332, q: MER(131072, 110537, 48037, 1.6644736842 * 2100 / 5060), src: 'korea_in.webp?v=1' },
     jp: { name: '일본', iw: 2100, ih: 2676, q: MER(32768, 27889, 11670, 1.1425462459194777), src: 'japan_in.webp?v=1' },
     cn: { name: '중국', iw: 2700, ih: 2366, q: MER(32768, 24812, 11565, 0.7415545179895633), src: 'china_in.webp?v=2' },
-    all: { name: '세 나라', iw: 2700, ih: 1754, q: MER(16384, 12406, 5782, 1.098901098901099), src: 'asia.webp?v=2' }
+    all: { name: '네 나라', iw: 2700, ih: 1754, q: MER(16384, 12406, 5782, 1.098901098901099), src: 'asia.webp?v=2' }
   };
   const natOf = m => m.nat || 'kr', V = { x: null, y: 0, z: 1, me: '', pick: '' }, U = 3.2;   // 보고 있는 장·가운데 자리·크기 (창이 다시 그려져도 그대로)
   const SD = window.GoRPGSide;
@@ -57,7 +57,7 @@
     const cv = R.querySelector('canvas'), note = R.querySelector('span'), btn = {}; R.querySelectorAll('button').forEach(b => { btn[b.dataset.sky] = b; });
     const vis = new Set(o.visited || []), here = BY[o.me] && (BY[o.me].geo || BY[o.me].sid) ? o.me : ''; if (here) vis.add(here);
     const C = sheet('all'), { POS, ALL, EDGE, VN, SN, NM, RV, IW, IH, BASE } = C;
-    const me = POS[here] ? here : '', dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, cv.clientWidth), H = (h => { note.textContent = '세 나라 · 마을 000/000 · 스테이지 000/000 · 들어준 부탁 00/00'; cv.style.height = h + 'px'; return Math.max(150, h - Math.max(0, panel.scrollHeight - panel.clientHeight)); })(Math.round(o.height() - 2)), c = cv.getContext('2d');
+    const me = POS[here] ? here : '', dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, cv.clientWidth), H = (h => { note.textContent = '네 나라 · 마을 000/000 · 스테이지 000/000 · 들어준 부탁 00/00'; cv.style.height = h + 'px'; return Math.max(150, h - Math.max(0, panel.scrollHeight - panel.clientHeight)); })(Math.round(o.height() - 2)), c = cv.getContext('2d');
     cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const Z0 = Math.min(W / IW, H / IH), Z1 = 11, clampZ = z => Math.max(Z0, Math.min(Z1, z)), P = id => { const p = POS[id]; return [(p[0] - V.x) * V.z + W / 2, (p[1] - V.y) * V.z + H / 2]; };
     const fix = () => { V.z = clampZ(V.z); const w = W / V.z / 2, h = H / V.z / 2; V.x = w * 2 >= IW ? IW / 2 : Math.max(w, Math.min(IW - w, V.x)); V.y = h * 2 >= IH ? IH / 2 : Math.max(h, Math.min(IH - h, V.y)); };

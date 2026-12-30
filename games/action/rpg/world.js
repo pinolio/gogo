@@ -136,7 +136,7 @@
       let list = [], boss = null, bossLv = 1;
       if (Array.isArray(mo.list)) {   // v143 몬스터마다 레벨·마릿수 (합쳐서 30마리까지) · v325 e.name = 이 맵에서만 다른 이름
         let left = 30;
-        mo.list.slice(0, 6).forEach(e => { const F = e && fieldMon(e.f); if (!F) return; const n = clamp(Math.floor(+e.n || 0), 0, left); left -= n; if (n) list.push({ mon: e.name || e.as ? Object.assign({}, F.mon, e.name ? { name: e.name } : {}, e.as) : F.mon, lv: LV(e.lv || F.rec), n, F }); });
+        mo.list.slice(0, 6).forEach(e => { const F = e && fieldMon(e.f); if (!F) return; const n = clamp(Math.floor(+e.n || 0), 0, left), fm = F.dgm || F.mon; left -= n; if (n) list.push({ mon: e.name || e.as ? Object.assign({}, fm, e.name ? { name: e.name } : {}, e.as) : fm, lv: LV(e.lv || F.rec), n, F }); });
         boss = fieldMon(mo.boss); if (boss) bossLv = LV(mo.bossLv || boss.rec + 2);
       } else {   // v134 예전 모양: 몬스터 + 섞일 몬스터(3마리 중 1마리) · 레벨 하나
         const mob = fieldMon(mo.mob), mob2 = fieldMon(mo.mob2); boss = fieldMon(mo.boss);
@@ -825,6 +825,7 @@
   const WALLST = {
     kr: { face: ['n_kr_sungnye', 118, 202, 89, 125], walk: ['#CDBF9E', '#9C8C6C'], rim: ['#6E6250', '#F3EBD6', '#BBAA88'], gate: { d: ['n_kr_sungnye', 390], u: ['n_kr_seongmun', 320], l: ['n_kr_sidegate', 156] }, door: { d: [23, 44], u: [19, 34] }, bow: ['jo_bow', 'tw_jo_bow'] },
     cn: { face: ['n_cn_citygate', 8, 184, 62, 98], walk: ['#B4AC9C', '#8A8172'], rim: ['#544C42', '#CFC6B4', '#9A907E'], gate: { d: ['n_cn_citygate', 390], u: ['n_cn_citygate', 320], l: ['n_cn_sidegate', 156] }, door: { d: [28, 60], u: [23, 49] }, bow: ['cn_bow', 'tw_cn_bow'] },
+    ju: { face: ['n_cn_citygate', 8, 184, 62, 98], walk: ['#BCA98A', '#8E7A5C'], rim: ['#5A4A34', '#D8C6A4', '#A48E6C'], gate: { d: ['n_cn_citygate', 390], u: ['n_cn_citygate', 320], l: ['n_cn_sidegate', 156] }, door: { d: [28, 60], u: [23, 49] }, bow: ['rs_ju1', 'rs_ju1'] },   // 건주여진 12/30
     jp: { face: ['n_jp_castlegate', 36, 238, 140, 214], top: true, walk: ['#CFC4A6', '#A08F6C'], rim: ['#2B303C', '#6A7284', '#EDE6D6'], gate: { d: ['n_jp_castlegate', 390], u: ['n_jp_castlegate', 320], l: ['n_jp_sidegate', 156] }, door: { d: [23, 62, 1], u: [19, 51, 1] }, bow: ['jp_bow', 'tw_jp_bow'] }
   };
   const wallImgs = I => { const S = WALLST[I.nat || 'kr']; return [...new Set([S.face[0], S.gate.d[0], S.gate.u[0], S.gate.l[0]].concat(Object.values(I.art || {}).map(a => a[0])))]; };
@@ -833,7 +834,7 @@
     const I = map.cityWall, GS = I && I.gates || map.gates, gnd = part !== 'o', obj = part !== 'g'; if (!I) return; const S = WALLST[I.nat || 'kr'], SF = S.face, im = img79(SF[0]), FH = 88, CR = 15, [WK, WL] = S.walk, [RD, RL, RS] = S.rim;
     const face = (g, X, Y, L) => { if (im && S.top) { const fh = FH + CR, q = SF[3] * fh / SF[4]; g.save(); g.fillStyle = '#2B2622'; g.fillRect(X, Y - CR + 8, L, fh - 10); g.beginPath(); g.rect(X, Y - CR, L, fh); g.clip(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; for (let a = 0, i = 0; a < L; a += q, i++) { g.save(); if (i % 2) { g.translate(X + a + q, 0); g.scale(-1, 1); } else g.translate(X + a, 0); g.drawImage(im, SF[1], SF[2], SF[3], SF[4], 0, Y - CR, q + 0.6, fh); g.restore(); } g.restore(); return; }
       if (im) { const k = FH / SF[4], q = SF[3] * k; g.save(); g.beginPath(); g.rect(X, Y, L, FH); g.clip(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; for (let a = 0, i = 0; a < L; a += q, i++) { g.save(); if (i % 2) { g.translate(X + a + q, 0); g.scale(-1, 1); g.drawImage(im, SF[1], SF[2], SF[3], SF[4], 0, Y, q + 0.6, FH); } else g.drawImage(im, SF[1], SF[2], SF[3], SF[4], X + a, Y, q + 0.6, FH); g.restore(); } g.restore(); } else { g.fillStyle = '#D8CCB0'; g.fillRect(X, Y, L, FH); }
-      for (let a = 0; a < L; a += 40) { const n = Math.min(33, L - a); g.fillStyle = RD; g.fillRect(X + a, Y - CR, n, CR + 2); g.fillStyle = I.nat === 'cn' ? '#B7AE9E' : '#DDD2B8'; g.fillRect(X + a + 1, Y - CR + 4, n - 2, CR - 3); g.fillStyle = RL; g.fillRect(X + a, Y - CR, n, 4); if (n > 24) { g.fillStyle = '#4A3E30'; g.fillRect(X + a + 14, Y - CR + 8, 4, 5); } } };
+      for (let a = 0; a < L; a += 40) { const n = Math.min(33, L - a); g.fillStyle = RD; g.fillRect(X + a, Y - CR, n, CR + 2); g.fillStyle = I.nat === 'cn' ? '#B7AE9E' : I.nat === 'ju' ? '#BCA98A' : '#DDD2B8'; g.fillRect(X + a + 1, Y - CR + 4, n - 2, CR - 3); g.fillStyle = RL; g.fillRect(X + a, Y - CR, n, 4); if (n > 24) { g.fillStyle = '#4A3E30'; g.fillRect(X + a + 14, Y - CR + 8, 4, 5); } } };
     const runs = (sd, a0, a1) => { const o = []; let a = a0; for (let k = a0; k <= a1 + 1; k++) if (k > a1 || GS.some(g => g.side === sd && k >= g.cut[0] && k <= g.cut[1])) { if (k > a) o.push([a, k - a]); a = k + 1; } return o; }, X0 = I.x0 * TS, X1 = (I.x1 + 1) * TS, top = I.y0 * TS + 96 - FH;
     if (gnd) {   // 위쪽 벽: 안에서 바라본 앞면
       if (I.stairs) {   // 성벽 위의 길 (사람이 걸어 다님 · siege.js)

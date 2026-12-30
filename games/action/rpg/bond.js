@@ -76,7 +76,7 @@
       } catch (e) { X.say((e && e.message) || '부탁을 전하지 못했어요', 3); } giving = false; X.redraw(['gask', 'world', 'stat']);
     }
     /* ---------- 상단 행수 (부탁이 있는 마을과 본거지) ---------- */
-    const IMG = ['npc_vil4', 'npc_jp2', 'npc_cn2'];
+    const IMG = ['npc_vil4', 'npc_jp2', 'npc_cn2', 'npc_ju2'];
     function defs(V) {
       if (!on()) return []; const L = asksAt(V.id), g = L.length ? L[0] : GL.findIndex(x => x.home === V.id); if (g < 0) return []; const a = L.length ? askOf(g) : null;
       return [{ key: 'gask', name: `${GL[g].name} 행수`, img: IMG[FO.natOf(V)], h: 66, color: GL[g].color, lines: ['어서 오시오.'], nearSay: a && !did(g) && !hate(g) ? `${nm(a.k)} ${a.q}개를 구하고 있소` : '먼 길 오느라 고생했소' }];
