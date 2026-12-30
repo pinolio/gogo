@@ -5865,6 +5865,7 @@
         if (m.def.drRule) dmg = drDmg(m, dmg);   // v301 동래 장수 위치형 약점
         if (m.def.cjBoss) { if (m.ifc && Math.sign(G.px - m.x) === m.ifc) { dmg *= 0.7; immTxt(m, '비늘! −30% (꼬리 쪽을 노려요)', '#9AE6FF'); } if (m.cjDown > 0) dmg *= 2;   // v295 이무기 비늘(정면) · 승천 실패로 떨어지면 ×2
           const q = (m.cjQ || CJ.DOOM)[0]; if (q && m.hp - dmg < m.max * q.at - 1) dmg = Math.max(1, Math.round(m.hp - (m.max * q.at - 1))); }   // 즉사기 단계를 건너뛰지 않게   // v269 받는 피해 −20·30·40% · 불가사리 쇠 삼키기 −5%씩
+        if (m.war) dmg *= war.mul();   // 원앙진 (wars.js)
         if (m.def.ndK) dmg = cdg.dmg(m, dmg, opt);   // 조조의 방패 · 여포의 방어 99% (cndg.js)
         dmg = Math.max(1, Math.round(dmg));
         if (m.dummy) return dummyHit(m, dmg, crit, weakHit, els);   // v144 훈련장 허수아비
