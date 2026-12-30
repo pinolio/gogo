@@ -265,10 +265,14 @@
       lamp: ['n_kr_lamp', 42], pot: ['n_kr_jars', 60], side: [['n_kr_jars', 64, 2], ['n_kr_basket', 58, 2], ['n_kr_well', 84, 2]], petal: ['#FFE45C', '#FF8AB0', '#FFFFFF'] },
     jp: { house: [['4', 178], ['6', 206], ['5', 176], ['4b', 178], ['2', 204], ['6b', 206], ['5b', 176]].map(q => ['n_jp_h' + q[0], q[1], 6, 4]), hut: [['n_jp_h1', 160, 5, 3], ['n_jp_h2', 178, 5, 3], ['n_jp_h3', 164, 5, 3]], bld: 'n_jp_b_',
       pond: ['n_jp_pool', 280, 8, 4], garden: ['n_jp_pool', 216, 6, 3], tree: [['n_t_cherry', 118], ['n_t_pine1', 116], ['n_t_maple', 104], ['n_t_cherry', 118]], bloom: [['n_t_cherry', 124], ['n_t_cherry', 124], ['n_t_pine2', 116]],
-      lamp: ['jp_lamp', 42], guard: ['jp_stonelamp', 50], pot: ['jp_pot', 46], stall: ['n_jp_stall', 136, 3, 1], shed: 'n_jp_shed', gate: { n: 'n_jp_torii', pw: 1 }, petal: ['#FFC2D8', '#FF9EC2', '#FFFFFF'], water: ['오사카', '에도', '히로시마', '후쿠오카', '나하'] },
-    cn: { house: [['4', 200], ['3', 204], ['5', 190], ['6', 212], ['4b', 200], ['5b', 190], ['6b', 212]].map(q => ['n_cn_h' + q[0], q[1], 6, 4]), hut: [['n_cn_h1', 172, 5, 3], ['n_cn_h6', 184, 5, 3], ['n_cn_h3', 172, 5, 3]], bld: 'n_cn_b_',
+      lamp: ['jp_lamp', 42], guard: ['jp_stonelamp', 50], pot: ['jp_pot', 46], stall: ['n_jp_stall', 136, 3, 1], shed: 'n_jp_shed', gate: { n: 'n_jp_torii', pw: 1 }, petal: ['#FFC2D8', '#FF9EC2', '#FFFFFF'], water: ['오사카', '에도', '히로시마', '후쿠오카', '나하'],
+      // 성 밖 동네 (natcity.js outskirts · 선생님 12/30 13:06 "집들을 조금 줄이거나 새로운 건물 … 나무랑 돌들도 넣어서"): spot 집 사이에 서는 건물 [그림, 폭, 가로 칸, 막는 세로 칸], over 남쪽 큰길을 가로지르는 문 [그림, 폭, 막는 칸(길 가운데에서)], rock 뜰의 돌 [그림, 폭, 가로 칸]
+      spot: [['n_jp_bath', 214, 6, 4], ['n_jp_sake', 204, 6, 4], ['n_jp_inari', 188, 6, 4], ['n_jp_temple', 216, 6, 4], ['n_jp_h1', 178, 6, 4], ['n_jp_pool', 212, 6, 3]], over: ['n_jp_torii', 236, [-3, 2]], rock: [['n_boulder', 132, 4], ['n_boulder', 104, 3], ['n_rock', 84, 2]], deco: [['jp_stonelamp', 44, 1], ['n_jp_toro', 40, 1], ['n_kr_well', 72, 2], ['n_log', 74, 2]] },
+    // 중국 집은 모두 정면 (선생님 12/30 13:21 "대각선보고있는 집들이있는데 수정하자"): 비스듬한 n_cn_h1·h3 대신 h7·h8·h9
+    cn: { house: [['4', 200], ['7', 204], ['5', 190], ['6', 212], ['4b', 200], ['5b', 190], ['6b', 212]].map(q => ['n_cn_h' + q[0], q[1], 6, 4]), hut: [['n_cn_h9', 156, 5, 3], ['n_cn_h6', 184, 5, 3], ['n_cn_h8', 176, 5, 3]], bld: 'n_cn_b_',
       pond: ['n_cn_pool', 290, 8, 4], garden: ['n_cn_pavil', 236, 6, 3], tree: [['n_t_willow', 116], ['n_t_magnolia', 108], ['n_t_pine2', 112], ['n_t_ginkgo', 104]], bloom: [['n_t_magnolia', 116], ['n_t_cherry', 118], ['n_t_willow', 118]],
-      lamp: ['cn_lamp', 62], guard: ['cn_lion2', 58], pot: ['cn_pot', 40], stall: ['n_cn_stall', 128, 3, 1], shed: 'n_cn_shed', petal: ['#FF6A5A', '#FFC23D', '#FF9EC2'], water: ['소주', '항주', '양주', '남경', '상해', '광동 광주'] }
+      lamp: ['cn_lamp', 62], guard: ['cn_lion2', 58], pot: ['cn_pot', 40], stall: ['n_cn_stall', 128, 3, 1], shed: 'n_cn_shed', petal: ['#FF6A5A', '#FFC23D', '#FF9EC2'], water: ['소주', '항주', '양주', '남경', '상해', '광동 광주'],
+      spot: [['n_cn_opera', 212, 6, 4], ['n_cn_drum', 182, 6, 4, 1], ['n_cn_pavil', 216, 6, 4], ['n_cn_h9', 166, 6, 4], ['n_cn_pool', 206, 6, 3]], over: ['n_cn_paifang', 276, [-4, -2, 1, 3]], rock: [['n_cn_taihu', 98, 3], ['n_boulder', 128, 4], ['n_cn_taihu', 84, 2], ['n_rock', 84, 2]], deco: [['n_kr_well', 72, 2], ['cn_pot', 40, 1], ['n_log', 74, 2], ['n_cart', 96, 3]] }
   };
   // 도시마다 한가운데 큰길 위에 서는 명소 [그림, 폭, 이름표] · 없는 도시는 mark 에서 고름
   // 명소 그림: pw 폭, fh 막는 세로 칸, in 그림 양옆 빈칸, side 양옆에 함께 서는 그림 [그림, 폭, 가로 칸, 세로 칸, 가운데에서 떨어진 칸], front 앞에 서는 문

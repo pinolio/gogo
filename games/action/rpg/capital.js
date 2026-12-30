@@ -11,12 +11,12 @@
   /* hall 큰 전각 · back 뒤쪽 전각 · sides 양옆 건물 [그림, 폭, 왼쪽 가운데, 바닥 줄] · gate 궁궐 문 · off 관아 [왼쪽 이름, 오른쪽 이름] · tower 종루 자리 · south 남쪽 성문 · ew 동서 성문
    *  river 'stream' = 가로 물길, 'east' = 동쪽을 지나는 강 */
   const CAP = {
-    한양: { nat: 'kr', hall: ['n_kr_geun', 700, 20, 8, '근정전'], back: ['n_kr_h5', 270, 8, 3, '강녕전'], sides: [['n_kr_h4', 200, 63, 16], ['n_kr_h4', 200, 52, 35], ['n_kr_h6', 200, 52, 44]], pondHouse: ['n_kr_gyeong', 300, '경회루'], wall: 'n_wall_kr',
+    한양: { nat: 'kr', palace: ['영추문', '건춘문', '광화문', ['n_kr_gwang', 560]], hall: ['n_kr_geun', 700, 20, 8, '근정전'], back: ['n_kr_h5', 270, 8, 3, '강녕전'], sides: [['n_kr_h4', 200, 63, 16], ['n_kr_h4', 200, 52, 35], ['n_kr_h6', 200, 52, 44]], pondHouse: ['n_kr_gyeong', 300, '경회루'], wall: 'n_wall_kr',
       gate: ['n_kr_gwang', 560, '광화문'], off: [['예조', '의정부'], ['병조', '이조'], ['형조', '한성부'], ['공조', '호조']], offArt: ['n_kr_b_chief', 'n_kr_h5', 'n_kr_h4', 'n_kr_b_chief'], tower: ['n_kr_jongnu', 300, '종루'], south: ['n_kr_sungnye', 580, '숭례문'], ew: ['n_kr_seongmun', 300, '돈의문', '흥인지문'],
       market: '시전 행랑', areas: ['서촌', '북촌'], river: 'stream', mountain: true },
-    교토: { nat: 'jp', hall: ['n_jp_gosho', 700, 20, 8, '교토 고쇼'], back: ['n_jp_b_school', 270, 8, 3], sides: [['n_jp_h6', 206, 63, 16], ['n_jp_h4b', 184, 52, 35], ['n_jp_h6b', 206, 52, 44]], pondHouse: null, wall: 'n_wall_jp',
+    교토: { nat: 'jp', palace: ['기슈몬', '겐슌몬', '겐레이몬', ['n_jp_castlegate', 430, [25, 68, 1]]], hall: ['n_jp_gosho', 700, 20, 8, '교토 고쇼'], back: ['n_jp_b_school', 270, 8, 3], sides: [['n_jp_h6', 206, 63, 16], ['n_jp_h4b', 184, 52, 35], ['n_jp_h6b', 206, 52, 44]], pondHouse: null, wall: 'n_wall_jp',
       gate: null, off: [['', ''], ['', ''], ['', ''], ['', '']], offArt: ['n_jp_b_chief', 'n_jp_h6', 'n_jp_h4', 'n_jp_h6b'], tower: ['n_jp_tower5', 250, '오층탑'], south: ['n_jp_mon', 580, '교토 남문'], ew: null, market: '비단 상점가', areas: ['니시진', '기온'], river: 'east' },
-    북경: { nat: 'cn', hall: ['n_cn_palace', 740, 22, 9, '태화전'], back: ['n_cn_b_school', 280, 8, 3, '건청궁'], sides: [['n_cn_h6', 212, 63, 16], ['n_cn_h4', 200, 52, 35], ['n_cn_h6b', 212, 52, 44]], pondHouse: ['n_cn_pavil', 210], wall: 'n_wall_cn',
+    북경: { nat: 'cn', palace: ['서화문', '동화문', '오문', ['n_cn_citygate', 520, [37, 80]]], hall: ['n_cn_palace', 740, 22, 9, '태화전'], back: ['n_cn_b_school', 280, 8, 3, '건청궁'], sides: [['n_cn_h6', 212, 63, 16], ['n_cn_h4', 200, 52, 35], ['n_cn_h6b', 212, 52, 44]], pondHouse: ['n_cn_pavil', 210], wall: 'n_wall_cn',
       gate: ['n_cn_citygate', 520, '오문'], off: [['이부', '예부'], ['호부', '병부'], ['공부', '형부'], ['', '']], offArt: ['n_cn_b_chief', 'n_cn_h6', 'n_cn_h4', 'n_cn_h6b'], tower: ['n_cn_tower7', 190, '종루'], south: ['n_cn_citygate', 540, '정양문'], ew: ['n_cn_citygate', 260, '서쪽 성문', '동쪽 성문'],
       market: '큰 시장', areas: ['서성', '동성'], river: 'stream' }
   };
@@ -51,8 +51,8 @@
     if (east) { for (let y = 3; y < h - 2; y++) for (let x = 121; x <= 125; x++) { if (at(x, y) === 1) P(x, y, 14); else set(x, y, 4); } } else for (let y = 92; y <= 95; y++) for (let x = 2; x < w - 2; x++) { if (at(x, y) === 1) P(x, y, 6); else set(x, y, 4); }
     /* ---------- 궁궐 ---------- */
     const { x0: px0, x1: px1, y0: py0, y1: py1 } = PAL, seg = (a, b, y) => { const n = Math.max(1, Math.round((b - a + 1) / 4)), L = (b - a + 1) / n; for (let i = 0; i < n; i++) map.props.push({ n: C.wall, x: a + L * i, y, fw: L, fh: 1, pw: L * TS + 3, wall: true, hh: 0.5 }); for (let x = a; x <= b; x++) set(x, y, 10); tops.push([a, y - 1.2, b + 1, y + 1]); };
-    const CW = kr && T.layWall && window.GO_RPG_WALL !== 0;   // 한양: 궁궐 담을 돌로 쌓은 내성으로 (선생님 12/29 23:42 · 문 이름은 경복궁의 세 문. 뒤는 산이라 북문은 두지 않음)
-    if (CW) { T.layWall(map, { x0: px0, y0: py0 - 1, x1: px1, y1: py1, names: { l: '영추문', r: '건춘문', d: '광화문' }, art: { d: [C.gate[0], C.gate[1]] } }, [['l', 38], ['r', 38], ['d', cx]]); road(44, 36, 49, 39, 1); road(98, 36, 103, 39, 1); tops.push([44.6, 4.6, 103.4, 11], [44.6, 46.6, 103.4, 52.4], [45.4, 5, 48.6, 52], [99.4, 5, 102.6, 52], [43.4, 33, 50, 46], [98, 33, 104.6, 46]); }
+    const CW = T.layWall && window.GO_RPG_WALL !== 0, PW = C.palace;   // 한양: 궁궐 담을 돌로 쌓은 내성으로 (선생님 12/29 23:42 · 문 이름은 경복궁의 세 문. 뒤는 산이라 북문은 두지 않음)
+    if (CW) { T.layWall(map, { x0: px0, y0: py0 - 1, x1: px1, y1: py1, nat: N, names: { l: PW[0], r: PW[1], d: PW[2] }, art: { d: PW[3] } }, [['l', 38], ['r', 38], ['d', cx]]); road(44, 36, 49, 39, 1); road(98, 36, 103, 39, 1); tops.push([44.6, 4.6, 103.4, 11], [44.6, 46.6, 103.4, 52.4], [45.4, 5, 48.6, 52], [99.4, 5, 102.6, 52], [43.4, 33, 50, 46], [98, 33, 104.6, 46]); }
     const gw = C.gate ? 7 : 4; if (!CW) { seg(px0, px1, py0); seg(px0, cx - gw - 1, py1); seg(cx + gw, px1, py1);
     [px0, px1].forEach(x => { [[py0 + 1, 36], [39, py1 - 1]].forEach(([a, b]) => { for (let y = a; y <= b; y++) set(x, y, 10); map.sideWalls.push([x, a, b]); }); }); } road(45, 37, 47, 38, 1); road(100, 37, 102, 38, 1);   // 옆문
     if (C.gate && !CW) { [[cx - 7, 4], [cx + 3, 4]].forEach(([x, n]) => block(x, py1, n, 1)); map.props.push({ n: C.gate[0], x: cx - 7, y: py1, fw: 14, fh: 1, pw: C.gate[1], thru: true, label: C.gate[2], lm: true }); tops.push([cx - 7.5, py1 - 8, cx + 7.5, py1 + 1]); }

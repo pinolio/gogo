@@ -1,5 +1,6 @@
 /* 일본·중국의 도시와 마을 (선생님 12/27 00:24 "화려하고 세련되게, 큰 도시는 맵을 크게")
  *  · 한반도 마을을 넓히던 방식 대신, 바둑판 큰길을 먼저 놓고 길을 따라 정면 그림의 집을 줄지어 세움
+ *  · 큰 도시는 mid 모양의 성 안을 내성으로 두르고 바깥에 동네를 더 지음 (outskirts · 선생님 12/30 12:45 「내성 바깥에 집들을 내성 안쪽보다 더 두는 형식」)
  *  · 크기 = SIZE (big 큰 도시 · mid 보통 도시 · small 작은 마을) · 땅·길·물·성벽은 코드로 그림, 집·나무·장식은 img/v79 그림
  *  · world.js getMap 이 GoRPGNatCity.make(M, 도구) 를 부름. 칸 번호는 world.js 와 같음 (0 풀 1 길 2 나무 4 물 6 건물 7 문 8 연못 9 대장간 10 막힘 11 역참)
  *  · 집·명소 그림의 칸·폭은 asia.js LOOK / MARK 에서 고침 */
@@ -25,7 +26,7 @@
   const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
   function make(M, R, T) {
-    const LK = window.GoRPGAsia.LOOK[M.nat], K = sizeOf(M), Z = SIZE[K], { w, h, mid, cx } = Z, rnd = T.seeded('nat-' + M.id), hs = hash(M.name), jp = M.nat === 'jp';
+    const LK = window.GoRPGAsia.LOOK[M.nat], WALL = !!(M.big && T.layWall && window.GO_RPG_WALL !== 0), K = WALL ? 'mid' : sizeOf(M), Z = SIZE[K], { w, h, mid, cx } = Z, rnd = T.seeded('nat-' + M.id), hs = hash(M.name), jp = M.nat === 'jp';
     const t = new Uint8Array(w * h), pk = new Uint8Array(w * h), at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 2 : t[y * w + x]), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < w && y < h) t[y * w + x] = v; };
     const map = { id: M.id, M, R, w, h, t, pk, at, set, mid, nc: K, buildings: [], doors: [], spawns: [], props: [], army: [], trees: [], lamps: [], roads: [], plazas: [], lots: [], ext: true, dgs: [] };
     const road = (x0, y0, x1, y1, k) => { for (let y = Math.max(0, y0); y <= Math.min(h - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(w - 1, x1); x++) { set(x, y, 1); const o = pk[y * w + x]; if (o !== 4 && !(o === 2 && k === 1)) pk[y * w + x] = k; } };
@@ -41,12 +42,13 @@
       else if (q.side === 'd') { G('d', q.to, cx, { a0: cx - lk - 1, a1: cx + lk, link: true, town: true }); road(cx - lk, h - 4, cx + lk - 1, h - 1, K === 'small' ? 5 : 2); }
       else { const y = K === 'big' ? 43 : K === 'mid' ? 33 : 27; G(q.side, q.to, y, { a0: y - 1, a1: y + 1, link: true, town: true }); if (q.side === 'l') road(0, y - 1, 6, y + 1, K === 'small' ? 5 : 1); else road(w - 7, y - 1, w - 1, y + 1, K === 'small' ? 5 : 1); }
     });
+    if (WALL) { road(17, 0, 19, 19, 1); road(0, mid - 1, 3, mid + 2, 2); road(w - 4, mid - 1, w - 1, mid + 2, 2); }   // 내성: 네 성문까지 큰길
     if (map.exitL) road(0, mid - 1, 3, mid + (K === 'small' ? 1 : 2), K === 'small' ? 5 : 2); if (map.exitR) road(w - 4, mid - 1, w - 1, mid + (K === 'small' ? 1 : 2), K === 'small' ? 5 : 2);
     { const s = VIEW[M.name]; if (s && !gs.some(g => g.side === s)) { const c = s === 'u' ? (K === 'big' ? 20 : 18) : cx, v = { side: s, to: null, view: true, river: RIV.has(M.name), a0: s === 'u' ? c - 1 : s === 'd' ? cx - lk - 1 : mid - 1, a1: s === 'u' ? c + 1 : s === 'd' ? cx + lk : mid + 2 }; map.view = v;
       if (s === 'u') road(c - 1, 0, c + 1, mid, 1); else if (s === 'd') road(cx - lk, h - 4, cx + lk - 1, h - 1, 2); else if (s === 'l') road(0, mid - 1, 3, mid + 2, 2); else road(w - 4, mid - 1, w - 1, mid + 2, 2); } }
     map.gates = gs; const open = (s, k) => gs.concat(map.view || []).some(g => g.side === s && k >= g.a0 && k <= g.a1);
     // 가장자리: 도시 = 성벽, 작은 마을 = 숲
-    if (K !== 'small') { for (let x = 0; x < w; x++) { for (let y = 0; y < 3; y++) if (!open('u', x)) { set(x, y, 10); pk[y * w + x] = 0; } for (const y of [h - 2, h - 1]) if (!open('d', x)) { set(x, y, 10); pk[y * w + x] = 0; } } for (let y = 0; y < h; y++) { for (const x of [0, 1]) if (!open('l', y)) { set(x, y, 10); pk[y * w + x] = 0; } for (const x of [w - 2, w - 1]) if (!open('r', y)) { set(x, y, 10); pk[y * w + x] = 0; } } }
+    if (WALL) { /* 성벽은 outskirts 에서 */ } else if (K !== 'small') { for (let x = 0; x < w; x++) { for (let y = 0; y < 3; y++) if (!open('u', x)) { set(x, y, 10); pk[y * w + x] = 0; } for (const y of [h - 2, h - 1]) if (!open('d', x)) { set(x, y, 10); pk[y * w + x] = 0; } } for (let y = 0; y < h; y++) { for (const x of [0, 1]) if (!open('l', y)) { set(x, y, 10); pk[y * w + x] = 0; } for (const x of [w - 2, w - 1]) if (!open('r', y)) { set(x, y, 10); pk[y * w + x] = 0; } } }
     else { for (let x = 0; x < w; x++) { if (!open('u', x)) set(x, 0, 2); if (!open('d', x)) set(x, h - 1, 2); } for (let y = 0; y < h; y++) { if (!open('l', y)) set(0, y, 2); if (!open('r', y)) set(w - 1, y, 2); } }
     // 운하 (물의 도시) · 큰길과 만나는 곳은 다리
     const water = K !== 'small' && LK.water.includes(M.name), wy = K === 'big' ? [57, 59] : [35, 37];
@@ -83,7 +85,7 @@
       if (L.side && (K === 'big' || L.side[4] < 11)) { const q = L.side; [cx - q[4] - q[2], cx + q[4]].forEach(x => { const X = K === 'mid' ? x + (x < cx ? 1 : -1) : x; if (area(X, by - q[3] - 1, X + q[2] - 1, by - 2)) prop(q[0], X, by - q[3] - 1, q[2], q[3], q[1], { lm: true }); }); }
       if (L.front) arch(L.front[0], by + 2, L.front[1], 3); }
     if (L && L.sea && K === 'small' && !gs.some(g => g.side === 'u')) { for (let y = 3; y <= 11; y++) for (let x = 19; x <= 34; x++) if (Math.hypot((x - 26.5) / 8, (y - 7) / 4.6) < 1) set(x, y, 4); map.props.push({ n: L.n, x: 24, y: 8, fw: 6, fh: 1, pw: L.pw, label: L.label, lm: true, wet: true }); }
-    if (LK.gate && K !== 'small' && gs.concat(map.view || []).some(g => g.side === 'd')) arch(LK.gate.n, h - 5, K === 'big' ? 268 : 206, lk + 1);
+    if (LK.gate && K !== 'small' && !WALL && gs.concat(map.view || []).some(g => g.side === 'd')) arch(LK.gate.n, h - 5, K === 'big' ? 268 : 206, lk + 1);
     // 광장 한가운데 연못 · 창고 · 잡화상 · 이정표
     const fy = K === 'big' ? 35 : K === 'mid' ? 25 : 19;
     if (K !== 'small') { const q = LK.pond; prop(q[0], cx - q[2] / 2, fy, q[2], q[3], q[1], { flat: true }); map.fxAt = [cx, fy + 1]; }
@@ -123,7 +125,7 @@
     if (K === 'small') { const L2 = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y) === 2 && !map.trees.some(q => q[0] === x && q[1] === y)) L2.push([x, y]); L2.forEach(([x, y], i) => { if ((x + y) % 2 === 0) map.trees.push([x, y, ...LK.tree[(x * 7 + y * 3) % LK.tree.length], !!(i % 2)]); }); }
     // 새 던전 입구 (newdg.js): 길에 가까운 빈 풀밭에 동굴을 세우고 길까지 흙길을 냄
     const nk = T.D.ND_KEYS.find(k => T.D.ND[k].home === M.id);
-    if (nk) { const tall = map.props.filter(p => p.lm), DG = T.DUNGEON.dg_cave, dw = DG.t[0].length, dh = DG.t.length, free = (x, y) => x > 1 && y > 2 && x < w - 2 && y < h - 2 && (FREE.has(at(x, y)) || at(x, y) === 2) && at(x, y) !== 1 && !kept(x, y) && !used.some(u => x >= u[0] && x <= u[2] && y >= u[1] && y <= u[3]); let best = null;
+    if (nk && !WALL) { const tall = map.props.filter(p => p.lm), DG = T.DUNGEON.dg_cave, dw = DG.t[0].length, dh = DG.t.length, free = (x, y) => x > 1 && y > 2 && x < w - 2 && y < h - 2 && (FREE.has(at(x, y)) || at(x, y) === 2) && at(x, y) !== 1 && !kept(x, y) && !used.some(u => x >= u[0] && x <= u[2] && y >= u[1] && y <= u[3]); let best = null;
       for (let y0 = 3; y0 < h - dh - 4; y0++) for (let x0 = 2; x0 < w - dw - 2; x0++) {
         let ok = true; for (let y = y0; y < y0 + dh + 1 && ok; y++) for (let x = x0; x < x0 + dw; x++) if (!free(x, y)) { ok = false; break; } if (!ok) continue;
         let n = 1; const row = y => [2, 3, 4].map(i => at(x0 + i, y)); while (n < 14 && !row(y0 + dh + n).every(v => v === 1) && [2, 3, 4].every(i => free(x0 + i, y0 + dh + n))) n++; if (!row(y0 + dh + n).every(v => v === 1)) continue;
@@ -142,7 +144,66 @@
     // 뱃길로 이어지는 쪽 = 바다와 나루터 (harbor.js)
     const HB = window.GoRPGHarbor, sea = new Set(HB.sides(T.D, gs).map(g => g.side)), edgeOf = (x, y) => (x < 2 && sea.has('l') || x > w - 3 && sea.has('r') || y < 2 && sea.has('u') || y > h - 3 && sea.has('d'));
     if (K === 'small' && sea.size) { map.trees = map.trees.filter(q => !edgeOf(q[0], q[1])); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (edgeOf(x, y) && [2, 10].includes(at(x, y))) set(x, y, 0); }
-    return HB.grow(map, T.D);
+    return WALL ? outskirts(map, T, LK, nk) : HB.grow(map, T.D);
+  }
+
+  /* 성 밖 마을 (선생님 12/30 07:35 "일본과 중국의 도시들도 같은방법으로"): 다 지은 도시 둘레에 땅을 더해 고리 길과 집을 두고, 도시 가장자리에 내성을 쌓음
+   *  · 땅 한 장이 148×108칸 넓이를 넘으면 아이폰에서 그려지지 않아, 바다가 있는 쪽은 좁게 */
+  const GATE = {   // 성문 이름 [서, 동, 북, 남]
+    서안: ['안정문', '장락문', '안원문', '영녕문'], 남경: ['석성문', '조양문', '신책문', '취보문'], 상해: ['의봉문', '조종문', '안해문', '과룡문'], 성도: ['청원문', '영휘문', '대안문', '강교문'], 항주: ['용금문', '경춘문', '무림문', '봉산문'], 심양: ['회원문', '무근문', '복승문', '덕성문'], 산해관: ['영은문', '진동문', '위원문', '망양문'],
+    낙양: ['여경문', '건춘문', '안희문', '장하문'], 소주: ['창문', '누문', '제문', '반문'], 제남: ['낙원문', '제천문', '회파문', '역산문'], 등주: ['영은문', '춘생문', '진해문', '조천문'], 천주: ['의성문', '인풍문', '조천문', '덕제문'],
+    에도: ['한조문', '오테문', '히라카와문', '사쿠라다문'], 오사카: ['오테문', '아오야문', '교바시문', '사쿠라문'] };
+  function outskirts(map, T, LK, nk) {
+    const HB = window.GoRPGHarbor, D = T.D, M = map.M, jp = M.nat === 'jp', w0 = map.w, h0 = map.h, sea = new Set(HB.sides(D, map.gates).concat(map.view || []).map(g => g.side)), rnd = T.seeded('out-' + M.id), pin = { x: 0, y: 0 };
+    const mg = { l: sea.has('l') ? 14 : 22, r: sea.has('r') ? 14 : 22, u: sea.has('u') ? 16 : 24, d: sea.has('d') ? 16 : 24 }, X = mg.l, Y = mg.u; HB.widen(map, mg); map.plazas.push(pin); map.nc = 'big';
+    const { w, h, pk, at, set } = map, I = { x0: X, y0: Y - 4, x1: X + w0 - 1, y1: Y + h0 + 1 }, mid = map.mid, cx = X + 36, NX = X + 18;
+    const road = (x0, y0, x1, y1, k) => { for (let y = Math.max(0, y0); y <= Math.min(h - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(w - 1, x1); x++) { set(x, y, 1); if (!(pk[y * w + x] === 2 && k === 1)) pk[y * w + x] = k; } };
+    // 1) 성벽 바로 바깥의 고리 길(L R U B) · 바깥 동네의 골목 · 성문에서 나오는 길 · 이웃 고을로 가는 길
+    const L = I.x0 - 4, R = I.x1 + 4, U = I.y0 - 3, B = I.y1 + 2, NR = sea.has('u') ? [U - 2] : [U - 2, U - 10], SR = sea.has('d') ? [B + 8] : [B + 8, B + 16], top = sea.has('u') ? U : U - 9, bot = SR[SR.length - 1] + 1, SY = [];
+    for (let y = mid - 2; y > 6; y -= 8) SY.push(y); for (let y = mid + 9; y < h - 3; y += 8) SY.push(y);
+    road(L - 1, U - 1, R + 1, U + 1, 1); road(L - 1, B - 1, R + 1, B + 1, 1); road(L - 1, Math.min(top, ...SY) + 1, L + 1, Math.max(bot + 1, ...SY.map(y => y + 2)), 1); road(R - 1, Math.min(top, ...SY) + 1, R + 1, Math.max(bot + 1, ...SY.map(y => y + 2)), 1);
+    NR.slice(1).concat(SR).forEach(y => road(L - 1, y + 1, R + 1, y + 2, 1)); SY.forEach(y => { if (y === mid - 2) return; road(2, y + 1, L, y + 2, 1); road(R, y + 1, w - 3, y + 2, 1); });
+    road(2, mid - 1, I.x0 + 1, mid + 2, 2); road(I.x1 - 1, mid - 1, w - 3, mid + 2, 2); road(NX - 1, top + (sea.has('u') ? 0 : 1), NX + 1, Y + 2, 1); road(cx - 2, Y + h0 - 2, cx + 1, bot + 1, 2);
+    const outs = map.gates.concat(map.view || []); outs.forEach(g => { const k = g.legacy || g.side === 'd' || g.view && g.side !== 'u' ? 2 : 1; if (g.side === 'l') road(0, g.a0, L, g.a1, k); else if (g.side === 'r') road(R, g.a0, w - 1, g.a1, k); else if (g.side === 'u') road(g.a0, 0, g.a1, U, k); else road(cx - 2, B, cx + 1, h - 1, k); });
+    // 2) 새 던전 입구: 북쪽 고리 길가
+    if (nk) { const DG = T.DUNGEON.dg_cave, dw = DG.t[0].length, dh = DG.t.length, x0 = cx + 8, y0 = U - 2 - dh; for (let y = y0 - 1; y < U - 1; y++) for (let x = x0 - 1; x <= x0 + dw; x++) { set(x, y, 0); pk[y * w + x] = 5; }
+      DG.t.forEach((r, j) => [...r].forEach((ch, i) => set(x0 + i, y0 + j, ch === 'D' ? 13 : ch === '.' ? 1 : 10))); road(x0, U - 2, x0 + dw - 1, U - 2, 5); map.dgs.push({ k: 'dg_cave', x: x0, y: y0, to: D.ND[nk].entry }); map.props.push({ n: 'n_dg_cave', x: x0, y: y0, fw: dw, fh: dh, pw: DG.n, label: D.ND[nk].name, lm: true, glow: D.ND[nk].color }); }
+    // 3) 성 밖의 동네: 길가 자리마다 집(절반) · 그 나라 건물(열에 둘) · 대숲과 돌이 있는 뜰(열에 셋)을 섞음 (선생님 12/30 13:06 "집들만 빼곡히 … 다 비슷해보여 … 나무랑 돌들도 넣어서 자연스럽게")
+    const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }, bag = src => { let b = [], last; return () => { if (!b.length) b = mix(src); let i = b.length - 1; const nm = q => (Array.isArray(q) ? q[0].replace(/b$/, '') : 0); while (i > 0 && last && nm(b[i]) && nm(b[i]) === nm(last)) i--; last = b.splice(i, 1)[0]; return last; }; };
+    const kind = bag('hhhhhggGss'.split('')), nextH = bag(LK.house.concat(LK.hut.filter(q => q[0] !== 'n_jp_h3'))), nextS = bag(LK.spot.concat([['stall']])), yards = [], made = {};
+    const home = (x, yb) => { for (let y = yb - 4; y <= yb; y++) for (let i = x; i < x + 6; i++) if (i < 0 || y < 0 || i >= w || ![0, 2, 5].includes(at(i, y))) return; for (let i = x; i < x + 6; i++) if (at(i, yb + 1) !== 1) return;
+      const k = kind(); if (k === 'g' || k === 'G') { yards.push([x, yb, k === 'G']); return; }
+      let H = k === 's' ? nextS() : nextH(); if (k === 's') { const m = made[H[0]] = (made[H[0]] || 0) + 1; if (m > (H[4] || 2)) H = nextH(); } const own = LK.spot.includes(H); map.lots.push([x + 3, yb + 1.6]);
+      if (H[0] === 'stall') { const q = LK.stall; for (const X of [x, x + 3]) { for (let i = 0; i < 3; i++) set(X + i, yb, 10); map.props.push({ n: q[0], x: X, y: yb, fw: 3, fh: 1, pw: q[1] * 0.8, flip: X > x }); } for (let i = x - 1; i <= x + 6; i++) if (i >= 0 && i < w && !pk[yb * w + i]) pk[yb * w + i] = 7; return; }
+      const x0 = x + (H[2] < 6 && rnd() < 0.5 ? 1 : 0), y0 = yb - H[3] + 1, flat = /pool/.test(H[0]);
+      if (!flat) for (let y = yb - 1; y <= yb; y++) for (let i = x0 - 1; i <= x0 + H[2]; i++) if (i >= 0 && i < w && !pk[y * w + i]) pk[y * w + i] = 7;
+      for (let y = y0; y <= yb; y++) for (let i = x0; i < x0 + H[2]; i++) set(i, y, 10); map.props.push(Object.assign({ n: H[0], x: x0, y: y0, fw: H[2], fh: H[3], pw: H[1] }, flat ? { flat: true } : own ? {} : { house: true, ap: 1 })); };
+    NR.forEach(y => { for (let x = NX - 8; x > L + 1; x -= 7) home(x, y); for (let x = NX + 3; x + 5 < R - 1; x += 7) home(x, y); }); SR.forEach((y, i) => { const g = i ? 0 : 2; for (let x = cx - 9 - g; x > L + 1; x -= 7) home(x, y); for (let x = cx + 3 + g; x + 5 < R - 1; x += 7) home(x, y); });
+    SY.forEach(y => { [L - 8, L - 15].forEach(x => x > 0 && home(x, y)); [R + 3, R + 10].forEach(x => x + 6 < w && home(x, y)); });
+    { const q = LK.over, yb = B + 5; q[2].forEach(d => set(cx + d, yb, 10)); map.props.push({ n: q[0], x: cx - 4, y: yb, fw: 8, fh: 1, pw: q[1], thru: true }); }   // 남쪽 큰길의 붉은 문(일본)·패루(중국): 밑으로 지나감
+    // 4) 성문과 성벽 앞을 비우고, 가로등과 나무를 심음
+    const gateBox = [[I.x0 - 3, mid - 6, I.x0 + 4, mid + 8], [I.x1 - 4, mid - 6, I.x1 + 3, mid + 8], [NX - 7, I.y0 - 5, NX + 7, I.y0 + 10], [cx - 8, I.y1 - 10, cx + 7, I.y1 + 2]], bare = (x, y) => gateBox.some(q => x >= q[0] && x <= q[2] && y >= q[1] && y <= q[3]) || x >= I.x0 - 2 && x <= I.x1 + 2 && y >= I.y0 - 2 && y <= I.y1 + 1 && (x < I.x0 + 4 || x > I.x1 - 4 || y < I.y0 + 7 || y > I.y1 - 6);
+    const clr = q => { if (!bare(q[0], q[1])) return true; if (at(q[0], q[1]) !== 1) set(q[0], q[1], pk[q[1] * w + q[0]] ? 1 : 0); return false; }; map.trees = map.trees.filter(clr); map.lamps = map.lamps.filter(clr);
+    map.props = map.props.filter(p => p.n !== LK.pot[0] || !bare(p.x, p.y) || (set(p.x, p.y, pk[p.y * w + p.x] ? 1 : 0), false));
+    const lamp = (x, y) => { if (x > 1 && x < w - 2 && y > 2 && y < h - 2 && [0, 5].includes(at(x, y)) && !bare(x, y)) { set(x, y, 10); map.lamps.push([x, y]); } };
+    [[I.x0 - 2, mid - 3], [I.x1 + 2, mid - 3]].forEach(([x, y]) => { set(x, y, 10); map.lamps.push([x, y]); }); SY.forEach((y, i) => { if (y === mid - 2) return; [L - 9, R + 9].forEach(x => lamp(x + i % 2 * 5 - 2, y + 3)); }); NR.slice(1).concat(SR).forEach(y => { for (let x = L + 6; x < R - 3; x += 11) lamp(x, y + 3); });
+    const put = (x, y, q, k) => { set(x, y, 2); map.trees.push([x, y, q[0], q[1] * k * (0.92 + rnd() * 0.16), rnd() < 0.5]); }, out = (x, y) => x < I.x0 || x > I.x1 || y < I.y0 - 1 || y > I.y1, C = [], hide = (x, y) => map.props.some(p => p.lm && p.pw < 400 && x > p.x - 2 && x < p.x + p.fw + 1 && y > p.y && y < p.y + p.fh + 4);
+    // 뜰: 대숲이나 큰 돌, 그 곁의 나무와 작은 물건. 빈 풀밭에는 돌을 드문드문
+    const stone = (q, x, y) => { const f = q[2]; for (let i = 0; i < f; i++) if (x + i < 1 || x + i > w - 2 || y < 3 || y > h - 3 || ![0, 5].includes(at(x + i, y)) || bare(x + i, y)) return false; for (let i = 0; i < f; i++) set(x + i, y, 10); map.props.push({ n: q[0], x, y, fw: f, fh: 1, pw: q[1], flip: rnd() < 0.5 }); return true; }, near = (x, y) => map.trees.some(q => Math.hypot(q[0] - x, q[1] - y) < 2);
+    const nextR = bag(LK.rock), nextD = bag(LK.deco), nextT = bag(LK.tree.concat(LK.bloom)), tr = (x, y, k) => { if ([0, 5].includes(at(x, y)) && !bare(x, y)) put(x, y, nextT(), k); };
+    yards.forEach(([x, yb, bam]) => { const f = rnd() < 0.5, X = (i, n) => x + (f ? 6 - i - n : i); if (bam) { stone(['n_bamboo', 158, 4], X(0, 4), yb - 1); stone(nextD(), X(5, 1), yb); tr(X(5, 1), yb - 3, 0.62); } else { const q = nextR(); stone(q, X(1, q[2]), yb - 1); tr(X(0, 1), yb - 3, 0.72); tr(X(5, 1), yb - 2, 0.66); stone(nextD(), X(4, 2), yb); } });
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (out(x, y) && [0, 5].includes(at(x, y))) { const edge = x === 0 && !sea.has('l') || x === w - 1 && !sea.has('r') || y === 0 && !sea.has('u') || y === h - 1 && !sea.has('d'); if (edge) { if ((x + y) % 2) set(x, y, 2); else put(x, y, LK.tree[(x * 7 + y * 3) % LK.tree.length], y === h - 1 ? 0.5 : 0.95); } else if (!pk[y * w + x]) C.push([x, y]); }
+    for (let i = C.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [C[i], C[j]] = [C[j], C[i]]; }
+    const all = LK.tree.concat(LK.bloom); for (const [k, gap] of [[0.8, 3.2], [0.6, 2.3]]) for (const [x, y] of C) { if (at(x, y) === 2 || bare(x, y) || hide(x, y) || sea.has('l') && x < 2 || sea.has('r') && x > w - 3 || sea.has('u') && y < 2 || sea.has('d') && y > h - 3) continue; let bad = map.trees.some(q => Math.hypot(q[0] - x, (q[1] - y) * 1.2) < gap); for (let j = -1; j <= 3 && !bad; j++) for (let i = -1; i <= 1; i++) { const v = at(x + i, y - j); if (v === 1 && j < 2 && j >= 0 || v === 10 || v === 13) bad = true; } if (!bad) put(x, y, all[Math.floor(rnd() * all.length)], k); }
+    { let n = 0; const F = []; for (let y = 4; y < h - 3; y++) for (let x = 2; x < w - 4; x++) if ([0, 5].includes(at(x, y)) && !pk[y * w + x]) F.push([x, y]); for (const [x, y] of mix(F)) { if (n >= 26) break; if (near(x, y) || hide(x, y) || map.props.some(p => p.x < x + 4 && p.x + p.fw > x - 3 && p.y < y + 5 && p.y + p.fh > y - 2)) continue; if (stone([n % 4 ? 'n_rock' : 'n_boulder', n % 4 ? 38 + rnd() * 26 : 78, 2], x, y)) n++; } }
+    C.forEach(([x, y]) => { if (at(x, y) === 0 && rnd() < 0.16) set(x, y, 5); });
+    map.hellAt = [X + 63.5, mid + 2.4]; map.folkAt.push([L + 0.4, mid + 13, 2], [R + 0.4, mid - 9, 3], [cx + 9, B + 0.6, 0]);
+    // 5) 바다 → 성벽 → 다닐 수 없는 풀밭 막기
+    map.startL = { x: 2.5 * TS, y: (mid + 1) * TS }; map.startR = { x: (w - 2.5) * TS, y: (mid + 1) * TS }; HB.grow(map, D); map.plazas.pop(); const dx = pin.x, dy = pin.y, N = GATE[M.name] || (jp ? ['서문', '동문', '가라메문', '오테문'] : ['서문', '동문', '북문', '남문']);
+    I.x0 += dx; I.x1 += dx; I.y0 += dy; I.y1 += dy; T.layWall(map, Object.assign(I, { nat: M.nat, names: { l: N[0], r: N[1], u: N[2], d: N[3] } }), [['l', mid + dy + 1], ['r', mid + dy + 1], ['u', NX + dx], ['d', cx + dx]]);
+    for (let y = I.y0 - 1; y <= I.y1; y++) for (let x = I.x0; x <= I.x1; x++) if (map.at(x, y) === 10 && (y < I.y0 + 3 || y > I.y1 - 4 || x < I.x0 + 2 || x > I.x1 - 2)) map.pk[y * map.w + x] = 0;
+    { const W = map.w, H = map.h, t = map.t, seen = new Uint8Array(W * H), q = [[cx + dx, map.mid]]; seen[map.mid * W + cx + dx] = 1; while (q.length) { const [x, y] = q.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => { const a = x + i, b = y + j; if (a < 0 || b < 0 || a >= W || b >= H || seen[b * W + a] || T.SOLID[t[b * W + a]]) return; seen[b * W + a] = 1; q.push([a, b]); }); } for (let i = 0; i < W * H; i++) if (!seen[i] && !T.SOLID[t[i]]) t[i] = 10; }
+    return map;
   }
 
   /* ================= 땅 그리기 ================= */
@@ -186,7 +247,7 @@
     // 4) 땅에 붙은 그림자
     map.props.forEach(p => { if (p.wet || p.flat || p.thru) return; VG.ao(x, (p.x + p.fw / 2) * TS, (p.y + p.fh) * TS + 1, p.pw * (p.ap || p.lm ? 1 : 0.86), p.ap || p.lm ? 1 : 0.6); }); homes.slice(map.props.filter(p => p.ap).length).forEach(([a, b, ww]) => VG.ao(x, a, b + 3, ww)); VG.free();
     // 5) 성벽
-    if (K !== 'small') { const wa = map.wallArt || (jp ? 'n_wall_jp' : ''); if (wa && !img(wa)) need.push(wa); if (map.cityWall) ['n_kr_sungnye'].forEach(n => { if (!img(n)) need.push(n); }); walls(map, T, x); if (map.cityWall) T.cityWall(map, x, ''); (map.sideWalls || []).forEach(q => sideWall(x, T, map, q)); }
+    if (K !== 'small') { const wa = map.wallArt || (jp ? 'n_wall_jp' : ''); if (wa && !img(wa)) need.push(wa); if (map.cityWall) T.wallImgs(map.cityWall).forEach(n => { if (!img(n)) need.push(n); }); if (!(map.cityWall && K === 'big')) walls(map, T, x); if (map.cityWall) T.cityWall(map, x, ''); (map.sideWalls || []).forEach(q => sideWall(x, T, map, q)); }
     // 6) 세우는 것들
     map.buildings.forEach(b => { if (b.noArt) return; map.objs.push({ img: { width: b.w * TS + 34, height: 220 }, x: b.x * TS - 17, y: (b.y + b.h) * TS - 214, sy: (b.y + b.h) * TS - 1, b }); map.glows.push({ x: (b.door.x + 0.5) * TS, y: (b.y + b.h - 1) * TS, r: 80, col: '#FFD27A' }); });
     if (map.forge) { const f = map.forge; map.objs.push({ img: { width: 150, height: 150 }, x: f.x * TS - 22, y: (f.y + f.h) * TS - 146, sy: (f.y + f.h) * TS - 1, forge: f }); map.glows.push({ x: (f.x + 0.7) * TS, y: (f.y + 1.2) * TS, r: 80, col: '#FF8A3D' }); }
