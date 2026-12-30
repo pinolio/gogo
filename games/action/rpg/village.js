@@ -91,7 +91,7 @@
           const lack = KEYS.filter(k => stock(V, k, t) < 0.7 * MK.need(V, k)).length, f = s.hun >= 1 ? null : choose(V, s, lack); if (f && s.gold >= cost(V, s[f])) { s.gold -= cost(V, s[f]); s[f]++; BUILD.forEach(k => oAdd(V.id, k, -Math.round(MK.need(V, k) * CFG.BUILD), t)); news(V.id, [t, 'u', f, s[f]]); } s.hurt = Math.floor(s.hurt / 2);
         }
       }); if (GU()) GU().tick(E, { stock, vil, oAdd }, MK, t, rnd);
-      if (GU() && FO() && FO().hourNo(t) !== E.fd) { E.fd = FO().hourNo(t); FO().step(E, { vil, stock, oAdd }, t, rnd); } E.at = t;
+      if (GU() && FO() && FO().hourNo(t) !== E.fd) { E.fd = FO().hourNo(t); FO().step(E, { vil, stock, oAdd }, t, rnd); } if (window.GoRPGLand) window.GoRPGLand.tick(E, { vil }, t); E.at = t;
     }
     return { tick, stock, vil, oGet, oAdd };
   }
@@ -115,7 +115,7 @@
   }
   const saveL = () => { const { off, ...o } = L; wr(LKEY, o); };
   const loc = {
-    get(v) { const E = local(), s = E.vil(v), off = {}; Object.keys(L.off[v] || {}).forEach(k => { const x = Math.round(E.oGet(v, k, Date.now())); if (x) off[k] = x; }); return { off, mo: L.n ? MO().loc.vill(L, v) : null, h: L.hot ? GU().around(L.hot, v) : 0, s: { w: s.w, m: s.m, g: s.g, f: s.f, gold: Math.round(s.gold), tax: Math.round(s.tax), pop: Math.round(s.pop || 0), food: Math.round(s.food || 0), hun: s.hun || 0, inf: L.inf && L.inf[v], wa: s.wa || 0, re: s.re || 0, br: s.br || 0, mi: s.mi || null, mp: s.mp || 0, ms: s.ms, mr: s.mr || 0 }, news: s.news, ped: L.p[v] || null }; },
+    get(v) { const E = local(), s = E.vil(v), off = {}; Object.keys(L.off[v] || {}).forEach(k => { const x = Math.round(E.oGet(v, k, Date.now())); if (x) off[k] = x; }); return { off, mo: L.n ? MO().loc.vill(L, v) : null, ld: L.n ? window.GoRPGLand.loc.vill(L, v) : null, h: L.hot ? GU().around(L.hot, v) : 0, s: { w: s.w, m: s.m, g: s.g, f: s.f, gold: Math.round(s.gold), tax: Math.round(s.tax), pop: Math.round(s.pop || 0), food: Math.round(s.food || 0), hun: s.hun || 0, inf: L.inf && L.inf[v], wa: s.wa || 0, re: s.re || 0, br: s.br || 0, mi: s.mi || null, mp: s.mp || 0, ms: s.ms, mr: s.mr || 0 }, news: s.news, ped: L.p[v] || null }; },
     peds() { local(); const ban = {}, now = Date.now(); Object.keys(L.ban).forEach(v => { if (L.ban[v] > now) ban[v] = L.ban[v]; }); return { p: Object.keys(L.p).filter(v => L.p[v].st === 'g' && L.p[v].at > now).map(v => { const p = L.p[v]; return [v, p.u, p.k, p.n, p.dep, p.at]; }), ban, cnt: Object.fromEntries(Object.entries(L.cnt).filter(([, c]) => now - c[1] < CFG.ROB_KEEP * H).map(([v, c]) => [v, c[0]])) }; },
     rob(v) {
       loc.peds(); const p = L.p[v], now = Date.now(); if (!p || p.st !== 'g' || p.at <= now) return { no: 'gone' };

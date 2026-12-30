@@ -37,7 +37,7 @@
   const lvOf = c => { let n = 0; while (n < PMAX && (+c || 0) >= SUM[n + 1]) n++; return n; }, lv = (s, k) => lvOf((s.gpf || {})[k]), tierOf = n => Math.min(5, Math.floor(n / 10));
   const fix = o => { const r = {}; if (o && typeof o === 'object') KS.forEach(k => { const v = Math.floor(+o[k] || 0); if (v > 0) r[k] = Math.min(v, SUM[PMAX]); }); return r; };
   // 저장된 쉬는 시간: { 지도: [다시 생기는 때 ms, …] } 지난 것과 이상한 값은 지움
-  const fixCool = (o, now) => { const r = {}; now = now || Date.now(); if (o && typeof o === 'object' && !Array.isArray(o)) Object.keys(o).slice(0, 400).forEach(m => { const L = (Array.isArray(o[m]) ? o[m] : []).map(v => Math.min(+v || 0, now + WAIT * 1000)).filter(v => v > now).slice(0, 5); if (L.length) r[m] = L; }); return r; };
+  const fixCool = (o, now) => { const r = {}; now = now || Date.now(); if (o && typeof o === 'object' && !Array.isArray(o)) Object.keys(o).slice(0, 400).forEach(m => { const L = (Array.isArray(o[m]) ? o[m] : []).map(v => Math.min(+v || 0, now + WAIT * 2000)).filter(v => v > now).slice(0, 5); if (L.length) r[m] = L; }); return r; };
   // 지금 할 수 있는 단계 가운데 하나: 가장 좋은 것 30%, 그다음 30%, 나머지에서 고르게
   const roll = (top, rnd) => { const r = (rnd || Math.random)(); if (!top) return 0; if (r < 0.3) return top; if (r < 0.6 || top === 1) return top - 1; return Math.floor((r - 0.6) / 0.4 * (top - 1)); };
   const wx = M => { const L = window.GoRPGAlive, k = L && L.gatherK ? +L.gatherK(M) : 1; return isFinite(k) && k > 0 ? Math.min(2, k) : 1; };   // 날씨에 따른 몫 (alive.js 가 있으면)
@@ -71,7 +71,7 @@
     function take(n) {
       const S = X.S(), K = KIND[n.k], a = lv(S, n.k), q = count(a, wx(A.map.M)), id = itemOf(n); if (!X.item(id, q)) return;
       float(n.x, n.y - 54, `${ITEMS[id].name} +${q}`, '#FFE45C', true); Fx.burst(n.x, n.y - 22, 14, { herb: Fx.pal('wind'), wood: ['#D8A05A', '#8A5A2B', '#FFE0A0'], ore: ['#FFFFFF', '#FFD23F', '#9AC4E8'], hunt: ['#FFF6C2', '#FFD23F'] }[n.k], { min: 40, max: 150 }); X.ding();
-      A.fx.push({ k: n.k, tier: n.tier, x: n.x, y: n.y, f: n.f, t: 0 }); n.at = nowMs() + WAIT * 1000; n.old = { x: n.x, y: n.y };
+      A.fx.push({ k: n.k, tier: n.tier, x: n.x, y: n.y, f: n.f, t: 0 }); { const LD = window.GoRPGLand, m = A.map.M.id; LD.digged(m); const k = LD.thin(m); n.at = nowMs() + WAIT * 1000 * (1 + k); if (k > 0.15 && A.dry !== m) { A.dry = m; X.say(`많이 캐서 메마른 곳이에요. 다시 생기는 데 ${Math.round(WAIT * (1 + k))}초 걸려요. 다른 사냥터는 더 빨라요`, 4); } } n.old = { x: n.x, y: n.y };
       const C = S.gcool = fixCool(S.gcool), m = A.map.M.id; C[m] = A.L.filter(o => o.at).map(o => o.at);
       S.gpf = S.gpf || {}; if (a < PMAX) { S.gpf[n.k] = Math.min(SUM[PMAX], (S.gpf[n.k] || 0) + 1); const b = lv(S, n.k);
         if (b > a) { float(G.px, G.py - 104, `${K.name} 숙련도 ${b}`, K.col, b % 5 === 0); if (b % 10 === 0) { Fx.levelUp(G.px, G.py); X.say(b >= PMAX ? `${K.name} 숙련도 ${b}! 이제 ${nmOf(K.item[5])}까지 얻을 수 있어요. 끝까지 익혔어요!` : `${K.name} 숙련도 ${b}! 이제 ${nmOf(K.item[tierOf(b)])}도 얻을 수 있어요`, 4.5); } } }
@@ -82,7 +82,7 @@
       tick(dt) {
         if (A.map !== G.map) open(G.map); A.fx = A.fx.filter(f => (f.t += dt) < 0.7); if (A.full > 0) A.full -= dt;
         if (!A.L.length) return; const t = nowMs();
-        A.L.forEach(n => { if (n.at && !n.off) { if (n.at > t + WAIT * 1000) n.at = t + WAIT * 1000; if (n.at <= t && !place(A.map, n, n.old)) n.at = t + 5000; } });
+        A.L.forEach(n => { if (n.at && !n.off) { if (n.at > t + WAIT * 2000) n.at = t + WAIT * 2000; if (n.at <= t && !place(A.map, n, n.old)) n.at = t + 5000; } });
         const n = near(), c = A.c; if (A.go && (A.go.at || !A.L.includes(A.go))) A.go = null;
         if (A.go && n === A.go && Math.hypot(G.px - n.x, G.py - n.y) < KIND[n.k].r * 0.85) { X.stopWalk(); A.go = null; }
         if (!n || G.dead || G.ptDown || G.dash || G.moving || G.atkCd > 0 || X.busy()) { A.c = null; return; }   // 걷거나 싸우면 멈춤
@@ -130,7 +130,7 @@
   const css = '.rg-gat .g { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)) !important; } .rg-gat .gt { display: flex; gap: 3px; margin-top: 6px; } .rg-wpf .gt img { width: 24px; height: 24px; } .rg-wpf .gt img.no { opacity: .28; }';
   const help = () => [KS.map(k => { const K = KIND[k]; return [`<b style="color:${K.col}">${K.name}</b>`, K.item.map(nmOf).join(' → ')]; }), [
     '사냥터마다 <b>4~5곳</b>에 있어요. 머리 위에 도구 그림이 떠 있고, 작은 지도에는 색깔 점으로 보여요.', '옆에 <b>가만히 서 있으면</b> 저절로 채집해요. 걷거나 싸우면 멈춰요. 컴퓨터에서는 눌러서 다가갈 수도 있어요.',
-    `캔 자리는 비고, <b>1분 뒤 다른 자리</b>에 새로 생겨요. 한자리에서 계속 캘 수는 없어요.`, '숙련도 <b>0, 10, 20, 30, 40, 50</b>에서 하나씩 더 좋은 것을 얻어요. 오를수록 더 빨리 캐고, 두 개를 얻는 일도 많아져요.',
+    `캔 자리는 비고, <b>1분 뒤 다른 자리</b>에 새로 생겨요. 한자리에서 계속 캘 수는 없어요. 모두가 많이 캔 사냥터는 메말라서 길면 2분이 걸리고, 하루쯤 쉬면 되살아나요.`, '숙련도 <b>0, 10, 20, 30, 40, 50</b>에서 하나씩 더 좋은 것을 얻어요. 오를수록 더 빨리 캐고, 두 개를 얻는 일도 많아져요.',
     '약초는 들판과 숲과 강가, 광석은 산과 동굴과 화산과 싸움터에 많아요. 숙련도는 캐릭터마다 따로예요.']];
   const placeTxt = M => { const L = [...new Set(kindsOf(M))]; return L.length ? ` · 채집 ${L.map(k => KIND[k].name.replace(/ .*$/, '')).join(', ')}` : ''; };
   window.GoRPGGather = { KIND, NEW, SET, WAIT, PMAX, SUM, lvOf, lv, tierOf, roll, count, kindsOf, fix, fixCool, engine, html, css, help, placeTxt, pic, nodes: () => (cur ? cur.nodes() : []) };

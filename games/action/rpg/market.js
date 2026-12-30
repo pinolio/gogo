@@ -55,7 +55,7 @@
     return data || {};
   }
   async function load(V) {
-    const a = await VL.get(V); if (a) return (cur = { v: V.id, at: Date.now(), off: a.off || {}, s: Object.assign(VL.fresh(), a.s), news: a.news || [], ped: a.ped || null, mo: a.mo || null, h: +a.h || 0, full: true });
+    const a = await VL.get(V); if (a) return (cur = { v: V.id, at: Date.now(), off: a.off || {}, s: Object.assign(VL.fresh(), a.s), news: a.news || [], ped: a.ped || null, mo: a.mo || null, ld: a.ld || null, h: +a.h || 0, full: true });
     const off = await call('rpg_market_get', { p_v: V.id }, () => local.get(V.id)); return (cur = { v: V.id, at: Date.now(), off, s: VL.fresh(), news: [], ped: null });
   }
   const ready = V => !!cur && cur.v === V.id;

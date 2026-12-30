@@ -17,18 +17,19 @@
   const VL = window.GoRPGVillage, GU = window.GoRPGGuild, FO = window.GoRPGFolk, KG = window.GoRPGKing, D = window.GoRPGData, VS = D.KOREA.VIL, BY = VL.BY, H = 3600e3;
   const CFG = { MID: 45, KLO: 0.65, KHI: 3, BASE: 52, PULL: 0.2, DOWN: 6, UP: 5, LOW: 20, BAD: 18, CALM: 34, DAYS: 4, REST: 24, MAXUP: 2, BANDIT: 0.3, RISK: 0.08, ENVOY: 20, ECOST: 500, EMIN: 900, EGAP: 8, EGAIN: 14, EGOLD: 300,
     LOAD: 40, RICH: 40, LEAVE: 35, NEED: 30, FEE: 1.1, BACK: 0.7, DAYN: 3, MINN: 5, FOODK: 0.03, FOODD: 20, GREED: 0.05, GDAYS: 30, GHURT: 42, TDAYS: 12, EDAYS: 4 };
+  const LD = () => window.GoRPGLand;   // 치안 · 재해 (land.js)
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), gk = d => clamp(Math.sqrt(CFG.MID / Math.max(1, d)), CFG.KLO, CFG.KHI), price = s => FO.CFG.PRICE * gk(FO.days(s));
   const fresh = () => ({ m: 55, lo: 0, til: null, cd: 0, am: -99, c: [0, 0, 0, 0, 0] }), of = (E, v) => { const M = E.mo || (E.mo = { v: {} }); return M.v[v] || (M.v[v] = fresh()); };
-  const inc = (E, v) => { const o = E.mo && E.mo.v[v]; return o ? (o.til != null ? 0.2 : 0.75 + 0.5 * o.m / 100) : 1; }, unrest = (E, v) => { const o = E.mo && E.mo.v[v]; return o && (o.til != null || o.m < CFG.LOW) ? CFG.RISK : 0; };
+  const inc = (E, v) => { const o = E.mo && E.mo.v[v]; return o ? (o.til != null ? 0.2 : 0.75 + 0.5 * o.m / 100) : 1; }, unrest = (E, v) => { const o = E.mo && E.mo.v[v]; return (o && (o.til != null || o.m < CFG.LOW) ? CFG.RISK : 0) + LD().risk(E, v); };
   const taxOf = K => (K.tr == null ? 0.2 : K.tr), taxNext = K => (K.gold < 1200 ? 0.28 : K.gold > 9000 ? 0.15 : taxOf(K) > 0.2 && K.gold < 3000 ? 0.28 : taxOf(K) < 0.2 && K.gold > 6000 ? 0.15 : 0.2);
   // 욕심 많은 이장(세금을 빼돌림): 이장마다 서른 날에 한 번 5%. 어사가 오거나 백성이 내보내면 바뀜
   const greed = (V, s, d) => { const n = VL.VN[V.id]; return window.GoRPGLife.hash(n + 303 * Math.floor((d + n * 7) / CFG.GDAYS), 950 + (s.mp || 0) % 50) < CFG.GREED; };
   /* ---------- 민심의 까닭 다섯 ---------- */
   function causes(E, V, s, t) {
-    const day = 24 * H, d = FO.days(s), n = FO.natOf(V), tr = taxOf(E.n[n]), R = E.rf, x = (R && R.v[V.id]) || { r: 0, l: 0 }, raid = ((R && R.raid) || []).filter(r => r.v === V.id && r.till > t - day), inv = ((E.dm && E.dm.inv) || []).filter(r => r.v === V.id && r.till > t - day), no = L => L.filter(r => r.ok === false).length;
+    const day = 24 * H, d = FO.days(s), n = FO.natOf(V), tr = taxOf(E.n[n]), R = E.rf, x = (R && R.v[V.id]) || { r: 0, l: 0 }, raid = ((R && R.raid) || []).filter(r => r.v === V.id && r.till > t - day), inv = ((E.dm && E.dm.inv) || []).filter(r => r.v === V.id && r.till > t - day), no = L => L.filter(r => r.ok === false).length, ld = LD().why(E, V, s, FO.dayNo(t));
     return [s.hun >= 1 ? -(12 + 2.4 * Math.min(10, s.hun)) : d < 12 ? -8 : d >= 50 ? 10 : 3, KG.on(E, t, 'X').some(o => o.a === V.id) ? 6 : tr > 0.24 ? -10 : tr < 0.18 ? 6 : 0,
-      Math.max(-30, -0.5 * x.r - 60 * (x.l || 0) / FO.BASE[V.id] - 6 * no(raid) - 8 * no(inv)) + Math.min(6, 2 * raid.filter(r => r.ok).length),
-      -0.3 * Math.max(0, GU.around(E.hot, V.id) - 45) - Math.min(6, 1.5 * (s.hurt || 0)), Math.min(12, 0.8 * (s.w + s.m + s.g + s.f) + 2 * ((s.wa || 0) + (s.re || 0) + (s.br || 0))) + (KG.on(E, t, 'F').some(o => o.n === n) ? 6 : 0) - (greed(V, s, FO.dayNo(t)) ? CFG.GHURT : 0)];
+      Math.max(-30, -0.5 * x.r - 60 * (x.l || 0) / FO.BASE[V.id] - 6 * no(raid) - 8 * no(inv)) + Math.min(6, 2 * raid.filter(r => r.ok).length) + ld[0],
+      -0.3 * Math.max(0, GU.around(E.hot, V.id) - 45) - Math.min(6, 1.5 * (s.hurt || 0)) + ld[1], Math.min(12, 0.8 * (s.w + s.m + s.g + s.f) + 2 * ((s.wa || 0) + (s.re || 0) + (s.br || 0))) + (KG.on(E, t, 'F').some(o => o.n === n) ? 6 : 0) - (greed(V, s, FO.dayNo(t)) ? CFG.GHURT : 0)];
   }
   const vnews = (s, a) => { s.news.unshift(a); if (s.news.length > 12) s.news.length = 12; }, nnews = (E, i, a) => { const n = E.n[i].news; n.unshift(a); if (n.length > 10) n.length = 10; };
   function calm(E, W, v, d, t, who) { const o = of(E, v); if (o.til == null) return; o.til = null; o.lo = 0; o.m = Math.max(o.m, CFG.CALM); o.cd = d + CFG.REST; if (greed(BY[v], W.vil(v), d)) chief(E, W, v, d); vnews(W.vil(v), [t, 'mE', who]); nnews(E, FO.natOf(BY[v]), [t, 'mE', v, who]); }   // who 0 저절로 · 1 어사 · 2 모험가
@@ -43,7 +44,7 @@
       const o = of(E, V.id), s = vil(V.id), n = FO.natOf(V);
       if (o.lo >= 3 && o.m < CFG.BAD && o.cd <= d && VS.filter(U => FO.natOf(U) === n && of(E, U.id).til != null).length < CFG.MAXUP) {
         const f = ['w', 'm', 'g', 'f'].filter(k => s[k] > 0).sort((a, b) => s[b] - s[a])[0] || null; o.til = d + CFG.DAYS; o.lo = 0; s.gold *= 0.6; if (f) s[f]--; const x = E.rf && E.rf.v[V.id]; if (x) x.s *= 0.7; vnews(s, [t, 'mu', f]); nnews(E, n, [t, 'mu', V.id]); st('민란');
-      } else if (o.lo >= 5 && o.cd <= d) { chief(E, W, V.id, d); o.m += 12; o.lo = 0; o.cd = d + CFG.REST; vnews(s, [t, 'mm']); st('이장교체'); } else if (rnd() < CFG.BANDIT) { const g = Math.round(s.gold * 0.08); s.gold -= g; s.food *= 0.97; s.hurt = (s.hurt || 0) + 1; vnews(s, [t, 'mb', g]); st('도적'); }
+      } else if (o.lo >= 5 && o.cd <= d) { chief(E, W, V.id, d); o.m += 12; o.lo = 0; o.cd = d + CFG.REST; vnews(s, [t, 'mm']); st('이장교체'); } else if (rnd() < CFG.BANDIT && !LD().safe(E, V.id, d)) { const g = Math.round(s.gold * 0.08); s.gold -= g; s.food *= 0.97; s.hurt = (s.hurt || 0) + 1; vnews(s, [t, 'mb', g]); st('도적'); }
     });
     E.n.forEach((K, i) => {   // 어사
       if (K.gold < CFG.EMIN || VS.some(U => FO.natOf(U) === i && of(E, U.id).am > d - CFG.EDAYS)) return; const V = VS.filter(U => { const o = of(E, U.id); return FO.natOf(U) === i && o.m < CFG.ENVOY && o.am < d - CFG.EGAP && (o.til == null || o.til < d + CFG.DAYS); }).sort((a, b) => { const x = of(E, a.id), y = of(E, b.id); return (x.til == null) - (y.til == null) || x.m - y.m; })[0]; if (!V) return;

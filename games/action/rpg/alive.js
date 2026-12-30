@@ -166,7 +166,7 @@
     /* ---------- 들어올 때 ---------- */
     function enter(M) {
       run = null; const map = G.map; if (M.kind === 'village') {
-        setTimeout(() => { if (G.map !== map || G.dead || X.pane()) return; const p = party(M)[0], c = climate(zone(M), today()), T = []; if (fairNow(M)) T.push(`오늘은 ${M.name} 장날이에요`); if (p) T.push(p.s); if (!T.length && c) T.push(c === 'dry' ? '가뭄이 들어 먹을거리와 약재 값이 올랐어요' : '장마가 길어 소금과 땔감 값이 올랐어요'); if (T.length) X.say(T.join(' · '), 4.5); }, 1800); return;
+        setTimeout(() => { if (G.map !== map || G.dead || X.pane()) return; const p = party(M)[0], c = climate(zone(M), today()), T = []; if (fairNow(M)) T.push(`오늘은 ${M.name} 장날이에요`); if (p) T.push(p.s); if (!T.length && c) T.push(c === 'dry' ? '비가 오래 오지 않아 먹을거리와 약재 값이 올랐어요' : '장마가 길어 소금과 땔감 값이 올랐어요'); if (T.length) X.say(T.join(' · '), 4.5); }, 1800); return;
       }
       if (M.kind !== 'field' || !U.okField()) return; const r = rumorsAt(M.id, today()).find(q => !done('e', q.v)); if (r) setTimeout(() => { if (G.map === map && U.okField() && !run) begin(r, M); }, 900);
       const g = GT[LF.wxNow(LF.zoneOf(M))]; if (g && !r && gatherK(M) !== 1 && Date.now() - ding > 20 * 6e4) { ding = Date.now(); setTimeout(() => { if (G.map === map && !run) X.say(g, 3); }, 2500); }
@@ -224,7 +224,7 @@
     }
     function lifeHtml(V) {
       const d = today(), z = zone(V), c = climate(z, d), s = season(d), n = FO.natOf(V), w = U.wx(V), P = [V].concat(VL.near(V.id).map(x => BY[x[0]])).map(v => [v, v === V ? party(v) : feasts(v, d)]).filter(x => x[1].length);
-      return `<h4>${FO.SEASON[s]} 살림</h4><ul class="rg-list">${row(big(SEN[s][n], '#FFD23F', 74), ['논에 물을 대고 모를 심는 철이에요', '논밭의 잡풀을 뽑는 철이에요', '곡식을 거두는 철이에요. 먹을거리 값이 내려가요', '겨울 먹을거리를 담그는 철이에요. 소금과 땔감, 가죽이 비싸요'][s], '계절은 실제 22일마다 바뀌어요')}${c ? row(big(c === 'dry' ? '가뭄' : '장마', c === 'dry' ? '#FFB36B' : '#8FE3FF', 74), c === 'dry' ? '닷새 동안 비가 거의 오지 않았어요' : '닷새 동안 비가 그치지 않았어요', c === 'dry' ? '먹을거리와 약재 값이 20% 올랐어요' : '소금, 해산물, 땔감, 옷감 값이 15% 올랐어요') : ''}${GT[w] ? row(big(LF.WX[w][0], LF.WX[w][2], 74), GT[w], '비와 눈은 두 시간마다 바뀌어요') : ''}</ul><h4>잔치 소식</h4><ul class="rg-list">${P.length ? P.slice(0, 6).map(([v, L]) => L.map(p => row(big(p.t, '#FFB0D8', 74), p.s, v === V ? '오늘 우리 마을에서 열려요' : `${v.name}에서 열려요`)).join('')).join('') : '<li class="rg-row">오늘은 가까운 마을에 잔치가 없어요</li>'}</ul>`;
+      return `<h4>${FO.SEASON[s]} 살림</h4><ul class="rg-list">${row(big(SEN[s][n], '#FFD23F', 74), ['논에 물을 대고 모를 심는 철이에요', '논밭의 잡풀을 뽑는 철이에요', '곡식을 거두는 철이에요. 먹을거리 값이 내려가요', '겨울 먹을거리를 담그는 철이에요. 소금과 땔감, 가죽이 비싸요'][s], '계절은 실제 22일마다 바뀌어요')}${c ? row(big(c === 'dry' ? '가문 날' : '장마', c === 'dry' ? '#FFB36B' : '#8FE3FF', 74), c === 'dry' ? '닷새 동안 비가 거의 오지 않았어요' : '닷새 동안 비가 그치지 않았어요', c === 'dry' ? '먹을거리와 약재 값이 20% 올랐어요' : '소금, 해산물, 땔감, 옷감 값이 15% 올랐어요') : ''}${GT[w] ? row(big(LF.WX[w][0], LF.WX[w][2], 74), GT[w], '비와 눈은 두 시간마다 바뀌어요') : ''}</ul><h4>잔치 소식</h4><ul class="rg-list">${P.length ? P.slice(0, 6).map(([v, L]) => L.map(p => row(big(p.t, '#FFB0D8', 74), p.s, v === V ? '오늘 우리 마을에서 열려요' : `${v.name}에서 열려요`)).join('')).join('') : '<li class="rg-row">오늘은 가까운 마을에 잔치가 없어요</li>'}</ul>`;
     }
     function priceHtml(V) {
       const d = today(), T = Date.now(), L = [V].concat(VL.near(V.id).filter(x => x[1] <= 2).map(x => BY[x[0]])).slice(0, 8), R = L.map(v => [v, VL.KEYS.filter(k => VL.PRICE[k] < 200).map(k => [k, v === V && MK.ready(V) ? MK.rate(V, k) : Math.min(2, Math.max(0.5, MK.rateAt(v, k, MK.restAt(v, k, T, 1, 30)) * level(v, k, d)))]).sort((a, b) => b[1] - a[1])]);
@@ -255,7 +255,7 @@
     }
     /* ---------- 다른 창에 붙는 줄 ---------- */
     const why = V => { const r = rankOf(fond(V.id)); return r[2] ? `<p class="sub"><b style="color:${r[3]}">${V.name} 사람들과 ${r[1]}</b> · 포션, 장비, 강화를 ${Math.round(r[2] * 100)}% 싸게 해요</p>` : ''; };
-    function shopNote(V, buy) { const c = climate(zone(V), today()), s = season(today()), T = [`${FO.SEASON[s]}이라 ${['미역과 나무가 싸고 솜이 비싸요', '얼음이 비싸고 가죽이 싸요', '햇곡식과 버섯, 솜이 싸고 소금이 비싸요', '소금, 가죽, 땔감, 약재가 비싸요'][s]}`]; if (c) T.push(c === 'dry' ? '가뭄이라 먹을거리와 약재가 20% 비싸요' : '장마라 소금, 해산물, 땔감이 15% 비싸요'); if (buy && fairNow(V)) T.push('장날이라 물약 재료가 아닌 것을 8% 싸게 사요'); return `<p class="sub"><b style="color:#FFD23F">물가 소식</b> · ${T.join(' · ')}</p>`; }
+    function shopNote(V, buy) { const c = climate(zone(V), today()), s = season(today()), T = [`${FO.SEASON[s]}이라 ${['미역과 나무가 싸고 솜이 비싸요', '얼음이 비싸고 가죽이 싸요', '햇곡식과 버섯, 솜이 싸고 소금이 비싸요', '소금, 가죽, 땔감, 약재가 비싸요'][s]}`]; if (c) T.push(c === 'dry' ? '비가 오래 오지 않아 먹을거리와 약재가 20% 비싸요' : '장마라 소금, 해산물, 땔감이 15% 비싸요'); if (buy && fairNow(V)) T.push('장날이라 물약 재료가 아닌 것을 8% 싸게 사요'); return `<p class="sub"><b style="color:#FFD23F">물가 소식</b> · ${T.join(' · ')}</p>`; }
     function bestAt(k, V) { const b = book.best(k, V.id); return b && b[1] > Math.round(MK.rate(V, k) * 100) + 5 ? `<span class="ds" style="color:#9AE6FF">시세 장부: ${vName(b[0])}에서 ${b[1] >= 100 ? '▲' : '▼'}${Math.abs(b[1] - 100)}%에 사 줬어요</span>` : ''; }
     return { PANE, pane, click, defs, settle, enter, tick, kill, drawMon, off, fond, addFond, why, shopNote, bestAt, note: V => { if (MK.ready(V)) book.note(V); }, begin, run: () => run, rumor, today, view: v => { view = v; } };
   }

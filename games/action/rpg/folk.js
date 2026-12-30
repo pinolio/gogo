@@ -37,7 +37,7 @@
   }
   const eat = s => s.pop / 100, days = s => s.food / Math.max(0.01, eat(s));
   // 오늘 나는 먹을 것 [농사, 고기잡이, 사냥]
-  const crop = (V, s, h, hot) => { const n = ((h % 360) + 360) % 360, k = BASE[V.id] / 100 * Math.pow(s.pop / BASE[V.id], 0.6) * harvest(VL.VN[V.id], natOf(V), h) * (1 - CFG.HOTCUT * Math.max(0, (hot - 50) / 50)) * (1 + 0.04 * s.w), re = 1 + 0.05 * (s.re || 0), y = window.GoRPGLife.yieldOf(V, h); return FOOD[V.id].map((f, j) => f * YEAR[j](n) * k * (j ? 1 : re) * y[j]); };   // y = 그날 날씨 (life.js)
+  const crop = (V, s, h, hot) => { const n = ((h % 360) + 360) % 360, k = BASE[V.id] / 100 * Math.pow(s.pop / BASE[V.id], 0.6) * harvest(VL.VN[V.id], natOf(V), h) * (1 - CFG.HOTCUT * Math.max(0, (hot - 50) / 50)) * (1 + 0.04 * s.w), re = 1 + 0.05 * (s.re || 0), y = window.GoRPGLife.yieldOf(V, h); return FOOD[V.id].map((f, j) => f * YEAR[j](n) * k * (j ? 1 : re * window.GoRPGLand.farm(V, s, h)) * y[j]); };   // y = 그날 날씨 (life.js)
   const MOOD = [['굶주림', '먹을 것이 없어 이웃 마을로 떠나는 사람이 있어요', '#FF6B6B'], ['빠듯함', '하루 두 끼를 죽으로 때워요', '#FF9F45'], ['보통', '세 끼는 거르지 않아요', '#FFD23F'], ['넉넉함', '창고에 곡식이 쌓여 있어요', '#7CF0A0']], moodOf = s => (s.hun >= 1 ? 0 : days(s) < 12 ? 1 : days(s) < 50 ? 2 : 3);
   // 주민이 하는 일 (보여 주기): 일하는 사람은 100명 가운데 58명
   function jobs(V, s) { const F = FOOD[V.id], f = F[0] + F[1] + F[2], w = s.pop * 0.58, r = 0.7 - 0.12 * (V.big ? 1 : 0), o = [['농부', r * F[0] / f], ['어부', r * F[1] / f], ['사냥꾼', r * F[2] / f], ['채집꾼과 광부', 0.12 + 0.01 * s.w], ['장사꾼', 0.07 + 0.01 * s.m], ['장인', 0.06 + 0.01 * s.f], [['포졸', '도신', '포쾌'][V.nat === 'jp' ? 1 : V.nat === 'cn' ? 2 : 0], 0.03 + 0.01 * s.g]], z = o.reduce((a, x) => a + x[1], 0); return o.map(([n, x]) => [n, Math.round(w * x / z)]).filter(x => x[1] > 0); }
@@ -64,9 +64,9 @@
         const sh = Math.min(1, -s.food / e), out = s.pop * CFG.LEAVE * sh; s.food = 0; if (s.hun < 1 && s.hun + sh * 2 >= 1) vnews(V.id, [t, 'H']); s.hun = Math.min(10, s.hun + sh * 2); s.pop -= out;
         const N = VL.near(V.id).filter(x => vil(x[0]).hun < 1 && vil(x[0]).pop < BASE[x[0]] * CFG.FULL).sort((x, y) => days(vil(y[0])) - days(vil(x[0])))[0]; if (N) vil(N[0]).pop += out * CFG.MOVE;
       } else { s.hun = Math.max(0, s.hun - 0.5); s.food = Math.min(s.food, e * CFG.STORE); s.pop += s.pop * CFG.GROW * (1 - s.pop / (BASE[V.id] * CFG.ROOM)) * (days(s) > 20 ? 1 : 0.3); }
-      s.pop = Math.max(BASE[V.id] * 0.3, s.pop);
+      s.pop = Math.max(BASE[V.id] * 0.1, s.pop);
     });
-    E.day = h; if (nd) { window.GoRPGLife.day(E, W, t, h); window.GoRPGSect.day(E, W, t, h); window.GoRPGMood.day(E, W, t, h, rnd); }   // 일꾼의 은퇴와 견습, 이장의 임기 (life.js) · 문파와 세력의 하루 (sect.js) · 민심과 민란, 나라 세율 (mood.js)
+    E.day = h; if (nd) { window.GoRPGLife.day(E, W, t, h); window.GoRPGSect.day(E, W, t, h); window.GoRPGMood.day(E, W, t, h, rnd); window.GoRPGLand.day(E, W, t, h); }   // 일꾼의 은퇴와 견습, 이장의 임기 (life.js) · 문파와 세력의 하루 (sect.js) · 민심과 민란, 나라 세율 (mood.js)
     // 왕: 굶는 마을 돕기 → 그날의 명령. 약한 나라는 싸게, 센 나라는 비싸게
     const P = power(E, vil), hi = Math.max(...P.map(a => a.score)), lo = Math.min(...P.map(a => a.score));
     E.n.forEach((K, i) => {

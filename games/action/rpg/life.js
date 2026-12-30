@@ -29,6 +29,7 @@
   const slotNo = t => Math.floor((t - FO.T0) / (CFG.SLOT * H)), season = d => Math.floor((((d % YR) + YR) % YR) / 90);
   function wx(z, n) {   // 고장, 몇째 때(2시간) → 날씨. 하루의 흐름(0.6)과 그때의 변덕(0.4)
     const d = Math.floor(n / 3), s = season(d), v = 0.6 * hash(d, z * 2 + 1) + 0.4 * hash(n, z * 2 + 20), k = CFG.WET[s];
+    if (v < k && s !== 3 && window.GoRPGLand.dry(z, d)) return 'c';   // 가뭄 때는 비가 오지 않음 (land.js)
     if (v < k) return s === 3 && (z % 2 === 0 || v < k * 0.6) ? 's' : s !== 3 && v < k * CFG.STORM ? 'h' : 'r'; return v < k + CFG.CLOUD ? 'o' : v > CFG.FOG && s !== 3 ? 'f' : 'c';
   }
   const wxNow = (z, t) => wx(z, slotNo(t == null ? Date.now() : t)), slow = (v, t) => CFG.SLOW[wxNow(ZONE[v] == null ? 1 : ZONE[v], t)] || 1;

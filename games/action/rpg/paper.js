@@ -39,7 +39,7 @@
   function engine(X, U) {   // U = guildui.js 가 넘겨주는 것 { row, nm, vName, jo, F, dot, orderName, W }
     const { G } = X, S = () => X.S(), { row, nm, vName, jo, F } = U, GL = GU.LIST, NK = i => (FO.NAT[i] || FO.NAT[0]), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); let busy = false;
     const big = (t, c) => `<b style="flex:none;width:58px;text-align:center;font-size:15px;color:${c}">${t}</b>`, king = i => jo(`${NK(i)[1]}의 ${NK(i)[2]}`, '이', '가');
-    const deed = (k, v, n) => (k === 'I' ? `요괴 ${F(n)}마리를 물리쳐 ${vName(v)}의 침공을 막음` : k === 'H' ? `토벌령을 받들어 ${vName(v)} 길의 요괴 ${F(n)}마리를 물리침` : `굶주린 ${vName(v)}에 먹을 것 ${F(n)}개를 나눔`), DC = { I: ['승전', '#FF9F45'], H: ['토벌', '#FFD23F'], A: ['구휼', '#7CF0A0'] };
+    const deed = (k, v, n) => (k === 'I' ? `요괴 ${F(n)}마리를 물리쳐 ${vName(v)}의 침공을 막음` : k === 'H' ? `토벌령을 받들어 ${vName(v)} 길의 요괴 ${F(n)}마리를 물리침` : k === 'B' ? `${vName(v)} 둘레의 도적 ${F(n)}명을 물리침` : k === 'M' ? `역병이 도는 ${vName(v)}에 약초 ${F(n)}개를 나눔` : `굶주린 ${vName(v)}에 먹을 것 ${F(n)}개를 나눔`), DC = { I: ['승전', '#FF9F45'], H: ['토벌', '#FFD23F'], A: ['구휼', '#7CF0A0'], B: ['소탕', '#FF9A8A'], M: ['의술', '#8FE3FF'] };
     // 신문 한 장을 줄로: [머리, 색, 제목, 설명]
     function lines(d) {
       const o = [];
