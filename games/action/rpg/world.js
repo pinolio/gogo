@@ -1531,23 +1531,26 @@
   function drawRoads(x, map, pat, rnd, nz) {
     const { w, h, R } = map, W = w * TS, H = h * TS, P0 = R.path;
     const [mc, mx] = mk(W, H); mx.fillStyle = '#000';
-    const dot = (X, Y, r) => { mx.beginPath(); mx.arc(X, Y, r, 0, Math.PI * 2); mx.fill(); };
+    /* 길이 지나는 128픽셀 칸만 칠함: 큰 고을에 처음 들어갈 때 빈 땅까지 여덟 번 겹쳐 칠하던 것을 없앰 (모습은 같음 · 12/30) */
+    const on = new Set(), Q = 128, mark = (X, Y, r) => { r += 10; for (let b = Math.floor((Y - r) / Q); b * Q < Y + r; b++) for (let a = Math.floor((X - r) / Q); a * Q < X + r; a++) if (a >= 0 && b >= 0 && a * Q < W && b * Q < H) on.add(b * 4096 + a); };
+    const only = (c, k = 1) => { c.beginPath(); on.forEach(v => c.rect((v % 4096) * Q * k, (v >> 12) * Q * k, Q * k, Q * k)); c.clip(); };
+    const dot = (X, Y, r) => { mark(X, Y, r); mx.beginPath(); mx.arc(X, Y, r, 0, Math.PI * 2); mx.fill(); };
     const walk = (d, fn) => { for (let i = 0; i < d.length - 1; i++) { const [x0, y0] = d[i], [x1, y1] = d[i + 1], L = Math.hypot(x1 - x0, y1 - y0) * TS, n = Math.max(1, Math.ceil(L / 3)); for (let k = 0; k < n; k++) { const t = k / n; fn(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, x1 - x0, y1 - y0); } } };
     map.roads.forEach(r => walk(r.d, (X, Y) => dot(X * TS, Y * TS, r.w / 2 * TS * (0.9 + 0.2 * nz(X * 3, Y * 3, 2)))));
-    map.plazas.forEach(q => { mx.beginPath(); for (let a = 0; a <= 40; a++) { const t = a / 40 * Math.PI * 2, rr = q.r * TS * (0.92 + 0.14 * nz(q.x * 9 + Math.cos(t) * 4, q.y * 9 + Math.sin(t) * 4, 2)); mx[a ? 'lineTo' : 'moveTo'](q.x * TS + Math.cos(t) * rr, q.y * TS + Math.sin(t) * rr); } mx.closePath(); mx.fill(); });
+    map.plazas.forEach(q => { mark(q.x * TS, q.y * TS, q.r * TS * 1.08); mx.beginPath(); for (let a = 0; a <= 40; a++) { const t = a / 40 * Math.PI * 2, rr = q.r * TS * (0.92 + 0.14 * nz(q.x * 9 + Math.cos(t) * 4, q.y * 9 + Math.sin(t) * 4, 2)); mx[a ? 'lineTo' : 'moveTo'](q.x * TS + Math.cos(t) * rr, q.y * TS + Math.sin(t) * rr); } mx.closePath(); mx.fill(); });
     // 그림자 (길 둘레가 살짝 꺼진 느낌)
-    const [sc, sx] = mk(W, H); sx.drawImage(mc, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = 'rgba(52,34,16,.42)'; sx.fillRect(0, 0, W, H);
-    { const [hc, hx] = mk(W >> 1, H >> 1); hx.imageSmoothingEnabled = true; hx.filter = 'blur(1.5px)'; hx.drawImage(sc, 0, 0, W >> 1, H >> 1); x.save(); x.imageSmoothingEnabled = true; x.drawImage(hc, 0, 2, W, H); x.restore(); }   // v429 흐리기는 절반 크기로 (모습은 같고 네 배 가벼움)
+    const [sc, sx] = mk(W, H); only(sx); sx.drawImage(mc, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = 'rgba(52,34,16,.42)'; sx.fillRect(0, 0, W, H);
+    { const [hc, hx] = mk(W >> 1, H >> 1); only(hx, 0.5); hx.imageSmoothingEnabled = true; hx.filter = 'blur(1.5px)'; hx.drawImage(sc, 0, 0, W >> 1, H >> 1); x.save(); only(x); x.imageSmoothingEnabled = true; x.drawImage(hc, 0, 2, W, H); x.restore(); }   // v429 흐리기는 절반 크기로 (모습은 같고 네 배 가벼움)
     // 흙 재질
-    const [lc, lx] = mk(W, H);
+    const [lc, lx] = mk(W, H); only(lx);
     if (pat) { lx.fillStyle = pat[1]; lx.fillRect(0, 0, W, H); }
     else for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const n = nz(tx * 4 + i + 99, ty * 4 + j, 5); lx.fillStyle = n < 0.4 ? shade(P0, -0.14) : n < 0.8 ? P0 : shade(P0, 0.12); lx.fillRect(tx * TS + i * 8, ty * TS + j * 8, 8, 8); }
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) { const n = nz(tx * 2 + 40, ty * 2, 4); lx.fillStyle = n < 0.5 ? `rgba(70,45,20,${((0.5 - n) * 0.3).toFixed(3)})` : `rgba(255,240,210,${((n - 0.5) * 0.18).toFixed(3)})`; lx.fillRect(tx * TS, ty * TS, TS, TS); }   // 얼룩
     lx.globalCompositeOperation = 'destination-in'; lx.drawImage(mc, 0, 0);
-    x.drawImage(lc, 0, 0);
+    x.save(); only(x); x.drawImage(lc, 0, 0); x.restore();
     // 가장자리 안쪽 어두운 테 (흙이 눌린 자국)
-    const [ec, ex] = mk(W, H); ex.fillStyle = 'rgba(60,38,18,.28)'; ex.fillRect(0, 0, W, H); ex.globalCompositeOperation = 'destination-out'; { const [hc, hx] = mk(W >> 1, H >> 1); hx.imageSmoothingEnabled = true; hx.filter = 'blur(1px)'; hx.drawImage(mc, 0, 0, W >> 1, H >> 1); ex.imageSmoothingEnabled = true; ex.drawImage(hc, 0, 0, W, H); ex.imageSmoothingEnabled = false; } ex.globalCompositeOperation = 'destination-in'; ex.drawImage(mc, 0, 0);
-    x.drawImage(ec, 0, 0);
+    const [ec, ex] = mk(W, H); only(ex); ex.fillStyle = 'rgba(60,38,18,.28)'; ex.fillRect(0, 0, W, H); ex.globalCompositeOperation = 'destination-out'; { const [hc, hx] = mk(W >> 1, H >> 1); only(hx, 0.5); hx.imageSmoothingEnabled = true; hx.filter = 'blur(1px)'; hx.drawImage(mc, 0, 0, W >> 1, H >> 1); ex.imageSmoothingEnabled = true; ex.drawImage(hc, 0, 0, W, H); ex.imageSmoothingEnabled = false; } ex.globalCompositeOperation = 'destination-in'; ex.drawImage(mc, 0, 0);
+    x.save(); only(x); x.drawImage(ec, 0, 0); x.restore();
     // 큰길 수레바퀴 자국 두 줄
     map.roads.filter(r => r.main).forEach(r => walk(r.d, (X, Y, dx, dy) => {
       const L = Math.hypot(dx, dy) || 1, nx2 = -dy / L, ny2 = dx / L;

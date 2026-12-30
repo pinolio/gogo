@@ -23,11 +23,16 @@
     }
     x.putImageData(d, 0, 0); return { c: m, A, w, h, box: x1 < 0 ? null : [x0, y0, x1 - x0 + 1, y1 - y0 + 1] };
   }
+  /* 가면이 있는 128픽셀 칸만 칠하게 자름: 큰 도시에서 빈 땅까지 여러 번 겹쳐 칠하던 것을 없앰 (모습은 같음 · 12/30) */
+  function tiles(m, W, H, off, x) {
+    const k = 32, Q = k * K; if (!m.on) { const D = m.D || (m.D = m.c.getContext('2d').getImageData(0, 0, m.w, m.h).data); m.on = []; for (let ty = 0; ty * k < m.h; ty++) for (let tx = 0; tx * k < m.w; tx++) { let any = false; const a0 = Math.max(0, tx * k - 1), a1 = Math.min(m.w, tx * k + k + 1), b1 = Math.min(m.h, ty * k + k + 1); for (let j = Math.max(0, ty * k - 1); j < b1 && !any; j++) for (let i = a0; i < a1; i++) if (D[(j * m.w + i) * 4 + 3]) { any = true; break; } if (any) m.on.push([tx, ty]); } }
+    x.beginPath(); m.on.forEach(([a, b]) => x.rect(a * Q, b * Q + off, Q, Q)); x.clip();
+  }
   let tmp = null;
   /* 가면은 이미 부드러워서 크게 늘릴 때 'low' 로 충분함 ('high' 는 수도 한 곳에 3초) */
   function fill(x, T, W, H, m, style, alpha = 1, off = 0) {   // 가면 모양으로 무늬 칠하기
     if (!m.box) return; const [bx, by, bw, bh] = m.box, X = bx * K, Y = by * K, w = bw * K, h = bh * K;   // 칠할 네모 자리만
-    if (typeof style === 'string') { x.save(); x.globalAlpha = alpha; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'low'; const [c, q] = T.mk(bw, bh); q.drawImage(m.c, -bx, -by); q.globalCompositeOperation = 'source-in'; q.fillStyle = style; q.fillRect(0, 0, bw, bh); x.drawImage(c, X, Y + off, w, h); x.restore(); return; }
+    if (typeof style === 'string') { x.save(); x.globalAlpha = alpha; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'low'; const [c, q] = T.mk(bw, bh); q.drawImage(m.c, -bx, -by); q.globalCompositeOperation = 'source-in'; q.fillStyle = style; q.fillRect(0, 0, bw, bh); tiles(m, W, H, off, x); x.drawImage(c, X, Y + off, w, h); x.restore(); return; }
     /* 512픽셀 조각으로 나눠 칠함: 빈 조각은 건너뛰고 꽉 찬 조각은 바로 칠함 → 수도(1637만 픽셀)에 들어가는 시간과 메모리(그림 한 장 65MB)를 줄임 (12/28) */
     const Q = 512, k = Q / K; if (!tmp) tmp = T.mk(Q, Q); const [c, q] = tmp, D = m.D || (m.D = m.c.getContext('2d').getImageData(0, 0, m.w, m.h).data);
     for (let ty = Math.floor(by / k); ty * k < by + bh; ty++) for (let tx = Math.floor(bx / k); tx * k < bx + bw; tx++) {
