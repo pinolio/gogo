@@ -54,7 +54,7 @@
       const z = at0(1.25), p = at0(4.1); g.zone = { x: z.x, y: z.y + 2, rx: 34, ry: side ? 34 : 26 }; g.pos = { x: p.x, y: p.y + 6 }; g.boat = q.kind; g.wa0 = g.a0; g.wa1 = g.a1; g.a0 = Math.floor(cc - 1.5); g.a1 = Math.ceil(cc + 0.5);
       if (!g.view) { if (g.side === 'l') map.startL = Object.assign({}, g.pos); else if (g.side === 'r') map.startR = Object.assign({}, g.pos); }
       // 배: 옆쪽 바다 = 다리 위쪽 물에 · 위쪽 바다 = 다리 끝에 · 아래쪽 바다 = 다리 끝 옆에
-      const far = q.kind === 'sea' && len, B = q.kind === 'river' ? ['kr_boat3', 214] : nat === 'jp' ? ['jp_boat', 288] : nat === 'cn' ? ['cn_boat', 312] : map.M.big || ['울릉도', '서귀포', '추자도', '거제'].includes(map.M.name) ? ['kr_boat2', 344] : ['kr_boat1', 284];
+      const far = q.kind === 'sea' && len, B = q.kind === 'river' ? ['kr_boat3', 214] : nat === 'jp' ? ['jp_boat', 288] : nat === 'cn' || nat === 'ju' ? ['cn_boat', 312] : map.M.big || ['울릉도', '서귀포', '추자도', '거제'].includes(map.M.name) ? ['kr_boat2', 344] : ['kr_boat1', 284];
       const flip = q.side === 'l' || (!side && qi % 2 === 1);
       let bx = side ? (tip - vx * 0.2) * TS + vx * B[1] * 0.12 : q.side === 'u' && q.kind === 'sea' ? cc * TS : (a + 3) * TS + B[1] / 2 - 10;
       const by = side ? a * TS + 10 : q.side === 'u' ? (q.kind === 'sea' ? tip * TS + 12 : (tip + 2.4) * TS) : (tip - 0.6) * TS;

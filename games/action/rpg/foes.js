@@ -18,9 +18,10 @@
   };
   const PUT = [
     // 조선 북쪽: 두만강 가의 6진과 압록강 가 (1583~1605년 여진과 부딪친 곳)
-    ['beonho oljeok', '부령 들판,무산 고원,무산령,차유령,수성 들판'], ['oljeok holla', '두만강 상류,무산 쇠 골짜기,백두 자작나무 숲'], ['geonju geonjub', '압록강 물길,자성 골짜기,얼음 벌판,후창 고개,압록강 뗏목 나루,강계 고개'],
-    // 중국 동북쪽: 여진의 땅
-    ['beonho oljeok', '두만강 건넛길,용정 해란강,도문 강나루,왕청 숲,동모산,목단강 숲'], ['holla hollas', '아성 옛터,송화강 얼음길,서리꽃 강가,부여 옛 벌판,사평 들길'], ['geonju geonjub', '신성 옛터,혼하 싸움터,범하 들길,해룡 숲길,백암성'],
+    ['beonho oljeok', '부령 들판,무산 고원,무산령,차유령,수성 들판'], ['oljeok holla', '두만강 상류,무산 쇠 골짜기,백두 자작나무 숲'],
+    // 건주여진 땅: 아직 하나로 뭉치지 않은 여진 무리와 서쪽에서 온 몽골 기병 (건주여진 군사는 아래 국경에서만)
+    ['beonho oljeok', '두만강 건넛길,용정 해란강,도문 강나루,왕청 숲,동모산,목단강 숲'], ['holla hollas', '아성 옛터,송화강 얼음길,서리꽃 강가,부여 옛 벌판,사평 들길'], ['monggol', '신성 옛터,혼하 싸움터,범하 들길,중고 들길,진북관,이통 일곱 화산'],
+    ['holla hollas', '해룡 숲길,광순관,사슴 숲,용강 화산 숲,진주 캐는 강,용담산성'], ['oljeok holla', '해랑강 들길,장광재 고개,부차 들판,휘발강 물굽이'],
     // 만리장성 바깥과 영하 (보바이의 난 1592)
     ['monggol', '고북구 장성,거용관,선화부,양고 장성,장북 풀밭,목란 사냥터,유림 장성'], ['yeongha monggol', '고원 들판,황하 돌숲,사파두 모래언덕,정변 장성,공동산'],
     // 파주 (양응룡의 난 ~1600)
@@ -34,7 +35,27 @@
   PUT.forEach(([k, names]) => names.split(',').forEach(n => (NAME[n] || []).forEach(m => { if (!m.boss) m.foe = k.split(' ').map(q => F[q]); })));
   // 병자호란 싸움터: 1636~1637년이라 왜군 대신 청군이 나옴
   ['남한산성', '김화 싸움터'].forEach(n => (NAME[n] || []).forEach(m => { m.mon = F.qing; m.mon2 = F.qingb; m.mix = 2; m.foe = [F.monggol]; }));
+  /* ---------- 국경의 군사 (선생님 12/30 22:09 「각나라의 관계에 따라 요괴, 동물을 제외하고 적대 세력 몬스터들도」) ----------
+   * 전쟁 중 = 셋에 하나 · 사이가 나쁨(점수 38 아래) = 아홉에 하나 · 보통, 친한 사이, 동맹 = 나오지 않음. 요괴와 동물은 그대로 나옴
+   * 이름은 gov.js 의 군영 병사와 같게. [이 땅의 나라, 쳐들어온 나라, 사냥터] · 이 땅과 상대 나라의 관계 점수(demon.js rel)를 봄 */
+  const sol = (img, name, kind, el, h, a, b) => Object.assign(mon('', name, kind, el, h, a, b), { img79: img });
+  const ARMY = [[sol('rs_kr0', '창 든 조선 살수', 'aggro', 'light', 72, '#3A6AA8', '#22406A'), sol('rs_kr1', '활 든 조선 사수', 'shoot', 'wind', 72, '#3A6AA8', '#22406A')], [sol('rs_jp0', '왜군 야리 아시가루', 'aggro', 'fire', 72, '#8A3A34', '#4A2420'), sol('rs_jp1', '왜군 사무라이', 'aggro', 'dark', 74, '#6A2A2A', '#2A2230')],
+    [sol('rs_cn0', '명군 장창수', 'aggro', 'light', 74, '#B0463A', '#6A2A22'), sol('rs_cn1', '명군 등패수', 'aggro', 'earth', 72, '#B0463A', '#6A2A22')], [sol('rs_ju0', '건주여진 창 든 우크신', 'aggro', 'dark', 74, '#34508A', '#1E2E54'), sol('rs_ju1', '건주여진 활 든 우크신', 'shoot', 'wind', 72, '#E8E4D8', '#8A8676'), F.geonju, F.geonjub]];
+  const EDGE = [
+    [0, 3, '부령 들판,무산 고원,무산령,차유령,무산 쇠 골짜기,두만강 상류,백두 자작나무 숲,압록강 물길,자성 골짜기,얼음 벌판,후창 고개,압록강 뗏목 나루,강계 고개,보리밭 들판,백마산성,민들레 둑길,방현 고개'], [3, 0, '압록강 나룻배,구련성 빈터,책문,두만강 건넛길,용정 해란강,도문 강나루,비류수 강가,관전 여섯 보루'],
+    [2, 3, '거류하 나루,요하 갈대밭,의무려산,대릉하 다리,영원성,맹강녀 사당,여아하 들길,탑산 바닷가'], [3, 2, '청석령 고개,천산 봉우리,백암성,득리사 산성,태자하 강가,혼하 싸움터,신성 옛터,범하 들길,혼하 버들강가,사르후 들판,중고 들길'],
+    [0, 1, '메아리 동굴,기장 장안사,부산 앞바다,웅포 바다,옥포 바다,칠천량 바다,거제 해금강'], [1, 0, '쓰시마 뱃길,와니우라 포구,쓰시마 산길,쓰시마 물목,가쓰모토 포구,요부코 앞바다,진영 터 언덕,겐카이 바다'],
+    [0, 2, '선천 검산성,연평 뱃길,추자도 뱃길'], [2, 0, '선사포,가도 앞바다,서해 큰바다'], [2, 1, '우두 바닷가,도저성,척계광 바닷가 성,하포 갯벌,월항,고랑섬,송강 들길'], [1, 2, '고토 먼바다,이키쓰키 바다,사세보 섬바다,오무라만,이마리 포구']
+  ];
+  EDGE.forEach(([own, foe, names]) => names.split(',').forEach(n => (NAME[n] || []).forEach(m => { if (!m.boss) (m.edge = m.edge || []).push([own, foe]); })));
+  let world = null; const link = f => { world = f; };   // guildui.js 가 세상 소식(서버 또는 이 기기)을 넘겨줌
+  // 이 땅에 지금 쳐들어와 있는 군사: [나라, 전쟁 중이면 3 · 사이가 나쁘면 9] 또는 null
+  function army(M) {
+    if (!M || !M.edge) return null; const DM = window.GoRPGDemon, W = world && world(), rel = W && W.dm && W.dm.rel || DM && DM.REL0, war = W && W.rf && W.rf.war; if (!rel) return null; let best = null;
+    M.edge.forEach(([own, foe]) => { const j = DM.pairOf(own, foe), ally = W && W.dm && W.dm.ally[j] > window.GoRPGFolk.dayNo(Date.now()), k = war && war.j === j ? 3 : !ally && rel[j] < DM.CFG.COLD ? 9 : 0; if (k && (!best || k < best[1])) best = [foe, k]; }); return best;
+  }
+  let am = null, aMap = null;
   // i 번째 몬스터 자리에 나올 사람 적 (없으면 null). 네 자리마다 하나라 mon·mon2·mon3 이 고르게 줄어듦
-  const at = (M, i) => (M.foe && i % 4 === 3 ? M.foe[(i >> 2) % M.foe.length] : null);
-  window.GoRPGFoe = { F, PUT, at };
+  const at = (M, i) => { if (i === 0 || aMap !== M) { aMap = M; am = army(M); } if (am && i % am[1] === 1) { const A = ARMY[am[0]]; return A[(i / am[1] | 0) % A.length]; } return M.foe && i % 4 === 3 ? M.foe[(i >> 2) % M.foe.length] : null; };
+  window.GoRPGFoe = { F, PUT, at, ARMY, EDGE, army, link };
 })();

@@ -59,6 +59,7 @@
     const al = window.GoRPGAlive.engine(X, { row, nm, vName, F, bar, okField: U.okField, wx: V => lf.wxAt(V) });   // 장날 · 소문과 사건 · 잔치 · 물가 · 작은 부탁 (alive.js)
     const sd = window.GoRPGStanding.engine(X, { W: () => W, FO, VL, okField: U.okField, town: (v, n) => al.addFond(v, n), quiet: M => M.kind === 'village' && rf.alarm(M) }); penal = sd.price;   // 평판과 신분 · 악명과 포졸 (standing.js)
     const bd = BD.engine(X, { W: () => W, call, okField: U.okField, row, dot, bar, left, nm, vName, jo, F });   // 상단 부탁 · 친분도 · 마차 호위 (bond.js)
+    if (window.GoRPGFoe) GoRPGFoe.link(() => W);   // 국경의 군사 (foes.js)
     const dn = DM.engine(X, { W: () => W, call, okField: U.okField, row, bar, left, vName, jo, F, news: L => news(L), local: f => { const { E, save } = VL.local(), r = f(E); save(); return r; } });   // 요괴왕 · 침공 (demon.js)
     const rf = window.GoRPGRiftUI.engine(X, { W: () => W, call, okField: U.okField, row, bar, left, ago, vName, jo, ro, F, news: L => news(L), tf: () => U.tf() });   // 균열 · 나라 전쟁 · 재건 · 나라 사이 관계도 (riftui.js)
     const md = window.GoRPGMood.engine(X, { W: () => W, call, load, row, bar, vName, jo, F });   // 식량과 민심 (mood.js)
@@ -74,7 +75,7 @@
       const m = X.mk(Object.assign({}, M.mon, { name: `요괴 두목 ${M.mon.name}`, h: Math.round((M.mon.h || 64) * 1.5), kind: 'aggro' }), M.rec); Object.assign(m, { hb: true, x: p.x, y: p.y, hx: p.x, hy: p.y, noRespawn: true, exp: m.exp * 8, gold: m.gold * 8, atk: Math.round(m.atk * 1.4), r: 22 }); m.max = m.hp = m.hp * 12; G.mons.push(m); X.say(`요괴 기세가 ${h}예요. 길목에 요괴 두목이 자리를 잡았어요!`, 4);
     }
     // 토벌령이 내린 길: 나라에서 보낸 두 사람이 길목에 서 있음
-    const TIMG = [['npc_guard', 'jo_monk'], ['sg_ninja', 'sg_ninja'], ['jo_monk', 'jo_militia']], roadO = M => onRoad(W.o, GU.RS[M.id]);
+    const TIMG = [['npc_guard', 'jo_monk'], ['sg_ninja', 'sg_ninja'], ['jo_monk', 'jo_militia'], ['rs_ju0', 'rs_ju1']], roadO = M => onRoad(W.o, GU.RS[M.id]);
     function troop(M) {
       const o = roadO(M); if (!o || !U.okField() || G.npcs.some(n => n.key === 'troop')) return; const i = o.n, n0 = (W.help || {})[o.id] || 0, P = KG.CFG.PRIZE; X.say(`${FO.NAT[i][1]}의 ${FO.NAT[i][2]}이 이 길에 토벌령을 내렸어요. ${n0 >= P ? '이미 공로를 세웠어요' : `요괴 ${P - n0}마리를 잡으면 공로와 상금을 받아요`}`.replace('황제이', '황제가'), 5);
       KG.TROOP[i].forEach((nm, j) => { const p = X.roadSpot(j ? 200 : 110, j ? 520 : 360); if (!p) return; G.npcs.push({ key: 'troop', def: { name: nm, img: TIMG[i][j], h: 66, color: '#FFD23F', lines: ['왕명을 받들어 이 길을 지키고 있소.', `이 길에서 요괴 ${P}마리를 잡으면 나라에서 상을 내리오.`, `${vName(o.a)}에서 ${vName(o.b)}까지 요괴가 부쩍 늘었소.`] }, worker: true, x: p.x, y: p.y, hx: p.x, hy: p.y, face: j ? -1 : 1, ph: j * 2, wt: 1, vx: 0, vy: 0, walker: true, range: 30, spd: 22 }); });

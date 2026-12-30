@@ -290,7 +290,7 @@
   // 도시마다 한가운데 큰길 위에 서는 명소 [그림, 폭, 이름표] · 없는 도시는 mark 에서 고름
   // 명소 그림: pw 폭, fh 막는 세로 칸, in 그림 양옆 빈칸, side 양옆에 함께 서는 그림 [그림, 폭, 가로 칸, 세로 칸, 가운데에서 떨어진 칸], front 앞에 서는 문
   const LM = { castle: { n: 'n_jp_castle', pw: 500, fh: 9, in: 1, mid: 420 }, tower5: { n: 'n_jp_tower5', pw: 206, fh: 4, in: 1, side: ['n_jp_temple', 262, 7, 4, 8] }, shrine: { n: 'n_jp_temple', pw: 440, fh: 6, in: 1, front: ['n_jp_torii', 230] }, torii: { n: 'n_jp_torii', pw: 200, fh: 1, sea: 1 },
-    palace: { n: 'n_cn_palace', pw: 640, fh: 8, in: 1, side: ['n_cn_tower7', 128, 3, 3, 12] }, gate: { n: 'n_cn_citygate', pw: 480, fh: 5, in: 1, side: ['n_cn_pavil', 220, 6, 3, 10] }, tower7: { n: 'n_cn_tower7', pw: 216, fh: 4, in: 1, side: ['n_cn_pavil', 230, 6, 3, 9] } };
+    palace: { n: 'n_cn_palace', pw: 640, fh: 8, in: 1, side: ['n_cn_tower7', 128, 3, 3, 12] }, gate: { n: 'n_cn_citygate', pw: 480, fh: 5, in: 1, side: ['n_cn_pavil', 220, 6, 3, 10] }, khan: { n: 'n_ju_tent', pw: 400, fh: 7, in: 1, side: ['n_ju_h3', 236, 7, 4, 9] }, tower7: { n: 'n_cn_tower7', pw: 216, fh: 4, in: 1, side: ['n_cn_pavil', 230, 6, 3, 9] } };
   const MARK = { 오사카: ['castle', '오사카성'], 히메지: ['castle', '히메지성'], 구마모토: ['castle', '구마모토성'], 히로시마: ['castle', '히로시마성'], 나고야: ['castle', '나고야성'], 에도: ['castle', '에도성'], 가나자와: ['castle', '가나자와성'], 센다이: ['castle', '센다이성'],
     이쓰쿠시마: ['torii', '바다 위의 붉은 문'], 교토: ['tower5', '오층탑'], 나라: ['shrine', '큰 절'],
     북경: ['palace', '자금성'], 심양: ['palace', '심양 고궁'], 남경: ['palace', '남경 황궁'], 산해관: ['gate', '천하제일관'], 서안: ['tower7', '대안탑'], 항주: ['tower7', '뇌봉탑'], 소주: ['tower7', '호구탑'] };

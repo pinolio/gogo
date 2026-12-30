@@ -45,11 +45,12 @@
   A.NAME.ju = '건주여진'; A.NAME.cn = '명나라';
   /* ---------- 요괴와 동물 ---------- */
   const mon = (img79, name, kind, el, h, shape, c) => ({ name, img79, h, shape, colors: { a: c[0], b: c[1], c: c[2], d: c[3] }, kind, ri: 7, k: 0, dot: true, el }), wild = (land, ...a) => Object.assign(mon(...a), { land: land.split(' ') });
-  A.MON.ju = [mon('ju_mangus', '머리 아홉 망구스', 'aggro', 'dark', 76, 'golem', ['#6A5A8A', '#3A2E54', '#D8C8F0', '#FF8A3D']), mon('ju_weasel', '노랑 족제비 황선', 'aggro', 'wind', 62, 'imp', ['#E8A83A', '#8A5A1E', '#FFF0C8', '#D2443A']),
+  A.MON.ju = [mon('ju_mangus', '머리 여럿 달린 망구스', 'aggro', 'dark', 76, 'golem', ['#6A5A8A', '#3A2E54', '#D8C8F0', '#FF8A3D']), mon('ju_weasel', '노랑 족제비 황선', 'aggro', 'wind', 62, 'imp', ['#E8A83A', '#8A5A1E', '#FFF0C8', '#D2443A']),
     mon('ju_ginseng', '달아나는 인삼 아이', 'calm', 'earth', 54, 'imp', ['#E8C890', '#A8824A', '#FFF4DC', '#E0443A']), mon('ju_falcon', '사냥매 해동청', 'shoot', 'wind', 64, 'bat', ['#E8EEF4', '#6A84A0', '#FFFFFF', '#FFD23F'])];
   A.WILD.ju = [wild('forest mount field', 'ju_hedgehog', '고슴도치 요괴 백선', 'calm', 'earth', 60, 'imp', ['#D8CDB8', '#7A6A54', '#FFFFFF', '#FF8AB0']), wild('forest cave snow mount', 'ju_bear', '백두산 불곰', 'aggro', 'earth', 72, 'golem', ['#8A5A34', '#4A2E1A', '#D8A878', '#FFD23F']),
     wild('mount snow forest war', 'ju_tiger', '북쪽 숲 호랑이', 'aggro', 'fire', 66, 'beast', ['#E8923A', '#3A2416', '#FFF4E0', '#7CF0A0']), wild('wet cave ruin', 'ju_snake', '버들 뱀 요괴 유선', 'shoot', 'water', 70, 'dragon', ['#5AA85A', '#2A5A34', '#D8F0A8', '#FFD23F']),
     wild('ruin war volcano sea sand', 'ju_yeruri', '어둠 신의 졸개 예루리', 'aggro', 'dark', 72, 'ghost', ['#4A3A7A', '#241A42', '#B8A0F0', '#FF5A5A']), wild('field wet war', 'ju_rat', '쥐 요괴 회선', 'aggro', 'dark', 56, 'imp', ['#7A86B0', '#424A6A', '#E0E6FF', '#FFD23F']),
+    wild('field forest ruin', 'ju_fox', '여우 요괴 호선', 'shoot', 'fire', 66, 'beast', ['#E8783A', '#8A3A1A', '#FFF4E0', '#FFD23F']),
     wild('snow forest volcano', 'ju_elk', '큰뿔사슴 정령', 'calm', 'light', 74, 'beast', ['#B8824A', '#6A4626', '#F0DCB8', '#8FE3FF'])];
   /* ---------- 마을 모습: 만주식 벽돌집과 초가 (그림이 아직 없으면 비슷한 북쪽 집을 씀) ---------- */
   const H = window.GO_RPG_JUART !== 0, C = A.LOOK.cn;
@@ -58,7 +59,7 @@
     tree: [['n_t_pine1', 114], ['n_t_pine2', 112], ['n_t_oak', 106], ['n_t_willow', 114]], bloom: [['n_t_maple', 106], ['n_t_ginkgo', 104], ['n_t_pine2', 114]], lamp: ['cn_lamp', 58], petal: ['#FFC23D', '#FF8A3D', '#FFFFFF'], water: [],
     spot: H ? [['n_ju_tent', 176, 6, 4], ['n_ju_h3', 196, 6, 4], ['n_cn_drum', 182, 6, 4, 1], ['n_ju_tent', 168, 6, 4], ['n_ju_h4', 180, 6, 4]] : C.spot, rock: [['n_boulder', 128, 4], ['n_boulder', 100, 3], ['n_rock', 84, 2]], deco: [['n_kr_well', 72, 2], ['n_log', 74, 2], ['n_cart', 96, 3], ['n_log', 70, 2]]
   });
-  Object.assign(A.MARK, { 심양: ['palace', '심양 대정전'], 허투알라: ['palace', '허투알라 칸의 집'], 여허: ['gate', '여허 성문'], 영고탑: ['gate', '영고탑 성문'] });
+  Object.assign(A.MARK, { 심양: ['palace', '심양 대정전'], 허투알라: [H ? 'khan' : 'palace', '허투알라 칸의 장막'], 여허: ['gate', '여허 성문'], 영고탑: ['gate', '영고탑 성문'] });
   /* ---------- 사람 ---------- */
   const folk = (img, name, color, lines, h) => ({ name, img, h: h || 64, color, av: { skin: 's2', hair: 'h_topknot', top: 't_vest', bottom: 'b_hanbok_m', shoes: 'sh_black' }, lines });
   A.FOLK.ju = [folk('npc_ju1', '활쏘기 배우는 아이', '#FFB36B', ['저는 말도 탈 줄 알아요! 아직 작은 말이지만요.', '숲에서 인삼 아이를 봤는데 눈 깜짝할 사이에 땅속으로 숨었어요!', '조선에서 왔어요? 압록강 얼음 위로 건너왔어요?'], 54),
