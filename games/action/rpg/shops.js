@@ -7,6 +7,7 @@
   'use strict';
   const TS = 32, KIND = ['potion', 'shop', 'forge', 'gear'];
   function grow(map, D, SOLID) {
+    if (window.GoRPGGov) window.GoRPGGov.place(map, D, SOLID);   // 관아와 군영 (gov.js) 을 먼저
     const M = map.M, cap = window.GoRPGCapital.has(M), n = cap ? 2 : M.big ? 1 : 0; map.more = []; if (!n) return map;
     const { w, h, at, set } = map, seen = new Uint8Array(w * h), q = [], open = (x, y) => x >= 0 && y >= 0 && x < w && y < h && !SOLID[at(x, y)];
     const go = (x, y) => { if (open(x, y) && !seen[y * w + x]) { seen[y * w + x] = 1; q.push([x, y]); } }, s = map.fxAt || [w >> 1, map.mid + 1]; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (map.paintV || at(Math.floor(s[0]) + i, Math.floor(s[1]) + j) === 1) go(Math.floor(s[0]) + i, Math.floor(s[1]) + j);

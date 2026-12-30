@@ -324,7 +324,10 @@
   }
 
   /* ---------- 마을 사람 (마을마다 2명) ---------- */
-  function villagers(map) {
+  function villagers(map) {   // 마을 사람 + 관아·군영 앞의 사람 (gov.js)
+    return townFolk(map).concat((map.govFolk || []).map((q, i) => ({ key: 'o' + i, def: q.def, x: q.x * TS, y: q.y * TS, hx: q.x * TS, hy: q.y * TS, face: i % 2 ? -1 : 1, ph: i * 1.3, wt: 1 + i * 0.5, vx: 0, vy: 0, walker: true, range: 0 })));
+  }
+  function townFolk(map) {
     const V = D.VILLAGERS, r = map.M.region, a = V[r % V.length], b = V[(r + 1) % V.length];
     const AS = window.GoRPGAsia, nat = map.M.nat && AS.FOLK[map.M.nat], walk = (key, def, x, y, i, range) => ({ key, def, x: x * TS, y: y * TS, hx: x * TS, hy: y * TS, face: i % 2 ? -1 : 1, ph: i * 2, wt: 1 + i * 0.6, vx: 0, vy: 0, walker: true, ...(range ? { range, spd: 18 } : {}) });
     if (nat) {   // 일본·중국 마을 사람 (asia.js FOLK·STORY)

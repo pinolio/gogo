@@ -99,10 +99,10 @@
         + `<h4>세 나라 사이</h4><ul class="rg-list">${PAIR.map((_, j) => { const t = tie(j); return row(`<b style="flex:none;width:52px;text-align:center;font-size:14px;color:${t[1]}">${t[0]}</b>`, `${PN(j)}`, `${ally(j) ? '한쪽이 침공당하면 원군을 보내요' : t[0] === '견제' ? '국경을 지키느라 침공을 막는 힘이 15% 줄어요' : '요괴왕의 군세가 커지면 가까워져요'}`); }).join('')}</ul><p class="sub">힘이 한쪽으로 기울면 서로 견제하고, 요괴왕이 강해지면 손을 잡아요. 점수와 무역, 방어 협정은 수도의 외교관이 알려 줘요.</p>`
         + (old.length ? `<h4>지난 침공</h4><ul class="rg-list">${old.slice(0, 5).map(invRow).join('')}</ul>` : '') + `<h4>요괴왕 소식</h4><ul class="rg-list">${U.news(M.news.filter(q => NEWS[q[1]]).slice(0, 8).map(q => [q[0], NEWS[q[1]](q)]))}</ul>`;
     }
-    function siegeHtml() { const I = cur(); return X.head('수비 대장', I ? `${jo(vName(I.v), '을', '를')} 함께 지켜 주시오` : '침공이 끝났어요') + (I ? `<ul class="rg-list">${invRow(I)}</ul><p class="sub">마을 밖 싸움터에서 요괴를 잡으면 돼요. ${CFG.HELP}마리를 넘기면 상금과 공로를 받고, 막아 내면 승전 상도 받아요.</p>` : '') + '<div class="rg-tabs"><button type="button" class="rg-mini" data-world="y">요괴왕 소식 보기</button></div>'; }
+    function siegeHtml() { const I = cur(); return X.head(['수성장', '성 지키는 반가시라', '성 지키는 수비'][I ? I.n : 0], I ? `${jo(vName(I.v), '을', '를')} 함께 지켜 주시오` : '침공이 끝났어요') + (I ? `<ul class="rg-list">${invRow(I)}</ul><p class="sub">마을 밖 싸움터에서 요괴를 잡으면 돼요. ${CFG.HELP}마리를 넘기면 상금과 공로를 받고, 막아 내면 승전 상도 받아요.</p>` : '') + '<div class="rg-tabs"><button type="button" class="rg-mini" data-world="y">요괴왕 소식 보기</button></div>'; }
     const invadedAt = V => { const I = cur(); return I && I.v === V.id ? I : null; };
     function defs(V) {
-      const I = invadedAt(V); if (!I) return []; return [{ key: 'siege', name: '수비 대장', img: ['npc_guard', 'npc_jp2', 'jo_militia'][I.n], h: 68, color: '#FF9A8A', nearSay: '요괴왕의 군세가 몰려오고 있소!', lines: ['힘을 보태 주시오.'] },
+      const I = invadedAt(V); if (!I) return []; return [{ key: 'siege', name: ['수성장', '성 지키는 반가시라', '성 지키는 수비'][I.n], img: ['npc_guard', 'npc_jp2', 'jo_militia'][I.n], h: 68, color: '#FF9A8A', nearSay: '요괴왕의 군세가 몰려오고 있소!', lines: ['힘을 보태 주시오.'] },
         ...I.al.map(n => ({ name: `${nn(n)} 원군`, img: ['npc_guard', 'sg_ninja', 'jo_monk'][n], h: 66, color: NCOL[n], lines: [`${nn(n)}에서 도우러 왔소. 요괴 앞에서는 이웃이오.`] }))];
     }
     /* ---------- 싸움터 ---------- */
