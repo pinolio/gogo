@@ -7443,7 +7443,7 @@
         c.strokeText('창고', n.x, y - 4); c.fillStyle = '#FFD23F'; c.fillText('창고', n.x, y - 4);
       }
       function drawGearStall(c, n, now) {   // 장비 상인 가판대 (나라마다 다른 그림 · 상인도 그림 안에)
-        gearPlace(G.map); const im = img79('n_gear_' + (G.map.M.nat || 'kr')), W = 112, H = im ? W * im.height / im.width : 112, top = Math.round(n.y - H + 6);
+        gearPlace(G.map); const im = img79('n_gear_' + (G.map.M.nat === 'ju' ? 'cn' : G.map.M.nat || 'kr')), W = 112, H = im ? W * im.height / im.width : 112, top = Math.round(n.y - H + 6);
         c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(n.x, n.y, 50, 8, 0, 0, Math.PI * 2); c.fill();
         if (im) c.drawImage(im, Math.round(n.x - W / 2), top, W, H); else if (im === null) { c.fillStyle = '#8A4E22'; c.fillRect(n.x - 50, n.y - 40, 100, 40); c.fillStyle = '#FFB86B'; c.fillRect(n.x - 56, n.y - 96, 112, 18); }
         n.topY = top; npcTags(c, n, top + 2, now);
