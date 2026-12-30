@@ -37,7 +37,7 @@
   /* ---------- 게임 하루에 한 번 (folk.js 의 step 이 부름) ---------- */
   function day(E, W, t, d, rnd) {
     if (!E.n || !E.hot) return; const vil = W.vil, st = k => { if (E.stat) E.stat[k] = (E.stat[k] || 0) + 1; };
-    if (d % CFG.TDAYS === 0) E.n.forEach((K, i) => { const x = taxNext(K); if (x !== taxOf(K)) nnews(E, i, [t, 'mt', Math.round(x * 100)]); K.tr = x; });
+    if (d % CFG.TDAYS === 0) E.n.forEach((K, i) => { const x = taxNext({ gold: K.last && K.last.ga != null ? K.last.ga : K.gold, tr: K.tr }); if (x !== taxOf(K)) nnews(E, i, [t, 'mt', Math.round(x * 100)]); K.tr = x; });
     VS.forEach(V => { const o = of(E, V.id); o.c = causes(E, V, vil(V.id), t); const T = clamp(CFG.BASE + o.c.reduce((a, x) => a + x, 0), 0, 100); o.m = clamp(o.m + clamp((T - o.m) * CFG.PULL, -CFG.DOWN, CFG.UP), 0, 100); if (o.til == null) o.lo = o.m < CFG.LOW ? o.lo + 1 : 0; });
     VS.forEach(V => { const o = of(E, V.id); if (o.til == null) return; if (o.til <= d) { chief(E, W, V.id, d); calm(E, W, V.id, d, t, 0); } else if (o.m >= CFG.CALM) calm(E, W, V.id, d, t, 0); });
     VS.filter(V => { const o = of(E, V.id); return o.lo > 0 && o.til == null; }).sort((a, b) => of(E, a.id).m - of(E, b.id).m).forEach(V => {

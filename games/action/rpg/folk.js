@@ -76,6 +76,7 @@
         const n = Math.floor(Math.min(eat(s) * CFG.AIDDAY, S.food - eat(S) * CFG.AIDKEEP, K.gold / pr)); if (n < 1) return; K.gold -= n * pr; if (K.sp) K.sp[1] += n * pr; S.gold += n * pr; S.food -= n; s.food += n; s.hun = Math.max(0, s.hun - 1); K.aid++; vnews(V.id, [t, 'k', n, U.id]); nnews(i, [t, 'k', V.id, n, U.id]); if (E.stat) E.stat.aid = (E.stat.aid || 0) + 1;
       });
       if (nd) KG().rule(E, W, t, rnd, i, k, P[i]);   // 왕의 명령 (king.js): 토벌령 · 공사 · 재료 보내기 · 잔치
+      { const L = K.last = K.last || {}; L.ga = Math.round(((L.ga == null ? K.gold : L.ga) * 23 + K.gold) / 24 * 100) / 100; }   // 하루 동안의 금고 평균: 왕이 돈을 쓴 바로 뒤만 보고 세금을 올리지 않게, 세율은 이것으로 정함 (mood.js · 12/30)
       { const c = K.gold * CFG.COURT, e = (K.fe || 0) * CFG.COURT * 2; K.gold -= c; K.fe = (K.fe || 0) - e; if (K.sp) K.sp[3] += c + e; }   // 궁궐 살림
     });
   }
