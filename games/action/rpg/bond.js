@@ -12,7 +12,7 @@
   'use strict';
   const VL = window.GoRPGVillage, GU = window.GoRPGGuild, FO = window.GoRPGFolk, D = window.GoRPGData, VS = D.KOREA.VIL, GL = GU.LIST;
   const CFG = { VALUE: 500, MINQ: 10, MAXQ: 40, PAY: 1.2, PICK: 5, ASK: 8, ESC: 6, ROB: 25, MAX: 100, DAYE: 4, CUT: 0.3, INF: 0.5, WAVES: [3, 4], TIME: 80, NEAR: 120, LOAD: 100, BITE: 3, PRIZE: 15, KILL: 40, HUNT: 6, HROADS: 8, HCAP: 50 };
-  const RANK = [[0, '처음 보는 사이', 0, '#9AE6FF'], [20, '단골', 0.05, '#7CF0A0'], [50, '벗', 0.1, '#FFD23F'], [80, '귀한 손님', 0.15, '#FF9FD6']], rankOf = n => RANK.filter(r => (n || 0) >= r[0]).pop();
+  const RANK = [[0, '처음 보는 사이', 0, '#9AE6FF'], [20, '단골', 0.05, '#7CF0A0'], [50, '벗', 0.1, '#FFD23F'], [80, '귀한 손님', 0.15, '#FF9FD6']], BAD = [[-100, '원수', 0, '#FF6B6B'], [-49, '껄끄러운 사이', 0, '#FF9A8A']], rankOf = n => (n < 0 ? BAD[n <= -50 ? 0 : 1] : RANK.filter(r => (n || 0) >= r[0]).pop());   // 0 아래 = 악명 (standing.js)
   /* ---------- 게임 하루에 한 번 새 부탁 ---------- */
   function tick(E, W, MK, t, rnd) {
     const d = FO.dayNo(t); if (!E.g || E.g.every(g => g.ask && g.ask.d === d)) return; const own = GL.map(() => []); VS.forEach(V => { const o = GU.ownOf(E.inf[V.id]); if (o >= 0) own[o].push(V); });
@@ -39,7 +39,7 @@
     },
     hunts: () => { const { E } = VL.local(); return E.g ? { hd: Object.entries(E.bond || {}).filter(([, b]) => b.hd === today()).map(([g]) => +g) } : null; },
     hunt(hate, g, d) { const { E, save } = VL.local(), b = me(E, g); if (d !== today()) return { no: 'old' }; if (hate[g]) return { no: 'hate' }; if (b.hd === d) return { no: 'done' }; b.hd = d; b.n = Math.min(CFG.MAX, b.n + CFG.HUNT); E.g[g].cap += CFG.HCAP; save(); return { fond: b.n }; },
-    rob(E, g) { const b = me(E, g); b.n = Math.max(0, b.n - CFG.ROB); return b.n; }
+    rob(E, g) { const b = me(E, g); b.n = Math.max(window.GoRPGStanding.CFG.LOW, b.n - CFG.ROB); return b.n; }
   };
 
   // 길 지키기는 다른 세상 소식과 따로 부름: 서버에 함수가 없으면 이 부탁만 조용히 숨김
@@ -56,7 +56,7 @@
     const askOf = g => { const a = on() && W().ask[g]; return a && a.d === today() ? a : null; }, did = g => (W().askd || []).includes(g), asksAt = id => (on() ? GL.map(L => L.i).filter(g => { const a = askOf(g); return a && a.v === id; }) : []);
     const off = g => rankOf(fond(g))[2], endAt = () => FO.T0 + (today() + 1) * FO.HD * 3600e3;
     const NO = { old: '새 부탁이 올라왔어요. 다시 살펴보세요', hate: '이 상단이 아직 화가 나 있어요', done: '이 부탁은 이미 들어주었어요', gone: '마차가 이미 떠났거나 다른 사람이 호위했어요', day: `호위는 게임 하루에 ${CFG.DAYE}번까지 맡겨요` };
-    function up(g, n) { const a = rankOf(fond(g)), b = rankOf(n); (W().fond = W().fond || {})[g] = n; if (b[0] > a[0]) G.title = { t: 0, text: `${jo(GL[g].name, '과', '와')} ${b[1]}`.replace(/ 벗$/, ' 벗이 되었어요').replace(/ (단골|귀한 손님)$/, ' $1 사이가 되었어요'), sub: `이 상단이 관리하는 마을의 물건이 ${Math.round(b[2] * 100)}% 싸져요` }; }
+    function up(g, n) { const a = rankOf(fond(g)), b = rankOf(n); (W().fond = W().fond || {})[g] = n; if (b[2] > a[2]) G.title = { t: 0, text: `${jo(GL[g].name, '과', '와')} ${b[1]}`.replace(/ 벗$/, ' 벗이 되었어요').replace(/ (단골|귀한 손님)$/, ' $1 사이가 되었어요'), sub: `이 상단이 관리하는 마을의 물건이 ${Math.round(b[2] * 100)}% 싸져요` }; }
     /* ---------- 길 지키기 ---------- */
     let giving = false; const pend = {}, onH = () => on() && !!Q.hd, didH = g => (Q.hd || []).includes(g), box = () => { const s = S(), d = today(); if (!s.ghunt || s.ghunt.d !== d) s.ghunt = { d, k: {} }; return s.ghunt.k; };
     const freshH = () => { if (Date.now() - Q.at > 90e3 || Q.d !== today()) loadH().then(() => X.redraw(['world', 'gask', 'stat'])); };
@@ -81,7 +81,7 @@
       if (!on()) return []; const L = asksAt(V.id), g = L.length ? L[0] : GL.findIndex(x => x.home === V.id); if (g < 0) return []; const a = L.length ? askOf(g) : null;
       return [{ key: 'gask', name: `${GL[g].name} 행수`, img: IMG[FO.natOf(V)], h: 66, color: GL[g].color, lines: ['어서 오시오.'], nearSay: a && !did(g) && !hate(g) ? `${nm(a.k)} ${a.q}개를 구하고 있소` : '먼 길 오느라 고생했소' }];
     }
-    const fondRow = g => { const n = fond(g), r = rankOf(n), x = RANK[RANK.indexOf(r) + 1]; return row(`<b style="flex:none;width:52px;text-align:center;font-size:20px;color:${r[3]}">${n}</b>`, `${jo(GL[g].name, '과', '와')}의 친분 <small style="color:${r[3]};white-space:nowrap">${r[1]}</small>`, `${r[2] ? `관리하는 마을의 물건이 ${Math.round(r[2] * 100)}% 싸요` : '아직 깎아 주지 않아요'}${x ? ` · ${x[0]}이 되면 ${x[1]} ${Math.round(x[2] * 100)}%` : ''}${bar(n, CFG.MAX, r[3])}`); };
+    const fondRow = g => { const n = fond(g), r = rankOf(n), x = RANK[RANK.indexOf(r) + 1]; return row(`<b style="flex:none;width:52px;text-align:center;font-size:20px;color:${r[3]}">${n}</b>`, `${jo(GL[g].name, '과', '와')}의 친분 <small style="color:${r[3]};white-space:nowrap">${r[1]}</small>`, `${r[2] ? `관리하는 마을의 물건이 ${Math.round(r[2] * 100)}% 싸요` : n < 0 ? '이만큼 악명이 쌓여 있어요. 부탁을 들어주면 풀려요' : '아직 깎아 주지 않아요'}${x && x[2] ? ` · ${x[0]}이 되면 ${x[1]} ${Math.round(x[2] * 100)}%` : ''}${bar(n, CFG.MAX, r[3])}`); };
     function askRow(g, here) {
       const a = askOf(g); if (!a) return ''; const n = have(a.k), ok = n >= a.q, h = hate(g), dn = did(g), T = h ? '미움을 먼저 풀어야 해요' : dn ? '들어준 부탁이에요. 다음 부탁을 기다려 주세요' : here ? `가진 것 ${F(n)}/${a.q}개` : `${vName(a.v)}의 행수에게 가져가세요 · 가진 것 ${F(n)}/${a.q}개`;
       return row(X.icon('m_' + a.k), `${here ? '' : `<b style="color:${GL[g].color}">${GL[g].name}</b> `}${nm(a.k)} ${a.q}개`, `${vName(a.v)}에 기준의 ${a.w}%뿐이에요 · 값 <b style="color:#FFD23F">${F(a.pay)} G</b> · 친분 +${CFG.ASK}<br><b style="color:${h ? '#FFB36B' : dn || ok ? '#7CF0A0' : '#9AE6FF'}">${T}</b>${here ? ` · ${left(endAt())} 남음` : ''}${a.hn ? ` · 도운 모험가 ${F(a.hn)}명` : ''}`, here && !dn && !h ? `<button type="button" class="rg-mini" data-gask="${g}" ${ok && !busy ? '' : 'disabled'}>건네기</button>` : '');
