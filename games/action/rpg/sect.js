@@ -31,7 +31,8 @@
     ['고카', '고카', 'm', 'g', '#8AD0FF', '고카의 약장수', 'npc_jp1', '약을 지어 교토 둘레 마을에 대요', '쉰세 집안이 모여 의논하며 고을을 다스렸다고 전해요. 약을 잘 짓기로도 이름났어요', '이가와 원수였다고들 하지만 실제로는 가까운 이웃이었어요'],
     ['사카이 상인회', '사카이', 't', 'h', '#FF9F45', '사카이 상인', 'npc_jp2', '바닷길 장사로 고을 금고를 채워요', '사카이는 상인들이 스스로 의논해 다스린 항구 도시였어요', '바다 건너 못 구하는 물건이 없다고 해요'],
     ['의승군', '묘향산', 's', 'g', '#FFE0A0', '의승군 스님', 'jo_monk', '평안도로 가는 길을 지켜요', '1592년 휴정이 전국의 스님들에게 일어나자고 알렸고, 유정과 처영도 군사를 이끌었어요', '도술로 비바람을 부른다는 옛이야기가 전해요'],
-    ['착호갑사', '한양', 'c', 'g', '#FF6B6B', '착호갑사 군관', 'npc_guard', '조선에서 가장 위험한 길을 열어요', '호랑이를 잡으려고 조선에서 따로 뽑은 군사예요', '호랑이뿐 아니라 요괴도 잡는다는 것은 게임의 이야기예요']
+    ['착호갑사', '한양', 'c', 'g', '#FF6B6B', '착호갑사 군관', 'npc_guard', '조선에서 가장 위험한 길을 열어요', '호랑이를 잡으려고 조선에서 따로 뽑은 군사예요', '호랑이뿐 아니라 요괴도 잡는다는 것은 게임의 이야기예요'],
+    ['바투루', '허투알라', 's', 'p', '#FFA766', '바투루 용사', 'rs_ju0', '허투알라와 무순으로 가는 길을 지켜요', '바투루는 용감한 사람을 뜻하는 만주말로, 싸움에서 공을 세운 사람에게 주던 이름이에요', '맨손으로 호랑이를 잡았다는 용사의 이야기가 전해요']   // 12/30 건주여진 · 새 세력은 맨 끝에만
   ].map(([name, home, kind, mind, color, who, img, job, hist, tale], i) => ({ i, name, home: homeOf(home), homeName: home, kind, mind, color, who, img, job, hist, tale, nat: FO.natOf(VL.BY[homeOf(home)]) }));
   // 지키는 길(본거지에서 가까운 차례) · 이웃 마을 셋
   LIST.forEach(s => { const o = [], seen = new Set([s.home]); let L = [s.home]; while (L.length && o.length < CFG.ROADS) { const N = []; L.forEach(v => (GU.ADJ[v] || []).forEach(r => { if (!o.includes(r) && o.length < CFG.ROADS) o.push(r); const R = GU.ROAD[r], w = R.a === v ? R.b : R.a; if (!seen.has(w)) { seen.add(w); N.push(w); } })); L = N; } s.R = o; s.near = VL.near(s.home).slice(0, 3).map(x => x[0]); });
@@ -44,9 +45,9 @@
   }
   /* ---------- 하루가 바뀔 때 (folk.js 에서 부름) ---------- */
   function day(E, W, t, d) {
-    if (!E.sc) E.sc = LIST.map(() => ({ gold: CFG.GOLD, men: CFG.MEN, lv: 1, fame: 0, hold: 0, act: 'w', news: [] }));
+    if (!E.sc) E.sc = []; while (E.sc.length < LIST.length) E.sc.push({ gold: CFG.GOLD, men: CFG.MEN, lv: 1, fame: 0, hold: 0, act: 'w', news: [] });
     const nw = (i, a) => { const n = E.sc[i].news; n.unshift([t, ...a]); if (n.length > 8) n.length = 8; }, cool = (r, x) => { E.hot[r] = Math.max(0, E.hot[r] - x); };
-    if (d % CFG.DUEL === 0) [0, 1, 2].forEach(n => {   // 비무 대회
+    if (d % CFG.DUEL === 0) FO.NAT.map((_, i) => i).forEach(n => {   // 비무 대회
       const L = LIST.filter(s => s.nat === n).map(s => s.i).sort((a, b) => pow(E.sc[b]) - pow(E.sc[a]) || a - b); for (let k = L.length > 2 ? Math.floor(d / CFG.DUEL) % 2 : 0; k + 1 < L.length; k += 2) {
         const a = L[k], b = L[k + 1], pa = pow(E.sc[a]), w = H(d, 800 + a) < pa / (pa + pow(E.sc[b])) ? a : b, l = w === a ? b : a; E.sc[w].fame++; E.sc[w].hold = d + CFG.DUEL; E.sc[l].hold = 0; nw(w, ['W', l]); nw(l, ['L', w]); if (E.stat) E.stat.duel = (E.stat.duel || 0) + 1; }
     });
@@ -108,7 +109,7 @@
     function listHtml() {
       fresh(); if (!on()) return ok ? '<p class="sub">세력의 소식을 모으고 있어요…</p>' : ''; const O = LIST.map(s => s.i).sort((a, b) => pow(Q.s[b]) - pow(Q.s[a])), seen = new Set(S().visited || []), near = O.filter(i => !did(i)).sort((a, b) => seen.has(LIST[b].home) - seen.has(LIST[a].home)).slice(0, 5), d = today(), nx = (Math.floor(d / CFG.DUEL) + 1) * CFG.DUEL - d, b = O.slice().sort((x, y) => fond(y) - fond(x))[0];
       return `<p class="sub">문파와 닌자 마을, 의승군과 착호갑사가 스스로 벌고 제자를 키우며 요괴를 막아요. 다음 비무 대회까지 게임 날짜로 ${nx}일 남았어요.</p>${fond(b) ? `<ul class="rg-list">${fondRow(b)}</ul>` : ''}<h4>오늘의 부탁 <small style="color:#9AE6FF">${left(endAt())} 뒤에 바뀌어요</small></h4><ul class="rg-list">${near.map(i => askRow(i, false)).join('') || '<li class="rg-row">오늘의 부탁을 모두 들어주었어요</li>'}</ul>`
-        + [0, 1, 2].map(n => `<h4>${FO.NAT[n][1]}</h4><ul class="rg-list">${O.filter(i => LIST[i].nat === n).map(stat).join('')}</ul>`).join('') + `<h4>요즘 소식</h4><ul class="rg-list">${newsHtml(O.flatMap(i => newsOf(i, 3)).sort((x, y) => y[0] - x[0]).slice(0, 8))}</ul><p class="sub">상단 마차나 보부상을 습격하면 세력과의 친분이 떨어져요. 여러 세력과 친해도 가장 높은 친분 하나만 숙련도에 도움이 돼요.</p>`;
+        + FO.NAT.map((_, n) => `<h4>${FO.NAT[n][1]}</h4><ul class="rg-list">${O.filter(i => LIST[i].nat === n).map(stat).join('')}</ul>`).join('') + `<h4>요즘 소식</h4><ul class="rg-list">${newsHtml(O.flatMap(i => newsOf(i, 3)).sort((x, y) => y[0] - x[0]).slice(0, 8))}</ul><p class="sub">상단 마차나 보부상을 습격하면 세력과의 친분이 떨어져요. 여러 세력과 친해도 가장 높은 친분 하나만 숙련도에 도움이 돼요.</p>`;
     }
     /* ---------- 부탁 ---------- */
     function hunted(r, gold) { if (!on()) return; LIST.forEach((L, i) => { if (did(i)) return; const a = askOf(i, today()); if (a.t !== 'k' || a.r !== r) return; const b = box(), n = b[i] = (b[i] || 0) + 1; if (gold) pend[i] = pend[i] ? pend[i] * 0.9 + gold * 0.1 : gold; if (n === a.q) { X.dirty(); give(i); } }); }

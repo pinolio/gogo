@@ -35,7 +35,7 @@
   /* ---------- 게임 하루에 한 번 (folk.js 의 step 이 부름, 민심 다음) ---------- */
   function day(E, W, t, dd) {
     if (!E.n || !E.hot) return; const L = of0(E), vil = W.vil, yy = Math.floor(dd / 360), n0 = dd - yy * 360, MD = window.GoRPGMood;
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < LF.ZN.length; k++) {
       const s = dis(k, yy, 'd'), c = Math.floor(k / 2); if (n0 === s) nnews(E, c, [t, 'zD', k]); else if (n0 === s + CFG.LEN) nnews(E, c, [t, 'zE', k]);
       if (n0 === dis(k, yy, 'p')) { const A = VS.filter((V, i) => LF.ZONE[V.id] === k && hash(i + 303 * yy, 970) < CFG.SICKP); A.forEach(V => { const x = of(E, V.id); x.sk = 50 + 35 * hash(VL.VN[V.id] + 303 * yy, 971); x.sl = 0; vnews(vil(V.id), [t, 'zp']); }); nnews(E, c, [t, 'zP', k, A.length]); }
     }
@@ -72,7 +72,7 @@
   const SPOTS = new Set(RF.SPOT.map(s => s[0])); let WD = () => ({}), pend = {}, pn = 0;
   const thin = id => { const g = (WD().ld || {}).dig; return !g || !SPOTS.has(id) ? 0 : Math.min(1, Math.max(0, (g[id] || 0) + (pend[id] || 0) - CFG.DIG0) / CFG.DIG1); }, digged = id => { if (WD().ld && SPOTS.has(id)) { pend[id] = (pend[id] || 0) + 1; pn++; } };
   /* ---------- 화면. U = guildui.js 가 넘겨주는 것 { W, call, load, okField, row, bar, left, vName, jo, ro, F, fond } ---------- */
-  const SHOP = ['', '장비 상인', '장비 상인과 대장간'], BANDIT = [[['npc_vil4', '산적'], ['jo_militia', '산적']], [['vm_wae_ronin', '노부시'], ['jp_oni', '노부시']], [['npc_cn2', '녹림 도적'], ['npc_cn4', '녹림 도적']]], ZN = LF.ZN;
+  const SHOP = ['', '장비 상인', '장비 상인과 대장간'], BANDIT = [[['npc_vil4', '산적'], ['jo_militia', '산적']], [['vm_wae_ronin', '노부시'], ['jp_oni', '노부시']], [['npc_cn2', '녹림 도적'], ['npc_cn4', '녹림 도적']], [['npc_cn2', '마적'], ['npc_cn4', '마적']]], ZN = LF.ZN;
   function engine(X, U) {
     const { G } = X, S = () => X.S(), { row, bar, left, vName, jo, ro, F } = U, ld = () => U.W().ld || null, live = () => ((ld() || {}).b || []).filter(r => r.ok == null && r.till > Date.now()), my = id => ((ld() || {}).my || {})[id] || 0, denOf = v => live().find(r => r.v === v), sick = v => ((ld() || {}).sk || {})[v] || 0, shut = V => ((ld() || {}).sh || {})[V.id] || 0; WD = U.W;
     let P = null, acc = { id: 0, n: 0, t: 0 }, busy = false, dt0 = 0, said = ''; const paid = new Set();
@@ -136,7 +136,7 @@
     /* ---- 마을에 서 있는 사람 ---- */
     function defs(V) {
       const o = [], r = denOf(V.id), n = FO.natOf(V); if (!ld()) return o; if (r) o.push({ name: '현상금 방', img: 'dr_sign', h: 72, color: '#FFB36B', still: true, lines: [`도적을 잡아라! 현상금 ${F(r.pot)} G`, `「${stage(r.st)}」에 도적 ${F(rest(r))}명이 숨어 있음`], nearSay: `도적을 잡아라! 현상금 ${F(r.pot)} G` });
-      if (sick(V.id)) o.push({ name: '약을 달이는 의원', img: 'jo_doctor', h: 66, color: '#7CF0A0', lines: ['역병이 돌아 약초가 모자라오.', '이장 댁에 약초를 나누어 주시면 큰 도움이 되오.', '물은 꼭 끓여 드시고, 앓는 이는 푹 쉬어야 하오.'] }, { name: '몸이 아픈 백성', img: ['npc_vil1', 'npc_jp3', 'npc_cn3'][n], h: 64, color: '#FFB36B', lines: ['기운이 하나도 없구려.', '약초 한 줌이면 나을 텐데.'] }); return o;
+      if (sick(V.id)) o.push({ name: '약을 달이는 의원', img: 'jo_doctor', h: 66, color: '#7CF0A0', lines: ['역병이 돌아 약초가 모자라오.', '이장 댁에 약초를 나누어 주시면 큰 도움이 되오.', '물은 꼭 끓여 드시고, 앓는 이는 푹 쉬어야 하오.'] }, { name: '몸이 아픈 백성', img: ['npc_vil1', 'npc_jp3', 'npc_cn3', 'npc_ju3'][n], h: 64, color: '#FFB36B', lines: ['기운이 하나도 없구려.', '약초 한 줌이면 나을 텐데.'] }); return o;
     }
     const NO = { day: '오늘은 이미 세 번 나누었어요. 게임 하루가 지나면 또 나눌 수 있어요', well: '이 마을의 역병은 이제 물러갔어요', item: `약초는 ${CFG.HMIN}개부터 나눌 수 있어요` };
     async function heal(k) {
