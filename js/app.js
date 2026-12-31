@@ -379,12 +379,13 @@
     const show = g => homeCat === '전체' || g.cat === homeCat;
     const live = GAMES.filter(show), soon = [];   // v152 'COMING SOON' 빈 카드는 메인에서 뺌
     const HERO = 'rpg';   // v256 선생님 12/1: 대표 게임 skillcom RPG 는 한 줄 전체 · 왼쪽 = 게임 화면·설명 · 오른쪽 = 랭킹
+    const realmsHTML = g => { const r = (SET.listAll().find(s => s.id === g.id) || {}).realms; return r ? `<div class="hero-realms"><b class="hr-ask">${esc(r.ask)}</b><ul>${r.list.map(([n, k, d, c]) => `<li style="--rc:${c}"><b>${esc(n)}</b><em>${esc(k)}</em><small>${esc(d)}</small></li>`).join('')}</ul></div>` : ''; };   // 다섯 진영 띠 (settings.js realms)
     const heroCard = g => `
       <a class="card card-hero" data-cat="${g.cat}" href="#${g.id}">
         <div class="hero-l"><div class="thumb-wrap">${HERO_VID[g.id] ? `<video class="thumb hero-vid" poster="${THUMB_IMG[g.id]}?v=${THUMB_V[g.id] || 157}" autoplay muted loop playsinline preload="metadata" aria-label="${g.name} 실제 게임 영상" draggable="false"><source src="${HERO_VID[g.id]}.webm?v=330" type="video/webm"><source src="${HERO_VID[g.id]}.mp4?v=330" type="video/mp4"></video>` : THUMB_IMG[g.id] ? `<img class="thumb" src="${THUMB_IMG[g.id]}?v=${THUMB_V[g.id] || 157}" alt="" loading="lazy" draggable="false">` : `<canvas class="thumb" data-thumb="${g.id}" aria-hidden="true"></canvas>`}
           <span class="cat">${g.cat}</span><span class="best">★ 대표 게임</span>${HERO_BETA[g.id] ? `<span class="tag beta-s1">${HERO_BETA[g.id]}</span>` : g.tag ? `<span class="tag ${g.tag === 'NEW' ? 'new' : ''}">${g.tag}</span>` : ''}${HERO_VID[g.id] ? '<span class="vid-live">▶ 실제 게임 화면</span>' : ''}</div>
           <div class="card-body"><h3>${g.name}</h3><p>${g.blurb}</p></div></div>
-        <div class="hero-r"><div class="hero-rt">🏆 ${g.name} 명예의 전당 <small>대전 계급 · 10초 딜 1~5위</small><span class="hero-go">바로 시작 ▶</span></div><div class="card-foot" data-foot="${g.id}"><span>기록 불러오는 중…</span></div></div>
+        <div class="hero-r"><div class="hero-rt">🏆 ${g.name} 명예의 전당 <small>대전 계급 · 10초 딜 1~5위</small><span class="hero-go">바로 시작 ▶</span></div><div class="card-foot" data-foot="${g.id}"><span>기록 불러오는 중…</span></div></div>${realmsHTML(g)}
       </a>`;
     grid.innerHTML = live.map(g => g.id === HERO ? heroCard(g) : `
       <a class="card" data-cat="${g.cat}" href="#${g.id}">
