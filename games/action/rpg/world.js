@@ -45,7 +45,7 @@
   /* v120 연못 그림: t = 칸(32px) 지도 · W 물(못 지나감) · r 물가(지나감, 나무·꽃 안 놓음 = 칸 12) · . 빈칸 */
   /* v128 던전 입구 그림 (선생님 시안 · img/v79/dg_*.png, 칸에 맞춘 그림) · t: X 막힘(칸 10) · D 입구(칸 13, 지나감 · 나중에 다른 맵으로) · r 둘레(칸 12) · . 빈칸 */
   /* dg_kyoto = 교토 던전 성 (그림은 natcity.js 가 jp_castle2 로 세움) */
-  /* v576 (선생님 12/31 "던전 모양으로 하고 던전 NPC 위치도 제대로"): 큰 고을 북쪽 길 끝의 던전 입구 건물 [그림, 이름, 불빛] · 문 칸(13)만 열려 있고 던전 지킴이는 문 옆 길 위에 섬 */
+  /* v577 (선생님 12/31 "던전 모양으로 하고 던전 NPC 위치도 제대로"): 큰 고을 북쪽 길 끝의 던전 입구 건물 [그림, 이름, 불빛] · 문 칸(13)만 열려 있고 던전 지킴이는 문 옆 길 위에 섬 */
   const FORT = () => { const o = {}; [[D.JJ, 'dg_jj', '진주성 던전', '#5AB8FF'], [D.CJ, 'dg_cj', '탄금대 던전', '#5CF0DC'], [D.ND && D.ND.hg, 'dg_hg', '황산대첩 던전', '#FFD26A'], [D.DR, 'dg_dr', '동래성 던전', '#FF7A2A']].forEach(q => { if (q[0] && q[0].entry) o[q[0].entry] = q.slice(1); }); return o; };
   const FT = { w: 320, h: 140, n: 304, t: ['.XXXXXXXX.', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XXXXDDXXXX'] };
   const DUNGEON = {"dg_jj":FT,"dg_cj":FT,"dg_hg":FT,"dg_dr":FT,"dg_cave":{"w":224,"h":160,"n":244,"t":["..rXr..",".rXXXr.","rXXXXXr","rXXDXXr",".XXDXX."]},"dg_ruin":{"w":192,"h":192,"n":212,"dx":-16,"t":["......",".rXXr.",".XXXX.","XXXXXX","XXDXXX","rXDrXX"]},"dg_kyoto":{"w":448,"h":256,"t":["XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXXXXXXXXX","XXXXXXDDXXXXXX"]}}, DUNGEON_KEYS = ['dg_cave', 'dg_ruin'];
@@ -833,7 +833,7 @@
     harborTown(map); map.roads = roads; map.plazas = plazas; map.props.forEach(p => img79(p.n)); return map.t;
   }
   /* 나라마다 다른 성벽과 성문: face 벽 앞면을 떼어 오는 그림 [이름, x, y, 너비, 높이] · top 여장까지 그림에 있음 · walk 성벽 길 [바닥, 줄] · rim [그늘, 밝은 돌, 옆면] · gate 앞(남)·뒤(북)·옆 성문 [그림, 폭] · door 닫힌 문짝 [반 너비, 키, 네모난 문] · bow 군사 [앞모습, 옆·뒷모습] */
-  /* v576 (선생님 12/31 "성문 안쪽에서 봤을 때 성벽이 이어진 느낌이 없어"): 성벽 앞면 = 성문 그림의 돌벽을 그대로 이어 붙인 n_<나라>_wallface,
+  /* v577 (선생님 12/31 "성문 안쪽에서 봤을 때 성벽이 이어진 느낌이 없어"): 성벽 앞면 = 성문 그림의 돌벽을 그대로 이어 붙인 n_<나라>_wallface,
    *  성문 폭 = 성문 받침 높이가 성벽 높이(103)와 같아지는 폭 · 옆 성문 = 성벽 돌로 받침을 이어 그리고 그 위에 누각(tower)만 얹음 */
   const WALLST = {
     kr: { real: 'kr', face: ['n_kr_wallface', 0, 0, 268, 116], walk: ['#B8AF9C', 'rgba(60,50,34,0)'], rim: ['#5F584D', '#E6E0D2', '#A8A092'], gate: { d: ['n_kr_sungnye', 394], u: ['n_kr_seongmun', 394] }, tower: 'n_kr_sidetower', door: { d: [27, 63], u: [27, 63] }, bow: ['jo_bow', 'tw_jo_bow'] },

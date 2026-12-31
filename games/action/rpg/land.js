@@ -72,7 +72,7 @@
   const SPOTS = new Set(RF.SPOT.map(s => s[0])); let WD = () => ({}), pend = {}, pn = 0;
   const thin = id => { const g = (WD().ld || {}).dig; return !g || !SPOTS.has(id) ? 0 : Math.min(1, Math.max(0, (g[id] || 0) + (pend[id] || 0) - CFG.DIG0) / CFG.DIG1); }, digged = id => { if (WD().ld && SPOTS.has(id)) { pend[id] = (pend[id] || 0) + 1; pn++; } };
   /* ---------- 화면. U = guildui.js 가 넘겨주는 것 { W, call, load, okField, row, bar, left, vName, jo, ro, F, fond } ---------- */
-  const SHOP = ['', '장비 상인', '장비 상인과 대장간'], BANDIT = [[['npc_vil4', '산적'], ['jo_militia', '산적']], [['vm_wae_ronin', '노부시'], ['jp_oni', '노부시']], [['npc_cn2', '녹림 도적'], ['npc_cn4', '녹림 도적']], [['npc_cn2', '마적'], ['npc_cn4', '마적']]], ZN = LF.ZN;
+  const SHOP = ['', '장비 상인', '장비 상인과 대장간'], BANDIT = [[['npc_vil4', '산적'], ['jo_militia', '산적']], [['wae_ronin', '노부시'], ['jp_oni', '노부시']], [['npc_cn2', '녹림 도적'], ['npc_cn4', '녹림 도적']], [['npc_cn2', '마적'], ['npc_cn4', '마적']]], ZN = LF.ZN;
   function engine(X, U) {
     const { G } = X, S = () => X.S(), { row, bar, left, vName, jo, ro, F } = U, ld = () => U.W().ld || null, live = () => ((ld() || {}).b || []).filter(r => r.ok == null && r.till > Date.now()), my = id => ((ld() || {}).my || {})[id] || 0, denOf = v => live().find(r => r.v === v), sick = v => ((ld() || {}).sk || {})[v] || 0, shut = V => ((ld() || {}).sh || {})[V.id] || 0; WD = U.W;
     let P = null, acc = { id: 0, n: 0, t: 0 }, busy = false, dt0 = 0, said = ''; const paid = new Set();
