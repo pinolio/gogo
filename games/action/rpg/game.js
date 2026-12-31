@@ -1391,7 +1391,7 @@
         const setN = {}; Object.values(S.eq).forEach(id => { const sk = setOf(ITEMS[id]); if (sk) setN[sk] = (setN[sk] || 0) + 1; });   // v252 세트 개수
         if (part) return { base, sta, gear, opt, pb };
         const st = {}, o = q => opt[q] || 0; Object.keys(base).forEach(k => { st[k] = base[k] + (sta[k] || 0) + (gear[k] || 0); });
-        const wq = ITEMS[S.eq.weapon], wt = WP.typeOf(wq), wp = wt ? WP.TYPE[wt].p : {}, wl = wt ? WP.lv(S, wt) : 0, we = BOOK.eff(wl);   // 쥔 무기 종류의 힘 · 그 무기의 숙련도 (weapons.js) · v237 선생님 11/29: 검 = 공격력 60% 가 마법에도 · 쿨 −20% · 받는 피해 −15%
+        const wq = ITEMS[S.eq.weapon], wt = WP.typeOf(wq), wp = wt ? WP.TYPE[wt].p : {}, wl = wt ? WP.lv(S, wt) : 0, we = WP.eff(wl);   // 쥔 무기 종류의 힘 · 그 무기의 숙련도 (weapons.js) · v237 선생님 11/29: 검 = 공격력 60% 가 마법에도 · 쿨 −20% · 받는 피해 −15%
         if (wp.magK && wq.st && wq.st.atk) st.mag += wq.st.atk * wp.magK;
         st.wt = wt || ''; st.wLv = wl; st.swordOn = wt === 'sw'; st.wCd = wp.cdCut || 0; st.wDr = wp.dmgCut || 0; st.crit += wp.crit || 0; st.spd += wp.spd || 0; st.mpRegen += wp.mpRegen || 0; st.hp *= 1 + (wp.hpP || 0) / 100;
         st.atk *= 1 + we * WP.RATE.skill; st.mag *= 1 + we * WP.RATE.skill; st.basicK = 1 + we * WP.RATE.basic;
@@ -1647,7 +1647,7 @@
       const baseEq = () => { const o = {}; Object.keys(S.eq).forEach(k => { const it = ITEMS[S.eq[k]]; if (it) o[k] = it.naLook || it.base || it.id; }); return o; };   // v60 다른 사람에게는 기본 장비 id 만 (그림용)
       function makeNet() {
         net = window.GoRPGNet.create({
-          me: () => ({ nick: Hub.user ? Hub.user.nickname : '손님', title: myTitle(), lv: S.lv, av: Hub.user ? Hub.user.avatar : AV.normalize({}), eq: baseEq(), rk: S.rkOff ? -1 : G.rk ? G.rk.tier : 0, sd: vill.gu.sd.code(), wen: (S.eq.weapon && ITEMS[S.eq.weapon] && ITEMS[S.eq.weapon].en) || 0, hide: S.hide, pet: myPetId(), x: G.px, y: G.py }),   /* v241 wen = 무기 강화 (아우라용) */
+          me: () => ({ nick: Hub.user ? Hub.user.nickname : '손님', title: myTitle(), lv: S.lv, av: Hub.user ? Hub.user.avatar : AV.normalize({}), eq: baseEq(), rk: S.rkOff ? -1 : G.rk ? G.rk.tier : 0, sd: vill.gu.sd.code(), wen: (S.eq.weapon && ITEMS[S.eq.weapon] && ITEMS[S.eq.weapon].en) || 0, wg: ST ? WP.wing(ST.wLv || 0) : 0, hide: S.hide, pet: myPetId(), x: G.px, y: G.py }),   /* v241 wen = 무기 강화 (아우라용) */
           onPeers: () => {},
           onFx: (m, p) => { if (p && m.id === 'js:~al') { js.peerAl(m.al, p); return; } if (p) { p.poseUntil = performance.now() + 380; if (m.dx || m.dy) p._aim = Math.atan2(m.dx || 0, m.dy || 0); } peerFx(m, p); },   // v79 다른 사람이 마법 쓰면 팔 들기
           onTrade: (m, p) => onTrade(m, p),
@@ -5706,7 +5706,7 @@
        *  소리: 음악 크기(설정 파일 0.35 × %) · 효과음 크기(SND.fin × %) · 켜기/끄기는 예전 버튼과 같은 값
        *  전투: 자동 체력 물약(기본 30% 아래면 마심 · 0 = 끔) · 자동 마나 물약(기본 끔) · 1초에 한 번 · 결투·계급전(대전) 중엔 안 마심 */
       const SET_KEY = 'gogogogo.rpgSet', SETD = { bri: 100, sat: 100, con: 100, shake: true, critSh: true, critFx: true, bgmV: 100, sfxV: 100, hpAuto: 30, mpAuto: 0,
-        dmgNum: 'all', getTxt: true, fxK: 100, autoFx: 'on', bossCut: 'on', peerFx: 'all', names: 'all', wx: true, folk: true, cb: 'off', txt: 100, btn: 100, left: false, vib: true, chat: true, keys: {} };   // v351 두 번째 묶음 (선생님 "할 수 있는 설정 다")
+        dmgNum: 'all', getTxt: true, fxK: 100, autoFx: 'on', bossCut: 'on', peerFx: 'all', names: 'all', wing: 'all', wx: true, folk: true, cb: 'off', txt: 100, btn: 100, left: false, vib: true, chat: true, keys: {} };   // v351 두 번째 묶음 (선생님 "할 수 있는 설정 다")
       const SET = Object.assign({}, SETD, (() => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { return {}; } })()); SET.keys = Object.assign({}, SET.keys || {});
       function setSave() { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { /* noop */ } }
       function setApply() {
@@ -6339,11 +6339,11 @@
       function wpUp() {
         const t = wpT(); if (!t || !S || !G.map || G.duel || G.map.M.kind !== 'field' && !vill.gu.rf.fight() || G.room) return; const nw = performance.now(); if (nw - (G.wpAt || -1e9) < 1500) return;
         if (!G.mons.some(m => !m.dead && !m.pvp && !m.hidden && mDist(m, G.px, G.py - 24) < 420)) return; G.wpAt = nw;
-        const a = WP.lv(S, t); if (a >= BOOK.PMAX) return; S.wpf = S.wpf || {}; S.wpf[t] = (S.wpf[t] || 0) + WP.PT; markDirty(); const b = WP.lv(S, t); if (b === a) return;
+        const a = WP.lv(S, t); if (a >= WP.MAX) return; S.wpf = S.wpf || {}; S.wpf[t] = (S.wpf[t] || 0) + WP.PT; markDirty(); const b = WP.lv(S, t); if (b === a) return;
         restat(); float(G.px, G.py - 118, `${WP.TYPE[t].name} 숙련도 ${b}`, '#FFE45C', b % 5 === 0);
         const nw1 = WS.of(t).filter(id => BOOK.wpNeed(id) === b && !skLearned(id));   // 이 숙련도에서 새로 열린 스킬 (선생님 12/31)
         if (nw1.length) say(`${WP.TYPE[t].name} 숙련도 ${b}! ${nw1.length > 1 ? `스킬 ${nw1.length}가지` : `「${BOOK.nameOf(nw1[0])}」`}의 숙련도 조건을 채웠어요 · ${b > 10 ? '「무기별 스킬」에서 배우는 곳을 찾아보세요' : '마을의 도술 서원에서 배워요'}`, 4);
-        if (b >= BOOK.PMAX) { G.flash = Math.max(G.flash || 0, 0.2); Fx.levelUp(G.px, G.py); say(`${WP.TYPE[t].name} 숙련도 ${b}! 이 무기를 끝까지 익혔어요`, 4); markDirty(true); }
+        if (WP.WINGS.includes(b)) { G.flash = Math.max(G.flash || 0, 0.2); Fx.levelUp(G.px, G.py); const k = WP.wing(b), wn = window.GoWings.STY[t].t; say(`${WP.TYPE[t].name} 숙련도 ${b}! ${k === 1 ? `등 뒤에 「${wn}」가 돋았어요` : k > 3 ? `「${wn}」가 완성됐어요. 이 무기를 끝까지 익혔어요` : `「${wn}」가 더 커졌어요`}`, 4.5); markDirty(true); if (net) net.retrack(); }   // 날개 (wings.js · 선생님 12/31)
       }
       function cast(slot, rep) {   // rep = 화약 융합으로 한 번 더 (마나·시간을 쓰지 않음 · 위력 배수)
         if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
@@ -7533,7 +7533,7 @@
           + H('장날과 주막') + ul(['마을마다 <b>닷새에 한 번 장</b>이 서요. 바로 이웃한 마을과는 날이 달라요. 낮 동안 떠돌이 장사꾼이 다른 고장의 물건을 팔고, 잡화상에서 물약 재료가 아닌 채집물을 8% 싸게 사요.', '<b>주막 주모</b>(일본은 찻집, 명나라는 객잔, 건주여진은 젖차 집)에게 말을 걸면 <b>소문, 작은 부탁, 장날, 물가, 계절과 잔치</b>를 알려 줘요.', '<b>소문</b>이 난 사냥터에 가면 호랑이나 산적, 요괴 떼, 길 잃은 어른이 정말로 나타나요. 해결하면 사례금과 <b>마을 친분 +10</b>을 받아요.', '마을 사람의 <b>작은 부탁</b>을 들어주면 친분 +6이에요. 친분이 20, 50, 80이 되면 그 마을의 포션, 장비, 강화가 3%, 6%, 10% 싸져요.', '봄에는 모내기, 여름에는 김매기, 가을에는 추수, 겨울에는 김장을 해요. 계절과 가뭄, 장마에 따라 <b>채집물 값</b>이 오르내려요.', '맑은 날에는 채집물이 10% 더 나오고, 비는 10%, 눈은 20%, 큰비는 25% 덜 나와요.', '혼례나 아기 잔치, 성년식이 열리면 들러서 국수를 먹고 축하할 수 있어요. 일꾼의 아이는 자라서 견습이 되고, 부모의 일을 물려받아요. 게임 한 해는 실제 90일이에요.'])
           + H('골드와 가방') + ul([`가방은 ${D.BAG.base}칸에서 시작해요. 약방에서 ${D.BAG.step}칸씩 ${D.BAG.max}번 늘릴 수 있어요.`, '골드 <b>100 G는 사이트 포인트 1 P</b>예요. 하루에 방향마다 100 P까지 바꿔요.']);
         if (t === 'grow') return H('레벨과 스탯') + ul([`최고 레벨은 <b>${D.MAX_LV}</b>이에요.`, `레벨이 오를 때마다 스탯 포인트 <b>2개</b>를 받아요. 왼쪽 위 얼굴이나 ${kn('st')} 키를 눌러 올려요.`, '스탯 최대치는 없어요. 이동 속도만 +100%까지예요.']) + ul([`<b>스탯 초기화</b>는 스탯 창에서 ${fmtN(WP.RESET)} G 로 할 수 있어요.`, '좋은 무기일수록 <b>필요 스탯</b>이 많아요. 전설, 세트, 고유 무기는 둘째 스탯도 필요해요.']) + tbl(['스탯', '1 올리면'], [['힘', '피해 +2%'], ['민첩', '이동 속도 +0.7%'], ['지혜', '마나 회복 +4%'], ['체력', '최대 체력 +2%'], ['저항', '물리 방어 +0.5%, 속성 방어 +0.5%']])
-          + H('무기') + ul([`무기는 <b>${WP.SIDS.length}종류</b>예요. 검과 지팡이는 어디서나 팔고, 나머지는 <b>그 무기와 관련된 고을</b>의 장비 상인이 팔아요. 그 고을 둘레 몬스터도 떨어뜨려요.`, `무기마다 <b>숙련도</b>가 0부터 ${BOOK.PMAX}까지 있어요. 스탯 창 맨 아래에서 볼 수 있어요.`, '<b>무기마다 배우는 스킬이 달라요</b>. 무기를 바꾸면 스킬 칸 1~4도 바뀌어요.']) + tbl(['무기', '특징', '필요 스탯', '파는 고을'], WP.SIDS.map(k => [WP.TYPE[k].name, WP.TYPE[k].tip, D.STAT[WP.TYPE[k].need[0]].name, WP.townsOf(k).slice(0, 5).join(', ') || '모든 고을']))
+          + H('무기') + ul([`무기는 <b>${WP.SIDS.length}종류</b>예요. 검과 지팡이는 어디서나 팔고, 나머지는 <b>그 무기와 관련된 고을</b>의 장비 상인이 팔아요. 그 고을 둘레 몬스터도 떨어뜨려요.`, `무기마다 <b>숙련도</b>가 0부터 ${WP.MAX}까지 있어요. 스탯 창 맨 아래에서 볼 수 있어요.`, `숙련도 <b>${WP.WINGS.join(', ')}</b>이 되면 그 무기를 들었을 때 등 뒤에 <b>날개</b>가 돋아요. 무기 종류마다 모양이 달라요. 설정의 「숙련도 날개」에서 끌 수 있어요.`, '<b>무기마다 배우는 스킬이 달라요</b>. 무기를 바꾸면 스킬 칸 1~4도 바뀌어요.']) + tbl(['무기', '특징', '필요 스탯', '파는 고을'], WP.SIDS.map(k => [WP.TYPE[k].name, WP.TYPE[k].tip, D.STAT[WP.TYPE[k].need[0]].name, WP.townsOf(k).slice(0, 5).join(', ') || '모든 고을']))
           + H('환생') + ul(['<b>저승 10-5 오도전륜대왕</b>을 이길 때마다 한 번 할 수 있어요.', `환생하면 Lv.1로 돌아가고 <b>스탯 포인트 ${D.REBIRTH.bonus}개</b>를 받아요. 최대 ${D.REBIRTH.max}번이에요.`, `환생 1번마다 스킬을 다시 쓰는 시간이 ${D.REBIRTH.cdCut}% 줄어요.`, '장비, 가방, 골드, 스승, 배운 스킬과 숙련도는 모두 그대로예요.', '환생 횟수가 많으면 더 높은 단계의 던전이 열려요. 스승의 마지막 가르침도 환생을 1번 해야 받아요.'])
           + H('쓰러지면') + ul(['경험치가 조금 줄고 마지막 마을에서 다시 시작해요.', 'Lv.100까지의 사냥터에서는 장비를 잃지 않아요.', '<b>Lv.101 이상인 곳</b>(저승과 던전)에서 쓰러지면 입은 장비와 가방 속 장비가 하나하나 <b>2%</b> 확률로 사라져요. 아끼는 장비는 창고에 넣어 두세요.', '파티원이 10초 동안 곁에 있어 주면 잃는 것 없이 일어나요.']);
         if (t === 'magic') return H('스킬 배우기') + ul(['<b>손에 든 무기의 스킬</b>만 배우고 쓸 수 있어요. 검을 들면 검 스킬, 활을 들면 활 스킬이에요. 맨손이면 전투 장갑 스킬을 써요.', `무기 ${WP.SIDS.length}종류에 스킬이 모두 <b>${Object.keys(SKILLS).length}가지</b> 있어요. 어떤 무기를 처음 들면 첫 스킬은 저절로 익혀요.`, '<b>기본 스킬 하</b>는 어느 마을에서나 배워요. 무기마다 열서너 가지이고, <b>그 무기의 숙련도</b>가 0에서 10까지 오르는 동안 하나씩 열려요. 도술 서원에서 골드를 내고 배우고, 서원이 없는 작은 마을에서는 이장 댁에서 배워요.', '<b>기본 스킬 상</b>은 더 센 스킬이에요. 던전 1단계 스킬은 무기 숙련도 12, 2단계는 18, 3단계는 25가 되어야 배워요. 그 무기와 관련 있는 고장에 가야 배워요. 「교토 던전 1단계」처럼 <b>던전 이름</b>이 붙어 있으면 바로 그 던전의 그 단계를 깨야 해요. 배우는 곳에서 가깝거나, 비슷한 무기와 기술을 쓰는 보스가 있는 던전이에요.', '소림사와 화산파 같은 <b>무림 문파</b>, 스즈카 고개의 <b>닌자</b>에게 배우는 스킬도 있어요.', `스킬 창(${kn('sk')})의 <b>무기별 스킬</b>에서 어디에 가면 무엇을 배우는지 볼 수 있어요.`, '다시 쓰는 시간은 <b>3~10초</b>예요. 「다시!」라고 보이면 같은 단추를 한 번 더 눌러 이어 쓸 수 있어요.', '스킬 칸 1~4는 <b>무기 종류마다 따로</b> 기억해요. 무기를 바꾸면 칸도 바뀌고, 돌아오면 그대로 돌아와요. 융합 스킬 네 칸은 어느 무기를 들어도 쓸 수 있어요.'])
@@ -7680,6 +7680,7 @@
         c.save(); c.globalAlpha = Math.max(0, Math.min(1, a)); drawFig(c, img, Math.round(x - w / 2), Math.round(y - h + 2), w, h, (V && V.face) || q.face || 1, 0, false, eq.weapon && !hide ? 'left' : true, fs.side, 0, turnK(q), { pose, o: q, f: { av, eq, hide } }); c.restore();
         if (tint) Fx.ghost(c, V || q, x, y, tint, a * 0.26); return true;
       }
+      const wingO = (t, lv, h, mv, pose, few) => { const k = WP.wing(lv || 0); return k && t ? { t, k, h, mv, atk: !!pose, few: few || SET.fxK < 50 } : null; };   // 무기 숙련도 날개 (wings.js)
       function drawMe(c, now) {
         const pose = actPose(G, now), walkMv = (G.wamp || 0) > 0.02, fr = 0;   // v79 마법·공격 동작 · v105 걷기는 한 장을 조각내 부드럽게(drawFig) · v218 동작은 팔을 돌려서 (actPose · 걸으면서도)
         const view = pose && G.view === 'b' ? 'f' : G.view || 'f', fs = figSet(Hub.user ? Hub.user.avatar : AV.normalize({}), S.eq, S.hide, fr, view), img = fs.img;
@@ -7692,10 +7693,13 @@
         if (G.dash) { const dc = Fx.pal(G.dash.els[0])[2], im = window.GoFigB && window.GoFigB.sil(G, dc, 0), L = G._dgh; if (!im) Fx.afterimage(img, x, y, w, h, G.face < 0, dc); else if (!L || L[2] !== G.dash || Math.hypot(G.px - L[0], G.py - L[1]) > 16) { G._dgh = [G.px, G.py, G.dash]; Fx.afterfig(im, G.px, y + h * 28.4 / 29, h, dc); } }
         if (G.inv > 0 && !G.dash && !(G.nbT > now) && Math.floor(now / 60) % 2) c.globalAlpha = 0.45;
         const AU = myAura(); if (AU) drawAura(c, 'ring', AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3);   // v243 고리는 땅에
+        const wgO = !G.dead && ST && SET.wing !== 'off' && !S.hide && S.eq.weapon ? wingO(ST.wt, ST.wLv, h, walkMv, pose) : null;
         const mt = Fx.motionTf ? Fx.motionTf(G.mot, now, G.face, window.GoFigB ? G._aim : null) : null; G._spin = mt && mt.spin || 0;   // v153 마법 동작 (발밑을 기준으로 옮기고·기울이고·늘이고)
         if (mt) { c.save(); c.translate(G.px + mt.dx, G.py + mt.dy); c.rotate(mt.rot); c.scale(mt.sx, mt.sy); c.translate(-G.px, -G.py); }
+        if (wgO) window.GoWings.draw(c, wgO.t, wgO.k, G.px, G.py, view, G.face, now, wgO, 'back');   // 숙련도 날개: 강화 빛보다 뒤에
         if (AU) drawAura(c, 'sil', AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3, G);   // v241 무기 강화 아우라 (뒤) · v243 마법 동작(뛰기·돌기)을 따라가게 변환 안에서
         drawFig(c, img, x, y, w, h, G.face, G.wph || 0, walkMv, S.eq.weapon && !S.hide ? 'left' : true, fs.side, walkMv ? G.wamp : undefined, turnK(G), { pose, o: G, f: { av: Hub.user ? Hub.user.avatar : AV.normalize({}), eq: S.eq, hide: S.hide } });
+        if (wgO) window.GoWings.draw(c, wgO.t, wgO.k, G.px, G.py, view, G.face, now, wgO, 'front');
         if (mt) c.restore();
         if (Fx.motionGlow) Fx.motionGlow(c, G.mot, now, G.px, G.py, G.motEl);
         c.globalAlpha = 1;
@@ -8279,8 +8283,10 @@
         const k = img.width > AV.size.w ? 1 : 2, w = img.width * k, h = img.height * k, x = Math.round(p.x - w / 2), y = Math.round(p.y - h + 2);
         c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(p.x, p.y, 16, 5, 0, 0, Math.PI * 2); c.fill();
         const PA = !p.hide && p.eq && p.eq.weapon ? auraOf(p.wen) : null, pseed = p._aseed || (p._aseed = 0.5 + [...String(p.cid || p.nick || 'x')].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 97 / 97);   // v241 다른 사람 무기 강화 아우라
+        const wgO = p.wg && SET.wing === 'all' && !p.hide && p.eq && p.eq.weapon && ITEMS[p.eq.weapon] ? wingO(WP.typeOf(ITEMS[p.eq.weapon]), WP.WINGS[p.wg - 1], h, (p.wamp || 0) > 0.02, pose, true) : null; if (wgO) window.GoWings.draw(c, wgO.t, wgO.k, p.x, p.y, pv, p.face, now, wgO, 'back');
         if (PA) drawAura(c, true, PA, img, x, y, w, h, p.x, p.y, p.face, now, pseed, p);
         drawFig(c, img, x, y, w, h, p.face, p.wph || 0, (p.wamp || 0) > 0.02, p.eq && p.eq.weapon && !p.hide ? 'left' : true, fs.side, p.wamp || 0, turnK(p), { pose, o: p, f: { av: p.av, eq: p.eq || {}, hide: p.hide } });
+        if (wgO) window.GoWings.draw(c, wgO.t, wgO.k, p.x, p.y, pv, p.face, now, wgO, 'front');
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
         if (PA) { drawAura(c, false, PA, img, x, y, w, h, p.x, p.y, p.face, now, pseed); c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340'; }
         const pm = G.party && G.party.mate && G.party.mate.cid === p.cid, nm = (pm ? '🤝 ' : '') + p.nick + ' Lv.' + p.lv, nw = c.measureText(nm).width; if (SET.names === 'all' || pm) { const sw = nameLine(c, nm, nw, p.x + 8, y - 6, pm ? '#7CFFB2' : '#9AE6FF', p.sd); if ((p.rk | 0) >= 0) rkIcon(c, p.rk | 0, p.x + 8 - (nw + sw) / 2 - 17, y - 19, 15); }   // v351 이름표 설정   // v245 이름 앞 계급
@@ -8990,7 +8996,7 @@
       /* ---------- v264 장비 도감 (선생님 12/1 '어떤 장비가 있고 기본 능력이 무엇이며 어떤 옵션이 있는지 · 전설(세트·특별·일반)도 다') ----------
        *  자료는 모두 data.js 에서 그대로 읽음 (ITEMS · TIER · OPTS · SETS) → 장비를 새로 넣으면 도감에도 저절로 나옴 */
       // 스탯 창 맨 아래: 무기별 숙련도 (선생님 12/27 20:16)
-      const wpfHtml = () => { const now = ST.wt; return `<div class="rg-wpf"><h4>무기 숙련도</h4><p class="sub">적이 가까이 있을 때 그 무기로 때리거나 스킬을 쓰면 올라요. 1마다 <b>공격력과 마력 +${WP.RATE.skill * 100}%, 기본 공격 피해 +${Math.round(WP.RATE.basic * 100)}%</b>가 붙고, 20을 넘으면 절반씩 붙어요. 최고는 ${BOOK.PMAX}이에요.</p><div class="g">${WP.SIDS.map(k => { const q = BOOK.stepOf((S.wpf || {})[k] || 0), mx = q.n >= BOOK.PMAX; return `<div class="${k === now ? 'on' : ''}${mx ? ' mx' : ''}"><img src="${P.itemImg(k + (q.n ? Math.min(10, 1 + Math.floor(q.n / 5)) : 1))}" alt=""><span class="tx"><b>${WP.TYPE[k].name}${k === now ? ' <em>쥐고 있음</em>' : ''}</b><i><u style="width:${mx ? 100 : Math.round(q.have / q.need * 100)}%"></u></i></span><strong>${q.n}</strong></div>`; }).join('')}</div></div>`; };
+      const wpfHtml = () => { const now = ST.wt; return `<div class="rg-wpf"><h4>무기 숙련도</h4><p class="sub">적이 가까이 있을 때 그 무기로 때리거나 스킬을 쓰면 올라요. 1마다 <b>공격력과 마력 +${WP.RATE.skill * 100}%, 기본 공격 피해 +${Math.round(WP.RATE.basic * 100)}%</b>가 붙고, 20을 넘으면 절반씩 붙어요. ${WP.MAX > WP.PW ? `${WP.PW}부터는 세기가 그대로이고, ` : ''}최고는 ${WP.MAX}이에요. <b>${WP.WINGS.join(', ')}</b>이 되면 날개가 돋아요.</p><div class="g">${WP.SIDS.map(k => { const q = WP.stepOf((S.wpf || {})[k] || 0), mx = q.n >= WP.MAX; return `<div class="${k === now ? 'on' : ''}${mx ? ' mx' : ''}"><img src="${P.itemImg(k + (q.n ? Math.min(10, 1 + Math.floor(q.n / 5)) : 1))}" alt=""><span class="tx"><b>${WP.TYPE[k].name}${k === now ? ' <em>쥐고 있음</em>' : ''}</b><i><u style="width:${mx ? 100 : Math.round(q.have / q.need * 100)}%"></u></i></span><strong>${q.n}</strong></div>`; }).join('')}</div></div>`; };
       const DEX_PART = WP.SIDS.map(k => [k, WP.TYPE[k].name]).concat([['hm', '투구'], ['ar', '갑옷'], ['bt', '신발'], ['cp', '망토'], ['bl', '벨트'], ['nk', '목걸이'], ['rg', '반지']]);
       const DEX_ST = { atk: '공격', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '이동 속도 %' };
       const dexOwned = () => { const o = {}; Object.values(S.gear || {}).forEach(g => { if (g && g.b) o[g.b] = 1; }); return o; };
@@ -9292,7 +9298,7 @@
             + `<section><h4>⚔ 전투</h4>${rg('hpAuto', '자동 체력 물약', 0, 100, 5)}${rg('mpAuto', '자동 마나 물약', 0, 100, 5)}<p class="tip">체력(마나)이 정한 % 아래로 떨어지면 가방의 포션을 1초에 한 번 저절로 마셔요 · 0% = 끔 · 대전 중엔 안 마셔요</p>${sel('dmgNum', '피해 숫자', [['all', '모두 보기'], ['hurt', '내가 받은 피해만'], ['off', '끄기']])}${ck('getTxt', '「획득: 물건」 글자 보기', SET.getTxt)}${ck('critSh', '크리티컬 진동 (화면이 흔들려요)', SET.critSh)}${ck('critFx', '크리티컬 효과 (분홍 번쩍임과 큰 글자)', SET.critFx)}</section>`
             + bulk.setHtml()
             + `<section><h4>🖥 화면</h4>${rg('bri', '밝기', 50, 150, 5)}${rg('sat', '채도', 0, 200, 5)}${rg('con', '대비', 50, 150, 5)}${rg('txt', '창 글자 크기', 100, 140, 10)}${ck('shake', '화면 흔들림', SET.shake)}${ck('wx', '날씨와 밤낮 보기', SET.wx !== false)}${ck('folk', '마을 사람 많이 보기', SET.folk !== false)}<p class="tip">채도 0% = 흑백 · 어두운 던전이 안 보이면 밝기를 올려 보세요</p></section>`
-            + `<section><h4>✨ 효과·이름표</h4>${rg('fxK', '효과 양', 20, 100, 10)}${sel('autoFx', '렉 자동 줄이기', [['on', '켜기'], ['off', '끄기']])}${sel('bossCut', '보스 등장 장면', [['on', '보기'], ['off', '끄기']])}${sel('peerFx', '다른 사람 스킬', [['all', '모두 보기'], ['low', '마법진만'], ['off', '끄기']])}${sel('names', '이름표', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('cb', '색약 보정', [['off', '끄기'], ['p', '적록 색약 (1형)'], ['d', '적록 색약 (2형)'], ['t', '청황 색약']])}<p class="tip">컴퓨터가 느리면 「효과 양」을 줄여 보세요 · 색약 보정은 빨강·초록을 더 잘 구별되게 화면 색을 바꿔요</p></section>`
+            + `<section><h4>✨ 효과·이름표</h4>${rg('fxK', '효과 양', 20, 100, 10)}${sel('autoFx', '렉 자동 줄이기', [['on', '켜기'], ['off', '끄기']])}${sel('bossCut', '보스 등장 장면', [['on', '보기'], ['off', '끄기']])}${sel('peerFx', '다른 사람 스킬', [['all', '모두 보기'], ['low', '마법진만'], ['off', '끄기']])}${sel('names', '이름표', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('wing', '숙련도 날개', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('cb', '색약 보정', [['off', '끄기'], ['p', '적록 색약 (1형)'], ['d', '적록 색약 (2형)'], ['t', '청황 색약']])}<p class="tip">컴퓨터가 느리면 「효과 양」을 줄여 보세요 · 색약 보정은 빨강·초록을 더 잘 구별되게 화면 색을 바꿔요</p></section>`
             + `<section><h4>🔊 소리·채팅</h4>${ck('bgm', '음악 켜기', !BGM.isMuted())}${ck('sfx', '효과음 켜기', !SND.muted)}${ck('chat', '채팅 창 보기', SET.chat)}${rg('bgmV', '음악 크기', 0, 100, 5)}${rg('sfxV', '효과음 크기', 0, 100, 5)}</section>`
             + `<section><h4>📱 휴대폰 조작</h4>${rg('btn', '버튼 크기', 80, 140, 5)}${ck('left', '왼손 모드 (버튼 왼쪽 · 조이스틱 오른쪽)', SET.left)}${ck('vib', '맞을 때 진동', SET.vib)}<p class="tip">진동은 안드로이드 휴대폰에서만 돼요 (아이폰 브라우저는 진동을 막아요)</p></section>`
             + `<section style="grid-column:1/-1"><h4>⌨ 컴퓨터 키 바꾸기</h4><div class="rg-keys">${KEYACT.map(([id, d, nm]) => { const u = SET.keys[id] || d; return `<button type="button" data-keypick="${id}" class="${G.keyPick === id ? 'pick' : u !== d ? 'chg' : ''}"><span>${nm}</span><kbd>${G.keyPick === id ? '키를 누르세요' : keyName(u)}</kbd></button>`; }).join('')}</div><p class="tip">버튼을 누른 뒤 원하는 키를 누르면 바뀌어요 (Esc = 취소) · 원래 키도 계속 쓸 수 있어요 · 이동은 방향키 그대로</p></section>`

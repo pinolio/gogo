@@ -6,7 +6,7 @@
  *          sw 검 · st 마법 지팡이는 예전 그대로이고(data.js) 나머지 13가지를 여기서 ITEMS 에 더함
  *  TOWN  : 그 무기와 관련된 고을 → 장비 상인·대장간이 팔고, 가까운 사냥터 몬스터가 떨어뜨림
  *  TAG   : 스킬마다 어울리는 무기 → 그 무기를 쥐고 쓰면 피해 +15%
- *  숙련도: 저장 S.wpf = { 종류: 점수 } (캐릭터마다 따로) · 표는 스킬 숙련도와 같은 것(skillbook.js SUM, 0~50)
+ *  숙련도: 저장 S.wpf = { 종류: 점수 } (캐릭터마다 따로) · 0~MAX(아래). 50 까지는 스킬 숙련도 표(skillbook.js SUM)와 같고 그 위도 같은 식 · WINGS 숙련도에서 날개(wings.js)
  *  필요한 스탯은 장비를 「입을 때」만 봄 → 이미 입고 있는 무기는 그대로 쓸 수 있음
  *  ※ 새 종류는 두 글자 이름으로 더하고 그림을 img/ic4/<이름><단계>[r].webp · avatar/gear/<이름><0~18>.webp 로 넣을 것
  * ========================================================= */
@@ -92,10 +92,14 @@
   const lack = (it, val) => need(it).filter(([k, n]) => val(k) < n);
 
   /* ---------- 숙련도 ---------- */
-  const lv = (s, sid) => BOOK.lvOf((s.wpf || {})[sid] || 0), RATE = { skill: 0.005, basic: 0.03 };   // 1마다 공격력·마력 +0.5% · 기본 공격 피해 +3% (20 을 넘으면 절반씩, BOOK.eff)
+  /* 선생님 12/31: 최고 50 그대로, 숙련도 15·30·45·50 에 날개. MAX 를 바꾸면 날개 단계도 같은 비율로 바뀜 (100 이면 30·60·90·100, 세기는 PW 에서 멈춤) */
+  const MAX = 50, PW = BOOK.PMAX, WSUM = Array.from({ length: MAX + 1 }, (_, n) => (n <= PW ? BOOK.SUM[n] : Math.round(BOOK.SUM[PW] * (n / PW) ** 1.6))), WINGS = [0.3, 0.6, 0.9, 1].map(k => Math.round(MAX * k));
+  const lvOf = c => { let n = 0; while (n < MAX && (+c || 0) >= WSUM[n + 1]) n++; return n; }, stepOf = c => { const n = lvOf(c); return n >= MAX ? { n, have: 1, need: 1 } : { n, have: c - WSUM[n], need: WSUM[n + 1] - WSUM[n] }; };
+  const wing = n => WINGS.filter(k => n >= k).length, eff = n => BOOK.eff(Math.min(n, PW));   // wing = 날개 단계 0~4
+  const lv = (s, sid) => lvOf((s.wpf || {})[sid] || 0), RATE = { skill: 0.005, basic: 0.03 };   // 1마다 공격력·마력 +0.5% · 기본 공격 피해 +3% (20 을 넘으면 절반씩, BOOK.eff)
   const PT = 1;   // 적이 가까이 있을 때 때리거나 스킬을 쓰면 1.5초마다 1점 (숙련도 20 = 약 6,900점, 50 = 30,000점)
   const fix = (o, v2) => { const r = {};   // v2 = 새 표로 옮긴 저장
-    if (o && typeof o === 'object') SIDS.forEach(s => { const v = Math.floor((v2 ? +o[s] : BOOK.bump(o[s])) || 0); if (v > 0) r[s] = Math.min(v, BOOK.SUM[BOOK.PMAX]); }); return r; };
+    if (o && typeof o === 'object') SIDS.forEach(s => { const v = Math.floor((v2 ? +o[s] : BOOK.bump(o[s])) || 0); if (v > 0) r[s] = Math.min(v, WSUM[MAX]); }); return r; };
 
   /* ---------- 스킬과 무기 ---------- */
   const TAG = {}; Object.entries({
@@ -106,5 +110,5 @@
   const MATCH = 1.15, match = () => 1;   // 12/29 기본 스킬은 그 무기를 들어야만 쓰므로 덤(+15%)을 없앰. 나눈 표는 wpskill.js OLDW
 
   const pTxt = s => { const p = TYPE[s].p, P = v => Math.round(v * 100) + '%', L = []; if (p.magK) L.push(`무기 공격력의 ${P(p.magK)}가 마력에도 더해져요`); if (p.cdCut) L.push(`스킬 쿨타임 −${P(p.cdCut)}`); if (p.dmgCut) L.push(`받는 피해 −${P(p.dmgCut)}`); if (p.crit) L.push(`치명타 확률 +${p.crit}%`); if (p.critD) L.push(`치명타 피해 +${P(p.critD)}`); if (p.spd) L.push(`이동 속도 +${p.spd}%`); if (p.mpRegen) L.push(`마나 회복 +${p.mpRegen}%`); if (p.hpP) L.push(`최대 체력 +${p.hpP}%`); return L.join(' · '); };
-  window.GoRPGWeapon = { TYPE, SIDS, NEW: SIDS.slice(2), typeOf, TOWN, WHY, townsOf, shop, drops, local, LOCAL, need, lack, lv, RATE, PT, fix, TAG, MATCH, match, pTxt, RESET: 50000 };
+  window.GoRPGWeapon = { TYPE, SIDS, NEW: SIDS.slice(2), typeOf, TOWN, WHY, townsOf, shop, drops, local, LOCAL, need, lack, lv, stepOf, eff, wing, MAX, PW, WINGS, RATE, PT, fix, TAG, MATCH, match, pTxt, RESET: 50000 };
 })();
