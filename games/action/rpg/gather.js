@@ -122,14 +122,25 @@
     };
     cur = E; return E;
   }
-  /* ---------- 스탯 창 ---------- */
-  const html = (S, icon) => `<div class="rg-wpf rg-gat"><h4>채집 숙련도</h4><p class="sub">사냥터에서 <b>약초, 나무, 광석, 짐승</b> 옆에 가만히 서 있으면 채집해요. 한 번에 숙련 점수 1, <b>숙련도 10마다 더 좋은 것</b>을 얻어요. 최고는 ${PMAX}이에요.</p><div class="g">${KS.map(k => {
-    const K = KIND[k], c = (S.gpf || {})[k] || 0, n = lvOf(c), mx = n >= PMAX, w = mx ? 100 : Math.round((c - SUM[n]) / (SUM[n + 1] - SUM[n]) * 100);
-    return `<div class="${mx ? 'mx' : ''}"><img src="games/action/rpg/img/gather/t_${k}.webp?v=1" alt=""><span class="tx"><b>${K.name}</b><i><u style="width:${w}%"></u></i><span class="gt">${K.item.map((q, i) => `<img src="${icon('m_' + q)}" alt="${nmOf(q)}" title="${nmOf(q)} · 숙련도 ${i * 10}부터" class="${tierOf(n) >= i ? '' : 'no'}">`).join('')}</span></span><strong>${n}</strong></div>`;
-  }).join('')}</div></div>`;
-  const css = '.rg-gat .g { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)) !important; } .rg-gat .gt { display: flex; gap: 3px; margin-top: 6px; } .rg-wpf .gt img { width: 24px; height: 24px; } .rg-wpf .gt img.no { opacity: .28; }';
+  /* ---------- 「채집」 창 (선생님 2027-01-01 「잘 보이게 따로 창 만들기」 · 메뉴 「채집」, L 키) ---------- 부직업을 만들면 이 창에 더할 것 */
+  const where = k => { const c = t => SET[t].split(' ').filter(x => x === k).length; return Object.keys(SET).filter(c).sort((a, b) => c(b) - c(a)).map(t => REG.TR[t].name).join(', '); };
+  /* S 저장 · M 지금 지도 · icon(id) 그림 · have(id) 가방에 가진 수 */
+  const html = (S, M, icon, have) => {
+    const here = cur ? cur.nodes() : [], ks = [...new Set(M ? kindsOf(M) : [])], near = ks.length ? `지금 이곳에는 ${ks.map(k => { const L = here.filter(n => n.k === k), v = L.filter(n => n.live).length; return `<b style="color:${KIND[k].col}">${KIND[k].name}</b> ${v}곳${v < L.length ? ` (쉬는 곳 ${L.length - v})` : ''}`; }).join(', ')}이 있어요.` : '지금 이곳에는 채집할 자리가 없어요. 마을 밖 사냥터로 나가 보세요.';
+    return `<p class="rg-gtn">${near}</p><div class="rg-gtg">${KS.map(k => {
+      const K = KIND[k], c = Math.min(SUM[PMAX], (S.gpf || {})[k] || 0), n = lvOf(c), mx = n >= PMAX, t = tierOf(n), w = mx ? 100 : Math.floor((c - SUM[n]) / (SUM[n + 1] - SUM[n]) * 100);
+      return `<section style="--c:${K.col}"><header><img src="games/action/rpg/img/gather/t_${k}.webp?v=1" alt=""><div><b>${K.name}</b><span>${mx ? '끝까지 익혔어요' : `다음 숙련도까지 ${SUM[n + 1] - c}번`}</span></div><strong>${n}<small> / ${PMAX}</small></strong></header><i class="bar"><u style="width:${w}%"></u></i>
+      <p>${mx ? '여섯 가지를 모두 얻을 수 있어요' : `<b>${nmOf(K.item[t + 1])}</b>까지 ${(SUM[(t + 1) * 10] - c).toLocaleString()}번 남았어요`}</p>
+      <ul>${K.item.map((q, i) => { const on = t >= i, h = have ? have('m_' + q) : 0; return `<li class="${on ? '' : 'no'}"><img src="${icon('m_' + q)}" alt=""><span>${nmOf(q).replace(/ 통나무$| \(.*\)$/, '')}</span><em>${on ? (h ? `${h}개 있음` : '얻을 수 있음') : `숙련도 ${i * 10}`}</em></li>`; }).join('')}</ul>
+      <p class="ft">한 번에 ${(K.t * (1 - 0.006 * n)).toFixed(1)}초, 두 개 얻을 확률 ${Math.round(20 + n * 0.8)}%<br>나오는 곳: ${where(k)}</p></section>`;
+    }).join('')}</div><p class="sub">사냥터에서 머리 위에 도구 그림이 뜬 자리 옆에 <b>가만히 서 있으면</b> 저절로 채집해요. 한 번에 숙련 점수 1, <b>숙련도 10마다 더 좋은 것</b>을 얻어요. 캔 자리는 1분 뒤 다른 곳에 새로 생겨요. 숙련도는 캐릭터마다 따로예요.</p>`;
+  };
+  const css = '.rg-gtn { margin: 4px 0 10px; padding: 8px 10px; border: 2px solid #34508C; border-radius: 7px; background: #141F3C; color: #FFF4D0; font-size: 14px; } .rg-gtg { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 9px; margin-bottom: 10px; }'
+    + '.rg-gtg section { min-width: 0; padding: 9px 10px; border: 2px solid var(--c); border-radius: 8px; background: linear-gradient(180deg, #17234A, #0E1530); box-shadow: 0 0 0 2px #0A0E24; } .rg-gtg header { display: flex; align-items: center; gap: 8px; } .rg-gtg header img { width: 40px; height: 40px; flex: none; } .rg-gtg header div { flex: 1; min-width: 0; } .rg-gtg header b { display: block; font-size: 17px; color: var(--c); } .rg-gtg header span { font-size: 12px; color: #D6E4FF; } .rg-gtg strong { font-size: 28px; line-height: 1; color: #FFD23F; white-space: nowrap; } .rg-gtg small { font-size: 13px; color: #FFE9A0; }'
+    + '.rg-gtg .bar { display: block; height: 10px; margin: 7px 0 5px; border-radius: 5px; background: #0A0E24; overflow: hidden; } .rg-gtg .bar u { display: block; height: 100%; background: var(--c); } .rg-gtg p { margin: 0; font-size: 13px; color: #FFF4D0; } .rg-gtg p b { color: #FFD23F; } .rg-gtg .ft { font-size: 12px; line-height: 1.5; color: #D6E4FF; }'
+    + '.rg-gtg ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 7px 0; padding: 0; list-style: none; } .rg-gtg li { min-width: 0; padding: 5px 2px; text-align: center; border: 1px solid #FFD23F; border-radius: 6px; background: #22305E; } .rg-gtg li img { width: 32px; height: 32px; } .rg-gtg li span { display: block; font-size: 12.5px; color: #FFFFFF; } .rg-gtg li em { display: block; font-size: 11px; font-style: normal; color: #7DFFC4; } .rg-gtg li.no { border: 1px dashed #5A7AC8; background: #111A38; } .rg-gtg li.no img { opacity: .4; } .rg-gtg li.no em { color: #FFB36B; }';
   const help = () => [KS.map(k => { const K = KIND[k]; return [`<b style="color:${K.col}">${K.name}</b>`, K.item.map(nmOf).join(' → ')]; }), [
-    '사냥터마다 <b>4~5곳</b>에 있어요. 머리 위에 도구 그림이 떠 있고, 작은 지도에는 색깔 점으로 보여요.', '옆에 <b>가만히 서 있으면</b> 저절로 채집해요. 걷거나 싸우면 멈춰요. 컴퓨터에서는 눌러서 다가갈 수도 있어요.',
+    '사냥터마다 <b>4~5곳</b>에 있어요. 머리 위에 도구 그림이 떠 있고, 작은 지도에는 색깔 점으로 보여요.', '메뉴의 <b>「채집」</b>(컴퓨터는 L 키)에서 숙련도와 다음에 얻을 것을 볼 수 있어요.', '옆에 <b>가만히 서 있으면</b> 저절로 채집해요. 걷거나 싸우면 멈춰요. 컴퓨터에서는 눌러서 다가갈 수도 있어요.',
     `캔 자리는 비고, <b>1분 뒤 다른 자리</b>에 새로 생겨요. 한자리에서 계속 캘 수는 없어요. 모두가 많이 캔 사냥터는 메말라서 길면 2분이 걸리고, 하루쯤 쉬면 되살아나요.`, '숙련도 <b>0, 10, 20, 30, 40, 50</b>에서 하나씩 더 좋은 것을 얻어요. 오를수록 더 빨리 캐고, 두 개를 얻는 일도 많아져요.',
     '약초는 들판과 숲과 강가, 광석은 산과 동굴과 화산과 싸움터에 많아요. 숙련도는 캐릭터마다 따로예요.']];
   const placeTxt = M => { const L = [...new Set(kindsOf(M))]; return L.length ? ` · 채집 ${L.map(k => KIND[k].name.replace(/ .*$/, '')).join(', ')}` : ''; };
