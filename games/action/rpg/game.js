@@ -8549,17 +8549,28 @@
         const b = it[0] === 'fight' ? el.querySelector('.rg-mb-fight') : el.querySelector(`.rg-bar [data-rg="${it[0]}"]`); if (b) b.click();
         return true;
       }
+      /* v573 미니맵 (선생님 12/31 12:05): 땅 그림과 나무·건물을 그대로 줄여 구움. 한 번에 70개씩 나누어 그려 끊기지 않게 하고, 늦게 받은 그림이 있을 수 있어 한 번 더 구움. 다 구울 때까지는 예전 색칠 지도 */
+      function miniReal(map, now) {
+        if (map.pic || !map.ground || !map.objs) return map.mini; const R = map._mr || (map._mr = { t0: now, n: 0 });
+        if (!R.job && R.n < 2 && now - R.t0 > (R.n ? 6500 : 700)) { const mw = 330, q = mw / (map.w * TS), cv = document.createElement('canvas'); cv.width = mw; cv.height = Math.max(1, Math.round(map.h * TS * q)); const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(map.ground, 0, 0, cv.width, cv.height); R.job = { cv, g, q, i: 0, L: map.objs.slice().sort((p, r) => p.sy - r.sy) }; }
+        const J = R.job; if (J) { const g = J.g; for (let e = Math.min(J.L.length, J.i + 70); J.i < e; J.i++) { const o = J.L[J.i]; if (o.fire || o.b) continue; g.save(); g.setTransform(J.q, 0, 0, J.q, 0, 0); try { drawObj(g, o.label || o.sign ? Object.create(o, { label: { value: null }, sign: { value: null } }) : o, 0); } catch (e2) { /* 아직 못 받은 그림 */ } g.restore(); }
+          if (J.i >= J.L.length) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; const lt = (() => { try { const s1 = document.createElement('canvas'); s1.width = s1.height = 8; const sg = s1.getContext('2d'); sg.drawImage(J.cv, 0, 0, 8, 8); const d = sg.getImageData(0, 0, 8, 8).data; let t = 0; for (let i = 0; i < 256; i += 4) t += d[i] + d[i + 1] + d[i + 2]; return t / 192; } catch (e3) { return 0; } })(); (lt > 145 ? [] : ['soft-light', 'color-dodge']).forEach((q, i) => {   /* 눈 덮인 땅처럼 이미 밝으면 그대로 */ g.globalCompositeOperation = q; g.fillStyle = i ? 'rgba(38,36,30,1)' : 'rgba(255,246,214,.6)'; g.fillRect(0, 0, J.cv.width, J.cv.height); }); R.cv = J.cv; R.job = null; R.n++; } }
+        return R.cv || map.mini;
+      }
       function drawMini(c, now) {
-        const map = G.map, mw = 150, k = mw / map.w, mh = Math.round(map.h * k), x0 = W - mw - 14, y0 = 12;
+        const map = G.map, mw = 150, k = mw / map.w, mh = Math.round(map.h * k), x0 = W - mw - 14, y0 = 12, im = miniReal(map, now), dot = (x, y, r, col) => { c.fillStyle = '#0A0E24'; c.beginPath(); c.arc(x, y, r + 1.2, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
         panelBox(c, x0 - 4, y0 - 4, mw + 8, mh + 8, 6); G.miniBox = { x: x0 - 4, y: y0 - 4, w: mw + 8, h: mh + 8 };   // v172 누르면 큰 지도
-        c.save(); c.globalAlpha = 0.9; c.imageSmoothingEnabled = false; c.drawImage(map.mini, x0, y0, mw, mh); c.restore();
-        G.mons.forEach(m => { if (m.dead) return; c.fillStyle = m.boss ? '#FF3D4A' : m.aggro ? '#FF8A3D' : '#FFD8D8'; const s = m.boss ? 5 : 3; c.fillRect(x0 + m.x / TS * k - s / 2, y0 + m.y / TS * k - s / 2, s, s); });
-        if (net) net.peers.forEach(p => { const pm = G.party && G.party.mate && G.party.mate.cid === p.cid; c.fillStyle = pm ? '#7CFFB2' : '#9AE6FF'; const s = pm ? 6 : 4; c.fillRect(x0 + p.x / TS * k - s / 2, y0 + p.y / TS * k - s / 2, s, s); });   // v372 파티원 = 초록 큰 점
+        c.save(); c.beginPath(); c.rect(x0, y0, mw, mh); c.clip(); c.imageSmoothingEnabled = im !== map.mini; if (im !== map.mini) c.imageSmoothingQuality = 'high'; else c.globalAlpha = 0.9; c.drawImage(im, x0, y0, mw, mh); c.globalAlpha = 1;
+        const vx = x0 + cam.x / TS * k, vy = y0 + cam.y / TS * k, vw = W / TS * k, vh = H / TS * k; c.fillStyle = 'rgba(8,12,34,.14)'; c.beginPath(); c.rect(x0, y0, mw, mh); c.rect(vx, vy, vw, vh); c.fill('evenodd');   // 지금 보이는 곳은 밝게
+        c.strokeStyle = 'rgba(255,240,190,.95)'; c.lineWidth = 1.2; c.strokeRect(vx, vy, vw, vh);
+        map.buildings.forEach(b => { const X = x0 + (b.door.x + 0.5) * k, Y = y0 + (b.door.y + 0.5) * k; c.fillStyle = '#0A0E24'; c.beginPath(); c.moveTo(X - 4.6, Y - 0.4); c.lineTo(X, Y - 5); c.lineTo(X + 4.6, Y - 0.4); c.lineTo(X + 3.4, Y - 0.4); c.lineTo(X + 3.4, Y + 3.8); c.lineTo(X - 3.4, Y + 3.8); c.lineTo(X - 3.4, Y - 0.4); c.fill(); c.fillStyle = '#FFD23F'; c.beginPath(); c.moveTo(X - 3, Y - 0.8); c.lineTo(X, Y - 3.7); c.lineTo(X + 3, Y - 0.8); c.lineTo(X + 2.3, Y - 0.8); c.lineTo(X + 2.3, Y + 2.7); c.lineTo(X - 2.3, Y + 2.7); c.lineTo(X - 2.3, Y - 0.8); c.fill(); });   // 들어갈 수 있는 건물 = 작은 집
         gather.mini(c, x0, y0, k);   // 채집 자리
-        map.buildings.forEach(b => { c.fillStyle = '#FFD27A'; c.fillRect(x0 + (b.door.x + 0.5) * k - 2, y0 + (b.door.y + 0.5) * k - 2, 4, 4); });
+        G.mons.forEach(m => { if (m.dead) return; const X = x0 + m.x / TS * k, Y = y0 + m.y / TS * k; if (m.boss) dot(X, Y, 3.6 + Math.sin(now / 220) * 0.5, '#FF3D4A'); else dot(X, Y, 1.5, m.aggro ? '#FF8A3D' : '#FF6A6F'); });
+        if (net) net.peers.forEach(p => { const pm = G.party && G.party.mate && G.party.mate.cid === p.cid; dot(x0 + p.x / TS * k, y0 + p.y / TS * k, pm ? 3 : 2, pm ? '#7CFFB2' : '#9AE6FF'); });   // v372 파티원 = 초록 큰 점
+        const PX = x0 + G.px / TS * k, PY = y0 + G.py / TS * k, pr = (now / 1200) % 1, an = G.view === 'b' ? -Math.PI / 2 : G.view === 'f' ? Math.PI / 2 : G.face < 0 ? Math.PI : 0;
+        c.strokeStyle = `rgba(124,255,178,${0.8 * (1 - pr)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(PX, PY, 4 + pr * 8, 0, 7); c.stroke();
+        c.translate(PX, PY); c.rotate(an); c.beginPath(); c.moveTo(6, 0); c.lineTo(-4.4, 4.4); c.lineTo(-2, 0); c.lineTo(-4.4, -4.4); c.closePath(); c.lineJoin = 'round'; c.lineWidth = 2.6; c.strokeStyle = '#0A0E24'; c.stroke(); c.fillStyle = '#FFFFFF'; c.fill(); c.restore();   // 나 = 보는 쪽을 가리키는 화살표
         c.font = '11px "Jua", sans-serif'; c.textAlign = 'right'; c.textBaseline = 'top'; c.lineWidth = 3; c.strokeStyle = '#0A0E24'; c.strokeText('🗺 지도 (M)', x0 + mw, y0 + mh + 6); c.fillStyle = '#FFD23F'; c.fillText('🗺 지도 (M)', x0 + mw, y0 + mh + 6); vill.lf.chip(c, x0, y0 + mh + 6);
-        const bl = Math.floor(now / 300) % 2; c.fillStyle = bl ? '#FFFFFF' : '#3DDC84'; c.fillRect(x0 + G.px / TS * k - 3, y0 + G.py / TS * k - 3, 6, 6); c.strokeStyle = '#0A0E24'; c.lineWidth = 1; c.strokeRect(x0 + G.px / TS * k - 3, y0 + G.py / TS * k - 3, 6, 6);
-        c.strokeStyle = 'rgba(255,255,255,.6)'; c.strokeRect(x0 + cam.x / TS * k, y0 + cam.y / TS * k, W / TS * k, H / TS * k);
       }
       function again2(c, x, y) { c.font = '14px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3.5; c.strokeStyle = '#1D2340'; c.strokeText('다시!', x, y); c.fillStyle = '#FFE45C'; c.fillText('다시!', x, y); }   // 다시 누르기가 되는 융합
       function atkSlot(c, x, y, s) {   // 일반 공격 칸 (컴퓨터): 누르면 공격 · 아래로 끌면 자동
