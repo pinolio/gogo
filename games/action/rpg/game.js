@@ -355,7 +355,7 @@
 
   /* ================= 화면 모양 (이 게임 전용 CSS) ================= */
   const CSS = `
-  .rg-page .rg-wrap { display: grid; gap: 12px; justify-items: center; }
+  .rg-page .rg-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: center; }   /* 12/31 채팅 칸 때문에 휴대폰 세로 화면이 옆으로 넘치던 것 */
   .rg-page .rg-cm { max-width: 960px; margin: 14px auto 0; }
   .rg-page .cabinet { max-width: min(calc(960px + 32px), max(320px, calc((100svh - 262px) * 1.7778 + 32px))); padding: 12px; }   /* v286 190 → 262: 노트북(1366×768)에서도 게임판 + 아래 메뉴 두 줄이 한 화면에 */
   .rg-page .screen { outline: none; }
@@ -536,7 +536,7 @@
   @media (max-width: 900px) and (max-height: 520px) { .rg-first { font-size: 11px; top: 24%; max-width: 56%; padding: 4px 5px 4px 10px; } .rg-first button { width: 24px; height: 24px; font-size: 11px; padding: 0; } }
   @media (max-width: 560px) { .rg-first { font-size: 9px; padding: 2px 3px 2px 7px; gap: 5px; border-radius: 8px; } .rg-first button { width: 20px; height: 20px; font-size: 10px; padding: 0; border-radius: 6px; position: relative; } .rg-first button::after { content: ''; position: absolute; inset: -9px; } .rg-first-ar { font-size: 30px; }
     .rg-first { left: 19%; transform: none; max-width: 62%; } .screen .rg-chbtn { min-width: 0; padding: 4px 6px; font-size: 12px; } .screen .rg-chbtn small { font-size: 9px; } }   /* v439 휴대폰 세로: 첫걸음 안내가 채널 단추에 가려지지 않게 */
-  .rg-side { width: min(100%, 560px); display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .rg-side { width: min(100%, 560px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   /* v43 크게 보기 */
   /* v104 채널 이동 버튼 (게임 화면 왼쪽) · 창 */
   .rg-chbtn { position: absolute; left: 1.2%; top: 18.5%; z-index: 2; display: grid; gap: 2px; justify-items: center; min-width: 58px; padding: 7px 10px; border-radius: 10px; background: linear-gradient(180deg, rgba(36,44,88,.95), rgba(12,16,40,.95)); border: 2px solid #D8B25A; outline: 2px solid #0A0E24; color: #FFF3D6; font-family: var(--f-display); font-size: 15px; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,226,150,.35), 0 3px 0 rgba(0,0,0,.35); }   /* v127 금테 */
@@ -886,6 +886,7 @@
   .rg-srv .bar { height: 8px; background: #0A0E24; border-radius: 4px; overflow: hidden; }
   .rg-srv .bar i { display: block; height: 100%; border-radius: 4px; }
   .rg-srv small { font-size: 12px; color: #C9D0F0; }
+  .rg-srvnote { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: #FFD23F; color: #1D2340; font-weight: 800; font-size: 14px; }
   .rg-srvact { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 6px; }
   .rg-srvact .rg-mini { font-size: 15px; padding: 8px 16px; }
   /* v41 가게 사람 (초상화 + 말풍선) */
@@ -1241,7 +1242,8 @@
   }
   /* v331 선생님 12/14 UI 점검 (추천대로) */
   .rg-eqs small { font-size: 12px; color: #DCE3FF; }   /* 10 장비 칸 이름 크게 */
-  .rg-rotate { display: none; }
+  .rg-rotate, .rg-pad { display: none; }
+  .rg-page .cabinet:fullscreen, .rg-page .cabinet.rg-max { touch-action: none; }
   .rg-panel p.rg-fuse { display: block; }   /* v427 굵은 글자마다 줄이 끊기던 것 */
   .rg-panel .rg-region .go:disabled { background: linear-gradient(180deg, #2C3A66, #1A2446); color: #9AE6FF; border: 2px solid #4A5A8A; border-radius: 8px; padding: 8px 14px; }
   .rg-statui .rg-st .btns .rg-mini[disabled] { background: linear-gradient(180deg, #2C3A66, #1A2446); color: #9AE6FF; border-color: #4A5A8A; opacity: 1; }
@@ -1254,6 +1256,8 @@
     .rg-panel { inset: 4px 2% 4px 2%; }   /* 6 휴대폰 가로: 창을 넓게 */
     .rg-page::before { content: ""; position: fixed; inset: 0; background: radial-gradient(circle at 50% 50%, #1A2148, #0A0E24 70%); z-index: 0; pointer-events: none; }   /* 8 게임 옆 남는 자리 = 어두운 바탕 (16:9 게임판이라 옆은 비어요) */
     .rg-page > * { position: relative; z-index: 1; }
+    .rg-page .cabinet { position: relative; }
+    .rg-pad { display: block; position: absolute; top: 0; bottom: 0; right: 100%; width: 100vw; touch-action: none; } .rg-pad.r { right: auto; left: 100%; width: 40vw; }   /* 12/31 게임판 옆 빈자리에 엄지를 대도 이동 */
   }
   @media (pointer: coarse) and (orientation: portrait) and (max-width: 760px) {   /* 1 휴대폰 세로 */
     .rg-rotate { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(90deg, #FFD23F, #FFB02A); color: #1D2340; font-weight: 800; font-size: 14px; line-height: 1.35; border: 2px solid #1D2340; box-shadow: 0 3px 0 #1D2340; }
@@ -1265,6 +1269,7 @@
     .rg-chars { position: fixed; inset: auto 0 0 0; height: 80svh; z-index: 60; border-radius: 14px 14px 0 0; }   /* v427 작은 게임판 안에 갇혀 시작 버튼이 안 보이던 것 */
     .rg-chars .rg-ch-list { grid-template-columns: 1fr; }
     .rg-xgrid { grid-template-columns: 1fr; }
+    .rg-chbtn { min-width: 0; padding: 3px 6px; font-size: 11px; gap: 0; border-width: 1px; } .rg-chbtn small { font-size: 9px; } .rg-chbtn::after { content: ''; position: absolute; inset: -8px; }
   }
   @keyframes rgRot { 0%, 30% { transform: rotate(0); } 55%, 85% { transform: rotate(90deg); } 100% { transform: rotate(0); } }`;
 
@@ -1280,7 +1285,7 @@
           <div class="play-head"><a class="back" href="#home">← 게임 목록</a><span class="cat">RPG</span><h1>${CFG.name}</h1></div>
           <div class="rg-rotate" id="rgRotate"><i>📱</i><span>휴대폰을 <b>가로로 돌리면</b> 게임 화면이 크게 보여요</span><button type="button" data-rg="full">크게 보기</button></div>
           <div class="rg-wrap">
-            <div class="cabinet cab-blue" style="--cw:960px;--ar:1.7778"><div class="screen" id="rgScreen" tabindex="0">
+            <div class="cabinet cab-blue" style="--cw:960px;--ar:1.7778"><div class="rg-pad" id="rgPad"></div><div class="screen" id="rgScreen" tabindex="0">
               <canvas id="rgCanvas" aria-label="${CFG.name} 게임 화면"></canvas>
               <div class="rg-msg" id="rgMsg" hidden></div>
               <div class="rg-first" id="rgFirst" hidden><span></span><button type="button" aria-label="안내 그만 보기">✕</button></div><div class="rg-first-ar" id="rgFirstAr" hidden>➜</div>
@@ -1335,7 +1340,7 @@
         if (r < 1 && d0 > 1.05) { const d = Math.max(1, d0 * r); canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); x = canvas.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.imageSmoothingEnabled = false; }
         return x; };
       let ctx = cvSetup();
-      const onResize = () => { ctx = cvSetup(); };
+      const onResize = () => { ctx = cvSetup(); G.bgT = 0; };
       window.addEventListener('resize', onResize);
 
       let S = null, alive = true, raf = 0, last = 0, loadingText = '';
@@ -5708,7 +5713,7 @@
         Fx.fxK = SET.fxK / 100 * AQ.k;   // v386 렉 자동 줄이기 곱
         const z = String(SET.txt / 100); if (panel.style.getPropertyValue('--rgz') !== z) panel.style.setProperty('--rgz', z);
         const cb2 = $('#rgChatBox'); if (cb2 && cb2.hidden === !!SET.chat) cb2.hidden = !SET.chat;
-        if (G.tbSig !== SET.btn + '|' + SET.left) { G.tbSig = SET.btn + '|' + SET.left; tbLayout(); }
+        if (G.tbSig !== SET.btn + '|' + SET.left) { G.tbSig = SET.btn + '|' + SET.left; tbLayout(); const pd = $('#rgPad'); if (pd) pd.classList.toggle('r', !!SET.left); }
         if (canvas.style.filter !== f) canvas.style.filter = f;
         if (SND.finG) SND.finG.gain.value = SND.fin * SET.sfxV / 100;
         const a = BGM.audio, st = window.GoSettings && window.GoSettings.get(GAME), base = st && st.bgm && st.bgm.volume != null ? st.bgm.volume : 0.35, v = Math.max(0, Math.min(1, base * SET.bgmV / 100));
@@ -7494,8 +7499,10 @@
         const im = img79(n.def.img), H0 = Math.round((n.def.h || 64) * (n.scale || 1));
         c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(n.x, n.y, n.still ? 28 : 16, 5, 0, 0, Math.PI * 2); c.fill();
         if (!im) return;
-        const h = H0, w = Math.round(im.naturalWidth * h / im.naturalHeight), y = Math.round(n.y - h + 3);
-        if (!n.cv) { const z = 2, [cv, cx] = P.mk(w * z, h * z); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, w * z, h * z); n.cv = cv; }   // v83 병사도 팔다리 움직임 (그림을 한 번 줄여 둠)
+        /* 12/31 동작 장면을 옆으로 이어 붙인 띠 그림(vm_…)이 오면 첫 장면만 씀: 전에는 띠 전체를 한 사람으로 보고 가로 1만 칸짜리 그림을 매번 새로 만들어 휴대폰이 멈췄음 (메아리 동굴 산적 두목) */
+        const iw = im.naturalWidth > im.naturalHeight * 6 ? ((Object.values(D.VMON).find(v => v[0] === n.def.img) || [])[1] || im.naturalHeight) : im.naturalWidth;
+        const h = H0, w = Math.round(iw * h / im.naturalHeight), y = Math.round(n.y - h + 3);
+        if (!n.cv) { const z = 2, [cv, cx] = P.mk(w * z, h * z); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, iw, im.naturalHeight, 0, 0, w * z, h * z); n.cv = cv; }   // v83 병사도 팔다리 움직임 (그림을 한 번 줄여 둠)
         const TF = window.GoRPGTownsfolk, wn = n.moving && !n.still && TF && TF.walkName(n.def.img), wim = wn && img79(wn); if (!n.moving && !n.still && TF && TF.walkName(n.def.img)) img79(TF.walkName(n.def.img));   // 옆으로 걷는 그림 (townsfolk.js · 서 있을 때 미리 받음)
         if (wim) { const ds = (n.walk || 0) * Math.max(12, Math.abs(n.vx || 0)), z = h / TF.TWH / (/^tf_/.test(n.def.img) ? im.naturalHeight / 170 : 1), cw = wim.naturalWidth / 4; c.save(); c.translate(n.x, n.y + 3 + TF.walkBob(ds)); if (n.face < 0) c.scale(-1, 1); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium'; c.drawImage(wim, TF.walkCell('s', ds) * cw, 0, cw, wim.naturalHeight, -cw * z / 2, -wim.naturalHeight * z, cw * z, wim.naturalHeight * z); c.restore(); npcTags(c, n, y, now); return; }
         c.save(); c.translate(n.x, y); if (n.face < 0) c.scale(-1, 1); c.translate(-w / 2, 0);
@@ -7726,7 +7733,7 @@
        *  → 걸음 한 바퀴를 16장으로 나눠 미리 그려 두고(그림·크기·걷는지·화면 배율마다) 한 번에 붙임. 공격 중·유령·박쥐·식물은 예전처럼 바로 그림 */
       let RIGC = new WeakMap(), RIG_PX = 0; const RIG_N = 16, RIG_MAX = 9e6;   // 미리 그린 그림 전체가 900만 픽셀(약 36MB)을 넘으면 비우고 다시 (휴대폰 메모리)
       function rig(c, im, w, h, kind, p, mv, atk) {
-        if (atk || !(kind === 'biped' || kind === 'chibi' || kind === 'sway' || kind === 'quad') || !im || !im.width || w < 4 || h < 4) return rigLive(c, im, w, h, kind, p, mv, atk);
+        if (atk || !(kind === 'biped' || kind === 'chibi' || kind === 'sway' || kind === 'quad') || !im || !im.width || w < 4 || h < 4 || w * h > 2e5) return rigLive(c, im, w, h, kind, p, mv, atk);
         const T = c.getTransform(), sc = Math.max(1, Math.min(3, Math.round(Math.hypot(T.a, T.b) * 2) / 2));
         const fr = ((Math.round(p / (Math.PI * 2) * RIG_N) % RIG_N) + RIG_N) % RIG_N;
         let M = RIGC.get(im); if (!M) { M = new Map(); RIGC.set(im, M); }
@@ -8695,6 +8702,7 @@
         if (G.hitstop > 0) G.hitstop -= dt;
         else if (!G.paused && !G.dead && !document.hidden && !G.rintro) { let ud = dt; if (G.slowmo > 0) { G.slowmo -= dt; ud = dt * HITFX.slowK; } update(ud); }   // v274 보스 마지막 한 방 슬로 모션
         if (G.cut3 && window.GoRPG3.busy() && window.GoRPG3.shown()) { AQ.lt = 0; return; }   // 3D 장면이 화면을 덮는 동안에는 뒤 화면을 그리지 않음
+        if (G.touch && pane && G.paused) { if (t - (G.bgT || 0) < 150) { AQ.lt = 0; return; } G.bgT = t; }   // 휴대폰에서 창이 떠 있고 멈춰 있을 때는 뒤 화면을 1초에 6번만 그림 (누른 것과 서버 답을 먼저 처리)
         const w0 = performance.now(); draw(t); drawRankIntro(ctx); autoFx(performance.now() - w0, dt * 1000);
       }
       // v386 렉 자동 줄이기: 2초마다 그리기 시간을 재서, 느리면 효과(입자) 양을 저절로 줄이고 빨라지면 되돌림 (설정 「렉 자동 줄이기」)
@@ -8768,7 +8776,7 @@
         G.paused = !(net && net.joined && kind !== 'help');   // 온라인이면 창을 열어도 세상은 계속 (다른 사람이 계속 움직임)
         if (kind === 'rank') { G.rkTop = null; rankTopLoad(); G.rkReq = false; rankLoad(); }   // v245
         if (kind === 'chan') { chList = null; loadChans(); clearInterval(srvTimer); srvTimer = setInterval(() => { if (pane === 'chan') loadChans(); else clearInterval(srvTimer); }, 4000); }
-        if (kind === 'servers') { srvList = null; loadServers(); clearInterval(srvTimer); srvTimer = setInterval(() => { if (pane === 'servers') loadServers(); else clearInterval(srvTimer); }, 5000); }
+        if (kind === 'servers') { srvList = null; if (!srvBusy) srvNote = ''; loadServers(); clearInterval(srvTimer); srvTimer = setInterval(() => { if (pane === 'servers') loadServers(); else clearInterval(srvTimer); }, 5000); }
         renderPanel(); panel.hidden = false;
         if (ptPane() || net && net.find) ptFindSync();   // v372 파티 찾기 목록 듣기
       }
@@ -9379,7 +9387,8 @@
             h += `<div class="rg-srvs"${rows.length === 1 ? ' style="grid-template-columns:minmax(0,280px)"' : ''}>${rows.map(r => { const n = r.players, full = n != null && n >= cap, pct = n == null ? 0 : Math.round(n / cap * 100), cur = net.joined && net.server === r.server;
               const busy = n != null && !full && n >= cap * 5 / 6;   // v203 선생님 11/24: 인원 숫자는 안 보임 · 50명(60의 5/6)부터 주황 · 60명(가득) 빨강
               return `<button type="button" class="rg-srv${cur ? ' cur' : ''}${full ? ' full' : busy ? ' busy' : ''}" data-srv="${r.server}" ${full && !cur ? 'disabled' : ''}><b>${net.name(r.server)}</b>${low && low.server === r.server && !cur && !busy ? '<em>추천</em>' : ''}${cur ? '<em class="me">지금</em>' : ''}${full ? '<small>가득 찼어요</small>' : busy ? '<small>사람이 많아요</small>' : ''}</button>`; }).join('')}</div>`;
-            h += `<div class="rg-srvact"><button type="button" class="rg-mini" data-srv="auto">${rows.length === 1 ? net.name(rows[0].server) + ' 들어가기' : '가장 한산한 서버로 들어가기'}</button><button type="button" class="rg-mini ghost" data-chswap>👥 캐릭터 바꾸기 (캐릭 ${S.ch + 1}/${S.chars.length})</button></div>`;   // v394
+            if (srvNote) h += `<div class="rg-srvnote" role="status">${srvNote}</div>`;
+            h += `<div class="rg-srvact"><button type="button" class="rg-mini" data-srv="auto" ${srvBusy ? 'disabled' : ''}>${srvBusy ? '들어가는 중…' : rows.length === 1 ? net.name(rows[0].server) + ' 들어가기' : '가장 한산한 서버로 들어가기'}</button><button type="button" class="rg-mini ghost" data-chswap>👥 캐릭터 바꾸기 (캐릭 ${S.ch + 1}/${S.chars.length})</button></div>`;   // v394
             h += `<p class="sub">${rows.length === 1 ? `서버 하나에 모두 모여요 · 같은 지도에서는 ${net.opt.chCap || 5}명씩 채널로 나뉘어 서로 보여요.` : `한 서버에 ${cap}명까지 · 서버 ${rows.length}개.`} 몬스터와 떨어진 물건은 각자 따로예요. ${L.demo ? '(체험 모드: 같은 브라우저의 다른 탭끼리만 연결돼요)' : ''}</p>`;
           }
         } else if (k === 'dead') {
@@ -9539,7 +9548,7 @@
         return `<div class="rg-enhrun ${up ? 'ok' : 'bad'} done">${up ? im('fx_enh_ok2') : `<div class="pic fail">${im('fx_enh_try')}</div>`}<b>${R.final >= R.target ? `목표 +${R.target} 달성!` : up ? `+${R.final} 에서 멈췄어요` : '이번에는 실패했어요'}</b><small>${R.name.replace(/^\+\d+ /, '')} · +${R.from} → +${R.final}</small>${why}${R.final < ENH.max ? fxBar(R.fx) : ''}<div class="rg-fgsum">시도 ${R.tries}번 (성공 ${R.ok} · 실패 ${R.down}) · 쓴 골드 <b>${fmtN(R.gold)} G</b> · 남은 골드 ${fmtN(S.gold)} G</div><button type="button" class="rg-mini x2" data-fgok>확인</button></div>`;
       }
       function enhance(id) { const it = ITEMS[id]; if (it) enhStart(id, (it.en || 0) + 1); }   // 예전 한 단계 강화 (다른 곳에서 부를 때)
-      let srvList = null, srvTimer = 0;
+      let srvList = null, srvTimer = 0, srvBusy = 0, srvSeq = 0, srvNote = ''; const sayTop = (t, s) => say(t, s);
       let chList = null;
       async function loadChans() { if (!net) return; const L = await net.channels(); chList = L; if (pane === 'chan') renderPanel(); }
       async function moveChan(no) {
@@ -9549,18 +9558,27 @@
       }
       async function loadServers() {
         if (!Hub.user) return;
-        const L = await net.list(); srvList = L; if (pane === 'servers') renderPanel();
+        let L; try { L = await net.list(); } catch (e) { L = { error: 'net', rows: [] }; }
+        const same = srvList && JSON.stringify(srvList) === JSON.stringify(L); srvList = L; if (pane === 'servers' && !same) renderPanel();   // 달라진 것이 없으면 다시 그리지 않음 (누르는 순간 단추가 바뀌어 안 눌리던 것)
       }
+      const srvSay = t => { srvNote = t; if (pane === 'servers') renderPanel(); };   // 창에 가려 안 보이던 입장 안내를 창 안에
       async function joinServer(v) {
-        if (!Hub.user) return;
+        if (!Hub.user || srvBusy) return;
+        const my = srvBusy = ++srvSeq, free = () => { if (srvBusy === my) srvBusy = 0; }; srvSay('서버에 들어가는 중이에요…');
+        const slow = setTimeout(() => { if (srvBusy !== my || net.joined) return; free(); srvSay('인터넷 연결이 느려요. 조금 기다리거나 다시 눌러 주세요.'); }, 8000);
+        try { await joinGo(v); } catch (e) { srvNote = '서버에 들어가지 못했어요. 다시 눌러 주세요.'; } finally { clearTimeout(slow); free(); if (net.joined) srvNote = ''; if (pane === 'servers') renderPanel(); }
+      }
+      async function joinGo(v) {
+        const say = (t, s) => { if (pane === 'servers') srvSay(t); else sayTop(t, s); };
         if (!srvList || srvList.error) await loadServers();
         const rows = (srvList && srvList.rows) || [], cap = net.opt.cap;
         let n = +v;
         if (v === 'auto') { const ok = rows.filter(r => r.players == null || r.players < cap).sort((a, b) => (a.players || 0) - (b.players || 0)); if (!ok.length) { say('모든 서버가 가득 찼어요. 잠시 뒤 다시 해 주세요', 3); return; } n = ok[0].server; }
         if (net.joined && net.server === n) { closePanel(); return; }
         say(`${net.name(n)}에 들어가는 중…`, 2); save(true);
-        const r = await net.join(n, roomKey(), S.lv);
-        if (r.ok) { say(`${net.name(n)}에 들어왔어요!${r.players ? ` (지금 ${r.players}명)` : ''}`, 2.6); closePanel(); ptResume(); }   // v372 새로고침 전 파티로 다시
+        const r = await net.join(n, roomKey(), S.lv); if (!alive) return;
+        if (r.ok && pane && pane !== 'servers') { sayTop(`${net.name(n)}에 들어왔어요!`, 2.6); ptResume(); }   // 기다리는 동안 다른 창을 열었으면 닫지 않음
+        else if (r.ok) { sayTop(`${net.name(n)}에 들어왔어요!${r.players ? ` (지금 ${r.players}명)` : ''}`, 2.6); closePanel(); ptResume(); }   // v372 새로고침 전 파티로 다시
         else { say(r.reason === 'full' ? `${net.name(n)}은 가득 찼어요 (${cap}명). 잠시 뒤 다시 해 주세요` : r.reason === 'sql' ? '온라인 서버 준비가 아직 안 됐어요' : r.reason === 'closed' ? '서버 점검 중이에요. 잠시 뒤 다시 해 주세요' : r.reason === 'banned' ? '이 계정은 지금 온라인에 들어갈 수 없어요' : '서버에 들어가지 못했어요. 잠시 뒤 다시 해 주세요', 3.5); loadServers(); }
       }
       panel.addEventListener('input', e => { const t = e.target; if (t && t.dataset && t.dataset.xin) xchgCalc(t.dataset.xin); });   // v145 교환 숫자
@@ -9876,6 +9894,15 @@
         if (b) { pts[e.pointerId] = { btn: b }; G.btnDown[b] = true; if (tbKey(b)) { grabEnd(false); grabStart(e, tbKey(b), p, true); } else if (b === 'au') autoMaster(); else if (b === 'sp') usePetSp(); else if (b === 'ss') swapSet(); else if (b === 'tl') useTool(); else if (b === 'hp' || b === 'mp') usePotion(b); else if (b === 'rc') doRecall(); return;   /* v215 sp·ss 를 먼저 (전에는 's' 로 시작해서 스킬 칸으로 잘못 감) */ }
         if (SET.left ? p.x > W * 0.45 : p.x < W * 0.55) { pts[e.pointerId] = { joy: true }; G.joy = { on: true, cx: p.x, cy: p.y, vx: 0, vy: 0 }; }
       }, { passive: false });
+      /* 12/31 게임판 옆 빈자리(휴대폰 가로는 왼쪽, 크게 보기는 게임판 둘레)에 엄지를 대면 조이스틱으로 이어 줌 */
+      const padDown = e => {
+        if (e.pointerType === 'mouse' || (e.target !== cabEl() && e.target.id !== 'rgPad')) return;
+        if (!S || !G.map || pane || G.dead || G.paused || (e.target.id !== 'rgPad' && !fsNow() && !cabEl().classList.contains('rg-max'))) return;
+        const p = toC(e); if (SET.left ? p.x < W : p.x > 0) return;
+        auto.poke(); G.touch = true; if (e.cancelable) e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* noop */ }
+        pts[e.pointerId] = { joy: true }; G.joy = { on: true, cx: p.x, cy: p.y, vx: 0, vy: 0 };
+      };
+      el.querySelector('.cabinet').addEventListener('pointerdown', padDown);
       canvas.addEventListener('pointermove', e => {
         if (G.grab && G.grab.id === e.pointerId) { const q = toC(e); G.grab.dx = q.x - G.grab.x; G.grab.dy = q.y - G.grab.y; e.preventDefault(); return; }   // 스킬 칸을 끄는 중
         if (!G.touch && e.pointerType === 'mouse') { const q = toC(e); if (!mouse.move(e.pointerId, q)) { const k = !S || pane || !G.map ? '' : mouse.kindAt(q), cs = k === 'mon' ? 'crosshair' : k ? 'pointer' : ''; if (canvas.style.cursor !== cs) canvas.style.cursor = cs; } return; }
@@ -9935,7 +9962,9 @@
           window.scrollTo(0, Math.max(0, scrollY + cab.getBoundingClientRect().top - th - 2));
         } else if (window.GoStudy && GoStudy.fitView) GoStudy.fitView(cab, el.querySelector('.rg-bar'));
       }
-      const onOrient = () => setTimeout(fitScreen, 250);
+      const onOrient = () => {   // 화면을 돌리면 누르고 있던 것을 모두 놓음 (눌린 채 남아 혼자 걷거나 계속 때리던 것) · 자리는 크기가 다 바뀐 뒤 한 번 더 맞춤
+        Object.keys(pts).forEach(k => delete pts[k]); blurKeys(); setTimeout(fitScreen, 250); setTimeout(() => { if (alive) { fitScreen(); onResize(); } }, 700);
+      };
       window.addEventListener('orientationchange', onOrient);
 
       /* ================= v134 메이커 공식 맵 불러오기 ================= */
