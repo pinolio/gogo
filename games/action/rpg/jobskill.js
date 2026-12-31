@@ -53,7 +53,7 @@
   const txt = d => [num(d), `${d.cd}초마다`, d.mp ? `마나 ${d.mp}%` : '마나 안 씀'].filter(Boolean).join(' · ');
   const icon = (() => { const C = {}; return (sk, z) => { const id = sk.id.slice(3), k = id + z; if (C[k]) return C[k]; const im = img(id), c = document.createElement('canvas'); c.width = c.height = z; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#1A2148'; x.fillRect(0, 0, z, z); if (im) { x.drawImage(im, 0, 0, z, z); C[k] = c; } return c; }; })();
   const img = (() => { const C = {}; return id => { const o = C[id] || (C[id] = Object.assign(new Image(), { src: url(id) })); return o.complete && o.naturalWidth ? o : null; }; })();
-  const url = id => `games/action/rpg/img/js/${id}.webp?v=430`;
+  const url = id => (window.GoRPGReal && window.GoRPGReal.has('js_' + id) ? window.GoRPGReal.src('js_' + id) : `games/action/rpg/img/js/${id}.webp?v=430`);   // v572 새로 그린 그림이 있으면 그것을 씀
 
   /* 전직 융합 (선생님 12/24 11:28 · 11:45): 전직 기술 둘이 합쳐져 새 기술 하나가 태어남 → 목록과 하는 일은 jobfuse.js
    *  마법 id = 'fu:js.<기술>+js.<기술>' (글자 순서) · 융합 칸 Q W E R · 재료가 된 기술은 따로 못 쓰고 다른 융합에도 못 씀 · 마나 = 두 기술 합의 80% */

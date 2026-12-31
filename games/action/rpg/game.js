@@ -7075,7 +7075,7 @@
       /* v408 지역 분위기 (햇살·노을·달빛) — 느려지지 않게 땅 그림에 한 번만 입힘
        *  사냥터: 나무·바위 그림자 + 구름 그늘 + 빛나는 곳을 따로 한 장(MG.c)에 구움. 그림이 늦게 오면 처음 몇 초만 다시 구움
        *  마을: 미리 만든 그림을 그대로 씀 · 사람과 나무는 화면 전체에 옅은 색을 한 번 곱함(MOODC) */
-      const moodOf = P.moodOf, MOODC = { dusk: ['#FFD6B0', '#FFEBD8'], night: ['#C2CEFF', '#D8E0FF'] }, MOODS = { sun: ['#3E5A86', 0.34, 0.5, 0.24], dusk: ['#3A2458', 0.42, 0.95, 0.26], night: ['#101C50', 0.42, -0.6, 0.24] };
+      const moodOf = P.moodOf, MOODC = { dusk: ['#FFD6B0', '#FFEBD8'], night: ['#C2CEFF', '#D8E0FF'] }, MOODS = { sun: ['#1C2A1E', 0.36, 0.5, 0.24], dusk: ['#3A2458', 0.42, 0.95, 0.26], night: ['#101C50', 0.42, -0.6, 0.24] };
       const MG = { c: null, map: null, g: null, gv: -1, n: -1, t: 0, end: 0 };
       let moodShade = null;
       function moodGround(map, now) {
@@ -7426,9 +7426,9 @@
           return;
         }
         if (alt) {
-          const im = alt, x = o.tx * TS + 16 - im.naturalWidth / 2, y = (o.ty + 1) * TS - im.naturalHeight + 2, tree = o.alt2 && img79(o.alt2) ? o.alt2.startsWith('env_t') : im.naturalHeight > 56;
-          if (tree) { const sway = Math.sin(now / 900 + o.tx * 0.7) * 0.012; c.save(); c.translate(x + im.naturalWidth / 2, y + im.naturalHeight); c.transform(1, 0, sway, 1, 0, 0); c.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight); c.restore(); }
-          else c.drawImage(im, Math.round(x), Math.round(y));
+          const im = alt, [iw, ih] = P.envSize(im), x = o.tx * TS + 16 - iw / 2, y = (o.ty + 1) * TS - ih + 2, tree = o.alt2 && img79(o.alt2) ? o.alt2.startsWith('env_t') : ih > 56;
+          if (tree) { const sway = Math.sin(now / 900 + o.tx * 0.7) * 0.012; c.save(); c.translate(x + iw / 2, y + ih); c.transform(1, 0, sway, 1, 0, 0); c.drawImage(im, -iw / 2, -ih, iw, ih); c.restore(); }
+          else c.drawImage(im, Math.round(x), Math.round(y), iw, ih);
         } else if (o.kind === 'tree' || o.kind === 'blossom' || o.kind === 'pine' || o.kind === 'snowpine') {   // 바람에 살짝 흔들림
           const sway = Math.sin(now / 900 + o.tx * 0.7) * 0.012;
           c.save(); c.translate(o.x + 32, o.y + 74); c.transform(1, 0, sway, 1, 0, 0); c.drawImage(o.img, -32, -74); c.restore();
@@ -7957,8 +7957,25 @@
         if (ground && M.stepped && fd.h > 100) for (let i = 0; i < 5; i++) Fx.emit({ x: M.x + rand(-fd.w * 0.25, fd.w * 0.25), y: M.y + rand(-4, 2), vx: rand(-40, 40), vy: rand(-26, -6), life: rand(0.4, 0.7), size: rand(4, 7), grow: 1.4, color: pick(['#E8DCC0', '#CDBB98', '#F4ECDA']), shape: 'glow' });
       }
       /* v341 일반 몬스터 영상 장면 (data.js VMON): 서 있기·걷기 = 앞 ni 장을 1초에 12장 · 공격(m._va 뒤 0.7초) = 뒤 na 장 · 그림이 아직 없으면 false (예전 흔들기) */
+      /* v572 현실감 있는 몬스터 (realmap.js MON): 다섯 자세 = 서기 · 큰 걸음 · 모은 걸음 · 공격 준비 · 공격. 서 있을 때는 숨쉬기, 걸을 때는 간 거리에 맞춰 발을 바꿈, 나는 것은 늘 날갯짓 */
+      const FLY = { bat: 1 }, FLYN = { mon_r4_3: 1, ju_falcon: 1, cn_bifang: 1 };
+      function rmDraw(c, m, now, w, h, sp, ak, [fw, fh, feet, cx, rh]) {
+        const im = img79('mv_' + ak); if (!im || !im.naturalWidth) return false;
+        const s = sp.h / rh, ta = m._va ? Math.max(0, now - m._va) : 1e9, fly = FLY[m.def.shape] || FLYN[ak], flo = m.def.shape === 'ghost', dd = m._vwx == null ? 0 : Math.hypot(m.x - m._vwx, m.y - m._vwy);
+        m._vwx = m.x; m._vwy = m.y; if (dd > 0.15 && dd < 60) { m._vwt = now; m._vwd = (m._vwd || 0) + dd; }
+        const wk = now - (m._vwt || -1e9) < 170, hx = (m.hx || 0) * 7; let f = 0, sx = 1, sy = 1, dx = 0, dy = 0;
+        if (ta < 700) { const k = ta / 700; if (k < 0.34) { f = 3; dx = -4 * Math.sin(k / 0.34 * Math.PI / 2); } else if (k < 0.86) { f = 4; const q = Math.min(1, (k - 0.34) / 0.14); dx = -4 + 13 * q - 5 * Math.max(0, (k - 0.6) / 0.26); sx = 1 + 0.05 * Math.sin(q * Math.PI); } }
+        else if (fly) { f = 1 + (Math.floor(now / 150 + hx) & 1); dy = f === 2 ? -4 : 0; }
+        else if (wk) { const a = m._vwd / (sp.h * 0.34) + hx; f = 1 + (Math.floor(a) & 1); dy = -Math.abs(Math.sin(a * Math.PI)) * 1.6; }
+        else sy = 1 + Math.sin(now / 480 + hx) * 0.014;
+        if (flo) dy += Math.sin(now / 420 + hx) * 3 - 3;
+        const W = fw * s * sx, H = fh * s * sy, X = w / 2 - cx * s * sx + dx, Y = h - feet * s * sy + dy;
+        c.drawImage(im, f * fw, 0, fw, fh, X, Y, W, H);
+        if (m.flash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; c.drawImage(im, f * fw, 0, fw, fh, X, Y, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+        return true;
+      }
       function vmDraw(c, m, now, w, h, sp) {
-        const d = m.def, ak = d.img79 || d.img || (d.ri != null && d.k != null ? 'mon_r' + d.ri + '_' + d.k : ''), V = !m.boss && D.VMON && D.VMON[ak]; if (!V) return false;
+        const d = m.def, ak = d.img79 || d.img || (d.ri != null && d.k != null ? 'mon_r' + d.ri + '_' + d.k : ''), RM = !m.boss && window.GoRPGReal && window.GoRPGReal.mon(ak), V = !m.boss && D.VMON && D.VMON[ak]; if (RM && rmDraw(c, m, now, w, h, sp, ak, RM)) return true; if (!V) return false;
         const im = img79(V[0]); if (!im || !im.naturalWidth) return false;
         const [, fw, fh, ni, na, feet, cx, rh, seq, nw] = V, s = sp.h / rh, ta = m._va ? Math.max(0, now - m._va) : 1e9;
         /* 12/29 걷기 장면(V[9] 장)이 있는 졸개: 움직이는 동안 간 거리에 맞춰 걷기 한 바퀴를 넘김 (키의 0.75배 = 한 바퀴) */

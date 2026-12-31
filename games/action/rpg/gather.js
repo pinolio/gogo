@@ -45,7 +45,7 @@
   const kindsOf = M => { const L = SET[REG.traitOf(M)]; return !L || M.boss || M.ship || M.train || M.hell ? [] : L.split(' ').slice(0, 4 + (String(M.id).split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 2)); };
 
   /* ---------- 그림 ---------- img/gather/<종류 첫 글자><단계>.webp · 도구 t_<종류>.webp (그 사냥터에 갔을 때 필요한 것만 받음) */
-  const IM = {}, img = n => { let i = IM[n]; if (!i) { i = IM[n] = new Image(); i.decoding = 'async'; i.src = `games/action/rpg/img/gather/${n}.webp?v=1`; } return i.complete && i.naturalWidth ? i : null; };
+  const IM = {}, img = n => { let i = IM[n]; if (!i) { i = IM[n] = new Image(); i.decoding = 'async'; const R = window.GoRPGReal, o = `games/action/rpg/img/gather/${n}.webp?v=1`; if (R && R.has('g_' + n)) { i.onerror = () => { i.onerror = null; i.src = o; }; i.src = R.src('g_' + n); } else i.src = o; } return i.complete && i.naturalWidth ? i : null; };
   const pic = (k, t) => img(k[0] === 'h' ? (k === 'herb' ? 'h' : 'b') + t : k[0] + t);   // h 약초 · b 짐승 · w 나무 · o 광석
 
   let cur = null;

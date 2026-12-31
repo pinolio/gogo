@@ -18,10 +18,10 @@
   function img(n) {
     if (!n || !NAMES.includes(n)) return null;
     let e = IM[n];
-    if (!e) { e = IM[n] = { im: new Image(), ok: false }; e.im.onload = () => { e.ok = true; }; e.im.src = (window.GOGO_BASE || '') + DIR + n + '.webp?v=153'; }
+    if (!e) { e = IM[n] = { im: new Image(), ok: false }; e.im.onload = () => { e.ok = true; }; const o = (window.GOGO_BASE || '') + DIR + n + '.webp?v=153', R = window.GoRPGReal; if (R && R.has('fx_' + n)) { e.im.onerror = () => { e.im.onerror = null; e.im.src = o; }; e.im.src = (window.GOGO_BASE || '') + R.src('fx_' + n); } else e.im.src = o;   /* v572 실사 효과 그림 먼저 */ }
     return e.ok ? e.im : null;
   }
-  let loaded = false; const preload = () => { if (!loaded) { loaded = true; NAMES.forEach(img); } };
+  let loaded = false; const preload = () => { if (!loaded) { loaded = true; NAMES.forEach(img); if (Fx.realSpike) Fx.realSpike(null, 0, 0, 0, Fx.pal('earth')); } };
 
   /* 융합 마법 → 빌려 쓸 그림 */
   const FUSE = { '증기 폭발': 'firering', '화염 폭풍': 'firerain', '플라즈마 탄': 'chainbolt', '태양 광선': 'lightspear', '눈보라': 'tornado', '감전 파도': 'tidal', '모래 폭풍': 'earthrage', '뇌우': 'thunderfall',
@@ -85,7 +85,7 @@
       const N = Math.max(5, Math.round(len / 40));
       for (let i = 0; i < N; i++) { const f = (i + 0.7) / N, px = x + dx * len * f + rand(-6, 6), py = y + 18 + dy * len * f + rand(-4, 4), hgt = rand(26, 44) * (w / 40 * 0.4 + 0.8), wd = hgt * 0.42, at = f * 0.35;
         add({ t: -at, dur: 0.75, draw(c, k) { const up = k < 0.2 ? easeOut(k / 0.2) : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; if (up <= 0) return; const hh2 = hgt * up;
-          c.fillStyle = 'rgba(29,35,64,.35)'; c.beginPath(); c.ellipse(px, py + 2, wd * 0.9, wd * 0.3, 0, 0, TAU); c.fill();
+          c.fillStyle = 'rgba(29,35,64,.35)'; c.beginPath(); c.ellipse(px, py + 2, wd * 0.9, wd * 0.3, 0, 0, TAU); c.fill(); if (Fx.realSpike && Fx.realSpike(c, px, py + 3, hh2 * 1.15, Fx.pal('earth'))) return;
           c.beginPath(); c.moveTo(px - wd / 2, py); c.lineTo(px - wd * 0.1, py - hh2); c.lineTo(px + wd / 2, py); c.closePath(); c.fillStyle = '#8A5A2A'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#3A2410'; c.stroke();
           c.beginPath(); c.moveTo(px - wd * 0.1, py - hh2); c.lineTo(px + wd * 0.18, py - hh2 * 0.35); c.lineTo(px - wd * 0.02, py); c.closePath(); c.fillStyle = '#E8C88A'; c.fill(); } });
         add({ t: -at, dur: 0.01, at: 0.02, onAt: () => Fx.burst(px, py, 6, Fx.pal('earth'), { min: 40, max: 140, up: -160, g: 600, shape: 'rock', add: false, lmin: 0.3, lmax: 0.6, smin: 3, smax: 5 }) }); }
@@ -129,10 +129,11 @@
     if (SPIN[id]) sprite(c, im, s.x, s.y, L2, H(im, L2), { ang: now / 60, lit: true });
     else sprite(c, im, s.x, s.y, L2, H(im, L2), { ang, fy: Math.cos(ang) < 0, ax: 0.78, lit: true });
   };
-  Fx.nova = (x, y, r, els) => { const im = V && NOVA[V] && (FV ? tintImg(V, FV.mt) : img(V)); const s0 = Fx.soft; Fx.soft = s0 || !!im; O.nova(x, y, r, els); Fx.soft = s0;   /* v421 큰 그림이 있는 마법은 밑그림을 옅게 (하얗게 날아가던 것) */ if (im) NOVA[V](x, y, r, im); if (FV) fuOver('nova', { x, y, r }); };
+  Fx.nova = (x, y, r, els) => { const im = V && NOVA[V] && (FV ? tintImg(V, FV.mt) : img(V)); const s0 = Fx.soft; Fx.soft = s0 || !!im; if (im && RLN[V] && window.GoRPGReal && window.GoRPGReal.has('fx_' + V)) { const e = RLN[V]; for (let i = 0; i < 8; i++) { const a = i * TAU / 8; splash(x + Math.cos(a) * r * 0.75, y + 14 + Math.sin(a) * r * 0.36, e, 4); } } else O.nova(x, y, r, els); Fx.soft = s0;   /* v421 큰 그림이 있는 마법은 밑그림을 옅게 (하얗게 날아가던 것) */ if (im) NOVA[V](x, y, r, im); if (FV) fuOver('nova', { x, y, r }); };
   /* 그림이 예전 모양을 대신하는 마법 (예전 모양은 안 그리고 입자만 따로 뿌림) */
   const OWN = { abyss: 1, tidal: 1, waterfall: 1, thunderfall: 1, earthrage: 1, judgement: 1, firerain: 1, lightspear: 1, shadowspear: 1, thorspear: 1, earthsplit: 1 };
   const SPL = { abyss: 'dark', tidal: 'water', waterfall: 'water', thunderfall: 'thunder', earthrage: 'earth', judgement: 'light', firerain: 'fire', lightspear: 'light', shadowspear: 'dark', thorspear: 'thunder', earthsplit: 'earth' };
+  const RLN = { tornado: 'wind', firering: 'fire' };   // v572 새 그림이 충분해서 선으로 그린 옛 모양은 빼는 것
   const splash = (x, y, el, n, big) => { const P = Fx.pal(el), sh = el === 'water' ? 'drop' : el === 'earth' ? 'rock' : el === 'thunder' ? 'spark' : 'glow';
     Fx.burst(x, y, n, P, { min: 60, max: big ? 300 : 220, up: el === 'water' || el === 'earth' ? -220 : -60, g: el === 'water' || el === 'earth' ? 650 : -40, flat: 0.6, lmin: 0.3, lmax: 0.8, shape: sh, add: el !== 'earth' && el !== 'water', smin: 3, smax: big ? 8 : 6 }); };
   Fx.beam = (x, y, dx, dy, len, w, els) => {

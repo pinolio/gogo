@@ -68,7 +68,7 @@
     /* ---------- 사냥터: 지나가는 마차 · 요괴 두목 ---------- */
     function meet(q) {
       if (!q || !U.okField() || G.npcs.some(n => n.key === 'cart') || G.mons.some(m => m.rd === 'cart' && !m.dead)) return; let at = null; for (let i = 0; i < 6 && !at; i++) { const p = X.roadSpot(240, 700); if (!p) return; if (!G.npcs.some(n => Math.hypot(n.x - p.x, n.y - p.y) < 170)) at = p; } if (!at) return;
-      const [id, g, src, to, k, n, , arr, , esc] = q; G.npcs.push({ key: 'cart', def: { name: `${GL[g].name} 마차`, img: natImg(VL.BY[GL[g].home]), h: 104, color: GL[g].color, lines: ['바쁜 길이오. 길을 비켜 주시오.'] }, smith: true, still: true, cart: { id, g, src, to, k, n, at: arr, esc }, x: at.x, y: at.y, face: 1, ph: 1, h: 104 });
+      const [id, g, src, to, k, n, , arr, , esc] = q; G.npcs.push({ key: 'cart', def: { name: `${GL[g].name} 마차`, img: natImg(VL.BY[GL[g].home]), h: 80, color: GL[g].color, lines: ['바쁜 길이오. 길을 비켜 주시오.'] }, smith: true, still: true, cart: { id, g, src, to, k, n, at: arr, esc }, x: at.x, y: at.y, face: 1, ph: 1, h: 104 });
     }
     function lord(M) {   // 기세가 높은 길에는 요괴 두목이 나타남. 잡으면 기세가 크게 내려감
       const h = hotAt(M.id); if (h == null || h < 70 || dn.here() || !U.okField() || G.mons.some(m => m.hb)) return; const p = X.roadSpot(420, 1000) || X.roadSpot(200, 700); if (!p) return;

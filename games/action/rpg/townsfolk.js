@@ -112,7 +112,7 @@
   }
   /* ---------- 걷는 그림 (선생님 12/29 「뒤로 걸어다니는 NPC … 사진 하나가 옆으로 이동하는 느낌」): img/v79/tw_*.webp = 네 칸 [옆 큰 걸음, 옆 모은 걸음, 뒤 왼발, 뒤 오른발]
    *  옆 그림은 모두 오른쪽을 봄. 그림 136점 = 앞모습의 키(어른 64) · 서 있을 때와 아래로 걸을 때는 앞모습 그림을 씀 */
-  const TWH = 136, OLDW = new Set(['npc_vil1', 'npc_vil2', 'npc_vil3', 'npc_vil4', 'npc_jp1', 'npc_jp2', 'npc_jp3', 'npc_jp4', 'npc_cn1', 'npc_cn2', 'npc_cn3', 'npc_cn4', 'npc_guard', 'jo_bow', 'jo_militia', 'jo_monk', 'jo_spear', 'jo_doctor', 'jo_porter', 'sg_ninja']);
+  const TWH = 136, OLDW = new Set(['npc_vil1', 'npc_vil2', 'npc_vil3', 'npc_vil4', 'npc_jp1', 'npc_jp2', 'npc_jp3', 'npc_jp4', 'npc_cn1', 'npc_cn2', 'npc_cn3', 'npc_cn4', 'npc_ju2', 'npc_guard', 'jo_bow', 'jo_militia', 'jo_monk', 'jo_spear', 'jo_doctor', 'jo_porter', 'sg_ninja']);
   const walkName = n => (/^tf_/.test(n) ? 'tw_' + n.slice(3) : OLDW.has(n) ? 'tw_' + n : null), STEP = 8;   // STEP = 그림이 바뀌는 거리(점)
   const walkCell = (dir, dist) => (dir === 'u' ? 2 : 0) + (Math.floor(dist / STEP) & 1), walkBob = dist => -Math.abs(Math.sin(dist / STEP / 2 * Math.PI)) * 1.5;
   function bakeW(P, p, now) {

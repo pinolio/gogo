@@ -47,7 +47,8 @@
   /* ---------- v421 그린 효과 그림 (img/js/v_*.webp · Gemini 로 그린 24장) ----------
    *  art(c, 이름, x, y, 너비, { h 높이, rot 돌리기, a 진하기, col 다시 칠할 색, fx·fy 뒤집기, sy 납작하게(바닥) }) → 그림을 아직 못 받았으면 false (예전 모양으로 그림) */
   const ART = ['slash', 'fslash', 'spin', 'pierce', 'wave', 'pillar', 'fire', 'water', 'light', 'dark', 'thunder', 'earth', 'dome', 'shield', 'circle', 'rift', 'orb', 'dash', 'ice', 'wind', 'hit', 'cry', 'clock', 'gold'], artI = {}, artT = {};
-  const artLoad = () => ART.forEach(id => { if (!artI[id]) { artI[id] = new Image(); artI[id].src = 'games/action/rpg/img/js/v_' + id + '.webp?v=430'; } });
+  const ARTR = { fire: 'sunburst', wave: 'tidal', earth: 'quake', dome: 'barrier', ice: 'icebreak', wind: 'stormblade' };   // v572 현실감 있는 새 그림을 같이 씀
+  const artLoad = () => ART.forEach(id => { if (!artI[id]) { artI[id] = new Image(); const o = 'games/action/rpg/img/js/v_' + id + '.webp?v=430', R = window.GoRPGReal, n = 'fx_' + (ARTR[id] || 'v_' + id); if (R && R.has(n)) { artI[id].onerror = () => { artI[id].onerror = null; artI[id].src = o; }; artI[id].src = R.src(n); } else artI[id].src = o; } });
   function artImg(id, col) {
     const im = id[0] === '@' ? Fx.vimg && Fx.vimg(id.slice(1)) : artI[id]; if (!im) { if (id[0] !== '@') artLoad(); return null; }   /* v424 '@이름' = 마법 그림(img/vfx) */ if (!im.complete || !im.naturalWidth) return null; if (!col) return im;
     const k = id + col; if (artT[k]) return artT[k];
@@ -319,11 +320,21 @@
     burst(x, y, n, P, { min: r * 1.2, max: r * 3.2, flat: 0.62, lmin: 0.3, lmax: 0.6, shape: el === 'earth' ? 'rock' : el === 'water' ? 'drop' : 'glow', smin: 3, smax: 7, add: el !== 'earth', drag: 3 });
     burst(x, y, Math.round(n / 2), P2, { min: 40, max: 160, up: -120, g: el === 'fire' ? -80 : 200, lmin: 0.4, lmax: 0.9, shape: 'star', smin: 2, smax: 5 });
   }
+  // v572 바위 가시: 진짜 바위 그림(fx_spike). 흙이 아니면 그 색으로 물들임. 그림이 없으면 false
+  const SPK = {}; let spkIm = null;
+  function realSpike(c, px, py, h, P, lean) {
+    const R = window.GoRPGReal; if (!R || !R.has('fx_spike')) return false;
+    if (!spkIm) { spkIm = new Image(); spkIm.src = R.src('fx_spike'); } if (!spkIm.complete || !spkIm.naturalWidth) return false;
+    const k = P === pal('earth') ? 'earth' : P[2]; let q = SPK[k];
+    if (!q) { q = document.createElement('canvas'); q.width = spkIm.naturalWidth; q.height = spkIm.naturalHeight; const x = q.getContext('2d'); x.drawImage(spkIm, 0, 0);
+      if (k !== 'earth') { x.globalCompositeOperation = 'color'; x.globalAlpha = 0.85; x.fillStyle = P[2]; x.fillRect(0, 0, q.width, q.height); x.globalCompositeOperation = 'soft-light'; x.fillStyle = P[1]; x.fillRect(0, 0, q.width, q.height); x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.drawImage(spkIm, 0, 0); } SPK[k] = q; }
+    const hh = h * 1.25, w = hh * q.width / q.height; if (hh < 2) return true; c.drawImage(q, 0, 0, q.width, q.height, px - w / 2 + (lean || 0) * 0.3, py - hh * 0.93, w, hh); return true;
+  }
   function spikes(x, y, r, P) {   // 땅에서 솟는 바위 가시
     for (let i = 0; i < 12; i++) {
       const a = i * TAU / 12 + rand(-0.2, 0.2), d = r * rand(0.35, 0.95), px = x + Math.cos(a) * d, py = y + 20 + Math.sin(a) * d * 0.5, h = rand(18, 34);
       add({ t: -i * 0.02, dur: 0.6, draw(c, k) {
-        const up = k < 0.25 ? k / 0.25 : 1, a2 = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; c.globalAlpha = a2;
+        const up = k < 0.25 ? k / 0.25 : 1, a2 = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; c.globalAlpha = a2; if (realSpike(c, px, py, h * up, P)) return;
         c.fillStyle = '#1D2340'; c.beginPath(); c.moveTo(px - 9, py); c.lineTo(px, py - h * up - 2); c.lineTo(px + 9, py); c.fill();
         c.fillStyle = P[2]; c.beginPath(); c.moveTo(px - 7, py); c.lineTo(px, py - h * up); c.lineTo(px + 7, py); c.fill(); c.fillStyle = P[1]; c.beginPath(); c.moveTo(px - 7, py); c.lineTo(px, py - h * up); c.lineTo(px - 2, py); c.fill();
       } });
@@ -334,7 +345,7 @@
     const el = els[0], P = pal(el), P2 = pal(els[els.length - 1]), ang = Math.atan2(dy, dx), soft = Fx.soft;
     if (el === 'earth' && els.length === 1) {   // 대지 가르기: 줄지어 솟는 바위
       const n = Math.round(len / 26);
-      for (let i = 0; i < n; i++) { const px = x + dx * (i + 1) * 26, py = y + dy * (i + 1) * 26 + 20, h = rand(22, 40); add({ t: -i * 0.03, dur: 0.55, draw(c, k) { const up = k < 0.25 ? k / 0.25 : 1; c.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; c.fillStyle = '#1D2340'; c.beginPath(); c.moveTo(px - 11, py); c.lineTo(px, py - h * up - 2); c.lineTo(px + 11, py); c.fill(); c.fillStyle = P[2]; c.beginPath(); c.moveTo(px - 9, py); c.lineTo(px, py - h * up); c.lineTo(px + 9, py); c.fill(); c.fillStyle = P[1]; c.beginPath(); c.moveTo(px - 9, py); c.lineTo(px, py - h * up); c.lineTo(px - 3, py); c.fill(); } }); burst(px, py, 3, P, { min: 40, max: 120, up: -100, g: 500, shape: 'rock', add: false }); }
+      for (let i = 0; i < n; i++) { const px = x + dx * (i + 1) * 26, py = y + dy * (i + 1) * 26 + 20, h = rand(22, 40); add({ t: -i * 0.03, dur: 0.55, draw(c, k) { const up = k < 0.25 ? k / 0.25 : 1; c.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; if (realSpike(c, px, py, h * up, P)) return; c.fillStyle = '#1D2340'; c.beginPath(); c.moveTo(px - 11, py); c.lineTo(px, py - h * up - 2); c.lineTo(px + 11, py); c.fill(); c.fillStyle = P[2]; c.beginPath(); c.moveTo(px - 9, py); c.lineTo(px, py - h * up); c.lineTo(px + 9, py); c.fill(); c.fillStyle = P[1]; c.beginPath(); c.moveTo(px - 9, py); c.lineTo(px, py - h * up); c.lineTo(px - 3, py); c.fill(); } }); burst(px, py, 3, P, { min: 40, max: 120, up: -100, g: 500, shape: 'rock', add: false }); }
       return;
     }
     add({ dur: 0.45, draw(c, k, now) {
@@ -1096,7 +1107,7 @@
   }
   // 공통: 땅에서 솟는 바위 가시 하나
   function rockSpike(px, py, h, w, lean, delay, P) {
-    add({ t: -delay, dur: 0.8, draw(c, k) { const up = k < 0.2 ? k / 0.2 : 1; c.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
+    add({ t: -delay, dur: 0.8, draw(c, k) { const up = k < 0.2 ? k / 0.2 : 1; c.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; if (realSpike(c, px, py, h * up, P, lean)) return;
       c.fillStyle = '#1D2340'; c.beginPath(); c.moveTo(px - w / 2 - 2, py); c.lineTo(px + lean, py - h * up - 3); c.lineTo(px + w / 2 + 2, py); c.fill();
       c.fillStyle = P[2]; c.beginPath(); c.moveTo(px - w / 2, py); c.lineTo(px + lean, py - h * up); c.lineTo(px + w / 2, py); c.fill();
       c.fillStyle = P[1]; c.beginPath(); c.moveTo(px - w / 2, py); c.lineTo(px + lean, py - h * up); c.lineTo(px - w / 6, py); c.fill();
@@ -1115,7 +1126,7 @@
 
   function reset() { parts.length = 0; fxs.length = 0; amb.length = 0; }
 
-  const Fx = { weapon, art, artLoad, crit, slashX, lance, ghost, outline, PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, stab, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
+  const Fx = { realSpike, weapon, art, artLoad, crit, slashX, lance, ghost, outline, PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, stab, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
     ambient, drawAmbient, ambDark: r => ((AMB[r] || AMB[0]).dark || 0) >= 0.5 /* v333 진짜 어두운 곳(수정 동굴)만 */, icon, iconURL, reset, use, shotHit, shieldCast, dash, SFX, onBoom: null, K: 1, sz: null, inFit: false, count: () => parts.length + fxs.length };
   window.GoRPGFx = Fx;
 })();
