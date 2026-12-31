@@ -99,6 +99,7 @@
   const vShot = Fx.drawShot;
   Fx.drawShot = (c, s, now) => {
     if (s.mine !== false || !s.el) return vShot(c, s, now);
+    { const R = window.GoRPGFxReal; if (R && R.ok()) { const a = Math.atan2(s.vy, s.vx), K = Fx.inFit; Fx.inFit = true; try { if (s.msh === 'arrow') R.spr(c, 'arrow', s.x, s.y, 58, { rot: a, fy: Math.cos(a) < 0, ax: 0.62 }); else if (s.msh === 'gun') { if (s.ox == null) { s.ox = s.x; s.oy = s.y; } R.spr(c, 's_bullet', s.x, s.y, 78, { a: Math.min(1, Math.hypot(s.x - s.ox, s.y - s.oy) / 60), rot: a, fy: Math.cos(a) < 0, ax: 0.92 }); } else { const w = (s.r || 7) * 11 * (1 + 0.05 * Math.sin(now / 45 + s.x)); c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, s.x, s.y, (s.r || 7) * 3.4, pal(s.el)[3], 0.45); c.restore(); R.bolt(c, s.el, s.x, s.y, a, w); } } finally { Fx.inFit = K; } return; } }   // v584 진짜 같은 탄
     const el = s.el, P = pal(el), ang = Math.atan2(s.vy, s.vx), sp = Math.hypot(s.vx, s.vy), r = s.r || 7, n = SHOTIM[el];
     const im = n ? (el === 'blood' ? tint(n, '#FF3D4A') : img(n)) : null, len = r * 7.5;
     c.save(); c.globalCompositeOperation = 'lighter';

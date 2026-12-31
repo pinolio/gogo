@@ -6042,7 +6042,7 @@
         { const d0 = dmg; dmg = uq.absorb(dmg, src); if (d0 > 0 && !dmg) { G.inv = 0.2; return 0; } }   // 시즌 2 고유 장비: 막기·마나·보호막
         S.hp -= dmg; G.inv = 0.35; G.lastHit = 0; G.hurt = 0.22; G.shake = Math.max(G.shake, 3);
         G.texts.push({ x: G.px + rand(-8, 8), y: G.py - 64, text: '-' + dmg, color: el ? ELEM[el].color : '#FF6A6E', t: 0, dmg: true, hurt: true }); vib(dmg > ST.hp * 0.15 ? 60 : 25);
-        Fx.hit(G.px, G.py - 28, [el || 'fire'], false);
+        Fx.hit(G.px, G.py - 28, el ? [el] : [], false);
         uq.hurt(dmg, src);
         drSetHit(dmg, src);   // v302 동래성 수성 ① 기왓장 · ③ 반격 모으기
         if (petOn('drain') && !G.dead) S.hp = Math.min(ST.hp, S.hp + Math.round(dmg * G.petP.ratio * (src && src.pvp ? 0.5 : 1)));   // v328 불가사리 펫
@@ -6992,10 +6992,10 @@
           if (m.aggro) {
             if (m.kind === 'shoot') {
               const want = 170; if (d > want + 30) moveMon(m, dx / d * sp, dy / d * sp); else if (d < want - 40) moveMon(m, -dx / d * sp, -dy / d * sp);
-              if (m.cd <= 0 && d < 300 && !ptT) { m.cd = 2.2; m._va = performance.now(); const a = Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x); const rel = m.el || D.RG_EL[m.def.ri != null ? m.def.ri : G.map.M.region]; G.shots.push({ x: m.x, y: m.y - m.spr.h / 2, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, life: 1.6, dmg: m.atk * 0.8, lvl: m.lvl, r: 6, color: ELEM[rel].color, color2: ELEM[rel].light, mine: false, monEl: 'dark', el: rel }); m.lunge = 0.2; }
+              if (m.cd <= 0 && d < 300 && !ptT) { m.cd = 2.2; m._va = performance.now(); const a = Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x); const rel = m.el || D.RG_EL[m.def.ri != null ? m.def.ri : G.map.M.region]; G.shots.push({ x: m.x, y: m.y - m.spr.h / 2, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, life: 1.6, dmg: m.atk * 0.8, lvl: m.lvl, r: 6, color: ELEM[rel].color, color2: ELEM[rel].light, mine: false, monEl: 'dark', el: rel, msh: /bow/.test(m.def.img79 || m.def.img || '') ? 'arrow' : /wae_(gun|captain)/.test(m.def.img79 || m.def.img || '') ? 'gun' : undefined }); m.lunge = 0.2; }
             } else {
               if (d > m.r + 12 && !m.cast) chaseMon(m, dx / d, dy / d, sp, dt);
-              if (d < m.r + 22 && m.cd <= 0 && !ptT && !(vill.gu.rf.SG && vill.gu.rf.SG.apart(m))) { m.cd = m.def.hard ? 0.8 : m.boss ? 1.4 : 1.2; m.lunge = 0.25; m._va = performance.now(); const md = hitPlayer(m.atk, m.lvl, undefined, m.up ? m : undefined); if (md && m.el && Math.random() < 0.25) pStatus(m.el, md, m); }   // v87 몸통 박치기 = 물리 피해 + 25% 확률로 속성 효과
+              if (d < m.r + 22 && m.cd <= 0 && !ptT && !(vill.gu.rf.SG && vill.gu.rf.SG.apart(m))) { m.cd = m.def.hard ? 0.8 : m.boss ? 1.4 : 1.2; m.lunge = 0.25; m._va = performance.now(); const md = hitPlayer(m.atk, m.lvl, undefined, m.up ? m : undefined); if (md && !m.boss && window.GoRPGFxReal) window.GoRPGFxReal.mark(G.px, G.py - 30, window.GoRPGFxReal.kind(m.def.img79 || m.def.img || (m.def.ri != null && m.def.k != null ? 'mon_r' + m.def.ri + '_' + m.def.k : '')), G.px >= m.x ? 1 : -1); if (md && m.el && Math.random() < 0.25) pStatus(m.el, md, m); }   // v87 몸통 박치기 = 물리 피해 + 25% 확률로 속성 효과
               if (m.boss) {
                 if (m.def.skills || m.skl) bossSkill(m, dt, d);   // v69 저승 보스 기술
                 else if (!m.slam && m.cd <= 0.2 && Math.random() < 0.01 + dt) m.slam = { t: 0, x: m.x, y: m.y - 20 };
@@ -7973,9 +7973,20 @@
       const FLY = { bat: 1 }, FLYN = { mon_r4_3: 1, ju_falcon: 1, cn_bifang: 1 };
       function rmDraw(c, m, now, w, h, sp, ak, [fw, fh, feet, cx, rh]) {
         const im = img79('mv_' + ak); if (!im || !im.naturalWidth) return false;
-        const s = sp.h / rh, ta = m._va ? Math.max(0, now - m._va) : 1e9, fly = FLY[m.def.shape] || FLYN[ak], flo = m.def.shape === 'ghost', dd = m._vwx == null ? 0 : Math.hypot(m.x - m._vwx, m.y - m._vwy);
+        const s = sp.h / rh, AT = window.GoRPGReal.ATK && window.GoRPGReal.ATK[ak], ta = m._va ? Math.max(0, now - m._va) : 1e9, fly = FLY[m.def.shape] || FLYN[ak], flo = m.def.shape === 'ghost', dd = m._vwx == null ? 0 : Math.hypot(m.x - m._vwx, m.y - m._vwy);
         m._vwx = m.x; m._vwy = m.y; if (dd > 0.15 && dd < 60) { m._vwt = now; m._vwd = (m._vwd || 0) + dd; }
         const wk = now - (m._vwt || -1e9) < 170, hx = (m.hx || 0) * 7; let f = 0, sx = 1, sy = 1, dx = 0, dy = 0;
+        // v584 공격 여섯 장면: 때리기 바로 앞(cd)에서 몸을 당기고 → 때리는 순간 내지름 → 뒤따름 → 돌아옴
+        if (AT && (m.aggro || ta < 640)) {
+          const gd = Math.hypot(G.px - m.x, G.py - m.y), pre = m.aggro && !m.dead && !(m.stun > 0) && m.cd > 0 && m.cd < 0.3 && ta > 640 && gd < (m.kind === 'shoot' ? 320 : m.r + 30), ai = img79('ma_' + ak);
+          if ((pre || ta < 640) && ai && ai.naturalWidth) {
+            let i, t; if (pre) { t = 1 - m.cd / 0.3; i = t < 0.42 ? 0 : 1; dx = -7 * Math.min(1, t * 1.4); } else { i = ta < 60 ? 2 : ta < 240 ? 3 : ta < 430 ? 4 : 5; const q = ta < 90 ? ta / 90 : Math.max(0, 1 - (ta - 90) / 430); dx = -7 + (ta < 90 ? 19 * q : 7 + 12 * q - 0); if (ta >= 90) dx = 12 * q; }
+            const [aw, ah, af, ac] = AT, X = w / 2 - ac * s + dx, Y = h - af * s + (flo ? Math.sin(now / 420 + hx) * 3 - 3 : 0), im2 = (j, al, ox) => { c.globalAlpha = al; c.drawImage(ai, j * aw, 0, aw, ah, X + ox, Y, aw * s, ah * s); };
+            if (!pre && ta < 170) { im2(1, 0.16, -10); im2(2, 0.28, -5); } im2(i, 1, 0); c.globalAlpha = 1;
+            if (m.flash > 0) { c.globalCompositeOperation = 'lighter'; im2(i, 0.5, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+            return true;
+          }
+        }
         if (ta < 700) { const k = ta / 700; if (k < 0.34) { f = 3; dx = -4 * Math.sin(k / 0.34 * Math.PI / 2); } else if (k < 0.86) { f = 4; const q = Math.min(1, (k - 0.34) / 0.14); dx = -4 + 13 * q - 5 * Math.max(0, (k - 0.6) / 0.26); sx = 1 + 0.05 * Math.sin(q * Math.PI); } }
         else if (fly) { f = 1 + (Math.floor(now / 150 + hx) & 1); dy = f === 2 ? -4 : 0; }
         else if (wk) { const a = m._vwd / (sp.h * 0.34) + hx; f = 1 + (Math.floor(a) & 1); dy = -Math.abs(Math.sin(a * Math.PI)) * 1.6; }

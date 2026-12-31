@@ -11,6 +11,8 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 
+  const RF = () => { const r = window.GoRPGFxReal; return r && r.ok() ? r : null; };   // v584 진짜 같은 효과 그림 (fxreal.js) · 아직 못 받았으면 null → 예전 모양
+
   /* ---------- 원소 색 (밝은 → 진한) ---------- */
   const PAL = {
     fire: ['#FFFBE0', '#FFE45C', '#FF9A3D', '#E8402A', '#8A1E10'],
@@ -48,7 +50,7 @@
    *  art(c, 이름, x, y, 너비, { h 높이, rot 돌리기, a 진하기, col 다시 칠할 색, fx·fy 뒤집기, sy 납작하게(바닥) }) → 그림을 아직 못 받았으면 false (예전 모양으로 그림) */
   const ART = ['slash', 'fslash', 'spin', 'pierce', 'wave', 'pillar', 'fire', 'water', 'light', 'dark', 'thunder', 'earth', 'dome', 'shield', 'circle', 'rift', 'orb', 'dash', 'ice', 'wind', 'hit', 'cry', 'clock', 'gold'], artI = {}, artT = {};
   const ARTR = { fire: 'sunburst', wave: 'tidal', earth: 'quake', dome: 'barrier', ice: 'icebreak', wind: 'stormblade' };   // v572 현실감 있는 새 그림을 같이 씀
-  const artLoad = () => ART.forEach(id => { if (!artI[id]) { artI[id] = new Image(); const o = 'games/action/rpg/img/js/v_' + id + '.webp?v=430', R = window.GoRPGReal, n = 'fx_' + (ARTR[id] || 'v_' + id); if (R && R.has(n)) { artI[id].onerror = () => { artI[id].onerror = null; artI[id].src = o; }; artI[id].src = R.src(n); } else artI[id].src = o; } });
+  const artLoad = () => { if (window.GoRPGFxReal) window.GoRPGFxReal.load(); ART.forEach(id => { if (!artI[id]) { artI[id] = new Image(); const o = 'games/action/rpg/img/js/v_' + id + '.webp?v=430', R = window.GoRPGReal, n = 'fx_' + (ARTR[id] || 'v_' + id); if (R && R.has(n)) { artI[id].onerror = () => { artI[id].onerror = null; artI[id].src = o; }; artI[id].src = R.src(n); } else artI[id].src = o; } }); };
   function artImg(id, col) {
     const im = id[0] === '@' ? Fx.vimg && Fx.vimg(id.slice(1)) : artI[id]; if (!im) { if (id[0] !== '@') artLoad(); return null; }   /* v424 '@이름' = 마법 그림(img/vfx) */ if (!im.complete || !im.naturalWidth) return null; if (!col) return im;
     const k = id + col; if (artT[k]) return artT[k];
@@ -64,6 +66,7 @@
   }
   // 원소마다 다른 폭발 그림 (k 0→1)
   function boomArt(c, el, x, y, r, k, a) {
+    const R = RF(); if (R && R.boom(c, el, x, y, r, k, a)) return true;
     const e = 1 - Math.pow(1 - k, 3), s = r * 2.15 * (0.4 + 0.65 * e), al = (a == null ? 1 : a) * (k < 0.45 ? 1 : 1 - (k - 0.45) / 0.55);
     if (el === 'water') return art(c, 'water', x, y - r * 0.12, s * 0.95, { a: al, col: '#4AACFF' });
     if (el === 'earth') return art(c, 'earth', x, y - r * 0.05, s, { a: al });
@@ -84,6 +87,8 @@
     const ga = ctx.globalAlpha; ctx.globalAlpha = ga * a; ctx.drawImage(v, 0, 0); ctx.globalAlpha = ga;
   }
 
+  // v584 퍼지는 고리: 또렷한 선 대신 부드럽게 번지는 빛 고리
+  const ell = (c, col, w, x, y, rx, ry) => { const R = RF(); c.beginPath(); if (R) { R.ring(c, x, y, Math.max(1, rx), Math.max(1, ry), col, c.globalAlpha * Math.min(1, 0.45 + w * 0.07)); return; } c.strokeStyle = col; c.lineWidth = w; c.ellipse(x, y, rx, ry, 0, 0, TAU); c.stroke(); };
   /* ---------- 번개 모양 (꺾인 선) ---------- */
   function boltPath(x1, y1, x2, y2, jag, seg) {
     const pts = [[x1, y1]], n = seg || Math.max(4, Math.round(Math.hypot(x2 - x1, y2 - y1) / 22));
@@ -92,6 +97,7 @@
     pts.push([x2, y2]); return pts;
   }
   function strokeBolt(ctx, pts, P, w) {
+    const R = RF(); if (R) { const p = pts[0], q = pts[pts.length - 1], L = Math.hypot(q[0] - p[0], q[1] - p[1]); R.zap(ctx, p[0], p[1], q[0], q[1], ctx.globalAlpha, P === PAL.thunder ? null : P[2], Math.max(12, Math.min(130, L * 0.4 * (0.6 + 0.22 * w)))); return; }
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     [[w * 3.2, P[3], 0.35], [w * 1.8, P[2], 0.8], [w * 0.8, P[0], 1]].forEach(([lw, col, a]) => {
       ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
@@ -126,15 +132,21 @@
     }
   }
   function drawParts(ctx, view) {
-    let mode = null;
+    let mode = null; const R = RF();
     for (const p of parts) {
       if (view && (p.x < view.x - 40 || p.x > view.x + view.w + 40 || p.y < view.y - 60 || p.y > view.y + view.h + 60)) continue;
       const k = p.t / p.life, a = p.fade === false ? 1 : 1 - k * k, s = p.size * (1 + (p.grow || 0) * k);
+      const bk = R && (p.shape === 'rock' || p.shape === 'leaf' || p.shape === 'drop' ? p.shape : p.shape === 'sq' ? 'puff' : null);
+      if (bk) {   // v584 네모 조각 대신 진짜 돌·잎·물방울·연기
+        const im = R.bit(bk, p.color); if (im) { if (mode !== 'source-over') { ctx.globalCompositeOperation = 'source-over'; mode = 'source-over'; } const z = (bk === 'puff' ? s * 3.4 * (1 + k * 0.8) : bk === 'drop' ? s * 1.9 : s * 2.1) / Math.max(im.width, im.height), w = im.width * z, h = im.height * z; ctx.globalAlpha = clamp(a * (p.al || 1) * (bk === 'puff' ? 0.62 : 1), 0, 1);
+          if (bk === 'puff' && s < 3) { ctx.drawImage(im, p.x - w / 2, p.y - h / 2, w, h); continue; } const q = bk === 'drop' ? Math.atan2(p.vy, p.vx) - Math.PI / 2 + Math.PI : p.rot, cs = Math.cos(q), sn = Math.sin(q); ctx.save(); ctx.transform(cs, sn, -sn, cs, p.x, p.y); ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore(); continue; }
+      }
+      if (R && p.shape === 'star') { if (mode !== 'screen') { ctx.globalCompositeOperation = 'screen'; mode = 'screen'; } ctx.globalAlpha = clamp(a * (0.6 + 0.4 * Math.sin(p.t * 30 + p.rot)), 0, 1); const g = glow(p.color, 8), w = s * 3.6, h = s * 0.8; ctx.drawImage(g, p.x - w / 2, p.y - h / 2, w, h); ctx.drawImage(g, p.x - h / 2, p.y - w / 2, h, w); ctx.drawImage(g, p.x - s * 0.9, p.y - s * 0.9, s * 1.8, s * 1.8); continue; }
       const m = p.add ? (p.shape === 'glow' ? 'screen' : 'lighter') : 'source-over'; if (m !== mode) { ctx.globalCompositeOperation = m; mode = m; }
       ctx.globalAlpha = clamp(a * (p.al || 1), 0, 1);
       switch (p.shape) {
         case 'glow': { const g = glow(p.color, s * 1.7);   /* v185 2→1.7 */ ctx.drawImage(g, p.x - g.width / 2, p.y - g.height / 2); break; }
-        case 'spark': { ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(1, s * 0.5); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.04, p.y - p.vy * 0.04); ctx.stroke(); break; }
+        case 'spark': { ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(1, s * (R ? 0.36 : 0.5)); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.04, p.y - p.vy * 0.04); ctx.stroke(); break; }
         case 'ring': { ctx.strokeStyle = p.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, s, 0, TAU); ctx.stroke(); break; }
         case 'star': { ctx.fillStyle = p.color; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-s, -s / 4, s * 2, s / 2); ctx.fillRect(-s / 4, -s, s / 2, s * 2); ctx.restore(); break; }
         case 'rock': { ctx.fillStyle = p.color; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-s / 2, -s / 2, s, s * 0.8); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-s / 2, s * 0.1, s, s * 0.2); ctx.restore(); break; }
@@ -163,6 +175,7 @@
   function castCircle(x, y, els, big) {
     const P = pal(els[0]), P2 = pal(els[els.length - 1]), r = big ? 46 : 34;
     add({ dur: 0.55, under: true, draw(c, k, now) {
+      const R = RF(); if (R) { const e = 1 - Math.pow(1 - k, 2), al = 1 - k; c.globalCompositeOperation = 'lighter'; drawGlow(c, x, y - 4, r * 1.3, P[3], al * 0.5); R.ring(c, x, y, r * (0.6 + e), r * (0.6 + e) * 0.42, P[2], al * 0.7); R.spr(c, 'ring', x, y, r * (1.6 + 2.4 * e), { a: al * 0.55 }); return; }
       const a = k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8;
       c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * 0.9; c.translate(x, y); c.scale(1, 0.45); c.rotate(now / 300);
       c.strokeStyle = P[2]; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
@@ -176,7 +189,9 @@
   /* ---------- 새 무기의 기본 공격 (weapons.js) ---------- */
   const starIm = {};
   function drawWsh(c, s, now) {   // 화살 · 총알 · 표창
-    const ang = Math.atan2(s.vy, s.vx); c.save(); c.translate(s.x, s.y);
+    const ang = Math.atan2(s.vy, s.vx), R = RF();
+    if (R && s.wsh !== 'star') { const l = Math.cos(ang) < 0, K = Fx.inFit; Fx.inFit = true; if (s.wsh === 'arrow') { c.save(); c.translate(s.x, s.y); c.rotate(ang); const g = c.createLinearGradient(-74, 0, -14, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,250,235,.4)'); c.fillStyle = g; c.fillRect(-74, -1.4, 60, 2.8); c.restore(); R.spr(c, 'arrow', s.x, s.y, 58, { rot: ang, fy: l, ax: 0.62 }); } else R.spr(c, 's_bullet', s.x, s.y, 78, { rot: ang, fy: l, ax: 0.92 }); Fx.inFit = K; return; }
+    c.save(); c.translate(s.x, s.y);
     if (s.wsh === 'star') {
       const im = s.wim && (starIm[s.wim] || (starIm[s.wim] = Object.assign(new Image(), { src: s.wim }))); c.rotate(ang); c.fillStyle = 'rgba(200,236,255,.45)'; c.beginPath(); c.moveTo(-26, 0); c.lineTo(0, -5); c.lineTo(0, 5); c.fill(); c.rotate(now / 45);
       if (im && im.complete && im.naturalWidth) c.drawImage(im, -13, -13, 26, 26); else { c.fillStyle = '#E8F2FF'; c.strokeStyle = '#1D2340'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 4 : 12, a = i * Math.PI / 4; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); }
@@ -195,14 +210,21 @@
   function weapon(k, x, y, dx, dy, R, ns) {   // ns = 총 연기 없이
     const ang = Math.atan2(dy, dx), W = WPS[k], few = busy();
     if (W) { for (let i = 0; i < (W.n || 1); i++) { const go = () => slashX(x, y, dx, dy, { w: R * W.w * 0.82, col: W.c, dur: W.d, fl: !!i }); if (i) setTimeout(go, 110); else go(); } return; }
-    if (k === 'bw') { add({ dur: 0.22, draw(c, q) { c.translate(x, y); c.rotate(ang); c.globalAlpha = 1 - q; c.strokeStyle = '#FFF3C0'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(20 + q * 14, 0, 4 + q * 5, 12 + q * 12, 0, 0, TAU); c.stroke(); } }); return; }
+    const RW = RF();
+    if (RW && k === 'bw') { add({ dur: 0.2, draw(c, q) { RW.spr(c, 'p_dust', x + dx * (18 + q * 20), y + dy * (18 + q * 20), 26 + q * 40, { a: (1 - q) * 0.4 }); } }); return; }
+    if (RW && k === 'gn') { add({ dur: 0.24, draw(c, q) { RW.flip(c, 'boom', x + dx * 46, y + dy * 46, 104, q * 0.8, { rot: ang }); } }); if (!ns) add({ dur: 0.75, draw(c, q) { const e = 1 - Math.pow(1 - q, 2); RW.spr(c, 'p_smoke', x + dx * (50 + 34 * e), y + dy * (50 + 34 * e) - 22 * e, 40 + 74 * e, { a: (1 - q) * 0.55, rot: q * 0.7 }); } }); return; }
+    if (RW && k === 'sr') return;
+    if (RW && k === 'fs') { [0, 1].forEach(i => { const o = i ? 9 : -9, go = () => add({ dur: 0.26, draw(c, q) { RW.flip(c, 'blunt', x + dx * R * 0.66 - dy * o, y + dy * R * 0.66 + dx * o, 96, q, {}); } }); if (i) setTimeout(go, 120); else go(); }); return; }
+    if (RW && k === 'fn') { add({ dur: 0.36, draw(c, q) { [0, 0.22].forEach((d, i) => { const u = (q - d) / 0.78; if (u <= 0 || u >= 1) return; const r = 22 + (R - 22) * u; RW.spr(c, 's_wind', x + dx * r, y + dy * r, 70 + 90 * u, { rot: ang, fy: dx < 0, ax: 0.8, a: (1 - u) * (i ? 0.7 : 1) }); }); } }); if (!few) for (let i = 0; i < 4; i++) { const b = ang + rand(-0.6, 0.6); emit({ x: x + Math.cos(b) * 22, y: y + Math.sin(b) * 22, vx: Math.cos(b) * rand(140, 260), vy: Math.sin(b) * rand(140, 260), life: rand(0.3, 0.55), size: rand(3, 5), color: '#6FA85A', shape: 'leaf', drag: 2, spin: 8 }); } return; }
+    if (RW && k === 'ks') { const hd = starIm.ks || (starIm.ks = Object.assign(new Image(), { src: 'games/action/rpg/img/ic4/ks5.webp' })); add({ dur: 0.36, draw(c, q) { const e = q < 0.45 ? 1 - Math.pow(1 - q / 0.45, 2) : 1 - (q - 0.45) / 0.55, L = 16 + (R - 16) * e; RW.chain(c, x, y, x + dx * L, y + dy * L, 1, Math.sin(q * 9) * 9 * (1 - e * 0.6)); if (hd.complete && hd.naturalWidth) { c.translate(x + dx * L, y + dy * L); c.rotate(ang + Math.PI / 4 - 0.6 + q * 2.4); c.drawImage(hd, -19, -19, 38, 38); } } }); return; }
+    if (k === 'bw') { add({ dur: 0.22, draw(c, q) { c.translate(x, y); c.rotate(ang); c.globalAlpha = 1 - q; ell(c, '#FFF3C0', 2.5, 20 + q * 14, 0, 4 + q * 5, 12 + q * 12); } }); return; }
     if (k === 'gn') {
       add({ dur: 0.16, draw(c, q) { c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.rotate(ang); const a = 1 - q; drawGlow(c, 40, 0, 34 * a + 8, '#FFB040', a); c.globalAlpha = a; c.fillStyle = '#FFF0B0'; c.beginPath(); c.moveTo(30, 0); c.lineTo(46, -9 * a); c.lineTo(68, 0); c.lineTo(46, 9 * a); c.closePath(); c.fill(); } });
       for (let i = 0; i < (ns ? 0 : few ? 2 : 6); i++) emit({ x: x + dx * 40, y: y + dy * 40, vx: dx * rand(20, 70) + rand(-18, 18), vy: dy * rand(20, 70) - rand(8, 34), life: rand(0.35, 0.7), size: rand(5, 9), color: i % 2 ? '#FFF4DC' : '#E8D8C0', shape: 'glow' }); return;
     }
     if (k === 'sr') { add({ dur: 0.16, draw(c, q) { c.translate(x, y); c.rotate(ang); c.globalAlpha = (1 - q) * 0.8; c.strokeStyle = '#CFF0FF'; c.lineWidth = 2; [-0.3, 0, 0.3].forEach(b => { c.beginPath(); c.moveTo(Math.cos(b) * 14, Math.sin(b) * 14); c.lineTo(Math.cos(b) * (22 + q * 22), Math.sin(b) * (22 + q * 22)); c.stroke(); }); } }); return; }
     if (k === 'fs') {   // 두 번 지르기: 주먹 앞에서 터지는 고리와 빛줄기
-      [0, 1].forEach(i => { const go = () => add({ dur: 0.2, draw(c, q) { const e = 1 - Math.pow(1 - q, 3), a = 1 - q, o = i ? 7 : -7; c.translate(x, y); c.rotate(ang); c.translate(R * 0.62, o); c.globalCompositeOperation = 'lighter'; drawGlow(c, 0, 0, 24, '#FF9A3D', a * 0.8); c.globalAlpha = a; c.strokeStyle = '#FFE27A'; c.lineWidth = 4 * a + 1; c.beginPath(); c.ellipse(0, 0, 5 + 8 * e, 9 + 18 * e, 0, 0, TAU); c.stroke(); c.fillStyle = '#FFFFFF'; for (let j = 0; j < 6; j++) { const b = j * TAU / 6 + i; c.save(); c.rotate(b); c.fillRect(8 + 14 * e, -1.4, 10 * a, 2.8); c.restore(); } } }); if (i) setTimeout(go, 120); else go(); }); return;
+      [0, 1].forEach(i => { const go = () => add({ dur: 0.2, draw(c, q) { const e = 1 - Math.pow(1 - q, 3), a = 1 - q, o = i ? 7 : -7; c.translate(x, y); c.rotate(ang); c.translate(R * 0.62, o); c.globalCompositeOperation = 'lighter'; drawGlow(c, 0, 0, 24, '#FF9A3D', a * 0.8); c.globalAlpha = a; ell(c, '#FFE27A', 4 * a + 1, 0, 0, 5 + 8 * e, 9 + 18 * e); c.fillStyle = '#FFFFFF'; for (let j = 0; j < 6; j++) { const b = j * TAU / 6 + i; c.save(); c.rotate(b); c.fillRect(8 + 14 * e, -1.4, 10 * a, 2.8); c.restore(); } } }); if (i) setTimeout(go, 120); else go(); }); return;
     }
     if (k === 'ks') {   // 사슬이 뻗었다 감겨 돌아옴 · 끝에 낫
       add({ dur: 0.36, draw(c, q) { const e = q < 0.45 ? 1 - Math.pow(1 - q / 0.45, 2) : 1 - (q - 0.45) / 0.55, L = 16 + (R - 16) * e, wv = Math.sin(q * 9) * 9 * (1 - e * 0.6); c.translate(x, y); c.rotate(ang); const n = Math.max(3, Math.round(L / 9)); for (let i = 1; i < n; i++) { const p = i / n, X = L * p, Y = Math.sin(p * Math.PI) * wv; c.fillStyle = '#1D2340'; c.beginPath(); c.ellipse(X, Y, 5.4, 3.6, 0, 0, TAU); c.fill(); c.fillStyle = i % 2 ? '#CFE0F8' : '#8FB4E8'; c.beginPath(); c.ellipse(X, Y, 3.8, 2.2, 0, 0, TAU); c.fill(); }
@@ -219,6 +241,7 @@
     if (s.wsh) return drawWsh(c, s, now);
     const el = (s.els && s.els[0]) || 'light', P = s.mine ? pal(el) : pal(s.monEl || 'dark'), ang = Math.atan2(s.vy, s.vx), r = s.r;
     const two = s.mine && s.els && s.els.length > 1 && s.els[s.els.length - 1] !== el, P2 = two ? pal(s.els[s.els.length - 1]) : P;   // v146 융합 탄: 두 번째 원소 색도 보이게 (빛의 깃털 · 그림자 칼바람이 바람 칼날과 똑같았음)
+    { const R = RF(), ss = s.sid && SFX[s.sid]; if (R && !(ss && ss.shot)) { const e1 = s.mine ? el : s.el || s.monEl || 'dark', w = r * 11 * (1 + 0.05 * Math.sin(now / 45)); c.save(); c.globalCompositeOperation = 'lighter'; drawGlow(c, s.x, s.y, r * 3, pal(e1)[3], 0.4); c.restore(); if (two) R.bolt(c, s.els[s.els.length - 1], s.x, s.y, ang, w * 0.8, { a: 0.6 }); R.bolt(c, e1, s.x, s.y, ang, w); return; } }
     c.save(); c.globalCompositeOperation = 'lighter';
     drawGlow(c, s.x, s.y, r * 3.2, P[3], 0.55); if (two) drawGlow(c, s.x, s.y, r * 2.2, P2[2], 0.6);
     c.translate(s.x, s.y); c.rotate(ang);
@@ -244,6 +267,7 @@
   }
   // 날아가는 동안 꼬리 입자
   function trail(s, dt) {
+    if (s.msh) return;   // v584 몬스터가 쏜 화살·총알은 빛 꼬리 없이
     if (Math.random() > dt * 60) return;
     const ST = s.sid && SFX[s.sid]; if (ST && ST.trail) { ST.trail(s, dt); return; }
     const el = (s.els && s.els[0]) || 'light', P = s.mine ? (s.els && s.els.length > 1 && Math.random() < 0.5 ? pal(s.els[s.els.length - 1]) : pal(el)) : pal('dark');   // v146 융합 탄 꼬리는 두 원소 색을 섞음
@@ -256,24 +280,27 @@
     const el = (els && els[0]) || null, P = el ? pal(el) : ['#FFFFFF', '#FFF6C2', '#FFD23F', '#FF9A3D'];
     const nb = parts.length > 500 ? (crit ? 5 : 2) : parts.length > 250 ? (crit ? 9 : 4) : (crit ? 16 : 8);   // v276 렉 줄이기: 조각이 많을 땐 맞을 때 불꽃 조각을 줄임
     if (nb) burst(x, y, nb, P, { min: 80, max: crit ? 320 : 220, lmin: 0.15, lmax: 0.35, shape: 'spark', smin: 2, smax: 4, drag: 4 });
-    const rr = rand(0, 0.8);
-    add({ dur: 0.18, draw(c, k) { c.globalCompositeOperation = 'lighter'; drawGlow(c, x, y, (crit ? 34 : 20) * (1 - k * 0.5), P[1], 1 - k); if (art(c, 'hit', x, y, (crit ? 104 : 72) * (0.75 + k * 0.5), { a: (1 - k) * 0.95, rot: rr, col: el ? P[2] : null })) return; c.strokeStyle = P[0]; c.globalAlpha = 1 - k; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 8 + k * (crit ? 30 : 18), 0, TAU); c.stroke(); } });
+    const rr = rand(0, 0.8), R0 = RF();
+    if (R0) { const w = crit ? 128 : 84, q = { water: ['splash', 0.95], earth: ['blunt', 1.25], thunder: ['elec', 0.95], fire: ['boom', 0.85], dark: ['shadow', 1, '#8A4AE0'], light: ['holy', 0.9], wind: ['gust', 1] }[el]; add({ dur: crit ? 0.34 : 0.26, draw(c, k) { if (q) R0.flip(c, q[0], x, y, w * q[1], k, { rot: el === 'water' || el === 'earth' ? 0 : rr, col: q[2] }); R0.flip(c, 'spark', x, y, w * (q ? 0.75 : 1), k, { rot: rr * 4, a: q ? 0.7 : 1 }); } }); }
+    else     add({ dur: 0.18, draw(c, k) { c.globalCompositeOperation = 'lighter'; drawGlow(c, x, y, (crit ? 34 : 20) * (1 - k * 0.5), P[1], 1 - k); if (art(c, 'hit', x, y, (crit ? 104 : 72) * (0.75 + k * 0.5), { a: (1 - k) * 0.95, rot: rr, col: el ? P[2] : null })) return; c.strokeStyle = P[0]; c.globalAlpha = 1 - k; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 8 + k * (crit ? 30 : 18), 0, TAU); c.stroke(); } });
     if (el === 'fire') burst(x, y, 5, P, { min: 20, max: 80, up: -60, g: -60, shape: 'glow', lmin: 0.3, lmax: 0.6 });
     if (el === 'water') burst(x, y, 6, P, { min: 60, max: 160, up: -120, g: 500, shape: 'drop', add: false, lmin: 0.3, lmax: 0.5, smin: 3, smax: 6 });
     if (el === 'earth') burst(x, y, 5, P, { min: 60, max: 160, up: -140, g: 600, shape: 'rock', add: false, lmin: 0.4, lmax: 0.7, smin: 3, smax: 6 });
   }
   // v274 쇼크웨이브: 맞은 자리에서 퍼지는 고리 (공중 고리 + 바닥 납작 고리) · power 0~1 (치명·약점·보스일수록 큼)
   function shock(x, y, gy, power, color) {
-    const p = clamp(power == null ? 0.4 : power, 0, 1), R = 26 + p * 54, col = color || '#FFFFFF', dur = 0.22 + p * 0.16;
+    const p = clamp(power == null ? 0.4 : power, 0, 1), R = 26 + p * 54, col = color || '#FFFFFF', dur = 0.22 + p * 0.16, R1 = RF();
+    if (R1) { if (p >= 0.5) add({ dur, draw(c, k) { const e = 1 - Math.pow(1 - k, 3), r = 14 + R * e; c.globalCompositeOperation = 'lighter'; R1.ring(c, x, y, r, r, '#FFFFFF', (1 - k) * 0.35); } }); if (gy != null) add({ dur: dur + 0.22, under: true, draw(c, k) { const e = 1 - Math.pow(1 - k, 2); R1.spr(c, 'ring', x, gy, (50 + R * 3.4) * (0.4 + 0.6 * e), { a: (1 - k) * 0.85 }); } }); return; }
     add({ dur, draw(c, k) { const e = 1 - Math.pow(1 - k, 3); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.55; c.strokeStyle = col; c.lineWidth = (1 + p * 1.6) * (1 - k) + 0.8; c.beginPath(); c.arc(x, y, 14 + R * e, 0, TAU); c.stroke(); c.globalAlpha = (1 - k) * (0.12 + p * 0.4); c.strokeStyle = '#FFFFFF'; c.lineWidth = 1 + p * 1.5; c.stroke();   /* v286 흰 고리 → 원소 색 고리 + 가는 흰 줄 (화면이 흰 동그라미로 덮이지 않게) */
       if (p >= 0.5) { c.globalAlpha = (1 - k) * 0.7; c.strokeStyle = col; c.lineWidth = 1 + p * 1.5; c.beginPath(); c.arc(x, y, 8 + R * 0.62 * e, 0, TAU); c.stroke(); } } });
-    if (gy != null) add({ dur: dur + 0.1, under: true, draw(c, k) { const e = 1 - Math.pow(1 - k, 2); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.8; c.strokeStyle = col; c.lineWidth = 2 + p * 3; c.beginPath(); c.ellipse(x, gy, 10 + R * 1.3 * e, (10 + R * 1.3 * e) * 0.38, 0, 0, TAU); c.stroke(); } });
+    if (gy != null) add({ dur: dur + 0.1, under: true, draw(c, k) { const e = 1 - Math.pow(1 - k, 2); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.8; ell(c, col, 2 + p * 3, x, gy, 10 + R * 1.3 * e, (10 + R * 1.3 * e) * 0.38); } });
   }
   function death(x, y, colors, big) {
     const P = [colors.c || '#FFFFFF', colors.a, colors.b, colors.d || '#FFFFFF'];
+    const R2 = RF(); if (R2) { const w = big ? 360 : 150; add({ dur: big ? 0.9 : 0.55, draw(c, k) { R2.flip(c, 'shadow', x, y, w, k, { col: colors.a || '#8A7A6A', a: 0.9 }); R2.flip(c, 'blunt', x, y + (big ? 40 : 16), w * 0.95, k, { ay: 0.6, a: 0.9 }); } }); }
     burst(x, y, big ? 60 : 22, P, { min: 60, max: big ? 380 : 220, lmin: 0.4, lmax: big ? 1.4 : 0.8, shape: 'sq', add: false, smin: 3, smax: big ? 9 : 6, g: 200, up: -100 });
     burst(x, y, big ? 30 : 10, ['#FFFFFF', '#FFF6C2'], { min: 30, max: 140, lmin: 0.3, lmax: 0.7, shape: 'glow', smin: 3, smax: 6 });
-    add({ dur: big ? 0.7 : 0.4, draw(c, k) { c.globalCompositeOperation = 'lighter'; drawGlow(c, x, y, (big ? 140 : 60) * (0.5 + k), '#FFFFFF', (1 - k) * 0.8); c.strokeStyle = colors.a; c.globalAlpha = 1 - k; c.lineWidth = 4 * (1 - k) + 1; c.beginPath(); c.ellipse(x, y + 10, (big ? 120 : 50) * k, (big ? 60 : 24) * k, 0, 0, TAU); c.stroke(); } });
+    add({ dur: big ? 0.7 : 0.4, draw(c, k) { c.globalCompositeOperation = 'lighter'; drawGlow(c, x, y, (big ? 140 : 60) * (0.5 + k), '#FFFFFF', (1 - k) * (R2 ? 0.35 : 0.8)); if (R2) return; c.strokeStyle = colors.a; c.globalAlpha = 1 - k; c.lineWidth = 4 * (1 - k) + 1; c.beginPath(); c.ellipse(x, y + 10, (big ? 120 : 50) * k, (big ? 60 : 24) * k, 0, 0, TAU); c.stroke(); } });
   }
   function coins(x, y, n) { for (let i = 0; i < n; i++) emit({ x, y, vx: rand(-140, 140), vy: rand(-260, -120), g: 700, drag: 1, life: 1.6, size: 4, shape: 'coin', add: false, target: true, fade: false }); }
   function levelUp(x, y) {
@@ -286,14 +313,15 @@
       drawGlow(c, x, y - 10, 90, '#FFE45C', a);
     } });
     for (let i = 0; i < 40; i++) emit({ x: x + rand(-40, 40), y: y + rand(-10, 10), vx: rand(-20, 20), vy: rand(-260, -80), g: -40, life: rand(0.8, 1.5), size: rand(3, 6), color: P[Math.floor(rand(0, 4))], shape: i % 3 ? 'glow' : 'star', add: true, spin: 6 });
-    add({ dur: 0.8, under: true, draw(c, k) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; c.strokeStyle = '#FFE45C'; c.lineWidth = 4; c.beginPath(); c.ellipse(x, y, 30 + k * 120, (30 + k * 120) * 0.45, 0, 0, TAU); c.stroke(); } });
+    add({ dur: 0.8, under: true, draw(c, k) { c.globalCompositeOperation = 'lighter'; const R = RF(); if (R) { R.ring(c, x, y, 30 + k * 120, (30 + k * 120) * 0.45, '#FFE45C', 1 - k); return; } c.globalAlpha = 1 - k; ell(c, '#FFE45C', 4, x, y, 30 + k * 120, (30 + k * 120) * 0.45); } });
   }
   function dust(x, y, color) { if (Math.random() < 0.5) emit({ x: x + rand(-8, 8), y: y - 2, vx: rand(-20, 20), vy: rand(-30, -10), g: 0, life: 0.4, size: rand(3, 5), color: color || 'rgba(255,255,255,.5)', shape: 'sq', add: false, grow: 1 }); }
   function heal(x, y, big) {
     if (CUR && SFX[CUR] && SFX[CUR].heal && SFX[CUR].heal(x, y, big)) return;
     const P = ['#FFFFFF', '#C8FFD8', '#3DDC84', '#1E9E5A'];
     for (let i = 0; i < (big ? 36 : 22); i++) emit({ x: x + rand(-26, 26), y: y + rand(-30, 20), vx: rand(-10, 10), vy: rand(-140, -40), g: -20, life: rand(0.7, 1.2), size: rand(3, 6), color: P[Math.floor(rand(0, 3))], shape: i % 4 ? 'glow' : 'star', add: true });
-    add({ dur: 0.9, under: true, draw(c, k) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; c.strokeStyle = '#3DDC84'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y + 26, 40 * (0.6 + k), 18 * (0.6 + k), 0, 0, TAU); c.stroke(); drawGlow(c, x, y, 80, '#3DDC84', (1 - k) * 0.6); } });
+    add({ dur: 0.9, under: true, draw(c, k) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; { const R = RF(); if (R) R.ring(c, x, y + 26, 40 * (0.6 + k), 18 * (0.6 + k), '#3DDC84', 1 - k); else { ell(c, '#3DDC84', 3, x, y + 26, 40 * (0.6 + k), 18 * (0.6 + k)); } } drawGlow(c, x, y, 80, '#3DDC84', (1 - k) * 0.6); } });
+    if (RF()) { add({ dur: 0.9, draw(c, k) { const R = RF(); if (R) R.spr(c, 'heal', x, y - 10 - 16 * k, 120 + 60 * k, { a: Math.sin(Math.PI * Math.min(1, k * 1.2 + 0.1)) * 0.9 }); } }); return; }
     for (let i = 0; i < 5; i++) add({ t: -i * 0.12, dur: 0.8, draw(c, k) { const px = x + Math.sin(i * 2.3) * 22, py = y + 10 - k * 60; c.globalAlpha = 1 - k; c.fillStyle = '#1D2340'; c.fillRect(px - 5, py - 2, 10, 5); c.fillRect(px - 2, py - 5, 5, 11); c.fillStyle = '#7CFFB0'; c.fillRect(px - 4, py - 1, 8, 3); c.fillRect(px - 1, py - 4, 3, 9); } });
   }
 
@@ -302,16 +330,18 @@
     if (CUR && SFX[CUR] && SFX[CUR].nova && SFX[CUR].nova(x, y, r, els)) return;
     const el = els[0], P = pal(el), P2 = pal(els[els.length - 1]), soft = Fx.soft;
     add({ dur: 0.7, under: true, draw(c, k) {   // 바닥 그을음·충격파
+      const R = RF(); if (R) { const e = 1 - Math.pow(1 - k, 2); R.spr(c, el === 'fire' ? 'lava' : el === 'water' ? 'ring' : 'ring', x, y + 20, r * (1.2 + 1.5 * e), { a: (1 - k) * (el === 'fire' ? 0.9 : 0.7) }); return; }
       c.globalAlpha = (1 - k) * 0.5; c.fillStyle = P[4]; c.beginPath(); c.ellipse(x, y + 20, r * 0.9, r * 0.45, 0, 0, TAU); c.fill();
     } });
     add({ dur: 0.55, draw(c, k) {
       c.globalCompositeOperation = 'lighter'; const e = 1 - Math.pow(1 - k, 3), rr = r * (0.2 + 0.85 * e);
       if (artImg('fire')) {
         drawGlow(c, x, y, r * 1.1, P[3], (1 - k) * (soft ? 0.18 : 0.35)); if (!soft) boomArt(c, el, x, y, r, k); if (!soft && els[els.length - 1] !== el) boomArt(c, els[els.length - 1], x, y - r * 0.06, r * 0.66, k, 0.85);
-        [[4, P[2], 0.55], [1.5, P2[1], 0.8]].forEach(([lw, col, q]) => { c.globalAlpha = (1 - k) * q; c.strokeStyle = col; c.lineWidth = lw * (1 - k) + 0.6; c.beginPath(); c.ellipse(x, y, rr * 1.06, rr * 0.66, 0, 0, TAU); c.stroke(); }); return;
+        if (RF()) { RF().ring(c, x, y, rr * 1.1, rr * 0.7, P[1], (1 - k) * 0.3); return; }
+        [[4, P[2], 0.55], [1.5, P2[1], 0.8]].forEach(([lw, col, q]) => { c.globalAlpha = (1 - k) * q; ell(c, col, lw * (1 - k) + 0.6, x, y, rr * 1.06, rr * 0.66); }); return;
       }
       drawGlow(c, x, y, r * 1.2 * (0.6 + e * 0.6), P[3], (1 - k) * 0.7);
-      [[10, P[2]], [5, P2[1]], [2, '#FFFFFF']].forEach(([lw, col]) => { c.globalAlpha = 1 - k; c.strokeStyle = col; c.lineWidth = lw * (1 - k) + 1; c.beginPath(); c.ellipse(x, y, rr, rr * 0.62, 0, 0, TAU); c.stroke(); });
+      [[10, P[2]], [5, P2[1]], [2, '#FFFFFF']].forEach(([lw, col]) => { c.globalAlpha = 1 - k; ell(c, col, lw * (1 - k) + 1, x, y, rr, rr * 0.62); });
       if (el === 'thunder' || els.includes('thunder')) { c.globalAlpha = 1 - k; for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + k; strokeBolt(c, boltPath(x, y, x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.62, 10), pal('thunder'), 1.6); } }
       if (el === 'wind' || els.includes('wind')) { c.globalAlpha = 1 - k; c.strokeStyle = PAL.wind[1]; c.lineWidth = 3; for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(x, y - i * 14 * e, rr * (0.4 + i * 0.12), rr * 0.2, 0, k * 8 + i, k * 8 + i + 4); c.stroke(); } }
     } });
@@ -368,7 +398,7 @@
     if (CUR && SFX[CUR] && SFX[CUR].fall && SFX[CUR].fall(x, y, r, els, delay)) return;
     const el = els[0], P = pal(el), P2 = pal(els[els.length - 1]), lead = 0.32;
     add({ t: -delay, dur: lead + 0.45, under: true, draw(c, k) {   // 떨어질 곳 표시
-      const tt = k * (lead + 0.45); if (tt > lead) return; c.globalAlpha = 0.25 + tt / lead * 0.4; c.strokeStyle = P[2]; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, r * (1 - tt / lead * 0.3), r * 0.5 * (1 - tt / lead * 0.3), 0, 0, TAU); c.stroke();
+      const tt = k * (lead + 0.45); if (tt > lead) return; if (RF()) { const q = 1 - tt / lead * 0.3; RF().ring(c, x, y, r * q, r * 0.5 * q, P[2], 0.3 + tt / lead * 0.5); return; } c.globalAlpha = 0.25 + tt / lead * 0.4; ell(c, P[2], 2, x, y, r * (1 - tt / lead * 0.3), r * 0.5 * (1 - tt / lead * 0.3));
     } });
     add({ t: -delay, dur: lead + 0.45, draw(c, k) {
       const tt = k * (lead + 0.45);
@@ -377,15 +407,16 @@
         const q = tt / lead, sy = y - 420 * (1 - q), sx = x - 140 * (1 - q) * (el === 'fire' || el === 'earth' ? 1 : 0);
         if (el === 'thunder') { if (q > 0.6) { c.globalAlpha = 1; strokeBolt(c, boltPath(x + rand(-20, 20), y - 420, x, y, 18), P, 3); } }
         else if (el === 'light' && art(c, 'pillar', x, y - 130, r * 2 * (0.4 + q * 0.6), { h: 320, a: q })) { /* 빛기둥 그림 */ }
-        else if ((el === 'fire' || el === 'earth') && art(c, 'dash', sx - 18, sy - 54, 150, { h: 62, rot: 1.25, col: P[2] })) drawGlow(c, sx, sy, 26, P[1], 0.8);
+        else if (!RF() && (el === 'fire' || el === 'earth') && art(c, 'dash', sx - 18, sy - 54, 150, { h: 62, rot: 1.25, col: P[2] })) drawGlow(c, sx, sy, 26, P[1], 0.8);
         else if (el === 'light') { c.globalAlpha = q; const g = c.createLinearGradient(0, y - 420, 0, y); g.addColorStop(0, 'rgba(255,250,200,0)'); g.addColorStop(1, 'rgba(255,250,200,.9)'); c.fillStyle = g; c.fillRect(x - r * 0.35 * q, y - 420, r * 0.7 * q, 420); }
+        else if (RF() && el !== 'light') { c.globalCompositeOperation = 'source-over'; RF().bolt(c, el, sx, sy, el === 'fire' || el === 'earth' ? 1.25 : Math.PI / 2, Math.max(96, r * 1.6)); }
         else if (el === 'water') { c.globalAlpha = 0.85; c.fillStyle = P[2]; c.fillRect(x - 8, sy - 80, 16, 80); c.fillStyle = P[0]; c.fillRect(x - 3, sy - 80, 6, 80); }
         else { const rr = el === 'earth' ? 14 : 12; drawGlow(c, sx, sy, rr * 3.5, P[3], 0.8); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#1D2340'; c.beginPath(); c.arc(sx, sy, rr + 2, 0, TAU); c.fill(); c.fillStyle = P[el === 'earth' ? 2 : 1]; c.beginPath(); c.arc(sx, sy, rr, 0, TAU); c.fill(); c.fillStyle = P[0]; c.beginPath(); c.arc(sx + 3, sy - 3, rr * 0.4, 0, TAU); c.fill(); }
       } else {
         const q = (tt - lead) / 0.45; c.globalAlpha = 1 - q;
         if (boomArt(c, el, x, y, r, q)) return;
         drawGlow(c, x, y, r * 1.6 * (0.6 + q), P[2], 1 - q);
-        c.strokeStyle = P2[1]; c.lineWidth = 6 * (1 - q) + 1; c.beginPath(); c.ellipse(x, y, r * (0.4 + q), r * (0.4 + q) * 0.55, 0, 0, TAU); c.stroke();
+        ell(c, P2[1], 6 * (1 - q) + 1, x, y, r * (0.4 + q), r * (0.4 + q) * 0.55);
       }
     }, update(dt, f) {
       if (!f.boom && f.t >= lead) { f.boom = true; burst(x, y, 16, P, { min: 60, max: r * 4, flat: 0.6, lmin: 0.3, lmax: 0.7, shape: el === 'earth' ? 'rock' : el === 'water' ? 'drop' : 'glow', add: el !== 'earth', g: el === 'earth' || el === 'water' ? 400 : -30, up: -100, smin: 3, smax: 7 }); burst(x, y, 6, P2, { min: 40, max: 120, shape: 'star', lmin: 0.4, lmax: 0.7 }); if (Fx.onBoom) Fx.onBoom(r > 70 ? 5 : 3); }
@@ -394,6 +425,16 @@
   }
   function drawPool(c, p, now) {
     const el = p.els[0], P = pal(el), P2 = pal(p.els[p.els.length - 1]), fade = Math.min(1, (p.dur - p.t) / 0.5, p.t / 0.2);
+    const R3 = RF();
+    if (R3) {   // v584 바닥에 깔리는 진짜 불·독·얼음·연기
+      const Q = { fire: 'lava', water: 'frostpad', dark: 'pool', earth: 'lava', thunder: 'ring', wind: 'ring', light: 'ring' }[el] || 'pool', w = p.r * 2.15; c.save(); c.globalCompositeOperation = 'lighter'; drawGlow(c, p.x, p.y, p.r, P[3], 0.22 * fade); c.restore();
+      R3.spr(c, Q, p.x, p.y, w, { a: (Q === 'ring' ? 0.5 : 0.85) * fade, h: w * 0.56, col: el === 'earth' ? '#C08A4A' : null });
+      if (el === 'fire') for (let i = 0; i < 5; i++) { const a = i * 2.4 + 0.5, d = p.r * (i ? 0.62 : 0), z = 0.85 + 0.2 * Math.sin(now / 70 + i * 2); R3.spr(c, 'ground', p.x + Math.cos(a) * d, p.y + Math.sin(a) * d * 0.5 + 8, p.r * 0.85, { ay: 0.92, h: p.r * 0.75 * z, fx: Math.floor(now / 110 + i) % 2, a: fade }); }
+      else if (el === 'dark') R3.spr(c, 'pool', p.x, p.y - 8, w * 0.8, { a: 0.6 * fade * (0.8 + 0.2 * Math.sin(now / 200)), fx: 1 });
+      else if (el === 'thunder' || el === 'wind' || el === 'light') { const T = el === 'wind' ? 620 : 420; for (let i = 0; i < 2; i++) { const t = now / T + i * 0.5 + p.x * 0.01, n = Math.floor(t), a = n * 2.4 + i, d = p.r * 0.42 * (n % 3) / 2; R3.flip(c, el === 'wind' ? 'gust' : el === 'light' ? 'holy' : 'elec', p.x + Math.cos(a) * d, p.y + Math.sin(a) * d * 0.5, p.r * (el === 'wind' ? 2 : 1.3), t % 1, { sy: 0.62, a: fade }); } }
+      if (Math.random() < 0.3) { const a = Math.random() * TAU, d = Math.random() * p.r; emit({ x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.55, vx: 0, vy: rand(-60, -20), life: 0.6, size: rand(2, 5), color: P[Math.floor(rand(0, 3))], shape: 'glow', add: true }); }
+      return;
+    }
     c.save(); c.globalAlpha = 0.55 * fade;
     const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r); g.addColorStop(0, P[2]); g.addColorStop(0.7, P2[3]); g.addColorStop(1, P2[4] + '00');
     c.fillStyle = g; c.beginPath(); c.ellipse(p.x, p.y, p.r, p.r * 0.55, 0, 0, TAU); c.fill();
@@ -405,6 +446,7 @@
   function drawShield(c, x, y, now, el, left, sid) {
     if (sid && SFX[sid] && SFX[sid].shield && SFX[sid].shield(c, x, y, now, left)) return;
     const P = pal(el), a = left < 1 ? (Math.floor(now / 100) % 2 ? 0.3 : 0.8) : 0.8;
+    { const R = RF(); if (R) { const b = 1 + 0.03 * Math.sin(now / 260); R.spr(c, el === 'water' || el === 'wind' ? 'bubble' : 'aura', x, y, 92 * b, { h: 116 * b, a, col: el === 'light' || el === 'water' ? null : P[2] }); return; } }
     c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * 0.35;
     const g = c.createRadialGradient(x, y, 10, x, y, 40); g.addColorStop(0, P[3] + '00'); g.addColorStop(0.8, P[2] + '66'); g.addColorStop(1, P[1]);
     c.fillStyle = g; c.beginPath(); c.ellipse(x, y, 30, 40, 0, 0, TAU); c.fill();
@@ -426,6 +468,7 @@
       for (let i = 0; i < 10; i++) { const a = ang + rand(-1.1, 0.9), r = rand(30, 60); emit({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: Math.cos(a) * rand(40, 120), vy: Math.sin(a) * rand(40, 120) - 40, g: 120, life: rand(0.35, 0.7), size: rand(2, 4), color: ['#FFE9A0', '#BDE8FF', '#FFFFFF', '#6AC0FF'][i % 4], shape: 'glow', add: true }); }
       return;
     }
+    const R4 = RF(); if (R4) { add({ dur: 0.3, draw(c, k) { R4.flip(c, 'slash', x + dx * 14, y + dy * 14, 172, k, { rot: ang, fy: Math.cos(ang) < 0, col: staff ? '#A070F0' : null }); } }); if (!busy()) for (let i = 0; i < 3; i++) { const a = ang + rand(-0.6, 0.8); emit({ x: x + Math.cos(a) * 46, y: y + Math.sin(a) * 46, vx: Math.cos(a) * rand(60, 160), vy: Math.sin(a) * rand(60, 160), life: rand(0.15, 0.3), size: rand(2, 3), color: col[i % 2], shape: 'spark', add: true }); } return; }
     add({ dur: 0.22, draw(c, k) {   // v286 칼 궤적을 초승달 모양(가운데 두껍고 끝이 가늘게)으로 · 끝에 반짝임
       c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.rotate(ang); upright(c, ang);
       const e = 1 - Math.pow(1 - Math.min(1, k / 0.55), 3), a1 = -1.5 + e * 2.3, a0 = a1 - 1.5 * (1 - k * 0.6), R = 48, a = (1 - k) * (1 - k * 0.3);
@@ -443,6 +486,7 @@
     add({ dur: 0.34, draw(c, k) {
       const e = 1 - Math.pow(1 - k, 3), a = 1 - k * k; c.translate(x, y);
       art(c, 'hit', 0, 0, 170 * z * (0.6 + 0.5 * e), { a, rot: r0 + k * 0.5, col: '#FF4FB0' });
+      if (RF()) { RF().flip(c, 'spark', 0, 0, 210 * z, k, { rot: r0, col: '#FF5AB8' }); return; }
       S.forEach(([q, l, w], i) => { const r1 = 18 * z + l * e, r2 = l * e * e * 0.85 + 8, X = Math.cos(q), Y = Math.sin(q); c.globalAlpha = a; c.fillStyle = i % 2 ? '#FFE27A' : '#FF7AC8'; c.beginPath(); c.moveTo(X * r1, Y * r1); c.lineTo(X * r2 - Y * w * (1 - k), Y * r2 + X * w * (1 - k)); c.lineTo(X * r2 + Y * w * (1 - k), Y * r2 - X * w * (1 - k)); c.fill(); });
       c.globalAlpha = a; c.strokeStyle = '#FF4FB0'; c.lineWidth = 7 * (1 - k) + 1; c.beginPath(); c.arc(0, 0, (20 + 62 * e) * z, 0, TAU); c.stroke();
     } });
@@ -451,7 +495,8 @@
   // v424 큰 베기: 겹친 잔상 두 겹 + 앞으로 밀려 나가는 초승달 + 칼끝 불티 (fl 뒤집어 올려 베기 · hot 불칼 · w 크기)
   function slashX(x, y, dx, dy, o) {
     const ang = Math.atan2(dy, dx), w = o.w || 170, s = o.fl ? -1 : 1, id = o.hot ? 'fslash' : 'slash', col = o.col;
-    add({ dur: o.dur || 0.36, draw(c, k) {
+    const R5 = !o.hot && RF(); if (R5) add({ dur: (o.dur || 0.36) * 1.1, draw(c, k) { const e = 1 - Math.pow(1 - k, 3); R5.flip(c, 'slash', x + dx * (6 + e * 24), y + dy * (6 + e * 24), w * 1.45, k, { rot: ang, fy: (dx < 0) !== (s < 0), col }); drawGlow(c, x + dx * w * 0.4, y + dy * w * 0.4, w * 0.16, col || '#FFB04A', (1 - k) * 0.25); } });
+    else add({ dur: o.dur || 0.36, draw(c, k) {
       const e = 1 - Math.pow(1 - Math.min(1, k * 1.9), 3), a = k < 0.35 ? 1 : 1 - (k - 0.35) / 0.65;
       c.translate(x + dx * e * 26, y + dy * e * 26); c.rotate(ang); if (dx < 0) c.scale(1, -1); c.scale(1, s);
       [[0.5, 1.16, 0.35], [0.26, 1.07, 0.55], [0, 1, 1]].forEach(([lag, z, al]) => { const q = Math.max(0, e - lag); art(c, id, 6, 0, w * z * (0.72 + 0.28 * e), { rot: -1.5 + q * 1.75, a: a * al, col, add: al < 1 }); });
@@ -468,7 +513,7 @@
       art(c, 'pierce', Math.max(30, X * 0.55), 0, Math.max(40, X * 1.15), { h: h * 0.75 * a, a: a * 0.8, col, add: true });
       art(c, id, X, 0, W, { h, a, fy: dx < 0, col: o.tint });
       c.globalCompositeOperation = 'lighter'; c.strokeStyle = col;
-      [0.3, 0.58, 0.86].forEach((p, i) => { const q = (e - p) / 0.4; if (q <= 0) return; const u = Math.min(1, q); c.globalAlpha = a * (1 - u * 0.75); c.lineWidth = 5 - u * 3; c.beginPath(); c.ellipse(len * p, 0, 5 + u * 9, 14 + u * (20 + i * 7), 0, 0, 7); c.stroke(); });
+      if (!RF()) [0.3, 0.58, 0.86].forEach((p, i) => { const q = (e - p) / 0.4; if (q <= 0) return; const u = Math.min(1, q); c.globalAlpha = a * (1 - u * 0.75); c.lineWidth = 5 - u * 3; c.beginPath(); c.ellipse(len * p, 0, 5 + u * 9, 14 + u * (20 + i * 7), 0, 0, 7); c.stroke(); });
       if (e > 0.9) art(c, 'hit', len, 0, 110 * (0.7 + 0.5 * k), { a, col, rot: k * 2 });
     } });
     for (let i = 0; i < 12; i++) { const p = rand(20, len); emit({ x: x + dx * p, y: y + dy * p, vx: dx * rand(60, 200) - dy * rand(-70, 70), vy: dy * rand(60, 200) + dx * rand(-70, 70), life: rand(0.3, 0.6), size: rand(2.5, 5), color: i % 2 ? '#FFFFFF' : col, shape: i % 3 ? 'glow' : 'star', add: true }); }
@@ -484,7 +529,7 @@
       const t = Math.max(0, (k - 0.22) / 0.78); if (k < 0.22) return;
       c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.rotate(ang);
       const e = 1 - Math.pow(1 - Math.min(1, t / 0.35), 3), x1 = 18 + (len - 18) * e, x0 = 12 + (len - 40) * Math.max(0, t - 0.3) / 0.7, a = 1 - t;
-      if (len > 150 && art(c, 'pierce', (x0 + x1) / 2, 0, Math.max(30, x1 - x0) * 1.1, { h: 74 * (1 - t * 0.5), a, col, add: true })) { art(c, 'pierce', (x0 + x1) / 2, 0, Math.max(30, x1 - x0), { h: 40, a }); return; }
+      if ((len > 150 || RF()) && art(c, 'pierce', (x0 + x1) / 2, 0, Math.max(30, x1 - x0) * 1.1, { h: 74 * (1 - t * 0.5), a, col, add: true })) { art(c, 'pierce', (x0 + x1) / 2, 0, Math.max(30, x1 - x0), { h: 40, a }); return; }
       [[9, col, 0.5], [5, '#CFF0FF', 0.8], [2, '#FFFFFF', 1]].forEach(([w, cc, al]) => { c.globalAlpha = a * al; c.fillStyle = cc; c.beginPath(); c.moveTo(x0, 0); c.lineTo(x1 - 16, -w); c.lineTo(x1, 0); c.lineTo(x1 - 16, w); c.closePath(); c.fill(); });
       c.globalAlpha = a * 0.8; c.strokeStyle = '#E8FAFF'; c.lineWidth = 2; c.beginPath(); c.ellipse(x1 - 14, 0, 3 + 4 * t, 7 + 13 * t, 0, 0, 7); c.stroke();
       drawGlow(c, x1, 0, 16, col, a * 0.9);
@@ -709,7 +754,7 @@
         add({ dur: 0.5, draw(c, k) {
           c.globalCompositeOperation = 'lighter'; const e = 1 - Math.pow(1 - k, 3);
           drawGlow(c, x, y, 70 * (0.5 + e * 0.6), P[2], 1 - k);
-          c.globalAlpha = 1 - k; c.strokeStyle = P[1]; c.lineWidth = 6 * (1 - k) + 1; c.beginPath(); c.ellipse(x, y, 14 + e * 46, (14 + e * 46) * 0.7, 0, 0, TAU); c.stroke();
+          c.globalAlpha = 1 - k; ell(c, P[1], 6 * (1 - k) + 1, x, y, 14 + e * 46, (14 + e * 46) * 0.7);
           for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + 0.3, d = 10 + e * 40; c.fillStyle = P[1 + (i % 3)]; c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7, 9 * (1 - k) + 1, 0, TAU); c.fill(); }
         } });
         burst(x, y, busy() ? 6 : 18, P, { min: 60, max: 240, up: -80, g: -60, lmin: 0.3, lmax: 0.7, shape: 'glow', smin: 3, smax: 7 });
@@ -726,7 +771,7 @@
       trail(s) { if (busy() || Math.random() < 0.3) return; emit({ x: s.x + rand(-5, 5), y: s.y + rand(-5, 5), vx: rand(-40, 40), vy: rand(-60, 0), g: 400, life: rand(0.3, 0.5), size: rand(3, 5), color: PAL.water[Math.floor(rand(1, 4))], shape: 'drop' }); },
       hit(x, y) {
         const P = PAL.water;
-        add({ dur: 0.45, draw(c, k) { c.globalAlpha = 1 - k; c.strokeStyle = P[1]; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y + 10, 10 + k * 34, (10 + k * 34) * 0.4, 0, 0, TAU); c.stroke();
+        add({ dur: 0.45, draw(c, k) { c.globalAlpha = 1 - k; ell(c, P[1], 3, x, y + 10, 10 + k * 34, (10 + k * 34) * 0.4);
           c.fillStyle = P[2]; for (let i = 0; i < 8; i++) { const a = Math.PI + i * Math.PI / 7, h = Math.sin(k * Math.PI) * 26; c.fillRect(x + Math.cos(a) * (8 + k * 26) - 2, y + 6 - h * Math.abs(Math.sin(a + 0.3)) - 6, 4, 8); } } });
         burst(x, y, busy() ? 5 : 14, P, { min: 80, max: 200, up: -160, g: 600, shape: 'drop', add: false, lmin: 0.35, lmax: 0.6, smin: 3, smax: 7 });
       }
@@ -740,7 +785,7 @@
           const g = c.createLinearGradient(0, fy - 120, 0, fy); g.addColorStop(0, 'rgba(92,240,176,0)'); g.addColorStop(0.6, 'rgba(92,240,176,.45)'); g.addColorStop(1, 'rgba(200,255,232,.8)');
           c.globalAlpha = a; c.fillStyle = g; c.fillRect(x - 22, fy - 120, 44, 120);
           c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(x - 6, fy - 110, 12, 110);
-          for (let i = 0; i < 3; i++) { const q = (k * 1.6 + i / 3) % 1; c.globalAlpha = a * (1 - q); c.strokeStyle = P[2]; c.lineWidth = 3; c.beginPath(); c.ellipse(x, fy - q * 70, 30 - q * 8, 10 - q * 3, 0, 0, TAU); c.stroke(); }
+          for (let i = 0; i < 3; i++) { const q = (k * 1.6 + i / 3) % 1; c.globalAlpha = a * (1 - q); ell(c, P[2], 3, x, fy - q * 70, 30 - q * 8, 10 - q * 3); }
         } });
         add({ t: -0.15, dur: 0.9, draw(c, k) {   // 빛 십자가
           c.globalCompositeOperation = 'lighter'; const a = k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8, sc = 0.6 + Math.min(1, k * 3) * 0.4, cx = x + 30, cy = y - 46 - k * 10;
@@ -787,7 +832,7 @@
         c.save(); c.globalAlpha = a;
         for (let i = 0; i < 6; i++) { const t = now / 700 + i * TAU / 6, px = x + Math.cos(t) * 30, py = y + 8 + Math.sin(t) * 12 - 6, s = 7;
           c.fillStyle = '#1D2340'; c.fillRect(px - s - 1, py - s - 1, s * 2 + 2, s * 1.6 + 2); c.fillStyle = P[2]; c.fillRect(px - s, py - s, s * 2, s * 1.6); c.fillStyle = P[1]; c.fillRect(px - s, py - s, s, s * 0.6); }
-        c.globalAlpha = a * 0.3; c.strokeStyle = P[1]; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y + 4, 32, 38, 0, 0, TAU); c.stroke(); c.restore();
+        c.globalAlpha = a * 0.3; ell(c, P[1], 2, x, y + 4, 32, 38); c.restore();
         return true;
       }
     },
@@ -813,7 +858,7 @@
       nova(x, y, r) {
         const P = PAL.fire, fy = y + 20;
         add({ dur: 0.9, under: true, draw(c, k) { c.globalCompositeOperation = 'lighter'; const a = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85, rr = r * (0.35 + 0.65 * Math.min(1, k * 2.2));
-          c.globalAlpha = a; c.strokeStyle = P[3]; c.lineWidth = 8; c.beginPath(); c.ellipse(x, fy, rr, rr * 0.5, 0, 0, TAU); c.stroke(); c.strokeStyle = P[1]; c.lineWidth = 3; c.stroke(); } });
+          c.globalAlpha = a; ell(c, P[3], 8, x, fy, rr, rr * 0.5); c.strokeStyle = P[1]; c.lineWidth = 3; c.stroke(); } });
         add({ t: -0.08, dur: 0.85, draw(c, k, now) { c.globalCompositeOperation = 'lighter'; const a = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85, rr = r * (0.35 + 0.65 * Math.min(1, k * 2.2)), n = 20;
           for (let i = 0; i < n; i++) { const t = i * TAU / n, px = x + Math.cos(t) * rr, py = fy + Math.sin(t) * rr * 0.5, h = (16 + Math.sin(now / 50 + i * 1.7) * 6) * (Math.sin(t) > 0 ? 1.1 : 0.8);
             c.globalAlpha = a; c.fillStyle = P[2 + (i % 2)]; c.beginPath(); c.moveTo(px - 6, py); c.quadraticCurveTo(px - 4, py - h * 0.6, px, py - h); c.quadraticCurveTo(px + 4, py - h * 0.6, px + 6, py); c.fill();
@@ -865,7 +910,7 @@
             c.globalAlpha = a * (0.9 - q * 0.4); c.strokeStyle = i % 2 ? P[2] : P[1]; c.lineWidth = 4 - q * 2;
             c.beginPath(); c.ellipse(x + Math.sin(sp * 0.3 + q * 3) * 6, yy, rw, rw * 0.28, 0, sp % TAU, sp % TAU + 4.2); c.stroke(); }
           drawGlow(c, x, fy - H * 0.4, r * 0.7, P[3], a * 0.5);
-          c.globalAlpha = a * 0.6; c.strokeStyle = P[2]; c.lineWidth = 3; c.beginPath(); c.ellipse(x, fy, r * (0.4 + k * 0.6), r * (0.4 + k * 0.6) * 0.45, 0, 0, TAU); c.stroke();
+          c.globalAlpha = a * 0.6; ell(c, P[2], 3, x, fy, r * (0.4 + k * 0.6), r * (0.4 + k * 0.6) * 0.45);
         }, update(dt, f) { if (!busy() && Math.random() < 0.7) { const a = Math.random() * TAU; emit({ x: x + Math.cos(a) * r * 0.5, y: fy - rand(0, r), vx: -Math.sin(a) * 200, vy: rand(-80, -20), life: 0.5, size: rand(3, 5), color: PAL.wind[Math.floor(rand(1, 4))], shape: 'leaf', add: true }); } } });
         return true;
       }
@@ -953,7 +998,7 @@
         add({ dur: 1.1, draw(c, k) { c.globalCompositeOperation = 'lighter'; const a = k < 0.12 ? k / 0.12 : 1 - (k - 0.12) / 0.88, wv = 30 * (k < 0.12 ? 0.4 + k * 5 : 1);
           const g = c.createLinearGradient(x - wv, 0, x + wv, 0); g.addColorStop(0, 'rgba(255,210,63,0)'); g.addColorStop(0.5, 'rgba(255,250,200,.9)'); g.addColorStop(1, 'rgba(255,210,63,0)');
           c.globalAlpha = a; c.fillStyle = g; c.fillRect(x - wv, fy - 260, wv * 2, 260); c.fillStyle = '#FFFFFF'; c.fillRect(x - 4, fy - 260, 8, 260);
-          c.strokeStyle = P[2]; c.lineWidth = 3; c.beginPath(); c.ellipse(x, fy, 34 + k * 20, (34 + k * 20) * 0.35, 0, 0, TAU); c.stroke(); drawGlow(c, x, fy - 30, 60, P[3], a * 0.6); } });
+          ell(c, P[2], 3, x, fy, 34 + k * 20, (34 + k * 20) * 0.35); drawGlow(c, x, fy - 30, 60, P[3], a * 0.6); } });
         for (let i = 0; i < (busy() ? 8 : 24); i++) emit({ x: x + rand(-30, 30), y: fy - rand(0, 120), vx: rand(-20, 20), vy: rand(-80, 40), life: rand(0.6, 1.1), size: rand(2, 5), color: P[Math.floor(rand(0, 4))], shape: 'star', add: true });
         return true;
       }
@@ -962,7 +1007,7 @@
     thunderfall: {
       fall(x, y, r, els, delay) {
         const P = PAL.thunder, lead = 0.32;
-        add({ t: -delay, dur: lead + 0.45, under: true, draw(c, k) { const tt = k * (lead + 0.45); if (tt > lead) return; c.globalAlpha = 0.3 + tt / lead * 0.5; c.strokeStyle = P[3]; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, r, r * 0.5, 0, 0, TAU); c.stroke(); } });
+        add({ t: -delay, dur: lead + 0.45, under: true, draw(c, k) { const tt = k * (lead + 0.45); if (tt > lead) return; c.globalAlpha = 0.3 + tt / lead * 0.5; ell(c, P[3], 2, x, y, r, r * 0.5); } });
         add({ t: -delay, dur: lead + 0.5, draw(c, k) { const tt = k * (lead + 0.5); c.globalCompositeOperation = 'lighter';
           if (tt < lead) { if (tt > lead * 0.5 && Math.random() < 0.5) { c.globalAlpha = 0.5; strokeBolt(c, boltPath(x + rand(-30, 30), y - 420, x + rand(-20, 20), y - 200, 14), P, 1); } return; }
           const q = (tt - lead) / 0.5; c.globalAlpha = 1 - q; strokeBolt(c, boltPath(x + rand(-16, 16), y - 440, x, y, 20, 12), P, 3.4 * (1 - q) + 1);
@@ -1009,7 +1054,7 @@
       shieldCast(x, y) { const P = PAL.light; add({ dur: 0.8, under: true, draw(c, k, now) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8; hexa(c, x, y + 28, 50 * (0.5 + Math.min(1, k * 3) * 0.5), now, P); } });
         burst(x, y, busy() ? 6 : 18, P, { min: 60, max: 160, up: -60, lmin: 0.4, lmax: 0.8, shape: 'star', smin: 2, smax: 4 }); return true; },
       shield(c, x, y, now, left) { const a = left < 1 ? (Math.floor(now / 100) % 2 ? 0.3 : 0.85) : 0.85; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * 0.8; hexa(c, x, y + 28, 40, now, PAL.light);
-        c.globalAlpha = a * 0.25; c.strokeStyle = PAL.light[2]; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, 30, 40, 0, 0, TAU); c.stroke(); c.restore(); return true; }
+        c.globalAlpha = a * 0.25; ell(c, PAL.light[2], 2, x, y, 30, 40); c.restore(); return true; }
     },
     // 24. 대폭포: 하늘에서 물기둥이 쏟아져 물보라
     waterfall: {
@@ -1018,7 +1063,7 @@
         add({ t: -delay, dur: lead + 0.55, draw(c, k, now) { const tt = k * (lead + 0.55); const top = y - 420; c.globalCompositeOperation = 'lighter';
           if (tt < lead) { const q = tt / lead; c.globalAlpha = 0.9; c.fillStyle = P[2]; c.fillRect(x - 14, top, 28, (y - top) * q); c.fillStyle = P[1]; c.fillRect(x - 5, top, 10, (y - top) * q); return; }
           const q = (tt - lead) / 0.55; c.globalAlpha = 1 - q; const w = 26 * (1 - q * 0.5); c.fillStyle = P[2]; c.fillRect(x - w, top, w * 2, y - top); c.fillStyle = P[1]; for (let i = 0; i < 4; i++) c.fillRect(x - w + 4 + i * w / 2, top + ((now / 3 + i * 40) % (y - top)), 3, 30);
-          c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, r * (0.5 + q), r * (0.5 + q) * 0.4, 0, 0, TAU); c.stroke(); },
+          ell(c, '#FFFFFF', 3, x, y, r * (0.5 + q), r * (0.5 + q) * 0.4); },
           update(dt, f) { if (!f.boom && f.t >= lead) { f.boom = 1; burst(x, y, busy() ? 8 : 20, P, { min: 100, max: 240, up: -200, g: 600, shape: 'drop', add: false, lmin: 0.4, lmax: 0.7, smin: 3, smax: 7 }); } } });
         return true;
       }
@@ -1064,7 +1109,7 @@
     earthrage: {
       fall(x, y, r, els, delay) {
         const P = PAL.earth, lead = 0.32;
-        add({ t: -delay, dur: lead, under: true, draw(c, k) { c.globalAlpha = 0.3 + k * 0.4; c.strokeStyle = P[2]; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, r, r * 0.5, 0, 0, TAU); c.stroke(); } });
+        add({ t: -delay, dur: lead, under: true, draw(c, k) { c.globalAlpha = 0.3 + k * 0.4; ell(c, P[2], 2, x, y, r, r * 0.5); } });
         for (let i = 0; i < 5; i++) rockSpike(x + rand(-r * 0.5, r * 0.5), y + rand(-r * 0.2, r * 0.25), rand(30, 54), rand(16, 24), rand(-8, 8), delay + lead + i * 0.02, P);
         add({ t: -delay - lead, dur: 0.1, update(dt, f) { if (!f.d && f.t > 0) { f.d = 1; burst(x, y, busy() ? 5 : 14, P, { min: 60, max: 200, up: -180, g: 600, shape: 'rock', add: false, lmin: 0.4, lmax: 0.8, smin: 3, smax: 7 }); } }, draw() {} });
         return true;
@@ -1075,9 +1120,9 @@
       fall(x, y, r, els, delay) {
         const P = PAL.light, lead = 0.32;
         add({ t: -delay, dur: lead + 0.6, draw(c, k) { const tt = k * (lead + 0.6); c.globalCompositeOperation = 'lighter';
-          if (tt < lead) { const q = tt / lead; c.globalAlpha = q * 0.5; c.fillStyle = P[2]; c.fillRect(x - 4, y - 420, 8, 420); c.globalAlpha = 0.5; c.strokeStyle = P[3]; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, r, r * 0.5, 0, 0, TAU); c.stroke(); return; }
+          if (tt < lead) { const q = tt / lead; c.globalAlpha = q * 0.5; c.fillStyle = P[2]; c.fillRect(x - 4, y - 420, 8, 420); c.globalAlpha = 0.5; ell(c, P[3], 2, x, y, r, r * 0.5); return; }
           const q = (tt - lead) / 0.6, w = r * 0.45 * (1 - q * 0.6); c.globalAlpha = 1 - q; const g = c.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, 'rgba(255,210,63,0)'); g.addColorStop(0.5, 'rgba(255,252,232,1)'); g.addColorStop(1, 'rgba(255,210,63,0)');
-          c.fillStyle = g; c.fillRect(x - w, y - 440, w * 2, 440); drawGlow(c, x, y, r * 0.9, P[3], (1 - q) * 0.55); c.strokeStyle = P[2]; c.lineWidth = 4; c.beginPath(); c.ellipse(x, y, r * (0.5 + q), r * (0.5 + q) * 0.45, 0, 0, TAU); c.stroke(); },
+          c.fillStyle = g; c.fillRect(x - w, y - 440, w * 2, 440); drawGlow(c, x, y, r * 0.9, P[3], (1 - q) * 0.55); ell(c, P[2], 4, x, y, r * (0.5 + q), r * (0.5 + q) * 0.45); },
           update(dt, f) { if (!f.boom && f.t >= lead) { f.boom = 1; burst(x, y, busy() ? 6 : 18, P, { min: 80, max: 240, up: -120, lmin: 0.3, lmax: 0.6, shape: 'star', smin: 2, smax: 5 }); } } });
         return true;
       }
@@ -1088,7 +1133,7 @@
         const E6 = ['fire', 'water', 'wind', 'earth', 'thunder', 'dark'];
         add({ dur: 1.1, draw(c, k, now) { c.globalCompositeOperation = 'lighter'; const a = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4, d = r * 0.7 * Math.min(1, k * 1.6);
           E6.forEach((el, i) => { const P = PAL[el], t = i * TAU / 6 + now / 260, px = x + Math.cos(t) * d, py = y + Math.sin(t) * d * 0.55; drawGlow(c, px, py, 34, P[2], a); c.globalAlpha = a; c.fillStyle = P[1]; c.beginPath(); c.arc(px, py, 9, 0, TAU); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(px - 2, py - 2, 3, 0, TAU); c.fill(); });
-          c.globalAlpha = a * 0.6; c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, d * 1.2, d * 0.66, 0, 0, TAU); c.stroke(); },
+          c.globalAlpha = a * 0.6; ell(c, '#FFFFFF', 2, x, y, d * 1.2, d * 0.66); },
           update(dt, f) { if (!f.boom && f.t > 0.55) { f.boom = 1; E6.forEach((el, i) => { const t = i * TAU / 6; burst(x + Math.cos(t) * r * 0.7, y + Math.sin(t) * r * 0.38, busy() ? 4 : 10, PAL[el], { min: 60, max: 200, lmin: 0.3, lmax: 0.7, shape: 'glow', smin: 3, smax: 6 }); }); } } });
         return true;
       }
@@ -1097,7 +1142,7 @@
   // 공통: 비스듬히 떨어지는 운석(화염 비)
   function meteor(x, y, r, delay, P, el) {
     const lead = 0.32, sx0 = x - 160, sy0 = y - 420;
-    add({ t: -delay, dur: lead, under: true, draw(c, k) { c.globalAlpha = 0.3 + k * 0.4; c.strokeStyle = P[3]; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, r * (1 - k * 0.3), r * 0.5 * (1 - k * 0.3), 0, 0, TAU); c.stroke(); } });
+    add({ t: -delay, dur: lead, under: true, draw(c, k) { c.globalAlpha = 0.3 + k * 0.4; ell(c, P[3], 2, x, y, r * (1 - k * 0.3), r * 0.5 * (1 - k * 0.3)); } });
     add({ t: -delay, dur: lead + 0.5, draw(c, k) { const tt = k * (lead + 0.5); c.globalCompositeOperation = 'lighter';
       if (tt < lead) { const q = tt / lead, mx = sx0 + (x - sx0) * q, my = sy0 + (y - sy0) * q, ang = Math.atan2(y - sy0, x - sx0);
         c.save(); c.translate(mx, my); c.rotate(ang); const g = c.createLinearGradient(-110, 0, 0, 0); g.addColorStop(0, 'rgba(232,64,42,0)'); g.addColorStop(1, P[1]); c.fillStyle = g; c.beginPath(); c.moveTo(-110, 0); c.lineTo(0, -12); c.lineTo(0, 12); c.fill(); c.restore();
@@ -1127,7 +1172,7 @@
 
   function reset() { parts.length = 0; fxs.length = 0; amb.length = 0; }
 
-  const Fx = { realSpike, weapon, art, artLoad, crit, slashX, lance, ghost, outline, PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, stab, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
+  const Fx = { addFx: add, realSpike, weapon, art, artLoad, crit, slashX, lance, ghost, outline, PAL, pal, glow, drawGlow, vign, emit, burst, updateParts, drawParts, updateFx, drawFx, castCircle, drawShot, trail, hit, shock, death, coins, levelUp, dust, heal, nova, beam, fall, drawPool, drawShield, slash, stab, afterimage, afterfig, slamWarn, strokeBolt, boltPath,
     ambient, drawAmbient, ambDark: r => ((AMB[r] || AMB[0]).dark || 0) >= 0.5 /* v333 진짜 어두운 곳(수정 동굴)만 */, icon, iconURL, reset, use, shotHit, shieldCast, dash, SFX, onBoom: null, K: 1, sz: null, inFit: false, count: () => parts.length + fxs.length };
   window.GoRPGFx = Fx;
 })();
