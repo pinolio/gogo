@@ -5554,7 +5554,7 @@
       function dgNews(k, t) {   // 단계를 처음 깼을 때 알림: 다음 단계 + 이 던전에서 새로 배울 수 있게 된 스킬 (스킬마다 던전이 정해짐 · wpskill.js GDG)
         const A = BOOK.dgSkills(k, t).filter(id => !skLearned(id)), n = A.length, L = [];
         if (t < 3) L.push(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`); if (n) L.push(`${BOOK.PLACE[A[0]].town}에서 「${BOOK.nameOf(A[0])}」${n > 1 ? ` 등 스킬 ${n}개를` : ' 스킬을'} 배울 수 있어요!${BOOK.wpOk(S, A[0]) ? '' : ` (${WP.TYPE[SKILLS[A[0]].wt].name} 숙련도 ${BOOK.wpNeed(A[0])} 필요)`}`);
-        if (L.length) say(L.join(' '), 3.5); if (n) setTimeout(() => say(L.join(' '), 5), 3500);   // 보상 알림에 덮이지 않게 한 번 더
+        if (L.length) { say(L.join(' '), 3.5); setTimeout(() => say(L.join(' '), 5), 3500); }   // 보상 알림에 덮이지 않게 한 번 더 (배울 스킬이 없는 던전도 다음 단계 알림이 보이게)
       }
       const dgOpen = (k, t) => (S.reb || 0) >= dgNeed(k, t) && (t === 1 || dgClr(k) >= t - 1);   // 앞 단계를 깨야 다음 단계
       const dgSelOf = k => clamp(Math.floor(+((S.dgSel || {})[k]) || 1), 1, 3);
@@ -5938,6 +5938,7 @@
         if (G.map.M.dr) drKill(m);   // v301 동래성
         if (G.map.M.bs) bsKill(m);   // v309 부산
         if (G.map.M.tg) tgKill(m);   // v324 시간의 틈
+        const wonT = m.boss && G.title !== tt0 ? G.title : null, dropT = o => { if (!wonT) G.title = o; else setTimeout(() => { if (G.title === wonT) G.title = o; }, 3000); };   // 던전이 띄운 이긴 글(기록·전설 장비)을 '고유 장비!' 가 덮지 않게, 그 글이 다 보인 뒤에 띄움
         const low = m.lvl < S.lv - 10 ? 0.2 : 1, sh = ptShare(m), PS = !!(G.party && G.party.sync === 'host'), mateD = [];   // v372 파티: 내가 준 피해 비율만큼
         const gold = Math.round(m.gold * sh * (1 + (ST.goldP || 0) / 100)); gainExp(Math.round(m.exp * sh * low * (1 + (ST.expP || 0) / 100) * earlyExpK())); S.gold += gold; float(m.x, m.y - m.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F'); S.gold += uq.kill(m, gold);
         Fx.death(m.x, m.y - m.spr.h / 2, m.def.colors, m.boss); Fx.coins(m.x, m.y - m.spr.h / 2, m.boss ? 14 : Math.min(6, 2 + Math.floor(m.gold / 40)));
@@ -5966,8 +5967,8 @@
         const swP = SX.on && SX.swordSx && M.sx && M.sx !== 'king' ? (m.boss ? SX.swordRate.boss : SX.swordRate.mob) : 0; if (PS && Math.random() < swP) mateD.push('swKing');   // v411 파티원도 따로 굴림
         if (S.reb >= 1 && Math.random() < swP) { const u = newUid(); S.gear[u] = { b: 'swKing', en: 0, q: rollQ(), op: rollOpts(8, optCount(false, m.boss, false)) }; drops.push(regGear(u, S.gear[u])); }   // v150 왕을 죽인 검
         const gotD = []; drops.forEach((id, i) => { const it = ITEMS[id], gt = bulk.loot(id); if (gt === 'got') gotD.push(id); if (gt) setTimeout(() => float(m.x, m.y - m.spr.h - 34 - i * 14, (gt === 'brk' ? '분해: ' : '획득: ') + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : ''), it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
-        if (gotD.some(id => ITEMS[id].uq && !ITEMS[id].legend)) { G.title = { t: 0, text: '고유 장비!', sub: gotD.map(id => ITEMS[id]).find(it => it.uq).name }; G.flash = 0.3; Fx.levelUp(G.px, G.py); }
-        if (gotD.some(id => ITEMS[id].legend)) { G.title = { t: 0, text: '전설 장비!', sub: gotD.map(id => ITEMS[id]).find(it => it.legend).name }; G.flash = 0.4; Fx.levelUp(G.px, G.py); }
+        if (gotD.some(id => ITEMS[id].uq && !ITEMS[id].legend)) { dropT({ t: 0, text: '고유 장비!', sub: gotD.map(id => ITEMS[id]).find(it => it.uq).name }); G.flash = 0.3; Fx.levelUp(G.px, G.py); }
+        if (gotD.some(id => ITEMS[id].legend)) { dropT({ t: 0, text: '전설 장비!', sub: gotD.map(id => ITEMS[id]).find(it => it.legend).name }); G.flash = 0.4; Fx.levelUp(G.px, G.py); }
         if (gotD.some(id => ITEMS[id].slot)) say('장비를 얻었어요! 가방(I)에서 옵션을 보고 입어 보세요');
         if (PS) net.pSend({ t: 'mk', r: roomKey(), i: G.mons.indexOf(m), e: Math.round(m.exp * (1 - sh)), g: Math.round(m.gold * (1 - sh)), lv: m.lvl, b: m.boss && sh < 1 ? 1 : 0, d: mateD });   // v372 파티원 몫
         markDirty(drops.some(id => !MAT.is(id)));   // 채집물만 얻었으면 보통 때처럼 저장 (서버에 너무 자주 보내지 않게) · 얻은 물건은 곧 계정에 저장 (다른 서버·기기에서도 그대로)
