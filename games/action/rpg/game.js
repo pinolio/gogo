@@ -684,7 +684,7 @@
   .rg-statui .rg-defgrid { grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
   .rg-statui .rg-defgrid div { border: 2px solid var(--c); border-radius: 6px; background: linear-gradient(180deg, #141F3C, #0E1530); padding: 5px 6px; box-shadow: 0 0 0 2px #0A0E24; font-size: 13px; font-weight: 700; }
   .rg-statui .rg-defgrid b { font-size: 18px; }
-  .sk-wp { color: #FFD98A; } .sk-wp.on { color: #7DFFC4; }
+  .sk-k.sk-nd { background: #FFB04A; color: #1D2340; } .sk-k.sk-nd.ok { background: #7DFFC4; color: #1D2340; } .sk-wp { color: #FFD98A; } .sk-wp.on { color: #7DFFC4; }
   ${GA.css}
   .rg-wpf { margin-top: 14px; } .rg-wpf h4 { margin: 0 0 4px; color: #FFD23F; font-size: 17px; } .rg-wpf p b { color: #FFE9A0; }
   .rg-wpf .g { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 7px; }
@@ -5552,7 +5552,7 @@
       const dgClr = k => Math.floor(+((S.dgClr || {})[k]) || 0);   // 깬 가장 높은 단계
       function dgNews(k, t) {   // 단계를 처음 깼을 때 알림: 다음 단계 + 이 던전에서 새로 배울 수 있게 된 스킬 (스킬마다 던전이 정해짐 · wpskill.js GDG)
         const A = BOOK.dgSkills(k, t).filter(id => !skLearned(id)), n = A.length, L = [];
-        if (t < 3) L.push(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`); if (n) L.push(`${BOOK.PLACE[A[0]].town}에서 「${BOOK.nameOf(A[0])}」${n > 1 ? ` 등 스킬 ${n}개를` : ' 스킬을'} 배울 수 있어요!`);
+        if (t < 3) L.push(`${DGT.dg[k].name} Lv${t + 1} 이 열렸어요!`); if (n) L.push(`${BOOK.PLACE[A[0]].town}에서 「${BOOK.nameOf(A[0])}」${n > 1 ? ` 등 스킬 ${n}개를` : ' 스킬을'} 배울 수 있어요!${BOOK.wpOk(S, A[0]) ? '' : ` (${WP.TYPE[SKILLS[A[0]].wt].name} 숙련도 ${BOOK.wpNeed(A[0])} 필요)`}`);
         if (L.length) say(L.join(' '), 3.5); if (n) setTimeout(() => say(L.join(' '), 5), 3500);   // 보상 알림에 덮이지 않게 한 번 더
       }
       const dgOpen = (k, t) => (S.reb || 0) >= dgNeed(k, t) && (t === 1 || dgClr(k) >= t - 1);   // 앞 단계를 깨야 다음 단계
@@ -6207,29 +6207,30 @@
       const skDesc = id => describe(skill(id)), wpN = w => WP.TYPE[w].name;
       const skPlace = () => (paneArg && paneArg.place) || townM().name;   // 지금 스킬을 배우는 곳
       function skLearn(id) {
-        const P1 = BOOK.PLACE[id], c = P1 ? skCost(id) : 0; if (!P1 || !BOOK.at(skPlace()).includes(id) || skLearned(id)) return; if (!wsOk(id)) { say(`${WP.TYPE[SKILLS[id].wt].name}을(를) 들면 배울 수 있어요`, 2.6); return; } if (!BOOK.gateOk(S, id)) { say(`${BOOK.gateTxt(id)}(Lv${BOOK.GATE[id]})를 먼저 깨야 배울 수 있어요`, 3); return; } if (S.gold < c) { say('골드가 모자라요', 2); return; }
+        const P1 = BOOK.PLACE[id], c = P1 ? skCost(id) : 0; if (!P1 || !BOOK.at(skPlace()).includes(id) || skLearned(id)) return; if (!wsOk(id)) { say(`${WP.TYPE[SKILLS[id].wt].name}을(를) 들면 배울 수 있어요`, 2.6); return; } if (!BOOK.wpOk(S, id)) { say(`${wpN(SKILLS[id].wt)} 숙련도 ${BOOK.wpNeed(id)}부터 배울 수 있어요 (지금 ${BOOK.wpLv(S, id)})`, 3); return; } if (!BOOK.gateOk(S, id)) { say(`${BOOK.gateTxt(id)}(Lv${BOOK.GATE[id]})를 먼저 깨야 배울 수 있어요`, 3); return; } if (S.gold < c) { say('골드가 모자라요', 2); return; }
         S.gold -= c; let tip = ' 스킬 창(K)에서 칸에 넣어요';
         S.skills.push(id); const free = S.slots.indexOf(null); if (free >= 0) { S.slots[free] = id; tip = ` ${free + 1}번 키로 써 보세요`; }
         Fx.levelUp(G.px, G.py); say(`「${BOOK.nameOf(id)}」을(를) 배웠어요!${tip}`, 3); markDirty(true);
       }
       // 스킬 한 줄 (배우는 곳 · 이야기) — go = 여기서 바로 배울 수 있음
       function skRow(id, go) {
-        const P1 = BOOK.PLACE[id], has = skLearned(id), c = skCost(id), tale = BOOK.TALE[id], gt = BOOK.GATE[id] || 0, open = BOOK.gateOk(S, id);
-        const btn = has ? '<span class="rg-mini on">배움</span>' : go && !wsOk(id) ? `<span class="sk-at lk">${wpN(SKILLS[id].wt)} 들기</span>` : go && !open ? '<span class="sk-at lk">🔒 던전 먼저</span>' : go ? `<button type="button" class="rg-mini" data-learn="${id}" ${S.gold >= c ? '' : 'disabled'}>배우기 ${fmtN(c)} G</button>` : `<span class="sk-at">📍 ${P1.town}</span>`;
-        return `<li class="rg-row" style="--c:${skCol(id)}"><img class="rg-sk" src="${skPic(id)}" alt=""><span class="grow"><span class="nm">${BOOK.nameOf(id)}${go && !wsOk(id) ? ` <small class="sk-k">${wpN(SKILLS[id].wt)}</small>` : ''}${BOOK.CLAN[id] ? ` <small class="sk-k cl">${BOOK.CLAN[id]}</small>` : ''}${has ? pTag(id) : gt ? ` <small class="sk-k lv${gt}d">${open ? '✔' : '🔒'} ${BOOK.gateTxt(id)}</small>` : ''}</span><span class="ds">${skDesc(id)}${gt && !has && !open ? `<br><span class="sk-gt">던전 입구: ${BOOK.dgHome(BOOK.GDG[id])} · ${BOOK.gateWhy(id)}</span>` : ''}${tale ? `<br><span class="sk-tale">${tale}</span>` : ''}</span></span>${btn}</li>`;
+        const P1 = BOOK.PLACE[id], has = skLearned(id), c = skCost(id), tale = BOOK.TALE[id], gt = BOOK.GATE[id] || 0, open = BOOK.gateOk(S, id), wn = BOOK.wpNeed(id), wl = BOOK.wpOk(S, id);
+        const btn = has ? '<span class="rg-mini on">배움</span>' : go && !wsOk(id) ? `<span class="sk-at lk">${wpN(SKILLS[id].wt)} 들기</span>` : go && !wl ? `<span class="sk-at lk">🔒 숙련도 ${wn}</span>` : go && !open ? '<span class="sk-at lk">🔒 던전 먼저</span>' : go ? `<button type="button" class="rg-mini" data-learn="${id}" ${S.gold >= c ? '' : 'disabled'}>배우기 ${fmtN(c)} G</button>` : `<span class="sk-at">📍 ${P1.town}</span>`;
+        return `<li class="rg-row" style="--c:${skCol(id)}"><img class="rg-sk" src="${skPic(id)}" alt=""><span class="grow"><span class="nm">${BOOK.nameOf(id)}${go && !wsOk(id) ? ` <small class="sk-k">${wpN(SKILLS[id].wt)}</small>` : ''}${BOOK.CLAN[id] ? ` <small class="sk-k cl">${BOOK.CLAN[id]}</small>` : ''}${!has && wn ? ` <small class="sk-k sk-nd${wl ? ' ok' : ''}">${wl ? '✔' : '🔒'} ${wpN(SKILLS[id].wt)} 숙련도 ${wn}${wl ? '' : ` (지금 ${BOOK.wpLv(S, id)})`}</small>` : ''}${has ? pTag(id) : gt ? ` <small class="sk-k lv${gt}d">${open ? '✔' : '🔒'} ${BOOK.gateTxt(id)}</small>` : ''}</span><span class="ds">${skDesc(id)}${gt && !has && !open ? `<br><span class="sk-gt">던전 입구: ${BOOK.dgHome(BOOK.GDG[id])} · ${BOOK.gateWhy(id)}</span>` : ''}${tale ? `<br><span class="sk-tale">${tale}</span>` : ''}</span></span>${btn}</li>`;
       }
+      const skWpNote = w => `<b>${wpN(w)} 숙련도 ${WP.lv(S, w)}</b> · 스킬마다 적힌 숙련도가 되면 배울 수 있어요. 숙련도는 그 무기를 들고 싸우면 올라요.`;
       const skGateNote = () => '던전 이름이 붙은 스킬은 <b>그 던전의 그 단계</b>를 깨야 배워요. 단계(Lv1·Lv2·Lv3)는 던전 입구의 던전 지킴이에게 말을 걸어 골라요.';
       // 이 마을에서 배우는 스킬
       function skHereHtml() {
         const town = skPlace(), w = wsT(), L = BOOK.at(town), own = L.filter(id => !BOOK.COMMON.includes(id)), mine = own.filter(wsOk), etc = own.filter(id => !wsOk(id)), com = WS.of(w).filter(id => L.includes(id) && BOOK.COMMON.includes(id)), ul = A => `<ul class="rg-list">${A.map(id => skRow(id, true)).join('')}</ul>`;
-        return `<p class="sub"><b style="color:#FFD23F">손에 든 무기의 스킬만</b> 배우고 쓸 수 있어요. 지금 든 무기: <b style="color:#FFD23F">${S.eq.weapon ? wpN(w) : '맨손 (전투 장갑 스킬)'}</b></p>`
+        return `<p class="sub"><b style="color:#FFD23F">손에 든 무기의 스킬만</b> 배우고 쓸 수 있어요. 지금 든 무기: <b style="color:#FFD23F">${S.eq.weapon ? wpN(w) : '맨손 (전투 장갑 스킬)'}</b><br>${skWpNote(w)}</p>`
           + (own.length ? `<h4 class="sk-rg">기본 스킬 상 · ${town}에서만 배워요 <small>${own.filter(skLearned).length}/${own.length}</small></h4>${own.some(id => BOOK.GATE[id]) ? `<p class="sub">${skGateNote()}</p>` : ''}${ul(mine.concat(etc))}` : '')
           + (com.length ? `<h4 class="sk-rg">기본 스킬 하 · ${wpN(w)} · 어느 마을에서나 배워요 <small>${com.filter(skLearned).length}/${com.length}</small></h4>${own.length ? '' : '<p class="sub">더 센 <b>기본 스킬 상</b>은 관련 있는 고장에서 배워요. 「무기별 스킬」에서 어디인지 찾아보세요.</p>'}${ul(com)}` : '');
       }
       // 무기별 스킬 (무기마다 무엇을 어디에서 배우는지)
       function skMapHtml() {
         const w = WP.SIDS.includes(tab.skwp) ? tab.skwp : wsT(), town = skPlace(), L = WS.of(w), com = L.filter(id => BOOK.COMMON.includes(id)), far = L.filter(id => !com.includes(id)), row = id => skRow(id, (BOOK.PLACE[id].town === town || (com.includes(id) && BOOK.at(town).includes(id))) && pane !== 'skill');
-        return `<div class="rg-tabs sk-cls sk-wps">${WP.SIDS.map(k => { const A = WS.of(k); return `<button type="button" data-tab="skwp:${k}" aria-pressed="${w === k}">${wpN(k)} ${A.filter(skLearned).length}/${A.length}</button>`; }).join('')}</div><p class="sub"><b style="color:#FFD23F">${wpN(w)}</b>${w === 'fs' ? '이나 맨손일' : '을(를) 들었을'} 때 배우고 쓰는 스킬이에요. <b>기본 스킬 하</b>는 어느 마을에서나 조건 없이 배우고, <b>기본 스킬 상</b>은 📍에 적힌 마을의 <b>도술 서원</b>에 가야 배워요. 소림사와 무림 문파, 닌자의 스킬은 그 스테이지에 서 있는 사람에게 배워요. ${skGateNote()}</p>`
+        return `<div class="rg-tabs sk-cls sk-wps">${WP.SIDS.map(k => { const A = WS.of(k); return `<button type="button" data-tab="skwp:${k}" aria-pressed="${w === k}">${wpN(k)} ${A.filter(skLearned).length}/${A.length}</button>`; }).join('')}</div><p class="sub"><b style="color:#FFD23F">${wpN(w)}</b>${w === 'fs' ? '이나 맨손일' : '을(를) 들었을'} 때 배우고 쓰는 스킬이에요. ${skWpNote(w)}<br><b>기본 스킬 하</b>는 어느 마을에서나 배우고, <b>기본 스킬 상</b>은 📍에 적힌 마을의 <b>도술 서원</b>에 가야 배워요. 소림사와 무림 문파, 닌자의 스킬은 그 스테이지에 서 있는 사람에게 배워요. ${skGateNote()}</p>`
           + `<h4 class="sk-rg">기본 스킬 하 · 어느 마을에서나 <small>${com.filter(skLearned).length}/${com.length}</small></h4><ul class="rg-list">${com.map(row).join('')}</ul><h4 class="sk-rg">기본 스킬 상 · 정해진 고장에서 던전을 깨고 <small>${far.filter(skLearned).length}/${far.length}</small></h4><ul class="rg-list">${far.map(row).join('')}</ul>`;
       }
       // 스승 여덟 분 (스킬 창) · 한 분의 가르침 (스승 앞에서)
@@ -6308,7 +6309,7 @@
         const g = (S.omg && S.omg._g) || 0, w = wsT(), row = (a, b) => `<li class="rg-row"><span class="grow"><span class="nm">${a}</span><span class="ds" style="color:#FFF4D0">${b}</span></span></li>`;
         return head('무기마다 스킬이 생겼어요!', '이제 손에 든 무기의 스킬을 배우고 써요') + `<p style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">${WS.BY[w].map(id => `<img class="rg-sk" src="${skPic(id)}" alt="${SKILLS[id].name}">`).join('')}</p><ul class="rg-list">`
           + row(`무기 스킬 ${Object.keys(SKILLS).length}가지`, `무기 15종류마다 따로 있어요. 지금 든 ${wpN(w)}의 첫 스킬 「${SKILLS[WS.BY[w][0]].name}」은(는) 벌써 배웠어요.`)
-          + row('배우는 곳', '기본 스킬 하는 어느 마을에서나 조건 없이 배워요. 더 센 기본 스킬 상은 정해진 던전의 단계를 깨고 관련 있는 고장에 가야 배울 수 있어요.')
+          + row('배우는 곳', '기본 스킬 하는 무기 숙련도가 되면 어느 마을에서나 배워요. 더 센 기본 스킬 상은 정해진 던전의 단계를 깨고 관련 있는 고장에 가야 배울 수 있어요.')
           + row('배웠던 기본 마법', `새로 배우도록 모두 비웠어요.${g ? ` 배울 때 쓴 <b style="color:#FFD23F">${fmtN(g)} G</b>는 돌려드렸어요.` : ''} 예전 기본 스킬도 어울리는 무기를 들면 다시 배울 수 있어요.`)
           + row('그대로 남은 것', '융합 스킬, 스승에게 배운 스킬, 무기 숙련도') + '</ul>';
       }
@@ -6340,6 +6341,8 @@
         if (!G.mons.some(m => !m.dead && !m.pvp && !m.hidden && mDist(m, G.px, G.py - 24) < 420)) return; G.wpAt = nw;
         const a = WP.lv(S, t); if (a >= BOOK.PMAX) return; S.wpf = S.wpf || {}; S.wpf[t] = (S.wpf[t] || 0) + WP.PT; markDirty(); const b = WP.lv(S, t); if (b === a) return;
         restat(); float(G.px, G.py - 118, `${WP.TYPE[t].name} 숙련도 ${b}`, '#FFE45C', b % 5 === 0);
+        const nw1 = WS.of(t).filter(id => BOOK.wpNeed(id) === b && !skLearned(id));   // 이 숙련도에서 새로 열린 스킬 (선생님 12/31)
+        if (nw1.length) say(`${WP.TYPE[t].name} 숙련도 ${b}! ${nw1.length > 1 ? `스킬 ${nw1.length}가지` : `「${BOOK.nameOf(nw1[0])}」`}의 숙련도 조건을 채웠어요 · ${b > 10 ? '「무기별 스킬」에서 배우는 곳을 찾아보세요' : '마을의 도술 서원에서 배워요'}`, 4);
         if (b >= BOOK.PMAX) { G.flash = Math.max(G.flash || 0, 0.2); Fx.levelUp(G.px, G.py); say(`${WP.TYPE[t].name} 숙련도 ${b}! 이 무기를 끝까지 익혔어요`, 4); markDirty(true); }
       }
       function cast(slot, rep) {   // rep = 화약 융합으로 한 번 더 (마나·시간을 쓰지 않음 · 위력 배수)
@@ -7533,7 +7536,7 @@
           + H('무기') + ul([`무기는 <b>${WP.SIDS.length}종류</b>예요. 검과 지팡이는 어디서나 팔고, 나머지는 <b>그 무기와 관련된 고을</b>의 장비 상인이 팔아요. 그 고을 둘레 몬스터도 떨어뜨려요.`, `무기마다 <b>숙련도</b>가 0부터 ${BOOK.PMAX}까지 있어요. 스탯 창 맨 아래에서 볼 수 있어요.`, '<b>무기마다 배우는 스킬이 달라요</b>. 무기를 바꾸면 스킬 칸 1~4도 바뀌어요.']) + tbl(['무기', '특징', '필요 스탯', '파는 고을'], WP.SIDS.map(k => [WP.TYPE[k].name, WP.TYPE[k].tip, D.STAT[WP.TYPE[k].need[0]].name, WP.townsOf(k).slice(0, 5).join(', ') || '모든 고을']))
           + H('환생') + ul(['<b>저승 10-5 오도전륜대왕</b>을 이길 때마다 한 번 할 수 있어요.', `환생하면 Lv.1로 돌아가고 <b>스탯 포인트 ${D.REBIRTH.bonus}개</b>를 받아요. 최대 ${D.REBIRTH.max}번이에요.`, `환생 1번마다 스킬을 다시 쓰는 시간이 ${D.REBIRTH.cdCut}% 줄어요.`, '장비, 가방, 골드, 스승, 배운 스킬과 숙련도는 모두 그대로예요.', '환생 횟수가 많으면 더 높은 단계의 던전이 열려요. 스승의 마지막 가르침도 환생을 1번 해야 받아요.'])
           + H('쓰러지면') + ul(['경험치가 조금 줄고 마지막 마을에서 다시 시작해요.', 'Lv.100까지의 사냥터에서는 장비를 잃지 않아요.', '<b>Lv.101 이상인 곳</b>(저승과 던전)에서 쓰러지면 입은 장비와 가방 속 장비가 하나하나 <b>2%</b> 확률로 사라져요. 아끼는 장비는 창고에 넣어 두세요.', '파티원이 10초 동안 곁에 있어 주면 잃는 것 없이 일어나요.']);
-        if (t === 'magic') return H('스킬 배우기') + ul(['<b>손에 든 무기의 스킬</b>만 배우고 쓸 수 있어요. 검을 들면 검 스킬, 활을 들면 활 스킬이에요. 맨손이면 전투 장갑 스킬을 써요.', `무기 ${WP.SIDS.length}종류에 스킬이 모두 <b>${Object.keys(SKILLS).length}가지</b> 있어요. 어떤 무기를 처음 들면 첫 스킬은 저절로 익혀요.`, '<b>기본 스킬 하</b>는 어느 마을에서나 조건 없이 배워요. 무기마다 열한두 가지예요. 도술 서원에서 골드를 내고 배우고, 서원이 없는 작은 마을에서는 이장 댁에서 배워요.', '<b>기본 스킬 상</b>은 더 센 스킬이에요. 그 무기와 관련 있는 고장에 가야 배워요. 「교토 던전 1단계」처럼 <b>던전 이름</b>이 붙어 있으면 바로 그 던전의 그 단계를 깨야 해요. 배우는 곳에서 가깝거나, 비슷한 무기와 기술을 쓰는 보스가 있는 던전이에요.', '소림사와 화산파 같은 <b>무림 문파</b>, 스즈카 고개의 <b>닌자</b>에게 배우는 스킬도 있어요.', `스킬 창(${kn('sk')})의 <b>무기별 스킬</b>에서 어디에 가면 무엇을 배우는지 볼 수 있어요.`, '다시 쓰는 시간은 <b>3~10초</b>예요. 「다시!」라고 보이면 같은 단추를 한 번 더 눌러 이어 쓸 수 있어요.', '스킬 칸 1~4는 <b>무기 종류마다 따로</b> 기억해요. 무기를 바꾸면 칸도 바뀌고, 돌아오면 그대로 돌아와요. 융합 스킬 네 칸은 어느 무기를 들어도 쓸 수 있어요.'])
+        if (t === 'magic') return H('스킬 배우기') + ul(['<b>손에 든 무기의 스킬</b>만 배우고 쓸 수 있어요. 검을 들면 검 스킬, 활을 들면 활 스킬이에요. 맨손이면 전투 장갑 스킬을 써요.', `무기 ${WP.SIDS.length}종류에 스킬이 모두 <b>${Object.keys(SKILLS).length}가지</b> 있어요. 어떤 무기를 처음 들면 첫 스킬은 저절로 익혀요.`, '<b>기본 스킬 하</b>는 어느 마을에서나 배워요. 무기마다 열서너 가지이고, <b>그 무기의 숙련도</b>가 0에서 10까지 오르는 동안 하나씩 열려요. 도술 서원에서 골드를 내고 배우고, 서원이 없는 작은 마을에서는 이장 댁에서 배워요.', '<b>기본 스킬 상</b>은 더 센 스킬이에요. 던전 1단계 스킬은 무기 숙련도 12, 2단계는 18, 3단계는 25가 되어야 배워요. 그 무기와 관련 있는 고장에 가야 배워요. 「교토 던전 1단계」처럼 <b>던전 이름</b>이 붙어 있으면 바로 그 던전의 그 단계를 깨야 해요. 배우는 곳에서 가깝거나, 비슷한 무기와 기술을 쓰는 보스가 있는 던전이에요.', '소림사와 화산파 같은 <b>무림 문파</b>, 스즈카 고개의 <b>닌자</b>에게 배우는 스킬도 있어요.', `스킬 창(${kn('sk')})의 <b>무기별 스킬</b>에서 어디에 가면 무엇을 배우는지 볼 수 있어요.`, '다시 쓰는 시간은 <b>3~10초</b>예요. 「다시!」라고 보이면 같은 단추를 한 번 더 눌러 이어 쓸 수 있어요.', '스킬 칸 1~4는 <b>무기 종류마다 따로</b> 기억해요. 무기를 바꾸면 칸도 바뀌고, 돌아오면 그대로 돌아와요. 융합 스킬 네 칸은 어느 무기를 들어도 쓸 수 있어요.'])
           + H('숙련도') + ul([`사냥터와 던전에서 <b>몬스터가 가까이 있을 때 스킬을 쓰면</b> 숙련도가 올라요. 최고는 <b>${BOOK.PMAX}</b>이에요.`, '다시 쓰는 시간이 긴 스킬은 한 번 쓸 때 더 많이 올라요. 오를수록 다음 숙련도까지 더 오래 걸려요.', '숙련도 1마다 피해가 2% 늘고, 20을 넘으면 1%씩 늘어요. 회복과 보호막은 그 절반이에요.', '환생해도 숙련도는 그대로예요.'])
           + H('융합 스킬') + ul([`<b>숙련도 ${BOOK.PMAX}</b>인 스킬 두 개가 있으면 스스로 깨우쳐요. 스킬 창(${kn('sk')})의 <b>융합</b>에서 <b>언제 어디서든</b> 할 수 있고, 언제나 성공해요.`, '숙련도를 끝까지 올린 기본 스킬이면 <b>어떤 것끼리든</b> 섞을 수 있어요. 다른 무기의 스킬, 스승의 스킬, 같은 원소끼리도 돼요.', '새 무기 스킬을 섞으면 <b>그 스킬의 움직임에 다른 재료가 이어지는</b> 융합이 태어나요.', `스승의 스킬 가운데 어울리는 짝 ${Object.keys(JS.FU).length}가지에서는 <b>★ 특별 융합</b>이 태어나요.`, `태어난 스킬은 <b>융합 스킬 칸</b> ${['fq', 'fw', 'fe', 'fr'].map(kn).join(' ')}에 넣어요. 네 칸 모두 처음부터 열려 있어요.`, '재료로 쓴 스킬은 <b>없어지지 않아요</b>. 기본 스킬 칸에 그대로 넣고, 다른 융합에도 또 쓸 수 있어요.'])
           + tbl(['섞는 원소', '태어나는 스킬'], D.FUSION.map(f => [`<b style="color:${ELEM[f[0]].color}">${EN(f[0])}</b> + <b style="color:${ELEM[f[1]].color}">${EN(f[1])}</b>`, `${f[2]} (${KIND_TXT[f[3]]})`]))

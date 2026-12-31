@@ -1,5 +1,6 @@
 /* =========================================================
- * 무기 스킬 — 무기 종류마다 8가지 120가지 (선생님 12/29 22:20) + 기본 스킬 하 55가지 (MORE) + 기본 스킬 상 34가지 (SANG · 12/30)
+ * 무기 스킬 — 무기 종류마다 8가지 120가지 (선생님 12/29 22:20) + 기본 스킬 하 55가지 (MORE) + 기본 스킬 상 34가지 (SANG · 12/30) + 하·상 60가지 더 (wpskill2.js · 12/31)
+ *  - 배우려면 그 무기의 숙련도도 있어야 함 (선생님 12/31) = 아래 NEED
  *  「검을 들고 있는데 마법을 쓰는 게 이상해. 무기를 들면 그 종류의 스킬을 기본 스킬로. 재사용은 3~10초. 좋은 스킬은 던전 1·2·3단계를 깨고 관련 있는 지역에서」
  *  - 1번은 그 무기를 처음 들 때 저절로 익힘 · 2~4번은 모든 마을 · 5·6번은 던전 1단계 · 7번은 2단계 · 8번은 3단계를 깨고 정해진 고장에서 (스킬마다 깨야 하는 던전이 정해져 있음: 아래 GDG)
  *  - 배우거나 쓰려면 그 종류의 무기를 들고 있어야 함 (맨손 = 전투 장갑) · 스킬 칸 1~4 는 무기 종류마다 따로 저장 (game.js wsSync)
@@ -324,6 +325,7 @@
     ]
   };
   Object.keys(SANG).forEach(w => LIST[w].push(...SANG[w]));
+  const WP2 = window.GoRPGWp2; Object.keys(WP2.LIST).forEach(w => LIST[w].push(...WP2.LIST[w]));   // 12/31 더한 60가지 (맨 뒤 네 개)
   /* 좋은 스킬을 배우는 곳 (5·6·7·8번) — 그 무기를 파는 고을(weapons.js TOWN)이나 그 무술로 이름난 곳 */
   const AT = {
     sw: ['경주', '낙양', '융중 초가집', '화산 벼랑길'], st: ['금강산', '교토', '청성산', '형산'], bw: ['상주', '제주', '교토', '대동'], sp: ['의주', '국내성', '나라', '낙산 큰 부처'],
@@ -335,12 +337,12 @@
   const OLD = Object.keys(D.SKILLS), ALL = [], BY = {};   // OLD = 없앤 예전 기본 마법 (정의는 남겨 둠: 이미 만든 융합 스킬이 씀)
   const r1 = v => Math.round(v * 10) / 10;
   Object.keys(LIST).forEach(w => { BY[w] = []; LIST[w].forEach(([name, el, kind, cd, k, wr, desc, sg], i) => {
-    const id = 'w' + w + (i + 1), g = sg ? sg[0] : 0, at = (T, U) => g ? U[g - 1] : T[i], lv = at(LV, [55, 75, 90]); ALL.push(id); BY[w].push(id);
+    const id = 'w' + w + (i + 1), g = sg ? sg[0] : 0, at = (T, U) => g ? U[g - 1] : T[sg ? sg[1] : i], lv = at(LV, [55, 75, 90]); ALL.push(id); BY[w].push(id);
     D.SKILLS[id] = { id, ws: w, wn: i, name, el, lv, kind, pow: r1(PRE[kind](lv)), tp: r1(at(RATE, [3.05, 3.6, 4.2]) * cd * k), pvp: r1(at(PVP, [1, 1.1, 1.2]) * cd), mp: Math.round(at(MP, [26, 36, 44]) * (0.6 + cd / 12)), cd, village: 8, price: i ? Math.round(30 + lv * lv * 1.5) : 0, wr, desc };
     if (kind === 'bolt') Object.assign(D.SKILLS[id], { pierce: true });
   }); });
   const PLACE = {}, GT = {}; Object.keys(AT).forEach(w => AT[w].forEach((t, i) => { PLACE[BY[w][i + 4]] = t; GT[BY[w][i + 4]] = GATE[i + 4]; }));
-  Object.keys(LIST).forEach(w => LIST[w].forEach((q, i) => { if (q[7]) { PLACE[BY[w][i]] = q[7][1]; GT[BY[w][i]] = q[7][0]; } }));
+  Object.keys(LIST).forEach(w => LIST[w].forEach((q, i) => { if (q[7] && q[7][0]) { PLACE[BY[w][i]] = q[7][1]; GT[BY[w][i]] = q[7][0]; } }));
   // 예전 기본 스킬 → 무기 (모든 스킬이 한 무기에만 들어감)
   const OLDW = {}; Object.entries({
     sw: 'windblade bonguk iai mudang hwasan hwasanno cheongseong hyeongsan namgung geomgi', st: 'magicarrow fireball darkorb heal1 holylight waterfall thunderfall elemental judgement shikigami fujifire',
@@ -376,7 +378,7 @@
     hy: { '': 'namgung wgn8 wfn8', '계포의 두 도끼': 'heukpung wax8' },
     pj: { '': 'cheongseong danggadok dangga wst7 wdg8 wsr8', '제갈량이 살던 초가집': 'mudangwon mudang wsw7', '제갈량의 진법': 'paljin', '조운의 은빛 창': 'ami wsp8', '제갈량의 빛 도술': 'wst8' }
   }).forEach(([k, Q]) => Object.entries(Q).forEach(([why, L]) => L.split(' ').forEach(id => { GDG[id] = k; GWHY[id] = why; })));
-  Object.keys(LIST).forEach(w => LIST[w].forEach((q, i) => { if (q[7]) { GDG[BY[w][i]] = q[7][2]; GWHY[BY[w][i]] = q[7][3]; } }));
+  Object.keys(LIST).forEach(w => LIST[w].forEach((q, i) => { if (q[7] && q[7][0]) { GDG[BY[w][i]] = q[7][2]; GWHY[BY[w][i]] = q[7][3]; } }));
   const DG = k => D.DGT.dg[k] || {}, clrOf = (s, k) => Math.floor(+(((s && s.dgClr) || {})[k]) || 0);
   Object.assign(B, { GDG, GWHY, gateOk: (s, id) => !B.GATE[id] || clrOf(s, GDG[id]) >= B.GATE[id],
     dgHome: k => { const T = D.MAPS.find(m => m.id === ({ sx: D.SASIN, ys: D.YS, jj: D.JJ, cj: D.CJ, dr: D.DR, bs: D.BS }[k] || (D.ND || {})[k] || {}).home); return T ? T.name : ''; },
@@ -384,6 +386,13 @@
 
   const COMMON = B.COMMON, is = id => !!(D.SKILLS[id] && D.SKILLS[id].ws), starter = w => 'w' + w + 1;
   const of = w => Object.keys(D.SKILLS).filter(id => D.SKILLS[id].wt === w).sort((a, b) => (is(b) - is(a)) || (B.GATE[a] || 0) - (B.GATE[b] || 0) || D.SKILLS[a].lv - D.SKILLS[b].lv);
+
+  /* 배우는 데 필요한 무기 숙련도 (선생님 12/31 「해당 무기의 숙련도가 몇 이상 되면 배울 수 있도록」)
+   *  하 = 무기마다 약한 스킬부터 차례로 0·1·1·2·3…10 · 상 = 던전 1·2·3단계에 따라 12·18·25
+   *  싸운 시간으로 약 1 = 1분 반, 5 = 19분, 10 = 57분, 12 = 1시간 16분, 18 = 2시간 26분, 25 = 4시간 7분 (weapons.js PT) · 이미 배운 스킬에는 쓰지 않음 */
+  const NEED = {}, NLOW = [0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], NHIGH = [0, 12, 18, 25];
+  Object.keys(LIST).forEach(w => { const L = of(w), lo = L.filter(id => !B.GATE[id]).sort((a, b) => (b === starter(w)) - (a === starter(w)) || D.SKILLS[a].lv - D.SKILLS[b].lv); lo.forEach((id, i) => { NEED[id] = NLOW[Math.min(i, NLOW.length - 1)]; }); L.filter(id => B.GATE[id]).forEach(id => { NEED[id] = NHIGH[B.GATE[id]]; }); });
+  B.wpNeed = id => NEED[id] || 0; B.wpLv = (s, id) => B.lvOf(((s && s.wpf) || {})[D.SKILLS[id].wt] || 0); B.wpOk = (s, id) => B.wpLv(s, id) >= B.wpNeed(id);
 
   /* 한 적에게 모두 맞았을 때의 위력 (여러 번 때리는 종류는 횟수만큼) */
   const total = s => s.pow * (s.kind === 'rain' ? (s.count || 5) * 0.6 : s.kind === 'bolt' ? (s.pierce ? 1.2 : 1) * Math.min(3, s.count || 1) : s.kind === 'nova' ? (s.waves || 1) : s.kind === 'beam' ? (s.hits || 1) : s.kind === 'pool' ? (s.dur || 4) * 2 * (s.poolTick || 0.35) : 1);
@@ -818,6 +827,8 @@
       ]
     };
     Object.keys(DO3).forEach(w => DO[w].push(...DO3[w]));
+    const DO4 = WP2.DO({ G, X, J, Fx, gh, live, free, later, hit, near, pose, face, add, zone, shot, seek, boom, burst, area, one, target, foes, guard, lit, pic, ring, moon, fade, dot, shake, art, floorArt, twister, waves, col, el, ang, aim, gap, say, rooted, wp, heal, lift, cone, line, slash, thrust, orbit, swing, fly, bullet, arrow, bolt, boomer, hold, go, warp, body, leap, rush, crater, fallAt, erupt, links, petal, fly3, oy, TAU });
+    Object.keys(DO4).forEach(w => DO[w].push(...DO4[w]));
     function feather(c, x, y, h, r, k, a) { c.save(); c.globalAlpha = a == null ? 1 : Math.max(0, a); c.translate(x, y); c.rotate(r); c.beginPath(); c.moveTo(h * 0.8, 0); c.quadraticCurveTo(h * 0.1, -h * 0.42, -h * 0.6, 0); c.quadraticCurveTo(h * 0.1, h * 0.42, h * 0.8, 0); c.fillStyle = k; c.fill(); c.strokeStyle = '#1D2340'; c.lineWidth = 1.6; c.stroke(); c.beginPath(); c.moveTo(h * 0.7, 0); c.lineTo(-h * 0.85, 0); c.stroke(); c.restore(); }
 
     const paint = (k, c, now) => F.Z.forEach(z => { if (z[k]) withK(z.K, z.fu, () => z[k](c, now)); });   // 그릴 때도 그 스킬의 색·무기로
@@ -861,5 +872,5 @@
       reset() { me.reset(); gs.clear(); }
     };
   }
-  window.GoRPGWpSkill = { LIST, AT, LV, GATE, ALL, BY, OLD, PLACE, GT, COMMON, OLDW, of, is, starter, view, fuse, total, FUR: 4.6, engine };
+  window.GoRPGWpSkill = { NEED, LIST, AT, LV, GATE, ALL, BY, OLD, PLACE, GT, COMMON, OLDW, of, is, starter, view, fuse, total, FUR: 4.6, engine };
 })();

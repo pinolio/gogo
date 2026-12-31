@@ -143,7 +143,7 @@ const SHELL = [
   './games/action/rpg/fx3d.js',
   './games/action/rpg/bossfx.js',
   './games/action/rpg/skillsize.js',
-  './games/action/rpg/weapons.js', './games/action/rpg/wpskill.js', './games/action/rpg/cndg.js', './games/action/rpg/wars.js',
+  './games/action/rpg/weapons.js', './games/action/rpg/wpskill2.js', './games/action/rpg/wpskill.js', './games/action/rpg/cndg.js', './games/action/rpg/wars.js',
   './games/action/rpg/game.js',
   './games/action/scfight/settings.js',
   './games/action/scfight/sfx.js',

@@ -606,23 +606,24 @@
   // v101 융합 마법 21가지(원소 짝) = 선생님이 주신 그림 (img/ic_fusion.png · 48px 칸 21개, 원소 영문 이름을 알파벳 순으로 붙인 짝)
   const FU_IMG = new Image(), FU_ORDER = ['fire+water', 'fire+wind', 'earth+fire', 'fire+thunder', 'fire+light', 'water+wind', 'earth+water', 'thunder+water', 'light+water', 'earth+wind', 'thunder+wind', 'light+wind', 'earth+thunder', 'earth+light', 'light+thunder', 'dark+fire', 'dark+water', 'dark+wind', 'dark+earth', 'dark+thunder', 'dark+light'];
   FU_IMG.src = 'games/action/rpg/img/ic_fusion.webp?v=101';
-  // 무기 스킬 (wpskill.js · 72px 칸, 무기마다 한 줄 · ic_ws.webp = 1~8번, ic_ws2.webp = 9번부터 일곱 칸)
+  // 무기 스킬 (wpskill.js · 72px 칸, 무기마다 한 줄 · ic_ws.webp = 1~8번, ic_ws2.webp = 9번부터 일곱 칸, ic_ws3.webp = 12/31 에 더한 맨 뒤 네 개)
   const WS_IMG = new Image(), WS_ORDER = ['sw', 'st', 'bw', 'sp', 'ax', 'dg', 'gn', 'bo', 'db', 'md', 'pg', 'sr', 'ks', 'fs', 'fn']; WS_IMG.src = 'games/action/rpg/img/ic_ws.webp?v=1';
-  const WS_IMG2 = new Image(); WS_IMG2.src = 'games/action/rpg/img/ic_ws2.webp?v=1'; const wsImg = n => n < 8 ? WS_IMG : WS_IMG2, wsOk = n => wsImg(n).complete && !!wsImg(n).naturalWidth;
+  const WS_IMG2 = new Image(); WS_IMG2.src = 'games/action/rpg/img/ic_ws2.webp?v=1'; const WS_IMG3 = new Image(); WS_IMG3.src = 'games/action/rpg/img/ic_ws3.webp?v=1';
+  const ws3 = sk => sk.wn - (window.GoRPGWpSkill.BY[sk.ws].length - 4), wsImg = sk => sk.wn < 8 ? WS_IMG : ws3(sk) < 0 ? WS_IMG2 : WS_IMG3, wsCol = sk => sk.wn < 8 ? sk.wn : ws3(sk) < 0 ? sk.wn - 8 : ws3(sk), wsOk = sk => wsImg(sk).complete && !!wsImg(sk).naturalWidth;
   function icon(sk, size) {
     size = size || 40; if (sk.jf) return window.GoRPGJobSkill.fuIcon(sk, size); if (sk.jsk) return window.GoRPGJobSkill.icon(sk, size);   // 시즌 2 전직 융합
     const fi = sk.fusion && sk.els && sk.els.length === 2 && FU_IMG.complete && FU_IMG.naturalWidth ? FU_ORDER.indexOf(sk.els.slice().sort().join('+')) : -1;
-    const si = !sk.fusion && SK_IMG.complete && SK_IMG.naturalWidth ? SK_ORDER.indexOf(sk.id) : -1, bi = sk.nv && BK_IMG.complete && BK_IMG.naturalWidth ? BK_ORDER.indexOf(sk.id) : -1, wi = !sk.fusion && sk.ws && wsOk(sk.wn) ? WS_ORDER.indexOf(sk.ws) : -1, key = sk.id + size + (si >= 0 || fi >= 0 || bi >= 0 || wi >= 0 ? 'i' : '');
+    const si = !sk.fusion && SK_IMG.complete && SK_IMG.naturalWidth ? SK_ORDER.indexOf(sk.id) : -1, bi = sk.nv && BK_IMG.complete && BK_IMG.naturalWidth ? BK_ORDER.indexOf(sk.id) : -1, wi = !sk.fusion && sk.ws && wsOk(sk) ? WS_ORDER.indexOf(sk.ws) : -1, key = sk.id + size + (si >= 0 || fi >= 0 || bi >= 0 || wi >= 0 ? 'i' : '');
     if (iconC[key]) return iconC[key];
     // 무기 스킬이 든 융합: 움직임을 주는 무기 스킬 그림 + 금빛 테두리 + 오른쪽 아래에 원소 융합 그림
     const W = sk.fusion && sk.wf && window.GoRPGWpSkill && window.GoRPGData.SKILLS[sk.wf];
-    if (W && wsOk(W.wn)) {
-      const k2 = key + 'w'; if (iconC[k2]) return iconC[k2]; const [c, x] = mk(size, size), q = size * 0.44, P1 = pal(sk.els[0]), P2 = pal(sk.els[sk.els.length - 1]); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(wsImg(W.wn), W.wn % 8 * 72, WS_ORDER.indexOf(W.ws) * 72, 72, 72, 0, 0, size, size);
+    if (W && wsOk(W)) {
+      const k2 = key + 'w'; if (iconC[k2]) return iconC[k2]; const [c, x] = mk(size, size), q = size * 0.44, P1 = pal(sk.els[0]), P2 = pal(sk.els[sk.els.length - 1]); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(wsImg(W), wsCol(W) * 72, WS_ORDER.indexOf(W.ws) * 72, 72, 72, 0, 0, size, size);
       x.fillStyle = '#0A0E24'; x.fillRect(size - q - 1, size - q - 1, q, q); if (fi >= 0) x.drawImage(FU_IMG, fi * 48, 0, 48, 48, size - q, size - q, q - 2, q - 2); else { const g = x.createLinearGradient(size - q, size - q, size, size); g.addColorStop(0, P1[2]); g.addColorStop(1, P2[2]); x.fillStyle = g; x.beginPath(); x.arc(size - q / 2 - 1, size - q / 2 - 1, q * 0.38, 0, TAU); x.fill(); }
       x.strokeStyle = '#FFD23F'; x.lineWidth = Math.max(2, size / 20); x.strokeRect(x.lineWidth / 2, x.lineWidth / 2, size - x.lineWidth, size - x.lineWidth); return (iconC[k2] = c);
     }
     if (fi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(FU_IMG, fi * 48, 0, 48, 48, 0, 0, size, size); return (iconC[key] = c); }
-    if (wi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(wsImg(sk.wn), sk.wn % 8 * 72, wi * 72, 72, 72, 0, 0, size, size); return (iconC[key] = c); }
+    if (wi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(wsImg(sk), wsCol(sk) * 72, wi * 72, 72, 72, 0, 0, size, size); return (iconC[key] = c); }
     if (bi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(BK_IMG, bi % 20 * 68, Math.floor(bi / 20) * 68, 68, 68, 0, 0, size, size); return (iconC[key] = c); }
     if (si >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(SK_IMG, si * 34, 0, 34, 34, 0, 0, size, size); return (iconC[key] = c); }
     const [c, x] = mk(size, size), s = size / 40, P = pal(sk.els[0]), P2 = pal(sk.els[sk.els.length - 1]);
