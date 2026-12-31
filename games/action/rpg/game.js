@@ -725,14 +725,14 @@
   .rg-tt-bar b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8FD3FF, #FFD23F); transition: width .3s; }
   .rg-tt-pct { position: absolute; left: 0; right: 0; bottom: 3.6cqh; text-align: center; font-family: 'Jua', sans-serif; font-size: 1.35cqw; color: #BEE6FF; text-shadow: 0 1px 2px #0A0E24; }
   .rg-tt-snd { position: absolute; right: 1.7cqw; top: 2.5cqh; width: 3.6cqw; height: 3.6cqw; min-width: 30px; min-height: 30px; border-radius: 50%; background: rgba(20,16,50,.72); border: 2px solid #8FD3FF; color: #FFFFFF; font-size: 1.7cqw; cursor: pointer; display: grid; place-items: center; }
-  .rg-bi { position: absolute; inset: 0; z-index: 29; overflow: hidden; background: #000; cursor: pointer; container-type: size; }
+  .rg-bi { position: absolute; inset: 0; z-index: 29; overflow: hidden; background: #000; container-type: size; touch-action: none; }
   .rg-bi.out { transition: opacity .4s ease-out; opacity: 0 !important; pointer-events: none; }
   .rg-bi video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .rg-bi em { position: absolute; right: 2cqw; top: 2cqh; font: 400 max(11px, 1.5cqw) "Jua", sans-serif; color: #fff; opacity: .75; text-shadow: 0 1px 3px #000; }
+  .rg-bi button { position: absolute; right: max(2cqw, env(safe-area-inset-right)); top: 3cqh; min-width: 104px; min-height: 44px; padding: 0 16px; border: 2px solid #1D2340; border-radius: 22px; background: #FFD23F; color: #1D2340; font: 400 max(15px, 1.6cqw) "Jua", sans-serif; cursor: pointer; }
   .rg-bi-nm { position: absolute; left: 5cqw; bottom: 9cqh; opacity: 0; color: #fff; }
   .rg-bi-nm b { display: block; font: 400 7.4cqw/1.05 "Jua", sans-serif; text-shadow: 0 0 .35em var(--c), 0 .05em 0 #2A0A06, 0 .1em .2em #000; }
   .rg-bi-nm i { font: 400 3cqw "Jua", sans-serif; color: #FFE0A0; text-shadow: 0 2px 4px #000; }
-  .rg-bi.nm .rg-bi-nm { animation: rgBiNm 1.75s .12s both; } .rg-bi.out .rg-bi-nm, .rg-bi.out em { display: none; }
+  .rg-bi.nm .rg-bi-nm { animation: rgBiNm 1.75s .12s both; } .rg-bi.out .rg-bi-nm, .rg-bi.out button { display: none; }
   @keyframes rgBiNm { 0% { opacity: 0; transform: translateX(-6cqw) scale(1.25); } 14% { opacity: 1; transform: none; } 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
   .rg-movie { position: absolute; inset: 0; z-index: 31; background: #000; }
   .rg-movie[hidden] { display: none; }
