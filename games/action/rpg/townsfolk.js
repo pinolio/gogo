@@ -110,14 +110,29 @@
     const h = Math.round(im.naturalHeight * 64 / 170), w = Math.round(im.naturalWidth * 64 / 170), cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const c = cv.getContext('2d', { willReadFrequently: true }); c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, w * 2, h * 2);
     if (p.dye && p.zone) dyeOn(c, w * 2, h * 2, p.zone, DYE[p.dye]); b = { cv, w, h }; if (BAKE.size > 150) BAKE = new Map(); BAKE.set(key, b); return b;
   }
-  /* ---------- 걷는 그림 (선생님 12/29 「뒤로 걸어다니는 NPC … 사진 하나가 옆으로 이동하는 느낌」): img/v79/tw_*.webp = 네 칸 [옆 큰 걸음, 옆 모은 걸음, 뒤 왼발, 뒤 오른발]
-   *  옆 그림은 모두 오른쪽을 봄. 그림 136점 = 앞모습의 키(어른 64) · 서 있을 때와 아래로 걸을 때는 앞모습 그림을 씀 */
-  const TWH = 136, OLDW = new Set(['npc_vil1', 'npc_vil2', 'npc_vil3', 'npc_vil4', 'npc_jp1', 'npc_jp2', 'npc_jp3', 'npc_jp4', 'npc_cn1', 'npc_cn2', 'npc_cn3', 'npc_cn4', 'npc_ju2', 'npc_guard', 'jo_bow', 'jo_militia', 'jo_monk', 'jo_spear', 'jo_doctor', 'jo_porter', 'sg_ninja']);
-  const walkName = n => (/^tf_/.test(n) ? 'tw_' + n.slice(3) : OLDW.has(n) ? 'tw_' + n : null), STEP = 8;   // STEP = 그림이 바뀌는 거리(점)
-  const walkCell = (dir, dist) => (dir === 'u' ? 2 : 0) + (Math.floor(dist / STEP) & 1), walkBob = dist => -Math.abs(Math.sin(dist / STEP / 2 * Math.PI)) * 1.5;
-  function bakeW(P, p, now) {
-    const im = P(walkName(p.img)); if (!im) return null; const key = 'w' + p.img + '|' + p.dye; let b = BAKE.get(key); if (b) return b; if (now === bake.t) return null; bake.t = now;
-    const cv = document.createElement('canvas'), w = cv.width = im.naturalWidth, h = cv.height = im.naturalHeight, c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0); if (p.dye && p.zone) dyeOn(c, w, h, p.zone, DYE[p.dye]); b = { cv, w: w / 4, h }; BAKE.set(key, b); return b;
+  /* ---------- 걷는 그림 (선생님 12/29 「사진 하나가 옆으로 이동하는 느낌」, 12/31 「이미지 하나가 흘러가는 느낌이야. 진짜 걷는 모습으로」)
+   *  img/real/tk_*.webp = 가로 24칸 [옆 8 · 뒤 8 · 앞 8]. 두 걸음(왼발, 오른발)이 여덟 장면. 옆 그림은 모두 오른쪽을 봄
+   *  발이 땅에서 미끄러지지 않게 걸어간 거리로 장면을 고름: LEN = 두 걸음에 나아가는 거리(점, 어른 키 64)
+   *  만드는 법 = gogo-work 작업도구/걷는모습_v581 (다리를 떼어 엉덩이 · 무릎 · 발목으로 움직임) */
+  const TWH = 136, FOOT = 150, OLDW = new Set(['npc_vil1', 'npc_vil2', 'npc_vil3', 'npc_vil4', 'npc_jp1', 'npc_jp2', 'npc_jp3', 'npc_jp4', 'npc_cn1', 'npc_cn2', 'npc_cn3', 'npc_cn4', 'npc_ju2', 'npc_guard', 'jo_bow', 'jo_militia', 'jo_monk', 'jo_spear', 'jo_doctor', 'jo_porter', 'sg_ninja']);
+  const LEN = {}; 'cn0:40 cn1:28 cn10:40 cn11:39 cn12:41 cn13:42 cn14:42 cn15:36 cn16:33 cn17:39 cn18:39 cn19:41 cn2:39 cn20:40 cn21:39 cn22:35 cn23:37 cn24:41 cn25:41 cn26:38 cn27:42 cn3:32 cn4:30 cn5:35 cn6:39 cn7:37 cn8:41 cn9:35 jo_bow:44 jo_doctor:45 jo_militia:44 jo_monk:45 jo_porter:42 jo_spear:45 jp0:36 jp1:28 jp10:44 jp11:41 jp12:36 jp13:42 jp14:36 jp15:30 jp16:36 jp17:42 jp19:43 jp2:35 jp20:50 jp21:44 jp22:38 jp23:39 jp24:43 jp25:39 jp26:39 jp27:37 jp3:31 jp4:34 jp5:42 jp6:41 jp7:41 jp8:44 jp9:42 kr0:39 kr1:28 kr10:36 kr11:38 kr12:43 kr13:41 kr14:43 kr15:41 kr16:34 kr17:40 kr18:41 kr19:40 kr2:37 kr20:37 kr21:33 kr22:27 kr23:38 kr24:40 kr25:39 kr26:39 kr27:38 kr3:34 kr4:30 kr5:40 kr6:40 kr7:38 kr8:37 kr9:34 npc_cn1:37 npc_cn2:42 npc_cn3:36 npc_cn4:37 npc_guard:38 npc_jp1:43 npc_jp2:41 npc_jp3:34 npc_jp4:37 npc_ju2:44 npc_vil1:43 npc_vil2:44 npc_vil3:45 npc_vil4:44 sg_ninja:50'.split(' ').forEach(t => { const [n, v] = t.split(':'); LEN[n] = +v; });
+  const walkName = n => (/^tf_/.test(n) ? 'tk_' + n.slice(3) : OLDW.has(n) ? 'tk_' + n : null), DIR = { s: 0, u: 8, d: 16 };
+  const walkCell = (img, dir, dist) => (DIR[dir] || 0) + (Math.floor(dist / (LEN[walkName(img).slice(3)] || 38) * 8) & 7);
+  const WB = new Map();   // 옷 색을 바꾼 걷는 그림: 보는 쪽마다 따로 굽고, 오래 안 쓴 것부터 버림 (휴대폰 메모리)
+  function walkArt(P, p, dir, now) {   // [그림, 첫 칸 자리, 칸 폭]
+    const im = P(walkName(p.img)); if (!im) return null; const w = im.naturalWidth / 24, at = DIR[dir]; if (!p.dye || !p.zone) return [im, 0, w];
+    const key = p.img + '|' + p.dye + dir; let b = WB.get(key); if (b) { WB.delete(key); WB.set(key, b); return b; } if (now === bake.t) return null; bake.t = now;
+    const cv = document.createElement('canvas'), h = im.naturalHeight; cv.width = w * 8; cv.height = h; const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(im, at * w, 0, w * 8, h, 0, 0, w * 8, h);
+    dyeOn(c, w * 8, h, p.zone, DYE[p.dye]); b = [cv, at, w]; if (WB.size >= 48) WB.delete(WB.keys().next().value); WB.set(key, b); return b;
+  }
+  function drawWalk(c, art, img, dir, dist, face, x, y, z) {   // 발끝이 (x, y) · z = 그림 한 점의 크기
+    const [im, at, w] = art, h = im.naturalHeight || im.height, i = walkCell(img, dir, dist) - at; c.save(); c.translate(x, y); if (dir === 's' && face < 0) c.scale(-1, 1); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium'; c.drawImage(im, i * w, 0, w, h, -w * z / 2, -FOOT * z, w * z, h * z); c.restore();
+  }
+  // 움직인 자리로 걸은 거리와 보는 쪽을 셈함 (병사 · 포졸 · 보부상처럼 여기서 움직이지 않는 사람)
+  function gait(n) {
+    let g = n.gait; const dx = g ? n.x - g.x : 0, dy = g ? n.y - g.y : 0, m = Math.abs(dx) + Math.abs(dy); if (!g || m > 80) g = n.gait = { x: n.x, y: n.y, d: 0, vx: 0, vy: 0, dir: 's' }; else if (m > 0.01) {
+      g.x = n.x; g.y = n.y; g.d += Math.hypot(dx, dy); g.vx = g.vx * 0.85 + dx * 0.15; g.vy = g.vy * 0.85 + dy * 0.15; const a = Math.abs(g.vx), b = Math.abs(g.vy) * 0.55; if (g.dir === 's' ? a < b * 0.85 : a > b * 1.15) g.dir = g.dir === 's' ? (g.vy < 0 ? 'u' : 'd') : 's'; else if (g.dir !== 's') g.dir = g.vy < 0 ? 'u' : 'd';
+    } return g;
   }
   function dyeOn(c, w, h, Z, D) {   // 옷 자리(색상 Z[0]~Z[1], 진하기 Z[2] 넘는 곳, 키의 Z[3] 아래)만 다른 색으로
     let I; try { I = c.getImageData(0, 0, w, h); } catch (e) { return; } const d = I.data, y0 = Math.floor((Z[3] || 0) * h) * w * 4;
@@ -254,9 +269,9 @@
     function draw(c, n, now) {
       if (n.st === 'down') { const im = X.img('rs_hurt'); c.save(); c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(n.x, n.y, 20, 5, 0, 0, 7); c.fill(); if (n.t < 1) c.globalAlpha = Math.max(0, n.t); if (im) { const h = 46, w = h * im.naturalWidth / im.naturalHeight; c.drawImage(im, n.x - w / 2, n.y - h + 4, w, h); } c.restore(); return; }
       const b = bake(X.img, n.p, now), k = n.p.size; c.save(); if (n.a != null && n.a < 1) c.globalAlpha = n.a; c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(n.x, n.y, 14 * k, 4.5, 0, 0, Math.PI * 2); c.fill(); if (!b) { c.restore(); return; }
-      const w = b.w, h = b.h, s = n.moving ? Math.sin(n.walk * 30 / STEP / 2 * Math.PI) : 0, u = n.moving ? 0.82 : 0.86, cv = b.cv, W2 = cv.width, H2 = cv.height, cut = Math.round(H2 * u), mid = W2 >> 1, bob = n.moving ? -Math.abs(s) * 2 : Math.sin(now / 620 + n.ph) * 0.5, act = n.st === 'do' ? n.work : '', lean = n.moving ? s * 0.045 : act === 'hoe' || act === 'pick' || act === 'make' || act === 'mend' ? Math.max(0, Math.sin(now / 260 + n.ph)) * 0.16 : act === 'fish' ? Math.sin(now / 900 + n.ph) * 0.03 : 0;
-      const wk = n.moving && n.dir !== 'd' ? bakeW(X.img, n.p, now) : null, dist = n.walk * 30; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium';
-      if (wk) { const i = walkCell(n.dir, dist), z = 64 / TWH; c.translate(n.x, n.y + 2 + walkBob(dist) * k); c.scale(n.dir === 's' && n.face < 0 ? -k : k, k); c.drawImage(wk.cv, i * wk.w, 0, wk.w, wk.h, -wk.w * z / 2, -wk.h * z, wk.w * z, wk.h * z); c.restore(); } else {
+      const w = b.w, h = b.h, s = n.moving ? Math.sin(n.walk * 30 / 16 * Math.PI) : 0, u = n.moving ? 0.82 : 0.86, cv = b.cv, W2 = cv.width, H2 = cv.height, cut = Math.round(H2 * u), mid = W2 >> 1, bob = n.moving ? -Math.abs(s) * 2 : Math.sin(now / 620 + n.ph) * 0.5, act = n.st === 'do' ? n.work : '', lean = n.moving ? s * 0.045 : act === 'hoe' || act === 'pick' || act === 'make' || act === 'mend' ? Math.max(0, Math.sin(now / 260 + n.ph)) * 0.16 : act === 'fish' ? Math.sin(now / 900 + n.ph) * 0.03 : 0;
+      const wk = n.moving ? walkArt(X.img, n.p, n.dir || 's', now) : null; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium';
+      if (wk) { drawWalk(c, wk, n.p.img, n.dir || 's', n.walk * 30 / k, n.face, n.x, n.y + 2, 64 / TWH * k); c.restore(); } else {   // 그림을 받는 동안만 아래처럼 앞모습으로
       c.translate(n.x, n.y + 2); c.scale(n.face < 0 ? -k : k, k);
       c.drawImage(cv, 0, cut, mid, H2 - cut, -w / 2, -h * (1 - u) - Math.max(0, s) * 4.5, w / 2, h * (1 - u)); c.drawImage(cv, mid, cut, W2 - mid, H2 - cut, 0, -h * (1 - u) - Math.max(0, -s) * 4.5, w / 2, h * (1 - u));
       c.rotate(lean); c.drawImage(cv, 0, 0, W2, cut + 2, -w / 2, -h + bob, w, h * u + 1); c.restore(); }
@@ -269,5 +284,5 @@
     }
     return { crowd, enter, tick, draw, on, T: () => T, ema: () => ema };
   }
-  window.GoRPGTownsfolk = { CFG, ROLE, ART, DYE, people, sizeOf, dyeOn, walkName, walkCell, walkBob, TWH, engine };
+  window.GoRPGTownsfolk = { CFG, ROLE, ART, DYE, people, sizeOf, dyeOn, walkName, walkCell, walkArt, drawWalk, gait, LEN, TWH, engine };
 })();
