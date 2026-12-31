@@ -8845,7 +8845,7 @@
         for (const id of Object.keys(FIRST)) { try { const L = await Hub.extraTopN(GAME, FIRST[id][0], 2); F[id] = (L || []).filter(x => L[0].value - x.value <= FIRST_GAP).map(x => x.user_id); } catch (e) { F[id] = (G.firsts || {})[id] || []; } if (!alive) return; }
         G.firsts = F; if (net) net.retrack(); if (pane === 'stat') renderPanel();
       }
-      const titleHave = id => FIRST[id] ? !!(S[FIRST[id][1]] && Hub.user && G.firsts && (G.firsts[id] || []).includes(Hub.user.id)) : id === 'reb10' ? (S.reb || 0) >= 10 : id === 'reb20' ? (S.reb || 0) >= 20 : id === 'king' ? !!S.kingAt : id === 'ys' ? !!S.ysAt : id === 'jj' ? !!S.jjAt : id === 'bs' ? !!S.bsAt : id === 'tg' ? !!S.tgEnd : D.ND[id] ? !!S[id + 'At'] : id === 'pal' ? !!(S.q && S.q.st >= 9) : id === 'warAll' ? window.GoRPGWars.all(S) : false;
+      const titleHave = id => FIRST[id] ? !!(S[FIRST[id][1]] && Hub.user && G.firsts && (G.firsts[id] || []).includes(Hub.user.id)) : id === 'reb10' ? (S.reb || 0) >= 10 : id === 'reb20' ? (S.reb || 0) >= 20 : id === 'king' ? !!S.kingAt : id === 'ys' ? !!S.ysAt : id === 'jj' ? !!S.jjAt : id === 'bs' ? !!S.bsAt : id === 'tg' ? !!S.tgEnd : D.ND[id] ? !!S[id + 'At'] : id === 'pal' ? !!(S.q && S.q.st >= 9) : id === 'warAll' ? window.GoRPGWars.all(S) : window.GoRPGFest.title(S, id);
       const myTitle = () => (S && S.title && titleHave(S.title) ? S.title : '');
       const titleBox = () => { const have = TT.filter(t => titleHave(t.id));
         const cur = ttBy(myTitle()), open = !!tab.ttOpen, L = have.concat(TT.filter(t => !have.includes(t)));   // 얻은 것 먼저
@@ -9206,8 +9206,8 @@
         } else if (k === 'chief') {
           const vis = S.visited;
           const ct = tab.chief || 'quest';   // 12/28 선생님: 무료 이동은 없앰 (멀리 갈 때는 역참)
-          h = head('이장 댁', '이 마을이 귀환 장소가 돼요. 먼 마을에는 큰 도시의 <b>역참</b>에서 말을 타고 가요') + npcBox() + tabs('chief', [['quest', (quest.dot() ? '❗ ' : '📜 ') + '부탁'], ['pet', '🐾 펫 뽑기'], ['vil', '🏘 마을 살림']].concat(townM().small ? [['skill', '✨ 스킬 배우기']] : []));
-          if (ct === 'vil') { vill.need(townM()); h += vill.chiefHtml(townM()); } else if (ct === 'pet') h += petShopHtml(); else if (ct === 'skill' && townM().small) h += skHereHtml();
+          h = head('이장 댁', '이 마을이 귀환 장소가 돼요. 먼 마을에는 큰 도시의 <b>역참</b>에서 말을 타고 가요') + npcBox() + tabs('chief', [['quest', (quest.dot() ? '❗ ' : '📜 ') + '부탁'], ['pet', '🐾 펫 뽑기'], ['vil', '🏘 마을 살림'], ['deed', '💛 베풀기']].concat(townM().small ? [['skill', '✨ 스킬 배우기']] : []));
+          if (ct === 'vil') { vill.need(townM()); h += vill.chiefHtml(townM()); } else if (ct === 'deed') { vill.need(townM()); h += vill.deedHtml(townM()); } else if (ct === 'pet') h += petShopHtml(); else if (ct === 'skill' && townM().small) h += skHereHtml();
           else h += `<div class="rg-tabs"><button type="button" class="rg-mini" data-savenow>지금 저장</button><span class="rg-mini ghost" style="cursor:default">처치 ${fmtN(S.kills)} · 플레이 ${Math.floor(S.play / 60)}분</span></div>` + quest.html({ visited: id => vis.includes(id), name: id => MAPBY[id].name });
         } else if (vill.al.PANE[k]) { h = vill.al.pane(k, paneArg);   // 주막 · 작은 부탁 · 장날 · 잔치 (alive.js)
         } else if (k === 'ped') { h = vill.pedHtml();   // 사냥터에서 만난 보부상

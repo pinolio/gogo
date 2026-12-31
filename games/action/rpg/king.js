@@ -14,7 +14,7 @@
   const CFG = {
     DAYN: 3, HOT: 62, SCOUT: 4, FIRE: 7, HCOST: 1500, HCUT: 15, KILL2: 2, PRIZE: 60,
     WORK: 4000, WORKUP: 0.5, KEEP: 6000, RICH: 15000, SITES: 3, FUND: 0.1, MAXW: 3, WALLHOT: 0.4, SAFE: [1, 0.5, 0.35, 0.2], FARM: 0.05, ROAD: 0.05,
-    MAT: 400, ESC: 900, ESCCUT: 0.5, FEAST: 3000, FEASTHOT: 45, HURT: 3, TAXN: 2, LACK: 0.75, GAPF: 24, GAPG: 6, GAPC: 40, LONG: { H: 3, T: 8, R: 8, B: 8, X: 7, G: 3, F: 2 }, SHOW: 72
+    MAT: 400, ESC: 900, ESCCUT: 0.5, FEAST: 3000, FEASTHOT: 55, HURT: 3, TAXN: 2, LACK: 0.75, GAPF: 24, GAPG: 6, GAPC: 40, LONG: { H: 3, T: 8, R: 8, B: 8, X: 7, G: 3, F: 2 }, SHOW: 72
   };
   const WORKS = { T: ['wa', '봉수대와 성벽', '요괴 습격의 피해가 줄고, 왕이 위험한 길을 더 일찍 알아요'], R: ['re', '저수지', '가물어도 농사가 잘돼요'], B: ['br', '다리', '장꾼이 많이 찾아와 장터 세금이 늘어요'] };
   // 네 왕의 성격: 조선 = 백성의 형편, 일본 = 항구와 정찰, 명나라 = 큰 길과 성벽, 건주여진 = 장사길과 겨울 양식
@@ -39,9 +39,9 @@
     const put = (k, u, cost, sp, o, keep) => { if (o) L.push({ u: k === 'H' ? u : u * (pers[k] || 1), cost: Math.round(cost), sp, keep: keep || 0, o: Object.assign({ n: i, k, a: null, b: null, x: null, q: 0, w: 0 }, o) }); }, age = k => d - (K.last[k] == null ? -999 : K.last[k]);
     const run = on(E, t, 'H'); GU.ROAD.filter(r => FO.natOf(BY[r.a]) === i && E.hot[r.i] >= thr(i, vil(r.a), vil(r.b)) && !run.some(o => o.a === r.a && o.b === r.b)).sort((a, b) => E.hot[b.i] - E.hot[a.i]).slice(0, CFG.DAYN).forEach(r => put('H', 60 + E.hot[r.i], CFG.HCOST * c, 0, { a: r.a, b: r.b, w: Math.round(E.hot[r.i]) }, P.hun ? FO.CFG.RESERVE : 0));
     { const V = best(mine, (V, s) => (s.g < 5 && ar[V.id] >= 42 && s.gold >= VL.cost(V, s.g) / 2 ? ar[V.id] - 14 * s.g : null)); if (V) { const s = vil(V.id); put('P', 30 + ar[V.id] - 40, VL.cost(V, s.g) / 2 * c, 0, { a: V.id, q: s.g + 1, w: Math.round(ar[V.id]) }); } }
-    const site = E.o.filter(o => o.n === i && WORKS[o.k] && o.till > t);
+    const busy = E.o.filter(o => o.n === i && WORKS[o.k] && o.till > t), site = busy.filter(o => o.x !== 'p');   // x = 'p' 는 모험가가 청한 공사 (deed.js)
     if (site.length < Math.min(CFG.SITES, 1 + Math.floor(K.wk / CFG.RICH))) {   // 큰 공사는 한 번에 하나, 공사 몫이 넉넉하면 셋까지
-      const pick = (k, f, w) => { const V = best(mine, (V, s) => (lvW(s, k) < CFG.MAXW && !site.some(o => o.a === V.id) ? f(V, s) : null)); if (V) { const s = vil(V.id); put(k, 44 - (K.lw === k ? 14 : K.lx === k ? 12 : 0), workCost(V, lvW(s, k)) * c, 2, { a: V.id, q: lvW(s, k) + 1, w: Math.round(w(V, s)) }, -1); } };
+      const pick = (k, f, w) => { const V = best(mine, (V, s) => (lvW(s, k) < CFG.MAXW && !busy.some(o => o.a === V.id) ? f(V, s) : null)); if (V) { const s = vil(V.id); put(k, 44 - (K.lw === k ? 14 : K.lx === k ? 12 : 0), workCost(V, lvW(s, k)) * c, 2, { a: V.id, q: lvW(s, k) + 1, w: Math.round(w(V, s)) }, -1); } };
       pick('T', (V, s) => ar[V.id] + 6 * s.hurt - 18 * (s.wa || 0) + (V.big ? 6 : 0), V => ar[V.id]); pick('R', (V, s) => -FO.days(s) - 18 * (s.re || 0), (V, s) => FO.days(s)); pick('B', (V, s) => s.pop / (1 + 2 * (s.br || 0)), (V, s) => s.pop);
     }
     { const V = best(mine, (V, s) => -VL.facs(V).reduce((a, [f]) => a + s[f], 0) / VL.facs(V).length - s.hun), s = vil(V.id), f = VL.facs(V).map(x => x[0]).sort((x, y) => s[x] - s[y])[0]; if (s[f] < VL.CFG.MAXLV) put('W', 36, VL.cost(V, s[f]) * c, 2, { a: V.id, x: f, q: s[f] + 1 }, CFG.KEEP); }
