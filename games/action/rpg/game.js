@@ -7081,7 +7081,7 @@
       function moodGround(map, now) {
         const md = moodOf(map.M); if (!md) return null; if (map.M.kind === 'village') return map.ground;
         if (MG.map === map && MG.g === map.ground && (now > MG.end || now < MG.t)) return MG.c;
-        const nm = o => o.im || o.alt2 || o.alt || o.p79; let n = 0; map.objs.forEach(o => { const k = nm(o); if (!k || img79(k)) n++; });
+        let n = 0; map.objs.forEach(o => { const k = o.im || o.alt2 || (o.alt ? '' : o.p79); if (k ? img79(k) : !o.alt || imgOk(o.alt)) n++; });   /* 지역 그림(alt)은 이미 받아 둔 것을 씀. v79 에는 없어 404 가 났음 */
         const same = MG.map === map && MG.g === map.ground; if (!same) MG.end = now + 12000; MG.t = now + 700;
         if (same && MG.gv === (map.gv | 0) && MG.n === n) return MG.c;
         const gw = map.ground.width, gh = map.ground.height, C = MG.c && MG.c.width === gw && MG.c.height === gh ? MG.c : (MG.c = P.mk(gw, gh)[0]), x = C.getContext('2d'), [sh, sa, kx, ky] = MOODS[md];
