@@ -1157,7 +1157,7 @@
     const boss = B('와키자카 야스하루', 'ys_boss', 'dark', '#FF4A8A', { a: '#2A1F48', b: '#8A1E22', c: '#FFD23F', d: '#FF4A3A' }, '한산도에서 크게 졌던 수군 장수 와키자카 야스하루가 칼을 뽑았다! 그날의 원한을 갚겠다고 한다…',
       ['blades', 'fan', 'ring', 'slam', 'hook', 'laser', 'whirl', 'bomb', 'clones'], { immune: null, frames: { idle: 'ys_boss', atk1: 'ys_boss_atk1', atk2: 'ys_boss_atk2', cast: 'ys_boss_cast', hit: 'ys_boss_hit', walk: ['ys_boss_walk1', 'ys_boss_walk2'] }, bh: 380, skCd: [0.8, 1.1], slamR: 210, slamCd: 0.6, bladeR: 76, bladeSpread: 1.5, ysBoss: true, spdK: 2, aspd: 1.5, noCC: true });   // v177 와키자카: 모든 상태 이상(불탐·느림·밀침·기절·저주) 무시 · 공격 속도 1.5배   // v177 선생님 11/23: 와키자카 이동 속도 2배 (137 → 274 · 광폭화 때 다시 ×2)   // 광개토대왕(0.9~1.3초 · 195 · 70)보다 조금 더 어렵게
     // v174 선생님 11/22: 어귀 지킴이는 이야기만 · 벽화 퍼즐은 회합 바로 앞 '왜장의 길목'(ys_v5)의 빈 벽화 틀에서
-    const npc = { name: '통제영 군관 송희립', img: 'ys_npc', h: 70, color: '#9AE6FF', nearSay: '벽화를… 장군님 벽화를 도둑맞았소!',
+    const npc = { name: '통제영 군관 송희립', img: 'jo_general', h: 70, color: '#9AE6FF', nearSay: '벽화를… 장군님 벽화를 도둑맞았소!',
       av: { skin: 's2', hair: 'h_topknot', hat: 'hat_gat', top: 't_hanbok_m', bottom: 'b_hanbok_m', shoes: 'sh_black', back: 'bk_cape' },
       lines: ['큰일 났소! 한산도 통제영에 모셔 두었던 <b>이순신 장군님 벽화</b>를 지난밤 왜군이 훔쳐 갔소.',
         '벽화 속 장군님의 기운이 두려웠던 와키자카 야스하루가 벽화를 <b>아홉 조각</b>으로 쪼갰다 하오. 그러자 <b>요괴왕</b>이 장군님께 졌던 왜장 아홉의 원혼을 불러내 한 조각씩 지키게 했다지. 장군님을 기억하는 마음까지 지우려는 게요.',
