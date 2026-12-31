@@ -22,7 +22,7 @@
   const isWork = o => !!KG.WORKS[o.k], alive = o => o.till > Date.now();
   /* ---------- 이 기기의 세상 (체험 모드) — 서버 함수와 같은 셈 ---------- */
   const loc = {
-    me(E) { const d = E.deed || (E.deed = { tot: 0, wn: 0, gn: 0, bn: 0, fn: 0 }); if (d.d !== today()) Object.assign(d, { d: today(), hw: 0, g: 0, b: 0, f: 0, gm: 0, gv: [] }); return d; },
+    me(E) { const d = E.deed || (E.deed = { tot: 0, wn: 0, gn: 0, bn: 0, fn: 0 }); if (d.d !== today()) Object.assign(d, { d: today(), hw: 0, g: 0, b: 0, f: 0, gm: 0, gv: [], rv: 0, rk: 0, rvd: today() }); return d; },
     get() { const { E } = VL.local(), d = loc.me(E); return { d: Object.assign({}, d), t: d.tot || d.wn ? [['나', d.tot, d.wn, d.gn, d.bn, d.fn]] : [] }; },
     merit(E, i) { E.merit = E.merit || {}; return (E.merit[i] = (E.merit[i] || 0) + 1); },
     news(s, a) { s.news.unshift([Date.now()].concat(a)); if (s.news.length > 12) s.news.length = 12; },
@@ -109,7 +109,7 @@
       return false;
     }
     const FN = { gf: q => [`모험가 ${esc(q[2])} 님이 마을에 ${fee(CFG.GIFT[q[3] - 1] ? CFG.GIFT[q[3] - 1][0] : 0)}를 기부했어요`, '마을 금고와 곡식 창고가 든든해졌어요'], bd: q => [`모험가 ${esc(q[2])} 님의 청으로 ${KG.WORKS[q[3]] ? KG.WORKS[q[3]][1] : '공사'} ${q[4]}단계 공사를 시작했어요`, ''], hs: q => [`모험가 ${esc(q[2])} 님이 마을 잔치를 열었어요`, '온 마을이 함께 먹고 즐겼어요'] };
-    return Object.assign(api, { defs, html, workHtml, listHtml, click, off, workAt, feastAt, FN, esc, on: () => ok });
+    return Object.assign(api, { call, defs, html, workHtml, listHtml, click, off, workAt, feastAt, FN, esc, on: () => ok });
   }
   window.GoRPGDeed = { CFG, engine, load, loc, D: () => DD };
 })();

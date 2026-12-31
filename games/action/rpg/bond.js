@@ -88,7 +88,7 @@
     }
     function html() {
       const V = G.map.M, L = asksAt(V.id), home = GL.findIndex(x => x.home === V.id), g = L.length ? L[0] : home; if (g < 0 || !on()) return X.head('상단 행수', '행수가 길을 떠났어요'); freshH(); const all = L.includes(home) || home < 0 ? L : [...L, home];
-      return X.head(`${GL[g].name} 행수`, GL[g].desc) + all.map(i => `<h4>${GL[i].name}</h4><ul class="rg-list">${L.includes(i) ? askRow(i, true) : askRow(i, false)}${huntRow(i, true)}${fondRow(i)}</ul>`).join('') + `<p class="sub">부탁은 게임 하루(실제 6시간)마다 바뀌어요. 다른 마을에서 싸게 구해 와도 돼요. 부탁을 들어주면 그 마을에 물건이 채워지고 상단의 힘도 자라요.</p><p class="sub">길에서 만난 마차를 <b>호위</b>하면 친분 +${CFG.ESC}, 마차를 습격하면 친분 −${CFG.ROB}이에요.</p><div class="rg-tabs"><button type="button" class="rg-mini" data-world="g">모든 상단 보기</button></div>`;
+      return X.head(`${GL[g].name} 행수`, GL[g].desc) + all.map(i => `<h4>${GL[i].name}</h4><ul class="rg-list">${L.includes(i) ? askRow(i, true) : askRow(i, false)}${huntRow(i, true)}${fondRow(i)}</ul>`).join('') + (U.more ? U.more(g) : '') + `<p class="sub">부탁은 게임 하루(실제 6시간)마다 바뀌어요. 다른 마을에서 싸게 구해 와도 돼요. 부탁을 들어주면 그 마을에 물건이 채워지고 상단의 힘도 자라요.</p><p class="sub">길에서 만난 마차를 <b>호위</b>하면 친분 +${CFG.ESC}, 마차를 습격하면 친분 −${CFG.ROB}이에요.</p><div class="rg-tabs"><button type="button" class="rg-mini" data-world="g">모든 상단 보기</button></div>`;
     }
     /* ---------- 세상 소식 「상단」 위쪽 ---------- */
     function listHtml() {

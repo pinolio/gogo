@@ -2389,3 +2389,12 @@ canvas[data-avatar], .closet-stage canvas, .outfit-pv canvas, .item canvas, .pv-
 @media (max-width: 560px) {   /* 휴대폰 세로: 상점 설명 글 뒤를 어둡게 */
   .shop-hero { background: linear-gradient(90deg, rgba(20,16,40,.93) 0%, rgba(20,16,40,.86) 70%, rgba(20,16,40,.7) 100%), url("../img/shop/banner.jpg") 70% 40% / cover no-repeat; }
 }
+/* 첫 화면 대표 카드 아래 「다섯 진영」 띠 (선생님 2027-01-01) · 문구 = games/action/rpg/settings.js realms */
+.card-hero .hero-realms { grid-column: 1 / -1; margin: 0 8px; padding: 12px 14px 14px; border-radius: 10px; background: linear-gradient(120deg, #1D2340, #3A1F5E); color: #FFFFFF; }
+.hero-realms .hr-ask { display: block; margin-bottom: 10px; font: 800 20px/1.35 Pretendard, 'Noto Sans KR', sans-serif; color: #FFE08A; text-align: center; word-break: keep-all; }
+.hero-realms ul { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.hero-realms li { display: flex; flex-wrap: wrap; align-items: baseline; align-content: start; gap: 2px 6px; padding: 8px 10px; border-radius: 8px; background: rgba(10, 12, 34, .55); border-top: 4px solid var(--rc); }
+.hero-realms li b { font: 800 16px/1.3 Pretendard, 'Noto Sans KR', sans-serif; color: var(--rc); }
+.hero-realms li em { font: 700 12.5px/1.3 Pretendard, 'Noto Sans KR', sans-serif; color: #FFFFFF; }
+.hero-realms li small { flex-basis: 100%; font: 500 12px/1.4 Pretendard, 'Noto Sans KR', sans-serif; color: #FFF4D0; word-break: keep-all; }
+@media (max-width: 760px) { .card-hero .hero-realms { margin: 0 4px 4px; padding: 10px; } .hero-realms .hr-ask { font-size: 17px; margin-bottom: 8px; } .hero-realms ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .hero-realms li:last-child { grid-column: 1 / -1; } }

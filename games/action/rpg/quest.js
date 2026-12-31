@@ -57,8 +57,8 @@
     const cur = () => A.s.sd || STORY[A.s.i], BACK = ['back', 1], step = () => cur().step[A.s.k] || BACK;   // 샛길 부탁의 마지막 걸음 = 부탁한 사람에게 돌아가기
     const npcAt = () => (G.map && G.map.sideNpc) || null, sideOf = () => (G.map && !G.room && !G.duel ? SD.at(M()) : null), sideDone = R => !!(X.S().sq && X.S().sq[R.key]);
     function mob(boss, p) {
-      const def = Object.assign({}, boss ? X.mon(79) : X.mon(18), { name: boss ? (A.s.sd ? '적 우두머리' : '왜군 선봉장') : A.s.sd ? '몰려온 적' : '왜군 선봉대', kind: 'aggro' }); const m = X.mk(def, M().rec); const h = boss ? 1.55 : 1;
-      Object.assign(m, { qs: 1, x: p.x, y: p.y, hx: p.x, hy: p.y, noRespawn: true, aggro: true, spr: Object.assign({}, m.spr) }); if (boss) { m.max = m.hp = m.max * 22; m.atk = Math.round(m.atk * 1.5); m.spr.w *= h; m.spr.h *= h; } G.mons.push(m); Fx.burst(p.x, p.y - 26, 12, Fx.pal('fire')); return m;
+      const R = A.s.sd && A.s.sd.foe ? A.s.sd : null, def = Object.assign({}, R ? R.foe(boss) : boss ? X.mon(79) : X.mon(18), R ? { kind: 'aggro' } : { name: boss ? (A.s.sd ? '적 우두머리' : '왜군 선봉장') : A.s.sd ? '몰려온 적' : '왜군 선봉대', kind: 'aggro' }); const m = X.mk(def, M().rec); const h = boss ? 1.55 : 1;
+      Object.assign(m, { qs: 1, x: p.x, y: p.y, hx: p.x, hy: p.y, noRespawn: true, aggro: true, spr: Object.assign({}, m.spr) }); if (boss) { m.max = m.hp = m.max * (R ? R.bossK : 22); m.atk = Math.round(m.atk * 1.5); m.spr.w *= h; m.spr.h *= h; } G.mons.push(m); Fx.burst(p.x, p.y - 26, 12, Fx.pal('fire')); return m;
     }
     function begin(k) {
       const s = A.s; s.k = k; s.n = 0; s.t = 0; s.pts = []; s.to = null; s.has = 0; s.hit = 0; s.mv = null; const [t, n, id, , id2, sec] = step(); s.left = t === 'order' || t === 'get' || t === 'run' ? sec || 0 : 0; s.fall = [];
@@ -72,7 +72,8 @@
       X.say(txt(), 4);
     }
     const txt = () => { const s = A.s, [t, n, a, b] = step(), nm = t === 'kill' || t === 'wave' ? a : b; return t === 'back' ? `${s.sd.npc[0]}에게 돌아가기` : t === 'wave' ? (Array.isArray(n) && n.length > 1 ? `${nm} ${Math.min(n.length, s.w + 1)}/${n.length}` : nm) : t === 'go' ? nm : t === 'run' ? `${nm} · 맞은 횟수 ${s.hit}/6` : t === 'kill' && s.sd ? `${a} ${s.n}/${n}` : `${nm} ${s.n}/${n}`; };
-    function next() { const s = A.s, D = cur(); if (s.sd && s.k < D.step.length) { X.ding(); Fx.levelUp(G.px, G.py); if (s.k + 1 >= D.step.length) G.title = { t: 0, text: D.end, sub: `${D.npc[0]}에게 돌아가 이야기하세요` }; begin(s.k + 1); return; } if (s.sd) { sideEnd(); return; } if (s.k + 1 < D.step.length) { X.ding(); Fx.levelUp(G.px, G.py); begin(s.k + 1); return; } finish(); }
+    function next() { const s = A.s, D = cur(); if (s.sd && s.sd.done && s.k + 1 >= D.step.length) { X.ding(); A.s = null; D.done(); return; }   // 나라 견제 부탁은 돌아가지 않고 그 자리에서 끝 (rival.js)
+      if (s.sd && s.k < D.step.length) { X.ding(); Fx.levelUp(G.px, G.py); if (s.k + 1 >= D.step.length) G.title = { t: 0, text: D.end, sub: `${D.npc[0]}에게 돌아가 이야기하세요` }; begin(s.k + 1); return; } if (s.sd) { sideEnd(); return; } if (s.k + 1 < D.step.length) { X.ding(); Fx.levelUp(G.px, G.py); begin(s.k + 1); return; } finish(); }
     function sideEnd() {   // 샛길 부탁 끝: 스탯 포인트 또는 속성 저항 (캐릭터마다 한 번 · 환생해도 남음)
       const R = A.s.sd, S = X.S(), r = R.rw, t = X.rwTxt(r), p = npcAt(); A.s = null; A.met = 1; if (sideDone(R)) return; S.sq = SD.fix(S.sq); S.sq[R.key] = 1; if (r.sp) S.sp += r.sp; X.restat();
       G.title = { t: 0, text: t, sub: `「${R.name}」 끝 · 환생해도 사라지지 않아요` }; Fx.levelUp(G.px, G.py); Fx.burst(p.x, p.y - 50, 50, ['#FFF6C2', '#FFD23F', '#FFE98A', '#9CF0FF'], { min: 80, max: 260, shape: 'star', lmin: 0.6, lmax: 1.3 }); G.flash = Math.max(G.flash, 0.35); X.ding(); X.save();
@@ -104,6 +105,7 @@
       hit() { if (A.s && step()[0] === 'run') { A.s.hit++; float(G.px, G.py - 100, `${cur().hit || '부채가 위험해요!'} ${A.s.hit}/6`, '#FF9A7A', true); } },
       /* 샛길 부탁: 지금 샛길 끝 사람 · 부탁 창 (html) · 시작 */
       side: sideOf, sideDone,
+      run(R) { if (A.s || !G.map) return; A.map = G.map; A.s = { sd: R, k: 0 }; begin(0); }, stop() { if (A.s && A.s.sd && A.s.sd.done) { (A.s.mv || []).forEach(m => { m.dead = true; }); A.s = null; } },   // rival.js
       sideGo() { const R = sideOf(); if (!R || A.s || sideDone(R)) return; if (X.sync()) { X.say('이 부탁은 혼자 있을 때 할 수 있어요.', 3); return; } A.s = { sd: R, k: 0 }; A.met = 1; G.title = { t: 0, text: R.name, sub: `${R.spot || '샛길 ' + M().sid} · ${R.npc[0]}의 부탁` }; begin(0); },
       sideHtml() {
         const R = sideOf(); if (!R) return ''; const n = R.npc[1], src = n.startsWith('v:') ? `games/action/rpg/img/v79/${n.slice(2)}.png` : JS.url(n), say = t => t.replace(/[<>&]/g, '');
@@ -134,7 +136,7 @@
             p.run -= dt; if (p.run <= 0) p.tired = 1.6; const sp = 175 * dt, x0 = p.x, y0 = p.y; X.move(p, Math.cos(p.a) * sp, Math.sin(p.a) * sp); if (Math.hypot(p.x - x0, p.y - y0) < sp * 0.35) p.a += 1.2 + Math.random(); p.mv = 1; if (Math.abs(p.x - x0) > 0.1) p.f = p.x > x0 ? 1 : -1; }); if (s.n >= n) next(); }
         else if (t === 'go') { if (near(s.to, 56)) next(); }
         else if (t === 'run') { if (s.hit >= 6) return fail(cur().drop || '부채를 떨어뜨렸어요. 다시 해 볼까요?'); if (near(s.to, 56)) next(); }
-        else if (t === 'wave') { if (s.rest > 0) { s.rest -= dt; if (s.rest <= 0) { const B = !!step()[3]; for (let i = 0; i < n[s.w]; i++) { const L = spots(190, 330); s.mv.push(mob(B, L[Math.floor((i + Math.random()) / n[s.w] * L.length)])); } if (B) { G.shake = Math.max(G.shake, 9); G.title = { t: 0, text: s.sd ? '적 우두머리' : '왜군 선봉장', sub: s.sd ? s.sd.name : '부산진의 마지막 싸움' }; } } return; } if (s.mv.every(m => m.dead)) { s.mv = []; s.w++; s.rest = 1.4; if (s.w >= n.length) next(); } }
+        else if (t === 'wave') { if (s.rest > 0) { s.rest -= dt; if (s.rest <= 0) { const B = !!step()[3]; for (let i = 0; i < n[s.w]; i++) { const L = spots(190, 330); s.mv.push(mob(B, L[Math.floor((i + Math.random()) / n[s.w] * L.length)])); } if (B) { G.shake = Math.max(G.shake, 9); G.title = { t: 0, text: s.sd ? s.sd.bossName || '적 우두머리' : '왜군 선봉장', sub: s.sd ? s.sd.name : '부산진의 마지막 싸움' }; } } return; } if (s.mv.every(m => m.dead)) { s.mv = []; s.w++; s.rest = 1.4; if (s.w >= n.length) next(); } }
       },
       list(L, now) {
         sideNpc(L, now); const s = A.s; if (!s) return; const [t, n, id0, , id2] = step(), id = Array.isArray(id0) ? id0[0] : id0, idN = i => (Array.isArray(id0) ? id0[i % id0.length] : id0), pic = (i2, x, y, h, f, a) => L.push({ y, drp: c => art(c, i2, x, y + 4, h, f || 1, a == null ? 1 : a) }), glow = (x, y, r, col) => L.push({ y: y - 1, drp: c => { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, x, y - 20, r, col, 0.5 + 0.2 * Math.sin(now / 220)); c.restore(); } });
