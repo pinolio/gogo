@@ -8773,6 +8773,7 @@
         if (G.duel && kind !== 'help') { say('결투 중에는 창을 열 수 없어요', 2); return; }   // v143
         if (G.dead && pane === 'dead' && kind !== 'dead') return;   // v397 쓰러짐 창을 다른 창이 덮으면 되살아날 단추가 없어 멈추던 것
         if (kind === 'gear' || kind === 'forge') { const no = vill.gu.ld.closed(townM(), kind); if (no) { say(no, 4); return; } }   // 쇠락한 마을 (land.js)
+        if (panel.hidden) pnPress = false;
         pane = kind; paneArg = arg || null; G.grab = null; G.keys = {}; G.btnDown = {}; G.joy = null;
         bulk.reset(); tab.stSel = null; tab.stMul = false; tab.brk = false; tab.jobAsk = null; tab.ttOpen = false; tab.trash = false; tab.trashAsk = null; tab.trashSel = []; tab.sellAsk = null; tab.matAll = false; tab.ysPz = null;   // v68 창을 새로 열면 버리기·팔기 확인은 꺼짐
         G.paused = !(net && net.joined && kind !== 'help');   // 온라인이면 창을 열어도 세상은 계속 (다른 사람이 계속 움직임)
@@ -9601,6 +9602,10 @@
         else if (t.matches('[data-fa]')) { tab.fa = t.value; if (tab.fb === t.value || (SKILLS[tab.fb] && SKILLS[tab.fb].el === SKILLS[t.value].el)) tab.fb = null; renderPanel(); }
         else if (t.matches('[data-fb]')) { tab.fb = t.value; renderPanel(); }
       });
+      /* 12/31 휴대폰: 게임판의 메뉴를 손가락으로 누르면 창이 바로 열리고, 손을 뗄 때의 클릭이 그 자리에 새로 생긴 창 안 단추(일괄 분해 등)를 또 누르던 것 → 창이 열린 뒤 창 안에서 새로 누른 것만 받음 (키보드 클릭은 detail 0) */
+      let pnPress = false;
+      panel.addEventListener('pointerdown', () => { pnPress = true; }, true);
+      panel.addEventListener('click', e => { if (e.detail > 0 && !pnPress) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
       panel.addEventListener('click', e => {
         { const f = e.target.closest('[data-skf]'); if (f && pane === 'skill') { tab.skf = tab.skf === f.dataset.skf ? '' : f.dataset.skf; renderPanel(); return; } }   // v217 기본/융합 판을 누르면 아래 목록 거르기 (다시 누르면 전체)
         const b = e.target.closest('button'); if (!b || b.disabled) return;
