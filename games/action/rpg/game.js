@@ -23,7 +23,7 @@
 
   /* ================= 마법 (기본 + 융합) ================= */
   /* 숙련도 · 지역별 스킬 · 스승 (선생님 12/27) = skillbook.js. 예전 마법 등급(v361)과 스킬 창 강화 주사위는 없앰 */
-  const WP = window.GoRPGWeapon;   // 무기 종류 15가지 (weapons.js)
+  const WP = window.GoRPGWeapon, CB = window.GoRPGCombo;   // 무기 종류 15가지 (weapons.js)
   const BOOK = window.GoRPGBook, DICE_BACK = 20000;   // 주사위를 굴렸던 캐릭터에게 한 번 돌려주는 골드
   const WS = window.GoRPGWpSkill;   // 무기 스킬 (기본 스킬 하·상) · 기본 스킬마다 쓰는 무기 (wpskill.js · 선생님 12/29)
   const isHealK = sk => sk && (sk.kind === 'heal' || sk.kind === 'shield');
@@ -6183,7 +6183,7 @@
       const mouse = window.GoRPGMouse.engine({ G, TS, nodeAt: (x, y) => gather.hit(x, y), nodeGo: n => { gather.A.go = n; }, stand: (m, x, y) => canStand(m, x, y), solid: shotSolid, gateAt, dungeonAt, mPt: (m, x, y) => mPt(m, x, y), mDist: (m, x, y) => mDist(m, x, y), hidden: m => !!m.hidden,
         reach: () => (onWall() && !wpShot() ? 280 : wpShot() ? wpB().r * (wpT() === 'st' ? 1 : 0.92) : wpB().r - 4) * uq.reach(), ranged: wpShot, hit: m => basicAttack(m), talk: n => talk(n), speed: () => 150 * (1 + windSpd() / 100), world: q => ({ x: q.x + cam.x, y: q.y + cam.y }), busy: () => !!(pane || toon || G.menuOpen), idleSec: CFG.autoIdleSec });
       // 자동 스킬 (autoskill.js · 선생님 12/26)
-      const auto = AUTO.engine({ G, S: () => S, ST: () => ST, js, ws: { reOn: id => ws.reOn(id), reT: () => ws.reT(), can: sk => (sk.sf ? SF.can(S, sk.id) : sk.fusion || wsOk(sk.id)) }, skill: id => skill(id), def: id => JS.DEF[id], cost: sk => uq.mp(uq.skill(sk)), mDist: (m, x, y) => mDist(m, x, y), nearest: r => nearest(r),
+      const auto = AUTO.engine({ G, wait: () => comboWait(), S: () => S, ST: () => ST, js, ws: { reOn: id => ws.reOn(id), reT: () => ws.reT(), can: sk => (sk.sf ? SF.can(S, sk.id) : sk.fusion || wsOk(sk.id)) }, skill: id => skill(id), def: id => JS.DEF[id], cost: sk => uq.mp(uq.skill(sk)), mDist: (m, x, y) => mDist(m, x, y), nearest: r => nearest(r),
         solid: (x, y) => shotSolid(x, y), inReach: m => mouse.inReach(m), target: () => mouse.target(), hit: m => basicAttack(m), exit: (x, y) => !G.room && !!(gateAt(G.map, x, y) || dungeonAt(G.map, x, y)), easy: () => cjEasy(), works: m => (m.def.bsBoss ? bsWpnEn() >= bsMinEn() : kingSwordOn()),
         use: k => cast(+k[1]), say: (t, s) => say(t, s), dirty: () => markDirty(true), paneOpen: () => !!(pane || toon || G.menuOpen), fight: () => !!(G.map && ((G.map.M.kind === 'field' && !G.room) || G.map.M.train)), idleSec: CFG.autoIdleSec });
       const autoName = id => id === 'atk' ? '일반 공격' : (id.startsWith('js.') ? JS.DEF[id.slice(3)] : skill(id)).name;
@@ -6411,7 +6411,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (nw1.length) say(`${WP.TYPE[t].name} 숙련도 ${b}! ${nw1.length > 1 ? `스킬 ${nw1.length}가지` : `「${BOOK.nameOf(nw1[0])}」`}의 숙련도 조건을 채웠어요 · ${b > 10 ? '「무기별 스킬」에서 배우는 곳을 찾아보세요' : '마을의 도술 서원에서 배워요'}`, 4);
         if (WP.WINGS.includes(b)) { G.flash = Math.max(G.flash || 0, 0.2); Fx.levelUp(G.px, G.py); const k = WP.wing(b), wn = window.GoWings.STY[t].t; say(`${WP.TYPE[t].name} 숙련도 ${b}! ${k === 1 ? `등 뒤에 「${wn}」가 돋았어요` : k > 3 ? `「${wn}」가 완성됐어요. 이 무기를 끝까지 익혔어요` : `「${wn}」가 더 커졌어요`}`, 4.5); markDirty(true); if (net) net.retrack(); }   // 날개 (wings.js · 선생님 12/31)
       }
-      function cast(slot, rep) {   // rep = 화약 융합으로 한 번 더 (마나·시간을 쓰지 않음 · 위력 배수)
+      function cast0(slot, rep) {   // rep = 화약 융합으로 한 번 더 (마나·시간을 쓰지 않음 · 위력 배수)
         if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
         const fu = slot >= NB, id = slotId(S, slot);
         if (!id) { say(slotKind(slot) === 'm' ? '스승 칸이 비어 있어요. 직업 숙련도 50이 되면 스승을 찾아가 비기를 배워요 (스킬 창의 「스승」)' : fu ? `${FKEY[slot - NB]} 칸이 비어 있어요. 스킬 창(K)에서 융합 스킬을 넣어 주세요` : `${slot + 1}번 칸이 비어 있어요. 스킬 창(K)에서 넣어 주세요`); return; }
@@ -6492,27 +6492,50 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (G.ptDown) return 0;   // v372 쓰러져 파티원을 기다리는 중
         if (G.atkCd > 0 || G.dead || (G.pst && (G.pst.stun > 0 || G.pst.fear > 0 || G.pst.charm > 0)) || (G.duel && G.duel.st !== 'fight')) return;
         const wt = wpT() || 'sw', B = wpB(), far = wpShot(), SP = spear(), RC = uq.reach(), R0 = B.r * RC, king = window.GoRPGKingRoom && kingSwordOn();
-        G.atkCd = ST.atkCd; G.poseK = SP ? 's' : B.pose; G.poseUntil = performance.now() + (SP && wt !== 'dg' ? 340 : clamp(ST.atkCd * 700, 190, far ? 400 : 380)); { const _a = tg ? dirTo(tg) : aimDir(420); G._aim = Math.atan2(_a[0], _a[1]); }   // v79 공격 동작
-        const [dx, dy] = tg ? dirTo(tg) : aimDir(onWall() && !far ? 280 : far ? B.r + 10 : B.r + 12), ox = G.px, oy = G.py - 24;
-        G.face = dx < 0 ? -1 : 1;
-        if (SP) Fx.stab(ox, oy, dx, dy, R0 + 10, king ? '#FFD36A' : ''); else if (wt === 'sw' || wt === 'st') Fx.slash(ox, oy, dx, dy, wt === 'st', wt === 'sw' && king); else Fx.weapon(wt, ox, oy, dx, dy, R0);   // v151 왕을 죽인 검: 전당 안에서 금빛 불꽃 빛 꼬리
+        // 5콤보 (combo.js · 선생님 2027-01-01): 이어서 치면 다음 동작, 쉬거나 무기를 바꾸면 처음부터 · 피해는 맞는 순간에 (comboTick)
+        const now = performance.now(), wk = !S.eq.weapon ? 'fs' : SP ? 'sp' : wt, q0 = G.cmb, st = q0 && q0.w === wk && q0.step != null && G.cmbT > 0 ? (q0.step + 1) % 5 : 0, T = ST.atkCd * CB.CD[st], A0 = actPose(G, now), ch = !!(A0 && A0.k === 'x' && A0.w === wk && (A0.r || 0) < 0.35 && q0 && q0.s === (st + 4) % 5);
+        const [dx, dy] = tg ? dirTo(tg) : aimDir(onWall() && !far ? 280 : far ? B.r + 10 : B.r + 12);
+        G.atkCd = T; G.cmbT = T + CB.KEEP; G.cmb = { w: wk, wt, s: st, step: st, ch, T: T * 1000, t: 0, i: 0, h: CB.mvOf(wk, st).h.map(h => h * T), tg, dx, dy, king, R0, map: G.map, B, far, SP, RC };
+        G.mot = null; G.poseK = 'x'; G.poseUntil = now + (T + CB.RET) * 1000; G._aim = Math.atan2(dx, dy); G.face = dx < 0 ? -1 : 1;
+      }
+      // 콤보의 시간: 맞는 순간이 되면 피해 · 맞기 전에 기절하거나 자리를 옮기면 그 한 대는 사라짐
+      function comboTick(dt) {
+        if (G.cmbT > 0) G.cmbT -= dt; const q = G.cmb; if (!q || q.i >= q.h.length) return;
+        if (G.dead || G.ptDown || q.map !== G.map || (G.pst && (G.pst.stun > 0 || G.pst.fear > 0 || G.pst.charm > 0)) || (wpT() || 'sw') !== q.wt) { q.i = 9; comboStop(); return; }
+        q.t += dt; while (q.i < q.h.length && q.t >= q.h[q.i]) comboHit(q, q.i++);
+      }
+      const comboStop = () => { G.cmb = null; G.cmbT = 0; if (G.poseK === 'x') { G.poseK = 'a'; G.poseUntil = 0; } };
+      const comboWait = () => !!(G.cmb && G.cmb.i < 1);   // 아직 맞기 전 (준비 동작)
+      // 평타 캔슬: 맞기 전이면 그 한 대가 사라지고, 맞은 뒤면 마무리 동작만 잘리고 다음 공격이 빨라짐
+      function comboCancel() {
+        const q = G.cmb; if (!q) return; const hit = q.i > 0, run = q.t < q.T / 1000; comboStop(); if (!run) return;
+        G.atkCd = Math.min(G.atkCd, hit ? CB.NEXT : CB.CAST); G.cmbN = (G.cmbN || 0) + 1;
+      }
+      function cast(slot, rep) {   // 스킬이 정말 나갔을 때만 평타를 캔슬
+        const id = slotId(S, slot), q = G.cmb, k0 = id && G.cds[id] || 0, re = !!id && (ws.reOn(id) || js.F.reOn(id)), p0 = G.poseUntil, r = cast0(slot, rep);
+        if (!rep && q && G.cmb === q && (r === true || re || k0 <= 0 && (G.cds[id] || 0) > 0)) comboCancel(); return r;
+      }
+      function comboHit(q, i) {
+        const { w, wt, B, far, SP, RC, R0, king } = q, mv = CB.mvOf(w, q.s), K = CB.DMG[q.s] * (B.hits || 1) / q.h.length, z = mv.big || 1; let { dx, dy } = q; if (q.tg && !q.tg.dead) { const d = dirTo(q.tg); if (d[0] * dx + d[1] * dy > 0.3) [dx, dy] = d; }
+        const ox = G.px, oy = G.py - 24; CB.fx(w, q.s, i, ox, oy, dx, dy, R0, king); q.t = Math.max(q.t, q.h[i]);
+        if (q.s === 4 && !i) G.shake = Math.max(G.shake, 2.5);
         if (G.map.M.kind !== 'field' && !vill.gu.rf.fight() && !G.map.M.train) return;
-        uq.basic(dx, dy); js.basic(dx, dy); ws.basic(dx, dy); wpUp();
-        if (onWall() && !far && wt !== 'st') { G.shots.push({ x: ox, y: oy, vx: dx * 420, vy: dy * 420, life: 0.7, dmg: ST.atk * ST.basicK * 0.7, els: [], look: ['light'], pierce: false, hit: new Set(), r: 8, color: '#FFE9A8', color2: '#FFFFFF', mine: true }); return; }   // 성벽 위에서는 칼이 아래까지 닿지 않으므로 검기를 날림 (siege.js)
-        if (wt === 'st') { G.shots.push({ x: ox, y: oy, vx: dx * 380, vy: dy * 380, life: 0.42 * RC, dmg: ST.mag * ST.basicK, els: [], look: ['light'], pierce: false, hit: new Set(), r: 7, color: '#C8A8FF', color2: '#FFFFFF', mine: true }); return; }
-        const pw = WP.base(ST) * B.mul * ST.basicK;
+        if (!i) { uq.basic(dx, dy); js.basic(dx, dy); ws.basic(dx, dy); wpUp(); }
+        if (onWall() && !far && wt !== 'st') { if (!i) G.shots.push({ x: ox, y: oy, vx: dx * 420, vy: dy * 420, life: 0.7, dmg: ST.atk * ST.basicK * 0.7 * CB.DMG[q.s], els: [], look: ['light'], pierce: false, hit: new Set(), r: 8, color: '#FFE9A8', color2: '#FFFFFF', mine: true }); return; }   // 성벽 위에서는 칼이 아래까지 닿지 않으므로 검기를 날림 (siege.js)
+        if (wt === 'st') { G.shots.push({ x: ox, y: oy, vx: dx * 380, vy: dy * 380, life: 0.42 * RC, dmg: ST.mag * ST.basicK * K, els: [], look: ['light'], pierce: false, hit: new Set(), r: 7 * z, color: '#C8A8FF', color2: '#FFFFFF', mine: true }); return; }
+        const pw = WP.base(ST) * B.mul * ST.basicK * K;
         if (B.k === 'shot') {   // 활 · 총 · 표창
           const n = B.n || 1, a0 = Math.atan2(dy, dx), im = B.shot === 'star' ? P.itemImg(S.eq.weapon) : '';
-          for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * (B.spread || 0); G.shots.push({ x: ox + Math.cos(a) * 16, y: oy + Math.sin(a) * 16, vx: Math.cos(a) * B.sp, vy: Math.sin(a) * B.sp, life: R0 / B.sp, dmg: pw, els: [], look: ['light'], wsh: B.shot, wim: im, pierce: !!B.pierce, hit: new Set(), r: B.shot === 'star' ? 10 : 8, color: '#FFF0B0', color2: '#FFFFFF', mine: true }); }
+          for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * (B.spread || 0); G.shots.push({ x: ox + Math.cos(a) * 16, y: oy + Math.sin(a) * 16, vx: Math.cos(a) * B.sp, vy: Math.sin(a) * B.sp, life: R0 / B.sp, dmg: pw, els: [], look: ['light'], wsh: B.shot, wim: im, wz: z, pierce: !!B.pierce, hit: new Set(), r: B.shot === 'star' ? 10 : 8, color: '#FFF0B0', color2: '#FFFFFF', mine: true }); }
           return;
         }
-        const dot = SP ? Math.max(B.dot, 0.5) : B.dot, sw = () => G.mons.forEach(m => {
+        const dot = mv.all ? -1.01 : SP ? Math.max(B.dot, 0.5) : B.dot;
+        G.mons.forEach(m => {
           if (m.dead) return; const q = mPt(m, G.px, G.py - 24), mx = q.x - G.px, my = q.y - (G.py - 24), d = Math.hypot(mx, my);
           if (!(d < R0 + q.rad && (d < 24 + q.rad || (mx * dx + my * dy) / (d || 1) > dot))) return; hitMon(m, pw, []);
           if (!(B.stun || B.slow) || m.dead || m.pvp || m.def.noCC || m.def.noFx || m.def.fxQ === 0) return;
           if (B.stun && Math.random() < B.stun) m.stun = Math.max(m.stun || 0, m.boss ? 0.2 : 0.7); if (B.slow) m.slow = Math.max(m.slow || 0, B.slow * (m.boss ? 0.4 : 1));
         });
-        sw(); const mp = G.map; for (let h = 1; h < (B.hits || 1); h++) setTimeout(() => { if (G.map === mp && !G.dead) sw(); }, h * 120);
       }
       /* v125 귀환 (선생님 11/12: 물약 오른쪽 · 가까운 마을로 바로 · 쿨타임 2분) — 사냥터면 그 지역 마을, 저승 등은 마지막 마을 */
       const RECALL_CD = 120;
@@ -6952,7 +6975,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (pane === 'ysmural' && M.ys) { G.inv = Math.max(G.inv, 0.3); if (G.title) G.title.t += dt; return; }   // v180 선생님 11/23: 벽화 퍼즐 중엔 시간이 멈춤 (몬스터·탄·기술 모두 멈추고 나도 안 다침, 혼자 하는 던전)
         S.play += dt; if (msgT > 0 && (msgT -= dt) <= 0) msgEl.hidden = true;
         if ((G.trackT = (G.trackT || 0) - dt) <= 0) { G.trackT = 0.5; bgmPick(M); setApply(); }   // v190 지역·보스 음악
-        G.atkCd -= dt; G.inv -= dt; G.lastHit += dt; if (G.toolCd > 0) G.toolCd -= dt;   // v229
+        G.atkCd -= dt; comboTick(dt); G.inv -= dt; G.lastHit += dt; if (G.toolCd > 0) G.toolCd -= dt;   // v229
         autoPot(dt);   // v351
         uq.tick(dt); js.tick(dt); ws.tick(dt); cdg.tick(dt); war.tick(dt); quest.tick(dt); road.tick(dt); gather.tick(dt); sj.tick(dt); sb.tick(dt); mj.tick(dt); vill.tick(dt);
         if (G.tailT > 0) G.tailT -= dt;   // v256 순풍 시간
@@ -8282,6 +8305,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       function actPose(o, now) {
         if (o.poseUntil !== o._pu) { o._pu = o.poseUntil; o._ps = now; o._pk = o.poseK || 'c'; }
         if (o.hdU) { if (now < o.hdU) now = o.hdU; else o.hdU = 0; }
+        if (o._pk === 'x') return CB.actOf(o, now);   // 일반 공격 5콤보
         const D = (o._pu || 0) - (o._ps || 0), t = D > 0 ? (now - o._ps) / D : 1;
         if (!(t >= 0 && t < 1)) return null;
         // R·L·S = 팔 각도(라디안: 앞모습 오른팔·왼팔, 옆모습 팔) · bf·bs = 칼날 방향(도, 위=0 · 시계 방향) — null 이면 들고 있던 기울기 그대로
