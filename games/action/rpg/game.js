@@ -1199,7 +1199,8 @@
   }
   @media (max-height: 520px) and (min-width: 600px) { .rg-statui .rg-statwin { grid-template-columns: 130px minmax(0, 1fr); } .rg-statui .rg-alloc { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rg-statui .rg-alloc .rg-sp { grid-column: 1 / -1; } .rg-panel > .sub:has(+ .rg-statui) { display: none; } }
   @media (max-width: 760px) { .rg-setbar button { font-size: 17px; padding: 8px 18px; min-width: 0; flex: 1; } .rg-setbar > span { flex-basis: 100%; } .rg-skset h4 em { float: none; display: block; margin: 2px 0 0; }   /* v217 */
-    .rg-skbar { grid-template-columns: 3fr 1.25fr; gap: 10px; } .rg-skset:not(.fu):not(.ms) { grid-column: 1 / -1; } .rg-skset { padding: 9px 8px 10px; } .rg-skset h4 small { margin-left: 2px; } .rg-deco .rg-slot { min-height: 76px; padding: 12px 2px 4px; font-size: 11.5px; word-break: keep-all; overflow-wrap: anywhere; } .rg-deco .rg-slot .rg-sk { width: 38px; height: 38px; } }
+    .rg-skbar { grid-template-columns: 3fr 1.25fr; gap: 10px; } .rg-skset:not(.fu):not(.ms) { grid-column: 1 / -1; } .rg-skset { padding: 9px 8px 10px; } .rg-skset h4 small { margin-left: 2px; } .rg-deco .rg-slot { min-height: 76px; padding: 12px 2px 4px; font-size: 11.5px; word-break: keep-all; overflow-wrap: anywhere; } .rg-deco .rg-slot .rg-sk { width: 38px; height: 38px; }
+    .rg-deco .rg-row .keys { flex-wrap: wrap; }   /* 스킬 창: 1~5와 빼기가 좁은 화면 밖으로 나가지 않게 */ }
   @media (max-width: 640px) { .rg-forge { grid-template-columns: 1fr; } .rg-defgrid { grid-template-columns: repeat(3, 1fr); } }
   @media (max-height: 520px) {   /* 휴대폰 가로: 게임판을 화면 높이에 꽉 차게 */
     .rg-page .cabinet { max-width: min(100%, calc((100svh - 14px) * 1.7778 + 8px)); padding: 3px; border-radius: 8px; border-width: 2px; }
@@ -6005,7 +6006,7 @@
           if (t === 8 && k >= 7) roll(0.003, ['g', true, false, 9]);
           roll(0.10, () => (Math.random() < 0.6 ? 'hp' : 'mp') + (t + 1));
         }
-        if (!m.dummy) MAT.drop(m.def.name, m.boss, m.boss ? roll : (p, id) => roll(p * window.GoRPGAlive.gatherK(M), id), M);   // 채집물 (materials.js)
+        if (!m.dummy) MAT.drop(m.def.name, m.boss, m.boss ? roll : (p, id) => roll(p * window.GoRPGAlive.gatherK(M) * (1 + (ST.goldP || 0) / 100), id), M);   // 골드 획득 %는 채집물에도 (몬스터 골드가 5분의 1이 되면서 값어치가 줄어든 것을 채움) · 채집물 (materials.js)
         const swP = SX.on && SX.swordSx && M.sx && M.sx !== 'king' ? (m.boss ? SX.swordRate.boss : SX.swordRate.mob) : 0; if (PS && Math.random() < swP) mateD.push('swKing');   // v411 파티원도 따로 굴림
         if (S.reb >= 1 && Math.random() < swP) { const u = newUid(); S.gear[u] = { b: 'swKing', en: 0, q: rollQ(), op: rollOpts(8, optCount(false, m.boss, false)) }; drops.push(regGear(u, S.gear[u])); }   // v150 왕을 죽인 검
         const gotD = []; drops.forEach((id, i) => { const it = ITEMS[id], gt = bulk.loot(id); if (gt === 'got') gotD.push(id); if (gt) setTimeout(() => float(m.x, m.y - m.spr.h - 34 - i * 14, (gt === 'brk' ? '분해: ' : '획득: ') + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : ''), it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
@@ -9194,7 +9195,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           const SF = [['b', '', '⚡ 기본', G.touch ? '5칸' : '숫자 1~5', '기본 스킬'], ['f', ' fu', '✦ 융합', G.touch ? '3칸' : 'Q W E', '융합 스킬'], ['m', ' ms', '🎓 스승', G.touch ? '' : 'R', '스승의 스킬']], sfN = (SF.find(q => q[0] === tab.skf) || [])[4];
           const SL = { b: () => S.slots.map((id, i) => slotHtml(id, i + 1, '비어 있음')), f: () => [0, 1, 2].map(i => slotHtml(S.fslots[i], FKEY[i], '융합만')), m: () => [slotHtml(S.fslots[MS], FKEY[MS], '스승만')] };
           h += `<div class="rg-skbar">${SF.map(([q, c, n, ks, nm]) => `<section class="rg-skset${c}${tab.skf === q ? ' on' : ''}" data-skf="${q}" role="button" tabindex="0" title="눌러서 ${nm}만 보기"><h4>${n}<small>${ks}</small><em>${tab.skf === q ? '✔ 이것만' : '골라 보기'}</em></h4><div class="rg-slots">${SL[q]().join('')}</div></section>`).join('')}</div>`;
-          h += '<p class="sub"><b style="color:#FFD23F">기본 다섯 칸</b>에는 손에 든 무기의 스킬, 전직 스킬, 부직업 스킬을 마음대로 섞어 넣어요. 무기를 바꾸면 그 무기에 맞춰 둔 다섯 칸으로 바뀌어요. <b style="color:#D9B8FF">융합 세 칸</b>에는 융합 스킬만, <b style="color:#5FF0DC">스승 칸</b>에는 지금 스승의 비기가 저절로 들어가요. 전직 스킬, 부직업 스킬, 스승의 비기는 대전에서는 쓸 수 없고, 융합 스킬은 쓸 수 있어요.</p>';
+          h += '<p class="sub"><b style="color:#FFD23F">기본 다섯 칸</b>에는 손에 든 무기의 스킬, 전직 스킬, 부직업 스킬을 마음대로 섞어 넣어요. 무기를 바꾸면 그 무기에 맞춰 둔 다섯 칸으로 바뀌어요. <b style="color:#D9B8FF">융합 세 칸</b>에는 융합 스킬만, <b style="color:#5FF0DC">스승 칸</b>에는 지금 스승의 비기가 저절로 들어가요. 대전에서도 모든 스킬을 쓸 수 있어요. 대전에서는 한 번 쓸 때 상대가 한 번만 맞고, 스킬로 켠 버프는 절반 세기예요.</p>';
           const fuU = fuUsed(S), rank = id => profOf(id) * 1000 + skill(id).lv;
           const skShow = S.skills.concat(SB.all(S).map(d => d.id)).filter(id => { const sk = skill(id); return sk && wsOk(id) && (!tab.skf || tab.skf === (sk.fusion ? 'f' : SB.isM(id) ? 'm' : 'b')); }).sort((a, b) => rank(b) - rank(a));   // 숙련도 높은 순서
           h += `<h4 class="sk-rg">배운 스킬 <small>${skShow.length}개 · 숙련도 높은 순서${tab.skf ? ` · ${sfN}만 보여요 (위 판을 한 번 더 누르면 모두 보여요)` : ''}</small></h4>`;
@@ -9475,7 +9476,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
             ['행운', `장비 +${fm(ST.drop)}% · 채집 +${fm(ST.gather)}%`, '사냥터에서 장비가 떨어질 확률 · 가장 좋은 채집물이 나올 확률', '', '#FFD23F'],
             ['치명타', fm(ST.crit) + '% · ×' + fm(ST.critD), '치명타 확률 · 치명타 피해 배수', pt('crit', '%'), '#FFD23F'],
             ['스킬 쿨타임', '−' + fm((1 - cdK()) * 100) + '%', '스킬 다시 쓰는 시간 (여러 개면 곱해서 줄어요)', [ST.haste ? `<em class="s">민첩 −${fm((1 - 1 / (1 + ST.haste / 100)) * 100)}%</em>` : '', ST.cdr ? `<em class="s">지혜 −${fm(ST.cdr)}%</em>` : '', rebCd() ? `<em class="s">환생 −${fm(rebCd())}%</em>` : '', ST.wCd ? `<em class="g">${WP.TYPE[ST.wt].name} −${fm(ST.wCd * 100)}%</em>` : '', ST.setCdCut ? `<em class="g">세트 −${fm(ST.setCdCut)}%</em>` : ''].filter(Boolean).join(' · ') || '—', '#5CF0E0'],   // v305
-            ['골드 · 경험치', `+${fm(ST.goldP || 0)}% · +${fm(ST.expP || 0)}%`, '장비 옵션으로만 올라요', '', '#FFE45C']
+            ['골드와 채집물 · 경험치', `+${fm(ST.goldP || 0)}% · +${fm(ST.expP || 0)}%`, '장비 옵션으로 올라요. 골드와 채집물은 부직업으로도 올라요', '', '#FFE45C']
           ];
           h += `<div class="rg-detailgrid">${rows.map(([n, v, d2, parts, c2]) => `<div style="--c:${c2}"><span style="color:${c2}">${n}</span><b>${v}</b>${d2 ? `<small>${d2}</small>` : ''}${parts ? `<small class="pt">${parts}</small>` : ''}</div>`).join('')}</div>`;
           h += `<p class="sub" style="margin:10px 0 0">속성 방어 — 몬스터마다 속성이 있어요(이름 앞 동그라미). 원거리 탄·보스 공격은 그 속성 피해 + 상태 효과(화상·느려짐·기절·저주 …), 속성 방어가 높을수록 피해도 효과도 줄어요 (저항 +${fm(PT.sta.edef || 0)}% 포함, 최대 ${D.STAT.defCap}%)</p><div class="rg-defgrid">${Object.keys(ELEM).map(e => `<div style="--c:${ELEM[e].color}"><span style="color:${ELEM[e].color}">${EL_IC[e] || ''} ${ELEM[e].name}</span><b>${fm(ST.edefs[e])}%</b></div>`).join('')}</div>${wpfHtml()}${sj.statHtml()}</div>`;
