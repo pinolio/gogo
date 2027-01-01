@@ -1841,7 +1841,7 @@
         if (crit) { G.shake = Math.max(G.shake, 4); const nw = performance.now(); m.hsT = 75; m.hsU = nw + 75; m.hsA = 4; holdMe(50, nw); }
         gustTry(m, opt, true);   // v255 돌풍 (대전은 확률 절반)
         if (els && els.length) gyNote(m, opt);   // v272 가야금 음표 (대전: 피해 절반 · 탄금 없음)
-        if ((els || []).some(e => ELEM[e].fx === 'holy')) S.hp = Math.min(ST.hp, S.hp + Math.max(1, Math.round(raw * 0.03)));
+        if ((els || []).some(e => ELEM[e].fx === 'holy')) holyHeal(raw * 0.03);
         return raw;
       }
       function duelLose(why) {   // 내 HP 가 0 → 짐
@@ -2847,13 +2847,20 @@
         if (P2.cur > (S.dpsBest || 0)) { S.dpsBest = P2.cur; P2.dirty = true; P2.lastUp = t; G.dirty = true; }
         if (P2.dirty && t - P2.lastUp > 5) { P2.dirty = false; save(true); submitRank(0, true); }   // 5초 동안 안 오르면 기록
       }
+      const HOLY = { rate: 0.015, max: 0.08 };   // v604 빛 속성 흡수 회복 한도: 모아 둔 몫(최대 체력의 8%)까지만 차고, 그 몫은 1초에 1.5%씩 다시 참 (전에는 한도가 없어 한 번 쓰면 체력이 거의 다 찼음)
+      function holyHeal(v) {
+        if (G.dead || S.hp <= 0) return;
+        const t = performance.now(), q = G.holyB || (G.holyB = { t, v: 1 }); q.v = Math.min(1, q.v + (t - q.t) / 1000 * HOLY.rate / HOLY.max); q.t = t;
+        v = Math.min(Math.max(1, Math.round(v)), Math.round(ST.hp * HOLY.max * q.v), ST.hp - S.hp); if (v < 1) return;
+        q.v -= v / (ST.hp * HOLY.max); S.hp += v;
+      }
       function dummyHit(m, dmg, crit, weakHit, els) {
         m.flash = 0.12; m.wobV += (m.x < G.px ? -1 : 1) * (crit ? 7 : 4); if (crit) critBoom(m, performance.now());
         dpsAdd(dmg);
         const elc = els && els.length ? Fx.pal(els[0])[1] : '#FFFFFF';
         G.texts.push({ x: m.x + rand(-10, 10), y: m.y - m.spr.h - 4, text: (crit ? '치명! ' : '') + fmtN(dmg), color: crit ? CRITC : elc, t: 0, big: crit, dmg: true });
         Fx.hit(m.x, m.y - m.spr.h / 2, els, crit);
-        (els || []).forEach(e => { const fx = ELEM[e].fx; if (fx === 'burn') m.burn = { t: 3, dps: dmg * 0.12, tick: 0.5 }; else if (fx === 'slow') m.slow = 2.5; else if (fx === 'curse') m.curse = 4; else if (fx === 'holy') S.hp = Math.min(ST.hp, S.hp + Math.max(1, Math.round(dmg * 0.03))); });
+        (els || []).forEach(e => { const fx = ELEM[e].fx; if (fx === 'burn') m.burn = { t: 3, dps: dmg * 0.12, tick: 0.5 }; else if (fx === 'slow') m.slow = 2.5; else if (fx === 'curse') m.curse = 4; else if (fx === 'holy') holyHeal(dmg * 0.03); });
         return dmg;
       }
       function dummyTick(m, dt) {
@@ -5936,7 +5943,7 @@
           else if (fx === 'slow') m.slow = 2.5 * q;
           else if (fx === 'stun' && !opt.noStun) m.stun = q < 1 ? 0.7 * q : m.boss ? 0.25 : 0.7;
           else if (fx === 'push') { if (m.def.noKnock) return; const a = Math.atan2(m.y - G.py, m.x - G.px), k = q < 1 ? 46 * q : m.boss ? 8 / 3 : 46; /* v146 보스 밀어내기 1/3 · v152 사방신 1/4 */ moveMon(m, Math.cos(a) * k, Math.sin(a) * k); }
-          else if (fx === 'holy') S.hp = Math.min(ST.hp, S.hp + Math.max(1, Math.round(dmg * 0.03 * ST.healK)));
+          else if (fx === 'holy') holyHeal(dmg * 0.03 * ST.healK);
           else if (fx === 'curse') m.curse = 4 * q;   // v87 어둠: 4초 동안 받는 피해 +20%
         });
         if (m.def.ysBoss && !m.ysPh && m.hp <= m.max * 0.1 && !(m.ptR && ptSync() === 'guest')) { ysNavStart(m); return dmg; }   // v379 파티원 쪽은 방장이 정함('ysn')
@@ -6875,37 +6882,30 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       }
 
       /* ---------- 한 틱 ---------- */
-      /* v404 선생님 12/23: 구글 드라이브 음악 179곡에서 골라 지역마다 배치 (곡 이름표 = bgm/README.md · v190 의 6곡 중 bgm·hell·sx·ys·boss 도 그대로 씀)
-       *  마을 5곡 · 사냥터 지역마다 1곡 · 저승 앞/뒤 · 던전마다 1곡 · 넋이 있는 조용한 곳 calm · 보스는 급에 따라 6곡 · 결투장 duel
-       *  가까이(700px) 살아 있는 보스가 있으면 보스 음악, 보스가 사라져도 4초 동안은 유지 · 곡 바꾸기는 GoBGM.swap (줄였다가 바꿈 · 돌아오면 이어서) */
-      const TOWN_BGM = ['town1', 'town1', 'town2', 'town3', 'town3', 'town4', 'town4', 'town5', 'town5'];
-      function bossTrack(M) {   // 이 지도 보스의 급
-        if (M.hell) return 'bossh';
-        if (M.tg) return M.tg === 'boss' ? 'bossz' : 'bosst';
-        if (M.sx) return 'boss';
-        if (M.nk) return M.nd === 'boss' ? 'bossk' : 'bossg';
-        for (const k of ['ys', 'jj', 'cj', 'dr', 'bs']) if (M[k]) return M[k] === 'boss' ? 'bossk' : 'bossg';
-        return 'bossf';
+      /* v605 선생님 1/1 "너무 여러개라 정신이 없다. 구역별로 해서 노래를 하자" · "학생들이 만든 음악으로": 구역 하나에 곡 하나 (마을·건물 안·사냥터가 같은 곡)
+       *  조선은 북부·중부·남부 셋, 일본·명나라·건주여진은 하나씩, 던전·저승·보스·요괴왕·결투장도 하나씩. 모두 학생들이 만든 곡 (곡 이름표 = bgm/README.md)
+       *  가까이(700px) 살아 있는 보스가 있으면 보스 음악, 보스가 사라져도 8초 동안은 유지 · 곡 바꾸기는 GoBGM.swap (줄였다가 바꿈 · 돌아오면 이어서) */
+      const ZONE_BGM = { north: 'town3', mid: 'town1', south: 'f1', jp: 'town4', cn: 'town2', ju: 'f2', dungeon: 'cj', hell: 'hell2', boss: 'bossk', king: 'bossz', duel: 'duel' };
+      function landZone(M) {   // 땅 위의 구역 (위도로 나눔 · 경상도는 다른 곳보다 북쪽까지 남부)
+        if (M.nat && ZONE_BGM[M.nat]) return M.nat;
+        const g = M.geo; if (!g) return ['north', 'north', 'mid', 'mid', 'south', 'south', 'south', 'south', 'south'][clamp(M.region | 0, 0, 8)];
+        return g[1] >= 38.25 ? 'north' : g[1] >= (g[0] > 128 ? 36.95 : 36.05) ? 'mid' : 'south';
       }
-      function mapTrack(M) {
-        const R = clamp(M.region | 0, 0, 8);
+      const bossZone = M => (M.tg === 'boss' ? 'king' : 'boss');
+      function mapZone(M) {
         if (M.arena) return 'duel';
-        if (G.room || M.kind === 'village') return TOWN_BGM[R];   // 건물 안 = 그 마을 음악
-        if (M.hell) return M.gate > 5 ? 'hell2' : 'hell';
-        if (M.tg) return M.tg === 'npc' ? 'calm' : bossTrack(M);
-        if (M.jj) return M.jj === 'boss' ? 'bossk' : M.jj === 'shrine' ? 'calm' : 'jj';
-        if (M.nk) return M.nd === 'boss' ? 'bossk' : M.nd === 'gen' ? 'bossg' : M.nd === 'hub' ? 'calm' : 'cj';
-        if (M.cj) return M.cj === 'boss' ? 'bossk' : M.cj === 'gen' ? 'bossg' : 'cj';
-        if (M.dr) return M.dr === 'boss' ? 'bossk' : M.dr === 'gate' ? 'bossg' : M.dr === 'hub' ? 'calm' : 'dr';
-        if (M.bs) return M.bs === 'boss' ? 'bossk' : M.bs === 'floor' ? 'bossg' : M.bs === 'hub' ? 'calm' : 'bs';
-        if (M.sx) return 'sx';
-        if (M.ys) return 'ys';
-        return 'f' + R;
+        if (G.room || M.kind === 'village') return landZone(M);   // 건물 안 = 그 구역 음악
+        if (M.hell) return 'hell';
+        if (M.tg) return M.tg === 'npc' ? 'dungeon' : bossZone(M);
+        if (M.nk) return M.nd === 'boss' || M.nd === 'gen' ? 'boss' : 'dungeon';
+        if (M.sx === 'king' || M.ys === 'boss' || M.jj === 'boss' || ['boss', 'gen'].includes(M.cj) || ['boss', 'gate'].includes(M.dr) || ['boss', 'floor'].includes(M.bs)) return 'boss';
+        if (M.jj || M.cj || M.dr || M.bs || M.sx || M.ys) return 'dungeon';
+        return landZone(M);
       }
       function bgmPick(M) {
         if (G.bgmMap !== M.id) { G.bgmMap = M.id; G.bossMusic = 0; }   // 지도가 바뀌면 앞 지도의 보스 음악은 바로 끝
-        if (!G.room && G.mons.some(m => !m.dead && m.boss && Math.abs(m.x - G.px) < 700 && Math.abs(m.y - G.py) < 500)) G.bossMusic = 4; else G.bossMusic = Math.max(0, (G.bossMusic || 0) - 0.5);
-        const k = G.bossMusic > 0 && !G.room ? bossTrack(M) : mapTrack(M);
+        if (!G.room && G.mons.some(m => !m.dead && m.boss && Math.abs(m.x - G.px) < 700 && Math.abs(m.y - G.py) < 500)) G.bossMusic = 8; else G.bossMusic = Math.max(0, (G.bossMusic || 0) - 0.5);
+        const k = ZONE_BGM[G.bossMusic > 0 && !G.room ? bossZone(M) : mapZone(M)];
         BGM.swap('bgm/' + k + '.mp3', { keep: !/^boss|^duel/.test(k) });
       }
       function update(dt) {
@@ -7609,9 +7609,9 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           + H('숙련도') + ul([`사냥터와 던전에서 <b>몬스터가 가까이 있을 때 스킬을 쓰면</b> 숙련도가 올라요. 최고는 <b>${BOOK.PMAX}</b>이에요.`, '다시 쓰는 시간이 긴 스킬은 한 번 쓸 때 더 많이 올라요. 오를수록 다음 숙련도까지 더 오래 걸려요.', '숙련도 1마다 피해가 2% 늘고, 20을 넘으면 1%씩 늘어요. 회복과 보호막은 그 절반이에요.', '환생해도 숙련도는 그대로예요.'])
           + H('융합 스킬') + ul([`융합 스킬은 <b>시즌마다 달라져요</b>. 지금은 시즌 ${SF.CUR}이고 모두 <b>${SF.ids.length}가지</b>예요. 무기마다 7가지, 주직업마다 1가지, 부직업마다 6가지라서 한 사람이 <b>14가지</b> 가운데 셋을 골라 써요.`, `정해진 짝의 <b>숙련도가 모두 ${BOOK.PMAX}</b>이 되면 스스로 깨우쳐요. 스킬 창(${kn('sk')})의 <b>융합</b>에서 <b>언제 어디서든</b> 할 수 있고, 언제나 성공해요.`, `깨우친 스킬은 <b>융합 스킬 칸</b> ${['fq', 'fw', 'fe'].map(kn).join(' ')}에 넣어요. 재료 스킬은 <b>없어지지 않아요</b>.`, '전직 스킬은 그 직업의 숙련도, 부직업 스킬은 그 부직업의 숙련도를 봐요.', '스승의 비기와 다른 부직업끼리는 융합하지 않아요.'])
           + tbl(['재료', '쓸 수 있을 때'], [['기본 · 지역 스킬 두 개', '그 무기를 들었을 때'], ['전직 스킬 + 무기 스킬', '그 주직업이고 그 무기를 들었을 때'], ['부직업 스킬 + 든 무기의 스킬', '그 부직업일 때 (모습이 무기를 따라 바뀜)'], ['같은 부직업 스킬 두 개', '그 부직업일 때']])
-          + H('속성') + ul(['칼, 주먹, 화살로만 치는 스킬은 원소가 없는 <b style="color:#DCE9FF">물리</b> 스킬이에요. 약점을 찌르지 못하는 대신 막히는 속성도 없고, 대전에서는 상대의 물리 방어로 막아요.', '몬스터 이름 앞 동그라미가 속성이에요. <b>약점 속성</b>으로 때리면 피해 ×1.3, 같은 속성이면 ×0.7이에요.', '약점: 불은 물, 물은 번개, 번개는 땅, 땅은 바람, 바람은 불, 빛은 번개, 어둠은 빛에 약해요.', '효과: 불은 화상, 물은 느려짐, 바람은 밀어내기, 땅은 큰 피해, 번개는 기절, 빛은 체력 흡수, 어둠은 저주(받는 피해 +20%)예요.', '몬스터의 속성 공격도 같은 효과를 줘요. 속성 방어가 높으면 줄어들어요.']);
+          + H('속성') + ul(['칼, 주먹, 화살로만 치는 스킬은 원소가 없는 <b style="color:#DCE9FF">물리</b> 스킬이에요. 약점을 찌르지 못하는 대신 막히는 속성도 없고, 대전에서는 상대의 물리 방어로 막아요.', '몬스터 이름 앞 동그라미가 속성이에요. <b>약점 속성</b>으로 때리면 피해 ×1.3, 같은 속성이면 ×0.7이에요.', '약점: 불은 물, 물은 번개, 번개는 땅, 땅은 바람, 바람은 불, 빛은 번개, 어둠은 빛에 약해요.', '효과: 불은 화상, 물은 느려짐, 바람은 밀어내기, 땅은 큰 피해, 번개는 기절, 빛은 체력 흡수(최대 체력의 8%까지, 그다음은 1초에 1.5%씩), 어둠은 저주(받는 피해 +20%)예요.', '몬스터의 속성 공격도 같은 효과를 줘요. 속성 방어가 높으면 줄어들어요.']);
         if (t === 'job') {
-          return H('스승과 제자') + ul([`<b>60명의 스승</b>이 조선, 명, 청, 일본의 마을에서 제자를 기다려요. 주직업 30가지마다 두 분씩이에요. 광장 가까이에서 말을 걸어 보세요.`, '<b>지금 주직업의 스승</b>에게서만 배워요. 두 분 가운데 마음에 드는 분을 골라 모시고, 나중에 다른 분께도 배울 수 있어요.', '가르침은 <b>입문, 수련, 비법, 전수</b> 네 번이에요. 골드는 들지 않아요.', '지금 스승의 <b>힘</b>은 늘 켜져 있어요. 가르침을 받을수록 하나씩 더 켜져요.', '스승은 언제든지 바꿀 수 있어요. 받은 가르침과 숙련도는 그대로 남고, 앞 스승의 비기와 힘만 쉬어요. 주직업을 바꿨을 때도 같아요.'])
+          return H('주직업(무기)과 전직') + ul(MJ.help()[1]) + tbl(['무기', '두 직업'], MJ.help()[0]) + H('스승과 제자') + ul([`<b>60명의 스승</b>이 조선, 명, 청, 일본의 마을에서 제자를 기다려요. 주직업 30가지마다 두 분씩이에요. 광장 가까이에서 말을 걸어 보세요.`, '<b>지금 주직업의 스승</b>에게서만 배워요. 두 분 가운데 마음에 드는 분을 골라 모시고, 나중에 다른 분께도 배울 수 있어요.', '가르침은 <b>입문, 수련, 비법, 전수</b> 네 번이에요. 골드는 들지 않아요.', '지금 스승의 <b>힘</b>은 늘 켜져 있어요. 가르침을 받을수록 하나씩 더 켜져요.', '스승은 언제든지 바꿀 수 있어요. 받은 가르침과 숙련도는 그대로 남고, 앞 스승의 비기와 힘만 쉬어요. 주직업을 바꿨을 때도 같아요.'])
             + tbl(['가르침', '조건', '비기'], BOOK.LNAME.map((t, i) => [`${'①②③④'[i]} ${t}`, `그 직업의 숙련도 ${MJ.PMAX}, Lv.${BOOK.LV[i]}${i ? `, 비기 숙련도 ${BOOK.SKN[i]}` : ''}${i === 3 ? ', 환생 1번' : ''}`, ['비기를 배워요', '닿는 곳이 20% 넓어져요', '마무리 동작이 이어져요', '완성돼요. 쓸 때 스승의 모습이 함께 나타나요'][i]]))
             + H('비기 쓰기') + ul([`비기는 청록색 <b>스승 칸</b> ${kn('fr')}에 저절로 들어가요. 그 직업의 무기를 들었을 때 써요.`, '비기는 <b>융합하지 않아요</b>. 그 대신 전직 스킬보다 세고, 가르침을 받을수록 크게 자라요.', '싸우면서 비기를 쓸수록 비기 숙련도가 올라 더 세져요.'])
             + H('스승 60명') + tbl(['직업', '스승', '비기'], WP.SIDS.flatMap(w => [0, 1].flatMap(p => MS60.of(w + p).map(nm => { const M = BOOK.MASTER[nm]; return [`${wpN(w)} · ${M.way}`, `<b style="color:${M.col}">${nm}</b> ${M.natN} 📍 ${M.town}`, `${MS60.BYN[nm].name}<br>${UQ.passTxt(nm).map(x => `<span style="color:#FF86E0">★ ${x.n}</span> ${x.t}`).join('')}`]; }))));
@@ -7630,7 +7630,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           + H('일곱 구슬과 시간의 틈') + ul(['던전마다 <b>Lv3을 혼자</b> 깨면 구슬을 하나 받아요. 파티로 깨면 구슬은 없어요.', '일곱 구슬을 모두 모으면 마지막 던전 <b>시간의 틈</b>에 갈 수 있어요. 여기는 혼자 들어가요.', '각 던전을 이번 시즌에 가장 먼저 깬 사람은 <b>최초</b> 타이틀을 받아요.']); }
         if (t === 'quest') return H('오늘의 부탁') + ul(['이장 댁 「부탁」 칸에서 날마다 <b>3개</b>를 받아요.', '세 개를 다 하면 <b>전설 장비</b>를 받아요. Lv.100 전에는 바로 입을 수 있는 장비도 함께 받아요. 계정마다 하루 한 개이고, 거래할 수 없어요.', '한국 시간 밤 12시에 새 부탁으로 바뀌어요.'])
           + H('마을 이야기') + ul(['마을마다 하나씩, <b>9개가 차례로</b> 이어져요. 의주 이장님부터 시작해요.', '모두 끝내면 타이틀 <b>「팔도의 은인」</b>을 얻어요.'])
-          + H('채집') + ul(GA.help()[1]) + tbl(['채집', '숙련도 0 → 10 → 20 → 30 → 40 → 50'], GA.help()[0]) + H('주직업(무기)과 전직') + ul(MJ.help()[1]) + tbl(['무기', '두 직업'], MJ.help()[0]) + H('부직업(채집)') + ul(SJ.help()[1]) + tbl(['채집', '착한 길, 중간 길, 어둠의 길'], SJ.help()[0])
+          + H('채집') + ul(GA.help()[1]) + tbl(['채집', '숙련도 0 → 10 → 20 → 30 → 40 → 50'], GA.help()[0]) + H('부직업(채집)') + ul(SJ.help()[1]) + tbl(['채집', '착한 길, 중간 길, 어둠의 길'], SJ.help()[0])
           + H('사냥터에서 생기는 일') + ul(['<b>보물 상자</b>: 풀숲 어딘가에 숨어 있어요. 상자를 열면 6시간 뒤에 가 본 다른 사냥터에 새 상자가 생겨요.', '<b>샛길</b>: 이정표가 있는 사냥터에는 샛길이 있어요. 끝에서 만난 사람의 부탁을 들어주면 보너스 스탯이나 속성 저항을 받아요. 환생해도 사라지지 않아요.', `<b>길가의 부탁</b>: 한반도 곳곳의 스테이지 ${SD.SPOTS.length}곳에도 부탁하는 사람이 있어요. 보상은 샛길과 같아요. 가 본 곳은 지도에 <b>느낌표</b>로 보여요.`, `<b>일본·중국으로 가는 길</b>: Lv.${KR.GATE_LV}부터 부산에서 배를 타면 일본, 의주에서 압록강을 건너면 중국이에요. 사냥터는 Lv.100부터 150까지이고, 이곳에서는 쓰러져도 장비가 사라지지 않아요. 지도 창 위쪽의 나라 단추로 지도를 바꿔 볼 수 있어요.`, '<b>황금 도깨비</b>: 가끔 나타나요. 달아나기 전에 잡으면 골드를 많이 줘요.', '<b>도움이 필요한 사람</b>: 상인, 길 잃은 아이, 약초 할머니를 도와주면 보답을 받아요.', '화살표가 보이면 따라가 보세요.'])
           + H('타이틀') + tbl(['타이틀', '얻는 방법'], D.TITLES.map(x => [`<b style="color:${x.color}">${x.name}</b>`, x.how]));
         if (t === 'with') return H('파티') + ul(['파티는 <b>던전</b>과 <b>저승</b>에서만, <b>두 사람</b>이 함께해요. 사냥터에서는 맺을 수 없어요.', '던전 입구의 <b>던전 지킴이</b>(저승은 <b>저승차사</b>)에게 말을 걸어요.', '<b>⚡ 빠른 매칭</b>은 같은 던전, 같은 단계를 찾는 사람과 저절로 이어져 바로 들어가요. 기다리는 동안 그 마을을 떠나지 마세요.', '<b>파티 모집</b>은 신청한 사람을 보고 받을 수 있어요.', `레벨 차이가 ${PT.lvGap}보다 크면 맺을 수 없어요. 같은 서버에 있어야 해요.`, '경험치와 골드는 몬스터에게 준 피해만큼 나눠 받아요. 장비는 1.5배로 잘 나오고 번갈아 받아요.', '던전 안에서 다음 방으로 가려면 두 사람이 <b>같은 출구</b>에 서야 해요.', '던전에서는 방장이 단계를 고르고, 두 사람 모두 조건이 맞아야 해요.', '파티원이 쓰러지면 곁에 <b>10초</b> 있어 주세요. 다시 일어나요.'])
