@@ -1829,6 +1829,8 @@
         const pp = net.peers.get(G.duel.opp);
         return { pvp: true, cid: G.duel.opp, x: pp ? pp.x : 0, y: pp ? pp.y : 0, r: 14, spr: { w: 32, h: 56 }, lvl: G.duel.oppLv, mdef: 0, hp: 1, max: 1, dead: false, def: { colors: {} }, name: G.duel.nick, flash: 0, cd: 9, hx: 0, hy: 0 };
       }
+      /* 대전에서만 낮추는 예전 기본 스킬: 가만히 선 상대에게 초당 공격력의 5.8~8.4배가 들어가던 것을 융합 스킬만큼(2.6~3배)으로 (선생님 1/1 · 사냥 세기는 그대로) */
+      const DUELK = { paljin: 0.34, jeomhyeol: 0.4, geomgi: 0.43, makibishi: 0.38, danggadok: 0.385, hyeongui: 0.4, fujifire: 0.45 };
       function duelHit(m, base, els, opt) {   // 내가 상대를 맞힘 → 방어 전 피해를 보냄 (상대 게임이 방어를 빼고 받음)
         const D2 = G.duel; if (!D2 || D2.st !== 'fight') return 0;
         if (m.hitCd > 0) return 0; m.hitCd = 0.12;   // 한 번에 여러 갈래가 맞으면 하나만
@@ -6447,7 +6449,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (own && Fx.useV) { if (Fx.fuAt) Fx.fuAt(G.px, G.py); Fx.useV('f:' + sk.name, sk.els); }   // v153 융합 마법은 비슷한 기본 마법 그림을 빌려 씀 · v286 융합 전용 연출(두 원소 구슬·이름·둘째 그림)
         if (sk.kind === 'bolt') {
           const [dx, dy] = aimDir(420), n = sk.count || 1, sp = 430 * (sk.speed || 1);
-          for (let i = 0; i < n; i++) { const a = Math.atan2(dy, dx) + (i - (n - 1) / 2) * 0.18; G.shots.push({ x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.1, dmg: base, els, pierce: !!sk.pierce, hit: new Set(), r: 9, color: col, color2: col2, mine: true, sid: own ? null : sk.id, vid: own ? 'f:' + sk.name : sk.id }); }
+          for (let i = 0; i < n; i++) { const a = Math.atan2(dy, dx) + (i - (n - 1) / 2) * 0.18; G.shots.push({ x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.1, dmg: base, els, pierce: !!sk.pierce, hit: new Set(), r: 9, color: col, color2: col2, mine: true, pk: DUELK[sk.id], sid: own ? null : sk.id, vid: own ? 'f:' + sk.name : sk.id }); }
         } else if (sk.kind === 'nova') {
           const r = sk.radius || 120; Fx.nova(ox, oy, r, els); G.shake = Math.max(G.shake, r > 150 ? 6 : 3);
           G.mons.forEach(m => { if (!m.dead && mDist(m, ox, oy) < r) hitMon(m, base, els); });
@@ -6468,7 +6470,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           }
         } else if (sk.kind === 'pool') {
           const m = nearest(360), p = m ? { x: m.x, y: m.y - 8 } : { x: ox + G.fx * 120, y: G.py + G.fy * 120 };
-          G.pools.push({ x: p.x, y: p.y, r: sk.radius || 90, t: 0, dur: sk.dur || 4, tick: 0, dmg: base * (sk.poolTick || 0.35), els, color: col, color2: col2, vid: own ? 'f:' + sk.name : null });   // v286 vid = 융합 장판 그림
+          G.pools.push({ x: p.x, y: p.y, r: sk.radius || 90, t: 0, dur: sk.dur || 4, tick: 0, dmg: base * (sk.poolTick || 0.35), pk: DUELK[sk.id], els, color: col, color2: col2, vid: own ? 'f:' + sk.name : null });   // v286 vid = 융합 장판 그림
         } else if (sk.kind === 'dash') {
           const [dx, dy] = aimDir(sk.len || 220); if (spear()) { G.poseK = 's'; G.poseUntil = performance.now() + 460; G._aim = Math.atan2(dx, dy); G.mot = null; } G.dash = { dx, dy, left: sk.len || 220, hit: new Set(), dmg: base, els, color: col, pvpK: 1 / (((D.SKBAL || {}).dash || {}).pow || 1) };   // v334 대전(사람)에게는 예전 위력
           G.inv = 0.45; Fx.dash(G.px, G.py - 22, dx, dy, sk.len || 220);
@@ -7082,7 +7084,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           if (s.mine) {
             for (const m of G.mons) {
               if (m.dead || s.hit.has(m)) continue;
-              if (mDist(m, s.x, s.y) < s.r) { s.hit.add(m); hitMon(m, s.dmg, s.els, s.uq ? { uq: true, noStun: true } : undefined); Fx.shotHit(s); if (!s.pierce) return false; }
+              if (mDist(m, s.x, s.y) < s.r) { s.hit.add(m); hitMon(m, s.dmg * (m.pvp && s.pk || 1), s.els, s.uq ? { uq: true, noStun: true } : undefined); Fx.shotHit(s); if (!s.pierce) return false; }
             }
           } else if (Math.hypot(G.px - s.x, G.py - 24 - s.y) < 16 + s.r) { hitPlayer(s.dmg, s.lvl, s.el, s); if (s.onHit) s.onHit(s); return false; }
           else if (G.tgK && !s.nm && !G.dead && Math.hypot(G.px - s.x, G.py - 24 - s.y) < 56 + s.r) { s.nm = true; tgGauge(2); }   // v327 탄을 아슬아슬하게 피함
@@ -7091,7 +7093,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         // 장판
         G.pools = G.pools.filter(p => {
           p.t += dt; p.tick -= dt;
-          if (p.tick <= 0) { p.tick = 0.5; G.mons.forEach(m => { if (!m.dead && Math.hypot(m.x - p.x, m.y - 8 - p.y) < p.r + (m.boss ? Math.max(m.r, (m.spr.w || 60) * 0.26) : m.r)) hitMon(m, p.dmg, p.els, { noStun: true }); }); }
+          if (p.tick <= 0) { p.tick = 0.5; G.mons.forEach(m => { if (!m.dead && Math.hypot(m.x - p.x, m.y - 8 - p.y) < p.r + (m.boss ? Math.max(m.r, (m.spr.w || 60) * 0.26) : m.r)) hitMon(m, p.dmg * (m.pvp && p.pk || 1), p.els, { noStun: true }); }); }
           return p.t < p.dur;
         });
         // 효과 (떨어지는 마법은 시간이 되면 피해)
