@@ -550,7 +550,7 @@
       tag: '🏆 EVENT 결과 · 신호등 구구단', title: '11월 구구단 이벤트<br>명예의 전당', sub: '1·2·3등을 축하해요! 1등 <b>+200P</b> · 2등 <b>+150P</b> · 3등 <b>+100P</b>', ribbon: '🎁 정보교육부로 와서 상품 타 가세요!', cta: '구구단 하러 가기' },
     // v199 선생님 11/24: Skillcom Fight 정식 오픈 배너 (6.25. 하늘 배너는 내림)
     { id: 'scfight', until: '2026-12-11' /* v308 내림 */, href: '#scfight', art: 'img/hero/scfight.jpg', pos: '60% 50%', theme: ['#5A1A12', '#C8452A'],
-      tag: 'NEW · Skillcom Fight 정식 오픈', title: 'RPG 캐릭터로<br>3D 마법 대결!', sub: 'skillcom RPG 에서 키운 <b>능력치·마법 8칸</b> 그대로! 1~4 · QWER 로 마법을 쏘고 컴퓨터·친구와 1:1 · 2:2, <b>RPG 에서 이긴 보스</b>와도 다시 겨뤄요.', cta: '대결하러 가기', v: 199 },
+      tag: 'NEW · Skillcom Fight 정식 오픈', title: 'RPG 캐릭터로<br>3D 마법 대결!', sub: 'skillcom RPG 에서 키운 <b>능력치·마법 8칸</b> 그대로! 1~5 · QWE 로 마법을 쏘고 컴퓨터·친구와 1:1 · 2:2, <b>RPG 에서 이긴 보스</b>와도 다시 겨뤄요.', cta: '대결하러 가기', v: 199 },
     // v206 크리스마스 타자연습 배너 (12월 이벤트 예정)
     { id: 'xmastyping', until: '2026-12-23' /* v409 선생님 12/23: 배너 모두 내림 */, href: '#typing', art: 'img/hero/xmas_typing.jpg', pos: '70% 50%', theme: ['#123A2A', '#C8202A'],
       tag: 'CHRISTMAS · 12월 이벤트', title: '선물 상자를<br>타자로 열어라!', sub: (Date.now() >= Date.parse('2026-12-01T00:00:00+09:00') ? '눈 내리는 크리스마스 마을에 <b>선물 상자 낱말</b>이 떨어져요 · 눈밭에 닿기 전에 빨리 쳐서 열어 주세요. <b>12월 이벤트 진행 중!</b>' : '눈 내리는 크리스마스 마을에 <b>선물 상자 낱말</b>이 떨어져요 · 눈밭에 닿기 전에 빨리 쳐서 열어 주세요. <b>12월 이벤트</b>로 열릴 예정이에요!'), cta: '타자연습 하러 가기', v: 206 },

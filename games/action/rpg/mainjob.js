@@ -16,7 +16,7 @@
 (function () {
   'use strict';
   const WP = window.GoRPGWeapon, SB = window.GoRPGSubSkill, SJ = window.GoRPGSubJob, BOOK = window.GoRPGBook, P2 = Math.PI * 2;
-  const CFG = { FEE: 50000, NEED: WP.MAX, KILL: 1, SKILL: 1, BOSS: 20, GAP: 15 }, PMAX = 50, SUM = Array.from({ length: PMAX + 1 }, (_, n) => Math.round(10000 * (n / PMAX) ** 1.6)), NEED = [0, 20, 40], RATE = [3.6, 4.2, 4.8];
+  const CFG = { FEE: 100000, NEED: WP.MAX, KILL: 1, SKILL: 1, BOSS: 20, GAP: 15 }, PMAX = 50, SUM = Array.from({ length: PMAX + 1 }, (_, n) => Math.round(10000 * (n / PMAX) ** 1.6)), NEED = [0, 20, 40], RATE = [3.6, 4.2, 4.8];
   const COL = ['#FFB45A', '#8FD8FF'];   // 첫째 · 둘째 직업의 색
   const JOB = {
     sw: [
@@ -313,7 +313,7 @@
     const force = (J, n) => `<ul>${words(J.s, Math.max(0, n) / PMAX).map(t => `<li>${t}</li>`).join('')}<li class="${n >= PMAX ? '' : 'no'}">숙련도 50: ${words(J.top).join(', ')}</li></ul>`;
     // 스킬 창 「전직」
     function jobHtml() {
-      const j = cur(); let h = '<div class="rg-sj">'; if (j) { const b = bar(j.k), on = !!held(S(), X0.ST()); h += `<section class="sjm" style="--c:${COL[j.p]}"><header>${pic(j.w, 52)}<div><em>${WP.TYPE[j.w].name} 전직</em><b>${j.J.n}</b><u><i style="width:${b.w}%"></i></u><small>${b.nx}</small></div><strong>${b.n}<small>/50</small></strong></header>${force(j.J, b.n)}</section>${on ? '' : `<p class="sub"><b style="color:#FFB36B">${WP.TYPE[j.w].name}을(를) 들어야</b> 직업의 힘과 전직 스킬을 쓸 수 있고 숙련도도 올라요.</p>`}<h4>전직 스킬 <small>「내 스킬」에서 기본 스킬 칸 1~4에 넣어 써요</small></h4>${skills(j.k)}<h4>숙련도 올리는 방법</h4><ol><li>${WP.TYPE[j.w].name}을(를) 들고 적 쓰러뜨리기 +${CFG.KILL}점, 보스 +${CFG.BOSS}점 (내 레벨보다 ${CFG.GAP} 넘게 낮은 적은 빼고)</li><li>전직 스킬로 쓰러뜨리면 +${CFG.SKILL}점 더</li><li>숙련도 50이 되면 스승에게서 스킬을 배울 수 있어요</li></ol>`; } else h += `<p class="rg-gtn">아직 주직업이 없어요. 무기 숙련도가 <b style="color:#FFD23F">${CFG.NEED}</b>이 되면 마을 <b>이장 댁 「주직업」</b>에서 그 무기의 두 직업 가운데 하나로 전직해요.</p>`;
+      const j = cur(); let h = '<div class="rg-sj">'; if (j) { const b = bar(j.k), on = !!held(S(), X0.ST()); h += `<section class="sjm" style="--c:${COL[j.p]}"><header>${pic(j.w, 52)}<div><em>${WP.TYPE[j.w].name} 전직</em><b>${j.J.n}</b><u><i style="width:${b.w}%"></i></u><small>${b.nx}</small></div><strong>${b.n}<small>/50</small></strong></header>${force(j.J, b.n)}</section>${on ? '' : `<p class="sub"><b style="color:#FFB36B">${WP.TYPE[j.w].name}을(를) 들어야</b> 직업의 힘과 전직 스킬을 쓸 수 있고 숙련도도 올라요.</p>`}<h4>전직 스킬 <small>「내 스킬」에서 기본 스킬 칸 1~5에 넣어 써요</small></h4>${skills(j.k)}<h4>숙련도 올리는 방법</h4><ol><li>${WP.TYPE[j.w].name}을(를) 들고 적 쓰러뜨리기 +${CFG.KILL}점, 보스 +${CFG.BOSS}점 (내 레벨보다 ${CFG.GAP} 넘게 낮은 적은 빼고)</li><li>전직 스킬로 쓰러뜨리면 +${CFG.SKILL}점 더</li><li>숙련도 50이 되면 스승에게서 스킬을 배울 수 있어요</li></ol>`; } else h += `<p class="rg-gtn">아직 주직업이 없어요. 무기 숙련도가 <b style="color:#FFD23F">${CFG.NEED}</b>이 되면 마을 <b>이장 댁 「주직업」</b>에서 그 무기의 두 직업 가운데 하나로 전직해요.</p>`;
       return h + `<h4>무기마다 두 직업</h4>${WS.map(w => `<p class="sub" style="margin:8px 0 0"><b style="color:#FFD23F">${WP.TYPE[w].name}</b> 숙련도 ${wl(w)}/${CFG.NEED}</p>${two(w, 1)}`).join('')}</div>`;
     }
     function chiefHtml() {   // 이장 댁 「주직업」
@@ -327,6 +327,6 @@
       tick(dt) { if ((chk -= dt) <= 0) { chk = 0.5; learn(); } }
     };
   }
-  const help = () => [WS.map(w => [`<b style="color:#FFD23F">${WP.TYPE[w].name}</b>`, JOB[w].map((J, p) => `<b style="color:${COL[p]}">${J.n}</b> ${J.d}`).join('<br>')]), [`무기 숙련도가 <b>${CFG.NEED}</b>이 되면 마을 <b>이장 댁 「주직업」</b>에서 그 무기의 두 직업 가운데 하나로 전직해요. 비용은 <b>50,000 G</b>이고, 언제든 같은 값으로 바꿀 수 있어요.`, '직업마다 숙련도가 따로 있고, 바꿔도 사라지지 않아요. 그 무기를 들고 적을 쓰러뜨리면 올라요.', '직업마다 <b>전직 스킬 3가지</b>가 있어요. 직업 숙련도 <b>0, 20, 40</b>에서 저절로 익히고 기본 스킬 칸 1~4에 넣어 써요. 그 무기를 들었을 때만 쓸 수 있고, 융합 재료로는 쓸 수 없어요.', '직업 숙련도가 <b>50</b>이 되면 위인 <b>스승</b>을 찾아가 스승의 스킬을 배울 수 있어요.']];
+  const help = () => [WS.map(w => [`<b style="color:#FFD23F">${WP.TYPE[w].name}</b>`, JOB[w].map((J, p) => `<b style="color:${COL[p]}">${J.n}</b> ${J.d}`).join('<br>')]), [`무기 숙련도가 <b>${CFG.NEED}</b>이 되면 마을 <b>이장 댁 「주직업」</b>에서 그 무기의 두 직업 가운데 하나로 전직해요. 비용은 <b>100,000 G</b>이고, 언제든 같은 값으로 바꿀 수 있어요.`, '직업마다 숙련도가 따로 있고, 바꿔도 사라지지 않아요. 그 무기를 들고 적을 쓰러뜨리면 올라요.', '직업마다 <b>전직 스킬 3가지</b>가 있어요. 직업 숙련도 <b>0, 20, 40</b>에서 저절로 익히고 기본 스킬 칸 1~5에 넣어 써요. 그 무기를 들었을 때만 쓸 수 있고, 융합 재료로는 쓸 수 없어요.', '직업 숙련도가 <b>50</b>이 되면 위인 <b>스승</b>을 찾아가 스승의 스킬을 배울 수 있어요.']];
   window.GoRPGMainJob = { CFG, JOB, ROWS, SUM, PMAX, COL, jobOf, lvOf, lv, best, fix, held, stat, has, all, engine, help };
 })();

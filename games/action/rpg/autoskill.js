@@ -61,8 +61,8 @@
   function engine(X) {
     const { G, js } = X, last = {}, bad = {}; let wait = 0, idleAt = performance.now(), slept = false, now = 0, mpSaid = 0;
     const A = () => { const S = X.S(); if (!S.auto || !S.auto.m) S.auto = norm(S.auto); return S.auto; };
-    const idOf = k => { if (k === 'atk') return 'atk'; const S = X.S(), i = +k[1]; return (i >= 4 ? S.fslots[i - 4] : S.slots[i]) || null; };
-    const KEYS = ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'];
+    const idOf = k => { if (k === 'atk') return 'atk'; const S = X.S(), i = +k[1]; return (i >= 5 ? S.fslots[i - 5] : S.slots[i]) || null;   /* 0~4 기본 · 5~7 융합 · 8 스승 */ };
+    const KEYS = ['m0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'];
     const ruleOf = id => rule(id, isJ(id) || id === 'atk' ? null : X.skill(id));
     const mode = id => (id ? A().m[id] || 0 : 0);
     const any = () => !!mode('atk') || KEYS.some(k => mode(idOf(k)));
@@ -101,7 +101,7 @@
       if (R.low && !(hpP() < Math.max(30, a.hp))) return false;
       if (R.hp && hpP() < R.hp) return false;
       if (R.ally && !ally(R.ally === 'pet')) return false;
-      if (R.fuse && !S.fslots.some(q => q && !isF(q))) return false;
+      if (R.fuse && !S.fslots.some(q => q && !isF(q) && !isJ(q))) return false;
       if (R.shield && G.shield) return false;
       const els = sk && !isF(id) && !sk.sbk ? sk.els : [], fu = !j && !!sk.fusion, L = near(R.r); if (!L.length) return false;
       const good = L.filter(m => R.own ? ok(m, ['light'], false) || m.aggro : ok(m, els, fu)); if (!good.length) return false;
