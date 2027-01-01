@@ -659,7 +659,7 @@
     crit: { name: '치명타 확률', max: 8 },
     critD: { name: '치명타 피해', max: 30 },
     mpReg: { name: '마나 회복', max: 30 },
-    goldP: { name: '골드 획득', max: 30 },
+    goldP: { name: '골드와 채집물 획득', max: 30 },
     expP: { name: '경험치 획득', max: 18 },
     glyph: { name: '글자 방패', max: 10, special: true, txt: v => `스킬을 쓸 때 ${v}% 확률로 글자 방패 — 다음 피해 1번을 막음 (대전 절반)` },   // v310 왕인의 천자문 책갑 고정 옵션
     psnHeal: { name: '약봉지 꿰뚫기', max: 2, special: true, txt: v => `독에 안 걸림 · 독 구름을 밟으면 0.5초마다 체력 ${v}% 회복` },   // v302 송상현의 붉은 조복 고정 옵션

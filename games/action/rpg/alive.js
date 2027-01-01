@@ -161,7 +161,7 @@
     /* ---------- 들어올 때 ---------- */
     function enter(M) {
       run = null; const map = G.map; if (M.kind === 'village') {
-        setTimeout(() => { if (G.map !== map || G.dead || X.pane()) return; const p = party(M)[0], c = climate(zone(M), today()), T = []; if (fairNow(M)) T.push(`오늘은 ${M.name} 장날이에요`); if (p) T.push(p.s); if (U.festNote && U.festNote(M)) T.unshift(U.festNote(M)); if (!T.length && c) T.push(c === 'dry' ? '비가 오래 오지 않아 먹을거리와 약재 값이 올랐어요' : '장마가 길어 소금과 땔감 값이 올랐어요'); if (T.length) X.say(T.join(' · '), 4.5); }, 1800); return;
+        setTimeout(() => { if (G.map !== map || G.dead || X.pane() || (S().lv < 2 && !S().kills)) return; /* 처음 온 사람에게는 첫걸음 안내부터 */ const p = party(M)[0], c = climate(zone(M), today()), T = []; if (fairNow(M)) T.push(`오늘은 ${M.name} 장날이에요`); if (p) T.push(p.s); if (U.festNote && U.festNote(M)) T.unshift(U.festNote(M)); if (!T.length && c) T.push(c === 'dry' ? '비가 오래 오지 않아 먹을거리와 약재 값이 올랐어요' : '장마가 길어 소금과 땔감 값이 올랐어요'); if (T.length) X.say(T.join(' · '), 4.5); }, 1800); return;
       }
       if (M.kind !== 'field' || !U.okField()) return; const r = rumorsAt(M.id, today()).find(q => !done('e', q.v)); if (r) setTimeout(() => { if (G.map === map && U.okField() && !run) begin(r, M); }, 900);
       const g = GT[LF.wxNow(LF.zoneOf(M))]; if (g && !r && gatherK(M) !== 1 && Date.now() - ding > 20 * 6e4) { ding = Date.now(); setTimeout(() => { if (G.map === map && !run) X.say(g, 3); }, 2500); }

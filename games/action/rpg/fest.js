@@ -62,7 +62,7 @@
       L.forEach(k => { const q = GAME[k]; out.push({ name: n ? `조선에서 온 ${q.n}꾼`.replace('윷놀이꾼', '윷놀이꾼') : q.who[0], img: q.who[1][n], h: 64, color: f.color, key: 'fest', fest: k, nearSay: q.say }, { name: `${q.n} 터`.replace('그네 터', '그네').replace('강강술래 터', '강강술래 등불'), img: q.img, h: q.h, color: f.color, key: 'fest', fest: k, still: true }); });
       const A = [['npc_vil1', 'tf_kr15'], ['tf_jp23', 'tf_jp15'], ['tf_cn23', 'tf_cn15'], ['npc_ju3', 'npc_ju4']][n]; for (let i = 0; i < one; i++) out.push({ name: `${f.n[n]}을 맞은 이웃`.replace('쇼가쓰을', '쇼가쓰를').replace('셋쿠을', '셋쿠를').replace('맞이을 맞은', '맞이하는').replace('단오을', '단오를'), img: A[i], h: i ? 50 : 64, color: f.color, lines: (n ? [`${f.n[n]} 잘 보내세요!`, `${f.food[n]} 냄새가 참 좋지요?`] : f.say).slice(i).concat(f.say.slice(0, i && !n ? 1 : 0)) }); return out;
     }
-    const note = V => { const f = now(); return f ? `지금은 ${f.n[nat(V)]} 명절이에요. 마을에서 ${f.games.map(k => GAME[k].n).join('와 ')} 놀이가 벌어졌어요` : ''; };
+    const note = V => { const f = now(); return f ? `지금은 ${f.n[nat(V)]} 명절이에요. 마을에서 ${f.games.map(k => GAME[k].n).join(', ')} 판이 벌어졌어요` : ''; };
     /* ---------- 창 ---------- */
     function calHtml(V) {
       const f = now(), n = nat(V), ate = f && al.done('fe', V.id);
