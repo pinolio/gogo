@@ -6,7 +6,7 @@
  *  쳐들어온 적과 때(균열·나라 전쟁·요괴왕)는 riftui.js 의 것을 그대로 씀. 성벽 체력은 화면마다 따로 셈(서버에는 적지 않음)
  * ========================================================= */
 (function () {
-  const C = { GATE: 12000, WALL: 16000, HIT: 40, BIG: 160, UP: 0.5, FIX: 0.02, CLIMB: 0.05, CLIMBERS: 2, ONWALL: 16, ARROW: 1.5, RANGE: 380, DMG: 0.05, STONE: 2.6 };   // 문·벽 체력, 적이 한 번 칠 때, 우두머리, 아래에서 위로 칠 때의 몫, 싸움이 끝난 뒤 1초에 고치는 몫, 사다리로 오를 확률·수·머무는 초, 궁수가 쏘는 사이·거리·피해(최대 체력의 몫), 아래에서 던지는 사이
+  const C = { GATE: 18000, WALL: 24000, HIT: 40, BIG: 160, UP: 0.5, FIX: 0.02, CLIMB: 0.05, CLIMBERS: 4, ONWALL: 16, ARROW: 1.5, RANGE: 380, DMG: 0.05, STONE: 2.6 };   // 문·벽 체력, 적이 한 번 칠 때, 우두머리, 아래에서 위로 칠 때의 몫, 싸움이 끝난 뒤 1초에 고치는 몫, 사다리로 오를 확률·수·머무는 초, 궁수가 쏘는 사이·거리·피해(최대 체력의 몫), 아래에서 던지는 사이
   const NM = { l: '서쪽', r: '동쪽', u: '북쪽', d: '남쪽' };
   function engine(X) {
     const { G, TS, Fx } = X, rnd = (a, b) => a + Math.random() * (b - a); let sg = null;
@@ -49,7 +49,7 @@
       const p = L[0][1], c = nav.near(p.tx + rnd(-24, 24), p.ty, 3); return c < 0 ? null : { s: p, c, t: 40 };
     }
     function strike(p, m) {
-      if (p.hp <= 0) return true; const d = m.r > 20 ? C.BIG : C.HIT; p.hp = Math.max(0, p.hp - d); p.fl = 0.2; Fx.burst(p.bx + rnd(-30, 30), p.by + rnd(-6, 22), 6, Fx.pal('earth')); if (Math.random() < 0.25) X.float(p.bx, p.by - 20, `-${d}`, '#FFB36B', false);
+      if (p.hp <= 0) return true; const d = m.r > 20 ? C.BIG : m.cr ? C.HIT / 8 : C.HIT; p.hp = Math.max(0, p.hp - d); p.fl = 0.2; Fx.burst(p.bx + rnd(-30, 30), p.by + rnd(-6, 22), 6, Fx.pal('earth')); if (Math.random() < 0.25) X.float(p.bx, p.by - 20, `-${d}`, '#FFB36B', false);
       if (p.hp <= 0) fall(p); else if (!p.gate && !m.up && m.r <= 20 && Math.random() < C.CLIMB && G.mons.filter(q => q.up && !q.dead).length < C.CLIMBERS) mount(m, p); return p.hp <= 0;
     }
     function mount(m, p) {   // 사다리를 걸고 성벽 위로

@@ -5988,6 +5988,7 @@
         Fx.death(m.x, m.y - m.spr.h / 2, m.def.colors, m.boss); Fx.coins(m.x, m.y - m.spr.h / 2, m.boss ? 14 : Math.min(6, 2 + Math.floor(m.gold / 8)));
         if (m.boss) { G.shake = 10; G.flash = 0.35; G.hitstop = 0.12; G.slowmo = HITFX.slow; sfxBoom(); Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFE45C'); setTimeout(() => Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFFFFF'), 160); if (!m.def.cjBoss && !m.def.ndBoss && G.title === tt0) G.title = { t: 0, text: '보스 처치!', sub: m.name }; }   /* v295 이무기는 이긴 화면 글(보상)을 그대로 */   // v274 마지막 한 방 슬로 모션 + 큰 쇼크웨이브
         // 떨어뜨리는 물건
+        if (m.cr && Math.random() >= window.GoRPGArmy.C.PAY) { markDirty(); return; }   // 큰 싸움의 졸개는 넷에 하나만 물건을 떨어뜨림 (army.js)
         const M = G.map.M, t = M.dropR != null ? M.dropR : M.region, k = ((M.dropNo || M.no) - 1) % 10, drops = [];   // v134 특별 지역은 고른 몬스터의 사냥터 기준
         // v60 장비는 떨어질 때마다 새 장비(옵션 무작위) · 드랍률 올림: 보통 6% · 정예 2.5%(사냥터 4번째부터) · 물약 10%
         //  보스: 장비 1개 + 25% 로 1개 더 · 마지막 보스(사냥터 90) 35% 전설 · 마지막 사냥터 3곳(98~100) 0.3% 전설
@@ -6871,7 +6872,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         (G.npcs || []).forEach(n => {
           const d = Math.hypot(G.px - n.x, G.py - n.y);
           if (n.sayT > 0) n.sayT -= dt;
-          if (n.life) return;   // 살아가는 마을 사람은 townsfolk.js 가 움직임
+          if (n.life || n.sq) return;   // 군사 부대는 army.js · 살아가는 마을 사람은 townsfolk.js 가 움직임
           if (n.walker) {   // 마을 사람: 큰길에서 좌우로 천천히 · 내가 가까이 오면 멈춰서 말 걸기
             if (d < 90) { n.vx = 0; if (!n.near) { n.near = true; n.say = pick(n.def.lines); n.sayT = 3.2; } }
             else { n.near = false; n.wt -= dt; const sp = n.spd || 32, rg = n.range == null ? 60 : n.range; if (n.wt <= 0) { n.wt = rand(1.5, 3.5); n.vx = rg && Math.random() < 0.6 ? (Math.random() < 0.5 ? -1 : 1) * sp : 0; if (Math.abs(n.x - n.hx) > rg) n.vx = Math.sign(n.hx - n.x) * sp; } else if (n.vx && Math.abs(n.x - n.hx) > rg + 4 && Math.sign(n.vx) === Math.sign(n.x - n.hx)) n.vx = -n.vx; }   // v80 병사: 순찰 폭(range)·빠르기(spd)
@@ -7232,7 +7233,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         // 나무·건물·몬스터·나 — 아래쪽(sy)이 큰 것이 앞
         const list = [];
         for (const o of map.objs) { if (o.x > cx + W + 40 || o.x + o.img.width < cx - 40 || o.y > cy + H + 40 || o.y + o.img.height < cy - 40) continue; list.push({ y: o.sy, o }); }
-        G.mons.forEach(m => { if (!m.dead && !m.pvp) list.push({ y: m.y, m }); });
+        G.mons.forEach(m => { if (!m.dead && !m.pvp && !(m.cr && (m.x < cx - 90 || m.x > cx + W + 90 || m.y < cy - 20 || m.y > cy + H + 130))) list.push({ y: m.y, m }); });
         (G.npcs || []).forEach(n => { if (n.life && (n.x < cx - 60 || n.x > cx + W + 60 || n.y < cy - 20 || n.y > cy + H + 90)) return; if ((n.walker || n.worker) && (n.x < cx - 130 || n.x > cx + W + 130 || n.y < cy - 20 || n.y > cy + H + 170)) return;   // 화면 밖 사람은 그리지 않음 (v533)
           list.push({ y: n.y, n }); });
         if (net) net.peers.forEach(pp => list.push({ y: pp.y, pp }));
@@ -7557,6 +7558,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         n.topY = top; npcTags(c, { ...n, def: { ...n.def, name: '잡화상' } }, top + 2, now);
       }
       function npcTags(c, n, y, now) {
+        if (n.sq) return;   // 큰 싸움의 군사와 졸개는 이름을 겹쳐 쓰지 않음 (army.js)
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
         c.strokeText(n.def.name, n.x, y - 6); c.fillStyle = n.def.color || '#9AE6FF'; c.fillText(n.def.name, n.x, y - 6);
         let top = y - 22;
@@ -7566,6 +7568,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         }
         if (n.say && n.sayT > 0) (G.sayQ || (G.sayQ = [])).push([n, top]);   // v158 말풍선은 맨 마지막에 (비석·건물에 가려지지 않게) — sayFlush
       }
+      const sqCv = {};
       function drawArmy(c, n, now) {
         const im = img79(n.def.img), H0 = Math.round((n.def.h || 64) * (n.scale || 1));
         c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(n.x, n.y, n.still ? 28 : 16, 5, 0, 0, Math.PI * 2); c.fill();
@@ -7573,7 +7576,8 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         /* 12/31 동작 장면을 옆으로 이어 붙인 띠 그림(vm_…)이 오면 첫 장면만 씀: 전에는 띠 전체를 한 사람으로 보고 가로 1만 칸짜리 그림을 매번 새로 만들어 휴대폰이 멈췄음 (메아리 동굴 산적 두목) */
         const iw = im.naturalWidth > im.naturalHeight * 6 ? ((Object.values(D.VMON).find(v => v[0] === n.def.img) || [])[1] || im.naturalHeight) : im.naturalWidth;
         const h = H0, w = Math.round(iw * h / im.naturalHeight), y = Math.round(n.y - h + 3);
-        if (!n.cv) { const z = 2, [cv, cx] = P.mk(w * z, h * z); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, iw, im.naturalHeight, 0, 0, w * z, h * z); n.cv = cv; }   // v83 병사도 팔다리 움직임 (그림을 한 번 줄여 둠)
+        if (!n.cv && n.sq) n.cv = sqCv[n.def.img + h];   // 큰 싸움의 군사는 같은 그림을 함께 씀 (한 명마다 다시 굽지 않게)
+        if (!n.cv) { const z = 2, [cv, cx] = P.mk(w * z, h * z); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, iw, im.naturalHeight, 0, 0, w * z, h * z); n.cv = cv; if (n.sq) sqCv[n.def.img + h] = cv; }   // v83 병사도 팔다리 움직임 (그림을 한 번 줄여 둠)
         const TF = window.GoRPGTownsfolk, wn = n.moving && !n.still && TF && TF.walkName(n.def.img), wim = wn && img79(wn); if (!n.moving && !n.still && TF && TF.walkName(n.def.img)) img79(TF.walkName(n.def.img));   // 옆으로 걷는 그림 (townsfolk.js · 서 있을 때 미리 받음)
         if (wim) { const g = TF.gait(n), z = h / TF.TWH / (/^tf_/.test(n.def.img) ? im.naturalHeight / 170 : 1); TF.drawWalk(c, [wim, 0, wim.naturalWidth / 24], n.def.img, g.dir, g.d / (z * TF.TWH / 64), n.face, n.x, n.y + 3, z); npcTags(c, n, y, now); return; }
         c.save(); c.translate(n.x, y); if (n.face < 0) c.scale(-1, 1); c.translate(-w / 2, 0);
@@ -8123,7 +8127,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (m.slow > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; c.drawImage(Fx.glow('#5AB8F5', 24), MX - 24, MY - sp.h / 2 - 24); c.restore(); if (Math.random() < 0.1) Fx.emit({ x: MX + rand(-10, 10), y: MY - rand(0, sp.h), vx: 0, vy: 20, life: 0.5, size: 2, color: '#BDE8FF', shape: 'star', add: true }); }
         if (m.curse > 0 && Math.random() < 0.15) Fx.emit({ x: MX + rand(-10, 10), y: MY - rand(4, sp.h), vx: 0, vy: -30, life: 0.7, size: 3, color: '#B08AFF', shape: 'glow', add: true });   // v87 저주
         if (m.burn && Math.random() < 0.4) Fx.emit({ x: MX + rand(-sp.w / 3, sp.w / 3), y: MY - rand(4, sp.h * 0.8), vx: rand(-10, 10), vy: rand(-80, -40), life: 0.5, size: rand(3, 5), color: pick(['#FFE45C', '#FF9A3D', '#E8402A']), shape: 'glow', add: true });
-        if ((m.hp < m.max || m.aggro) && !m.boss) {
+        if (m.cr ? m.aggro : (m.hp < m.max || m.aggro) && !m.boss) {
           const bw = 36, hpw = bw * Math.max(0, m.hp / m.max); m.hpShow = m.hpShow == null ? hpw : m.hpShow + (hpw - m.hpShow) * 0.1;
           c.fillStyle = '#0A0E24'; c.fillRect(m.x - bw / 2 - 1, y - 9, bw + 2, 6); c.fillStyle = '#FFE45C'; c.fillRect(m.x - bw / 2, y - 8, m.hpShow, 4); c.fillStyle = '#FF5A5F'; c.fillRect(m.x - bw / 2, y - 8, hpw, 4); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(m.x - bw / 2, y - 8, hpw, 1);
           c.font = '11px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
@@ -9998,7 +10002,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         else if (e.code === 'KeyF' || e.code === 'Enter') {
           if (net && net.peers.size) { let pp = null, bd = 70; net.peers.forEach(q => { const dd = Math.hypot(G.px - q.x, G.py - q.y); if (dd < bd) { bd = dd; pp = q; } }); if (pp) { askTrade(pp); return; } }
           if (G.room) { const n = (G.npcs || []).find(q => Math.hypot(G.px - q.talk.x, G.py - q.talk.y) < q.talk.r * 1.4); if (n) talk(n); return; }
-          const nv = (G.npcs || []).find(q => Math.hypot(G.px - q.x, G.py - q.y) < 70); if (nv && nv.key === 'dgguard') { talk(nv); return; } /* v372 F·Enter 로도 던전 지킴이 단계 창 */ if (nv) { nv.say = pick(nv.def.lines); nv.sayT = 3.2; return; }
+          const nv = (G.npcs || []).find(q => !q.sq && Math.hypot(G.px - q.x, G.py - q.y) < 70); if (nv && nv.key === 'dgguard') { talk(nv); return; } /* v372 F·Enter 로도 던전 지킴이 단계 창 */ if (nv) { nv.say = pick(nv.def.lines); nv.sayT = 3.2; return; }
           const tx = Math.floor(G.px / TS); const b = G.map.doors.find(x => Math.abs(x.door.x - tx) <= 1 && Math.abs((x.door.y + 1) * TS - G.py) < 48); if (b) { G.onDoor = b; enterRoom(b); }
         }
       }

@@ -71,7 +71,7 @@
   /* ---------- 화면. U = guildui.js 가 넘겨주는 것 { W, call, okField, row, bar, left, vName, jo, F, news } ---------- */
   const NT = FO.NAT, NCOL = ['#7CF0A0', '#FF9FD6', '#FFD23F', '#FFA766'], AIDER = ['npc_guard', 'sg_ninja', 'jo_monk', 'rs_ju0'], KEEPER = ['수성장', '성 지키는 반가시라', '성 지키는 수비', '성 지키는 우크신'], nn = n => NT[n][1];
   function engine(X, U) {
-    const { G } = X, S = () => X.S(), { row, bar, left, vName, jo, F } = U, dm = () => U.W().dm || null; let busy = false, sp = 0, cap = null, seen = 0, hud = 0;
+    const { G } = X, S = () => X.S(), { row, bar, left, vName, jo, F } = U, dm = () => U.W().dm || null; let busy = false, sp = 0, cap = null, big = null, seen = 0, hud = 0; const AR = window.GoRPGArmy.engine(X);
     const cur = () => { const M = dm(); return M && M.inv.find(x => x.ok == null && x.till > Date.now()) || null; }, got = I => Math.min(I.need, I.own + I.aid + I.hunt), here = () => { const I = cur(); return I && G.map && !G.room && onRoad(I, GU.RS[G.map.M.id]) ? I : null; }, my = id => ((dm() || {}).my || {})[id] || 0;
     const ally = j => { const M = dm(); return M.ally[j] > FO.dayNo(Date.now()); }, tie = j => { const r = dm().rel[j]; return ally(j) ? ['동맹', '#7CF0A0'] : r < CFG.COLD ? ['견제', '#FF9A8A'] : r >= CFG.ALLY ? ['가까움', '#8FE3FF'] : ['서로 살핌', '#FFD23F']; };
     const PN = j => `${jo(nn(PAIR[j][0]), '과', '와')} ${nn(PAIR[j][1])}`, RN = r => { const R = GU.ROAD[r]; return `${jo(vName(R.a), '과', '와')} ${vName(R.b)} 사이`; };
@@ -108,13 +108,15 @@
     }
     /* ---------- 싸움터 ---------- */
     function enter(M) {
-      sp = 2; cap = null; const I = here(); if (!I || !U.okField()) return; X.say(`요괴왕의 군세가 ${jo(vName(I.v), '으로', '로').replace('울으로', '울로')} 가고 있어요. 요괴를 물리쳐 침공을 막으세요!`, 5);
+      sp = 2; cap = big = null; const I = here(); if (!I || !U.okField()) return; X.say(`요괴왕의 군세가 ${jo(vName(I.v), '으로', '로').replace('울으로', '울로')} 가고 있어요. 요괴를 물리쳐 침공을 막으세요!`, 5);
       [I.n, ...I.al].forEach((n, j) => { const p = X.roadSpot(100 + j * 60, 420 + j * 80); if (p) G.npcs.push({ key: 'troop', def: { name: j ? `${nn(n)} 원군` : `${nn(n)} 군사`, img: AIDER[n], h: 66, color: NCOL[n], lines: [j ? '동맹의 약속을 지키러 왔소.' : '여기가 뚫리면 마을이 위험하오!'] }, worker: true, x: p.x, y: p.y, hx: p.x, hy: p.y, face: j ? -1 : 1, ph: j * 2, wt: 1, vx: 0, vy: 0, walker: true, range: 40, spd: 26 }); });
     }
     function put(M, p, o, k) { const m = X.mk(Object.assign({}, M.mon, o), M.rec); Object.assign(m, { inv: true, x: p.x, y: p.y, hx: p.x, hy: p.y, noRespawn: true, aggro: true }); m.max = m.hp = Math.round(m.hp * k); G.mons.push(m); return m; }
     function tick(dt) {
       const I = cur(); if (I && I.id !== seen && G.map && !G.room) { seen = I.id; if (!here()) X.say(`요괴왕이 ${nn(I.n)}의 ${jo(vName(I.v), '으로', '로').replace('울으로', '울로')} 쳐들어왔어요. 세상 소식에서 살펴보세요`, 5); }
-      hud = 0; const h = here(); if (!h || !U.okField() || G.dead) return; hud = h; const M = G.map.M; if ((sp -= dt) > 0) return; sp = 9; const L = G.mons.filter(m => m.inv && !m.dead); if (L.length >= 6) return;
+      hud = 0; const h = here(); if (big && !h) big.o.stop = 1; if (big) big.run(dt); if (!h || !U.okField() || G.dead) return;
+      if (!big && !X.sync()) { const p = X.roadSpot(260, 560) || X.roadSpot(140, 900), M0 = G.map.M, T = [h.n, ...h.al]; if (p) { const o = { x: p.x, y: p.y, big: true, make: (x, y) => Object.assign(put(M0, { x, y }, { name: `요괴왕의 졸개 ${M0.mon.name}` }, 1.2), { aggro: false }), arm: () => [AIDER[T[Math.floor(Math.random() * T.length)]], '군사'] }; big = { o, run: AR.field(o) }; } }   // 요괴왕의 졸개 떼와 여러 나라 군사 (army.js)
+      hud = h; const M = G.map.M; if ((sp -= dt) > 0) return; sp = 9; const L = G.mons.filter(m => m.inv && !m.cr && !m.dead); if (L.length >= 6) return;
       for (let i = 0; i < 3; i++) { const p = X.roadSpot(220, 520); if (p) put(M, p, { name: `요괴왕의 졸개 ${M.mon.name}`, kind: 'aggro' }, 1.2); }
       if (!cap) { const p = X.roadSpot(360, 800); if (p) { cap = put(M, p, { name: `요괴왕의 선봉장 ${M.mon.name}`, h: Math.round((M.mon.h || 64) * 1.6), kind: 'aggro' }, 12); Object.assign(cap, { hb: true, exp: cap.exp * 8, gold: cap.gold * 8, atk: Math.round(cap.atk * 1.4), r: 22 }); } }
     }
