@@ -80,7 +80,7 @@
     /* ---- 소굴이 있는 사냥터 ---- */
     function field(M) {
       const r = live().find(x => x.st === M.id); if (!r || !U.okField() || P && P.map === G.map) return; const p = X.roadSpot(280, 640) || X.roadSpot(140, 900); if (!p) return;
-      P = { r, map: G.map, x: p.x, y: p.y, t: 0, sp: 0.8, end: 0, big: 0 }; G.title = { t: 0, text: '도적 소굴', sub: `${jo(vName(r.v), '을', '를')} 괴롭히는 도적이 숨어 있어요 · 현상금 ${F(r.pot)} G` }; X.say(`도적 ${F(rest(r))}명이 남았어요. ${CFG.JOIN}명 넘게 물리치면 현상금을 몫만큼 받아요`, 5);
+      P = { r, map: G.map, x: p.x, y: p.y, t: 0, sp: 0.8, end: 0, big: 0 }; const tc = window.GoRPGTeach.den(S(), r.n), tx = [150, -150, 0].find(a => !X.solid(G.map, p.x + a, p.y + (a ? 20 : 60))); if (tc && tx != null) G.npcs.push({ key: 'sjt', def: tc, x: p.x + tx, y: p.y + (tx ? 24 : 64), face: -1, ph: 1, smith: true }); G.title = { t: 0, text: '도적 소굴', sub: `${jo(vName(r.v), '을', '를')} 괴롭히는 도적이 숨어 있어요 · 현상금 ${F(r.pot)} G` }; X.say(`도적 ${F(rest(r))}명이 남았어요. ${CFG.JOIN}명 넘게 물리치면 현상금을 몫만큼 받아요`, 5);
     }
     function mob(M, p, boss, i) {
       const [img, nm] = BANDIT[P.r.n][i % 2], m = X.mk(Object.assign({}, M.mon, { name: boss ? `${nm} 두목` : nm, kind: 'aggro' }), M.rec); Object.assign(m, { rd: 'ev', evk: 'den', bd: P.r.id, nd: { def: { name: boss ? `${nm} 두목` : nm, img, h: boss ? 82 : 66, color: '#FF9A8A' }, ph: Math.random() * 6 }, x: p.x, y: p.y, hx: p.x, hy: p.y, noRespawn: true, el: null, spr: Object.assign({}, m.spr, { w: boss ? 62 : 52, h: boss ? 80 : 64, wait: false }) }); if (M.rec <= 10) m.kind = 'calm';
