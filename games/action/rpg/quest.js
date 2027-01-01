@@ -117,11 +117,14 @@
       giveLet() { const q = st(); if (q.let !== reg()) return; q.let = -1; bump('let'); },
       take() { const q = st(); if (q.st >= STORY.length || q.on || reg() !== q.st) return; q.on = 1; X.save(); },
       reward() { const q = st(); if (!all(q) || q.got) return ''; const low = X.S().lv < 100; if (!X.room(low ? 2 : 1)) { X.say(`가방이 가득 찼어요. ${low ? '두 칸을' : '한 칸을'} 비우고 다시 받아 주세요!`, 3); return ''; } const n = X.legend(); if (!n) return ''; const f = low ? X.fit() : ''; q.got = 1; X.save(); X.ding(); G.title = { t: 0, text: '오늘의 부탁 보상!', sub: `전설 장비 「${n}」${f ? ` · 바로 쓰는 장비 「${f}」` : ''}` }; X.say(f ? `「${f}」은(는) 지금 입을 수 있어요! 「${n}」은(는) 레벨 100부터예요.` : `전설 장비 「${n}」을(를) 받았어요!`, 6); return n; },   // v441 Lv.100 전에는 지금 레벨에 맞는 정예 장비도 함께
+      talkAt() {   // 부탁하는 사람 = 「대화하기」 대상 (game.js talkTick)
+        const R = !A.s && A.map === G.map && sideOf(), p = R && !sideDone(R) && npcAt(); return p ? { x: p.x, y: p.y, r: 62, top: p.y - R.npc[2] - 24, go: () => { if (X.sync()) X.say('이 부탁은 혼자 있을 때 할 수 있어요.', 4); else if (X.free()) X.open(); } } : null;
+      },
       tick(dt) {
         if (A.map !== G.map) { A.map = G.map; A.s = null; A.w = 0.9; A.met = 0; A.hint = null; }
         if (!G.map || G.dead || G.ptDown) { if (G.dead && A.s && A.s.k != null) { (A.s.mv || []).forEach(m => { m.dead = true; }); A.s = null; A.w = 1; } return; }
         if (!A.s) { const R = sideOf(), p = R && npcAt(); if (p) { const d = Math.hypot(G.px - p.x, G.py - p.y); if (R.spot && !sideDone(R)) { if (A.hint == null && d > 170 && (A.w -= dt) <= 0) { A.hint = 12; X.say(`이 근처에서 「${R.npc[0]}」의 부탁을 들을 수 있어요. 하늘색 화살표 쪽이에요!`, 4); } else if (A.hint > 0) A.hint -= dt; }   // 들어온 뒤 12초 동안만 화살표
-          if (d > 120 || (A.met === 2 && !X.sync())) A.met = 0;   /* 2 = 파티원 때문에 못 함: 혼자가 되면 다시 */ else if (d < 58 && !A.met && !sideDone(R) && X.free()) { A.met = 1; if (X.sync()) { A.met = 2; X.say('이 부탁은 혼자 있을 때 할 수 있어요.', 4); } else X.open(); } return; } if (!here()) return; if (X.sync()) { if (!A.told) { A.told = 1; X.say('마을 이야기는 혼자 있을 때 할 수 있어요.', 4); } return; } if ((A.w -= dt) > 0) return; const i = st().st; A.s = { i, k: 0 }; G.title = { t: 0, text: STORY[i].name, sub: `${STORY[i].year} · 마을 이야기 ${i + 1}/9` }; begin(0); return; }
+          return; } if (!here()) return; if (X.sync()) { if (!A.told) { A.told = 1; X.say('마을 이야기는 혼자 있을 때 할 수 있어요.', 4); } return; } if ((A.w -= dt) > 0) return; const i = st().st; A.s = { i, k: 0 }; G.title = { t: 0, text: STORY[i].name, sub: `${STORY[i].year} · 마을 이야기 ${i + 1}/9` }; begin(0); return; }
         const s = A.s; if (X.sync()) { (s.mv || []).forEach(m => { m.dead = true; }); if (s.sd) { A.met = 2; X.say('파티원이 와서 부탁을 멈췄어요. 혼자 있을 때 다시 할 수 있어요.', 4); } A.s = null; A.told = 0; return; } const [t, n, a, , how, sec] = step(); s.t += dt;
         if (s.left > 0) { s.left -= dt; if (s.left <= 0) return fail('시간이 다 됐어요. 처음부터 다시 해 볼까요?'); }
         if (cur().fall && t !== 'back') falling(cur().fall, dt); if (!A.s || step()[0] !== t) return;
@@ -187,7 +190,7 @@
     function sideNpc(L, now) {   // 샛길 끝에 서 있는 사람
       const R = sideOf(), p = R && npcAt(); if (!p) return; const [nm, id, h] = R.npc, dn = sideDone(R), bk = A.s && A.s.sd && step()[0] === 'back', bob = id === 'v:jo_hurt1' ? 0 : Math.sin(now / 520) * 1.2, f = G.px < p.x - 6 ? -1 : 1;
       L.push({ y: p.y, drp: c => art(c, id, p.x, p.y + bob, h, f, 1) });
-      L.push({ y: 99996, drp: c => { tag(c, nm, p.x, p.y - h - 8, '#9AE6FF'); if (bk || (!dn && !A.s)) mark(c, p.x, p.y - h - 38, now); if (dn && near(p, 110)) tag(c, '덕분에 잘 지내고 있어요. 고마워요!', p.x, p.y + 20, '#FFF6C2', 12); } });
+      L.push({ y: 99996, drp: c => { tag(c, nm, p.x, p.y - h - 8, '#9AE6FF'); if (bk || (!dn && !A.s && !(G.talkN && G.talkN.x === p.x))) mark(c, p.x, p.y - h - 38, now); if (dn && near(p, 110)) tag(c, '덕분에 잘 지내고 있어요. 고마워요!', p.x, p.y + 20, '#FFF6C2', 12); } });
     }
     const how2 = v => v === 'set' || v === 'lit';
     return E;

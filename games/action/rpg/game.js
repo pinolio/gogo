@@ -1658,7 +1658,7 @@
         G.px = room.startL.x; G.py = room.startL.y; G.fx = 0; G.fy = -1; G.onDoor = null; G.keys = {};
         if (room.M.train) { trainStart(room); return; }   // v144 훈련장
         const main = G.npcs.find(n => !n.guard);
-        G.title = null; say(main ? `${main.def.name}에게 가까이 가면 이야기할 수 있어요` : room.M.name, 2.6);
+        G.title = null; say(main ? `${main.def.name}에게 가까이 가서 「대화하기」를 누르세요` : room.M.name, 2.6);
         netRoom();
       }
       /* ---------- v42 온라인 (net.js) ---------- */
@@ -3500,7 +3500,7 @@
           const push = g.side === 'l' ? mx < -0.3 && G.px < e : g.side === 'r' ? mx > 0.3 && G.px > W - e : g.side === 'u' ? my < -0.3 && G.py < e : my > 0.3 && G.py > Hh - e;
           if (!push) return; const k = g.side === 'l' || g.side === 'r' ? G.py / TS : G.px / TS; if (k >= g.a0 - 2 && k <= g.a1 + 3) hit = true; });
         if (!hit && my < -0.3) (map.dgs || []).forEach(d => { const T = MAPBY[d.to], k0 = T && dgKeyOf(T); if (hit || !k0 || k0 === 'hell') return; const p = arrivePos(map, d.to); if (p && Math.abs(G.px - p.x) < 48 && G.py < p.y + 8 && G.py > p.y - 3 * TS) hit = true; });
-        if (!hit) return; G.dgSaid2 = true; say('🛡 던전은 걸어서 못 들어가요 · 근처의 던전 지킴이에게 가까이 가서 말을 걸고 단계를 골라 주세요', 3.2); setTimeout(() => { G.dgSaid2 = false; }, 4000);
+        if (!hit) return; G.dgSaid2 = true; say('🛡 던전은 걸어서 못 들어가요 · 근처의 던전 지킴이에게 가까이 가서 「대화하기」를 누르고 단계를 골라 주세요', 3.2); setTimeout(() => { G.dgSaid2 = false; }, 4000);
       }
       function dgGuards() {   // v358 선생님 12/15 23:14: 던전 입구마다 던전 지킴이 (말 걸면 단계 고르기)
         const map = G.map; if (!map || dgKeyOf(map.M) || G.room) return; const add = (to, how, x, y) => { const k = dgKeyOf(MAPBY[to]); if (!k || k === 'hell') return;
@@ -6862,10 +6862,42 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       // v69 저승차사 강림: Lv.100 이 되면 마지막 마을(도원수 진영) 큰길 오른쪽에 나타남
       const hellNpc = map => (map.hellAt && S.lv >= D.MAX_LV ? [{ key: 'hell', def: D.HELL.npc, x: map.hellAt[0] * TS, y: map.hellAt[1] * TS, face: -1, ph: 1, smith: true }] : []);   // 큰 도시마다 큰길 오른쪽 (선생님 12/26 21:43)
       const hellHome = () => ((MAPBY[S.home] || {}).big ? S.home : D.HELL.home);   // 저승에서 나오면 들어갔던 큰 도시로
+      /* ---------- 대화하기 (선생님 1/1): 가까이 가도 저절로 열리지 않음. 머리 위 「대화하기」를 누르거나, 「대화」로 바뀐 공격 칸·공격 키(스페이스)·F 로 엶
+       *  G.talkN = 지금 말을 걸 수 있는 대상 { n(사람), x, y, map, go() } · 싸우는 중(나를 쫓는 적이 가까움)에는 공격 칸을 바꾸지 않음 */
+      const TALK_R = 60, TALKP = ['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'sect', 'siege', 'board', 'stele', 'annal', 'envoy', 'sjt'];
+      const talkable = n => !n.guard && (TALKP.includes(n.key) || !!vill.al.PANE[n.key]);   // 창이 열리는 사람 (나머지는 한마디만)
+      const talkOn = () => { const t = G.talkN; return t && t.map === G.map && !pane && !toon && !G.dead && !G.ptDown && !G.paused && !G.duel ? t : null; };
+      const talkBtn = () => { const t = talkOn(); return t && !G.talkFoe ? t : null; };   // 공격 칸을 「대화」로 바꿀 때
+      function talkGo(t) { if (!t) return false; G.keys = {}; G.btnDown = {}; G.onNpc = t.n || null; t.go(); return true; }
+      function talkTick() {
+        let b = null, bd = 1e9; const set = (d, r, x, y, n, go, top) => { if (d < r && d / r < bd) { bd = d / r; b = { n, x, y, top, go, map: G.map }; } };
+        if (!G.duel) {
+          (G.npcs || []).forEach(n => {
+            if (G.room) { if (n.talk) set(Math.hypot(G.px - n.talk.x, G.py - n.talk.y), n.talk.r, n.x, n.y, n, () => talk(n)); return; }
+            if (!n.smith) return;
+            if (!talkable(n) && n.key !== 'jjsoul' && n.key !== 'dgguard') { const d = Math.hypot(G.px - n.x, G.py - n.y); if (d >= 40) n.met = false; else if (!n.met) { n.met = true; talk(n); } return; }   // 창이 없는 사람은 지나갈 때 한마디 (전과 같음)
+            if (n.mural) { if (G.py > n.y - 40 && G.py < n.y + 46) set(Math.abs(G.px - n.x), 125, n.x, n.y, n, () => talk(n)); } else set(Math.hypot(G.px - n.x, G.py - n.y), TALK_R, n.x, n.y, n, () => talk(n));
+          });
+          if (!G.room) [quest.talkAt(), war.talkAt()].forEach(q => { if (q) set(Math.hypot(G.px - q.x, G.py - q.y), q.r, q.x, q.y, null, q.go, q.top); });
+        }
+        G.talkN = b; G.talkFoe = !!b && G.mons.some(m => !m.dead && !m.dummy && !m.pvp && m.aggro && Math.hypot(m.x - G.px, m.y - G.py) < 240);
+      }
+      function talkDraw(c, now) {   // 사람 머리 위 단추 (세상 좌표로 그리고, 누르는 자리는 화면 좌표로 남김)
+        G.talkBox = null; const t = talkOn(); if (!t) return;
+        const n = t.n, key = G.touch ? '' : G.talkFoe ? keyName(SET.keys.talk || 'KeyF') : keyName(SET.keys.atk || 'Space'), h = G.touch ? 40 : 32, f = '"Jua", "Malgun Gothic", sans-serif';
+        c.save(); c.font = '13px ' + f; const kw = key ? c.measureText(key).width + 14 : 0; c.font = (G.touch ? 18 : 16) + 'px ' + f; const tw = c.measureText('대화하기').width, w = tw + 26 + (kw ? kw + 8 : 0);
+        const top = n ? (n.talkTop != null ? n.talkTop : n.y - (n.def.h || 78) - 24) : t.top, x = clamp(t.x, cam.x + w / 2 + 6, cam.x + W - w / 2 - 6), y = clamp(top - h - 10 + Math.sin(now / 300) * 2, cam.y + 60, cam.y + H - 150), x0 = x - w / 2;
+        c.fillStyle = '#1D2340'; rr(c, x0 - 3, y - 3, w + 6, h + 6, 13); c.fill(); c.beginPath(); c.moveTo(x - 10, y + h); c.lineTo(x + 10, y + h); c.lineTo(x, y + h + 13); c.fill();
+        const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#FFE86E'); g.addColorStop(1, '#FFC21F'); c.fillStyle = g; rr(c, x0, y, w, h, 10); c.fill(); c.beginPath(); c.moveTo(x - 6, y + h - 1); c.lineTo(x + 6, y + h - 1); c.lineTo(x, y + h + 7); c.fill();
+        c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#1D2340'; c.fillText('대화하기', x0 + 13, y + h / 2 + 1);
+        if (kw) { const kx = x0 + 13 + tw + 8; c.fillStyle = '#1D2340'; rr(c, kx, y + 6, kw, h - 12, 6); c.fill(); c.font = '13px ' + f; c.fillStyle = '#FFE45C'; c.textAlign = 'center'; c.fillText(key, kx + kw / 2, y + h / 2 + 1); }
+        c.restore(); G.talkBox = { x: x0 - cam.x - 6, y: y - cam.y - 6, w: w + 12, h: h + 20 };
+      }
+      const talkHit = q => { const b = G.talkBox, t = b && talkOn(); return t && q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h ? t : null; };
       function talk(n) {
         if (n.key === 'jjsoul') { jjSoulTalk(n); return; }
         if (n.key === 'dgguard') { n.say = null; openPanel('dgtier', { to: n.to, how: n.how, k: n.k }); return; }   // v358 던전 지킴이   // v224 사당의 넋 → 웹툰 → 등불
-        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'sect', 'siege', 'board', 'stele', 'annal', 'envoy', 'sjt'].includes(n.key) && !vill.al.PANE[n.key]) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
+        if (!talkable(n)) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
         if (n.key === 'board' || n.key === 'stele' || n.key === 'annal') { n.say = null; openPanel('world', { v: { board: 'd', stele: 'h', annal: 'a' }[n.key] }); return; }   // 마을 게시판 · 명예 비석 (paper.js)
         n.say = null; openPanel(n.key === 'sage' ? 'school' : n.key, { npc: n, place: n.key === 'sage' ? G.map.M.name : '', hello: n.def.hello && n.def.hello.length ? pick(n.def.hello) : '' });   // v180 인사말이 없는 NPC(송희립·벽화 틀)도 열리게
       }
@@ -6990,19 +7022,13 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           if (!gt && !dg) { ptGateStop(); dgEdgeHint(map, mx, my); }   // v391 길 끝 안내
           if (dg) { const T = MAPBY[dg.to]; if (T) { const how = T.kind === 'village' ? 'door' : { from: map.id }; if (dgAsk(dg.to, how)) { G.py += 30; return; } enter(dg.to, how); return; } if (!G.dgSaid) { G.dgSaid = true; say('이 던전 입구는 아직 아무 데도 이어지지 않았어요', 2.4); setTimeout(() => { G.dgSaid = false; }, 3000); } }
         }
-        // 건물 안: 아래 문으로 나감 · 사람 가까이 가면 대화
+        // 건물 안: 아래 문으로 나감
         if (G.room) {
           if (G.py > (map.exit.y + 0.25) * TS && G.px > map.exit.x0 * TS - 8 && G.px < (map.exit.x1 + 1) * TS + 8) { leaveRoom(); return; }
-          const near = G.npcs.find(n => Math.hypot(G.px - n.talk.x, G.py - n.talk.y) < n.talk.r);
-          if (near && G.onNpc !== near) { G.onNpc = near; talk(near); return; }
-          if (!near) G.onNpc = null;
         }
         updateNpcs(dt);
         if (map.M.jj === 'hub' && jjHole(map)) return;   // v224 블랙홀 → 보스 방
-        // v60 대장장이 가까이 → 강화 창 (멀어졌다가 다시 오면 또 열림)
-        for (const sm of (!G.room && G.npcs ? G.npcs.filter(n => n.smith) : [])) {   // v69 대장장이 · 저승차사 (가까이 가면 창)
-          const nearS = sm.mural ? Math.abs(G.px - sm.x) < 125 && G.py > sm.y - 40 && G.py < sm.y + 46 : Math.hypot(G.px - sm.x, G.py - sm.y) < 40; /* v180 벽화 틀은 틀 앞 어디든 다가가면 열림 */ if (nearS && !sm.met) { G.npcs.forEach(o => { if (o.smith && !o.mural && Math.hypot(G.px - o.x, G.py - o.y) < 40) o.met = true; }); sm.met = true; G.onNpc = sm; talk(sm); return; } if (!nearS) { sm.met = false; if (G.onNpc === sm) G.onNpc = null; }   /* v281 피드백 12/1: 둘이 가까운 마을(창고·대장간 등)에서 닫으면 다른 쪽이 번갈아 열리던 것 — NPC 마다 '이미 열었음'을 따로 기억(그때 같이 가까운 NPC 도), 멀어져야 다시 열림 */
-        }
+        talkTick();   // 가까운 사람에게 「대화하기」 표시 (1/1 부터 저절로 열리지 않음)
         // 건물 문
         //  문 칸에 들어가거나, 문 바로 아래 칸에서 위(↑)로 걸으면 들어감
         const ty = Math.floor((G.py - 4) / TS);
@@ -7313,6 +7339,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (G.hurt > 0) { c.fillStyle = 'rgba(255,40,60,' + (G.hurt * 1.2).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
         if (G.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + Math.min(0.2, G.flash * 0.6).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
         drawHud(c, now);
+        c.save(); c.translate(-cx, -cy); talkDraw(c, now); c.restore();   // 지도 이름보다 위에
         if (map.M.ys && S.ysMural && !G.room) drawYsBless(c, now);
         if (map.M.cj && !G.room) drawCjHud(c, now);
         if (map.M.bs && !G.room) drawBsHud(c, now);   // v309 부산 층 풀이 알림
@@ -7336,7 +7363,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       // v158 선생님 11/17: 사람 말풍선을 모든 그림(광개토대왕비 등) 위에 — 그리기 끝에 한꺼번에
       function sayFlush(c) {
         const q = G.sayQ; if (!q || !q.length) return; G.sayQ = [];
-        q.forEach(([n, top]) => {
+        const tn = (talkOn() || {}).n; q.forEach(([n, top]) => { if (n === tn) return;   // 「대화하기」가 뜬 사람은 말풍선을 잠깐 쉼
           c.save(); c.globalAlpha = Math.min(1, n.sayT * 3); c.font = '13px "Jua", "Malgun Gothic", sans-serif';
           const tw = c.measureText(n.say).width + 20, bx = clamp(n.x - tw / 2, cam.x + 4, cam.x + W - tw - 4), by = top - 30;
           c.fillStyle = '#1D2340'; rr(c, bx - 2, by - 2, tw + 4, 30, 9); c.fill(); c.beginPath(); c.moveTo(n.x - 7, by + 26); c.lineTo(n.x + 7, by + 26); c.lineTo(n.x, by + 36); c.fill();
@@ -7526,7 +7553,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (im) c.drawImage(im, x, y, dw, dh);
         else if (im === null) { c.fillStyle = '#6B4A30'; c.fillRect(x + 14, y + 34, dw - 28, dh - 44); c.fillStyle = '#D9A93F'; c.beginPath(); c.moveTo(x + 4, y + 42); c.lineTo(n.x, y + 4); c.lineTo(x + dw - 4, y + 42); c.fill(); }
         c.font = '13px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
-        c.strokeText('창고', n.x, y - 4); c.fillStyle = '#FFD23F'; c.fillText('창고', n.x, y - 4);
+        n.talkTop = y - 20; c.strokeText('창고', n.x, y - 4); c.fillStyle = '#FFD23F'; c.fillText('창고', n.x, y - 4);
       }
       function drawGearStall(c, n, now) {   // 장비 상인 가판대 (나라마다 다른 그림 · 상인도 그림 안에)
         gearPlace(G.map); const im = img79('n_gear_' + (G.map.M.nat === 'ju' ? 'cn' : G.map.M.nat || 'kr')), W = 112, H = im ? W * im.height / im.width : 112, top = Math.round(n.y - H + 6);
@@ -7562,8 +7589,8 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (n.sq) return;   // 큰 싸움의 군사와 졸개는 이름을 겹쳐 쓰지 않음 (army.js)
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
         c.strokeText(n.def.name, n.x, y - 6); c.fillStyle = n.def.color || '#9AE6FF'; c.fillText(n.def.name, n.x, y - 6);
-        let top = y - 22;
-        if (!n.guard && !n.walker) {   // v110 가게 사람 머리 위 느낌표 (그림 NPC 도 같게)
+        let top = y - 22; n.talkTop = top;
+        if (!n.guard && !n.walker && !(G.talkN && G.talkN.n === n)) {   // v110 가게 사람 머리 위 느낌표 (그림 NPC 도 같게)
           const by = top - 8 - Math.abs(Math.sin(now / 260)) * 5; c.fillStyle = '#1D2340'; rr(c, n.x - 9, by - 12, 18, 22, 6); c.fill(); c.fillStyle = '#FFD23F'; rr(c, n.x - 7, by - 10, 14, 18, 5); c.fill();
           c.fillStyle = '#1D2340'; c.fillRect(n.x - 1.5, by - 7, 3, 8); c.fillRect(n.x - 1.5, by + 3, 3, 3); top = by - 16;
         }
@@ -7595,7 +7622,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       function helpHtml(t) {
         const ul = L => `<ul class="ult-rules">${L.filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`, H = x => `<h4>${x}</h4>`, tbl = (hd, rows) => `<table><tr>${hd.map(x => `<th>${x}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
         const kn = id => keyName(SET.keys[id] || (KEYACT.find(a => a[0] === id) || [])[1]), DG = DGT.dg, EN = id => ELEM[id].name;
-        if (t === 'key') return H('컴퓨터') + tbl(['하는 일', '키'], [['걷기', '방향키 (두 개를 함께 누르면 대각선)'], ['마우스로 걷기', '갈 곳을 클릭 (누르고 있으면 계속 따라감)'], ['마우스로 공격', '몬스터를 클릭 (다가가서 쓰러질 때까지 기본 공격)'], ['마우스로 말 걸기, 들어가기', '사람, 건물, 출구를 클릭'], ['기본 공격', `${kn('atk')} 또는 J`], ['기본 스킬 다섯 칸', ['s1', 's2', 's3', 's4', 's5'].map(kn).join(' ')], ['융합 스킬 세 칸', ['fq', 'fw', 'fe'].map(kn).join(' ')], ['스승의 스킬 한 칸', kn('fr')], ['공격과 스킬을 자동으로', '공격 칸이나 스킬 칸을 누른 채 아래로 끌기'], ['자동 멈추기와 켜기', kn('au')], ['체력 물약, 마나 물약', `${kn('hp')}, ${kn('mp')}`], ['가까운 마을로 귀환 (2분마다)', kn('rc')], ['도구 쓰기 (폭죽 등)', kn('tl')], ['펫 특수 능력', kn('sp')], ['스킬 세팅 1번과 2번 바꾸기', kn('ss')], ['말 걸기, 문 열기', kn('talk')], ['큰 지도, 가방, 스킬 창', `${kn('map')}, ${kn('inv')}, ${kn('sk')}`], ['스탯, 펫 창, 구슬', `${kn('st')}, ${kn('pet')}, ${kn('orb')}`], ['창 닫기', 'Esc']])
+        if (t === 'key') return H('컴퓨터') + tbl(['하는 일', '키'], [['걷기', '방향키 (두 개를 함께 누르면 대각선)'], ['마우스로 걷기', '갈 곳을 클릭 (누르고 있으면 계속 따라감)'], ['마우스로 공격', '몬스터를 클릭 (다가가서 쓰러질 때까지 기본 공격)'], ['마우스로 말 걸기, 들어가기', '사람, 건물, 출구를 클릭'], ['기본 공격', `${kn('atk')} 또는 J`], ['기본 스킬 다섯 칸', ['s1', 's2', 's3', 's4', 's5'].map(kn).join(' ')], ['융합 스킬 세 칸', ['fq', 'fw', 'fe'].map(kn).join(' ')], ['스승의 스킬 한 칸', kn('fr')], ['공격과 스킬을 자동으로', '공격 칸이나 스킬 칸을 누른 채 아래로 끌기'], ['자동 멈추기와 켜기', kn('au')], ['체력 물약, 마나 물약', `${kn('hp')}, ${kn('mp')}`], ['가까운 마을로 귀환 (2분마다)', kn('rc')], ['도구 쓰기 (폭죽 등)', kn('tl')], ['펫 특수 능력', kn('sp')], ['스킬 세팅 1번과 2번 바꾸기', kn('ss')], ['말 걸기 (「대화하기」가 떴을 때)', `${kn('atk')} 또는 ${kn('talk')}, 「대화하기」 누르기`], ['문 열기', kn('talk')], ['큰 지도, 가방, 스킬 창', `${kn('map')}, ${kn('inv')}, ${kn('sk')}`], ['스탯, 펫 창, 구슬', `${kn('st')}, ${kn('pet')}, ${kn('orb')}`], ['창 닫기', 'Esc']])
           + H('자동 공격과 자동 스킬') + ul(['공격 칸이나 스킬 칸(휴대폰은 단추)을 <b>누른 채 아래로 끌면</b> 자동이 켜져요. 한 번 더 끌면 꺼져요.', '일반 공격은 <b>무기가 닿는 곳</b>에 적이 오면 저절로 때려요. 적에게 걸어가는 것은 직접 해요.', '적이 <b>사정거리 안</b>에 들어오면 저절로 써요. 회복은 체력이 줄었을 때 써요.', `스킬 창(${kn('sk')})에서 <b>모든 적, 보스만</b>을 고르고, 남겨 둘 마나도 정할 수 있어요.`, `마을과 대전에서는 쉬어요. ${Math.round(CFG.autoIdleSec / 60)}분 동안 조작이 없어도 쉬어요.`])
           + H('휴대폰') + ul(['화면 <b>왼쪽을 끌면</b> 걸어요. 오른쪽 단추로 공격하고 스킬과 물약을 써요.', '가로로 돌리면 화면이 더 커져요.'])
           + H('설정에서 바꿀 수 있는 것') + ul(['메뉴의 <b>설정</b>에서 키 바꾸기, 글자와 단추 크기, 효과 세기, 진동, <b>자동 물약</b>을 정할 수 있어요.', '게임이 끊기면 설정에서 효과를 줄여 보세요.']);
@@ -8319,8 +8346,8 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         drawFig(c, img, x, y, w, h, n.face, n.wph || 0, (n.wamp || 0) > 0.02, true, fs && fs.side, n.wamp || 0, turnK(n), { o: n, npc: 1, f: { av: n.def.av, hide: true } });
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
         c.strokeText(n.def.name, n.x, y - 6); c.fillStyle = n.def.color || '#9AE6FF'; c.fillText(n.def.name, n.x, y - 6);
-        let top = y - 22;
-        if (!n.guard && !n.walker) {   // 가게 사람 머리 위 느낌표 (통통 튐)
+        let top = y - 22; n.talkTop = top;
+        if (!n.guard && !n.walker && !(G.talkN && G.talkN.n === n)) {   // 가게 사람 머리 위 느낌표 (통통 튐)
           const by = top - 8 - Math.abs(Math.sin(now / 260)) * 5; c.fillStyle = '#1D2340'; rr(c, n.x - 9, by - 12, 18, 22, 6); c.fill(); c.fillStyle = '#FFD23F'; rr(c, n.x - 7, by - 10, 14, 18, 5); c.fill();
           c.fillStyle = '#1D2340'; c.fillRect(n.x - 1.5, by - 7, 3, 8); c.fillRect(n.x - 1.5, by + 3, 3, 3); top = by - 16;
         }
@@ -8556,7 +8583,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       }
       // 스킬 칸 누르기·끌기 (k = m0~m8): 놓으면 쓰기 · 아래로 끌면 자동 켜고 끄기 · 위로 끌면 끄기
       const GRAB = 20;   // 이만큼(px) 끌면 바뀜
-      const slotUse = k => (k === 'atk' ? basicAttack() : cast(+k[1]));
+      const slotUse = k => (k === 'atk' ? talkGo(talkBtn()) || basicAttack() : cast(+k[1]));
       function grabStart(e, k, p, touch) {
         const g = G.grab = { id: e.pointerId, k, x: p.x, y: p.y, dx: 0, dy: 0, fired: false };
         if (touch && k === 'atk') { g.fired = true; g.flick = performance.now() + 600; }   // 휴대폰 공격 단추: 오래 누르며 손가락이 밀린 것은 자동으로 보지 않음
@@ -8685,7 +8712,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       function again2(c, x, y) { c.font = '14px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3.5; c.strokeStyle = '#1D2340'; c.strokeText('다시!', x, y); c.fillStyle = '#FFE45C'; c.fillText('다시!', x, y); }   // 다시 누르기가 되는 융합
       function atkSlot(c, x, y, s) {   // 일반 공격 칸 (컴퓨터): 누르면 공격 · 아래로 끌면 자동
         panelBox(c, x - 6, y - 6, s + 12, s + 12, 10); c.fillStyle = '#0A0E24'; rr(c, x - 1, y - 1, s + 2, s + 2, 7); c.fill(); const g = c.createLinearGradient(0, y, 0, y + s); g.addColorStop(0, '#FFE45C'); g.addColorStop(1, '#D8961A'); c.fillStyle = g; rr(c, x, y, s, s, 6); c.fill();
-        c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1D2340'; c.font = '15px "Jua", sans-serif'; c.fillText('공격', x + s / 2, y + s / 2 - 1);
+        const tk = talkBtn(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1D2340'; c.font = '15px "Jua", sans-serif'; if (tk) { c.font = '14px "Jua", sans-serif'; c.fillText('대화', x + s / 2, y + s / 2 - 7); c.fillText('하기', x + s / 2, y + s / 2 + 8); c.lineWidth = 3; c.strokeStyle = '#FFFFFF'; rr(c, x, y, s, s, 6); c.stroke(); } else c.fillText('공격', x + s / 2, y + s / 2 - 1);
       }
       function skillSlot(c, x, y, s, i, now) {
         const kd = slotKind(i), id = slotId(S, i), sk = skill(id);
@@ -8736,7 +8763,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           }
           if (k === 'sp' && !petSp()) return;   // v427 특수 능력 펫이 없으면 빈 검은 단추를 그리지 않음
           c.globalAlpha = G.btnDown[k] ? 0.95 : 0.8; c.fillStyle = '#0A0E24';   /* v331 0.62 → 0.8 */ c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
-          if (k === 'atk') { const g = c.createRadialGradient(b.x, b.y - 10, 4, b.x, b.y, b.r); g.addColorStop(0, '#FFE45C'); g.addColorStop(1, '#C88A10'); c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, b.r - 5, 0, Math.PI * 2); c.fill(); c.font = '18px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1D2340'; c.fillText('공격', b.x, b.y + 1); return; }
+          if (k === 'atk') { const g = c.createRadialGradient(b.x, b.y - 10, 4, b.x, b.y, b.r); g.addColorStop(0, '#FFE45C'); g.addColorStop(1, '#C88A10'); c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, b.r - 5, 0, Math.PI * 2); c.fill(); c.font = '18px "Jua", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1D2340'; if (talkBtn()) { c.font = '19px "Jua", sans-serif'; c.fillText('대화', b.x, b.y - 9); c.fillText('하기', b.x, b.y + 12); c.lineWidth = 4; c.strokeStyle = '#FFFFFF'; c.beginPath(); c.arc(b.x, b.y, b.r - 3, 0, Math.PI * 2); c.stroke(); } else c.fillText('공격', b.x, b.y + 1); return; }
           if (k === 'tl') {   // v241 선생님 11/30 휴대폰 B 도구 버튼 (가방에서 고른 도구 · 컴퓨터 B 칸과 같음)
             const id = S.tool || 'firework', n = count(id), R2 = b.r - 3, im = potionImgs[id] || (potionImgs[id] = Object.assign(new Image(), { src: P.itemImg(id) }));
             c.fillStyle = '#3A1E5E'; c.beginPath(); c.arc(b.x, b.y, R2, 0, Math.PI * 2); c.fill(); c.lineWidth = 3; c.strokeStyle = n ? '#FF8AD8' : '#5A4A7A'; c.stroke();
@@ -9984,11 +10011,12 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (down && e.code === 'Escape') { e.preventDefault(); if (pane) closePanel(); else if (fsNow() || (cabEl() && cabEl().classList.contains('rg-max'))) toggleFull(); return; }   // v157 창이 열려 있으면 창만 닫고, 없을 때만 작게 보기 (전체 화면에서 Esc 는 kbLock 으로 게임이 받음)
         if (down && e.code === 'KeyM') { e.preventDefault(); if (G.dead || G.room) return; if (pane === 'wmap') closePanel(); else if (!pane || ['inv', 'skill', 'stat', 'pet', 'gather', 'help'].includes(pane)) openPanel('wmap'); return; }   // v172 큰 지도
         if (down && (e.code === 'KeyI' || e.code === 'KeyK' || e.code === 'KeyC' || e.code === 'KeyP' || e.code === 'KeyL')) { e.preventDefault(); const k = e.code === 'KeyL' ? 'gather' : e.code === 'KeyI' ? 'inv' : e.code === 'KeyK' ? 'skill' : e.code === 'KeyP' ? 'pet' : 'stat'; if (G.dead) return; if (pane === k) closePanel(); else if (!pane || pane === 'inv' || pane === 'skill' || pane === 'stat' || pane === 'pet' || pane === 'gather' || pane === 'help') openPanel(k); return; }
-        if (pane) { if (tag !== 'button') e.preventDefault(); return; }
+        if (pane) { if (tag !== 'button' || (e.repeat && (e.code === 'Space' || e.code === 'Enter'))) e.preventDefault(); return; }   // 누르고 있던 대화 키가 창의 단추까지 누르지 않게
         if (tag === 'button' && (e.code === 'Space' || e.code === 'Enter')) return;
         e.preventDefault();
         G.keys[e.code] = down;
         if (!down || e.repeat) return;
+        if ((e.code === 'Space' || e.code === 'KeyJ') && talkGo(talkBtn())) return;   // 공격 키 = 대화하기
         if (tgShN) { if (G.map.M.tg === 'boss') tgKingOrb(tgShN); else awUse(tgShN); }
         else if (e.code.startsWith('Digit')) cast(+e.code.slice(5) - 1);
         else if (e.code === 'KeyQ' || e.code === 'KeyW' || e.code === 'KeyE' || e.code === 'KeyR') cast(NB + 'QWER'.indexOf(e.code[3]));
@@ -10002,6 +10030,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         else if (e.code === 'KeyG') tgOrbUse();   // v324 시간의 틈 구슬   // v215 마법 세팅 바꾸기
         else if (e.code === 'KeyF' || e.code === 'Enter') {
           if (net && net.peers.size) { let pp = null, bd = 70; net.peers.forEach(q => { const dd = Math.hypot(G.px - q.x, G.py - q.y); if (dd < bd) { bd = dd; pp = q; } }); if (pp) { askTrade(pp); return; } }
+          if (talkGo(talkOn())) return;
           if (G.room) { const n = (G.npcs || []).find(q => Math.hypot(G.px - q.talk.x, G.py - q.talk.y) < q.talk.r * 1.4); if (n) talk(n); return; }
           const nv = (G.npcs || []).find(q => !q.sq && Math.hypot(G.px - q.x, G.py - q.y) < 70); if (nv && nv.key === 'dgguard') { talk(nv); return; } /* v372 F·Enter 로도 던전 지킴이 단계 창 */ if (nv) { nv.say = pick(nv.def.lines); nv.sayT = 3.2; return; }
           const tx = Math.floor(G.px / TS); const b = G.map.doors.find(x => Math.abs(x.door.x - tx) <= 1 && Math.abs((x.door.y + 1) * TS - G.py) < 48); if (b) { G.onDoor = b; enterRoom(b); }
@@ -10026,6 +10055,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         auto.poke(); if (!S || pane) return;
         if (e.pointerType === 'touch' || e.pointerType === 'pen') G.touch = true;
         { const q0 = toC(e); if (!G.dead && menuClick(q0)) { e.preventDefault(); return; } }
+        { const q = toC(e), t = talkHit(q) || (G.touch && btnAt(q) === 'atk' && talkBtn()); if (t) { e.preventDefault(); talkGo(t); return; } }   // 「대화하기」 단추 · 휴대폰 공격 단추
         { const q = toC(e), bs = G.tgBtns; const hb = bs && !G.dead && bs.find(b => Math.hypot(q.x - b.x, q.y - b.y) < b.r); if (hb) { e.preventDefault(); if (hb.n === 'fuse') tgFuse(); else tgKingOrb(hb.n); return; } }   // v327 요괴왕 방 구슬 7칸
         { const q = toC(e), ab = G.awBtns; const hb = ab && !G.dead && ab.find(b => Math.hypot(q.x - b.x, q.y - b.y) < b.r); if (hb) { e.preventDefault(); awUse(hb.n); return; } }   // v328 구슬 각성
         { const q = toC(e), tb = G.tgBtn; if (tb && !G.dead && Math.hypot(q.x - tb.x, q.y - tb.y) < tb.r) { e.preventDefault(); tgOrbUse(); return; } }   // v324 구슬 버튼
@@ -10059,7 +10089,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       el.querySelector('.cabinet').addEventListener('pointerdown', padDown);
       canvas.addEventListener('pointermove', e => {
         if (G.grab && G.grab.id === e.pointerId) { const q = toC(e); G.grab.dx = q.x - G.grab.x; G.grab.dy = q.y - G.grab.y; e.preventDefault(); return; }   // 스킬 칸을 끄는 중
-        if (!G.touch && e.pointerType === 'mouse') { const q = toC(e); if (!mouse.move(e.pointerId, q)) { const k = !S || pane || !G.map ? '' : mouse.kindAt(q), cs = k === 'mon' ? 'crosshair' : k ? 'pointer' : ''; if (canvas.style.cursor !== cs) canvas.style.cursor = cs; } return; }
+        if (!G.touch && e.pointerType === 'mouse') { const q = toC(e); if (!mouse.move(e.pointerId, q)) { const k = !S || pane || !G.map ? '' : talkHit(q) ? 'use' : mouse.kindAt(q), cs = k === 'mon' ? 'crosshair' : k ? 'pointer' : ''; if (canvas.style.cursor !== cs) canvas.style.cursor = cs; } return; }
         const s = pts[e.pointerId]; if (!s || !s.joy || !G.joy) return; e.preventDefault();
         const p = toC(e), dx = p.x - G.joy.cx, dy = p.y - G.joy.cy, l = Math.hypot(dx, dy), k = Math.min(1, l / 50);
         G.joy.vx = l ? dx / l * k : 0; G.joy.vy = l ? dy / l * k : 0;
