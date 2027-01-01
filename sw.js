@@ -98,6 +98,7 @@ const SHELL = [
   './games/action/rpg/gather.js',
   './games/action/rpg/subjob.js',
   './games/action/rpg/subskill.js',
+  './games/action/rpg/mainjob.js',
   './games/action/rpg/villageui.js',
   './games/action/rpg/guild.js',
   './games/action/rpg/folk.js',
