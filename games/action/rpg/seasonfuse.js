@@ -46,7 +46,7 @@
     if (!Array.isArray(s.fuOld)) s.fuOld = []; s.fuOld = s.fuOld.filter(q => Array.isArray(q) && typeof q[0] === 'string').slice(0, 200); if (!Array.isArray(s.skills)) return 0;
     const isO = id => typeof id === 'string' && id.startsWith('fu:') && !now(id), O = [...new Set(s.skills.filter(isO))]; if (!O.length) return 0; let g = 0;
     O.forEach(id => { g += oldPrice(id); if (id.length < 90 && !s.fuOld.some(q => q[0] === id)) s.fuOld.push([id, Math.round(+((s.pf || {})[id]) || 0)]); if (s.pf) delete s.pf[id]; if (s.auto && s.auto.m) delete s.auto.m[id]; });
-    const f = a => (Array.isArray(a) ? a.map(id => (isO(id) ? null : id)) : a); s.skills = s.skills.filter(id => !isO(id)); s.slots = f(s.slots); s.fslots = f(s.fslots); if (s.alt) { s.alt.s = f(s.alt.s); s.alt.f = f(s.alt.f); } s.fuBk = (+s.fuBk || 0) + g; s.fuSay = O.length; delete s.fuTold; return g;
+    const f = a => (Array.isArray(a) ? a.map(id => (isO(id) ? null : id)) : a); s.skills = s.skills.filter(id => !isO(id)); s.slots = f(s.slots); s.fslots = f(s.fslots); if (s.alt && typeof s.alt === 'object') { s.alt.s = f(s.alt.s); s.alt.f = f(s.alt.f); } s.fuBk = (+s.fuBk || 0) + g; s.fuSay = O.length; delete s.fuTold; return g;
   }
   Object.assign(window.GoRPGSubJob.DMG, { 'fu:2.ax4': 12, 'fu:2.s.herb11': 10, 'fu:2.s.ore01': 10, 'fu:2.d.herb10': 12, 'fu:2.d.fish12': 10 });   // 켜진 동안 주는 피해 +%
   /* 그림: 재료 두 개를 비스듬히 반씩 + 금빛 테두리 (부직업과 무기 융합의 둘째는 든 무기) */
