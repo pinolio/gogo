@@ -6496,7 +6496,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         const now = performance.now(), wk = !S.eq.weapon ? 'fs' : SP ? 'sp' : wt, q0 = G.cmb, st = q0 && q0.w === wk && q0.step != null && G.cmbT > 0 ? (q0.step + 1) % 5 : 0, T = ST.atkCd * CB.CD[st], A0 = actPose(G, now), ch = !!(A0 && A0.k === 'x' && A0.w === wk && (A0.r || 0) < 0.35 && q0 && q0.s === (st + 4) % 5);
         const [dx, dy] = tg ? dirTo(tg) : aimDir(onWall() && !far ? 280 : far ? B.r + 10 : B.r + 12);
         G.atkCd = T; G.cmbT = T + CB.KEEP; G.cmb = { w: wk, wt, s: st, step: st, ch, T: T * 1000, t: 0, i: 0, h: CB.mvOf(wk, st).h.map(h => h * T), tg, dx, dy, king, R0, map: G.map, B, far, SP, RC };
-        G.mot = null; G.poseK = 'x'; G.poseUntil = now + (T + CB.RET) * 1000; G._aim = Math.atan2(dx, dy); G.face = dx < 0 ? -1 : 1;
+        G.mot = null; G.poseK = 'x'; G.poseUntil = now + (T + CB.RET) * 1000; G._aim = Math.atan2(dx, dy); G.face = dx < 0 ? -1 : 1; CB.start(wk, st, G.px, G.py - 24, dx, dy, T);
       }
       // 콤보의 시간: 맞는 순간이 되면 피해 · 맞기 전에 기절하거나 자리를 옮기면 그 한 대는 사라짐
       function comboTick(dt) {
@@ -6505,7 +6505,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         q.t += dt; while (q.i < q.h.length && q.t >= q.h[q.i]) comboHit(q, q.i++);
       }
       const comboStop = () => { G.cmb = null; G.cmbT = 0; if (G.poseK === 'x') { G.poseK = 'a'; G.poseUntil = 0; } };
-      const comboWait = () => !!(G.cmb && G.cmb.i < 1);   // 아직 맞기 전 (준비 동작)
+      const comboWait = () => !!(G.cmb && G.cmb.i < G.cmb.h.length);   // 아직 다 맞기 전 (자동 스킬은 기다림)
       // 평타 캔슬: 맞기 전이면 그 한 대가 사라지고, 맞은 뒤면 마무리 동작만 잘리고 다음 공격이 빨라짐
       function comboCancel() {
         const q = G.cmb; if (!q) return; const hit = q.i > 0, run = q.t < q.T / 1000; comboStop(); if (!run) return;
@@ -6518,15 +6518,15 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       function comboHit(q, i) {
         const { w, wt, B, far, SP, RC, R0, king } = q, mv = CB.mvOf(w, q.s), K = CB.DMG[q.s] * (B.hits || 1) / q.h.length, z = mv.big || 1; let { dx, dy } = q; if (q.tg && !q.tg.dead) { const d = dirTo(q.tg); if (d[0] * dx + d[1] * dy > 0.3) [dx, dy] = d; }
         const ox = G.px, oy = G.py - 24; CB.fx(w, q.s, i, ox, oy, dx, dy, R0, king); q.t = Math.max(q.t, q.h[i]);
-        if (q.s === 4 && !i) G.shake = Math.max(G.shake, 2.5);
+        if (q.s === 4 && !i) G.shake = Math.max(G.shake, 4); const zj = CB.rise(w, q.s, i);
         if (G.map.M.kind !== 'field' && !vill.gu.rf.fight() && !G.map.M.train) return;
         if (!i) { uq.basic(dx, dy); js.basic(dx, dy); ws.basic(dx, dy); wpUp(); }
         if (onWall() && !far && wt !== 'st') { if (!i) G.shots.push({ x: ox, y: oy, vx: dx * 420, vy: dy * 420, life: 0.7, dmg: ST.atk * ST.basicK * 0.7 * CB.DMG[q.s], els: [], look: ['light'], pierce: false, hit: new Set(), r: 8, color: '#FFE9A8', color2: '#FFFFFF', mine: true }); return; }   // 성벽 위에서는 칼이 아래까지 닿지 않으므로 검기를 날림 (siege.js)
-        if (wt === 'st') { G.shots.push({ x: ox, y: oy, vx: dx * 380, vy: dy * 380, life: 0.42 * RC, dmg: ST.mag * ST.basicK * K, els: [], look: ['light'], pierce: false, hit: new Set(), r: 7 * z, color: '#C8A8FF', color2: '#FFFFFF', mine: true }); return; }
+        if (wt === 'st') { G.shots.push({ x: ox, y: oy, vx: dx * 380, vy: dy * 380, life: 0.42 * RC, dmg: ST.mag * ST.basicK * K, els: [], look: ['light'], pierce: false, hit: new Set(), r: 7 * z, zj, color: '#C8A8FF', color2: '#FFFFFF', mine: true }); return; }
         const pw = WP.base(ST) * B.mul * ST.basicK * K;
         if (B.k === 'shot') {   // 활 · 총 · 표창
           const n = B.n || 1, a0 = Math.atan2(dy, dx), im = B.shot === 'star' ? P.itemImg(S.eq.weapon) : '';
-          for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * (B.spread || 0); G.shots.push({ x: ox + Math.cos(a) * 16, y: oy + Math.sin(a) * 16, vx: Math.cos(a) * B.sp, vy: Math.sin(a) * B.sp, life: R0 / B.sp, dmg: pw, els: [], look: ['light'], wsh: B.shot, wim: im, wz: z, pierce: !!B.pierce, hit: new Set(), r: B.shot === 'star' ? 10 : 8, color: '#FFF0B0', color2: '#FFFFFF', mine: true }); }
+          for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * (B.spread || 0); G.shots.push({ x: ox + Math.cos(a) * 16, y: oy + Math.sin(a) * 16, vx: Math.cos(a) * B.sp, vy: Math.sin(a) * B.sp, life: R0 / B.sp, dmg: pw, els: [], look: ['light'], wsh: B.shot, zj, wim: im, wz: z, pierce: !!B.pierce, hit: new Set(), r: B.shot === 'star' ? 10 : 8, color: '#FFF0B0', color2: '#FFFFFF', mine: true }); }
           return;
         }
         const dot = mv.all ? -1.01 : SP ? Math.max(B.dot, 0.5) : B.dot;
@@ -7836,8 +7836,8 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (G.shield) Fx.drawShield(c, G.px, G.py - 28, now, G.shield.el, G.shield.t, G.shield.sid);
         drawPetSpFx(c, now);   // v213 전설 펫 특수 능력
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
-        const nm = (Hub.user ? Hub.user.nickname : '손님') + ' Lv.' + S.lv, nw = c.measureText(nm).width; if (SET.names !== 'off') { const sw = nameLine(c, nm, nw, G.px + 8, y - 6, '#FFE45C', vill.gu.sd.code()); if (Hub.user && !S.rkOff) rkIcon(c, G.rk.tier, G.px + 8 - (nw + sw) / 2 - 17, y - 19, 15); }   // v351 이름표 설정   // v245 이름 앞 계급
-        if (myTitle()) { c.save(); drawTitle(c, myTitle(), G.px, y - 6 + 6); c.restore(); }   // v176 타이틀
+        const nm = (Hub.user ? Hub.user.nickname : '손님') + ' Lv.' + S.lv, nw = c.measureText(nm).width; if (SET.names !== 'off' && !(G._jz > 24)) { const sw = nameLine(c, nm, nw, G.px + 8, y - 6, '#FFE45C', vill.gu.sd.code()); if (Hub.user && !S.rkOff) rkIcon(c, G.rk.tier, G.px + 8 - (nw + sw) / 2 - 17, y - 19, 15); } /* 높이 뛴 동안은 이름이 몸을 가리지 않게 쉼 */   // v351 이름표 설정   // v245 이름 앞 계급
+        if (myTitle() && !(G._jz > 24)) { c.save(); drawTitle(c, myTitle(), G.px, y - 6 + 6); c.restore(); }   // v176 타이틀
         if (G.pst) {   // v87 내 상태 효과 표시 (이름 위 작은 딱지) + 효과 그림
           const P = G.pst, chips = [];
           if (P.burn) chips.push(['화상', '#FF6A3D']); if (P.slow > 0) chips.push(['느림', '#3BA8F5']); if (P.stun > 0) chips.push(['기절', '#FFE45C']); if (P.curse > 0) chips.push(['저주', '#B08AFF']); if (P.root > 0) chips.push(['속박', '#9AF0B0']); if (P.silence > 0) chips.push(['침묵', '#C8A8FF']); if (P.fear > 0) chips.push(['공포', '#FF8A8E']);

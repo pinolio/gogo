@@ -11,7 +11,7 @@
  * ========================================================= */
 (function () {
   'use strict';
-  const DMG = [0.85, 0.9, 0.95, 1, 1.3], CD = [0.9, 0.9, 0.95, 1, 1.25], KEEP = 0.45, RET = 0.24, CAST = 0.25, NEXT = 0.16, NF = 8, NR = 3;
+  const DMG = [0.85, 0.9, 0.95, 1, 1.3], CD = [0.85, 0.85, 0.9, 0.95, 1.45], KEEP = 0.45, RET = 0.24, CAST = 0.25, NEXT = 0.16, NF = 8, NR = 3;
   /* ---------- 자세 ---------- R = 무기 든 팔, L = 다른 팔: [앞으로 드는 각, 바깥으로, 팔꿈치] · b = 무기 방향 [위 0 · 앞 90 · 아래 180, 바깥으로 기울기] */
   const lg = (a, b, c, d, e, f) => [{ h: a, o: 4, k: b, t: c || 0 }, { h: d, o: 4, k: e, t: f || 0 }];
   const LEG = { s: lg(-16, 8, -4, 20, 20), l: lg(-34, 6, -9, 42, 42), r: lg(22, 22, 0, -16, 8, -4), q: lg(42, 42, 0, -34, 6, -9), b: lg(-14, 14, 0, 14, 18), c: lg(-24, 52, -6, 46, 66), j: lg(38, 78, -20, -8, 46, -28), n: lg(-8, 74, -30, 62, 78), u: lg(4, 4, -16, -4, 4, -16), k: lg(96, 4, 12, 0, 14), K: lg(44, 84, 0, -4, 14) };
@@ -35,11 +35,11 @@
 
   const MV = {
     sw: [S('내려베기', 0.3, down(), { fx: 'dn' }), S('올려베기', 0.3, up(), { fx: 'up' }), S('가로베기', 0.3, hL(), { fx: 'hl' }), S('찌르기', 0.32, thr(0.3), { fx: 'st', mv: 12, tr: 0 }), S('뛰어 내려찍기', 0.4, smash(), { fx: 'sm', mv: 12, jy: 20 })],
-    st: [S('앞으로 쏘기', 0.34, [P(-3, -14, [50, 20, 70], [66, 22, 34], [6, 14], 'b'), P(8, 10, [84, 8, 4], [74, 12, 8], [48, 6], 's'), P(6, 8, [78, 10, 8], [64, 14, 14], [40, 8], 's')], { tr: 0, fx: 'mg' }),
-      S('왼쪽으로 저어 쏘기', 0.32, [P(0, -30, [88, 52, 20], fr, [30, 58], 'b'), P(6, 8, [88, 4, 4], [20, 22, 30], [56, 2], 'q'), P(6, 28, [82, -34, 22], bk, [48, -48], 'q')], { fx: 'mg' }),
-      S('오른쪽으로 저어 쏘기', 0.32, [P(3, 32, [80, -40, 30], bk, [44, -56], 's'), P(6, 0, [88, 4, 4], [10, 22, 30], [56, 4], 'l'), P(2, -28, [92, 48, 6], [28, 20, 34], [36, 52], 'l')], { fx: 'mg' }),
-      S('지팡이 돌려 쏘기', 0.44, [[0.1, P(-4, -10, [110, 20, 20], [70, 20, 30], [20, 10], 'b')], [0.3, P(0, 0, [124, 8, 10], [80, 16, 20], [250, 0], 's')], [0.44, P(9, 12, [90, 4, 4], [76, 10, 8], [420, 2], 'l')], [0.66, P(7, 10, [84, 6, 8], [66, 14, 14], [404, 6], 'l')]], { fx: 'mg' }),
-      S('땅을 울려 큰 구슬', 0.42, [P(-10, -6, [168, 10, 20], [156, 12, 24], [-10, 4], 'u', { up: 1 }), P(16, 6, [72, 4, 20], [70, 8, 24], [30, 0], 'c'), P(14, 6, [66, 6, 26], [82, 12, 6], [26, 2], 'c')], { tr: 0, jy: 8, fx: 'mG', big: 1.7 })],
+    st: [S('돌며 휘둘러 쏘기', 0.44, [[0.14, P(4, -30, [84, 60, 20], [60, 30, 40], [84, 70], 'c')], [0.34, P(2, -8, [90, 40, 4], [70, 40, 20], [88, 50], 's')], [0.44, P(13, 14, [90, 2, 2], [-20, 24, 20], [78, 2], 'l')], [0.7, P(10, 20, [82, -14, 8], bk, [70, -20], 'l')]], { fx: 'mg' }),
+      S('솟구쳐 올려 쏘기', 0.42, [[0.14, P(18, -16, [20, 20, 40], [30, 20, 40], [150, 30], 'c')], [0.42, P(-8, 8, [140, 10, 4], [60, 50, 20], [30, 10], 'j', { gnd: 0.2 })], [0.6, P(-4, 12, [118, 6, 6], [50, 50, 20], [44, 4], 'j', { gnd: 0.3 })], [0.86, P(12, 6, [70, 10, 20], [40, 30, 30], [40, 10], 'c')]], { fx: 'mg' }),
+      S('공중제비 돌아 내려치기', 0.5, [[0.1, P(14, -10, [40, 14, 50], [40, 14, 50], [20, 10], 'c')], [0.3, P(26, 0, [96, 10, 60], [80, 12, 70], [0, 10], 'j', { gnd: 0.1 })], [0.42, P(-8, -8, [176, 8, 20], [150, 12, 30], [-40, 4], 'j', { gnd: 0.2 })], [0.5, P(20, 8, [80, 0, 4], [64, 4, 20], [92, 2], 'c')], [0.72, P(20, 10, [66, -2, 10], [50, 6, 26], [104, 0], 'c')]], { fx: 'mg' }),
+      S('떠올라 지팡이 돌리며 세 발', [0.34, 0.5, 0.66], [[0.12, P(6, -12, [110, 20, 20], [70, 30, 30], [20, 20], 'c')], [0.34, P(4, 14, [100, 10, 4], [80, 60, 10], [380, 4], 'j', { gnd: 0.2 })], [0.5, P(-2, -14, [124, 20, 6], [60, 64, 10], [740, 8], 'j', { gnd: 0.2 })], [0.66, P(10, 16, [92, 4, 2], [-10, 50, 20], [1100, 2], 'j', { gnd: 0.2 })], [0.88, P(14, 8, [80, 6, 10], [30, 30, 30], [1110, 4], 'c')]], { fx: 'mg' }),
+      S('높이 뛰어 땅에 내리꽂기', 0.56, [[0.1, P(20, 0, [20, 14, 50], [20, 14, 50], [30, 6], 'c')], [0.3, P(-12, -10, [176, 14, 10], [168, 16, 14], [-20, 4], 'u', { gnd: 0.1, up: 1 })], [0.46, P(-18, -8, [188, 8, 20], [180, 10, 24], [-70, 4], 'j', { gnd: 0.1 })], [0.56, P(26, 4, [62, 0, 6], [60, 2, 14], [150, 0], 'c')], [0.8, P(22, 4, [64, 4, 8], [96, 30, 4], [156, 0], 'c')]], { fx: 'mG', big: 1.7 })],
     bw: [bow('서서 쏘기', 0, -16, 's', 2, 88), bow('몸 틀어 쏘기', 4, -30, 'q', -26, 88), bow('무릎 꿇고 쏘기', 3, -14, 'n', 34, 92), bow('뒤로 물러서며 쏘기', -12, -22, 'b', -8, 96, { mv: -9 }), bow('뛰어올라 세게 쏘기', 6, -18, 'j', 20, 80, { jy: 26, ap: 1, mv: 2, big: 1.6, fx: 'bW' })],
     sp: [S('곧게 찌르기', 0.3, thr(0.62, 1), { fx: 'st', mv: 8, tr: 0 }), S('연달아 찌르기', 0.3, [P(4, -18, [-20, 8, 90], [56, 8, 40], [84, 2, 0.62, 0.3], 's'), P(20, 22, [92, 2, 0], bk, [93, 2, 0.62, 0.08], 'q'), P(18, 20, [88, 2, 4], bk, [92, 2, 0.62, 0.08], 'q')], { fx: 'st', mv: 10, tr: 0 }), S('왼쪽으로 쓸기', 0.32, hL(), { fx: 'hl' }), S('걷어 올리기', 0.32, [P(10, -24, [22, 30, 30], [60, 4, 40], [150, 30], 's'), P(4, 4, [84, 4, 4], [66, 4, 24], [84, 4], 'l'), P(-8, 14, [136, 2, 8], [90, 8, 30], [22, -6], 'l')], { fx: 'up' }), S('뛰어들어 꿰뚫기', 0.4, [P(-12, -32, [-50, 14, 84], [84, 6, 12], [84, 6, 0.62, 0.34], 'j', { gnd: 0.3 }), P(24, 30, [94, 0, 0], [-46, 18, 10], [93, 0, 0.62, 0.04], 'l'), P(21, 27, [88, 0, 4], [-40, 18, 14], [92, 0, 0.62, 0.06], 'l')], { fx: 'sT', mv: 22, jy: 12, tr: 0 })],
     ax: [S('내려찍기', 0.34, down(), { fx: 'dn' }), S('걷어 올리기', 0.34, up(), { fx: 'up' }), S('옆으로 찍기', 0.34, hL(), { fx: 'hl', mv: 7 }), S('되돌려 찍기', 0.34, hR(), { fx: 'hr', mv: 7 }), S('뛰어 쪼개기', 0.42, smash(), { fx: 'sm', mv: 14, jy: 28 })],
@@ -54,44 +54,95 @@
     ks: [S('사슬 던지기', 0.32, [P(-5, -26, [140, 20, 60], fr, [-30, 16], 'b'), P(13, 20, [88, 0, 2], [30, 14, 60], [94, 0], 'l'), P(11, 16, [80, 0, 10], [36, 12, 70], [98, 0], 'l')], { tr: 0, fx: 'ks' }), S('낫으로 왼쪽 걸어 베기', 0.32, hL(), { fx: 'kl' }), S('낫으로 오른쪽 걸어 베기', 0.32, hR(), { fx: 'kr' }), S('머리 위로 돌려 던지기', 0.44, [[0.08, P(-4, -10, [150, 20, 20], fr, [60, 40], 'b')], [0.3, P(-4, 0, [168, 10, 6], [40, 20, 50], [90, 400], 'b')], [0.44, P(13, 18, [90, 0, 2], [20, 16, 60], [94, 360], 'q')], [0.66, P(11, 16, [82, 0, 8], [30, 14, 66], [98, 360], 'q')]], { tr: 0, fx: 'ks' }), S('감아 당겨 내려베기', 0.44, [[0.18, P(8, 20, [88, 0, 2], [88, 4, 6], [92, 0], 'l')], [0.32, P(-14, -18, [150, 10, 50], [0, 10, 110], [-40, 10], 'b', { sx: -0.5 })], [0.44, P(16, 12, [82, 0, 4], bk, [98, 2], 'l', { sx: 0.8 })], [0.66, P(19, 24, [46, -6, 10], bk, [134, -10], 'l', { sx: 1 })]], { fx: 'kS', mv: 10 })],
     fn: [S('부채로 왼쪽 부치기', 0.32, hL(), { fx: 'fn' }), S('부채로 오른쪽 부치기', 0.32, hR(), { fx: 'fn' }), S('올려 부치기', 0.34, up(), { fx: 'fn' }), S('돌며 부치기', 0.42, [[0.14, P(2, -24, [80, 50, 30], [60, 50, 30], [70, 60], 'u')], [0.42, P(4, 0, [92, 30, 4], [80, 56, 6], [80, 36], 's')], [0.64, P(5, 20, [90, -10, 10], [70, 50, 10], [70, -20], 'q')]], { fx: 'fn', sp: 1, mv: 3 }), S('두 손으로 큰 바람', 0.42, [P(-12, -12, [146, 24, 60], [140, 24, 60], [-20, 20], 'b', { up: 1 }), P(14, 4, [88, 6, 4], [88, 8, 4], [76, 2], 'l'), P(12, 4, [82, 10, 8], [82, 12, 8], [72, 6], 'l')], { tr: 0, fx: 'fN', mv: 8 })]
   };
+  /* ---------- 몸 전체의 큰 움직임 (선생님 1/2 「뛰고 내려찍고 돌고, 액션을 과장해서」) ----------
+   *  [이름, 뛰는 높이, 몸 돌기(바퀴), 공중제비(바퀴 · + 앞으로), 앞으로 나감, 더: ap 맞는 순간이 가장 높음 · fa 아래로 떨어지며 침 · h 맞는 순간] */
+  const AC = {
+    sw: [['뛰어들어 내려베기', 24, 0, 0, 20], ['솟구쳐 올려베기', 46, 0, 0, 10, { ap: 1 }], ['한 바퀴 돌아 가로베기', 12, 1, 0, 16], ['번개처럼 찌르기', 0, 0, 0, 36], ['공중제비 내려찍기', 70, 0, 1, 24, { h: 0.52 }]],
+    st: [0, 1, 2, 3, 4].map(i => [null, [14, 52, 60, 46, 92][i], [1, 1, 0, 0, 1][i], [0, 0, 1, 0, 0][i], [14, 8, 24, 4, 10][i], [{}, { ap: 1 }, {}, { fl: 1 }, {}][i]]),
+    bw: [['뛰어들며 쏘기', 22, 0, 0, 12, { ap: 1 }], ['한 바퀴 돌아 쏘기', 14, 1, 0, 6], ['미끄러지며 무릎 쏘기', 0, 0, 0, 26], ['뒤로 공중제비 돌며 쏘기', 50, 0, -1, -26, { h: 0.5 }], ['높이 솟아 세게 쏘기', 84, 1, 0, 4, { ap: 1, h: 0.46 }]],
+    sp: [['뛰어들며 찌르기', 12, 0, 0, 30], ['연달아 꿰뚫기', 0, 0, 0, 36], ['한 바퀴 돌아 쓸기', 10, 1, 0, 12], ['솟구쳐 걷어 올리기', 46, 0, 0, 12, { ap: 1 }], ['공중제비 돌아 꿰뚫기', 74, 0, 1, 34, { h: 0.52 }]],
+    ax: [['뛰어 내려찍기', 32, 0, 0, 16], ['솟구쳐 걷어 올리기', 38, 0, 0, 10, { ap: 1 }], ['한 바퀴 돌아 찍기', 8, 1, 0, 16], ['거꾸로 돌아 찍기', 16, -1, 0, 16], ['공중제비 돌아 땅 쪼개기', 80, 0, 1, 24, { h: 0.54 }]],
+    dg: [['순식간에 찌르기', 0, 0, 0, 36], ['돌며 왼쪽 긋기', 10, 1, 0, 14], ['거꾸로 돌며 긋기', 14, -1, 0, 14], ['뛰어올라 내리꽂기', 52, 0, 1, 20, { h: 0.44 }], ['회오리 베기', 34, 3, 0, 18, { h: 0.52 }]],
+    gn: [['뛰어들며 쏘기', 16, 0, 0, 8, { h: 0.24 }], ['한 바퀴 돌아 허리 쏘기', 12, 1, 0, 6, { h: 0.26 }], ['미끄러지며 무릎 쏘기', 0, 0, 0, 28, { h: 0.26 }], ['뒤로 공중제비 돌아 쏘기', 54, 0, -1, -26, { h: 0.34 }], ['솟아올라 크게 쏘기', 70, 0, 0, -22, { ap: 1, h: 0.34 }]],
+    bo: [['한 바퀴 돌아 후리기', 8, 1, 0, 14], ['거꾸로 돌아 후리기', 16, -1, 0, 14], ['뛰어들며 찌르기', 12, 0, 0, 32], ['떠올라 봉 돌리기', 40, 0, 0, 10, { fl: 1 }], ['공중제비 돌아 내려치기', 82, 0, 1, 28, { h: 0.52 }]],
+    db: [['뛰어들며 엇갈려 베기', 26, 0, 0, 18], ['한 바퀴 돌아 벌려 베기', 12, 1, 0, 14], ['공중제비 가위 베기', 50, 0, 1, 18, { h: [0.38, 0.5] }], ['두 칼 돌진 찌르기', 0, 0, 0, 38], ['팽이처럼 세 바퀴', 34, 3, 0, 16]],
+    md: [['크게 돌아 왼쪽 쓸기', 8, 1, 0, 14], ['크게 돌아 오른쪽 쓸기', 14, -1, 0, 14], ['뛰어올라 내려베기', 52, 0, 0, 20, { h: 0.46 }], ['솟구치는 초승달', 50, 0, 0, 10, { ap: 1 }], ['두 바퀴 회오리 베기', 30, 2, 0, 16, { h: 0.52 }]],
+    pg: [['뛰어 내려치기', 30, 0, 0, 16], ['돌아서 다시 내려치기', 16, 1, 0, 12], ['한 바퀴 돌아 후려치기', 10, 1, 0, 14], ['거꾸로 돌아 후려치기', 18, -1, 0, 14], ['공중제비 돌아 땅 내리찍기', 84, 0, 1, 24, { h: 0.54 }]],
+    sr: [['뛰어올라 던지기', 36, 0, 0, 8, { ap: 1 }], ['한 바퀴 돌아 뿌리기', 12, 1, 0, 6], ['뒤로 공중제비 돌아 던지기', 50, 0, -1, -22, { h: 0.44 }], ['거꾸로 돌아 뿌리기', 16, -1, 0, 8], ['높이 솟아 두 바퀴 뿌리기', 80, 2, 0, 6, { ap: 1, h: 0.46 }]],
+    fs: [['파고들며 잽', 0, 0, 0, 22], ['돌진 지르기', 8, 0, 0, 34], ['한 바퀴 돌아 치기', 12, 1, 0, 14], ['솟구쳐 올려치기', 62, 1, 0, 12, { ap: 1, h: 0.4 }], ['공중 두 바퀴 돌려차기', 52, 2, 0, 24, { ap: 1, spE: 0.46 }]],
+    ks: [['돌며 사슬 던지기', 12, 1, 0, 8], ['한 바퀴 돌아 걸어 베기', 10, 1, 0, 16], ['거꾸로 돌아 걸어 베기', 16, -1, 0, 16], ['떠올라 돌려 던지기', 48, 0, 0, 6, { ap: 1 }], ['공중제비 돌아 내려베기', 72, 0, 1, 24, { h: 0.54 }]],
+    fn: [['춤추며 부치기', 14, 1, 0, 8], ['거꾸로 돌며 부치기', 20, -1, 0, 8], ['솟구쳐 올려 부치기', 52, 0, 0, 6, { ap: 1 }], ['두 바퀴 돌며 부치기', 26, 2, 0, 8], ['날아올라 큰 바람', 78, 0, 1, 12, { h: 0.52 }]]
+  };
+  Object.keys(AC).forEach(w => AC[w].forEach(([n, jy, sp, fl, mv, o], i) => {
+    const m = MV[w][i], h0 = m.h[0]; o = Object.assign({}, o); if (n) m.n = n;
+    if (o.h && !Array.isArray(m.k[0])) { m.h = [].concat(o.h); } else if (o.h) { const h1 = [].concat(o.h), e0 = m.h[m.h.length - 1], e1 = h1[h1.length - 1]; if (typeof m.k[0][0] === 'number') m.k = m.k.map(([t, q]) => [t <= h0 ? t / h0 * h1[0] : t <= e0 ? h1[0] + (t - h0) / (e0 - h0 || 1) * (e1 - h1[0]) : Math.min(0.95, e1 + (t - e0) * (1 - e1) / (1 - e0)), q]); m.h = h1; }
+    delete m.ap; Object.assign(m, { jy: jy * 1.5, sp, fp: fl, mv: mv * 1.25, ap: o.ap, fl: o.fl, spE: o.spE || (m.h.length > 1 && m.fx === 'sp' ? m.h[m.h.length - 1] : m.h[0]) + (m.all ? 0.1 : 0) }); m.gh = Math.abs(sp) + Math.abs(fl) > 0 || jy > 20 || Math.abs(mv) > 24;
+  }));
+  // 공중제비: 몸을 웅크렸다가 맞기 바로 앞에 폄
+  Object.values(MV).forEach(L => L.forEach(m => { if (!Array.isArray(m.k[0]) || typeof m.k[0][0] !== 'number') m.k = K(m.h[0], m.k); if (m.fp && m.fx !== 'mg') { const k = m.k.find(q => q[0] < m.h[0] * 0.9 && q[0] > m.h[0] * 0.3) || m.k[0], a = k[1]; k[0] = m.h[0] * 0.8; m.k = m.k.filter(q => q === k || q[0] > m.h[0] * 0.8); m.k.unshift([m.h[0] * 0.42, Object.assign({}, a, { lean: 24, gnd: 0.1, legs: LEG.j.map(q => Object.assign({}, q, { h: q.h + 30, k: q.k + 26 })) })]); } }));
   Object.values(MV).forEach(L => L.forEach(m => { if (!Array.isArray(m.k[0]) || typeof m.k[0][0] !== 'number') m.k = K(m.h[0], m.k); }));
 
   /* ---------- 몸 동작 ---------- */
-  const sm = u => (u = Math.max(0, Math.min(1, u)), u * u * (3 - 2 * u)), FIG = () => window.GoFig, wrap = p => { const b = p.bl; if (b.p > 200 || Math.abs(b.o) > 200) return Object.assign({}, p, { bl: Object.assign({}, b, { p: b.p > 200 ? b.p - 360 : b.p, o: b.o > 200 ? b.o - 360 : b.o }) }); return p; };
+  const sm = u => (u = Math.max(0, Math.min(1, u)), u * u * (3 - 2 * u)), FIG = () => window.GoFig, wrap = p => { const b = p.bl; if (b.p > 200 || Math.abs(b.o) > 200) return Object.assign({}, p, { bl: Object.assign({}, b, { p: b.p > 200 ? b.p - 360 * Math.round(b.p / 360) : b.p, o: b.o > 200 ? b.o - 360 : b.o }) }); return p; };
   const mvOf = (w, s) => (MV[w] || MV.sw)[s], last = (w, s) => { const k = mvOf(w, s).k; return wrap(k[k.length - 1][1]); };
   const at = (w, s, ch, base, u) => { const k = mvOf(w, s).k, B = FIG().blend; let t0 = 0, a = ch ? last(w, (s + 4) % 5) : base; for (const [t, q] of k) { if (u <= t) { const v = (u - t0) / (t - t0 || 1); return B(a, q, t === k[1][0] ? v * v * (1.6 - 0.6 * v) : sm(v)); } t0 = t; a = q; } return B(a, a, 1); };   // 새로 만들어 줌 (bridge.js 가 자세를 조금 고쳐 그리므로 표를 그대로 주면 안 됨)   // 맞는 순간으로 갈 때는 점점 빠르게
   // act = { k: 'x', w, s, ch, u 0~1, r 0~1 돌아오기 } · base = 서 있거나 걷는 자세
-  const pose = (act, base) => (act.r > 0 ? FIG().blend(last(act.w, act.s), base, sm(act.r)) : at(act.w, act.s, act.ch, base, act.u));
+  const TUCK = [{ h: 64, o: 8, k: 104, t: -24 }, { h: 14, o: 8, k: 84, t: -34 }];   // 떠 있을 때 접는 다리
+  const pose = (act, base) => { if (act.r > 0) return FIG().blend(last(act.w, act.s), base, sm(act.r)); const p = at(act.w, act.s, act.ch, base, act.u), m = mvOf(act.w, act.s), j = body(act).j; if (j < 8 || m.fx === 'pU' && act.u > m.h[0] * 0.8) return p; return FIG().blend(p, Object.assign({}, p, { legs: TUCK, gnd: 0.1 }), 0.8 * Math.min(1, j / 46)); };
+  const own = act => { const m = mvOf(act.w, act.s); return !act.r && act.u < 0.9 && !!(m.fp || m.jy > 20 || m.sp); };   // 걷는 중에도 다리까지 콤보 자세로 (뛰고 도는 동작)
   // 장면 나누기: 움직이는 동안만 NF 장, 멈춰 있는 마무리는 한 장 (bridge.js 가 같은 장면은 다시 그리지 않음 → 렉 줄이기)
   const fin = act => { const k = mvOf(act.w, act.s).k; return k[k.length - 1][0]; }, fi = act => Math.min(NF, Math.floor(act.u / fin(act) * NF)), rr = act => Math.min(NR - 1, Math.floor(act.r * NR));
   const key = act => 'x' + act.w + act.s + (act.r > 0 ? 'r' + rr(act) : fi(act) === NF ? 'e' : (act.ch ? 'c' : '') + '_' + fi(act));
   const snap = act => (act.r > 0 ? Object.assign({}, act, { r: (rr(act) + 0.5) / NR }) : Object.assign({}, act, { u: fi(act) === NF ? 1 : (fi(act) + 0.5) / NF * fin(act) }));
   // 몸 전체의 움직임: 앞으로 나감 · 뛰어오름 · 돌기 (그림은 그대로 두고 옮기기만 하므로 가벼움)
-  const body = act => { const m = mvOf(act.w, act.s), h = m.h[0], u = act.u, r = act.r || 0, f = (u < h * 0.5 ? -0.25 * sm(u / h * 2) : u < h ? -0.25 + 1.25 * sm((u - h * 0.5) / (h * 0.5)) : 1 - 0.55 * sm((u - h - 0.15) / (0.85 - h))) * (1 - sm(r)), j = m.jy && u < h ? Math.sin(Math.PI * Math.min(1, u / h)) : 0, ja = m.ap && u < h * 2 ? Math.sin(Math.PI * u / h / 2) : 0, sl = m.sp ? m.spE || m.h[m.h.length - 1] + 0.14 : 1;
-    return { f: m.mv * f, j: m.jy * (m.ap ? ja : j), sp: m.sp && u < sl ? m.sp * Math.PI * 2 * sm((u - 0.08) / (sl - 0.08)) : 0, tr: m.tr && u > h * 0.5 && u < h + 0.3 ? Math.max(0, 1 - Math.max(0, u - h) / 0.3) : 0 }; };
+  const airOf = m => (m.ap ? [0.06, Math.min(0.96, m.h[0] * 2)] : m.fl ? [0.06, Math.min(0.94, m.h[m.h.length - 1] + 0.18)] : [0.05, m.h[0]]);   // 떠 있는 동안
+  const body = act => {
+    const m = mvOf(act.w, act.s), h = m.h[0], u = act.r > 0 ? 1 : act.u, r = act.r || 0, f = (u < h * 0.4 ? -0.2 * sm(u / h * 2.5) : u < h ? -0.2 + 1.2 * sm((u - h * 0.4) / (h * 0.6)) : 1 - 0.6 * sm((u - h - 0.12) / (0.88 - h))) * (1 - sm(r)), [a, b] = airOf(m), v = (u - a) / (b - a);
+    let j = 0; if (m.jy && v > 0 && v < 1) j = m.fl ? Math.min(1, sm(v * 4), sm((1 - v) * 4)) : m.ap ? Math.sin(Math.PI * v) : v < 0.62 ? Math.sin(Math.PI / 2 * v / 0.62) : 1 - Math.pow((v - 0.62) / 0.38, 2);   // 천천히 솟아 빠르게 내리꽂음
+    const q = m.jy > 20 ? (u < a + 0.05 ? -Math.sin(Math.PI * Math.min(1, u / (a + 0.05))) : v > 0 && v < 1 ? (m.ap || m.fl ? 0.5 * (1 - v) : v > 0.62 ? 1 : 0.5) * Math.min(1, v * 6) : u < b + 0.16 ? -1.3 * (1 - (u - b) / 0.16) : 0) : 0, w0 = m.fp ? (u - 0.06) / (h * 0.94 - 0.06) : 0;   // 웅크림(-) · 늘어남(+)
+    return { f: m.mv * f, j: m.jy * j, sp: m.sp && u < m.spE ? m.sp * Math.PI * 2 * sm((u - 0.02) / (m.spE - 0.02)) : 0, rot: m.fp && w0 > 0 && w0 < 1 ? m.fp * Math.PI * 2 * (w0 * 0.35 + 0.65 * sm(w0)) : 0, q: q * 0.11, gh: m.gh && u < h + 0.14 && !r, tr: m.tr && u > h * 0.5 && u < h + 0.3 ? Math.max(0, 1 - Math.max(0, u - h) / 0.3) : 0 };
+  };
+  const rise = (w, s, i) => body({ w, s, u: mvOf(w, s).h[i || 0], r: 0 }).j * 0.42;   // 맞는 순간의 높이 (화면 점) · 탄이 손에서 나가 보이게
   // 지금 몇 번째 · 얼마나 지났나 (game.js 의 actPose 가 부름)
   const actOf = (o, now) => { const q = o.cmb; if (!q) return null; const t = now - o._ps, T = q.T; return t < T ? { k: 'x', w: q.w, s: q.s, ch: q.ch, u: t / T, r: 0 } : t < T + RET * 1000 ? { k: 'x', w: q.w, s: q.s, ch: q.ch, u: 1, r: (t - T) / (RET * 1000) } : null; };
 
   /* ---------- 효과 ---------- */
   const COL = { sw: '', ax: '#FF9A4A', dg: '#9CF0FF', bo: '#FFD98A', db: '#BFE6FF', md: '#8FF0C0', pg: '#FFB4E0', ks: '#CFE0F8', sp: '#8FD8FF', fs: '#FFB060' }, WD = { sw: 2, ax: 2.15, dg: 1.9, bo: 1.85, db: 1.85, md: 1.95, pg: 1.9, ks: 1.1, sp: 1.35 };
+  const TC = { st: '#C8A8FF', bw: '#FFF0B0', gn: '#FFC060', sr: '#CFE0F8', fn: '#A8F0D0' };
+  // 동작을 시작할 때: 발 구르는 먼지 · 도는 바람 · 돌진하는 줄
+  function start(w, s, x, y, dx, dy, T) {
+    const Fx = window.GoRPGFx, RF = window.GoRPGFxReal && window.GoRPGFxReal.ok() ? window.GoRPGFxReal : null, m = mvOf(w, s), col = COL[w] || TC[w] || '#CFEFFF', add = Fx.addFx, gy = y + 24; if (!RF) return;
+    if (m.jy > 44) add({ dur: 0.3, draw(c, k) { RF.ring(c, x, gy, 10 + 30 * k, (10 + 30 * k) * 0.4, '#FFF0C8', (1 - k) * 0.7); RF.flip(c, 'dirt', x, gy + 2, 62, k, { ay: 0.8, a: 0.6 }); } });
+    if (m.sp) { const n = Math.abs(m.sp), d = T * m.spE; add({ dur: d + 0.1, draw(c, k) { const t = Math.min(1, k * (d + 0.1) / d), a = Math.sin(Math.PI * Math.min(1, k)) * 0.75, r0 = Math.atan2(dy, dx) + m.sp * Math.PI * 2 * t; c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.lineCap = 'round'; for (let i = 0; i < 2 + n; i++) { const z = i / (1 + n), r = 25 + 9 * z; c.globalAlpha = a * (1 - 0.35 * z); c.lineWidth = 3.4 - 1.6 * z; c.beginPath(); c.ellipse(x, y + 14 - 26 * z - m.jy * 0.34 * Math.sin(Math.PI * t), r, r * 0.4, 0, r0 + i * 2.1, r0 + i * 2.1 + 2.3); c.stroke(); } } }); }
+    if (m.mv > 32 && !m.fp) add({ dur: T * m.h[0] + 0.16, draw(c, k) { c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.lineCap = 'round'; const a = Math.sin(Math.PI * k); for (let i = 0; i < 6; i++) { const o = (i - 2.5) * 7, l = 26 + (i * 37 % 20), p = -30 + 46 * k - (i * 23 % 18); c.globalAlpha = a * 0.7; c.lineWidth = i % 2 ? 1.4 : 2.4; c.beginPath(); c.moveTo(x - dy * o + dx * p, y + dx * o + dy * p); c.lineTo(x - dy * o + dx * (p - l), y + dx * o + dy * (p - l)); c.stroke(); } } });
+  }
+  // 내리찍는 자리: 땅 갈라짐 · 고리 두 겹 · 솟는 빛
+  function quake(x, y, col, z) {
+    const Fx = window.GoRPGFx, RF = window.GoRPGFxReal && window.GoRPGFxReal.ok() ? window.GoRPGFxReal : null, L = []; if (!RF) return;
+    for (let i = 0; i < 7; i++) { const a = i * Math.PI * 2 / 7 + (i * 1.7 % 0.5), r = (34 + i * 13 % 22) * z; L.push([0.3, 0.62, 1].map((u, j) => [x + Math.cos(a + (j % 2 ? 0.16 : -0.1)) * r * u, y + Math.sin(a + (j % 2 ? 0.16 : -0.1)) * r * u * 0.5])); }
+    Fx.addFx({ dur: 0.55, draw(c, k) { c.lineCap = 'round'; c.lineJoin = 'round'; const line = (q, a, w) => { if (a <= 0) return; c.globalAlpha = a; c.strokeStyle = q; L.forEach(p => { let X = x, Y = y; p.forEach((e, j) => { c.lineWidth = w * (1 - j * 0.3); c.beginPath(); c.moveTo(X, Y); c.lineTo(X = e[0], Y = e[1]); c.stroke(); }); }); };
+      line('#3A2410', 0.7 * Math.min(1, 2 - 2 * k), 3.2); c.globalCompositeOperation = 'lighter'; line(col, 1 - k * 2.4, 2);
+      [0, 0.2].forEach(d => { const q = (k - d) / 0.6; if (q > 0 && q < 1) RF.ring(c, x, y, 92 * z * q, 41 * z * q, col, (1 - q) * 0.9); });
+      if (k < 0.6) { const q = k / 0.6; c.globalAlpha = (1 - q) * 0.75; c.fillStyle = col; for (let i = 0; i < 12; i++) { const a = i * 0.55, r = (20 + 34 * q) * z, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r * 0.45, hh = (16 + i * 17 % 22) * z * Math.sin(Math.PI * Math.min(1, q * 0.8 + 0.2)), lx = Math.cos(a) * hh * 0.45; c.beginPath(); c.moveTo(X - 2.6, Y); c.lineTo(X + 2.6, Y); c.lineTo(X + lx, Y - hh); c.fill(); } } } });   // 밖으로 튀는 빛 조각
+  }
   function fx(w, s, i, x, y, dx, dy, R, king) {   // i = 몇 번째로 맞는 순간인가
-    const Fx = window.GoRPGFx, RF = window.GoRPGFxReal && window.GoRPGFxReal.ok() ? window.GoRPGFxReal : null, m = mvOf(w, s), t = m.fx, ang = Math.atan2(dy, dx), col = king && w === 'sw' ? '#FFD98A' : COL[w] || null, W = R * (WD[w] || 1.8), up = dx < 0, add = Fx.addFx;
+    const Fx = window.GoRPGFx, RF = window.GoRPGFxReal && window.GoRPGFxReal.ok() ? window.GoRPGFxReal : null, m = mvOf(w, s), t = m.fx, ang = Math.atan2(dy, dx), col = king && w === 'sw' ? '#FFD98A' : COL[w] || null, W = R * (WD[w] || 1.8), up = dx < 0, add = Fx.addFx, y0 = y; y -= rise(w, s, i) * 0.8;
     // v 세로 베기(위아래) · fl 아래에서 위로 · sy 눌린 정도(가로 베기)
     const cut = (o) => { if (!RF) return Fx.slashX(x, y, dx, dy, { w: W * (o.z || 1) * 0.8, col: col || undefined, dur: 0.26, fl: o.fl }); add({ dur: o.d || 0.28, draw(c, k) { const e = 1 - Math.pow(1 - k, 3); RF.flip(c, 'slash', x + dx * (8 + e * 14), y + dy * (8 + e * 14), W * 1.45 * (o.z || 1), k, { rot: ang + (o.tilt || 0) * (up ? -1 : 1), fy: o.hz ? !!o.fl : up !== !!o.fl, sy: o.sy, col }); } }); };
-    const ground = z => { Fx.shock(x + dx * R * 0.6, y + dy * R * 0.6 + 14, y + dy * R * 0.6 + 24, 0.5 * z, col || '#FFE9A8'); if (RF) add({ dur: 0.42, draw(c, k) { RF.flip(c, 'dirt', x + dx * R * 0.62, y + dy * R * 0.62 + 24, 120 * z, k, { ay: 0.8, a: 0.85 }); } }); };
+    const ground = z => { quake(x + dx * R * 0.6, y0 + dy * R * 0.6 + 24, col || '#FFE9A8', z); Fx.shock(x + dx * R * 0.6, y + dy * R * 0.6 + 14, y + dy * R * 0.6 + 24, 0.5 * z, col || '#FFE9A8'); if (RF) add({ dur: 0.42, draw(c, k) { RF.flip(c, 'dirt', x + dx * R * 0.62, y + dy * R * 0.62 + 24, 120 * z, k, { ay: 0.8, a: 0.85 }); } }); };
     const ring = z => { if (!RF) return cut({ z: 1.2 }); [0, 1, 2].forEach(n => add({ dur: 0.34 + n * 0.03, draw(c, k) { const q = (k - n * 0.16) / (1 - n * 0.16); if (q > 0) RF.flip(c, 'slash', x + Math.cos(ang - 2.1 + n * 2.1) * 10, y + 8 + Math.sin(ang - 2.1 + n * 2.1) * 6, W * 1.5 * z, q, { rot: ang - 2.1 + n * 2.1, sy: 0.62, fy: true, col, a: 0.9 }); } })); };
     const pt = (z, ox) => Fx.stab(x - dy * (ox || 0), y + dx * (ox || 0), dx, dy, (R + 10) * z, king ? '#FFD36A' : col || ''), hit = (n, z, ox, oy) => { if (RF) add({ dur: 0.26, draw(c, k) { RF.flip(c, n, x + dx * R * 0.72 - dy * (ox || 0), y + dy * R * 0.72 + dx * (ox || 0) + (oy || 0), 84 * z, k, {}); } }); else Fx.weapon('fs', x, y, dx, dy, R); };
     if (t === 'dn') cut({}); else if (t === 'up') cut({ fl: 1 }); else if (t === 'hl') cut({ hz: 1, fl: 1, sy: 0.72, z: 1.08 }); else if (t === 'hr') cut({ hz: 1, sy: 0.72, z: 1.08 });
-    else if (t === 'st') pt(1); else if (t === 'sT') { pt(1.25); if (RF) hit('spark', 1.3); } else if (t === 's2') pt(0.95, i ? 8 : -8);
-    else if (t === 'sm') { cut({ z: 1.25, d: 0.34 }); ground(w === 'ax' || w === 'pg' ? 1.2 : 1); } else if (t === 'sp') { if (!i) ring(1.08); }
+    else if (t === 'st') pt(1); else if (t === 'sT') { pt(1.25); if (RF) hit('spark', 1.3); quake(x + dx * 20, y0 + 24, col, 0.9); } else if (t === 's2') pt(0.95, i ? 8 : -8);
+    else if (t === 'sm') { cut({ z: 1.25, d: 0.34 }); ground(w === 'ax' || w === 'pg' ? 1.2 : 1); } else if (t === 'sp') { if (!i) ring(s === 4 ? 1.25 : 1.08); if (s === 4 && !i) Fx.shock(x, y0 + 10, y0 + 24, 0.5, col || '#CFEFFF'); }
     else if (t === 'x2') cut({ tilt: i ? 0.4 : -0.4, fl: 0 }); else if (t === 'h2') cut({ hz: 1, fl: i, sy: 0.7 });
-    else if (t === 'mg' || t === 'mG') { const z = t === 'mG' ? 1.6 : 1; add({ dur: 0.24, draw(c, k) { Fx.drawGlow(c, x + dx * 26, y + dy * 26, (16 + 26 * k) * z, '#C8A8FF', (1 - k) * 0.9); } }); if (t === 'mG') Fx.shock(x, y + 10, y + 24, 0.45, '#C8A8FF'); }
+    else if (t === 'mg' || t === 'mG') { const z = t === 'mG' ? 1.6 : 1; add({ dur: 0.24, draw(c, k) { Fx.drawGlow(c, x + dx * 26, y + dy * 26, (16 + 26 * k) * z, '#C8A8FF', (1 - k) * 0.9); } }); if (t === 'mG') { quake(x + dx * 14, y0 + 24, '#C8A8FF', 1.35); Fx.shock(x, y0 + 10, y0 + 24, 0.6, '#C8A8FF'); } else if (s === 2) quake(x + dx * 22, y0 + 24, '#C8A8FF', 0.8); }
     else if (t === 'bw') Fx.weapon('bw', x, y, dx, dy, R); else if (t === 'bW') { Fx.weapon('bw', x, y, dx, dy, R); Fx.shock(x + dx * 26, y + dy * 26, null, 0.35, '#FFF0B0'); }
     else if (t === 'gn') Fx.weapon('gn', x, y, dx, dy, R); else if (t === 'gN') { Fx.weapon('gn', x, y, dx, dy, R); Fx.shock(x + dx * 46, y + dy * 46, null, 0.5, '#FFC060'); }
     else if (t === 'sr') Fx.weapon('sr', x, y, dx, dy, R);
-    else if (t === 'pu') hit('blunt', s === 3 ? 1.15 : 0.95, [7, -7, 5, 0][s], s === 3 ? -12 : 0); else if (t === 'pU') { cut({ hz: 1, fl: 1, sy: 0.7, z: 1.15 }); hit('blunt', 1.5); }
+    else if (t === 'pu') hit('blunt', s === 3 ? 1.15 : 0.95, [7, -7, 5, 0][s], s === 3 ? -12 : 0); else if (t === 'pU') { cut({ hz: 1, fl: 1, sy: 0.7, z: 1.15 }); hit('blunt', 1.9); quake(x + dx * R * 0.6, y0 + 24, col, 0.8); }
     else if (t === 'ks') Fx.weapon('ks', x, y, dx, dy, R); else if (t === 'kl') { cut({ hz: 1, fl: 1, sy: 0.72, z: 1.1 }); Fx.weapon('ks', x, y, dx, dy, R); } else if (t === 'kr') { cut({ hz: 1, sy: 0.72, z: 1.1 }); Fx.weapon('ks', x, y, dx, dy, R); } else if (t === 'kS') { Fx.weapon('ks', x, y, dx, dy, R); cut({ z: 1.4, d: 0.34 }); ground(0.9); }
     else if (t === 'fn') Fx.weapon('fn', x, y, dx, dy, R); else if (t === 'fN') { Fx.weapon('fn', x, y, dx, dy, R * 1.12); if (RF) add({ dur: 0.44, draw(c, k) { RF.flip(c, 'gust', x + dx * (30 + 50 * k), y + dy * (30 + 50 * k), 150, k, { a: 0.85 }); } }); }
   }
-  window.GoRPGCombo = { MV, DMG, CD, KEEP, RET, CAST, NEXT, mvOf, pose, key, snap, body, actOf, fx };
+  window.GoRPGCombo = { MV, DMG, CD, KEEP, RET, CAST, NEXT, mvOf, pose, key, snap, body, rise, own, start, actOf, fx };
 })();

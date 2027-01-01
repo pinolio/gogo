@@ -111,7 +111,7 @@
   function poseOf(o, now, act, gear, seed, id12, bl) {
     const st = gear && gear.wp && gear.wp.staff, A = Math.min(1, o.wamp || 0), idle = G.idle(id12 != null ? id12 / 12 * 2 * PI / 2.1 : now / 1000 + (seed || 0)); if (id12 != null) idle.blink = bl ? 1 : 0; idle.bl = RB(st); if (st) { const q = SA(); q.a += (idle.arms[0].a - 2) * 0.4; idle.arms[0] = q; }
     let p = idle; if (A > 0.02) { const w = G.walk(o.wph || 0, 1.42); w.bl = st ? { p: 19, o: 13 } : { p: 74, o: 30 }; w.lean = 7; if (gear && gear.wp) { if (st) { const q = SA(); q.a += (w.arms[0].a - 6) * 0.18; w.arms[0] = q; } else w.arms[0].a = 6 + (w.arms[0].a - 6) * 0.5; } p = A > 0.98 ? w : G.blend(idle, w, sm(A)); }
-    if (act && act.k === 'x') { const m = window.GoRPGCombo.pose(act, p); return A > 0.3 ? Object.assign({}, m, { legs: p.legs, gnd: p.gnd }) : m; }   // 일반 공격 5콤보 (rpg/combo.js · 선생님 2027-01-01)
+    if (act && act.k === 'x') { const m = window.GoRPGCombo.pose(act, p); return A > 0.3 && !window.GoRPGCombo.own(act) ? Object.assign({}, m, { legs: p.legs, gnd: p.gnd }) : m; }   // 일반 공격 5콤보 (rpg/combo.js · 선생님 2027-01-01)
     if (act) { const q = NEWP[act.k] && gear && gear.wp ? NEWP[act.k](act.t, st) : act.k === 's' && gear && gear.wp && (!st || gear.wp.pole) ? stab(act.t, st) : act.k === 'a' && gear && gear.wp ? swing(act.t, st) : act.k === 'a' ? cast(act.t, st) : cast(act.t, st); const e = sm(Math.min(act.t, 1 - act.t) / 0.12);
       if (A > 0.3) { const m = G.blend(p, Object.assign({}, q, { legs: p.legs }), e); p = m; } else p = G.blend(p, q, e); if (gear && gear.wp && gear.wp.pole && act.k !== 'a' && act.k !== 'c') p.nf = 1; }
     return p;
@@ -157,11 +157,14 @@
   function drawEnt(c, o, f, x, y, h, now, act, npc) {
     // v404 마법·공격을 잇달아 쓰면 팔을 내렸다 다시 들지 않고 이어 감 · 멈춰 서서 쓴 뒤에는 그 방향을 계속 봄
     if (act) { if (o._as !== o._ps) { o._ch = o._ae && now - o._ae < 90 ? 1 : 0; o._as = o._ps; } o._ae = now; if (o._ch && act.k !== 'x') act = { k: act.k, t: 0.2 + 0.8 * act.t }; if (o._aim != null && (o.wamp || 0) <= 0.05) o._keep = o._aim; }
-    o._act = act ? 1 : 0;   // v412 공격·마법은 짧아서 느린 기기에서도 장면을 더 자주 그림
+    o._act = act ? 1 : 0; o._jz = 0;   // v412 공격·마법은 짧아서 느린 기기에서도 장면을 더 자주 그림
     // x,y = 발 가운데 · h = 칸 그림 높이(29칸)
     const CB = act && act.k === 'x' ? window.GoRPGCombo.body(act) : null, R0 = lookC(f.av, f.eq, f.hide), s = h * 27.4 / 29 / 112, yaw = yawOf(o, now, act && o._aim != null ? o._aim : tgtOf(o, npc)) + (act && o._spin || 0) + (CB ? CB.sp : 0), rev = act && o._aim != null && (o.fx || o.fy) && Math.cos(o._aim - Math.atan2(o.fx || 0, o.fy || 0)) < -0.3, [kp, mk] = poseKey(rev ? { wph: -(o.wph || 0), wamp: o.wamp } : o, now, act, R0.gear, o.ph || 0);
     c.save(); c.translate(x, y); c.scale(s, s); const sc = scOf(c), F = frame(R0, keyL(R0), kp, mk, yaw, sc, o), J = F.J; if (act && act.k === 's') { const u = act.t, q = 7 * (u < 0.26 ? -0.35 * sm(u / 0.26) : u < 0.44 ? -0.35 + 1.35 * sm((u - 0.26) / 0.18) : u < 0.66 ? 1 : 1 - sm((u - 0.66) / 0.34)); c.translate(Math.sin(yaw) * q, Math.cos(yaw) * q * 0.6); }   // 찌를 때 몸도 한 걸음 앞으로
-    if (CB) c.translate(Math.sin(yaw - CB.sp) * CB.f, Math.cos(yaw - CB.sp) * CB.f * 0.6 - CB.j);
+    if (CB) { o._jz = CB.j; const ya = yaw - CB.sp, tx = Math.sin(ya) * CB.f, ty = Math.cos(ya) * CB.f * 0.6 - CB.j, rot = CB.rot * (Math.sin(ya) < -0.01 ? -1 : 1), put = (X, Y, a, q) => { c.translate(X, Y); if (a) { c.translate(0, -48); c.rotate(a); c.translate(0, 48); } if (q) c.scale(1 - q, 1 + q); };   // 뛰기 · 공중제비 · 웅크림
+      if (CB.gh) { const H = o._gh || (o._gh = []), z = H[H.length - 1]; if (!z || now - z.t > 30) { H.push({ t: now, F, x: x + tx * s, y: y + ty * s, a: rot, q: CB.q }); if (H.length > 5) H.shift(); } }
+      if (o._gh && o._gh.length) { o._gh = o._gh.filter(g => now - g.t < 170 && now >= g.t); const op = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; o._gh.forEach(g => { if (now - g.t < 20 || g.F.dead) return; c.save(); c.globalAlpha = 0.34 * (1 - (now - g.t) / 170); put((g.x - x) / s, (g.y - y) / s, g.a, g.q); blit(c, g.F); c.restore(); }); c.globalCompositeOperation = op; c.globalAlpha = 1; }   // 잔상
+      put(tx, ty, rot, CB.q); if (rot) o._tr = null; } else if (o._gh) o._gh = null;
     if (!npc && !F.pend) warm(R0, sc); blit(c, F);
     if (CB && (o._trS !== act.s || o._trW !== act.w)) { o._trS = act.s; o._trW = act.w; o._tr = null; }
     if (act && J.tip && !R0.gear.wp.noTr && (CB ? CB.tr > 0 : act.k === 'a' && act.t > 0.26 && act.t < 0.85)) { const Q = o._tr || (o._tr = []), z0 = Q[Q.length - 1]; if ((CB || act.t < 0.64) && (!z0 || z0[1] !== J.tip)) Q.push([J.grip, J.tip]); if (Q.length > 5) Q.shift();

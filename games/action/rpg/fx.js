@@ -240,6 +240,7 @@
 
   /* ---------- 탄 그리기 (원소마다 다른 모양) ---------- */
   function drawShot(c, s, now) {
+    if (s.zj > 1) { if (!s._zt) s._zt = now; const k = 1 - (now - s._zt) / 200; if (k > 0) { const y = s.y; s.y -= s.zj * k * k; const z = s.zj; s.zj = 0; drawShot(c, s, now); s.zj = z; s.y = y; return; } }   // 뛰어서 쏜 탄은 손 높이에서 나와 내려감 (combo.js)
     if (s.wsh) return drawWsh(c, s, now);
     const el = (s.els && s.els[0]) || 'light', P = s.mine ? pal(el) : pal(s.monEl || 'dark'), ang = Math.atan2(s.vy, s.vx), r = s.r;
     const two = s.mine && s.els && s.els.length > 1 && s.els[s.els.length - 1] !== el, P2 = two ? pal(s.els[s.els.length - 1]) : P;   // v146 융합 탄: 두 번째 원소 색도 보이게 (빛의 깃털 · 그림자 칼바람이 바람 칼날과 똑같았음)
