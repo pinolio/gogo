@@ -94,13 +94,15 @@
   };
   const BY = {}, LIST = [];
   Object.keys(SK).forEach(k => SK[k].forEach((r, i) => { const id = 'sb.' + k + i, j = SJ.jobOf(k); BY[id] = { id, k, i, name: r[0], col: r[1], cd: r[2], mpP: r[3], tx: r[4], desc: r[5], R: r[6], f: r[7], safe: !!r[8], need: NEED[i], job: j.J.n }; LIST.push(BY[id]); }));
-  const is = id => String(id).startsWith('sb.');
-  const view = (() => { const C = {}; return id => { const d = BY[id]; if (!d) return null; return C[id] || (C[id] = { id, sbk: true, name: d.name, desc: d.desc, col: d.col, el: EL[d.k.slice(0, -1)], els: [EL[d.k.slice(0, -1)]], lv: 1 + d.need, kind: 'job', pow: 0, mp: 0, mpP: d.mpP, cd: d.cd }); }; })();
-  const lvOf = (S, id) => (BY[id] ? SJ.lv(S, BY[id].k) : 0), has = (S, id) => { const d = BY[id]; return !!(d && S.sj && Array.isArray(S.sj.on) && S.sj.on.includes(d.k) && SJ.lv(S, d.k) >= d.need); }, all = S => LIST.filter(d => has(S, d.id));
-  const step = (S, id) => { const c = Math.min(SJ.SUM[SJ.PMAX], ((S.sj || {}).pf || {})[(BY[id] || {}).k] || 0), n = SJ.lvOf(c); return n >= SJ.PMAX ? { n, have: 1, need: 1 } : { n, have: c - SJ.SUM[n], need: SJ.SUM[n + 1] - SJ.SUM[n] }; };
+  let EXT = null;   // 주직업의 전직 스킬 (mainjob.js 가 reg 로 더함 · id 'mj.…' · BY[id].mj) — 칸·마나·다시 쓰기·자동·다른 사람에게 보이기를 함께 씀
+  const is = id => /^(sb|mj)\./.test(String(id));
+  const VEL = d => (d.mj ? { ice: 'water', blood: 'fire' }[d.el] || d.el : EL[d.k.slice(0, -1)]);
+  const view = (() => { const C = {}; return id => { const d = BY[id]; if (!d) return null; return C[id] || (C[id] = { id, sbk: true, name: d.name, desc: d.desc, col: d.col, el: VEL(d), els: [VEL(d)], lv: 1 + d.need, kind: 'job', pow: 0, mp: 0, mpP: d.mpP, cd: d.cd }); }; })();
+  const lvOf = (S, id) => (!BY[id] ? 0 : BY[id].mj ? EXT.lvOf(S, id) : SJ.lv(S, BY[id].k)), has = (S, id) => { const d = BY[id]; if (d && d.mj) return EXT.has(S, id); return !!(d && S.sj && Array.isArray(S.sj.on) && S.sj.on.includes(d.k) && SJ.lv(S, d.k) >= d.need); }, all = S => LIST.filter(d => has(S, d.id));
+  const step = (S, id) => { if (BY[id] && BY[id].mj) return EXT.step(S, id); const c = Math.min(SJ.SUM[SJ.PMAX], ((S.sj || {}).pf || {})[(BY[id] || {}).k] || 0), n = SJ.lvOf(c); return n >= SJ.PMAX ? { n, have: 1, need: 1 } : { n, have: c - SJ.SUM[n], need: SJ.SUM[n + 1] - SJ.SUM[n] }; };
   const txt = d => [d.tx, `${d.cd}초마다`, `마나 ${d.mpP}%`].filter(Boolean).join(' · ');
-  const url = id => `games/action/rpg/img/sb/${String(id).slice(3)}.webp?v=1`;
-  const IM = {}, img = n => { const i = IM[n] || (IM[n] = Object.assign(new Image(), { src: n.startsWith('sb.') ? url(n) : `games/action/rpg/img/sb/o_${n}.webp?v=1` })); return i.complete && i.naturalWidth ? i : null; };
+  const url = id => `games/action/rpg/img/${String(id).slice(0, 2)}/${String(id).slice(3)}.webp?v=1`;
+  const IM = {}, img = n => { const i = IM[n] || (IM[n] = Object.assign(new Image(), { src: is(n) ? url(n) : `games/action/rpg/img/sb/o_${n}.webp?v=1` })); return i.complete && i.naturalWidth ? i : null; };
   const icon = (() => { const C = {}; return (sk, z) => { const k = sk.id + z; if (C[k]) return C[k]; const im = img(sk.id), c = document.createElement('canvas'); c.width = c.height = z; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#1A2148'; x.fillRect(0, 0, z, z); if (im) { x.drawImage(im, 0, 0, z, z); C[k] = c; } return c; }; })();
   // 지금 쓸 수 없는 부직업 스킬을 칸에서 뺌 (부직업을 바꿨을 때)
   const clean = S => { const q = a => (Array.isArray(a) ? a.map(id => (id && is(id) && !has(S, id) ? null : id)) : a); S.slots = q(S.slots); if (S.alt) S.alt.s = q(S.alt.s); Object.values(S.wsl || {}).forEach(w => { if (w) { w.s = q(w.s); w.a = q(w.a); } }); };
@@ -111,7 +113,7 @@
   function engine(X) {
     const { G, Fx, float } = X, O = [], W = []; let map = null, chk = 0;
     const base = () => window.GoRPGWeapon.base(X.ST()), live = () => G.mons.filter(m => !m.dead && !m.pvp && !m.hidden), fx = (x, y, n, P, o) => Fx.burst(x, y, n, P, o), lim = m => !m.boss && !m.def.noCC && !m.def.noFx && !m.def.noKnock;
-    const hit = (C, m, v) => { if (C.g || m.dead) return false; const h = m.hp, d = X.hitMon(m, base() * v * C.k, [], { js: true, noStun: true, sb: 1 }); return d > 0 || m.hp < h || !!m.dummy; };   // 막히거나 통하지 않았으면 false → 독이나 묶기도 걸리지 않음
+    const hit = (C, m, v) => { if (C.g || m.dead) return false; const h = m.hp, d = X.hitMon(m, base() * v * C.k, [], Object.assign({ js: true, noStun: true }, C.mj ? { mj: 1 } : { sb: 1 })); return d > 0 || m.hp < h || !!m.dummy; };   // 막히거나 통하지 않았으면 false → 독이나 묶기도 걸리지 않음
     const venom = (C, m, v) => X.sj.poison(m, base() * v * C.k * (1 + (X.ST().dmg || 0) / 100));   // 독도 힘만큼 세짐
     const area = (C, x, y, r, v, on) => { if (C.g) return; live().forEach(m => { if (X.mDist(m, x, y - 14) < r) { if (hit(C, m, v) && on && !m.dead) on(m); } }); };
     const add = o => { o.t = 0; O.push(o); return o; }, shake = (C, n) => { if (!C.g) G.shake = Math.max(G.shake || 0, n); };
@@ -144,12 +146,12 @@
             if (q.home) { if (!o.m || o.m.dead) o.m = live().sort((u, v) => X.mDist(u, o.x, o.yy) - X.mDist(v, o.x, o.yy))[C.g ? 0 : q.n || 0] || live()[0]; if (o.m && o.d > 50) { let da = Math.atan2(o.m.y - o.m.spr.h / 2 - o.yy, o.m.x - o.x) - o.a; while (da > Math.PI) da -= P2; while (da < -Math.PI) da += P2; o.a += Math.max(-9 * dt, Math.min(9 * dt, da)); } }
             if (o.dir < 0) { const e = C.me(); o.a = Math.atan2(e.y - 24 - o.yy, e.x - o.x); if (Math.hypot(e.x - o.x, e.y - 24 - o.yy) < 26) return false; }
             const s = q.v * dt; o.x += Math.cos(o.a) * s; o.yy += Math.sin(o.a) * s; o.d += s; o.r += (q.spin || 0) * dt; o.tr.push([o.x, o.yy]); if (o.tr.length > 9) o.tr.shift();
-            if (!C.g) for (const m of live()) { if (o.hs.has(m) || X.mDist(m, o.x, o.yy) > q.r) continue; o.hs.add(m); if (q.splash) { area(C, m.x, m.y, q.splash, q.pow, q.on); fx(m.x, m.y - 24, 20, ['#FFFFFF', '#BFE8FF', '#5AB8FF'], { g: 260, up: -60 }); return false; } if (hit(C, m, q.pow) && !m.dead && q.on) q.on(m); if (!m.dead && q.push && lim(m)) X.moveMon(m, Math.cos(o.a) * q.push, Math.sin(o.a) * q.push); if (q.shake) shake(C, q.shake); if (q.fire) fx(m.x, m.y - 24, 12, fire, { max: 160 }); if (!q.pierce) return false; }
+            if (!C.g) for (const m of live()) { if (o.hs.has(m) || X.mDist(m, o.x, o.yy) > q.r) continue; o.hs.add(m); if (q.splash) { area(C, m.x, m.y, q.splash, q.pow, q.on); fx(m.x, m.y - 24, 20, ['#FFFFFF', '#BFE8FF', '#5AB8FF'], { g: 260, up: -60 }); return false; } if (hit(C, m, q.pow) && !m.dead && q.on) q.on(m); if (!m.dead && q.push && lim(m)) X.moveMon(m, Math.cos(o.a) * q.push, Math.sin(o.a) * q.push); if (q.shake) shake(C, q.shake); if (q.fire) fx(m.x, m.y - 24, 12, fire, { max: 160 }); if (q.fxh) q.fxh(m); if (!q.pierce) return false; }
             if (q.roll && Math.random() < dt * 30) fx(o.x, o.yy + 12, 2, dust, { max: 70, up: -30 });
-            if (o.d > q.len) { if (q.back && o.dir > 0) { o.dir = -1; o.hs.clear(); return true; } return false; }
+            if (o.dir > 0 && o.d > q.len) { if (q.back) { o.dir = -1; o.hs.clear(); return true; } return false; }
           },
           drp: (c, o) => {
-            const L = Math.cos(o.a) < 0; if (q.tail && o.tr.length > 1) { c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; for (let i = 1; i < o.tr.length; i++) { c.globalAlpha = i / o.tr.length * 0.5; c.strokeStyle = q.tail; c.lineWidth = Math.min(16, q.w * 0.22) * i / o.tr.length; c.beginPath(); c.moveTo(...o.tr[i - 1]); c.lineTo(...o.tr[i]); c.stroke(); } c.restore(); }
+            if (q.dr) { shade(c, o.x, o.yy + dy0, q.w * 0.25, 0.2); q.dr(c, o); return; } const L = Math.cos(o.a) < 0; if (q.tail && o.tr.length > 1) { c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; for (let i = 1; i < o.tr.length; i++) { c.globalAlpha = i / o.tr.length * 0.5; c.strokeStyle = q.tail; c.lineWidth = Math.min(16, q.w * 0.22) * i / o.tr.length; c.beginPath(); c.moveTo(...o.tr[i - 1]); c.lineTo(...o.tr[i]); c.stroke(); } c.restore(); }
             shade(c, o.x, o.yy + dy0, q.w * 0.3, 0.22); if (q.fire) glow(c, o.x, o.yy, 30, '#FF9A3D', 0.8);
             if (q.roll) put(c, q.im, o.x, o.yy - Math.abs(Math.sin(o.d / 22)) * 5, q.w, { rot: Math.sin(o.d / 30) * 0.06, fx: L }); else put(c, q.im, o.x, o.yy, q.w, { rot: q.spin ? o.r * (L ? -1 : 1) : q.home ? o.a + Math.PI / 2 : o.a, fy: !q.spin && !q.home && L });
           } }); return o;
@@ -204,7 +206,7 @@
       // 돌진 (그림만일 때는 지나간 자국만)
       rush(C, len, q) {
         const p0 = C.me(); Fx.dash(p0.x, p0.y - 22, C.dx, C.dy, len); fx(p0.x, p0.y - 12, 18, q.els === 'water' ? ['#FFFFFF', '#BFE8FF', '#5AB8FF'] : q.els === 'dark' ? ['#8CFF7A', '#3E9E58', '#C9FFB0'] : dust, { max: 180 });
-        if (C.g) return; H.pose(C, 's', 420); G.dash = { dx: C.dx, dy: C.dy, left: len, sb: 1, hit: new Set(), dmg: base() * q.pow * C.k, els: [], color: q.col, opt: { js: true, noStun: true, sb: 1 }, on: q.on && (m => { if (q.any || !m.dead) q.on(m); }) }; G.inv = Math.max(G.inv || 0, 0.4); shake(C, 4);
+        if (C.g) return; H.pose(C, 's', 420); G.dash = { dx: C.dx, dy: C.dy, left: len, sb: 1, hit: new Set(), dmg: base() * q.pow * C.k, els: [], color: q.col, opt: Object.assign({ js: true, noStun: true }, C.mj ? { mj: 1 } : { sb: 1 }), on: q.on && (m => { if (q.any || !m.dead) q.on(m); }) }; G.inv = Math.max(G.inv || 0, 0.4); shake(C, 4);
         if (q.cart) add({ T: 0.55, y: () => G.py + 3, drp: (c, o) => { put(c, 'ox', G.px + C.dx * 20, G.py + 4, 138, { ay: 1, fx: C.dx < 0, a: (0.55 - o.t) * 5 }); } });
       },
       /* 부적 */
@@ -224,16 +226,23 @@
       },
       cannon(C, pow) { H.pose(C, 'c', 600); const p0 = C.me(), s = C.dx < 0 ? -1 : 1, x = p0.x + s * 40, y = p0.y + 8; for (let i = 0; i < 3; i++) H.wait(C, 0.15 + i * 0.24, () => { const t = C.t && !C.t.dead ? C.t : null, tx = t ? t.x : p0.x + C.dx * 220, ty = t ? t.y : p0.y + C.dy * 220, C2 = Object.assign({}, C, { tx: tx + (i - 1) * 26, ty: ty + (i % 2 ? 14 : -6), me: () => ({ x: x + s * 40, y: y - 14 }) }); fx(x + s * 62, y - 40, 20, ['#FFFFFF', '#FFE27A', '#FF9A3D', '#B8A898'], { angle: s > 0 ? 0 : Math.PI, spread: 0.5, min: 80, max: 300 }); shake(C, 4); H.lob(C2, { im: 'bomb', w: 28, r: 92, pow, fire: 1, T: 0.26 }); }); add({ T: 1.15, y: () => y, drp: (c, o) => { const k = [0.15, 0.39, 0.63].reduce((u, v) => Math.max(u, o.t >= v ? 1 - (o.t - v) * 7 : 0), 0); shade(c, x, y, 46, 0.3); put(c, 'cannon', x - s * 10 * Math.max(0, k), y + 4, 122, { ay: 1, fx: s < 0, a: Math.min(1, o.t * 9, (1.15 - o.t) * 5) }); } }); }
     };
+    /* 전직 스킬(mainjob.js)이 함께 쓰는 도구 */
+    const WI = {}, wsrc = (w, g) => (!g && X.wim && X.wim(w)) || `games/action/rpg/img/ic4/${w}5.webp`;
+    Object.assign(H, { O, add, area, live, fx, shake, glow, shade, lim, cone,
+      line(C, x, y, len, w, pow, on) { if (C.g) return; live().forEach(m => { if (X.mBeam(m, x, y, C.dx, C.dy, len, w)) { hit(C, m, pow); if (on && !m.dead) on(m); } }); },
+      trickle(v) { const s = X.S(), T = X.ST(); if (!G.dead && s.hp > 0) s.hp = Math.min(T.hp, s.hp + T.hp * v); },
+      // 무기 그림: 날 끝이 r 쪽을 봄
+      wp(c, w, x, y, h, r, a, g) { const u = wsrc(w, g), i = WI[u] || (WI[u] = Object.assign(new Image(), { src: u })); if (!i.complete || !i.naturalWidth) return; c.save(); c.globalAlpha = Math.max(0, Math.min(1, a == null ? 1 : a)); c.translate(x, y); c.rotate(r + (w === 'fn' ? Math.PI / 2 : w === 'fs' ? Math.PI * 0.35 : Math.PI / 4)); c.imageSmoothingQuality = 'high'; c.drawImage(i, -h / 2, -h / 2, h, h); c.restore(); } });
     function beast(c, nm, x, y, h, f, a, hop, raw) { const s = X.spr(nm), im = s && s.img; if (!im) return; const w = (s.w || im.width) * h / (s.h || im.height); c.save(); c.globalAlpha *= Math.max(0, Math.min(1, a)); if (!raw) { c.fillStyle = 'rgba(10,16,36,.3)'; c.beginPath(); c.ellipse(x, y, w * 0.34, 6, 0, 0, P2); c.fill(); } c.translate(x, y - (hop || 0)); c.scale(f * (s.flip ? -1 : 1), 1); c.drawImage(im, -w / 2, -h + 3, w, h); c.restore(); }
     function ring(x, y, r, col) { add({ T: 0.55, y: () => y + 60, drp: (c, o) => { const k = o.t / 0.55; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.9; c.strokeStyle = col; c.lineWidth = 9 * (1 - k) + 2; c.beginPath(); c.ellipse(x, y, r * k + 20, (r * k + 20) * 0.72, 0, 0, P2); c.stroke(); c.restore(); } }); }
 
     const why = d => {   // 지금 쓸 수 있는지 (아니면 false)
       if (G.dead || G.ptDown || X.S().hp <= 0 || (G.pst && G.pst.stun > 0)) return false; if (G.pst && (G.pst.silence > 0 || G.pst.fear > 0 || G.pst.charm > 0)) { X.say(G.pst.silence > 0 ? '침묵! 지금은 스킬을 쓸 수 없어요' : '공포에 질려 스킬을 쓸 수 없어요!', 1.2); return false; }
-      if (G.duel) { X.say('대전에서는 부직업 스킬을 쓸 수 없어요', 1.6); return false; } if (!d.safe && X.town()) { X.say('마을에서는 공격 스킬을 쓸 수 없어요', 1.6); return false; } if (d.R.move && G.pst && G.pst.root > 0) { X.say('발이 묶여서 쓸 수 없어요', 1.4); return false; } return true;
+      if (G.duel) { X.say(`대전에서는 ${d.mj ? '전직' : '부직업'} 스킬을 쓸 수 없어요`, 1.6); return false; } if (d.w && ((X.ST() && X.ST().wt) || 'fs') !== d.w) { X.say(`${window.GoRPGWeapon.TYPE[d.w].name}을(를) 들어야 쓸 수 있어요`, 1.6); return false; } if (!d.safe && X.town()) { X.say('마을에서는 공격 스킬을 쓸 수 없어요', 1.6); return false; } if (d.R.move && G.pst && G.pst.root > 0) { X.say('발이 묶여서 쓸 수 없어요', 1.4); return false; } return true;
     };
-    const ctx = (d, x, y, dx, dy, t, g) => ({ id: d.id, col: d.col, g, x, y, dx, dy, t, k: 1, tx: t ? t.x : x + dx * 170, ty: t ? t.y : y + dy * 170 });
+    const ctx = (d, x, y, dx, dy, t, g) => ({ id: d.id, mj: d.mj, col: d.col, g, x, y, dx, dy, t, k: 1, tx: t ? t.x : x + dx * 170, ty: t ? t.y : y + dy * 170 });
     const E = {
-      O, H,
+      O, H, X,
       use(id) {
         const d = BY[id], S = X.S(); if (!d || !has(S, id) || (G.cds[id] || 0) > 0 || !why(d)) return false; const mp = Math.round(X.ST().mp * d.mpP / 100); if (S.mp < mp) { X.say('마나가 부족해요 (X: 마나 포션)', 1.6); return false; }
         const [dx, dy] = X.aim(420), t = live().length ? X.nearest(420) : null, C = ctx(d, G.px, G.py, dx, dy, t && !t.pvp && !t.hidden ? t : null, false); C.k = X.mul(lvOf(S, id)); C.me = () => ({ x: G.px, y: G.py });
@@ -259,5 +268,6 @@
     function html(k) { const S = X.S(), n = SJ.lv(S, k); return `<h4>${SJ.jobOf(k).J.n} 스킬 <small>기본 스킬 칸 1~4에 넣어 써요</small></h4><ul class="rg-list">${LIST.filter(d => d.k === k).map(d => { const ok = n >= d.need, i = S.slots.indexOf(d.id); return `<li class="rg-row"><img src="${url(d.id)}" alt="" style="width:46px;height:46px;border-radius:9px;border:2px solid ${d.col};flex:none"><span class="grow"><span class="nm">${d.name}${i >= 0 ? ` <small style="color:#FFD23F">${i + 1}번 칸</small>` : ''}</span><span class="ds">${d.desc}<br><b style="color:#9CE8FF">${txt(d)}</b></span></span>${ok ? '<button type="button" class="rg-mini" data-rg2="skill">스킬 창</button>' : `<button type="button" class="rg-mini" disabled>숙련도<br>${d.need}부터</button>`}</li>`; }).join('')}</ul>`; }
     return E;
   }
-  window.GoRPGSubSkill = { SK, BY, LIST, NEED, is, view, has, all, lvOf, step, txt, url, icon, clean, rule: id => (BY[id] || { R: { no: 1 } }).R, engine };
+  const reg = M => { EXT = M; M.rows.forEach(d => { BY[d.id] = d; }); }, wpOf = id => (BY[id] && BY[id].w) || '';   // wpOf = 이 무기를 들어야 쓰는 스킬 (전직 스킬)
+  window.GoRPGSubSkill = { SK, BY, LIST, NEED, is, reg, wpOf, view, has, all: S => all(S).concat(EXT ? EXT.all(S) : []), lvOf, step, txt, url, icon, clean, rule: id => (BY[id] || { R: { no: 1 } }).R, engine };
 })();

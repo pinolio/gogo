@@ -165,7 +165,7 @@
   const OLD = [0]; for (let n = 1; n <= 20; n++) OLD[n] = OLD[n - 1] + 3 + n;
   const fromOld = c => { c = Math.max(0, +c || 0); let n = 0; while (n < 20 && c >= OLD[n + 1]) n++; return n >= 20 ? SUM[20] : Math.floor(SUM[n] + (c - OLD[n]) / (OLD[n + 1] - OLD[n]) * needOf(n + 1)); };
   const cnt = (s, id) => (!s ? 0 : s.pf ? +s.pf[id] || 0 : s.prof ? fromOld(s.prof[id]) : 0);
-  const SBK = id => (String(id).startsWith('sb.') ? window.GoRPGSubSkill : null);   // 부직업 스킬의 숙련도 = 부직업 숙련도
+  const SBK = id => (/^(sb|mj)\./.test(String(id)) ? window.GoRPGSubSkill : null);   // 부직업·전직 스킬의 숙련도 = 그 직업의 숙련도
   const prof = (s, id) => (SBK(id) ? SBK(id).lvOf(s, id) : lvOf(cnt(s, id)));
   const stepOf = c => { const n = lvOf(c); return n >= PMAX ? { n, have: 1, need: 1 } : { n, have: c - SUM[n], need: needOf(n + 1) }; }, step = (s, id) => (SBK(id) ? SBK(id).step(s, id) : stepOf(cnt(s, id)));
   const eff = n => Math.min(n, 20) + Math.max(0, n - 20) / 2;   // 20 을 넘으면 1마다 붙는 힘이 절반
@@ -188,7 +188,8 @@
   const label = j => ({ 공통: '두루 쓰는 기술', 기사: '무예', 법사: '도술', 검사: '검술', 창술사: '창술', 원소술사: '화약·과학술', 소환술사: '의병·의승술' }[j] || `${j} 전수`);   // 예전 직업 이름 → 화면에 보이는 이름
   const LNAME = ['입문', '수련', '비법', '전수'], LV = [30, 50, 80, 100];
   function lessonNeed(s, name) {   // 다음 가르침과 조건 (모두 받았으면 null)
-    const k = Math.min(4, (s.mst && +s.mst[name]) || 0); if (k >= 4) return null; const L = lessons(name), best = (A, n) => A.filter(d => prof(s, 'js.' + d.id) >= n).length, q = [{ t: `레벨 ${LV[k]}`, ok: s.lv >= LV[k] || (s.reb || 0) > 0 }];
+    const k = Math.min(4, (s.mst && +s.mst[name]) || 0); if (k >= 4) return null; const L = lessons(name), best = (A, n) => A.filter(d => prof(s, 'js.' + d.id) >= n).length, q = [{ t: `레벨 ${LV[k]}`, ok: s.lv >= LV[k] || (s.reb || 0) > 0 }], MJ = window.GoRPGMainJob;
+    if (MJ) { const b = MJ.best(s); q.push({ t: `주직업 숙련도 ${MJ.PMAX} (지금 ${b})`, ok: b >= MJ.PMAX }); }   // 선생님 2027-01-01: 전직한 직업의 숙련도가 50이 되면 스승에게서 배움 (이미 배운 것은 그대로)
     if (k === 1) q.push({ t: `「${L[0].map(d => d.name).join('」, 「')}」 숙련도 10`, ok: best(L[0], 10) >= L[0].length });
     if (k === 2) { const A = L[0].concat(L[1]), h = best(A, MREQ); q.push({ t: `배운 스킬 2개 숙련도 ${MREQ} (${Math.min(2, h)}/2)`, ok: h >= 2 }); }
     if (k === 3) { const h = best(L[2], MREQ); q.push({ t: `비법 스킬 2개 숙련도 ${MREQ} (${Math.min(2, h)}/2)`, ok: h >= 2 }, { t: '환생 1번', ok: (s.reb || 0) >= 1 }); }

@@ -2,7 +2,7 @@
  * gogo?gogo! 서비스 워커 — 앱 설치와 오프라인 플레이를 담당합니다.
  * 파일을 고친 뒤 배포할 때는 VERSION 숫자를 올려 주세요. (설치된 앱이 새 버전을 받습니다)
  */
-const VERSION = 'gogogogo-v594';
+const VERSION = 'gogogogo-v595';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/style.css',
@@ -98,6 +98,7 @@ const SHELL = [
   './games/action/rpg/gather.js',
   './games/action/rpg/subjob.js',
   './games/action/rpg/subskill.js',
+  './games/action/rpg/mainjob.js',
   './games/action/rpg/villageui.js',
   './games/action/rpg/guild.js',
   './games/action/rpg/folk.js',
