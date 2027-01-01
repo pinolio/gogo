@@ -6862,37 +6862,30 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       }
 
       /* ---------- 한 틱 ---------- */
-      /* v404 선생님 12/23: 구글 드라이브 음악 179곡에서 골라 지역마다 배치 (곡 이름표 = bgm/README.md · v190 의 6곡 중 bgm·hell·sx·ys·boss 도 그대로 씀)
-       *  마을 5곡 · 사냥터 지역마다 1곡 · 저승 앞/뒤 · 던전마다 1곡 · 넋이 있는 조용한 곳 calm · 보스는 급에 따라 6곡 · 결투장 duel
-       *  가까이(700px) 살아 있는 보스가 있으면 보스 음악, 보스가 사라져도 4초 동안은 유지 · 곡 바꾸기는 GoBGM.swap (줄였다가 바꿈 · 돌아오면 이어서) */
-      const TOWN_BGM = ['town1', 'town1', 'town2', 'town3', 'town3', 'town4', 'town4', 'town5', 'town5'];
-      function bossTrack(M) {   // 이 지도 보스의 급
-        if (M.hell) return 'bossh';
-        if (M.tg) return M.tg === 'boss' ? 'bossz' : 'bosst';
-        if (M.sx) return 'boss';
-        if (M.nk) return M.nd === 'boss' ? 'bossk' : 'bossg';
-        for (const k of ['ys', 'jj', 'cj', 'dr', 'bs']) if (M[k]) return M[k] === 'boss' ? 'bossk' : 'bossg';
-        return 'bossf';
+      /* v603 선생님 1/1 "너무 여러개라 정신이 없다. 구역별로 해서 노래를 하자" · "학생들이 만든 음악으로": 구역 하나에 곡 하나 (마을·건물 안·사냥터가 같은 곡)
+       *  조선은 북부·중부·남부 셋, 일본·명나라·건주여진은 하나씩, 던전·저승·보스·요괴왕·결투장도 하나씩. 모두 학생들이 만든 곡 (곡 이름표 = bgm/README.md)
+       *  가까이(700px) 살아 있는 보스가 있으면 보스 음악, 보스가 사라져도 8초 동안은 유지 · 곡 바꾸기는 GoBGM.swap (줄였다가 바꿈 · 돌아오면 이어서) */
+      const ZONE_BGM = { north: 'town3', mid: 'town1', south: 'f1', jp: 'town4', cn: 'town2', ju: 'f2', dungeon: 'cj', hell: 'hell2', boss: 'bossk', king: 'bossz', duel: 'duel' };
+      function landZone(M) {   // 땅 위의 구역 (위도로 나눔 · 경상도는 다른 곳보다 북쪽까지 남부)
+        if (M.nat && ZONE_BGM[M.nat]) return M.nat;
+        const g = M.geo; if (!g) return ['north', 'north', 'mid', 'mid', 'south', 'south', 'south', 'south', 'south'][clamp(M.region | 0, 0, 8)];
+        return g[1] >= 38.25 ? 'north' : g[1] >= (g[0] > 128 ? 36.95 : 36.05) ? 'mid' : 'south';
       }
-      function mapTrack(M) {
-        const R = clamp(M.region | 0, 0, 8);
+      const bossZone = M => (M.tg === 'boss' ? 'king' : 'boss');
+      function mapZone(M) {
         if (M.arena) return 'duel';
-        if (G.room || M.kind === 'village') return TOWN_BGM[R];   // 건물 안 = 그 마을 음악
-        if (M.hell) return M.gate > 5 ? 'hell2' : 'hell';
-        if (M.tg) return M.tg === 'npc' ? 'calm' : bossTrack(M);
-        if (M.jj) return M.jj === 'boss' ? 'bossk' : M.jj === 'shrine' ? 'calm' : 'jj';
-        if (M.nk) return M.nd === 'boss' ? 'bossk' : M.nd === 'gen' ? 'bossg' : M.nd === 'hub' ? 'calm' : 'cj';
-        if (M.cj) return M.cj === 'boss' ? 'bossk' : M.cj === 'gen' ? 'bossg' : 'cj';
-        if (M.dr) return M.dr === 'boss' ? 'bossk' : M.dr === 'gate' ? 'bossg' : M.dr === 'hub' ? 'calm' : 'dr';
-        if (M.bs) return M.bs === 'boss' ? 'bossk' : M.bs === 'floor' ? 'bossg' : M.bs === 'hub' ? 'calm' : 'bs';
-        if (M.sx) return 'sx';
-        if (M.ys) return 'ys';
-        return 'f' + R;
+        if (G.room || M.kind === 'village') return landZone(M);   // 건물 안 = 그 구역 음악
+        if (M.hell) return 'hell';
+        if (M.tg) return M.tg === 'npc' ? 'dungeon' : bossZone(M);
+        if (M.nk) return M.nd === 'boss' || M.nd === 'gen' ? 'boss' : 'dungeon';
+        if (M.sx === 'king' || M.ys === 'boss' || M.jj === 'boss' || ['boss', 'gen'].includes(M.cj) || ['boss', 'gate'].includes(M.dr) || ['boss', 'floor'].includes(M.bs)) return 'boss';
+        if (M.jj || M.cj || M.dr || M.bs || M.sx || M.ys) return 'dungeon';
+        return landZone(M);
       }
       function bgmPick(M) {
         if (G.bgmMap !== M.id) { G.bgmMap = M.id; G.bossMusic = 0; }   // 지도가 바뀌면 앞 지도의 보스 음악은 바로 끝
-        if (!G.room && G.mons.some(m => !m.dead && m.boss && Math.abs(m.x - G.px) < 700 && Math.abs(m.y - G.py) < 500)) G.bossMusic = 4; else G.bossMusic = Math.max(0, (G.bossMusic || 0) - 0.5);
-        const k = G.bossMusic > 0 && !G.room ? bossTrack(M) : mapTrack(M);
+        if (!G.room && G.mons.some(m => !m.dead && m.boss && Math.abs(m.x - G.px) < 700 && Math.abs(m.y - G.py) < 500)) G.bossMusic = 8; else G.bossMusic = Math.max(0, (G.bossMusic || 0) - 0.5);
+        const k = ZONE_BGM[G.bossMusic > 0 && !G.room ? bossZone(M) : mapZone(M)];
         BGM.swap('bgm/' + k + '.mp3', { keep: !/^boss|^duel/.test(k) });
       }
       function update(dt) {
