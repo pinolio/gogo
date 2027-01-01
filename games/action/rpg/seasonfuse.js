@@ -24,12 +24,13 @@
     return (C[key] = { id: base, name: r.n, desc: r.d, el: r.els[0], els: r.els, lv: r.lv, kind: r.R.move ? 'dash' : 'nova', sf: q.k, se: q.se, sw: w, use: r.u, pow: 1, tp, k: r.k || 1, pvp: r1(Math.min(13, tp * 0.3)), mp: Math.round(52 * (0.6 + r.cd / 12)), cd: r.cd, dur: 0, fusion: [r.a, r.b].filter(Boolean),
       fk: r.w ? WP.kind(r.w) : undefined, wr: r.R.f ? { r: FAR[w] ? 330 : 130, aim: 1, line: FAR[w] && w !== 'st' && w !== 'fn' ? 1 : 0 } : r.R });
   }
+  const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 44032; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };   // 받침에 맞는 토씨
   const wName = w => WP.TYPE[w].name, MJ = () => window.GoRPGMainJob, SJ = () => window.GoRPGSubJob;
   const jobName = r => (r.w ? (MJ().jobOf(r.j) || { J: {} }).J.n : (SJ().jobOf(r.j) || { J: {} }).J.n) || '';
   const jobOk = (S, r) => !r.j || (r.w ? !!(S.mj && S.mj.on === r.j) : !!(S.sj && Array.isArray(S.sj.on) && S.sj.on.includes(r.j)));
   const wOk = (r, w) => !r.w || r.w === w;
   const can = (S, id, w) => { const r = rowOf(id); return !!r && jobOk(S, r) && wOk(r, w || api.wt()); };
-  const why = (S, id, w) => { const r = rowOf(id); return !r ? '지난 시즌의 융합 스킬이에요' : !wOk(r, w || api.wt()) ? `${wName(r.w)}을(를) 들어야 쓸 수 있어요` : !jobOk(S, r) ? `${r.w ? '주직업' : '부직업'}이 ${jobName(r)}일 때 쓸 수 있어요` : ''; };
+  const why = (S, id, w) => { const r = rowOf(id); return !r ? '지난 시즌의 융합 스킬이에요' : !wOk(r, w || api.wt()) ? `${jo(wName(r.w), '을', '를')} 들어야 쓸 수 있어요` : !jobOk(S, r) ? `${r.w ? '주직업' : '부직업'}이 ${jobName(r)}일 때 쓸 수 있어요` : ''; };
   /* 재료 두 개: { id, n 숙련도, has 배움, ok 숙련도 50 } · 부직업과 무기 융합의 둘째는 든 무기의 스킬 가운데 가장 많이 익힌 것 (id 가 없으면 아직 하나도 못 배움) */
   function mats(S, id, w) {
     const r = rowOf(id), L = S.skills || [], one = q => { const has = SB.is(q) ? SB.has(S, q) : L.includes(q), n = BOOK.prof(S, q); return { id: q, n, has, ok: has && n >= BOOK.PMAX }; }; if (!r) return [];
@@ -45,7 +46,7 @@
     if (!Array.isArray(s.fuOld)) s.fuOld = []; s.fuOld = s.fuOld.filter(q => Array.isArray(q) && typeof q[0] === 'string').slice(0, 200); if (!Array.isArray(s.skills)) return 0;
     const isO = id => typeof id === 'string' && id.startsWith('fu:') && !now(id), O = [...new Set(s.skills.filter(isO))]; if (!O.length) return 0; let g = 0;
     O.forEach(id => { g += oldPrice(id); if (id.length < 90 && !s.fuOld.some(q => q[0] === id)) s.fuOld.push([id, Math.round(+((s.pf || {})[id]) || 0)]); if (s.pf) delete s.pf[id]; if (s.auto && s.auto.m) delete s.auto.m[id]; });
-    const f = a => (Array.isArray(a) ? a.map(id => (isO(id) ? null : id)) : a); s.skills = s.skills.filter(id => !isO(id)); s.slots = f(s.slots); s.fslots = f(s.fslots); if (s.alt) { s.alt.s = f(s.alt.s); s.alt.f = f(s.alt.f); } s.fuBk = (+s.fuBk || 0) + g; s.fuSay = O.length; return g;
+    const f = a => (Array.isArray(a) ? a.map(id => (isO(id) ? null : id)) : a); s.skills = s.skills.filter(id => !isO(id)); s.slots = f(s.slots); s.fslots = f(s.fslots); if (s.alt) { s.alt.s = f(s.alt.s); s.alt.f = f(s.alt.f); } s.fuBk = (+s.fuBk || 0) + g; s.fuSay = O.length; delete s.fuTold; return g;
   }
   Object.assign(window.GoRPGSubJob.DMG, { 'fu:2.ax4': 12, 'fu:2.s.herb11': 10, 'fu:2.s.ore01': 10, 'fu:2.d.herb10': 12, 'fu:2.d.fish12': 10 });   // 켜진 동안 주는 피해 +%
   /* 그림: 재료 두 개를 비스듬히 반씩 + 금빛 테두리 (부직업과 무기 융합의 둘째는 든 무기) */
@@ -56,6 +57,6 @@
     half(sk.fusion[0], 0); half(sk.fusion[1], 1); x.strokeStyle = '#FFF4C0'; x.lineWidth = Math.max(1.5, z / 26); x.beginPath(); x.moveTo(z, 0); x.lineTo(0, z); x.stroke(); x.strokeStyle = '#FFD23F'; x.lineWidth = Math.max(2, z / 18); x.strokeRect(x.lineWidth / 2, x.lineWidth / 2, z - x.lineWidth, z - x.lineWidth); if (ok) IC[key] = c; return c;
   }
   const T0 = performance.now(), imgOk = q => (SB.is(q) ? !!SB.img(q) : performance.now() - T0 > 15000);   // 재료 그림을 아직 못 받았으면 다음에 다시 그림
-  Object.assign(api, { CUR, T, RATE, is, now, parse, rowOf, kindOf: id => { const q = parse(id); return q ? kindOf(q.k) : ''; }, view, can, why, mats, ready, list, ids, jobName, wName, retire, icon, price: id => (rowOf(id) || { g: 0 }).g });
+  Object.assign(api, { CUR, T, RATE, is, now, parse, rowOf, kindOf: id => { const q = parse(id); return q ? kindOf(q.k) : ''; }, view, can, why, mats, ready, list, ids, jobName, wName, jo, retire, icon, price: id => (rowOf(id) || { g: 0 }).g });
   window.GoRPGSeason = api;
 })();
