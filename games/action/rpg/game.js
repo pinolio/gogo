@@ -438,6 +438,7 @@
   .rg-row.off { opacity: .55; }
   .rg-row .nm { font-weight: 700; }
   .rg-row .ds { color: #AEB7E0; font-size: 12px; display: block; font-weight: 400; }
+  .rg-stn { list-style: none; } .rg-stn button { width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 14px; font: inherit; font-size: 17px; color: #FFD23F; background: #1B2A63; border: 2px solid #4D6BD8; border-radius: 10px; cursor: pointer; text-align: left; } .rg-stn button[aria-expanded="true"] { background: #FFD23F; color: #1D2340; border-color: #FFD23F; } .rg-stn small { font-size: 13px; } .rg-stn b { font-size: 14px; color: #9CE8FF; white-space: nowrap; } .rg-stn em { font-style: normal; font-size: 12px; background: #2FA866; color: #fff; border-radius: 999px; padding: 2px 8px; } .rg-stn button[aria-expanded="true"] b { color: #1D2340; }
   .rg-dgtags { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0 2px; } .rg-dgtag { display: inline-flex; align-items: center; gap: 3px; background: #0E1530; color: var(--c); border: 2px solid var(--c); border-radius: 999px; padding: 0 8px 0 4px; font-size: 12px; font-weight: 700; line-height: 20px; } .rg-dgtag i { font-style: normal; font-size: 13px; } .rg-dgtag small { background: #FFD23F; color: #1D2340; border-radius: 999px; padding: 0 5px; font-size: 10px; }   /* v311 역참 던전 표시 */
   .rg-row .grow { flex: 1; min-width: 0; }
   .rg-row .btn, .rg-mini { padding: 4px 10px; font-size: 13px; min-width: 0; border-radius: 6px; cursor: pointer; background: #FFD23F; color: #1D2340; border: 2px solid #0A0E24; white-space: nowrap; }
@@ -9261,10 +9262,14 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         } else if (k === 'station') {   // v85 역참: 다른 마을로 한 번에 (레벨 제한 · 이용료)
           const hereM = MAPBY[S.map];
           h = head('역참 · 마을 이동', `<span class="rg-gold">${fmtN(S.gold)} G</span> · <b style="color:#FFD23F">한 번이라도 가 본 마을·도시</b>만, 그 마을의 <b style="color:#FFD23F">시작 레벨</b> 이상이면 갈 수 있어요 · 이용료 = 거리 × 마을 단계 × ${D.STATION.feeUnit} G<br>역참은 <b>큰 도시</b>에만 있어요.`) + npcBox();
-          const far = KR.STN.filter(r => !S.visited.includes(r.id)).length; if (far) h += `<p class="sub">아직 안 가 본 큰 마을·도시가 <b>${far}곳</b> 있어요. 걸어서 한 번 가면 여기에 나타나요.</p>`;
-          h += `<ul class="rg-list">${(nh => KR.STN.filter(r => r === hereM || S.visited.includes(r.id)).sort(natSort(hereM)).map(r => { const id = r.id, need = Math.min(D.MAX_LV, KR.lv0(r)), fee = KR.fee(hereM, r), lvOk = S.lv >= need, gOk = S.gold >= fee, cur = r === hereM, cs = !r.kor && D.REGIONS[r.region].castle;
+          // 선생님 1/1 21:48: 조선·일본·명·청 차례의 목록을 눌러 펼치고 그 안에서 갈 곳을 고름 (한 번에 한 나라만 펼침)
+          const went = KR.STN.filter(r => r === hereM || S.visited.includes(r.id)).sort(natSort(hereM));
+          h += '<p class="sub">나라를 누르면 가 본 곳이 펼쳐져요. 처음 가는 곳은 걸어서 한 번 가면 나타나요.</p>';
+          const row = r => { const id = r.id, need = Math.min(D.MAX_LV, KR.lv0(r)), fee = KR.fee(hereM, r), lvOk = S.lv >= need, gOk = S.gold >= fee, cur = r === hereM, cs = !r.kor && D.REGIONS[r.region].castle;
             const why = cur ? '지금 있는 마을' : !lvOk ? `Lv.${need} 부터` : !gOk ? '골드 부족' : '';
-            return nh(r, 'li') + `<li class="rg-row${cur ? ' sel' : ''}"><span class="grow"><span class="nm">${r.name}${cs ? ` <small style="color:#FFD23F">🏯 ${cs.name}</small>` : ''}${dgTags(id)}</span><span class="ds">${cur ? '여기예요' : `이용료 <b style="color:#FFE45C">${fmtN(fee)} G</b> · 시작 레벨 <b style="color:${lvOk ? '#9AF0B0' : '#FF8A8E'}">Lv.${need}</b>`} · ${r.tale}</span></span><button type="button" class="rg-mini" data-stgo="${id}" ${why ? 'disabled' : ''}>${why || '출발'}</button></li>`; }).join(''))(natHead())}${godsDone() >= 4 ? (() => { const fee = D.STATION.sxFee || 3000, ok = S.gold >= fee;   // v157 사방신 넷을 이기면 보이는 칸
+            return `<li class="rg-row${cur ? ' sel' : ''}"><span class="grow"><span class="nm">${r.name}${cs ? ` <small style="color:#FFD23F">🏯 ${cs.name}</small>` : ''}${dgTags(id)}</span><span class="ds">${cur ? '여기예요' : `이용료 <b style="color:#FFE45C">${fmtN(fee)} G</b> · 시작 레벨 <b style="color:${lvOk ? '#9AF0B0' : '#FF8A8E'}">Lv.${need}</b>`} · ${r.tale}</span></span><button type="button" class="rg-mini" data-stgo="${id}" ${why ? 'disabled' : ''}>${why || '출발'}</button></li>`; };
+          h += `<ul class="rg-list">${[['kr', '조선', ''], ['jp', '일본', ''], ['cn', '명', ''], ['ju', '청', '건주여진']].map(([n, nm, sub]) => { const L = went.filter(r => natOf(r) === n), all = KR.STN.filter(r => natOf(r) === n).length, on = tab.stn === n;
+            return `<li class="rg-stn"><button type="button" data-tab="stn:${on ? '' : n}" aria-expanded="${on}"><span>${on ? '▼' : '▶'} ${nm}${sub ? ` <small>${sub}</small>` : ''}${natOf(hereM) === n ? ' <em>지금 여기</em>' : ''}</span><b>가 본 곳 ${L.length} / ${all}</b></button></li>${on ? L.map(row).join('') || '<li class="rg-row"><span class="ds">아직 가 본 곳이 없어요. 걸어서 먼저 가 보세요.</span></li>' : ''}`; }).join('')}${godsDone() >= 4 ? (() => { const fee = D.STATION.sxFee || 3000, ok = S.gold >= fee;   // v157 사방신 넷을 이기면 보이는 칸
             return `<li class="rg-row" style="border-color:#FFD23F"><span class="grow"><span class="nm" style="color:#FFD23F">🐉 광개토대왕 던전 어귀 <small style="color:#AEB7E0">사방신 모두 방 바로 앞</small></span><span class="ds">이용료 <b style="color:#FFE45C">${fmtN(fee)} G</b> · 사방신 넷을 모두 이겨서 열렸어요</span></span><button type="button" class="rg-mini" data-stsx="1" ${ok ? '' : 'disabled'}>${ok ? '출발' : '골드 부족'}</button></li>`; })() : ''}</ul>`;
         } else if (k === 'forge') {   // v60 대장간: 장비 강화 · v209 +20 까지 · 목표 단계를 골라 한 번에 강화
           const mine = Object.keys(S.eq).map(sl => ({ id: S.eq[sl], worn: true })).concat(S.inv.filter(x => ITEMS[x.id] && ITEMS[x.id].slot).map(x => ({ id: x.id, worn: false })));
@@ -9779,7 +9784,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if ('rkbno' in d) { closePanel(); return; }
         if (d.dexj != null) { tab.dexJ = d.dexj; renderPanel(); return; }   // 시즌 2 도감 고유 장비: 직업 고르기
         if (d.dext != null) { tab.dexT = +d.dext; renderPanel(); return; }   // v264 도감 단계
-        if (d.tab) { const [k, v] = d.tab.split(':'); tab[k] = v; tab.bulk = null; if (k === 'potion' && v === 'xchg') xchgLoad(); renderPanel(); return; }
+        if (d.tab) { const [k, v] = d.tab.split(':'); tab[k] = v; tab.bulk = null; if (k === 'potion' && v === 'xchg') xchgLoad(); renderPanel(); if (k === 'stn') { const o = panel.querySelector('.rg-stn [aria-expanded="true"]'); if (o) o.scrollIntoView({ block: 'nearest' }); } return; }
         if ('yss' in d) { ysSlide(+d.yss); renderPanel(); return; }   // v172 벽화 퍼즐
         if (d.stput || d.stget) { const dir = d.stput ? 'put' : 'get', id = d.stput || d.stget; if (tab.stMul) storePick(dir, id); else storeMove(dir, id); renderPanel(); return; }   // v222 창고 · v546 여러 개 고르기
         if (d.stmul) { tab.stMul = d.stmul === '1'; tab.stSel = null; renderPanel(); return; }
