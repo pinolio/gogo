@@ -10,7 +10,7 @@
  * ========================================================= */
 (function () {
   'use strict';
-  const VL = window.GoRPGVillage, FO = window.GoRPGFolk, LF = window.GoRPGLife, MK = window.GoRPGMarket, hash = LF.hash, TS = 32;
+  const VL = window.GoRPGVillage, FO = window.GoRPGFolk, LF = window.GoRPGLife, MK = window.GoRPGMarket, hash = LF.hash, TS = 32, FA = window.GoRPGFolkAct;
   const CFG = { N: { small: 8, mid: 10, big: 20, cap: 36 }, NIGHT: 0.25, RAIN: 0.7, STORM: 0.45, HOME: 0.18, SLOW_MS: 42, SLOW_MIN: 0.4, FAR: 0.2, NAME: 120, CHAT: 7 };
   /* ---------- 하는 일 (선생님 2026-12-29 「어른은 각자 일을 하게 해줘. 장사를 하든 농업을 하든 채집을 하든 사냥을 하든」) ----------
    *  어른은 모두 job 이 있음. name 부르는 이름[조선, 일본, 명나라] · suf 이름 뒤 · mat 좌판 그림 번호 · haul 거두어 나르는 것 · go(마을 일만) 도는 곳 · say · doing 일하면서 하는 말 */
@@ -85,6 +85,9 @@
   // 옷 색: [색상, 진하기 곱, 밝기 곱]. 첫째는 그림 그대로
   const DYE = [null, [212, 0.9, 0.95], [355, 0.95, 0.95], [140, 0.6, 0.85], [32, 0.75, 0.85], [178, 0.7, 0.85], [48, 0.85, 1.12], [222, 0.45, 0.62], [15, 0.9, 1]];
   const PAIR = [['요즘 물건 값이 어떻습디까?', '어제보다는 조금 내렸다오.'], ['밤에 요괴 우는 소리 들었소?', '들었지. 문을 꼭 걸고 잤다오.'], ['아이가 벌써 저리 컸네!', '밥을 두 그릇씩 먹는답니다.'], ['저녁에 우리 집에 들르시오.', '좋지! 나물이라도 들고 가리다.'], ['이장님이 요즘 바쁘시더군.', '마을 일이 어디 하나둘이겠소.'], ['상단 마차가 언제 온답디까?', '길만 안전하면 곧 온다 했소.'], ['허리는 좀 어떠시오?', '약방 약을 먹고 한결 낫다오.'], ['저 사람은 처음 보는 얼굴인데.', '모험가라 하더이다. 요괴를 잡는다던데.']];
+  // 손님과 장수 (1/1): [손님, 장수]
+  const BUY = [['이것은 얼마요?', '싸게 드리리다. 만져 보고 고르시오.'], ['어제 산 것이 참 좋더이다.', '아이고, 고맙소! 덤을 얹어 드리리다.'], ['조금만 깎아 주시오.', '허허, 남는 것이 없소만 단골이니 그리합시다.'], ['제일 좋은 것으로 하나 주시오.', '눈이 밝으시구려. 이것이 으뜸이오.'], ['오늘 들어온 물건이오?', '그럼요, 오늘 아침에 들여온 것이라오.']], KBUY = [['아저씨, 저도 하나 주세요!', '옛다, 조심해서 들고 가거라.'], ['엄마 심부름 왔어요!', '기특하구나. 하나 더 넣어 주마.']];
+  const TAG = ['잡았다! 이제 네가 술래야!', '나 잡아 봐라!', '아이고, 숨차!', '이번에는 내가 이길 거야!'], HI = ['평안하시오!', '어서 오시오!', '좋은 날이구려.', '또 뵙는구려!'], CU = { 0: 'g9', 1: 'g10', 2: 'm:cloth', 3: 'g3', 4: 'g11', 5: 'm:herbs', 6: 'm:mush' };
   const HUN = [['쌀독이 비어 걱정이라오.', '이웃 마을로 가야 하나 고민이오.'], ['요즘은 죽으로 끼니를 때운다오.'], [], ['올해는 창고가 그득하니 마음이 놓이는구려.']], WET = ['비가 오니 얼른 들어가야겠소.', '처마 밑에서 잠깐 비를 피할까.'], DUSK = ['해가 지네. 이제 집에 가야지.', '저녁 짓는 냄새가 나는구려.'], NITE = ['밤공기가 차구려.', '잠이 안 와서 잠깐 나왔다오.'];
   const sizeOf = V => (FO.CAPITAL[V.name] ? 'cap' : V.big ? 'big' : V.small ? 'small' : 'mid');
 
@@ -160,7 +163,8 @@
       (map.plazas || []).forEach(p => { add('yard', p.x - 2, p.y + 1); add('yard', p.x + 2, p.y - 1); }); if (map.fxAt) add('yard', map.fxAt[0] + 2, map.fxAt[1] + 1);
       (map.fields || []).forEach(f => { const a = Array.isArray(f) ? f : [f.x, f.y, f.w || f.fw, f.h || f.fh]; add('field', a[0] + (a[2] || 2) / 2, a[1] + (a[3] || 2) / 2, 4); });
       (map.gates || []).forEach(g => { const m = (g.a0 + g.a1 + 1) / 2, [x, y, ix, iy] = g.side === 'l' ? [1.5, m, 5, m] : g.side === 'r' ? [w - 1.5, m, w - 5, m] : g.side === 'u' ? [m, 1.5, m, 5] : [m, h - 1.5, m, h - 5]; add('out', x, y); add('gate', ix, iy); });
-      const wet = [], road = []; for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { const c = y * w + x; if (!ok[c]) continue; if (map.at(x, y) === 1) road.push(c); if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const t = map.at(x + a, y + b); return t === 3 || t === 4; })) wet.push(c); }
+      const wet = [], road = []; for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { const c = y * w + x; if (!ok[c]) continue; if (map.at(x, y) === 1) road.push(c); if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const t = map.at(x + a, y + b); return t === 4; })) wet.push(c);   // 물 칸은 4 (3 은 바위라 어부가 바위 앞에 서 있던 것을 1/1 고침)
+        }
       const spread = (k, L, n, gap) => { const O = S.spots[k] = S.spots[k] || []; for (let i = 0, z = 0; O.length < n && i < 200 && L.length; i++) { z = Math.floor(hash(VL.VN[V.id] || 0, 7000 + i) * L.length); const c = L[z]; if (O.every(o => Math.abs(o % w - c % w) + Math.abs(Math.floor(o / w) - Math.floor(c / w)) > gap)) O.push(c); } };
       spread('water', wet, 5, 6); { const g = []; for (let y = 3; y < h - 3; y++) for (let x = 3; x < w - 3; x++) { const c = y * w + x; if (ok[c] && map.at(x, y) !== 1 && [1, -1, w, -w].every(d => ok[c + d]) && !(S.spots.yard || []).some(o => Math.abs(o % w - x) + Math.abs(Math.floor(o / w) - y) < 5)) g.push(c); } spread('green', g, w > 100 ? 12 : 6, w > 100 ? 12 : 7); } spread('walk', road.length ? road : q, w > 100 ? 10 : 6, w > 100 ? 18 : 10); if (S.homes.length < 2) { S.homes.push(...(S.spots.out || [])); } if (!S.homes.length) S.homes.push(q[0]); S.spots.front = S.homes.slice(0, 40); return S;
     }
@@ -196,9 +200,11 @@
     const put = (n, c) => { n.at = c; n.x = (c % T.S.w + 0.5) * TS + n.ox; n.y = (Math.floor(c / T.S.w) + 0.75) * TS + n.oy; };
     /* ---------- 다음에 할 일 ---------- */
     function plan(n, force) {
-      const S = T.S, d = LF.inDay(Date.now()), out = T.L.filter(o => o.st !== 'in').length, late = d >= 3.6 && d < 5.7, p = n.p; let k, w = null; n.st = 'go'; n.cell = -1; n.do = null;
+      const S = T.S, d = LF.inDay(Date.now()), out = T.L.filter(o => o.st !== 'in').length, late = d >= 3.6 && d < 5.7, p = n.p; let k, w = null; n.st = 'go'; n.cell = -1; n.do = null; n.pl = n.up = n.wet = null; if (n.buy) { if (n.buy.cust === n) n.buy.cust = null; n.buy = null; }
       if (n.wild) { const L = S.nodes.filter(o => o.k === n.wild), D = o => Math.hypot(o.x - n.x, o.o.y - n.y), live = L.filter(o => o.o.live !== false && o.o !== n.node), A = live.length ? live : L.filter(o => o.o !== n.node).length ? L.filter(o => o.o !== n.node) : L; let o = pick(A); const e = pick(A); if (n.x && D(e) < D(o)) o = e; n.node = o.o; n.k = 'node'; n.do = ['node', 'pick', 16, 30, 0]; n.goal = o.c; n.cell = own(n, o.c); return; }
       if (!force && !n.haul && (p.i >= T.cap || out > T.L.length * share(T.V) + 1 || Math.random() < (late ? 0.6 : 0.05))) k = 'home';
+      else if (!T.wild && p.job !== 'trade' && !n.haul && Math.random() < (p.job ? (p.job === 'serve' ? 0.4 : 0.22) : 0.15) && shopTo(n)) return;
+      else if (!p.job && kidTo(n)) return;
       else if (!p.job || p.job === 'serve') k = pick(p.R.go);
       else if (!force && !n.haul && d >= 1.8 && d < 2.4 && p.job !== 'trade' && Math.random() < 0.25) k = 'yard';   // 새참
       else {
@@ -209,6 +215,26 @@
       if (k === 'home') n.goal = n.home; else if (k === 'stall') { n.goal = n.cell = n.stall; return; }
       else { const L = S.spots[k], w1 = S.w, D = c => Math.abs(c % w1 - n.x / TS) + Math.abs(Math.floor(c / w1) - n.y / TS), o = L.filter(c => c !== n.goal); let c = pick(o.length ? o : L); const e = pick(L); if (n.x && D(e) < D(c) && e !== n.goal) c = e; n.goal = c; }   // 둘 가운데 가까운 곳
       if (k !== 'home' && k !== 'out') n.cell = own(n, n.goal);
+    }
+    /* ---------- 장 보기와 술래잡기 (1/1 「마을 npc좀 더 움직임 넣어줘」) ---------- */
+    function shopTo(n) {   // 장사하는 사람 좌판 앞으로 (좌판마다 한 명)
+      const S = T.S, w = S.w, L = T.L.filter(o => o.st === 'do' && o.work === 'sell' && !o.cust && o.t > 14 && o.stall >= 0 && (!n.x || Math.hypot(o.x - n.x, o.y - n.y) < 1500)); if (!L.length) return false;
+      const o = pick(L), c = o.stall, x = c % w, y = Math.floor(c / w), B = (hash(n.p.i, 79) < 0.5 ? [2, -2, w + 2, w - 2, w * 2] : [-2, 2, w - 2, w + 2, w * 2]).map(d => c + d).filter(b => S.ok[b] && clear(x, y, b % w, Math.floor(b / w)) && !T.L.some(q => q !== n && q.st !== 'in' && (q.cell === b || q.at === b && q.st === 'do'))); if (!B.length) return false;
+      const b = B[0]; n.k = 'buy'; n.do = ['buy', 'buy', 7, 12, 0]; n.goal = n.cell = b; n.buy = o; n.up = Math.floor(b / w) - y >= 2; o.cust = n; n.paid = 0; return true;
+    }
+    const kids = () => T.L.filter(o => !o.p.job && o.st !== 'in' && o.st !== 'down');
+    function room(c) { const S = T.S, w = S.w, x = c % w, y = Math.floor(c / w); for (let j = -1; j <= 1; j++) for (let i = -2; i <= 2; i++) if (!S.ok[c + j * w + i] || x < 4 || y < 4) return false; const X0 = (x + 0.5) * TS, Y0 = (y + 0.6) * TS; if ((T.map.objs || []).some(o => o.img && !o.flat && o.x < X0 + 78 && o.x + o.img.width > X0 - 78 && o.y < Y0 + 26 && o.y + o.img.height > Y0 - 26)) return false; return !G.npcs.some(o => !o.life && Math.abs(o.x - (x + 0.5) * TS) < 90 && Math.abs(o.y - (y + 0.75) * TS) < 96) && !T.L.some(o => o.stall >= 0 && Math.abs(o.stall % w - x) < 5 && Math.abs(Math.floor(o.stall / w) - y) < 4); }
+    function roomy(c) { const S = T.S, w = S.w, x = c % w, y = Math.floor(c / w); for (let r = 0; r < 7; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const a = x + i, b = y + j; if (a > 3 && b > 3 && a < w - 4 && b < S.h - 4 && S.ok[b * w + a] && room(b * w + a) && clear(x, y, a, b)) return b * w + a; } return -1; }   // 뛰어놀 만큼 트인 가까운 칸
+    function kidTo(n) { const o = kids().find(o => o !== n && o.pl && o.pl.t > 6 && o.pl.n.length < 4); if (!o || Math.random() < 0.2) return false; n.k = 'tag'; n.goal = n.cell = o.pl.c; n.do = null; return true; }
+    function tagIn(n) {   // 마당에 닿은 아이: 놀고 있는 동무가 있으면 끼고, 자리가 넓으면 시작하며 다른 아이를 부름
+      const o = kids().find(o => o !== n && o.pl && o.pl.c === n.goal), c = o ? o.pl.c : n.k === 'tag' ? -1 : roomy(n.at); if (c < 0) return false;
+      const P = o ? o.pl : { c, x: (c % T.S.w + 0.5) * TS, y: (Math.floor(c / T.S.w) + 0.6) * TS, t: rnd(18, 34), g: Math.random() * 6, d: 1, sw: rnd(4, 7), n: [], own: n }; P.n.push(n); n.pl = P; n.st = 'do'; n.work = 'tag'; n.t = 99; n.cell = c;
+      if (!o) { const q = kids().filter(q => q !== n && !q.pl && q.k !== 'home' && q.k !== 'out' && Math.hypot(q.x - n.x, q.y - n.y) < 900).slice(0, 2); q.forEach(q => { q.st = 'go'; q.k = 'tag'; q.goal = q.cell = c; q.do = null; q.nx = null; q.g = null; }); } return true;
+    }
+    function tagRun(n, dt) {   // 둥글게 쫓고 쫓김. 가끔 술래가 바뀌며 반대로 돎
+      const P = n.pl, i = P.n.indexOf(n); if (P.own === n || !P.n.includes(P.own)) { P.own = n; P.g += dt * P.d * 1.9; if ((P.sw -= dt) <= 0) { P.sw = rnd(4, 7); P.d = -P.d; P.hop = 0.5; if (P.n.length > 1 && Math.hypot(n.x - G.px, n.y - G.py) < 330) { n.say = pick(TAG); n.sayT = 1.8; } } if (P.hop > 0) P.hop -= dt; if ((P.t -= dt) <= 0) { P.n.slice().forEach(q => { q.pl = null; plan(q); q.nx = (P.c % T.S.w + 0.5) * TS + q.ox; q.ny = (Math.floor(P.c / T.S.w) + 0.75) * TS + q.oy; q.to = q.at = P.c; }); P.n = []; return; } }
+      if (P.hop > 0) { n.moving = false; return; }
+      const g = P.g - P.d * i * (P.n.length > 2 ? 1.5 : 1.15), wob = 1 + Math.sin(P.g * 2.3 + i) * 0.12, tx = P.x + Math.cos(g) * 54 * wob, ty = P.y + Math.sin(g) * 25 * wob, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy); if (d < 0.5) return; const m = Math.min(d, 112 * dt); n.x += dx / d * m; n.y += dy / d * m; n.walk += m / 30; n.moving = true; if (Math.abs(dx) > Math.abs(dy) * 0.4) { n.dir = 's'; n.face = dx < 0 ? -1 : 1; } else n.dir = dy < 0 ? 'u' : 'd';
     }
     // 좌판 자리: 장터와 마당 둘레에서 다른 좌판·가게 사람과 떨어진 칸. 마을에 있는 동안 그대로
     function stallFor(n) {
@@ -222,12 +248,14 @@
     }
     function clear(x, y, a, b) { const S = T.S, n = Math.max(Math.abs(a - x), Math.abs(b - y)) * 2; for (let i = 1; i <= n; i++) if (!S.ok[Math.round(y + (b - y) * i / n) * S.w + Math.round(x + (a - x) * i / n)]) return false; return true; }
     function arrive(n) {
-      const w = n.do; n.moving = false; if (n.k === 'home' || n.k === 'out') { n.st = 'in'; const d = LF.inDay(Date.now()); n.t = n.k === 'out' ? (w ? rnd(w[2], w[3]) : rnd(25, 70)) : d >= 3.6 && d < 5.7 ? rnd(60, 200) : rnd(15, 50); if (n.k === 'out' && w && w[4]) n.haul = n.p.haul; if (n.say) n.say = null; const g = G.npcs.indexOf(n); if (g >= 0) G.npcs.splice(g, 1); return; }
-      n.st = 'do'; n.t = w ? rnd(w[2], w[3]) : !n.p.job ? rnd(2, 7) : n.k === 'walk' ? rnd(4, 9) : n.k === 'school' ? rnd(30, 60) : rnd(10, 26); n.work = w ? w[1] : n.p.R.act ? 'make' : ''; n.pt = rnd(3, 7); if (n.work === 'drop' && n.haul) { n.pop = { k: n.haul, t: 0, up: 0 }; n.haul = null; } if (n.work === 'sell') n.face = n.p.i % 2 ? -1 : 1; if (n.wild) n.face = n.node.x < n.x ? -1 : 1;
+      const w = n.do; n.moving = false; if (!n.p.job && (n.k === 'yard' || n.k === 'walk' || n.k === 'tag') && !T.scare && tagIn(n)) return; if (n.k === 'buy' && !(n.buy && n.buy.st === 'do' && n.buy.work === 'sell')) { plan(n); return; } if (n.k === 'home' || n.k === 'out') { n.st = 'in'; const d = LF.inDay(Date.now()); n.t = n.k === 'out' ? (w ? rnd(w[2], w[3]) : rnd(25, 70)) : d >= 3.6 && d < 5.7 ? rnd(60, 200) : rnd(15, 50); if (n.k === 'out' && w && w[4]) n.haul = n.p.haul; if (n.say) n.say = null; const g = G.npcs.indexOf(n); if (g >= 0) G.npcs.splice(g, 1); return; }
+      n.st = 'do'; n.t = w ? rnd(w[2], w[3]) : !n.p.job ? rnd(2, 7) : n.k === 'walk' ? rnd(4, 9) : n.k === 'school' ? rnd(30, 60) : rnd(10, 26); n.work = w ? w[1] : n.p.role === 'wash' ? (n.k === 'water' || n.k === 'well' ? 'wash' : '') : n.p.role === 'song' ? 'play' : n.p.role === 'book' || n.p.role === 'clerk' ? 'read' : ''; n.at0 = performance.now() / 1000 + n.ph * 3.1; if (n.work === 'buy' && !n.up) n.face = n.buy.x < n.x ? -1 : 1; if (n.work === 'fish') wetAt(n); n.pt = rnd(3, 7); if (n.work === 'drop' && n.haul) { n.pop = { k: n.haul, t: 0, up: 0 }; n.haul = null; } if (n.work === 'sell') n.face = n.p.i % 2 ? -1 : 1; if (n.wild) n.face = n.node.x < n.x ? -1 : 1;
     }
+    // 낚시꾼: 가까운 물을 보고 찌를 던짐
+    function wetAt(n) { const x = Math.floor(n.x / TS), y = Math.floor((n.y - 4) / TS); let B = null, bd = 99; for (let j = -3; j <= 3; j++) for (let i = -4; i <= 4; i++) { const t = T.map.at(x + i, y + j); if (t !== 4) continue; const d = Math.abs(Math.abs(i) - 2) + Math.abs(j) * 1.2; if (d < bd) { bd = d; B = [i, j]; } } if (!B) return; n.wet = [(x + B[0] + 0.5) * TS, (y + B[1] + 0.6) * TS]; if (B[0]) n.face = B[0] < 0 ? -1 : 1; }
     function step(n, dt) {
-      if (n.pop && (n.pop.t += dt) > 1.6) n.pop = null; if (n.st === 'down') { if ((n.t -= dt) <= 0) { n.st = 'in'; n.gone = 1; n.t = 9e9; const g = G.npcs.indexOf(n); if (g >= 0) G.npcs.splice(g, 1); } return; } if (n.st === 'in') { if (n.gone || T.wild || (n.t -= dt) > 0) return; if (n.p.i >= T.cap || T.L.filter(o => o.st !== 'in').length >= T.L.length * share(T.V)) { n.t = rnd(10, 30); return; } put(n, n.k === 'out' ? n.goal : n.home); n.a = 0; G.npcs.push(n); if (n.p.job === 'trade' && n.stall == null) n.stall = stallFor(n); n.goal = -1; plan(n); if (n.k === 'home') n.k = 'walk', n.goal = pick(T.S.spots.walk && T.S.spots.walk.length ? T.S.spots.walk : [n.home]), n.cell = own(n, n.goal); return; }
-      if (n.st === 'do') { if (n.p.haul && (n.work === 'hoe' || n.work === 'pick' || n.work === 'fish' || n.work === 'make') && (n.pt -= dt) <= 0) { n.pt = rnd(7, 12); n.pop = { k: n.wild ? WPOP[n.wild] : n.p.haul, t: 0, up: 1 }; } if ((n.t -= dt) <= 0 && !(chat && (chat.a === n || chat.b === n))) { if (n.do && n.do[4]) n.haul = n.p.haul; plan(n); } return; }
+      if (n.pl && n.st === 'do') { tagRun(n, dt); return; } if (n.pop && (n.pop.t += dt) > 1.6) n.pop = null; if (n.st === 'down') { if ((n.t -= dt) <= 0) { n.st = 'in'; n.gone = 1; n.t = 9e9; const g = G.npcs.indexOf(n); if (g >= 0) G.npcs.splice(g, 1); } return; } if (n.st === 'in') { if (n.gone || T.wild || (n.t -= dt) > 0) return; if (n.p.i >= T.cap || T.L.filter(o => o.st !== 'in').length >= T.L.length * share(T.V)) { n.t = rnd(10, 30); return; } put(n, n.k === 'out' ? n.goal : n.home); n.a = 0; G.npcs.push(n); if (n.p.job === 'trade' && n.stall == null) n.stall = stallFor(n); n.goal = -1; plan(n); if (n.k === 'home') n.k = 'walk', n.goal = pick(T.S.spots.walk && T.S.spots.walk.length ? T.S.spots.walk : [n.home]), n.cell = own(n, n.goal); return; }
+      if (n.st === 'do') { if (n.p.haul && (n.work === 'hoe' || n.work === 'pick' || n.work === 'fish' || n.work === 'make') && (n.pt -= dt) <= 0) { n.pt = rnd(7, 12); n.pop = { k: n.wild ? WPOP[n.wild] : n.p.haul, t: 0, up: 1 }; } if ((n.t -= dt) <= 0 && !(chat && (chat.a === n || chat.b === n))) { if (n.do && n.do[4]) n.haul = n.p.haul; if (n.work === 'buy') { const o = n.buy; n.pop = { k: CU[o.p.mat] || 'm:herbs', t: 0, up: 1 }; hail(o, 'bow', n.up ? o.face : n.x < o.x ? -1 : 1, 1.4); } plan(n); } return; }
       const S = T.S, w = S.w, F = field(S, T.map, n.goal); if (!F) return; const ox = n.x, oy = n.y; let left = n.spd * (T.scare ? 2.1 : 1) * dt; n.moving = true; n.walk += left / 30;
       while (left > 0) {
         if (n.nx == null) {   // 다음 칸
@@ -241,23 +269,31 @@
     }
     /* ---------- 말: 한 번에 한 사람 (거리가 말풍선으로 덮이지 않게) ---------- */
     const words = n => { const d = LF.inDay(Date.now()), w = X.wxAt(T.V), L = n.p.R.say.concat(n.p.R.doing && n.st === 'do' && n.work && n.work !== 'drop' ? n.p.R.doing.concat(n.p.R.doing) : [], n.p.role === 'kid' ? [] : HUN[T.hun] || []); if (n.p.role !== 'kid') { if (w === 'r' || w === 'h') L.push(...WET); if (d >= 3.4 && d < 4.1) L.push(...DUSK); else if (d >= 4.1 && d < 5.7) L.push(...NITE); } return L; };
+    const hail = (n, k, f, d) => { n.g = { k, e: 0, d: d || 1.5, f: f || n.face }; n.hi = T.ck; };   // 인사 몸짓
+    function greet(near) {   // 모험가를 보면 인사, 길에서 마주친 이웃끼리도 인사
+      const s = T.ck; if (s < (T.hiAt || 0) || T.scare) return; const free = n => !n.g && !n.pl && n.st !== 'down' && (!n.hi || s - n.hi > 40) && !(chat && (chat.a === n || chat.b === n)) && !['hoe', 'pick', 'fish', 'buy', 'wash'].includes(n.st === 'do' ? n.work : '') && !n.cust;
+      const a = near.find(n => free(n) && Math.hypot(n.x - G.px, n.y - G.py) < 100); if (a) { hail(a, a.p.job ? 'bow' : 'hop', G.px < a.x ? -1 : 1); T.hiAt = s + 1.2; return; }
+      const W = near.filter(n => n.st === 'go' && n.p.job && free(n)); for (const a of W) { const b = W.find(o => o !== a && Math.abs(o.x - a.x) < 58 && Math.abs(o.y - a.y) < 20 && Math.abs(o.x - a.x) > 20 && (o.x < a.x ? a.face < 0 && o.face > 0 : a.face > 0 && o.face < 0)); if (!b) continue; const f = b.x < a.x ? -1 : 1; hail(a, 'bow', f); hail(b, 'bow', -f); if (!a.say || !(a.sayT > 0)) { a.say = pick(HI); a.sayT = 1.8; } T.hiAt = s + 3; return; }
+    }
     function talkTick(dt) {
       const t = performance.now(), near = T.L.filter(n => n.st !== 'in' && Math.hypot(n.x - G.px, n.y - G.py) < 330);
-      near.forEach(n => { n.def.lines = n.def.lines0 || (n.def.lines0 = words(n)); });
+      greet(near); near.forEach(n => { n.def.lines = n.def.lines0 || (n.def.lines0 = words(n)); });
       if (chat) { chat.t -= dt; if (chat.t <= 0) { if (chat.n) { chat = null; sayAt = t + CFG.CHAT * 1000; } else { chat.n = 1; chat.t = 3.2; chat.b.say = chat.p[1]; chat.b.sayT = 3; } } return; } if (t < sayAt) return; sayAt = t + 900;
       const me = near.find(n => Math.hypot(n.x - G.px, n.y - G.py) < 70 && !(n.said > t)); if (me) { me.say = pick(me.def.lines0); me.sayT = 3; me.said = t + 30000; me.def.lines0 = null; sayAt = t + 3500; return; }
-      const idle = near.filter(n => n.st === 'do' && n.p.role !== 'kid'); for (const a of idle) { const b = idle.find(o => o !== a && Math.abs(o.x - a.x) < 110 && Math.abs(o.y - a.y) < 50); if (b && Math.random() < 0.5) { a.face = b.x < a.x ? -1 : 1; b.face = -a.face; chat = { a, b, p: pick(PAIR), n: 0, t: 3.2 }; a.say = chat.p[0]; a.sayT = 3; return; } }
+      { const a = near.find(n => n.st === 'do' && n.work === 'buy' && !n.paid && n.buy && n.buy.st === 'do'); if (a) { a.paid = 1; a.t = Math.max(a.t, 7); chat = { a, b: a.buy, p: pick(a.p.job ? BUY : KBUY), n: 0, t: 3.2, up: a.up ? a : null }; if (!a.up) { a.face = a.buy.x < a.x ? -1 : 1; a.buy.face = -a.face; } a.say = chat.p[0]; a.sayT = 3; return; } }
+      const idle = near.filter(n => n.st === 'do' && n.p.role !== 'kid' && !n.cust && n.work !== 'buy' && n.work !== 'fish'); for (const a of idle) { const b = idle.find(o => o !== a && Math.abs(o.x - a.x) < 110 && Math.abs(o.y - a.y) < 50); if (b && Math.random() < 0.5) { a.face = b.x < a.x ? -1 : 1; b.face = -a.face; chat = { a, b, p: pick(PAIR), n: 0, t: 3.2 }; a.t = Math.max(a.t, 7); b.t = Math.max(b.t, 7); a.say = chat.p[0]; a.sayT = 3; return; } }
       const s = near.find(n => n.p.cry && (n.p.mat == null || n.work === 'sell') && n.st !== 'in' && !(n.cryAt > t)); if (s) { s.cryAt = t + 20000; s.say = pick(s.p.cry); s.sayT = 2.6; sayAt = t + 5000; }
     }
     // 적이 쳐들어오면 모두 집으로 뛰어감 (riftui.js). 쓰러진 사람은 화면에서 사라지고, 마을 인구가 줄어듦 (rift.js hurt)
     const FLEE = ['어서 집으로 피하시오!', '저기 몰려온다!', '아이들부터 들여보내!', '문을 꼭 걸어 잠가!'];
-    function flee() { let k = 0; chat = null; T.L.forEach(n => { if (n.st === 'in' || n.st === 'down') return; n.st = 'go'; n.do = null; n.work = ''; n.haul = null; n.k = 'home'; n.goal = n.home; n.cell = -1; n.nx = null; if (k++ < 6 && Math.hypot(n.x - G.px, n.y - G.py) < 420) { n.say = pick(FLEE); n.sayT = 3; } }); }
+    function flee() { let k = 0; chat = null; T.L.forEach(n => { if (n.st === 'in' || n.st === 'down') return; n.st = 'go'; n.do = null; n.work = ''; n.haul = null; n.g = n.pl = n.buy = n.cust = null; n.k = 'home'; n.goal = n.home; n.cell = -1; n.nx = null; if (k++ < 6 && Math.hypot(n.x - G.px, n.y - G.py) < 420) { n.say = pick(FLEE); n.sayT = 3; } }); }
     const crowd = () => (T && !T.wild && T.map === G.map ? { size: () => T.L.length, out: () => T.L.filter(n => n.st !== 'in' && n.st !== 'down'), fall: n => { n.st = 'down'; n.t = 16; n.say = null; n.moving = false; }, calm: () => { T.scare = false; } } : null);
     function tick(dt) {
-      wild(dt); if (!T || G.map !== T.map || G.room) { chat = null; return; } if (!on()) { G.npcs = G.npcs.filter(n => !n.life); T = chat = null; return; } const t = performance.now(); if (last && t - last > 4) { const g = Math.min(200, t - last); ema += (g - ema) * 0.03; } if (Math.abs(t - last) > 4) last = t; fr++;
+      wild(dt); if (!T || G.map !== T.map || G.room) { chat = null; return; } if (!on()) { G.npcs = G.npcs.filter(n => !n.life); T = chat = null; return; } const t = performance.now(); if (last && t - last > 4) { const g = Math.min(200, t - last); ema += (g - ema) * 0.03; } if (Math.abs(t - last) > 4) last = t; fr++; T.ck = (T.ck || 1) + dt;
       if (ema > CFG.SLOW_MS) { if ((slowT += dt) > 4) { slowT = 0; T.cap = Math.max(Math.ceil(T.L.length * CFG.SLOW_MIN), Math.floor(T.cap * 0.8)); } } else slowT = 0;   // 화면이 1초에 24장 아래로 떨어지면 몇 명은 집으로
       { const z = !T.wild && !!X.alarm && X.alarm(T.V); if (z !== !!T.scare) { T.scare = z; if (z) flee(); } }
       for (const n of T.L) {
+        if (n.g && (n.g.e += dt) > n.g.d) n.g = null; if (n.g && n.st === 'go') { n.moving = false; continue; }
         if (n.st === 'go' && !T.scare && Math.hypot(n.x - G.px, n.y - G.py) < 34) { n.moving = false; n.face = G.px < n.x ? -1 : 1; continue; }   // 바로 앞에 서면 멈춰 섬
         if (n.a != null && n.a < 1) n.a = Math.min(1, n.a + dt * 2); if (Math.abs(n.x - G.px) > 760 || Math.abs(n.y - G.py) > 520) { n.acc += dt; if (n.acc < CFG.FAR) continue; step(n, n.acc); n.acc = 0; } else step(n, dt + n.acc), n.acc = 0;
       }
@@ -269,15 +305,13 @@
     function draw(c, n, now) {
       if (n.st === 'down') { const im = X.img('rs_hurt'); c.save(); c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(n.x, n.y, 20, 5, 0, 0, 7); c.fill(); if (n.t < 1) c.globalAlpha = Math.max(0, n.t); if (im) { const h = 46, w = h * im.naturalWidth / im.naturalHeight; c.drawImage(im, n.x - w / 2, n.y - h + 4, w, h); } c.restore(); return; }
       const b = bake(X.img, n.p, now), k = n.p.size; c.save(); if (n.a != null && n.a < 1) c.globalAlpha = n.a; c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(n.x, n.y, 14 * k, 4.5, 0, 0, Math.PI * 2); c.fill(); if (!b) { c.restore(); return; }
-      const w = b.w, h = b.h, s = n.moving ? Math.sin(n.walk * 30 / 16 * Math.PI) : 0, u = n.moving ? 0.82 : 0.86, cv = b.cv, W2 = cv.width, H2 = cv.height, cut = Math.round(H2 * u), mid = W2 >> 1, bob = n.moving ? -Math.abs(s) * 2 : Math.sin(now / 620 + n.ph) * 0.5, act = n.st === 'do' ? n.work : '', lean = n.moving ? s * 0.045 : act === 'hoe' || act === 'pick' || act === 'make' || act === 'mend' ? Math.max(0, Math.sin(now / 260 + n.ph)) * 0.16 : act === 'fish' ? Math.sin(now / 900 + n.ph) * 0.03 : 0;
-      const wk = n.moving ? walkArt(X.img, n.p, n.dir || 's', now) : null; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium';
-      if (wk) { drawWalk(c, wk, n.p.img, n.dir || 's', n.walk * 30 / k, n.face, n.x, n.y + 2, 64 / TWH * k); c.restore(); } else {   // 그림을 받는 동안만 아래처럼 앞모습으로
-      c.translate(n.x, n.y + 2); c.scale(n.face < 0 ? -k : k, k);
-      c.drawImage(cv, 0, cut, mid, H2 - cut, -w / 2, -h * (1 - u) - Math.max(0, s) * 4.5, w / 2, h * (1 - u)); c.drawImage(cv, mid, cut, W2 - mid, H2 - cut, 0, -h * (1 - u) - Math.max(0, -s) * 4.5, w / 2, h * (1 - u));
-      c.rotate(lean); c.drawImage(cv, 0, 0, W2, cut + 2, -w / 2, -h + bob, w, h * u + 1); c.restore(); }
+      const h = b.h, act = n.st === 'do' ? n.work : '', wk = n.moving && !n.g ? walkArt(X.img, n.p, n.dir || 's', now) : null, bob = n.moving ? -Math.abs(Math.sin(n.walk * 30 / 16 * Math.PI)) * 2 : 0; let A = null;
+      if (wk) { drawWalk(c, wk, n.p.img, n.dir || 's', n.walk * 30 / k, n.face, n.x, n.y + 2, 64 / TWH * k); n.P = null; c.restore(); } else {   // 서 있거나 일할 때: 몸짓 (folkact.js). 옆모습을 아직 못 받았으면 앞모습으로
+        A = FA.act(n, now, chat); const tip = FA.figure(c, n, n.p.img, n.x, n.y + 2, 64 / TWH * k, d => walkArt(X.img, n.p, d, now), { cv: b.cv, k: k / 2, u: 0.94 }, A, now, n.p.img + '|' + n.p.dye); c.restore(); if (act === 'fish' && tip) FA.line(c, n, tip, now, A.yank || 0);
+      }
       if (n.haul && !act) icon(c, n.haul, n.x - n.face * 11 * k, n.y - h * k * 0.5 + bob, 21);   // 거둔 것을 메고 감
       if (act === 'sell' && n.p.mat != null) { const m = X.img('tg_' + n.p.mat); if (m) { const mw = 58, mh = mw * m.naturalHeight / m.naturalWidth; c.drawImage(m, n.x - mw / 2, n.y + 33 - mh, mw, mh); } }   // 앞에 편 좌판
-      if ((act === 'hoe' || (act === 'pick' && n.wild !== 'herb')) && lean > 0.12) { c.fillStyle = act === 'hoe' ? '#A8743C' : '#E9D8A6'; for (let i = 0; i < 3; i++) c.fillRect(n.x + n.face * (15 + i * 4), n.y - 3 - ((now / 40 + i * 5) % 11), 2.5, 2.5); }   // 흙·부스러기
+      if (A && A.hit > 0) { const q = A.hit, x0 = n.x + n.face * (FA.TOOL[n.p.img] ? 42 : 26) * k; c.fillStyle = `rgba(150,104,58,${1 - q})`; for (let i = 0; i < 5; i++) { const e = (i - 2) * 0.7; c.fillRect(x0 + e * q * 12, n.y - Math.sin(q * 3.1) * (7 + (i * 5) % 6), 2.6, 2.6); } }   // 흙·부스러기
       if (n.pop) { const t = n.pop.t / 1.6, a = Math.min(1, (1 - t) * 2.5); c.save(); c.globalAlpha = Math.max(0, a); icon(c, n.pop.k, n.x + (n.pop.up ? n.face * 14 : 0), n.pop.up ? n.y - 18 - t * 34 : n.y - 34 + t * 26, 24); c.restore(); }
       const y = n.y - h * k; if (T && T.nm === n) { c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340'; c.strokeText(n.p.name, n.x, y - 4); c.fillStyle = n.def.color; c.fillText(n.p.name, n.x, y - 4); }   
       if (n.say && n.sayT > 0) (G.sayQ || (G.sayQ = [])).push([n, y - 18]);

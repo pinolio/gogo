@@ -117,6 +117,7 @@ const SHELL = [
   './games/action/rpg/sunlight.js',
   './games/action/rpg/mood.js',
   './games/action/rpg/land.js',
+  './games/action/rpg/folkact.js',
   './games/action/rpg/townsfolk.js',
   './games/action/rpg/alive.js',
   './games/action/rpg/deed.js',
