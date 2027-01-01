@@ -126,6 +126,7 @@
     function tick(dt) {
       atkTick();
       now += dt; if ((wait -= dt) > 0) return; wait = 0.1;
+      if (X.wait && X.wait()) { wait = 0; return; }   // 평타가 맞기 전에는 기다렸다가 맞은 뒤에 스킬 (combo.js)
       if (G.joy && G.joy.on && G.moving) idleAt = performance.now();
       if (rest() || !any()) return;
       if (X.idleSec && performance.now() - idleAt > X.idleSec * 1000) { slept = true; X.say(`${Math.round(X.idleSec / 60)}분 동안 조작이 없어서 자동이 쉬어요. 아무 키나 누르면 다시 시작해요`, 8); return; }

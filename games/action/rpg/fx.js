@@ -189,7 +189,8 @@
 
   /* ---------- 새 무기의 기본 공격 (weapons.js) ---------- */
   const starIm = {};
-  function drawWsh(c, s, now) {   // 화살 · 총알 · 표창
+  function drawWsh(c, s, now) {   // 화살 · 총알 · 표창 · wz = 5콤보 마지막 큰 탄 (combo.js)
+    if (s.wz > 1 && !s._wz) { s._wz = 1; c.save(); c.translate(s.x, s.y); c.scale(s.wz, s.wz); c.translate(-s.x, -s.y); drawGlow(c, s.x, s.y, 20, '#FFE9A0', 0.6); drawWsh(c, s, now); c.restore(); s._wz = 0; return; }
     const ang = Math.atan2(s.vy, s.vx), R = RF();
     if (R && s.wsh !== 'star') { const l = Math.cos(ang) < 0, K = Fx.inFit; Fx.inFit = true; if (s.wsh === 'arrow') { c.save(); c.translate(s.x, s.y); c.rotate(ang); const g = c.createLinearGradient(-74, 0, -14, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,250,235,.4)'); c.fillStyle = g; c.fillRect(-74, -1.4, 60, 2.8); c.restore(); R.spr(c, 'arrow', s.x, s.y, 58, { rot: ang, fy: l, ax: 0.62 }); } else R.spr(c, 's_bullet', s.x, s.y, 78, { rot: ang, fy: l, ax: 0.92 }); Fx.inFit = K; return; }
     c.save(); c.translate(s.x, s.y);
