@@ -187,8 +187,9 @@
     const R = RULE[a](qa), row = { id, mj: 1, gm: 1, w, k: jk, i, mn: d.n, name, col, el, cd, mpP, tx: '', desc: `${t1}. ${t2}`, t1, t2, R, need: 0, safe: false, job: J.J.n, parts: [a, qa, b, qb] };
     row.f = (C, only) => {
       const k = C.g ? 4 : Math.max(1, Math.min(4, tier(d.n))), A = Object.assign({}, C, { w, el: qa.el || el, pw: pa(k), q: qA[k >= 2 ? 1 : 0] }); if (only !== 2 && MV[a](A, A.q) === false) return false; if (k >= 4 && only == null) spirit(C, d); if (k < 3 || only === 1) return;
-      MJ.SK.H().wait(C, only === 2 ? 0 : Math.min(2, DUR[a](A.q)), () => { const t = C.t && !C.t.dead ? C.t : C.g ? null : MJ.SK.X().nearest(420), p = C.me(), B = Object.assign({}, C, { w, el: qb.el || el, pw: pb(k), q: qB }); if (t && !t.pvp && !t.hidden) { const x = t.x - p.x, y = t.y - p.y, l = Math.hypot(x, y) || 1; Object.assign(B, { t, tx: t.x, ty: t.y, dx: x / l, dy: y / l }); } MV[b](B, qB); });
+      MJ.SK.H().wait(C, only === 2 ? 0 : Math.min(2, DUR[a](A.q)), () => { const t = C.t && !C.t.dead ? C.t : C.g ? null : MJ.SK.X().nearest(420), p = C.me(), B = Object.assign({}, C, { w, el: qb.el || el, pw: pb(k), q: qB }); if (t && (!t.pvp || MJ.SK.H().live().includes(t)) && !t.hidden) { const x = t.x - p.x, y = t.y - p.y, l = Math.hypot(x, y) || 1; Object.assign(B, { t, tx: t.x, ty: t.y, dx: x / l, dy: y / l }); } MV[b](B, qB); });
     };
+    row.pv = S => Math.round(Math.min(16, cd) * [0.8, 0.87, 0.94, 1][Math.max(1, Math.min(4, (S && S.mst && +S.mst[d.n]) || 1)) - 1] * 10) / 10;   // 대전: 두 동작을 합쳐 한 번만 맞음 (무기 스킬은 많아야 13 · 비기는 오래 기다려야 해서 16)
     row.pow = k => Math.round(RATE[k - 1] * cd * (k >= 3 && B0 ? UTIL : 1)); ROWS.push(row); BYN[d.n] = row;
   }));
   let SS = () => null; const tier = nm => { const s = SS(); return (s && s.mst && +s.mst[nm]) || 0; };
