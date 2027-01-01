@@ -175,7 +175,7 @@
   const ROWS = [];
   WS.forEach(w => JOB[w].forEach((J, p) => J.k.forEach((r, i) => {
     const [name, col, el, cd, mpP, mv, q, desc] = r, n = (HITS[mv] || (() => 1))(q), quiet = mv === 'heal' || (mv === 'buff' && !q.hit), tot = quiet ? 0 : RATE[i] * cd * (q.k || 1), pw = tot ? r1(tot / Math.max(1, n * (SPAN[mv] || 1))) : 0;
-    const tx = !tot ? '' : mv === 'field' ? `${q.every}초마다 위력 ${pw}배` : n > 1 ? `위력 ${pw}배씩 ${({ 2: '두', 3: '세', 4: '네' })[n] || n}번` : `위력 ${pw}배`;
+    const tx = !tot ? '' : mv === 'field' ? `${q.every}초마다 위력 ${pw}배` : n > 1 ? `위력 ${pw}배씩 ${({ 2: '두 ', 3: '세 ', 4: '네 ' })[n] || n}번` : `위력 ${pw}배`;
     if (q.f) SJ.EFF[`mj.${w}${p}${i}`] = q.f;
     ROWS.push({ id: `mj.${w}${p}${i}`, mj: 1, w, k: w + p, i, name, col, el, cd, mpP, mv, q, pw, tx, desc, R: RULE[mv](q), need: NEED[i], safe: mv === 'heal', job: J.n, f: C => { C.w = w; C.el = el; C.pw = pw; C.q = q; return MV[mv](C, q); } });
   })));
