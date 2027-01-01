@@ -53,7 +53,7 @@
   const ground = (c, w, h, y, night) => { const g = c.createLinearGradient(0, 0, 0, y); g.addColorStop(0, night ? '#141C3C' : '#7FA6C4'); g.addColorStop(1, night ? '#3A4468' : '#D9E2DC'); c.fillStyle = g; c.fillRect(0, 0, w, y); c.fillStyle = night ? '#28324C' : '#8FA58C'; c.beginPath(); c.moveTo(0, y); for (let x = 0; x <= w; x += 20) c.lineTo(x, y - 26 - 16 * Math.sin(x * 0.013 + 1) - 9 * Math.sin(x * 0.037)); c.lineTo(w, y); c.fill(); const q = c.createLinearGradient(0, y, 0, h); q.addColorStop(0, night ? '#3E4A3C' : '#8E9A5E'); q.addColorStop(1, night ? '#28332C' : '#6C7A44'); c.fillStyle = q; c.fillRect(0, y, w, h - y); };
 
   /* ---------- 윷놀이 그림 (three.js 로 미리 구운 것. 만드는 법 = gogo-work 작업도구/윷놀이그림). 아직 못 받았으면 null → 예전 선 그림으로 그림 ---------- */
-  const YI = {}, yim = n => { if (!YI[n]) { YI[n] = new Image(); YI[n].src = `games/action/rpg/img/real/yut_${n}.webp?v=616`; } return YI[n].complete && YI[n].naturalWidth ? YI[n] : null; }, YSKIN = 'a';   // a 나무 윷판, b 비단 윷판
+  const YI = {}, yim = n => { if (!YI[n]) { YI[n] = new Image(); YI[n].src = `games/action/rpg/img/real/yut_${n}.webp?v=616`; } return YI[n].complete && YI[n].naturalWidth ? YI[n] : null; }, YSKIN = 'a';   // 나무 윷판 (board_a)
 
   function engine(X, U) {   // U = guildui.js 가 넘겨주는 것 { row, F, vName, al }
     const { G } = X, S = () => X.S(), { row, F } = U, al = U.al; let g = null, raf = 0, stop = null;
