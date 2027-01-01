@@ -50,7 +50,7 @@
   }
   Object.assign(window.GoRPGSubJob.DMG, { 'fu:2.ax4': 12, 'fu:2.s.herb11': 10, 'fu:2.s.ore01': 10, 'fu:2.d.herb10': 12, 'fu:2.d.fish12': 10 });   // 켜진 동안 주는 피해 +%
   /* 그림: 재료 두 개를 비스듬히 반씩 + 금빛 테두리 (부직업과 무기 융합의 둘째는 든 무기) */
-  const WI = {}, wimg = w => { const i = WI[w] || (WI[w] = Object.assign(new Image(), { src: `games/action/rpg/img/ic4/${w}5.webp` })); return i.complete && i.naturalWidth ? i : null; }, IC = {};
+  const WI = {}, wimg = w => { const i = WI[w] || (WI[w] = Object.assign(new Image(), { src: window.GoRPGWeapon.big(w) })); return i.complete && i.naturalWidth ? i : null; }, IC = {};
   function icon(sk, z, one) {   // one(스킬, 크기) = fx.js icon
     const key = sk.id + '|' + (sk.fusion.length < 2 ? sk.sw : '') + z; if (IC[key]) return IC[key]; const c = document.createElement('canvas'); c.width = c.height = z; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; let ok = true;
     const half = (q, side) => { x.save(); x.beginPath(); if (side) { x.moveTo(z, 0); x.lineTo(z, z); x.lineTo(0, z); } else { x.moveTo(0, 0); x.lineTo(z, 0); x.lineTo(0, z); } x.closePath(); x.clip(); x.fillStyle = side ? '#2A1A48' : '#1A2148'; x.fillRect(0, 0, z, z); const k = z * 0.74, p = side ? z - k : 0; if (q) { const im = one(D.skillOf(q), Math.round(k)); if (!im._ok && !imgOk(q)) ok = false; x.drawImage(im, p, p, k, k); } else { const im = wimg(sk.sw); if (im) x.drawImage(im, p, p, k, k); else ok = false; } x.restore(); };

@@ -114,5 +114,7 @@
   const MATCH = 1.15, match = () => 1;   // 12/29 기본 스킬은 그 무기를 들어야만 쓰므로 덤(+15%)을 없앰. 나눈 표는 wpskill.js OLDW
 
   const pTxt = s => { const p = TYPE[s].p, P = v => Math.round(v * 100) + '%', L = []; if (p.magK) L.push(`무기 공격력의 ${P(p.magK)}가 마력에도 더해져요`); if (p.cdCut) L.push(`스킬 쿨타임 −${P(p.cdCut)}`); if (p.dmgCut) L.push(`받는 피해 −${P(p.dmgCut)}`); if (p.crit) L.push(`치명타 확률 +${p.crit}%`); if (p.critD) L.push(`치명타 피해 +${P(p.critD)}`); if (p.spd) L.push(`이동 속도 +${p.spd}%`); if (p.mpRegen) L.push(`마나 회복 +${p.mpRegen}%`); if (p.hpP) L.push(`최대 체력 +${p.hpP}%`); return L.join(' · '); };
-  window.GoRPGWeapon = { main, kind, kindF, KIND, base, TYPE, SIDS, NEW: SIDS.slice(2), typeOf, TOWN, WHY, townsOf, shop, drops, local, LOCAL, need, lack, lv, stepOf, eff, wing, MAX, PW, WINGS, RATE, PT, fix, TAG, MATCH, match, pTxt, RESET: 50000 };
+  // 스킬에 나오는 큰 무기 그림 (선생님 2027-01-01 「큰 무기 그림 업데이트」 · 가방 아이콘은 그대로): 1 강철(1~4단계) · 2 푸른 강철(5~7단계) · 3 황금(8단계부터와 고유 장비) · 만드는 법 gogo-work 작업도구/큰무기그림.py
+  const big = (w, it) => `games/action/rpg/img/wb/${w}${!it ? 1 : it.legend || it.uq || it.tier >= 7 ? 3 : it.tier >= 4 ? 2 : 1}.webp?v=1`;
+  window.GoRPGWeapon = { big, main, kind, kindF, KIND, base, TYPE, SIDS, NEW: SIDS.slice(2), typeOf, TOWN, WHY, townsOf, shop, drops, local, LOCAL, need, lack, lv, stepOf, eff, wing, MAX, PW, WINGS, RATE, PT, fix, TAG, MATCH, match, pTxt, RESET: 50000 };
 })();

@@ -438,7 +438,7 @@
     const say = t => { X.say(t || '가까이에 적이 없어요', 1.4); return false; };
     const rooted = () => { if (!(G.pst && G.pst.root > 0) || gh) return false; X.say('발이 묶여서 쓸 수 없어요', 1.4); return true; };
     // 내 무기 그림 (칼끝이 r 쪽을 봄)
-    const wimg = w => pic0((!gh && X.wim && X.wim(w)) || `games/action/rpg/img/ic4/${w}5.webp`);
+    const wimg = w => pic0((!gh && X.wim && X.wim(w)) || window.GoRPGWeapon.big(w));
     const RL = () => { const r = window.GoRPGFxReal; return r && r.ok() ? r : null; };   // v584 진짜 같은 그림 (못 받았으면 예전 모양)
     const wp = (c, w, x, y, h, r, a) => { const im = wimg(w); if (!im) return; c.save(); c.globalAlpha = Math.max(0, Math.min(1, a == null ? 1 : a)); c.translate(x, y); c.rotate(r + (w === 'fn' ? Math.PI / 2 : w === 'fs' ? Math.PI * 0.35 : Math.PI / 4)); c.imageSmoothingQuality = 'high'; c.drawImage(im, -h / 2, -h / 2, h, h); c.restore(); };
     const heal = p => { if (gh || duel()) return; const S = X.S(), M = X.ST(), v = Math.round(M.hp * p / 100 * (M.healK || 1)); if (S.hp >= M.hp || v < 1) return; S.hp = Math.min(M.hp, S.hp + v); float(G.px, G.py - 70, '+' + v, '#5FE08A', true); };

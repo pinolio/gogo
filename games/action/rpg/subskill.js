@@ -8,7 +8,8 @@
  *  SK 한 줄 = [이름, 색, 다시 쓰는 시간, 마나 %, 위력 글, 설명, 자동 스킬 규칙, 하는 일(C)]
  *   C = { g 다른 사람이 쓴 것(그림만), me() 쓴 사람 자리, x y 쓴 자리(발), dx dy 방향, t 겨눈 적, tx ty 겨눈 자리, k 숙련도 배수, id }
  *  위력 기준: 1초에 3배쯤 (기본 스킬·스승의 스킬과 같은 자) · 묶거나 기절시키는 것은 조금 낮게
- *  원소가 없는 공격이라 무기 스킬과 섞이지 않고, 융합 재료가 되지 않음 · 대전에서는 쓸 수 없음
+ *  원소가 없는 공격이라 무기 스킬과 섞이지 않고, 융합 재료가 되지 않음
+ *  대전(선생님 2027-01-01 「모든 스킬 쓸 수 있게」): 상대는 스킬을 한 번 쓸 때 한 번만 맞고 세기는 pvOf, 묶기·느려짐·밀기·독은 사람에게 안 걸림, 켜 두는 효과와 보호막은 절반 (subjob.js)
  * ========================================================= */
 (function () {
   'use strict';
@@ -109,11 +110,16 @@
   SJ.DMG['sb.herb11'] = 12;
   Object.assign(SJ.EFF, { 'sb.herb11': s => { s.spd += 10; }, 'sb.fish01': s => { s.atk *= 1.08; s.mag *= 1.08; }, 'sb.fish11': s => { s.goldP = (s.goldP || 0) + 15; s.crit += 6; } });
 
+  /* 대전에서 상대에게 주는 세기 (한 번 쓸 때 한 번만 맞음 · 무기 스킬 wpskill.js 의 pvp 와 같은 자: 다시 쓰는 시간 × 1~1.2, 많아야 13) · 곁들이는 공격이라 약한 것은 그만큼 낮게 */
+  const KN = { 두: 2, 세: 3, 네: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 열: 10 };
+  const totOf = d => { const t = d.tx || '', v = /위력 ([\d.]+)배/.exec(t); if (!v) return 0; const e = /^([\d.]+)초마다/.exec(t), c = /씩 ([가-힣\d]+)/.exec(t), T = /(\d+)초 동안/.exec(d.desc); return +v[1] * (e ? Math.floor((T ? +T[1] : 4) / +e[1]) : c ? KN[c[1]] || parseInt(c[1], 10) || 1 : 1); };
+  const pvOf = (d, S) => { if (d.pv) return d.pv(S); const t = d.mj ? (d.pw ? d.q.k || 1 : 0) : totOf(d) / (3 * d.cd); return Math.round(Math.min(13, d.cd * [1, 1.1, 1.2][Math.min(2, Math.floor((d.need || 0) / 20))]) * Math.max(0.2, Math.min(1, t)) * 10) / 10; };
+
   /* X: G · S() · ST() · sj(부직업 엔진) · hitMon · mDist · mPt · mBeam · moveMon · aim · nearest · Fx · float · say · cdK · town() 공격 스킬을 못 쓰는 곳인지 · spr(몬스터 그림) · sfx(종류) · net(id) · restat · dirty */
   function engine(X) {
     const { G, Fx, float } = X, O = [], W = []; let map = null, chk = 0;
-    const base = () => window.GoRPGWeapon.base(X.ST()), live = () => G.mons.filter(m => !m.dead && !m.pvp && !m.hidden), fx = (x, y, n, P, o) => Fx.burst(x, y, n, P, o), lim = m => !m.boss && !m.def.noCC && !m.def.noFx && !m.def.noKnock;
-    const hit = (C, m, v) => { if (C.g || m.dead) return false; const h = m.hp, d = X.hitMon(m, base() * v * C.k, [], Object.assign({ js: true, noStun: true }, C.mj ? { mj: 1 } : { sb: 1 })); return d > 0 || m.hp < h || !!m.dummy; };   // 막히거나 통하지 않았으면 false → 독이나 묶기도 걸리지 않음
+    const base = () => window.GoRPGWeapon.base(X.ST()), duel = () => !!(G.duel && G.duel.st === 'fight'), live = () => G.mons.filter(m => !m.dead && (!m.pvp || duel()) && !m.hidden), fx = (x, y, n, P, o) => Fx.burst(x, y, n, P, o), lim = m => !m.pvp && !m.boss && !m.def.noCC && !m.def.noFx && !m.def.noKnock;
+    const hit = (C, m, v) => { if (C.g || m.dead) return false; if (m.pvp) { if (C.cast.n || !(X.hitMon(m, base() * C.cast.pv * C.k, [], { js: true }) > 0)) return false; C.cast.n = 1; return true; } const h = m.hp, d = X.hitMon(m, base() * v * C.k, [], Object.assign({ js: true, noStun: true }, C.mj ? { mj: 1 } : { sb: 1 })); return d > 0 || m.hp < h || !!m.dummy; };   // 막히거나 통하지 않았으면 false → 독이나 묶기도 걸리지 않음
     const venom = (C, m, v) => X.sj.poison(m, base() * v * C.k * (1 + (X.ST().dmg || 0) / 100));   // 독도 힘만큼 세짐
     const area = (C, x, y, r, v, on) => { if (C.g) return; live().forEach(m => { if (X.mDist(m, x, y - 14) < r) { if (hit(C, m, v) && on && !m.dead) on(m); } }); };
     const add = o => { o.t = 0; O.push(o); return o; }, shake = (C, n) => { if (!C.g) G.shake = Math.max(G.shake || 0, n); };
@@ -206,7 +212,7 @@
       // 돌진 (그림만일 때는 지나간 자국만)
       rush(C, len, q) {
         const p0 = C.me(); Fx.dash(p0.x, p0.y - 22, C.dx, C.dy, len); fx(p0.x, p0.y - 12, 18, q.els === 'water' ? ['#FFFFFF', '#BFE8FF', '#5AB8FF'] : q.els === 'dark' ? ['#8CFF7A', '#3E9E58', '#C9FFB0'] : dust, { max: 180 });
-        if (C.g) return; H.pose(C, 's', 420); G.dash = { dx: C.dx, dy: C.dy, left: len, sb: 1, hit: new Set(), dmg: base() * q.pow * C.k, els: [], color: q.col, opt: Object.assign({ js: true, noStun: true }, C.mj ? { mj: 1 } : { sb: 1 }), on: q.on && (m => { if (q.any || !m.dead) q.on(m); }) }; G.inv = Math.max(G.inv || 0, 0.4); shake(C, 4);
+        if (C.g) return; H.pose(C, 's', 420); G.dash = { dx: C.dx, dy: C.dy, left: len, sb: 1, hit: new Set(), dmg: base() * q.pow * C.k, els: [], color: q.col, opt: Object.assign({ js: true, noStun: true }, C.mj ? { mj: 1 } : { sb: 1 }), pvpK: C.cast.pv / q.pow, one: C.cast, on: q.on && (m => { if (q.any || !m.dead) q.on(m); }) }; G.inv = Math.max(G.inv || 0, 0.4); shake(C, 4);
         if (q.cart) add({ T: 0.55, y: () => G.py + 3, drp: (c, o) => { put(c, 'ox', G.px + C.dx * 20, G.py + 4, 138, { ay: 1, fx: C.dx < 0, a: (0.55 - o.t) * 5 }); } });
       },
       /* 부적 */
@@ -227,7 +233,7 @@
       cannon(C, pow) { H.pose(C, 'c', 600); const p0 = C.me(), s = C.dx < 0 ? -1 : 1, x = p0.x + s * 40, y = p0.y + 8; for (let i = 0; i < 3; i++) H.wait(C, 0.15 + i * 0.24, () => { const t = C.t && !C.t.dead ? C.t : null, tx = t ? t.x : p0.x + C.dx * 220, ty = t ? t.y : p0.y + C.dy * 220, C2 = Object.assign({}, C, { tx: tx + (i - 1) * 26, ty: ty + (i % 2 ? 14 : -6), me: () => ({ x: x + s * 40, y: y - 14 }) }); fx(x + s * 62, y - 40, 20, ['#FFFFFF', '#FFE27A', '#FF9A3D', '#B8A898'], { angle: s > 0 ? 0 : Math.PI, spread: 0.5, min: 80, max: 300 }); shake(C, 4); H.lob(C2, { im: 'bomb', w: 28, r: 92, pow, fire: 1, T: 0.26 }); }); add({ T: 1.15, y: () => y, drp: (c, o) => { const k = [0.15, 0.39, 0.63].reduce((u, v) => Math.max(u, o.t >= v ? 1 - (o.t - v) * 7 : 0), 0); shade(c, x, y, 46, 0.3); put(c, 'cannon', x - s * 10 * Math.max(0, k), y + 4, 122, { ay: 1, fx: s < 0, a: Math.min(1, o.t * 9, (1.15 - o.t) * 5) }); } }); }
     };
     /* 전직 스킬(mainjob.js)이 함께 쓰는 도구 */
-    const WI = {}, wsrc = (w, g) => (!g && X.wim && X.wim(w)) || `games/action/rpg/img/ic4/${w}5.webp`;
+    const WI = {}, wsrc = (w, g) => (!g && X.wim && X.wim(w)) || window.GoRPGWeapon.big(w);
     Object.assign(H, { O, add, area, live, fx, shake, glow, shade, lim, cone,
       line(C, x, y, len, w, pow, on) { if (C.g) return; live().forEach(m => { if (X.mBeam(m, x, y, C.dx, C.dy, len, w)) { hit(C, m, pow); if (on && !m.dead) on(m); } }); },
       trickle(v) { const s = X.S(), T = X.ST(); if (!G.dead && s.hp > 0) s.hp = Math.min(T.hp, s.hp + T.hp * v); },
@@ -238,20 +244,20 @@
 
     const why = d => {   // 지금 쓸 수 있는지 (아니면 false)
       if (G.dead || G.ptDown || X.S().hp <= 0 || (G.pst && G.pst.stun > 0)) return false; if (G.pst && (G.pst.silence > 0 || G.pst.fear > 0 || G.pst.charm > 0)) { X.say(G.pst.silence > 0 ? '침묵! 지금은 스킬을 쓸 수 없어요' : '공포에 질려 스킬을 쓸 수 없어요!', 1.2); return false; }
-      if (G.duel) { X.say(`대전에서는 ${d.gm ? '스승의' : d.mj ? '전직' : '부직업'} 스킬을 쓸 수 없어요`, 1.6); return false; } if (d.w && ((X.ST() && X.ST().wt) || 'fs') !== d.w) { X.say(`${window.GoRPGWeapon.TYPE[d.w].name}을(를) 들어야 쓸 수 있어요`, 1.6); return false; } if (!d.safe && X.town()) { X.say('마을에서는 공격 스킬을 쓸 수 없어요', 1.6); return false; } if (d.R.move && G.pst && G.pst.root > 0) { X.say('발이 묶여서 쓸 수 없어요', 1.4); return false; } return true;
+      if (G.duel && G.duel.st !== 'fight') return false; if (d.w && ((X.ST() && X.ST().wt) || 'fs') !== d.w) { X.say(`${window.GoRPGWeapon.TYPE[d.w].name}을(를) 들어야 쓸 수 있어요`, 1.6); return false; } if (!d.safe && X.town()) { X.say('마을에서는 공격 스킬을 쓸 수 없어요', 1.6); return false; } if (d.R.move && G.pst && G.pst.root > 0) { X.say('발이 묶여서 쓸 수 없어요', 1.4); return false; } return true;
     };
-    const ctx = (d, x, y, dx, dy, t, g) => ({ id: d.id, mj: d.mj, gm: d.gm, col: d.col, g, x, y, dx, dy, t, k: 1, tx: t ? t.x : x + dx * 170, ty: t ? t.y : y + dy * 170 });
+    const ctx = (d, x, y, dx, dy, t, g) => ({ id: d.id, mj: d.mj, gm: d.gm, col: d.col, g, x, y, dx, dy, t, k: 1, cast: { n: 0, pv: g ? 0 : pvOf(d, X.S()) }, tx: t ? t.x : x + dx * 170, ty: t ? t.y : y + dy * 170 });
     const E = {
       O, H, X, tool: { beast, sj: X.sj },
       use(id) {
         const d = BY[id], S = X.S(); if (!d || !has(S, id) || (G.cds[id] || 0) > 0 || !why(d)) return false; const mp = Math.round(X.ST().mp * d.mpP / 100); if (S.mp < mp) { X.say('마나가 부족해요 (X: 마나 포션)', 1.6); return false; }
-        const [dx, dy] = X.aim(420), t = live().length ? X.nearest(420) : null, C = ctx(d, G.px, G.py, dx, dy, t && !t.pvp && !t.hidden ? t : null, false); C.k = X.mul(lvOf(S, id)); C.me = () => ({ x: G.px, y: G.py });
+        const [dx, dy] = X.aim(420), t = live().length ? X.nearest(420) : null, C = ctx(d, G.px, G.py, dx, dy, t && (!t.pvp || duel()) && !t.hidden ? t : null, false); C.k = X.mul(lvOf(S, id)); C.me = () => ({ x: G.px, y: G.py });
         if (d.f(C) === false) return false; S.mp -= mp; G.cds[id] = d.cd * X.cdK(); X.sfx(d); X.net(id, dx, dy); return true;
       },
       peer(id, m, p) { const d = BY[id]; if (!d || O.length > 60) return; const l = Math.hypot(+m.dx || 1, +m.dy || 0) || 1, C = ctx(d, +m.x || p.x, (+m.y || p.y - 22) + 22, (+m.dx || (m.dy ? 0 : 1)) / l, (+m.dy || 0) / l, null, true); C.me = () => ({ x: p.x, y: p.y }); d.f(C); },   // 다른 사람이 쓴 것: 그림만
       on: id => X.sj.buffs().some(b => b.id === id) || !!(X.sj.shield() && X.sj.shield().id === id),
       tick(dt) {
-        if (map !== G.map) { map = G.map; O.length = W.length = 0; } if (G.dead || G.duel) W.length = 0;
+        if (map !== G.map) { map = G.map; O.length = W.length = 0; } if (G.dead || (G.duel && G.duel.st !== 'fight')) W.length = 0;
         for (let i = W.length - 1; i >= 0; i--) if ((W[i].t -= dt) <= 0) { const w = W.splice(i, 1)[0]; w.f(); }
         for (let i = 0; i < O.length; i++) { const o = O[i]; o.t += dt; const a = o.upd ? o.upd(o, dt) : 1; if (a === false || o.t >= o.T) { O.splice(O.indexOf(o), 1); i--; if (o.end) o.end(); } }
         if ((chk -= dt) <= 0) { chk = 0.5; learn(); }
@@ -265,7 +271,7 @@
       const put = nw.map(d => { if (S.slots.includes(d.id)) return 0; const i = S.slots.indexOf(null); if (i >= 0) S.slots[i] = d.id; return i >= 0 ? i + 1 : 0; }), d = nw[nw.length - 1]; X.say(nw.length > 1 ? `${d.job} 스킬 ${nw.length}가지를 익혔어요! 스킬 창에서 기본 스킬 칸에 골라 넣어요` : `${d.job} 스킬 「${d.name}」을(를) 익혔어요! ${put[0] ? `${put[0]}번 칸에 넣었어요` : '스킬 창에서 기본 스킬 칸에 넣어요'}`, 4.5);
     }
     // 「채집」 창 부직업 칸에 보이는 스킬 세 가지
-    function html(k) { const S = X.S(), n = SJ.lv(S, k), TC = window.GoRPGTeach; return `<h4>${SJ.jobOf(k).J.n} 스킬 <small>기본 스킬 칸 1~5에 넣어 써요</small></h4><p class="sub">첫 스킬은 바로 쓰고, 나머지 두 가지는 숙련도 20과 40에 배우러 가요. ${TC.HOWTO[TC.placeOf(k)]}</p><ul class="rg-list">${LIST.filter(d => d.k === k).map(d => { const ok = n >= d.need, i = S.slots.indexOf(d.id); return `<li class="rg-row"><img src="${url(d.id)}" alt="" style="width:46px;height:46px;border-radius:9px;border:2px solid ${d.col};flex:none"><span class="grow"><span class="nm">${d.name}${i >= 0 ? ` <small style="color:#FFD23F">${i + 1}번 칸</small>` : ''}</span><span class="ds">${d.desc}<br><b style="color:#9CE8FF">${txt(d)}</b></span></span>${has(S, d.id) ? '<button type="button" class="rg-mini" data-rg2="skill">스킬 창</button>' : ok ? `<span class="rg-mini on">배울 수<br>있어요</span>` : `<button type="button" class="rg-mini" disabled>숙련도<br>${d.need}부터</button>`}</li>`; }).join('')}</ul>`; }
+    function html(k) { const S = X.S(), n = SJ.lv(S, k), TC = window.GoRPGTeach; return `<h4>${SJ.jobOf(k).J.n} 스킬 <small>기본 스킬 칸 1~5에 넣어 써요</small></h4><p class="sub">첫 스킬은 바로 쓰고, 나머지 두 가지는 숙련도 20(${TC.FM(TC.COST[20])} G)과 40(${TC.FM(TC.COST[40])} G)에 배우러 가요. ${TC.HOWTO[TC.placeOf(k)]}</p><ul class="rg-list">${LIST.filter(d => d.k === k).map(d => { const ok = n >= d.need, i = S.slots.indexOf(d.id); return `<li class="rg-row"><img src="${url(d.id)}" alt="" style="width:46px;height:46px;border-radius:9px;border:2px solid ${d.col};flex:none"><span class="grow"><span class="nm">${d.name}${i >= 0 ? ` <small style="color:#FFD23F">${i + 1}번 칸</small>` : ''}</span><span class="ds">${d.desc}<br><b style="color:#9CE8FF">${txt(d)}</b></span></span>${has(S, d.id) ? '<button type="button" class="rg-mini" data-rg2="skill">스킬 창</button>' : ok ? `<span class="rg-mini on">배울 수<br>있어요</span>` : `<button type="button" class="rg-mini" disabled>숙련도<br>${d.need}부터</button>`}</li>`; }).join('')}</ul>`; }
     window.GoRPGSubSkill.tool = E.tool;   // 시즌 융합(seasonfuse2*.js)이 함께 쓰는 동물 그림과 보호막·힘 켜기
     return E;
   }
