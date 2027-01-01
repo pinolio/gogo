@@ -63,7 +63,7 @@
       ['화약통 터뜨리기', '#FF6A3D', 12, 7, '위력 32배', '화약통을 굴려 보내 크게 터뜨려요', { r: 300 }, C => H.lob(C, { im: 'keg', w: 62, r: 170, pow: 32, fire: 1, big: 1, T: 0.6, low: 1 })]],
     /* 목수 */
     wood0: [
-      ['통나무 굴리기', '#D8A05A', 6, 4, '위력 18배', '굵은 통나무를 앞으로 굴려 적을 밀어내요', { r: 290, aim: 1 }, C => H.fly(C, { im: 'log', w: 120, v: 430, len: 360, r: 46, pow: 18, pierce: 1, push: 46, roll: 1, low: 1, tail: '#C89858' })],
+      ['목재 굴리기', '#D8A05A', 6, 4, '위력 18배', '굵은 통나무를 앞으로 굴려 적을 밀어내요', { r: 290, aim: 1 }, C => H.fly(C, { im: 'log', w: 120, v: 430, len: 360, r: 46, pow: 18, pierce: 1, push: 46, roll: 1, low: 1, tail: '#C89858' })],
       ['나무 울타리', '#F0C070', 20, 5, '위력 10배', '울타리를 세워 둘레의 적을 밀어내고, 10초 동안 최대 체력의 12%만큼 피해를 대신 막아요', { r: 110, own: 1 }, C => { if (!C.g) H.sj.guard(H.ST().hp * 0.12 * H.soft(C), 10, C.id); H.fence(C, 120, 10); }],
       ['대들보 내리치기', '#FFD08A', 9, 6, '위력 29배', '커다란 대들보가 앞쪽으로 길게 쓰러져요. 1초 동안 기절해요', { r: 210, aim: 1 }, C => H.beamFall(C, 250, 29)]],
     /* 수레 장인 */
@@ -88,7 +88,7 @@
       ['엽전 세례', '#FFD23F', 11, 6, '위력 4.4배씩 열 번', '묵직한 엽전이 소나기처럼 쏟아져요', { r: 340 }, C => H.rain(C, 10, 0.07, 84, { im: ['coin'], w: 44, r: 66, pow: 4.4, spin: 9 })]],
     /* 해적 */
     fish2: [
-      ['갈고리 당기기', '#A8D8E8', 7, 4, '위력 17배', '갈고리를 던져 걸린 적을 내 앞으로 끌어와요 (보스는 끌려오지 않아요)', { r: 290, aim: 1 }, C => H.hook(C, 320, 17)],
+      ['해적 갈고리', '#A8D8E8', 7, 4, '위력 17배', '갈고리를 던져 걸린 적을 내 앞으로 끌어와요 (보스는 끌려오지 않아요)', { r: 290, aim: 1 }, C => H.hook(C, 320, 17)],
       ['배 대포', '#FFB05A', 11, 7, '위력 11배씩 세 번', '대포를 꺼내 앞쪽으로 세 발을 차례로 쏘아요', { r: 300, aim: 1 }, C => H.cannon(C, 11)],
       ['해적 돌격', '#6AD8FF', 9, 6, '위력 24배', '물보라를 일으키며 돌격해요. 한 명이라도 맞히면 체력 5%를 회복해요', { r: 220, aim: 1, move: 1, len: 250 }, C => { let f = 0; H.rush(C, 250, { pow: 24, col: '#8FE8FF', els: 'water', any: 1, on: () => { if (!f) { f = 1; H.cure(C, 0.05, 0); } } }); }]]
   };
@@ -101,7 +101,7 @@
   const lvOf = (S, id) => (!BY[id] ? 0 : BY[id].x ? EXT[BY[id].x].lvOf(S, id) : SJ.lv(S, BY[id].k)), has = (S, id) => { const d = BY[id]; if (d && d.x) return EXT[d.x].has(S, id); return !!(d && S.sj && Array.isArray(S.sj.on) && S.sj.on.includes(d.k) && SJ.lv(S, d.k) >= d.need && (!d.need || (S.sj.ln || []).includes(d.id))); }, all = S => LIST.filter(d => has(S, d.id));
   const step = (S, id) => { if (BY[id] && BY[id].x) return EXT[BY[id].x].step(S, id); const c = Math.min(SJ.SUM[SJ.PMAX], ((S.sj || {}).pf || {})[(BY[id] || {}).k] || 0), n = SJ.lvOf(c); return n >= SJ.PMAX ? { n, have: 1, need: 1 } : { n, have: c - SJ.SUM[n], need: SJ.SUM[n + 1] - SJ.SUM[n] }; };
   const txt = d => [d.tx, `${d.cd}초마다`, `마나 ${d.mpP}%`].filter(Boolean).join(' · ');
-  const url = id => `games/action/rpg/img/${String(id).slice(0, 2)}/${String(id).slice(3)}.webp?v=1`;
+  const url = id => `games/action/rpg/img/${String(id).slice(0, 2)}/${String(id).slice(3)}.webp?v=2`;
   const IM = {}, img = n => { const i = IM[n] || (IM[n] = Object.assign(new Image(), { src: is(n) ? url(n) : `games/action/rpg/img/sb/o_${n}.webp?v=1` })); return i.complete && i.naturalWidth ? i : null; };
   const icon = (() => { const C = {}; return (sk, z) => { const k = sk.id + z; if (C[k]) return C[k]; const im = img(sk.id), c = document.createElement('canvas'); c.width = c.height = z; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#1A2148'; x.fillRect(0, 0, z, z); if (im) { x.drawImage(im, 0, 0, z, z); C[k] = c; } return c; }; })();
   // 지금 쓸 수 없는 부직업 스킬을 칸에서 뺌 (부직업을 바꿨을 때)

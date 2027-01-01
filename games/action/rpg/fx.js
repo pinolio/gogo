@@ -707,7 +707,7 @@
     x.strokeStyle = sk.fusion ? '#FFD23F' : 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.strokeRect(1, 1, 38, 38);
     return (iconC[key] = c);
   }
-  const iconURL = (sk, size) => { if (sk.sbk) return window.GoRPGSubSkill.url(sk.id); if (sk.jsk) return window.GoRPGJobSkill.url(sk.id.slice(3)); if (sk.jf) return window.GoRPGJobSkill.fuImg(sk); const c = icon(sk, size || 40); return c._url || (c._url = c.toDataURL()); };
+  const iconURL = (sk, size) => { if (sk.sbk) return window.GoRPGSubSkill.url(sk.id); if (sk.jsk) return window.GoRPGJobSkill.url(sk.id.slice(3)); if (sk.jf) return window.GoRPGJobSkill.fuImg(sk); const c = icon(sk, size || 72); return c._url || (c._url = c.toDataURL()); };
 
   /* ================= v102 기본 마법마다 다른 효과 (선생님 사진처럼) =================
    *  game.js 가 마법을 쓸 때 Fx.use(마법 id) 를 부르고, 탄에는 s.sid 를 붙임.
