@@ -9,7 +9,7 @@
  */
 (function () {
   'use strict';
-  const D = window.GoRPGData, AV = window.GoAvatar, Hub = window.GameHub, BGM = window.GoBGM, UQ = window.GoRPGUniq, NG = window.GoRPGNatGear, JS = window.GoRPGJobSkill, RD = window.GoRPGRoad, SD = window.GoRPGSide, GA = window.GoRPGGather, SB = window.GoRPGSubSkill, SJ = window.GoRPGSubJob, MJ = window.GoRPGMainJob, MS60 = window.GoRPGMasters;
+  const D = window.GoRPGData, AV = window.GoAvatar, Hub = window.GameHub, BGM = window.GoBGM, UQ = window.GoRPGUniq, NG = window.GoRPGNatGear, JS = window.GoRPGJobSkill, RD = window.GoRPGRoad, SD = window.GoRPGSide, GA = window.GoRPGGather, TC = window.GoRPGTeach, SB = window.GoRPGSubSkill, SJ = window.GoRPGSubJob, MJ = window.GoRPGMainJob, MS60 = window.GoRPGMasters;
   const CRITC = '#FF4FB0';   // v424 치명타 숫자 색 (선생님 12/24 20:51: 일반은 그대로, 크리티컬만 다른 색 · 어떤 원소 색과도 겹치지 않는 분홍)
   const P = window.__GoRPGParts, CFG = window.GoSettings.get('rpg');
   const { registerCustom, arrivePos, gateAt, dungeonAt, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, clamp, rand, pick, dist, fmtN, W, H, TS, SAVE_V, GAME, MAPBY, getRoom, npcSprite, npcPortrait, villagers } = P;
@@ -6836,7 +6836,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       function talk(n) {
         if (n.key === 'jjsoul') { jjSoulTalk(n); return; }
         if (n.key === 'dgguard') { n.say = null; openPanel('dgtier', { to: n.to, how: n.how, k: n.k }); return; }   // v358 던전 지킴이   // v224 사당의 넋 → 웹툰 → 등불
-        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'sect', 'siege', 'board', 'stele', 'annal', 'envoy'].includes(n.key) && !vill.al.PANE[n.key]) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
+        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'sect', 'siege', 'board', 'stele', 'annal', 'envoy', 'sjt'].includes(n.key) && !vill.al.PANE[n.key]) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
         if (n.key === 'board' || n.key === 'stele' || n.key === 'annal') { n.say = null; openPanel('world', { v: { board: 'd', stele: 'h', annal: 'a' }[n.key] }); return; }   // 마을 게시판 · 명예 비석 (paper.js)
         n.say = null; openPanel(n.key === 'sage' ? 'school' : n.key, { npc: n, place: n.key === 'sage' ? G.map.M.name : '', hello: n.def.hello && n.def.hello.length ? pick(n.def.hello) : '' });   // v180 인사말이 없는 NPC(송희립·벽화 틀)도 열리게
       }
@@ -7607,7 +7607,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           + H('일곱 구슬과 시간의 틈') + ul(['던전마다 <b>Lv3을 혼자</b> 깨면 구슬을 하나 받아요. 파티로 깨면 구슬은 없어요.', '일곱 구슬을 모두 모으면 마지막 던전 <b>시간의 틈</b>에 갈 수 있어요. 여기는 혼자 들어가요.', '각 던전을 이번 시즌에 가장 먼저 깬 사람은 <b>최초</b> 타이틀을 받아요.']); }
         if (t === 'quest') return H('오늘의 부탁') + ul(['이장 댁 「부탁」 칸에서 날마다 <b>3개</b>를 받아요.', '세 개를 다 하면 <b>전설 장비</b>를 받아요. Lv.100 전에는 바로 입을 수 있는 장비도 함께 받아요. 계정마다 하루 한 개이고, 거래할 수 없어요.', '한국 시간 밤 12시에 새 부탁으로 바뀌어요.'])
           + H('마을 이야기') + ul(['마을마다 하나씩, <b>9개가 차례로</b> 이어져요. 의주 이장님부터 시작해요.', '모두 끝내면 타이틀 <b>「팔도의 은인」</b>을 얻어요.'])
-          + H('채집') + ul(GA.help()[1]) + tbl(['채집', '숙련도 0 → 10 → 20 → 30 → 40 → 50'], GA.help()[0]) + H('주직업(무기)과 전직') + ul(MJ.help()[1]) + tbl(['무기', '두 직업'], MJ.help()[0]) + H('부직업') + ul(SJ.help()[1]) + tbl(['채집', '착한 길, 중간 길, 어둠의 길'], SJ.help()[0])
+          + H('채집') + ul(GA.help()[1]) + tbl(['채집', '숙련도 0 → 10 → 20 → 30 → 40 → 50'], GA.help()[0]) + H('주직업(무기)과 전직') + ul(MJ.help()[1]) + tbl(['무기', '두 직업'], MJ.help()[0]) + H('부직업(채집)') + ul(SJ.help()[1]) + tbl(['채집', '착한 길, 중간 길, 어둠의 길'], SJ.help()[0])
           + H('사냥터에서 생기는 일') + ul(['<b>보물 상자</b>: 풀숲 어딘가에 숨어 있어요. 상자를 열면 6시간 뒤에 가 본 다른 사냥터에 새 상자가 생겨요.', '<b>샛길</b>: 이정표가 있는 사냥터에는 샛길이 있어요. 끝에서 만난 사람의 부탁을 들어주면 보너스 스탯이나 속성 저항을 받아요. 환생해도 사라지지 않아요.', `<b>길가의 부탁</b>: 한반도 곳곳의 스테이지 ${SD.SPOTS.length}곳에도 부탁하는 사람이 있어요. 보상은 샛길과 같아요. 가 본 곳은 지도에 <b>느낌표</b>로 보여요.`, `<b>일본·중국으로 가는 길</b>: Lv.${KR.GATE_LV}부터 부산에서 배를 타면 일본, 의주에서 압록강을 건너면 중국이에요. 사냥터는 Lv.100부터 150까지이고, 이곳에서는 쓰러져도 장비가 사라지지 않아요. 지도 창 위쪽의 나라 단추로 지도를 바꿔 볼 수 있어요.`, '<b>황금 도깨비</b>: 가끔 나타나요. 달아나기 전에 잡으면 골드를 많이 줘요.', '<b>도움이 필요한 사람</b>: 상인, 길 잃은 아이, 약초 할머니를 도와주면 보답을 받아요.', '화살표가 보이면 따라가 보세요.'])
           + H('타이틀') + tbl(['타이틀', '얻는 방법'], D.TITLES.map(x => [`<b style="color:${x.color}">${x.name}</b>`, x.how]));
         if (t === 'with') return H('파티') + ul(['파티는 <b>던전</b>과 <b>저승</b>에서만, <b>두 사람</b>이 함께해요. 사냥터에서는 맺을 수 없어요.', '던전 입구의 <b>던전 지킴이</b>(저승은 <b>저승차사</b>)에게 말을 걸어요.', '<b>⚡ 빠른 매칭</b>은 같은 던전, 같은 단계를 찾는 사람과 저절로 이어져 바로 들어가요. 기다리는 동안 그 마을을 떠나지 마세요.', '<b>파티 모집</b>은 신청한 사람을 보고 받을 수 있어요.', `레벨 차이가 ${PT.lvGap}보다 크면 맺을 수 없어요. 같은 서버에 있어야 해요.`, '경험치와 골드는 몬스터에게 준 피해만큼 나눠 받아요. 장비는 1.5배로 잘 나오고 번갈아 받아요.', '던전 안에서 다음 방으로 가려면 두 사람이 <b>같은 출구</b>에 서야 해요.', '던전에서는 방장이 단계를 고르고, 두 사람 모두 조건이 맞아야 해요.', '파티원이 쓰러지면 곁에 <b>10초</b> 있어 주세요. 다시 일어나요.'])
@@ -9177,7 +9177,8 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           }
         } else if (k === 'potion') {
           const ri = shopR(), t = tab.potion || 'buy';
-          h = head('약방', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 이 마을은 체력·마나 포션을 ${D.POTIONS.filter(p => p.kind === 'hp' && p.open <= ri).length}종류씩 팔아요`) + npcBox() + (t === 'buy' && townM().kind === 'village' ? rateTag(townM(), 'potion') : '') + tabs('potion', [['buy', '사기'], ['make', '만들기'], ['sell', '팔기'], ['bulk', '일괄 판매'], ['xchg', '💱 포인트 교환']]);   // v145 골드 ↔ 사이트 포인트
+          h = head('약방', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 이 마을은 체력·마나 포션을 ${D.POTIONS.filter(p => p.kind === 'hp' && p.open <= ri).length}종류씩 팔아요`) + npcBox() + (t === 'buy' && townM().kind === 'village' ? rateTag(townM(), 'potion') : '') + tabs('potion', [['buy', '사기'], ['make', '만들기'], ['sell', '팔기'], ['bulk', '일괄 판매'], ['xchg', '💱 포인트 교환']].concat(TC.tab(S, 'potion')));   // v145 골드 ↔ 사이트 포인트
+          if (t === 'sj') h += TC.html(S, 'potion');
           if (t === 'xchg') h += xchgHtml();
           if (t === 'bulk') h += bulk.html('sell');
           if (t === 'make') h += `<p class="sub">사냥터에서 모은 채집물로 물약을 만들어요. 한 번에 <b>${CR.POT_N}개</b>가 나오고 골드는 들지 않아요. 모자란 채집물은 잡화상에서 살 수 있어요.</p><ul class="rg-list">${D.POTIONS.filter(p => p.open <= ri && CR.potion(p.id)).map(p => { const L = CR.potion(p.id), c = Math.min(10, CR.times(L, count)); return `<li class="rg-row">${itemIcon(p.id)}<span class="grow"><span class="nm">${p.name} ×${CR.POT_N} <small style="color:#9AE6FF;white-space:nowrap">가진 수 ${count(p.id)}</small></span><span class="ds">${p.desc}</span>${matLine(L)}</span><button type="button" class="rg-mini" data-mkpot="${p.id}:1" ${c ? '' : 'disabled'}>${c ? '만들기' : '재료 부족'}</button>${c > 1 ? `<button type="button" class="rg-mini ghost" data-mkpot="${p.id}:${c}">${c}번</button>` : ''}</li>`; }).join('')}</ul>`;
@@ -9222,8 +9223,9 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           const mine = Object.keys(S.eq).map(sl => ({ id: S.eq[sl], worn: true })).concat(S.inv.filter(x => ITEMS[x.id] && ITEMS[x.id].slot).map(x => ({ id: x.id, worn: false })));
           const RUN = tab.fgRun;
           if (!RUN && !mine.some(x => x.id === tab.fgSel)) tab.fgSel = (mine.find(x => (ITEMS[x.id].en || 0) < ENH.max) || mine[0] || {}).id || null;
-          const FT = RUN ? '' : tabs('forge', [['enh', '장비 강화'], ['pass', '강화 전승'], ['make', '장비 만들기']]), mkOn = !RUN && tab.forge === 'make';
-          if (mkOn) h = head('대장간 · 장비 만들기', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox() + FT + rateTag(townM(), 'gear') + makeGearHtml();
+          const FT = RUN ? '' : tabs('forge', [['enh', '장비 강화'], ['pass', '강화 전승'], ['make', '장비 만들기']].concat(TC.tab(S, 'forge'))), mkOn = !RUN && tab.forge === 'make', sjOn = !RUN && tab.forge === 'sj';
+          if (sjOn) h = head('대장간 · 부직업 스킬', '') + npcBox() + FT + TC.html(S, 'forge');
+          else if (mkOn) h = head('대장간 · 장비 만들기', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox() + FT + rateTag(townM(), 'gear') + makeGearHtml();
           else if (!RUN && tab.forge === 'pass') h = head('대장간 · 강화 전승', '한 장비의 강화를 <b>같은 자리</b>의 다른 장비로 옮겨요. 넘겨줄 장비 강화 골드의 절반이 들어요') + `<span class="rg-gold">${fmtN(S.gold)} G</span>` + npcBox() + FT + passUpHtml(mine);
           else {
           h = head('대장간 · 장비 강화', `<span class="rg-gold">${fmtN(S.gold)} G</span> · +0 → +${ENH.max} · 1강마다 기본 능력치 +${Math.round(ENH.per * 100)}% · <b style="color:#9AF0B0">실패해도 장비는 그대로예요</b> · <b style="color:#FFD23F">실패 경험치가 100%가 되면 무조건 성공해요</b>`) + npcBox() + FT + rateTag(townM(), 'forge');
@@ -9254,6 +9256,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           if (RUN) h += enhRunHtml(RUN);
           h += '</section></div>';
           }
+        } else if (k === 'sjt') { h = head('부직업(채집) 스킬 배우기', '') + npcBox() + TC.pane(S);   // 마을 채집꾼과 뒷골목의 숨은 스승 (subteach.js)
         } else if (k === 'master') { h = msHtml();
         } else if (k === 'taught') { h = msDoneHtml();
         } else if (k === 'season') { h = s1Html();
@@ -9290,8 +9293,9 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           const MP = D.METEOR.price, sc = ITEMS.scroll;
           h = head('잡화상', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox();
           const etcN = S.inv.reduce((a, x) => a + (MAT.is(x.id) ? 0 : x.n), 0), mats = S.inv.filter(x => MAT.is(x.id)).sort((a, b) => sellPrice(b.id) * b.n - sellPrice(a.id) * a.n), matN = mats.reduce((a, x) => a + x.n, 0);
-          h += tabs('shop', [['buy', '도구 사기'], ['mat', `채집물 팔기${matN ? ` (${fmtN(matN)}개)` : ''}`], ['sell', `아이템 팔기${etcN ? ` (${fmtN(etcN)}개)` : ''}`], ['bulk', '일괄 판매'], ['mbuy', '채집물 사기']]);
-          if (tab.shop === 'bulk') h += bulk.html('sell');
+          h += tabs('shop', [['buy', '도구 사기'], ['mat', `채집물 팔기${matN ? ` (${fmtN(matN)}개)` : ''}`], ['sell', `아이템 팔기${etcN ? ` (${fmtN(etcN)}개)` : ''}`], ['bulk', '일괄 판매'], ['mbuy', '채집물 사기']].concat(TC.tab(S, 'shop')));
+          if (tab.shop === 'sj') h += TC.html(S, 'shop');
+          else if (tab.shop === 'bulk') h += bulk.html('sell');
           else if (tab.shop === 'sell') h += sellHtml();
           else if (tab.shop === 'mat' || tab.shop === 'mbuy') {   // 채집물 시장: 기준과 재고에 따라 값이 바뀜 (market.js · 선생님 12/27 13:41)
             const V = townM(), key = it => it.id.slice(2), RP = MK.reps(V), buy = tab.shop === 'mbuy';
@@ -9696,6 +9700,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         const b = e.target.closest('button,[data-mjw]'); if (!b || b.disabled) return;
         const d = b.dataset;
         if ('x' in d) { closePanel(); return; }
+        if (d.sjlearn) { if (TC.learn(S, d.sjlearn, pane)) { G.flash = 0.3; Fx.levelUp(G.px, G.py); sb.learn(); markDirty(true); } renderPanel(); return; }   // 부직업 스킬 배우기
         if (sj.click(d) || mj.click(d)) { renderPanel(); return; }   // 부직업·주직업 단추
         if ('ttopen' in d || 'ttl' in d) {   // 타이틀 목록 열기 · 고르기
           if (ttHeld) { ttHeld = false; return; }   // 설명을 보려고 누르고 있던 것

@@ -3,7 +3,7 @@
  *  「부직업 관련 기본스킬 만들어줘 · 기본 스킬 4칸에 무기든 부직업 스킬이든 골라서 착용 · 융합 칸 4개는 융합 스킬만 · 아직은 무기 스킬과 부직업 스킬의 융합은 넣지 말자」
  *  subjob.js 다음, game.js 앞에 부를 것 (서버 SQL 없음)
  *
- *  스킬 id = 'sb.<부직업><0~2>' (예 'sb.herb00' = 의원 첫째) · 부직업 숙련도 0 · 20 · 40 에서 저절로 배움 · 그 부직업인 동안만 쓸 수 있음
+ *  스킬 id = 'sb.<부직업><0~2>' (예 'sb.herb00' = 의원 첫째) · 첫째는 부직업을 받으면 바로 · 둘째(숙련도 20)와 셋째(40)는 마을 사람에게 배움 (subteach.js · S.sj.ln) · 그 부직업인 동안만 쓸 수 있음
  *  스킬의 숙련도 = 그 부직업의 숙련도 (따로 저장하지 않음) · 세기 = 공격력과 마력 가운데 높은 쪽 × 위력 × 숙련도 배수
  *  SK 한 줄 = [이름, 색, 다시 쓰는 시간, 마나 %, 위력 글, 설명, 자동 스킬 규칙, 하는 일(C)]
  *   C = { g 다른 사람이 쓴 것(그림만), me() 쓴 사람 자리, x y 쓴 자리(발), dx dy 방향, t 겨눈 적, tx ty 겨눈 자리, k 숙련도 배수, id }
@@ -98,7 +98,7 @@
   const is = id => /^(sb|mj|gm)\./.test(String(id)), isM = id => /^gm\./.test(String(id));
   const VEL = d => (d.mj ? { ice: 'water', blood: 'fire' }[d.el] || d.el : EL[d.k.slice(0, -1)]);
   const view = (() => { const C = {}; return id => { const d = BY[id]; if (!d) return null; return C[id] || (C[id] = { id, sbk: true, name: d.name, desc: d.desc, col: d.col, el: VEL(d), els: [VEL(d)], lv: 1 + d.need, kind: 'job', pow: 0, mp: 0, mpP: d.mpP, cd: d.cd }); }; })();
-  const lvOf = (S, id) => (!BY[id] ? 0 : BY[id].x ? EXT[BY[id].x].lvOf(S, id) : SJ.lv(S, BY[id].k)), has = (S, id) => { const d = BY[id]; if (d && d.x) return EXT[d.x].has(S, id); return !!(d && S.sj && Array.isArray(S.sj.on) && S.sj.on.includes(d.k) && SJ.lv(S, d.k) >= d.need); }, all = S => LIST.filter(d => has(S, d.id));
+  const lvOf = (S, id) => (!BY[id] ? 0 : BY[id].x ? EXT[BY[id].x].lvOf(S, id) : SJ.lv(S, BY[id].k)), has = (S, id) => { const d = BY[id]; if (d && d.x) return EXT[d.x].has(S, id); return !!(d && S.sj && Array.isArray(S.sj.on) && S.sj.on.includes(d.k) && SJ.lv(S, d.k) >= d.need && (!d.need || (S.sj.ln || []).includes(d.id))); }, all = S => LIST.filter(d => has(S, d.id));
   const step = (S, id) => { if (BY[id] && BY[id].x) return EXT[BY[id].x].step(S, id); const c = Math.min(SJ.SUM[SJ.PMAX], ((S.sj || {}).pf || {})[(BY[id] || {}).k] || 0), n = SJ.lvOf(c); return n >= SJ.PMAX ? { n, have: 1, need: 1 } : { n, have: c - SJ.SUM[n], need: SJ.SUM[n + 1] - SJ.SUM[n] }; };
   const txt = d => [d.tx, `${d.cd}초마다`, `마나 ${d.mpP}%`].filter(Boolean).join(' · ');
   const url = id => `games/action/rpg/img/${String(id).slice(0, 2)}/${String(id).slice(3)}.webp?v=1`;
@@ -261,11 +261,11 @@
     };
     // 새로 쓸 수 있게 된 스킬: 빈 기본 스킬 칸에 넣고 알림 (S.sj.sk = 알린 데까지)
     function learn() {
-      const S = X.S(); if (!S || !S.sj) return; const L = all(S), sig = S.sj.on.join() + ':' + L.length; if (S.sj.sk === sig) return; const old = String(S.sj.sk || '').split(':'), nw = old[0] === S.sj.on.join() ? L.slice(+old[1] || 0) : L; S.sj.sk = sig; clean(S); X.dirty(); if (!nw.length) return;
+      const S = X.S(), TC = window.GoRPGTeach; if (!S || !S.sj) return; const L = all(S), rd = S.sj.on.length ? TC.ready(S, S.sj.on[0]) : [], sig = S.sj.on.join() + ':' + L.length + ':' + rd.length; if (S.sj.sk === sig) return; const old = String(S.sj.sk || '').split(':'), nw = old[0] === S.sj.on.join() ? L.slice(+old[1] || 0) : L; S.sj.sk = sig; clean(S); X.dirty(); if (!nw.length) { if (rd.length > (old[0] === S.sj.on.join() ? +old[2] || 0 : 0)) X.say(`${rd[rd.length - 1].job} 스킬 「${rd[rd.length - 1].name}」을(를) 배울 수 있어요! ${TC.WHERE[TC.placeOf(rd[0].k)]}에게 가 보세요`.replace(/(약방|대장간|주막|잡화상)에게/, '$1에'), 4.5); return; }
       const put = nw.map(d => { if (S.slots.includes(d.id)) return 0; const i = S.slots.indexOf(null); if (i >= 0) S.slots[i] = d.id; return i >= 0 ? i + 1 : 0; }), d = nw[nw.length - 1]; X.say(nw.length > 1 ? `${d.job} 스킬 ${nw.length}가지를 익혔어요! 스킬 창에서 기본 스킬 칸에 골라 넣어요` : `${d.job} 스킬 「${d.name}」을(를) 익혔어요! ${put[0] ? `${put[0]}번 칸에 넣었어요` : '스킬 창에서 기본 스킬 칸에 넣어요'}`, 4.5);
     }
     // 「채집」 창 부직업 칸에 보이는 스킬 세 가지
-    function html(k) { const S = X.S(), n = SJ.lv(S, k); return `<h4>${SJ.jobOf(k).J.n} 스킬 <small>기본 스킬 칸 1~5에 넣어 써요</small></h4><ul class="rg-list">${LIST.filter(d => d.k === k).map(d => { const ok = n >= d.need, i = S.slots.indexOf(d.id); return `<li class="rg-row"><img src="${url(d.id)}" alt="" style="width:46px;height:46px;border-radius:9px;border:2px solid ${d.col};flex:none"><span class="grow"><span class="nm">${d.name}${i >= 0 ? ` <small style="color:#FFD23F">${i + 1}번 칸</small>` : ''}</span><span class="ds">${d.desc}<br><b style="color:#9CE8FF">${txt(d)}</b></span></span>${ok ? '<button type="button" class="rg-mini" data-rg2="skill">스킬 창</button>' : `<button type="button" class="rg-mini" disabled>숙련도<br>${d.need}부터</button>`}</li>`; }).join('')}</ul>`; }
+    function html(k) { const S = X.S(), n = SJ.lv(S, k), TC = window.GoRPGTeach; return `<h4>${SJ.jobOf(k).J.n} 스킬 <small>기본 스킬 칸 1~5에 넣어 써요</small></h4><p class="sub">첫 스킬은 바로 쓰고, 나머지 두 가지는 숙련도 20과 40에 배우러 가요. ${TC.HOWTO[TC.placeOf(k)]}</p><ul class="rg-list">${LIST.filter(d => d.k === k).map(d => { const ok = n >= d.need, i = S.slots.indexOf(d.id); return `<li class="rg-row"><img src="${url(d.id)}" alt="" style="width:46px;height:46px;border-radius:9px;border:2px solid ${d.col};flex:none"><span class="grow"><span class="nm">${d.name}${i >= 0 ? ` <small style="color:#FFD23F">${i + 1}번 칸</small>` : ''}</span><span class="ds">${d.desc}<br><b style="color:#9CE8FF">${txt(d)}</b></span></span>${has(S, d.id) ? '<button type="button" class="rg-mini" data-rg2="skill">스킬 창</button>' : ok ? `<span class="rg-mini on">배울 수<br>있어요</span>` : `<button type="button" class="rg-mini" disabled>숙련도<br>${d.need}부터</button>`}</li>`; }).join('')}</ul>`; }
     return E;
   }
   const reg = M => { const k = M.key || 'mj'; EXT[k] = M; M.rows.forEach(d => { d.x = k; BY[d.id] = d; }); }, wpOf = id => (BY[id] && BY[id].w) || '';   // wpOf = 이 무기를 들어야 쓰는 스킬 (전직 스킬)
