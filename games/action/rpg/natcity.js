@@ -215,13 +215,13 @@
     return (pats[name] = c);
   }
   function paint(map, T) {
-    const { w, h, at, pk, M } = map, jp = M.nat === 'jp', N = M.nat, W = w * TS, H = h * TS, [c, x] = T.mk(W, H), rnd = T.seeded('ncp-' + map.id), P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); };
+    const { w, h, at, pk, M } = map, jp = M.nat === 'jp', N = M.nat, W = w * TS, H = h * TS, [c, x] = (T.ground || T.mk)(W, H), rnd = T.seeded('ncp-' + map.id), P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); };
     const LK = window.GoRPGAsia.LOOK[N || 'kr'], K = map.nc, img = T.img79, need = [];
-    const VG = window.GoRPGVGround, tx = (n, z) => VG.pat(x, T, n, need, z), grass = tx('grass') || '#7A9440', soft = K === 'small', wat = x.createPattern(pat('water', T), 'repeat');
+    const VG = T.VG || window.GoRPGVGround, tx = (n, z) => VG.pat(x, T, n, need, z), grass = tx('grass') || '#7A9440', soft = K === 'small', wat = x.createPattern(pat('water', T), 'repeat');
     // 1) 풀밭
     x.fillStyle = grass; x.fillRect(0, 0, W, H); P(0, 0, W, H, jp ? 'rgba(40,90,40,.14)' : 'rgba(110,110,30,.12)');
-    map.water = []; map.glows = []; map.objs = [];
-    { const nz = T.noise2('nc-' + map.id), [nc, nx] = T.mk(w, h); for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const n = nz(i * 2, y * 2, 5); nx.fillStyle = n < 0.5 ? `rgba(20,30,0,${((0.5 - n) * 0.32).toFixed(3)})` : `rgba(255,250,200,${((n - 0.5) * 0.22).toFixed(3)})`; nx.fillRect(i, y, 1, 1); } x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(nc, 0, 0, W, H); x.restore(); }
+    map.water = []; map.seaW = false; map.glows = []; map.objs = [];
+    if (!T.dry) { const nz = T.noise2('nc-' + map.id), [nc, nx] = T.mk(w, h); for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const n = nz(i * 2, y * 2, 5); nx.fillStyle = n < 0.5 ? `rgba(20,30,0,${((0.5 - n) * 0.32).toFixed(3)})` : `rgba(255,250,200,${((n - 0.5) * 0.22).toFixed(3)})`; nx.fillRect(i, y, 1, 1); } x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(nc, 0, 0, W, H); x.restore(); }
     for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) if (!pk[y * w + i] && at(i, y) !== 1 && rnd() < 0.22) VG.tuft(x, i * TS + rnd() * 30, y * TS + 8 + rnd() * 22, 6 + rnd() * 6, false, rnd);
     /* 2) 집터 흙 → 그 위에 돌길 (길·마당·집터가 한 덩어리로 이어짐) */
     const kind = f => q => { for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) if (f(pk[y * w + i], at(i, y), i, y)) { let n = 1; while (i + n < w && f(pk[y * w + i + n], at(i + n, y), i + n, y)) n++; q.fillRect(i * TS - 1, y * TS - 1, n * TS + 2, TS + 2); i += n - 1; } };
@@ -260,7 +260,7 @@
     const glow = (cx, cy, rx, ry) => { x.save(); x.translate(cx, cy); x.scale(rx / ry, 1); const g = x.createRadialGradient(0, 0, 0, 0, 0, ry); g.addColorStop(0, 'rgba(255,250,215,.38)'); g.addColorStop(1, 'rgba(255,245,200,0)'); x.fillStyle = g; x.fillRect(-ry, -ry, ry * 2, ry * 2); x.restore(); };
     window.GoRPGHarbor.objs(map); map.gates.forEach(g => { if (g.zone) return; const m = (g.a0 + g.a1 + 1) / 2 * TS; if (g.side === 'l') glow(0, m, 130, 90); else if (g.side === 'r') glow(W, m, 130, 90); else glow(m, g.side === 'u' ? 0 : H, 90, 110); });
     map.objs.sort((a, b) => a.sy - b.sy); map.mini = mini(map, T);
-    if (need.length && !map.texWait) { map.texWait = true; window.GoRPGVGround.whenReady(T, need, () => { map.texWait = false; map.ground = paint(map, T); window.GoRPGShops.art(map); map.gv = (map.gv | 0) + 1; }); }
+    if (need.length && !map.texWait && !T.ground) { map.texWait = true; window.GoRPGVGround.whenReady(T, need, () => { map.texWait = false; map.ground = paint(map, T); window.GoRPGShops.art(map); map.gv = (map.gv | 0) + 1; }); }
     return c;
   }
   function mini(map, T) { const { w, h, at, pk } = map, [c, x] = T.mk(w, h), jp = map.M.nat === 'jp'; for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const v = at(i, y), k = pk[y * w + i]; x.fillStyle = k === 8 ? '#F0D898' : k === 10 ? '#C08A4E' : v === 4 ? '#4FB4C8' : v === 7 ? '#FFD27A' : v === 6 ? '#E0913A' : v === 9 ? '#FF8A3D' : v === 11 ? '#9AE6FF' : v === 2 ? '#3E7A34' : k === 4 ? '#FFF6DC' : k ? '#E6D3A4' : v === 10 ? (jp ? '#5E78B0' : '#C2583E') : '#7DB455'; x.fillRect(i, y, 1, 1); } return c; }

@@ -74,7 +74,7 @@
   function paint(map, x, T) {
     if (!map.sea || !map.sea.length) return; if (!map.water || !map.water.length) map.seaW = false; const { w, h, pk, at } = map, nz = T.noise2('sea-' + map.id);
     // 물가가 지나는 네모 자리만
-    map.sea.forEach((q, i) => {
+    if (!T.dry) map.sea.forEach((q, i) => {
       const x0 = q.side === 'r' ? Math.floor(q.e) : 0, x1 = q.side === 'l' ? Math.ceil(q.e) : w, y0 = q.side === 'd' ? Math.floor(q.e) : 0, y1 = q.side === 'u' ? Math.ceil(q.e) : h;
       const ww = (x1 - x0) * 16, hh = (y1 - y0) * 16, [c, k] = T.mk(ww, hh), I = k.createImageData(ww, hh), d = I.data, S = COL[q.kind];
       for (let j = 0; j < hh; j++) for (let a = 0; a < ww; a++) {

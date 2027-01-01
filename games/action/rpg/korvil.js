@@ -135,10 +135,10 @@
 
   /* ================= 땅 그리기 ================= */
   function paint(map, T) {
-    const { w, h, at, pk, M } = map, W = w * TS, H = h * TS, [c, x] = T.mk(W, H), rnd = T.seeded('kvp-' + map.id), P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); }, LK = lookOf(M), need = [], HB = window.GoRPGHarbor;
-    const VG = window.GoRPGVGround, tx = (n, z) => VG.pat(x, T, n, need, z), SN = LK.snow, grass = tx(SN ? 'snow' : 'grass') || (SN ? '#E8F0F6' : '#7A9440');
-    x.fillStyle = grass; x.fillRect(0, 0, W, H); P(0, 0, W, H, LK.tint); map.water = []; map.glows = []; map.objs = [];
-    { const nz = T.noise2('kv-' + map.id), [nc, nx] = T.mk(w, h); for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const n = nz(i * 2, y * 2, 5); nx.fillStyle = n < 0.5 ? `rgba(20,30,0,${((0.5 - n) * (SN ? 0.12 : 0.34)).toFixed(3)})` : `rgba(255,250,200,${((n - 0.5) * 0.24).toFixed(3)})`; nx.fillRect(i, y, 1, 1); } x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(nc, 0, 0, W, H); x.restore(); }
+    const { w, h, at, pk, M } = map, W = w * TS, H = h * TS, [c, x] = (T.ground || T.mk)(W, H), rnd = T.seeded('kvp-' + map.id), P = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(a, b, ww, hh); }, LK = lookOf(M), need = [], HB = window.GoRPGHarbor;
+    const VG = T.VG || window.GoRPGVGround, tx = (n, z) => VG.pat(x, T, n, need, z), SN = LK.snow, grass = tx(SN ? 'snow' : 'grass') || (SN ? '#E8F0F6' : '#7A9440');
+    x.fillStyle = grass; x.fillRect(0, 0, W, H); P(0, 0, W, H, LK.tint); map.water = []; map.seaW = false; map.glows = []; map.objs = [];
+    if (!T.dry) { const nz = T.noise2('kv-' + map.id), [nc, nx] = T.mk(w, h); for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const n = nz(i * 2, y * 2, 5); nx.fillStyle = n < 0.5 ? `rgba(20,30,0,${((0.5 - n) * (SN ? 0.12 : 0.34)).toFixed(3)})` : `rgba(255,250,200,${((n - 0.5) * 0.24).toFixed(3)})`; nx.fillRect(i, y, 1, 1); } x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(nc, 0, 0, W, H); x.restore(); }
     for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) if (!pk[y * w + i] && at(i, y) !== 1 && rnd() < 0.2) VG.tuft(x, i * TS + rnd() * 30, y * TS + 8 + rnd() * 22, 6 + rnd() * 6, SN, rnd);
     /* 흙: 길, 마당, 집터를 한 덩어리로 */
     const RD = map.roads, homes = map.props.filter(p => p.house).map(p => ({ cx: (p.x + p.fw / 2) * TS, by: (p.y + p.fh) * TS, w: p.pw, dx: (p.x + p.fw / 2) * TS })).concat(map.buildings.map(b => ({ cx: (b.x + b.w / 2) * TS, by: (b.y + b.h) * TS, w: b.w * TS + 20, dx: (b.door.x + 0.5) * TS, main: 1 }))), wide = [map.station && { cx: (map.station.x + map.station.w / 2) * TS, by: (map.station.y + map.station.h) * TS, w: map.station.w * TS + 50 }, map.forge && { cx: (map.forge.x + map.forge.w / 2) * TS, by: (map.forge.y + map.forge.h) * TS, w: 150 }].filter(Boolean);
@@ -155,7 +155,7 @@
     VG.trim(x, M1, rnd, SN); map.plazas.forEach(o => { for (let a = 0; a < 6.28; a += 0.2) if (rnd() < 0.5) VG.pebble(x, (o.x + Math.cos(a) * (o.rx + 0.15)) * TS, (o.y + Math.sin(a) * (o.ry + 0.15)) * TS, 2 + rnd() * 3, SN, rnd); });
     homes.forEach(o => { if (o.main || rnd() < 0.6) VG.steps(x, T, o.dx, o.by, Math.min(o.y1 - 14, o.by + 92), rnd, SN); });
     /* 논밭 */
-    (map.fields || []).forEach(f => { const n = SN ? 'snowfield' : f.k === 13 ? 'paddy' : f.c === 1 ? 'pepper' : 'cabbage', t = T.img79('vg_' + n); if (!t) need.push('vg_' + n); VG.plot(x, T, f, t, rnd, SN); if (f.k === 13 && !SN) window.GoRPGAlive.paddy(x, f, TS); });
+    (map.fields || []).forEach(f => { const n = SN ? 'snowfield' : f.k === 13 ? 'paddy' : f.c === 1 ? 'pepper' : 'cabbage', t = T.img79('vg_' + n); if (!t) need.push('vg_' + n); VG.plot(x, T, f, t, rnd, SN); if (f.k === 13 && !SN) (T.paddy || window.GoRPGAlive.paddy)(x, f, TS); });
     // 꽃
     for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) if (at(i, y) === 5) for (let k = 0; k < 3; k++) { const a = i * TS + 3 + rnd() * 24, b = y * TS + 3 + rnd() * 20, col = LK.fl[Math.floor(rnd() * LK.fl.length)]; if (!SN) VG.tuft(x, a, b + 7, 6, SN, rnd); x.fillStyle = col; for (let q = 0; q < 5; q++) { x.beginPath(); x.arc(a + Math.cos(q * 1.257) * 1.9, b + Math.sin(q * 1.257) * 1.6, 1.5, 0, 7); x.fill(); } x.fillStyle = '#FFE45C'; x.beginPath(); x.arc(a, b, 1.1, 0, 7); x.fill(); }
     HB.paint(map, x, T);
@@ -175,7 +175,7 @@
     const glow = (cx, cy, rx, ry) => { x.save(); x.translate(cx, cy); x.scale(rx / ry, 1); const g = x.createRadialGradient(0, 0, 0, 0, 0, ry); g.addColorStop(0, 'rgba(255,250,215,.38)'); g.addColorStop(1, 'rgba(255,245,200,0)'); x.fillStyle = g; x.fillRect(-ry, -ry, ry * 2, ry * 2); x.restore(); };
     map.gates.forEach(g => { if (g.zone) return; const m = (g.a0 + g.a1 + 1) / 2 * TS; if (g.side === 'l') glow(0, m, 130, 90); else if (g.side === 'r') glow(W, m, 130, 90); else glow(m, g.side === 'u' ? 0 : H, 90, 110); });
     map.objs.sort((a, b) => a.sy - b.sy); map.mini = mini(map, T, LK);
-    if (need.length && !map.texWait) { map.texWait = true; window.GoRPGVGround.whenReady(T, need, () => { map.texWait = false; map.ground = paint(map, T); window.GoRPGShops.art(map); map.gv = (map.gv | 0) + 1; }); }
+    if (need.length && !map.texWait && !T.ground) { map.texWait = true; window.GoRPGVGround.whenReady(T, need, () => { map.texWait = false; map.ground = paint(map, T); window.GoRPGShops.art(map); map.gv = (map.gv | 0) + 1; }); }
     return c;
   }
   // 돌담: 담 그림(img/v79/n_wall_*)의 왼쪽 끝 + 가운데 + 오른쪽 끝을 이어 길이에 맞춤

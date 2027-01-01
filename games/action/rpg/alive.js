@@ -70,12 +70,7 @@
     best(k, not) { const now = Date.now(); return (book.get()[k] || []).find(x => x[0] !== not && now - x[2] < CFG.MEMO * H) || null; } };
 
   /* ---------- 가을 논은 누렇게, 겨울 논은 그루터기만 (korvil.js 가 바닥을 그릴 때 한 번) ---------- */
-  function paddy(x, f, TS) {
-    const s = season(today()); if (!s) return; const X0 = f.x * TS + 4, Y0 = f.y * TS + 4, W = f.w * TS - 8, Hh = f.h * TS - 8; x.save(); x.beginPath(); x.rect(X0, Y0, W, Hh); x.clip();
-    x.fillStyle = s === 1 ? 'rgba(58,140,52,.42)' : s === 2 ? 'rgba(214,160,40,.62)' : 'rgba(150,112,62,.62)'; x.fillRect(X0, Y0, W, Hh);
-    for (let b = Y0 + 9, r = 0; b < Y0 + Hh; b += s === 3 ? 13 : 9, r++) for (let a = X0 + 5 + (r % 2) * 4; a < X0 + W - 2; a += 9) { const h = s === 3 ? 3 : 7 + hash(Math.round(a), r) * 4, l = (hash(r, Math.round(a)) - 0.5) * 4; x.strokeStyle = s === 1 ? (r % 2 ? '#4FA83C' : '#6CC24A') : s === 2 ? (r % 2 ? '#E8B83A' : '#F5D368') : '#C9A15A'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(a - 2, b); x.lineTo(a - 2 + l, b - h); x.moveTo(a + 1, b); x.lineTo(a + 2 + l, b - h * 0.8); x.stroke(); if (s === 2) { x.fillStyle = '#FFE08A'; x.fillRect(a + l - 3, b - h - 1, 2, 3); } }
-    x.restore();
-  }
+  const paddy = (x, f, TS) => window.GoRPGGroundKit.paddy(x, f, TS, season(today()));   // groundkit.js
 
   /* ---------- 작은 부탁 ---------- */
   const tier = V => Math.min(8, KR.tier(V)), recOf = V => { const L = fields(V).map(f => BY[f].rec || 1); return L.length ? Math.min(...L) : 1 + tier(V) * 11; }, wageLv = n => Math.max(40, Math.round(D.F.monGold(n) * D.F.payK * 6)), wage = V => wageLv(recOf(V)), prize = r => wageLv(BY[r.f].rec || 1) * CFG.EVPAY;

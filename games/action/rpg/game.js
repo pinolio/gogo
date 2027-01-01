@@ -1838,7 +1838,7 @@
         const el = (els || []).find(e => ELEM[e] && !ELEM[e].phys) || '';   // 물리는 상대의 물리 방어로
         net.trade({ k: 'dhit', to: D2.opp, d: raw, el, lv: S.lv, c: crit ? 1 : 0, x: Math.round(G.px), y: Math.round(G.py) });
         Fx.hit(m.x, m.y - m.spr.h / 2, els, crit); m.flash = 0.12;
-        if (crit) { G.shake = Math.max(G.shake, 4); G.hitstop = 0.05; }
+        if (crit) { G.shake = Math.max(G.shake, 4); const nw = performance.now(); m.hsT = 75; m.hsU = nw + 75; m.hsA = 4; holdMe(50, nw); }
         gustTry(m, opt, true);   // v255 돌풍 (대전은 확률 절반)
         if (els && els.length) gyNote(m, opt);   // v272 가야금 음표 (대전: 피해 절반 · 탄금 없음)
         if ((els || []).some(e => ELEM[e].fx === 'holy')) S.hp = Math.min(ST.hp, S.hp + Math.max(1, Math.round(raw * 0.03)));
@@ -5845,19 +5845,32 @@
       function sfxBoom() { if (!sndGap('boom', 300)) return; const ac = sndCtx(); if (!ac) return; const t = ac.currentTime + 0.005; sndMode(true); tone(t, 'sine', 70, 25, 0.005, 1.1, 1); tone(t, 'triangle', 55, 28, 0.005, 0.9, 0.4); hiss(t, 'lowpass', 600, 80, 0.7, 0.005, 0.9, 0.8); }   // 보스 처치
       function sfxToggle() { SND.muted = !SND.muted; try { localStorage.setItem('gogogogo.sfxMuted', SND.muted ? '1' : '0'); } catch (e) { /* noop */ } if (SND.muted && SND.ac) SND.ac.suspend().catch(() => {}); syncSfx(); say(SND.muted ? '효과음을 껐어요' : '효과음을 켰어요'); }
       /* v274 타격감 3종 (선생님 12/4 쇼츠 「때리는 맛 없는 게임, 이것만 켜 보세요」)
+       *  ⓪ 2027-01-01: ①을 화면 전체가 아니라 때린 쪽(휘두르던 팔)과 맞은 쪽(그 자리에서 떨림)에게만 줌. 마지막 한 방(④)만 예전처럼 화면 전체 · 화면 흔들림은 부드러운 곡선 + 때린 방향으로 밀림(shakeXY) · 일반 몬스터의 공격 준비 동작 0.3 → 0.45초(WU)
        *  ① 히트 스톱: 맞는 순간 화면을 아주 잠깐 멈춤 (보통 0.04초 · 약점 0.06 · 치명 0.09 · 영상은 0.1초) · 연속으로 맞혀도 끊기지 않게 0.25초에 한 번만 (치명은 0.12초)
        *  ② 넉백: 일반 몬스터를 내 반대쪽으로 0.12초 동안 밀어냄 (보통 14점 · 치명/약점 30점) · 보스·사방신·넉백 면역은 예전처럼 제자리 움찔만
        *  ③ 쇼크웨이브: 맞은 자리에서 흰 고리 + 바닥 고리가 퍼짐 (치명·약점·보스일수록 크게)
        *  ④ 마지막 한 방: 보스를 쓰러뜨리면 0.7초 동안 0.3배 느리게 + 큰 쇼크웨이브 (killMon) */
-      const HITFX = { stop: 0.04, stopWeak: 0.06, stopCrit: 0.09, gap: 0.25, gapCrit: 0.12, kb: 14, kbBig: 30, kbT: 0.12, slow: 0.7, slowK: 0.3 };
+      const sun = window.GoRPGSun.engine({ G, TS, Fx, img79: n => img79(n), fxK: () => Fx.fxK, wx: M => vill.lf.wxAt(M) });   // 햇살과 그늘 (sunlight.js)
+      const HITFX = { stop: 0.04, stopWeak: 0.06, stopCrit: 0.09, gap: 0.25, gapCrit: 0.12, kb: 14, kbBig: 30, kbT: 0.12, slow: 0.7, slowK: 0.3 }, WU = 0.45;
       // v425 크리티컬 진동·효과 (선생님 12/24 21:39 · 설정에서 따로 끄고 켬) · 연달아 터져도 어지럽지 않게 진동 0.35초, 효과 0.09초에 한 번
       function critBoom(m, now) {
         if (SET.critSh && now - (G.crS || 0) > 350) { G.crS = now; G.shake = Math.max(G.shake, 9); vib(28); }
         if (SET.critFx && now - (G.crF || 0) > 90) { G.crF = now; Fx.crit(m.x, m.y - m.spr.h / 2, Math.min(1.5, 0.85 + m.spr.h / 260)); }
       }
+      // 때린 쪽: 휘두르던 자세를 ms 만큼 붙들었다가 이어 감 (걷기와 다른 것은 그대로)
+      function holdMe(ms, now) { if (!(G.poseUntil > now) || G._pu !== G.poseUntil || G.mot) return; G.hdS = now; G.hdU = now + ms; G._ps += ms; G.poseUntil += ms; G._pu = G.poseUntil; }
+      // 화면 흔들림: 부드러운 곡선(사인 여럿) · 작은 흔들림은 더 작게, 큰 것은 크게 · 때린 쪽으로 툭 밀렸다 돌아옴
+      function shakeXY(now) {
+        if (!SET.shake) return [0, 0]; let x = 0, y = 0; const k = G.kick;
+        if (G.shake > 0.2) { const a = G.shake * (0.55 + 0.6 * Math.min(1, G.shake / 16)), q = now / 1000; x = a * (0.62 * Math.sin(q * 83) + 0.38 * Math.sin(q * 131 + 1.7)); y = a * (0.62 * Math.sin(q * 97 + 0.8) + 0.38 * Math.sin(q * 149 + 2.9)); }
+        if (k) { const t = (now - k.t) / 160; if (t >= 1 || t < 0) G.kick = null; else { const d = Math.hypot(k.x, k.y) || 1, e = k.a * (t < 0.25 ? t * 4 : Math.pow(1 - (t - 0.25) / 0.75, 2)); x += k.x / d * e; y += k.y / d * e; } }
+        return [x, y];
+      }
       function punch(m, crit, weakHit, fq, col) {
         const now = performance.now(), big = crit || weakHit;
-        if (now - (G.hsAt || 0) > (crit ? HITFX.gapCrit : HITFX.gap) * 1000) { G.hitstop = Math.max(G.hitstop || 0, crit ? HITFX.stopCrit : weakHit ? HITFX.stopWeak : HITFX.stop); G.hsAt = now; }
+        const hs = (crit ? HITFX.stopCrit : weakHit ? HITFX.stopWeak : HITFX.stop) * 1000;
+        if (now - (G.hsAt || 0) > (crit ? HITFX.gapCrit : HITFX.gap) * 1000) { G.hsAt = now; holdMe(hs, now); G.kick = { x: m.x - G.px, y: m.y - G.py, t: now, a: crit ? 7 : weakHit ? 4 : 2 }; }
+        if (now - (m.hsAt || 0) > HITFX.gap * 1000) { m.hsAt = now; m.hsT = hs * 1.5; m.hsU = now + m.hsT; m.hsA = crit ? 5 : weakHit ? 3.5 : 2.2; }
         if (crit) critBoom(m, now);
         sfxHit(crit, weakHit, m.boss);   // v275 타격음
         const canKb = !m.boss && m.def.kind !== 'boss' && fq !== 0 && !m.def.noFx && !m.def.noKnock && !m.def.fxQ && !m.hidden && !m.dummy;
@@ -7010,7 +7023,8 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           if (m.pend) return;   // v372 파티원 쪽: 방장이 죽음을 정할 때까지
           if (m.ysInv) { m.flash -= dt; return; }   // v173 왜선 단계: 와키자카는 멈춰 서서 지켜봄
           m.flash -= dt; m.cd -= dt * (m.def.aspd || 1); if (m.lunge > 0) m.lunge -= dt; if (m.knock) m.knock *= Math.pow(0.001, dt);
-          if (m.kb) { const k = Math.min(dt, m.kb.t); moveMon(m, m.kb.vx * k, m.kb.vy * k); if ((m.kb.t -= dt) <= 0) m.kb = null; }   // v274 넉백 (부드럽게 밀림)
+          const hold = m.hsU > performance.now() && !m.boss;   // 맞은 순간 잠깐 그 자리에 (공격 차례 cd 는 그대로 흐름)
+          if (m.kb && !hold) { const k = Math.min(dt, m.kb.t); moveMon(m, m.kb.vx * k, m.kb.vy * k); if ((m.kb.t -= dt) <= 0) m.kb = null; }   // v274 넉백 (부드럽게 밀림)
           if (m.burn) { m.burn.t -= dt; m.burn.tick -= dt; if (m.burn.tick <= 0) { m.burn.tick = 0.5; let bd = Math.max(1, Math.round(m.burn.dps * 0.5)); if (m.inv2 > 0 || m.hidden) bd = 0; else if (m.def.bsBoss && bsWpnEn() < bsMinEn()) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (m.def.ndK) bd = cdg.dot(m, bd); if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#FF9A3D'); if (m.hp <= 0) { killMon(m); return; } } } if (m.burn.t <= 0) m.burn = null; }   // v187 고침: 화상이 '죽지 않는 분노'·땅속·보호막을 뚫고 피해를 주던 것
           if (m.psn) { m.psn.t -= dt; m.psn.tick -= dt; if (m.psn.tick <= 0) { m.psn.tick = 0.5; let bd = Math.max(1, Math.round(m.psn.dps)); if (m.inv2 > 0 || m.hidden || m.ysInv || m.jd) bd = 0; else if (m.def.bsBoss && bsWpnEn() < bsMinEn()) bd = 0; else if (m.shieldHp > 0) { const k = Math.min(m.shieldHp, bd); m.shieldHp -= k; bd -= k; } if (m.def.ndK) bd = cdg.dot(m, bd); if (bd > 0) { m.hp -= bd; float(m.x, m.y - m.spr.h, bd, '#7DFF6A'); if (m.hp <= 0) { killMon(m); return; } } } if (m.psn && m.psn.t <= 0) m.psn = null; }   // v272 이무기 비늘 검 독
           if (m.curse > 0) m.curse -= dt;
@@ -7033,8 +7047,9 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           if (m.kind === 'aggro' || m.kind === 'shoot' || m.kind === 'boss') { if (d < (m.boss ? 320 : 200)) m.aggro = true; }
           if (m.aggro && (d > 520 || home > 640)) { m.aggro = false; }
           if ((G.dead || G.ptDown) && !ptT) m.aggro = false;
-          const sp = m.spd * slowF * dt;
+          const sp = hold ? 0 : m.spd * slowF * dt;
           if (m.aggro) {
+            if (!m.boss && !m.def.hard && m.cd < WU && d > (m.kind === 'shoot' ? 360 : m.r + 110)) m.cd = WU;   // 다가오는 사이 준비 동작이 꼭 보이게 (닿을 즈음 때리는 때는 예전과 거의 같음)
             if (m.kind === 'shoot') {
               const want = 170; if (d > want + 30) moveMon(m, dx / d * sp, dy / d * sp); else if (d < want - 40) moveMon(m, -dx / d * sp, -dy / d * sp);
               if (m.cd <= 0 && d < 300 && !ptT) { m.cd = 2.2; m._va = performance.now(); const a = Math.atan2(G.py - 24 - (m.y - m.spr.h / 2), G.px - m.x); const rel = m.el || D.RG_EL[m.def.ri != null ? m.def.ri : G.map.M.region]; G.shots.push({ x: m.x, y: m.y - m.spr.h / 2, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, life: 1.6, dmg: m.atk * 0.8, lvl: m.lvl, r: 6, color: ELEM[rel].color, color2: ELEM[rel].light, mine: false, monEl: 'dark', el: rel, msh: /bow/.test(m.def.img79 || m.def.img || '') ? 'arrow' : /wae_(gun|captain)/.test(m.def.img79 || m.def.img || '') ? 'gun' : undefined }); m.lunge = 0.2; }
@@ -7163,16 +7178,18 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         G.camF = G.camF && G.camF.m === map && bb ? { m: map, x: G.camF.x + (fx - G.camF.x) * 0.08, y: G.camF.y + (fy - G.camF.y) * 0.08 } : { m: map, x: fx, y: fy };
         cam.x = map.w * TS <= W ? (map.w * TS - W) / 2 : clamp(G.camF.x - W / 2, 0, map.w * TS - W);   // 작은 지도(건물 안)는 화면 가운데
         cam.y = map.h * TS <= H ? (map.h * TS - H) / 2 + 12 : clamp(G.camF.y - H / 2, 0, map.h * TS - H);
-        let sx = 0, sy = 0; if (G.shake > 0.2 && SET.shake) { sx = rand(-G.shake, G.shake); sy = rand(-G.shake, G.shake); }
+        const [sx, sy] = shakeXY(now);
         const cx = Math.round(cam.x + sx), cy = Math.round(cam.y + sy);
         if (G.room) { c.fillStyle = '#0F1430'; c.fillRect(0, 0, W, H); c.drawImage(map.ground, -cx, -cy); }
         else { c.fillStyle = map.R.sky; c.fillRect(0, 0, W, H);
-        const mg = moodGround(map, now), gr = mg || map.ground, sm0 = c.imageSmoothingEnabled; if (mg) c.imageSmoothingEnabled = true;   // v408 지역 분위기 (땅을 매끈하게)
-        c.drawImage(gr, clamp(cx, 0, gr.width - W), clamp(cy, 0, gr.height - H), W, H, clamp(cx, 0, gr.width - W) - cx, clamp(cy, 0, gr.height - H) - cy, W, H); c.imageSmoothingEnabled = sm0; }
+        if (!map.ground || map.gjob || map.gsoft) window.GoRPGGround.soft(c, map, cx, cy, W, H);   // 일꾼이 땅을 그리는 동안 (gwork.js)
+        if (map.ground) { const mg = moodGround(map, now), gr = mg || map.ground, sm0 = c.imageSmoothingEnabled, fd = map.gfade ? (now - map.gfade) / 350 : 1; if (fd < 1) { window.GoRPGGround.soft(c, map, cx, cy, W, H); c.globalAlpha = Math.max(0, fd); } if (mg) c.imageSmoothingEnabled = true;   // v408 지역 분위기 (땅을 매끈하게)
+        c.drawImage(gr, clamp(cx, 0, gr.width - W), clamp(cy, 0, gr.height - H), W, H, clamp(cx, 0, gr.width - W) - cx, clamp(cy, 0, gr.height - H) - cy, W, H); c.globalAlpha = 1; c.imageSmoothingEnabled = sm0; } }
         const mood = G.room ? null : moodOf(map.M);
         c.save(); c.translate(-cx, -cy);
         if (G.room) drawRoomFx(c, now, true);
         const view = { x: cx, y: cy, w: W, h: H }; mouse.draw(c, now);
+        sun.ground(c, cx, cy, W, H, now);   // 햇살과 그늘 (sunlight.js)
         // 물결 (보이는 물 칸만)
         const lava = map.R.water === '#FF5A2A';
         c.globalCompositeOperation = lava ? 'lighter' : 'source-over';
@@ -7230,6 +7247,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         js.list(list, now); ws.list(list, now); cdg.list(list, now); war.list(list, now); road.list(list, now); gather.list(list, now); sj.list(list, now); sb.list(list); quest.list(list, now); vill.list(list, now); list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
         lblHook(c); lblQ.length = 0; lblOn = !G.room && !lblDark(map);   // v333 여기부터 글자는 모아 두기
         list.forEach(e => (e.me ? (js.hidden() || ws.hidden()) && !G.dead ? 0 : (js.riding() || ws.riding()) && !G.dead ? (c.save(), c.translate(0, -24), drawMe(c, now), c.restore(), js.horse(c, now)) : drawMe(c, now) : e.pet ? drawPetAt(c, e.pet.id, e.pet.x, e.pet.y, e.pet.face, now, e.pet.ph) : e.m ? drawMon(c, e.m, now) : e.n ? drawNpc(c, e.n, now) : e.pp ? (ws.peerHid(e.pp) ? 0 : drawPeer(c, e.pp, now)) : e.drp ? e.drp(c) : drawObj(c, e.o, now)));
+        sun.top(c, cx, cy, W, H, now);
         vill.drawCart(c, cx, cy, W);   // 호위하는 마차의 짐 막대 (bond.js)
         if (mood && MOODC[mood] && map.M.region !== 6 && map.M.region !== 8 || mood && map.paintV && MOODC[mood]) {   // v408 사람·나무·몬스터에 노을·달빛 색 (한 번 곱하기) · 밤에는 내 둘레가 은은하게 밝음
           c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = MOODC[mood][map.M.kind === 'village' ? 1 : 0]; c.fillRect(cx, cy, W, H);
@@ -7393,7 +7411,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       }
       function drawObj(c, o, now) {
         if (o.jj || o.jjGate) { drawJjObj(c, o, now); return; }   // v224 진주성 던전 소품
-        if (o.over) { c.drawImage(G.map.ground, o.x, o.y, o.img.width, o.img.height, o.x, o.y, o.img.width, o.img.height); return; }   // v418 문 지붕: 밑을 지나갈 때 사람 위에 다시 그림
+        if (o.over) { if (G.map.ground) c.drawImage(G.map.ground, o.x, o.y, o.img.width, o.img.height, o.x, o.y, o.img.width, o.img.height); return; }   // v418 문 지붕: 밑을 지나갈 때 사람 위에 다시 그림
         if (o.way) {   // 마을 가운데 이정표 (12/24)
           const cx = o.x + 100, by = o.sy, ps = img79('way_post'); if (!ps) return; const map = G.map, bh = 27; let L = map.way.L;
           if (!L) { L = map.way.L = []; const nm = M => M.kind === 'village' ? M.name : `${M.kor ? '' : M.no + '. '}${M.name}`, ar = { u: 1, d: 1 };   // 「광개토대왕 던전 ↑」 꼴 (선생님 12/24 10:51) · 화살표는 아래에서 그림
@@ -8033,9 +8051,9 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         const wk = now - (m._vwt || -1e9) < 170, hx = (m.hx || 0) * 7; let f = 0, sx = 1, sy = 1, dx = 0, dy = 0;
         // v584 공격 여섯 장면: 때리기 바로 앞(cd)에서 몸을 당기고 → 때리는 순간 내지름 → 뒤따름 → 돌아옴
         if (AT && (m.aggro || ta < 640)) {
-          const gd = Math.hypot(G.px - m.x, G.py - m.y), pre = m.aggro && !m.dead && !(m.stun > 0) && m.cd > 0 && m.cd < 0.3 && ta > 640 && gd < (m.kind === 'shoot' ? 320 : m.r + 30), ai = img79('ma_' + ak);
+          const gd = Math.hypot(G.px - m.x, G.py - m.y), pre = m.aggro && !m.dead && !(m.stun > 0) && m.cd > 0 && m.cd < WU && ta > 640 && gd < (m.kind === 'shoot' ? 320 : m.r + 62), ai = img79('ma_' + ak);
           if ((pre || ta < 640) && ai && ai.naturalWidth) {
-            let i, t; if (pre) { t = 1 - m.cd / 0.3; i = t < 0.42 ? 0 : 1; dx = -7 * Math.min(1, t * 1.4); } else { i = ta < 60 ? 2 : ta < 240 ? 3 : ta < 430 ? 4 : 5; const q = ta < 90 ? ta / 90 : Math.max(0, 1 - (ta - 90) / 430); dx = -7 + (ta < 90 ? 19 * q : 7 + 12 * q - 0); if (ta >= 90) dx = 12 * q; }
+            let i, t; if (pre) { t = 1 - m.cd / WU; i = t < 0.42 ? 0 : 1; dx = -7 * Math.min(1, t * 1.4); } else { i = ta < 60 ? 2 : ta < 240 ? 3 : ta < 430 ? 4 : 5; const q = ta < 90 ? ta / 90 : Math.max(0, 1 - (ta - 90) / 430); dx = -7 + (ta < 90 ? 19 * q : 7 + 12 * q - 0); if (ta >= 90) dx = 12 * q; }
             const [aw, ah, af, ac] = AT, X = w / 2 - ac * s + dx, Y = h - af * s + (flo ? Math.sin(now / 420 + hx) * 3 - 3 : 0), im2 = (j, al, ox) => { c.globalAlpha = al; c.drawImage(ai, j * aw, 0, aw, ah, X + ox, Y, aw * s, ah * s); };
             if (!pre && ta < 170) { im2(1, 0.16, -10); im2(2, 0.28, -5); } im2(i, 1, 0); c.globalAlpha = 1;
             if (m.flash > 0) { c.globalCompositeOperation = 'lighter'; im2(i, 0.5, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
@@ -8066,6 +8084,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         return true;
       }
       function drawMon(c, m, now) {
+        if (m.hsU > 0) { const q = (m.hsU - performance.now()) / m.hsT; if (q <= 0) m.hsU = 0; else { const z = m.hsU, s = m.hsA * (0.35 + 0.65 * q) * (Math.floor((1 - q) * m.hsT / 17) & 1 ? -1 : 1); m.hsU = 0; c.save(); c.translate(s, 0); drawMon(c, m, now); c.restore(); m.hsU = z; return; } }   // 맞은 쪽만 떨림
         if (m.hidden) return;   // v173 땅속·공중
         if (m.rd && (vill.drawMon(c, m, now) || road.drawMon(c, m, now))) return;   // 시즌 2
         if (m.stealth > 0 && !m.drawingSt) { c.save(); c.globalAlpha = 0.14; m.drawingSt = true; drawMon(c, m, now); m.drawingSt = false; c.restore(); return; }   // v173 투명
@@ -8227,6 +8246,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       const PK2 = { bow: 'b', gun: 'g', throw: 't', punch: 'p' };
       function actPose(o, now) {
         if (o.poseUntil !== o._pu) { o._pu = o.poseUntil; o._ps = now; o._pk = o.poseK || 'c'; }
+        if (o.hdU) { if (now < o.hdU) now = o.hdU; else o.hdU = 0; }
         const D = (o._pu || 0) - (o._ps || 0), t = D > 0 ? (now - o._ps) / D : 1;
         if (!(t >= 0 && t < 1)) return null;
         // R·L·S = 팔 각도(라디안: 앞모습 오른팔·왼팔, 옆모습 팔) · bf·bs = 칼날 방향(도, 위=0 · 시계 방향) — null 이면 들고 있던 기울기 그대로
@@ -8633,7 +8653,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       }
       /* v573 미니맵 (선생님 12/31 12:05): 땅 그림과 나무·건물을 그대로 줄여 구움. 한 번에 70개씩 나누어 그려 끊기지 않게 하고, 늦게 받은 그림이 있을 수 있어 한 번 더 구움. 다 구울 때까지는 예전 색칠 지도 */
       function miniReal(map, now) {
-        if (map.pic || !map.ground || !map.objs) return map.mini; const R = map._mr || (map._mr = { t0: now, n: 0 });
+        if (map.pic || !map.ground || !map.objs || map.gjob || map.gsoft) return map.mini; const R = map._mr || (map._mr = { t0: now, n: 0 });
         if (!R.job && R.n < 2 && now - R.t0 > (R.n ? 6500 : 700)) { const mw = 330, q = mw / (map.w * TS), cv = document.createElement('canvas'); cv.width = mw; cv.height = Math.max(1, Math.round(map.h * TS * q)); const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(map.ground, 0, 0, cv.width, cv.height); R.job = { cv, g, q, i: 0, L: map.objs.slice().sort((p, r) => p.sy - r.sy) }; }
         const J = R.job; if (J) { const g = J.g; for (let e = Math.min(J.L.length, J.i + 70); J.i < e; J.i++) { const o = J.L[J.i]; if (o.fire || o.b) continue; g.save(); g.setTransform(J.q, 0, 0, J.q, 0, 0); try { drawObj(g, o.label || o.sign ? Object.create(o, { label: { value: null }, sign: { value: null } }) : o, 0); } catch (e2) { /* 아직 못 받은 그림 */ } g.restore(); }
           if (J.i >= J.L.length) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; const lt = (() => { try { const s1 = document.createElement('canvas'); s1.width = s1.height = 8; const sg = s1.getContext('2d'); sg.drawImage(J.cv, 0, 0, 8, 8); const d = sg.getImageData(0, 0, 8, 8).data; let t = 0; for (let i = 0; i < 256; i += 4) t += d[i] + d[i + 1] + d[i + 2]; return t / 192; } catch (e3) { return 0; } })(); (lt > 145 ? [] : ['soft-light', 'color-dodge']).forEach((q, i) => {   /* 눈 덮인 땅처럼 이미 밝으면 그대로 */ g.globalCompositeOperation = q; g.fillStyle = i ? 'rgba(38,36,30,1)' : 'rgba(255,246,214,.6)'; g.fillRect(0, 0, J.cv.width, J.cv.height); }); R.cv = J.cv; R.job = null; R.n++; } }

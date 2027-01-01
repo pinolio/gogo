@@ -65,7 +65,7 @@ q.filter = 'blur(3px)'; q.fillStyle = '#5E4629'; for (let i = 0; i < 80; i++) { 
       return { x, y, c, g };
     }
     function carve(p) {
-      const m = sg.map, g = m.ground && m.ground.getContext('2d'); if (!g || p.gate) return; const q = p.pt = patch(p); q.on = m.ground; q.sv = document.createElement('canvas'); q.sv.width = q.c.width; q.sv.height = q.c.height; q.sv.getContext('2d').drawImage(m.ground, -q.x, -q.y); g.drawImage(q.c, q.x, q.y);
+      const m = sg.map, g = m.ground && m.ground.getContext('2d'); if (!g || p.gate || m.gjob) return; const q = p.pt = patch(p); q.on = m.ground; q.sv = document.createElement('canvas'); q.sv.width = q.c.width; q.sv.height = q.c.height; q.sv.getContext('2d').drawImage(m.ground, -q.x, -q.y); g.drawImage(q.c, q.x, q.y);
       if (p.side === 'd') (m.objs || []).forEach(o => { if (!o.wall || !o.img || o.x > q.x + q.c.width || o.x + o.img.width < q.x) return; const k = document.createElement('canvas'); k.width = o.img.width; k.height = o.img.height; const z = k.getContext('2d'); z.drawImage(o.img, 0, 0); z.globalCompositeOperation = 'destination-out'; z.fillRect(q.x + 8 - o.x, 0, q.c.width - 16, k.height); for (let i = 0; i < 12; i++) { z.beginPath(); z.arc((i % 2 ? q.x + 8 : q.x + q.c.width - 8) - o.x, i * 9, 5 + X.hash(i, 5) * 9, 0, 7); z.fill(); } q.ob = q.ob || []; q.ob.push([o, o.img]); o.img = k; });
     }
     function fall(p) {
@@ -94,7 +94,7 @@ q.filter = 'blur(3px)'; q.fillStyle = '#5E4629'; for (let i = 0; i < 80; i++) { 
     }
     function tick(dt) {
       if (!sg) return; if (sg.map !== G.map) { G.sgUp = false; sg = null; return; } if (G.room) return; climb(); if (G.sgUp && !stand(G.px, G.py)) { G.sgUp = false; if (holeAt(G.px, G.py)) X.say('성벽이 무너져 아래로 떨어졌어요!', 3); else { const q = sg.st[0]; if (q) { G.px = (q.x + 1) * TS; G.py = q.s === 'u' ? sg.top + 70 : sg.bot - 140; } } }
-      sg.P.forEach(p => { if (p.fl > 0) p.fl -= dt; if (p.pt && p.pt.on !== sg.map.ground) carve(p); if (!sg.war && p.hp < p.max) { const z = p.hp <= 0; p.hp = Math.min(p.max, p.hp + p.max * C.FIX * dt); if (z) mend(p); } });
+      sg.P.forEach(p => { if (p.fl > 0) p.fl -= dt; if (p.pt ? p.pt.on !== sg.map.ground : p.hp <= 0 && !p.gate && sg.map.ground && !sg.map.gjob) carve(p); if (!sg.war && p.hp < p.max) { const z = p.hp <= 0; p.hp = Math.min(p.max, p.hp + p.max * C.FIX * dt); if (z) mend(p); } });
       sg.lad = sg.lad.filter(l => (l.t -= dt) > 0); const foes = sg.war ? G.mons.filter(m => m.rfI != null && !m.dead) : [];
       sg.A.forEach(a => { if (a.down > 0) { a.down -= dt; return; } if (!foes.length || (a.cd -= dt) > 0) return; let t = null, d = C.RANGE; foes.forEach(m => { const q = Math.hypot(m.x - a.x, m.y - a.y); if (q < d) { d = q; t = m; } }); a.cd = C.ARROW * rnd(0.8, 1.25); if (!t) { a.cd = 0.4; return; } a.f = t.x < a.x ? -1 : 1; a.sh = 0.25; sg.fly.push({ x: a.x, y: a.y - 34, x0: a.x, y0: a.y - 34, m: t, t: 0, T: Math.max(0.18, d / 620) }); });
       sg.A.forEach(a => { if (a.sh > 0) a.sh -= dt; });
