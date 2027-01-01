@@ -24,6 +24,7 @@
     dark: ['#E8D8FF', '#B08AF0', '#7A4AD0', '#4A2A8A', '#1E1040'],
     blood: ['#FFFFFF', '#FFC0C0', '#FF6A6E', '#D2343A', '#6A1018']
   };
+  if (window.GoRPGAttr) window.GoRPGAttr.put(PAL, ['#FFFFFF', '#F2F7FF', '#DCE9FF', '#8FB4F0', '#2A4A86']);   // 물리 (attr.js)
   const pal = el => PAL[el] || PAL.light;
 
   /* ---------- 빛 번짐 그림 (색·크기마다 한 번만 만듦) ---------- */
@@ -281,7 +282,7 @@
     const nb = parts.length > 500 ? (crit ? 5 : 2) : parts.length > 250 ? (crit ? 9 : 4) : (crit ? 16 : 8);   // v276 렉 줄이기: 조각이 많을 땐 맞을 때 불꽃 조각을 줄임
     if (nb) burst(x, y, nb, P, { min: 80, max: crit ? 320 : 220, lmin: 0.15, lmax: 0.35, shape: 'spark', smin: 2, smax: 4, drag: 4 });
     const rr = rand(0, 0.8), R0 = RF();
-    if (R0) { const w = crit ? 128 : 84, q = { water: ['splash', 0.95], earth: ['blunt', 1.25], thunder: ['elec', 0.95], fire: ['boom', 0.85], dark: ['shadow', 1, '#8A4AE0'], light: ['holy', 0.9], wind: ['gust', 1] }[el]; add({ dur: crit ? 0.34 : 0.26, draw(c, k) { if (q) R0.flip(c, q[0], x, y, w * q[1], k, { rot: el === 'water' || el === 'earth' ? 0 : rr, col: q[2] }); R0.flip(c, 'spark', x, y, w * (q ? 0.75 : 1), k, { rot: rr * 4, a: q ? 0.7 : 1 }); } }); }
+    if (R0) { const w = crit ? 128 : 84, q = { water: ['splash', 0.95], earth: ['blunt', 1.25], thunder: ['elec', 0.95], fire: ['boom', 0.85], dark: ['shadow', 1, '#8A4AE0'], light: ['holy', 0.9], wind: ['gust', 1] }[el] || (window.GoRPGAttr && window.GoRPGAttr.is(el) ? ['blunt', 1.15] : 0); add({ dur: crit ? 0.34 : 0.26, draw(c, k) { if (q) R0.flip(c, q[0], x, y, w * q[1], k, { rot: el === 'water' || el === 'earth' ? 0 : rr, col: q[2] }); R0.flip(c, 'spark', x, y, w * (q ? 0.75 : 1), k, { rot: rr * 4, a: q ? 0.7 : 1 }); } }); }
     else     add({ dur: 0.18, draw(c, k) { c.globalCompositeOperation = 'lighter'; drawGlow(c, x, y, (crit ? 34 : 20) * (1 - k * 0.5), P[1], 1 - k); if (art(c, 'hit', x, y, (crit ? 104 : 72) * (0.75 + k * 0.5), { a: (1 - k) * 0.95, rot: rr, col: el ? P[2] : null })) return; c.strokeStyle = P[0]; c.globalAlpha = 1 - k; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 8 + k * (crit ? 30 : 18), 0, TAU); c.stroke(); } });
     if (el === 'fire') burst(x, y, 5, P, { min: 20, max: 80, up: -60, g: -60, shape: 'glow', lmin: 0.3, lmax: 0.6 });
     if (el === 'water') burst(x, y, 6, P, { min: 60, max: 160, up: -120, g: 500, shape: 'drop', add: false, lmin: 0.3, lmax: 0.5, smin: 3, smax: 6 });

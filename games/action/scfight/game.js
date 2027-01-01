@@ -82,7 +82,7 @@
     const v2 = fc.v >= 2, R = own && typeof own === 'object' ? own : {};
     const mapSlots = arr => Array.from({ length: 8 }, (_, i) => {
       let o = arr[i]; if (!o || typeof o !== 'object') return null;
-      const live = RD().skillOf && RD().skillOf(String(o.id || '')); const gr = v2 ? o.g : window.GoRPGBook ? window.GoRPGBook.eff(window.GoRPGBook.prof(R, String(o.id || ''))) / 5 : 0, dv = v2 ? o.m : (Array.isArray(R.slotDice) && R.slotDice[i] ? R.slotDice[i] - 3 : 0); if (live) o = live;
+      const live = RD().skillOf && RD().skillOf(String(o.id || '')); const gr = v2 ? o.g : window.GoRPGBook ? window.GoRPGBook.eff(window.GoRPGBook.prof(R, String(o.id || ''))) / 5 : 0, dv = v2 ? o.m : (Array.isArray(R.slotDice) && R.slotDice[i] ? R.slotDice[i] - 3 : 0); if (live) o = RD().feOf ? RD().feOf(live) : live;
       const els = (Array.isArray(o.els) ? o.els : [o.el]).filter(e => RMAP[e]).slice(0, 2); if (!els.length) return null;
       const q = { id: String(o.id || '').slice(0, 40), name: String(o.name || '스킬').slice(0, 14), el: els[0], els, lv: Math.round(num(o.lv, 1, 100, 1)), kind: KINDN[o.kind] ? o.kind : 'bolt', pow: num(o.pow, 0, 20, 1), mp: Math.round(num(o.mp, 0, 200, 5)), cd: num(o.cd, 0.3, 60, 1) };
       const LIM = { count: 12, radius: 300, len: 600, w: 120, dur: 12, speed: 3, waves: 5, hits: 5, poolTick: 1 }; Object.keys(LIM).forEach(k => { if (o[k] != null) q[k] = num(o[k], 0, LIM[k], 0); });   // v199 저장이 망가져도 마당 전체를 덮는 마법이 없게 (RPG 가장 큰 값: 둘레 260 · 길이 400 · 너비 80 · 10초 · 9번 · 속도 1.6)
@@ -106,7 +106,7 @@
   // v192 5단계: 컴퓨터도 레벨에 맞는 RPG 마법 · v399 숫자는 RPG 표(data.js)에서 바로 (예전엔 여기 옛 숫자가 따로 적혀 있어 RPG 균형을 바꿔도 컴퓨터는 그대로였음)
   let RPG_SK = null, RPG_SKID = {};
   function rpgSk() {
-    if (RPG_SK) return RPG_SK; const D = RD(), L = D.skillOf ? SK_ORDER.map(id => D.skillOf(id)).filter(Boolean) : [];
+    if (RPG_SK) return RPG_SK; const D = RD(), L = D.skillOf ? SK_ORDER.map(id => (D.feOf || (q => q))(D.skillOf(id))).filter(Boolean) : [];
     if (!L.length) return [ARROW]; RPG_SK = L; L.forEach(q => { RPG_SKID[q.id] = q; }); return L;
   }
   const DASHK = () => 1 / (((RD().SKBAL || {}).dash || {}).pow || 1);   // 돌진은 RPG 대전처럼 사람에게는 예전 위력 (v334 의 ×3 은 보스에게만)

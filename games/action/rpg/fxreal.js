@@ -45,6 +45,7 @@
   const EL = { fire: ['boom', 3.1, 0.55], water: ['splash', 3.2, 0.72], earth: ['dirt', 2.9, 0.8], wind: ['gust', 3.1, 0.5], thunder: ['elec', 2.8, 0.52], light: ['holy', 2.6, 0.52], dark: ['shadow', 3.3, 0.52, '#8A4AE0'], blood: ['boom', 3, 0.55, '#E0303A'], ice: ['frost', 2.6, 0.55] };
   const boom = (c, el, x, y, r, k, a) => { const q = EL[el] || EL.light; return flip(c, q[0], x, y + (q[2] > 0.6 ? r * 0.32 : 0), r * q[1], k, { ay: q[2], a, col: q[3] }); };
   const SH = { fire: 's_fire', water: 's_water', earth: 's_earth', wind: 's_wind', thunder: 's_thunder', light: 's_light', dark: 's_dark', blood: 's_fire', ice: 's_ice', poison: 's_poison' };
+  if (window.GoRPGAttr) { window.GoRPGAttr.put(EL, ['gust', 3, 0.5, '#DCE9FF']); window.GoRPGAttr.put(SH, 's_wind'); }   // 물리 (attr.js)
   // 날아가는 탄: 머리가 (x,y) 에 오게 · 왼쪽으로 갈 때도 위아래가 뒤집히지 않게
   const bolt = (c, el, x, y, ang, w, o) => spr(c, SH[el] || 's_light', x, y, w, Object.assign({ rot: ang, fy: Math.cos(ang) < 0, ax: 0.78, col: el === 'blood' ? '#E0303A' : null }, o));
   // 몬스터가 때린 자국: claw 할퀴기 · slash 베기 · blunt 후려치기 · stab 찌르기 (f = 맞는 쪽 1 오른쪽, -1 왼쪽)

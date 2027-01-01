@@ -85,6 +85,7 @@
   Object.keys(SUM).forEach(k => { const q = SUM[k]; if (k !== 'monks+spirit') LIST[k][4] += `<br><b style="color:${q[2]}">소환 · ${q[1]}</b>: ${SUM_T}초 동안 함께 싸워요. ${q[5]}`; });
   LIST['monks+spirit'][4] = '정령의 힘을 입은 거대한 금강역사를 15초 동안 소환해요. 땅을 굴러 둘레의 적을 모두 때리고 잠깐 기절시켜요';
   const EL5 = ['fire', 'water', 'wind', 'earth', 'thunder'], ECOL = { fire: '#FF7A3D', water: '#4AA8FF', wind: '#7CE8A0', earth: '#D8A860', thunder: '#FFE45C', light: '#FFF6C2', dark: '#B07AFF' }, TAU = Math.PI * 2;
+  if (window.GoRPGAttr) window.GoRPGAttr.put(ECOL, '#DCE9FF');   // 물리 (attr.js)
 
   function engine(C) {
     const { G, X, Fx, float, live, near, free, hit, withK, later, face, pose, oy, J, img, spr } = C; let Z = [];

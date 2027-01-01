@@ -19,7 +19,7 @@
   const POT_T = D.POTIONS.filter(p => p.kind === 'hp').map(p => p.tier + 1).reverse();   // 포션 단계 (큰 것부터) 9 7 5 3 1
   const ROMAN = ['', ' Ⅱ', ' Ⅲ', ' Ⅳ', ' Ⅴ'];
   const KIND_TXT = { bolt: '탄', nova: '주변 폭발', beam: '일직선', rain: '여러 곳에 떨어짐', pool: '바닥 장판', dash: '돌진', heal: '회복', shield: '보호막' };
-  const FX_TXT = { burn: '화상', slow: '느려짐', stun: '기절', push: '밀어내기', heavy: '큰 피해', holy: '흡수 회복', curse: '저주' };
+  const FX_TXT = { burn: '화상', slow: '느려짐', stun: '기절', push: '밀어내기', heavy: '큰 피해', holy: '흡수 회복', curse: '저주', blow: '강한 타격 (피해 +10%)' };
 
   /* ================= 마법 (기본 + 융합) ================= */
   const fuseId = (a, b) => 'fu:' + [a, b].sort().join('+');
@@ -35,8 +35,8 @@
     if (sk.jf) return JS.fuTxt(sk);
     if (sk.sbk) return `${sk.desc}<br><b style="color:#9CE8FF">${SB.txt(SB.BY[sk.id])}</b>`;
     if (sk.jsk) return `${sk.desc}<br><b style="color:#9CE8FF">${JS.txt(JS.DEF[sk.id.slice(3)])}</b>`;
-    const els = sk.els.map(e => `<b style="color:${ELEM[e].color}">${ELEM[e].name}</b>`).join(' + ');
-    if (sk.ws) return `${sk.desc}.<br>${els} · 위력 ×${sk.tp} · ${FX_TXT[ELEM[sk.el].fx]} · 마나 ${sk.mp} · ${sk.cd}초`;
+    const els = sk.els.map(e => `<b style="color:${ELEM[e].color}">${ELEM[e].name}</b>`).join(' + ') + (sk.fe ? ` <small>(융합하면 <b style="color:${ELEM[sk.fe].color}">${ELEM[sk.fe].name}</b>)</small>` : '');
+    if (sk.ws) return `${sk.desc}.<br>${els} · ${WP.KIND[WP.kind(sk.wt)]} 피해 · 위력 ×${sk.tp} · ${FX_TXT[ELEM[sk.el].fx]} · 마나 ${sk.mp} · ${sk.cd}초`;
     if (sk.wf) { const o = sk.fusion.find(q => q !== sk.wf) || sk.wf; return `「${SKILLS[sk.wf].name}」처럼 움직이고, ${sk.wo ? `곧이어 「${SKILLS[sk.wo].name}」이(가) 이어져요` : `잠시 뒤 「${BOOK.nameOf(o)}」의 기운이 한 번 더 터져요`}.${sk.wr && sk.wr.re ? ' 같은 단추를 다시 누르는 스킬이에요.' : ''}<br>${els} · 위력 ×${sk.tp} · 마나 ${sk.mp} · ${sk.cd}초`; }
     const fx = sk.els.map(e => FX_TXT[ELEM[e].fx]).join('·');
     const p = sk.kind === 'heal' ? `최대 체력의 ${Math.round(sk.pow * 100)}% 회복` : sk.kind === 'shield' ? `받는 피해 ${Math.round(sk.pow * 100)}% 줄임 · ${sk.dur || 6}초` : `위력 ×${sk.pow}${sk.count ? ' · ' + sk.count + '번' : ''}${sk.waves ? ' · ' + sk.waves + '번 터짐' : ''}${sk.hits ? ' · ' + sk.hits + '번 맞음' : ''}${sk.kind === 'pool' ? ' · ' + sk.dur + '초' : ''} · ${fx}`;
@@ -1822,10 +1822,10 @@
         const D2 = G.duel; if (!D2 || D2.st !== 'fight') return 0;
         if (m.hitCd > 0) return 0; m.hitCd = 0.12;   // 한 번에 여러 갈래가 맞으면 하나만
         let raw = base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + uiDmg(true) + gyDmg(true) + bkAtk(true)) / 100);   // v262 의병 ①③ (대전 절반)
-        if ((els || []).some(e => ELEM[e].fx === 'heavy')) raw *= 1.2;
+        if ((els || []).some(e => ELEM[e].fx === 'heavy')) raw *= 1.2; else if ((els || []).some(e => ELEM[e].fx === 'blow')) raw *= 1.1;
         const crit = Math.random() < ST.crit / 100; if (crit) raw *= ST.critD || D.STAT.critDmg;
         raw = Math.max(1, Math.round(raw * (D2.rank ? DCFG.rankMul : DCFG.dmgMul)));   // v263 선생님 12/1: 계급 대전 피해 감소 50% → 75% · v265 → 90% · v266 친선 결투도 90% (dmgMul 0.5 → 0.1)
-        const el = (els || []).find(e => ELEM[e]) || '';
+        const el = (els || []).find(e => ELEM[e] && !ELEM[e].phys) || '';   // 물리는 상대의 물리 방어로
         net.trade({ k: 'dhit', to: D2.opp, d: raw, el, lv: S.lv, c: crit ? 1 : 0, x: Math.round(G.px), y: Math.round(G.py) });
         Fx.hit(m.x, m.y - m.spr.h / 2, els, crit); m.flash = 0.12;
         if (crit) { G.shake = Math.max(G.shake, 4); G.hitstop = 0.05; }
@@ -5871,7 +5871,7 @@
         opt = opt || {}; if (vill.gu.rf.SG) base *= vill.gu.rf.SG.hitK(m);   // 성벽 아래에서 위로 치면 절반 (siege.js)
         const diff = m.lvl - S.lv, lvF = diff > 0 ? Math.max(0.4, 1 - 0.06 * diff) : 1 + Math.min(0.3, -diff * 0.03);
         let dmg = (base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + (G.tailT > 0 ? ST.setTail || 0 : 0) + uiDmg(false) + gyDmg(false) + bkAtk(false) + uq.pct(m, els, opt)) / 100) - m.mdef * 0.5 * uq.pen()) * lvF * sj.mul(m);   // v262 의병 ①③   // v44 힘 → 주는 피해 +% · v255 순풍
-        if ((els || []).some(e => ELEM[e].fx === 'heavy')) dmg *= 1.2;
+        if ((els || []).some(e => ELEM[e].fx === 'heavy')) dmg *= 1.2; else if ((els || []).some(e => ELEM[e].fx === 'blow')) dmg *= 1.1;   // 땅 · 물리
         if (m.curse > 0) dmg *= 1.2;   // v87 저주 걸린 적
         if (G.awLamp > 0) dmg *= 1 + TG.AW.lamp.dmg; if (G.awHide > 0) dmg *= 1 + TG.AW.hide.dmg; if (petOn('eye')) dmg *= 1 + G.petP.dmg * pvpK(); if (petOn('stop')) dmg *= 1 + G.petP.dmg * pvpK();   // v328 천 개의 눈·요괴왕 펫   // v328 구슬 각성 세 등불·그림자 숨기
         const imm = m.def.immune;   // v150 사신의 땅: 사방신 = 자기 속성(기본·융합 마법에 그 속성) 피해 0 · 광개토대왕 = 왕을 죽인 검이 없으면 0, 있으면 ×1 (v171 · 예전 ×2)
@@ -5906,7 +5906,7 @@
         if (!opt.uq) { if (els && els.length) gyNote(m, opt); imPsn(m, dmg, opt); }   // v272 가야금 음표 · 비늘 검 독
         (els || []).forEach(e => {
           const fx = ELEM[e].fx;
-          if (m.def.noCC && fx !== 'holy') { if (fx !== 'heavy' && !m.ccTxt) { m.ccTxt = 1; setTimeout(() => { m.ccTxt = 0; }, 1500); float(m.x, m.y - m.spr.h - 30, '상태 이상 무시!', '#FF4A8A'); } return; }   // v177 와키자카
+          if (m.def.noCC && fx !== 'holy') { if (fx !== 'heavy' && fx !== 'blow' && !m.ccTxt) { m.ccTxt = 1; setTimeout(() => { m.ccTxt = 0; }, 1500); float(m.x, m.y - m.spr.h - 30, '상태 이상 무시!', '#FF4A8A'); } return; }   // v177 와키자카
           if ((fq === 0 && fx !== 'holy') || (m.def.noFx && (fx === 'push' || fx === 'stun'))) return;   // v152 광개토대왕: 넉백·기절은 검을 껴도 안 걸림 (선생님 11/16 05:47)   // v152 광개토대왕 넉백은 검을 껴도 안 걸림 (선생님 11/16 05:41)   // v152 광개토대왕: 넉백·상태 이상 안 걸림 (왕을 죽인 검을 끼면 1/4) · 빛 회복은 나에게 오는 것이라 그대로
           const q = (m.def.fxQ || m.def.noFx) ? fq : 1;   // v152 사방신·(검 낀) 광개토대왕 = 1/4 (시간·거리)
           if (fx === 'burn') m.burn = { t: 3 * q, dps: dmg * 0.12, tick: 0.5 };
@@ -6301,7 +6301,7 @@
       const fuReady = () => { return skBase().filter(id => profOf(id) >= BOOK.PMAX); };
       function fuseHtml() {
         const PM = BOOK.PMAX, R = fuReady(), fuU = fuUsed(S), pk = (tab.fp || []).filter(id => R.includes(id)).slice(0, 2); tab.fp = pk;
-        const elN = id => { const e = D.fuBase(id).el; return `<small style="color:${ELEM[e].color}">${ELEM[e].name}</small>`; }, bigSk = id => `<span class="fu-pick"><img class="rg-sk" src="${skPic(id)}" alt=""><b>${BOOK.nameOf(id)}</b>${elN(id)}</span>`;
+        const elN = id => { const e = D.fuBase(id).el; return `<small style="color:${ELEM[e].color}">${ELEM[e].name}${SKILLS[id] && SKILLS[id].fe ? ' 기운' : ''}</small>`; }, bigSk = id => `<span class="fu-pick"><img class="rg-sk" src="${skPic(id)}" alt=""><b>${BOOK.nameOf(id)}</b>${elN(id)}</span>`;
         let h = `<p class="sub">숙련도 <b style="color:#FFD23F">${PM}</b>인 스킬 두 개를 고르면 새 스킬을 <b>스스로 깨우쳐요</b>. 마을이든 사냥터든 <b>언제 어디서든</b> 할 수 있고, 언제나 성공해요.</p>`;
         if (pk.length === 2) {
           const id = fuseId(pk[0], pk[1]), r = skill(id), pr = fusePrice(pk[0], pk[1]), has = Object.values(fuU).flat().includes(r.name), sp = JS.special(pk[0], pk[1]);
@@ -7567,7 +7567,7 @@
           + H('숙련도') + ul([`사냥터와 던전에서 <b>몬스터가 가까이 있을 때 스킬을 쓰면</b> 숙련도가 올라요. 최고는 <b>${BOOK.PMAX}</b>이에요.`, '다시 쓰는 시간이 긴 스킬은 한 번 쓸 때 더 많이 올라요. 오를수록 다음 숙련도까지 더 오래 걸려요.', '숙련도 1마다 피해가 2% 늘고, 20을 넘으면 1%씩 늘어요. 회복과 보호막은 그 절반이에요.', '환생해도 숙련도는 그대로예요.'])
           + H('융합 스킬') + ul([`<b>숙련도 ${BOOK.PMAX}</b>인 스킬 두 개가 있으면 스스로 깨우쳐요. 스킬 창(${kn('sk')})의 <b>융합</b>에서 <b>언제 어디서든</b> 할 수 있고, 언제나 성공해요.`, '숙련도를 끝까지 올린 기본 스킬이면 <b>어떤 것끼리든</b> 섞을 수 있어요. 다른 무기의 스킬, 스승의 스킬, 같은 원소끼리도 돼요.', '새 무기 스킬을 섞으면 <b>그 스킬의 움직임에 다른 재료가 이어지는</b> 융합이 태어나요.', `스승의 스킬 가운데 어울리는 짝 ${Object.keys(JS.FU).length}가지에서는 <b>★ 특별 융합</b>이 태어나요.`, `태어난 스킬은 <b>융합 스킬 칸</b> ${['fq', 'fw', 'fe', 'fr'].map(kn).join(' ')}에 넣어요. 네 칸 모두 처음부터 열려 있어요.`, '재료로 쓴 스킬은 <b>없어지지 않아요</b>. 기본 스킬 칸에 그대로 넣고, 다른 융합에도 또 쓸 수 있어요.'])
           + tbl(['섞는 원소', '태어나는 스킬'], D.FUSION.map(f => [`<b style="color:${ELEM[f[0]].color}">${EN(f[0])}</b> + <b style="color:${ELEM[f[1]].color}">${EN(f[1])}</b>`, `${f[2]} (${KIND_TXT[f[3]]})`]))
-          + H('속성') + ul(['몬스터 이름 앞 동그라미가 속성이에요. <b>약점 속성</b>으로 때리면 피해 ×1.3, 같은 속성이면 ×0.7이에요.', '약점: 불은 물, 물은 번개, 번개는 땅, 땅은 바람, 바람은 불, 빛은 번개, 어둠은 빛에 약해요.', '효과: 불은 화상, 물은 느려짐, 바람은 밀어내기, 땅은 큰 피해, 번개는 기절, 빛은 체력 흡수, 어둠은 저주(받는 피해 +20%)예요.', '몬스터의 속성 공격도 같은 효과를 줘요. 속성 방어가 높으면 줄어들어요.']);
+          + H('속성') + ul(['칼, 주먹, 화살로만 치는 스킬은 원소가 없는 <b style="color:#DCE9FF">물리</b> 스킬이에요. 약점을 찌르지 못하는 대신 막히는 속성도 없고, 대전에서는 상대의 물리 방어로 막아요.', '물리 스킬도 저마다 <b>타고난 기운</b>이 있어서, 융합하면 그 원소로 섞여요.', '몬스터 이름 앞 동그라미가 속성이에요. <b>약점 속성</b>으로 때리면 피해 ×1.3, 같은 속성이면 ×0.7이에요.', '약점: 불은 물, 물은 번개, 번개는 땅, 땅은 바람, 바람은 불, 빛은 번개, 어둠은 빛에 약해요.', '효과: 불은 화상, 물은 느려짐, 바람은 밀어내기, 땅은 큰 피해, 번개는 기절, 빛은 체력 흡수, 어둠은 저주(받는 피해 +20%)예요.', '몬스터의 속성 공격도 같은 효과를 줘요. 속성 방어가 높으면 줄어들어요.']);
         if (t === 'job') {
           return H('스승과 제자') + ul(['우리 역사의 <b>위인 여덟 분</b>이 저마다의 고장에서 제자를 기다려요. 광장 가까이에서 말을 걸어 보세요.', '가르침은 <b>입문, 수련, 비법, 전수</b> 네 번이에요. 받을 때마다 <b>관련 스킬</b>을 배워요. 골드는 들지 않아요.', '지금 스승의 <b>힘</b>은 늘 켜져 있어요. 가르침을 받을수록 하나씩 더 켜져요.', '스승은 언제든지 바꿀 수 있어요. 배운 스킬은 그대로 남고, 앞 스승의 힘만 쉬어요.'])
             + tbl(['가르침', '조건'], [['① 입문', `Lv.${BOOK.LV[0]}`], ['② 수련', `Lv.${BOOK.LV[1]}, 입문 스킬 모두의 숙련도 10`], ['③ 비법', `Lv.${BOOK.LV[2]}, 배운 스킬 두 개의 숙련도 ${BOOK.MREQ}`], ['④ 전수', `Lv.${BOOK.LV[3]}, 비법 스킬 두 개의 숙련도 ${BOOK.MREQ}, 환생 1번`]])
@@ -9400,7 +9400,8 @@
           const wk9 = WP.kind(ST.wt), fm = v => (Math.round(v * 10) / 10).toLocaleString('ko-KR'), sg = v => (v < 0 ? '−' + fm(-v) : '+' + fm(v)), pt = (k2, unit) => { const b = PT.base[k2] || 0, sv = PT.sta[k2] || 0, g = PT.gear[k2] || 0, op = PT.opt[OK2[k2]] || 0; return [b ? `기본 ${fm(b)}${unit}` : '', sv ? `<em class="s">스탯 +${fm(sv)}${unit}</em>` : '', g ? `<em class="g">장비 +${fm(g)}${unit}</em>` : '', op ? `<em class="g">옵션 ${sg(op)}%</em>` : ''].filter(Boolean).join(' · ') || '—'; };
           const rows = [
             [`주는 피해 (${WP.KIND[wk9]})`, '+' + fm(ST.dmg || 0) + '%', `지금 든 ${ST.wt ? WP.TYPE[ST.wt].name : '맨손'}의 기본 공격과 스킬 · 레벨 몫 ${fm(S.lv * D.STAT.grow)}% 포함`, pt('dmg', '%'), '#FFD23F'],
-            ['힘과 지혜', `물리 +${fm(ST.sP)}% · 마법 +${fm(ST.sM)}%`, `지팡이와 부채는 마법, 나머지 무기는 물리${petBonus(S) ? ' · 펫 올스탯은 3분의 1만 들어가요' : ''}`, '', '#FF8A8E'],
+            ['물리 피해', `+${fm(ST.sP)}%`, `지팡이와 부채가 아닌 무기의 피해${petBonus(S) ? ' · 펫 올스탯은 3분의 1만 들어가요' : ''}`, '', '#FF8A8E'],
+            ['마법 피해', `+${fm(ST.sM)}%`, `지팡이와 부채의 피해${petBonus(S) ? ' · 펫 올스탯은 3분의 1만 들어가요' : ''}`, '', '#C8A8FF'],
             ['공격력', ST.atk, '물리 피해의 바탕', pt('atk', ''), '#FF8A8E'],
             ['마력', ST.mag, '마법 피해의 바탕', pt('mag', ''), '#C8A8FF'],
             ['방어력', ST.def, `받는 피해 −${fm(ST.def * 0.5)}`, pt('def', ''), '#9AE6FF'],

@@ -456,7 +456,7 @@
   const STAT = {
     keys: ['str', 'dex', 'int', 'vit', 'res', 'luk'],
     str: { name: '힘', color: '#FF8A8E', desc: '물리 피해 +1.25% · 물리 방어 +0.05% · 물리 공격이 적을 경직시킬 확률 +0.1%', dmg: 1.25, off: 0.75, pdef: 0.05, pdefMax: 15, stag: 0.1, stagMax: 20 },   // off = 민첩이 주 스탯인 무기를 들었을 때
-    dex: { name: '민첩', color: '#9AF0B0', desc: '치명타 확률 +0.2% · 공격과 시전 속도 +0.2% · 회피 +0.1% · 이동 속도 +0.7% · 활, 단검, 표창, 쌍검, 총, 사슬낫의 물리 피해 +0.4%', spd: 0.7, crit: 0.2, critMax: 42, haste: 0.2, hasteMax: 50, eva: 0.1, evaMax: 30, dmg: 0.4 },   // 이동 속도는 v131 1% → 0.7% · critMax 42 + 기본 8 = 50%
+    dex: { name: '민첩', color: '#9AF0B0', desc: '치명타 확률 +0.2% · 공격과 시전 속도 +0.2% · 회피 +0.1% · 이동 속도 +0.7% · 활, 단검, 표창, 쌍검, 총, 사슬낫의 물리 피해 +0.5%', spd: 0.7, crit: 0.2, critMax: 42, haste: 0.2, hasteMax: 50, eva: 0.1, evaMax: 30, dmg: 0.5 },   // 이동 속도는 v131 1% → 0.7% · critMax 42 + 기본 8 = 50%
     int: { name: '지혜', color: '#C8A8FF', desc: '마법 피해 +0.9% · 스킬 쿨타임 −0.1% · 최대 마나 +0.5% · 마나 회복 +4%', dmg: 0.9, mpRegen: 4, cdr: 0.1, cdrMax: 30, mpPct: 0.5 },
     vit: { name: '체력', color: '#FFB86B', desc: '최대 체력 +2% (기본 체력 기준) · 체력 회복 속도 +1% · 회복 받는 양 +0.2%', hpPct: 2, regen: 1, regenMax: 200, heal: 0.2, healMax: 60 },
     res: { name: '저항', color: '#7FE0F0', desc: '속성 방어 +0.5% (불·물·바람·땅·번개·빛·어둠) · 물리 방어 +0.25% · 상태 이상 시간 −0.25% · 직접 올린 저항이 150을 넘으면 모든 피해가 더 줄어요', pdef: 0.25, edef: 0.5, cc: 0.25, ccMax: 60, over: 150, overK: 200 },
@@ -1983,7 +1983,7 @@
     if (B.poolDur) sk.dur = (sk.dur || 4) + B.poolDur;
     return sk;
   }
-  const fuBase = id => SKILLS[id] || (String(id).startsWith('js.') && window.GoRPGJobSkill ? window.GoRPGJobSkill.base(id) : null);   // 융합 재료 하나의 원소와 세기
+  const fuBase = id => (SKILLS[id] && SKILLS[id].fe ? Object.assign({}, SKILLS[id], { el: SKILLS[id].fe }) : SKILLS[id]) || (String(id).startsWith('js.') && window.GoRPGJobSkill ? window.GoRPGJobSkill.base(id) : null);   // 융합 재료 하나의 원소와 세기
   /* 옛 스킬끼리의 융합 고르게 (12/30 점검: 써 보고 재니 1초 세기가 1.3 ~ 16.7배로 13배까지 벌어져 있었음)
    *  hitsOf = 한 번 쓸 때 적 하나가 맞는 양 ÷ pow (실제로 써서 잰 값) · 1초 세기가 EVEN.hi 보다 크면 넘는 만큼을 줄이고, EVEN.lo 보다 작으면 올림 (순서는 그대로) */
   const EVEN = { lo: 3, hi: 6, top: 8, dn: 0.15, up: 0.3, cut: 1.2 };
@@ -2013,8 +2013,9 @@
     return window.GoRPGWpSkill && (A.ws || B.ws) ? window.GoRPGWpSkill.fuse(sk, a, b, A, B) : even(sk);
   }
   // Skillcom Fight 에 넘기는 모습: 무기 스킬은 바탕 종류(탄·폭발·일직선…)의 숫자로
-  const fightOf = id => { const sk = skillOf(id); return sk && sk.ws ? bal(sk) : sk; };
+  const feOf = sk => (sk && sk.fe ? Object.assign({}, sk, { el: sk.fe, els: [sk.fe] }) : sk);   // 물리 스킬의 타고난 기운 (attr.js)
+  const fightOf = id => { const sk = feOf(skillOf(id)); return sk && sk.ws ? bal(sk) : sk; };
   /* 선생님 12/26: 시즌 1 레벨을 이어 줌 — 시즌 1 에서 한 번이라도 환생했으면 Lv.100 (환생은 0) · 아니면 시즌 1 레벨 그대로 */
   const s1Lv = c => (+(c && c.reb) > 0 ? MAX_LV : Math.min(MAX_LV, Math.max(1, Math.floor(+(c && c.lv) || 1))));
-  window.GoRPGData = { s1Lv, MILE, ARTL, EQ_KEYS, slotOf, JOBS, SEASON, skillOf, fightOf, fuBase, DGT, DBV, RBV, RB3, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, WAE_OLD, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
+  window.GoRPGData = { s1Lv, MILE, ARTL, EQ_KEYS, slotOf, JOBS, SEASON, skillOf, fightOf, feOf, fuBase, DGT, DBV, RBV, RB3, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, WAE_OLD, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };
 })();
