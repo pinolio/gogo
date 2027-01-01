@@ -431,12 +431,13 @@
 
     return {
       mul: () => (B && al && B.b.near && Math.hypot(al.x - G.px, al.y - G.py) < 190 ? B.b.near : 1),   // 원앙진 (hitMon 에서 곱함)
+      talkAt: () => (P && !B && P.map === G.map ? { x: P.x, y: P.y, r: 60, top: P.y - 96, go: () => X.open('war', { k: P.k }) } : null),   // 「대화하기」 (game.js talkTick)
       html, book, click, stop, on: () => !!B, P: () => P, B: () => B, ally: () => al, start,
       tick(dt) {
         const m = M(); if (G.map !== mapWas) { mapWas = G.map; al = null; shots = []; P = null; B = null; opened = 0; const g = m && DGA[m.nk]; if (g) { al = mkAlly(g, G.px - 50, G.py); if (m.id === m.nk + '_in') setTimeout(() => { if (al && G.map && G.map.M === m) X.say(`${ALLY[g].nm}: "${ALLY[g].hi}"`, 5); }, 2600); } else if (m && m.kind === 'field') open1(m); }
         if (!m) return; allyTick(dt); shotTick(dt); battle(dt);
         if (DGA[m.nk] && m.nd === 'boss') { const s = X.spots(), o = s ? s.open : 0; if (o > 0 && !(opened > 0) && al) { const t = G.mons.find(q => q.def.spot && !q.dead && !q.isClone); if (t) { al.big = 11; al.k = 2; X.float(al.x, al.y - al.d.h - 14, OPEN[s.kind], al.d.col, true); shoot(al, t, 5, true); if (s.kind === 'flag' || s.kind === 'ember' || s.kind === 'wind') rain(t); } } opened = o; }
-        if (P && !B && P.map === G.map) { P.t += dt; const d = Math.hypot(G.px - P.x, G.py - P.y); if (d > 110) P.met = false; else if (d < 48 && !P.met && !G.dead && !G.paused && !X.pane() && !G.duel) { P.met = true; X.open('war', { k: P.k }); } }
+        if (P && !B && P.map === G.map) { P.t += dt; }
       },
       list(L, now) {
         const m = M(); if (!m) return; if (al) L.push({ y: al.y, drp: c => drawAlly(c, al, now) }); if (!P || P.map !== G.map) return; const p = P, b = p.b;
