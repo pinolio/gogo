@@ -1362,7 +1362,7 @@
               <button type="button" class="btn rg-mb" data-rg="set"><i style="--ic:url(games/action/rpg/img/v79/mb_set.png?v=351)"></i><span>설정</span></button>
               <button type="button" class="btn rg-mb" data-rg="bgm" id="rgBgm"><i style="--ic:url(games/action/rpg/img/v79/mb_music.png)"></i><span>음악 끄기</span></button>
               <button type="button" class="btn rg-mb" data-rg="sfx" id="rgSfx"><i style="--ic:url(games/action/rpg/img/v79/mb_music.png)"></i><span>효과음 끄기</span></button>
-              <button type="button" class="btn rg-mb rg-mb-save" data-rg="save"><i style="--ic:url(games/action/rpg/img/v79/mb_save.png)"></i><span>지금 저장</span></button>
+              <button type="button" class="btn rg-mb rg-mb-save" data-rg="save" title="저절로 저장돼요. 누르면 바로 저장해요"><i style="--ic:url(games/action/rpg/img/v79/mb_save.png)"></i><span>자동 저장</span></button>
             </div>
             <div class="rg-side">
               <div id="rgPtChat" class="panel chat-panel rg-ptchat" hidden><h3>🤝 파티 대화 <small>파티원에게만 보여요</small></h3><ul class="rg-ptlog" id="rgPtLog"></ul><form class="rg-ptform" id="rgPtForm"><input type="text" maxlength="60" placeholder="파티원에게 할 말 (60자)" autocomplete="off"><button type="submit" class="btn btn-sm">보내기</button></form></div>
@@ -1607,7 +1607,7 @@
         Fx.levelUp(G.px, G.py); G.flash = Math.max(G.flash, 0.3); say(`펫 창에서 ${pb} 펫을 골라 보세요! ` + (nx ? `다음 보상은 레벨 ${nx.lv}이에요` : '이제 레벨 100과 저승 관문에 도전해 보세요'), 7); save(true);
       }
       let msgAt = 0; function say(t, sec) { msgEl.textContent = t; msgEl.hidden = false; msgT = sec || 2.4; msgAt = performance.now(); }
-      window.GoRPGGuard = () => say('⚠ 서버에 더 진행된 내 캐릭터가 있어서 저장을 멈췄어요. 새로고침(F5) 해 주세요!', 8);   // v168 덮어쓰기 막음 알림
+      let guardAt = 0; window.GoRPGGuard = () => { const t = performance.now(); if (guardAt && t - guardAt < 60000) return; guardAt = t; say('⚠ 서버에 더 진행된 내 캐릭터가 있어서 저장을 멈췄어요. 새로고침(F5) 해 주세요!', 8); };   // v168 덮어쓰기 막음 알림
       const float = (x, y, text, color, big) => { if (G.texts.length >= 40) { const i = G.texts.findIndex(t => !t.big); G.texts.splice(i < 0 ? 0 : i, 1); } G.texts.push({ x, y, text, color: color || '#FFFFFF', t: 0, big }); };   // v174 렉: 떠오르는 글자 최대 40개
 
       /* ---------- 지도 들어가기 ---------- */
@@ -6915,7 +6915,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (G.ptDown) { G.keys = {}; G.btnDown = {}; G.joy = null; G.dash = null; S.hp = 0; }   // v372 쓰러져 기다리는 동안: 세상은 계속, 나는 못 움직임
         const map = G.map, M = map.M;
         if (pane === 'ysmural' && M.ys) { G.inv = Math.max(G.inv, 0.3); if (G.title) G.title.t += dt; return; }   // v180 선생님 11/23: 벽화 퍼즐 중엔 시간이 멈춤 (몬스터·탄·기술 모두 멈추고 나도 안 다침, 혼자 하는 던전)
-        S.play += dt; G.saveT += dt; G.srvT += dt; if (msgT > 0 && (msgT -= dt) <= 0) msgEl.hidden = true;
+        S.play += dt; if (msgT > 0 && (msgT -= dt) <= 0) msgEl.hidden = true;
         if ((G.trackT = (G.trackT || 0) - dt) <= 0) { G.trackT = 0.5; bgmPick(M); setApply(); }   // v190 지역·보스 음악
         G.atkCd -= dt; G.inv -= dt; G.lastHit += dt; if (G.toolCd > 0) G.toolCd -= dt;   // v229
         autoPot(dt);   // v351
@@ -7103,8 +7103,6 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           return f.t < f.dur;
         });
         G.texts = G.texts.filter(t => (t.t += dt) < 1.1);
-        if (G.saveT > (CFG.autosaveSec || 20)) save(false);
-        if (G.srvT > (CFG.serverSaveSec || 60) && G.dirty) save(true);
       }
 
       /* ---------- 그리기 (v40 그래픽 강화) ----------
@@ -7640,7 +7638,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           + H('거래') + ul([`같은 지도에 있는 사람을 누르거나 가까이 가서 ${kn('talk')} 키를 눌러요.`, '두 사람 모두 확인을 눌러야 바뀌어요. 누르기 전에 물건과 골드를 꼭 확인하세요.', '세트 장비, 펫, 오늘의 부탁으로 받은 장비는 거래할 수 없어요.'])
           + H('계급 대전') + ul([`메뉴의 계급 대전에서 비슷한 점수의 상대를 찾아요. <b>Lv.${D.RANK.minLv}</b>부터 점수가 걸려요.`, `같은 상대와는 하루 ${D.RANK.perDay}판까지예요. 물약은 2개까지 써요.`, '져도 장비와 경험치는 그대로예요.', '<b>모든 스킬</b>을 쓸 수 있어요. 전직 스킬, 부직업 스킬, 스승의 비기도 돼요. 한 번 쓸 때 상대는 한 번만 맞고, 기절이나 느려짐은 걸리지 않아요.', '스킬로 켠 버프와 보호막, 세트 효과는 <b>절반</b>이에요. 부직업 물건과 고유 장비의 특별한 효과는 꺼져요.']) + tbl(['계급', '점수'], D.RANK.tiers.slice(0, 7).map(x => [`<b style="color:${x.col}">${x.name}</b>`, x.min]).concat([['은왕관', '금메달 가운데 2위와 3위'], ['금왕관', '금메달 가운데 1위']]))
           + H('서버와 채널') + ul(['같은 서버에 있어야 서로 보여요. 메뉴의 <b>서버</b>에서 바꿔요.', '사람이 많으면 같은 지도도 채널로 나뉘어요. 친구가 안 보이면 채널을 맞춰 보세요.']);
-        return H('자주 묻는 것') + ul(['<b>저장은 어떻게 하나요?</b> 로그인하면 저절로 저장돼요. 끝내기 전에 메뉴에서 한 번 더 저장하면 더 안전해요.', '<b>캐릭터를 더 만들 수 있나요?</b> 3명까지예요. 닉네임, 가방, 창고, 골드, 펫은 함께 쓰고 레벨, 환생, 스킬, 스승, 던전 기록은 따로예요.', '<b>골드는 어떻게 모으나요?</b> 몬스터가 떨어뜨린 <b>채집물과 장비를 잡화상에 파는 것</b>이 가장 커요. 몬스터가 바로 주는 골드는 적어요. 채집도 하고, 보물 상자와 황금 도깨비를 찾아보세요.', '<b>몬스터가 너무 세요.</b> 스탯 포인트를 올리고, 장비를 강화하고, 약점 속성 스킬을 써 보세요. 물약도 넉넉히 챙겨요.', '<b>길을 잃었어요.</b> ' + kn('rc') + ' 키나 귀환 주문서로 마을에 갈 수 있어요.', '<b>융합에 쓴 스킬은 어떻게 되나요?</b> 없어지지 않아요. 기본 스킬 칸에 그대로 넣어 쓸 수 있어요.', '<b>화면이 느려요.</b> 설정에서 효과를 줄이고, 다른 창을 닫아 보세요.'])
+        return H('자주 묻는 것') + ul(['<b>저장은 어떻게 하나요?</b> 로그인하면 저절로 저장돼요. 바뀐 것이 있으면 15초 안에 서버에 저장하니 단추를 누르지 않아도 돼요. 바로 저장하고 싶을 때만 「자동 저장」 단추를 누르세요.', '<b>캐릭터를 더 만들 수 있나요?</b> 3명까지예요. 닉네임, 가방, 창고, 골드, 펫은 함께 쓰고 레벨, 환생, 스킬, 스승, 던전 기록은 따로예요.', '<b>골드는 어떻게 모으나요?</b> 몬스터가 떨어뜨린 <b>채집물과 장비를 잡화상에 파는 것</b>이 가장 커요. 몬스터가 바로 주는 골드는 적어요. 채집도 하고, 보물 상자와 황금 도깨비를 찾아보세요.', '<b>몬스터가 너무 세요.</b> 스탯 포인트를 올리고, 장비를 강화하고, 약점 속성 스킬을 써 보세요. 물약도 넉넉히 챙겨요.', '<b>길을 잃었어요.</b> ' + kn('rc') + ' 키나 귀환 주문서로 마을에 갈 수 있어요.', '<b>융합에 쓴 스킬은 어떻게 되나요?</b> 없어지지 않아요. 기본 스킬 칸에 그대로 넣어 쓸 수 있어요.', '<b>화면이 느려요.</b> 설정에서 효과를 줄이고, 다른 창을 닫아 보세요.'])
           + H('베타 시즌 2') + ul(['시즌 2에서는 환생, 스탯, 스킬, 던전 기록, 타이틀, 랭킹, 입은 장비, 가방, 창고가 처음으로 돌아갔어요.', '골드, 펫, 늘린 가방 칸 수는 그대로예요.', '시즌이 바뀔 때 환생을 한 번이라도 했으면 Lv.100으로, 안 했으면 레벨 그대로 시작해요.']);
       }
       function guideHtml() {
@@ -8620,7 +8618,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
        *  건물 안(작은 지도 없음)에서는 오른쪽 위 · 펼친 동안에도 게임은 계속 진행 · 하나 고르거나 밖을 누르면 닫힘 */
       /* v280 선생님 12/4: 메뉴에서 'Fight 대결'(skillcom-fight) 뺌 · 계급 대전은 그대로 */
       const menuL = () => MENU.filter(it => it[0] !== 'orb' || drOpen());   // v301 구슬 창은 동래성이 열린 사람만
-      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '스킬'], ['pet', 'mb_pet', '펫'], ['gather', 'mb_gather', '채집'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['rank', 'rank6', '계급 대전'], ['dex', 'mb_dex', '장비 도감'], ['set', 'mb_set', '설정'], ['bgm', 'mb_music', '음악'], ['sfx', 'mb_music', '효과음'], ['video', 'mb_video', '영상'], ['save', 'mb_save', '지금 저장'], ['orb', 'orb6', '구슬']];
+      const MENU = [['stat', 'mb_stat', '스탯'], ['inv', 'mb_bag', '가방'], ['skill', 'mb_magic', '스킬'], ['pet', 'mb_pet', '펫'], ['gather', 'mb_gather', '채집'], ['servers', 'mb_server', '서버'], ['help', 'mb_help', '도움말'], ['rank', 'rank6', '계급 대전'], ['dex', 'mb_dex', '장비 도감'], ['set', 'mb_set', '설정'], ['bgm', 'mb_music', '음악'], ['sfx', 'mb_music', '효과음'], ['video', 'mb_video', '영상'], ['save', 'mb_save', '바로 저장'], ['orb', 'orb6', '구슬']];
       function menuGeo() {
         const mb = G.miniBox, x = W - 168, tw = 158, ty = !G.room && mb ? mb.y + mb.h + 22 : 12, cw = 78, ch = 64, gap = 6, pw = cw * 3 + gap * 4, ph = ch * Math.ceil(menuL().length / 3) + gap * (Math.ceil(menuL().length / 3) + 1);   // v245 줄 수는 메뉴 개수대로
         return { tab: { x, y: ty, w: tw, h: 28 }, pop: { x: x + tw - pw, y: ty + 34, w: pw, h: ph }, cw, ch, gap };
@@ -8795,6 +8793,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         raf = requestAnimationFrame(loop);
         const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
         if (!S || !G.map) { if (loadingText) { ctx.fillStyle = '#0F1430'; ctx.fillRect(0, 0, W, H); const k = imgOk('key'); if (k) { ctx.globalAlpha = 0.6; ctx.drawImage(k, 0, 0, W, H); ctx.globalAlpha = 1; } ctx.font = '22px "Jua", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(loadingText, W / 2, H - 40); } return; }
+        saveTick(dt);   // 창을 열어 멈춰 있거나 쓰러져 있어도 자동 저장은 계속
         mileTick(dt); firstTick(dt);   // v398 첫걸음 안내
         rankTick(dt);   // v245 계급 대전 찾기·소개
         hellWaitTick();   // v250
@@ -8828,7 +8827,19 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       }
 
       /* ---------- 저장 ---------- */
-      function markDirty(soon) { G.dirty = true; if (soon && G.srvT < (CFG.serverSaveSec || 60) - 8) G.srvT = (CFG.serverSaveSec || 60) - 8; }
+      const SRV_SEC = CFG.serverSaveSec || 15;
+      function markDirty(soon) { G.dirty = true; if (soon && G.srvT < SRV_SEC - 8) G.srvT = SRV_SEC - 8; }
+      function saveTick(dt) {   // 1/1 선생님 「매번 눌러야 해?」: 저절로 저장. 서버가 아직 답하지 않았으면 겹쳐 보내지 않음
+        G.saveT += dt; G.srvT += dt;
+        if (G.srvT > SRV_SEC && G.dirty && !G.xLock && !G.srvBusy) save(true);
+        else if (G.saveT > (CFG.autosaveSec || 20)) save(false);
+      }
+      let svT = 0;
+      function saveMark(ok) {   // 아래 단추 글자: 저장됨(2초) → 자동 저장 · 서버에 못 보냈으면 '다시 저장 중'
+        const el = $('.rg-mb-save span'); if (!el) return; clearTimeout(svT);
+        el.textContent = ok ? '저장됨 ✓' : '다시 저장 중'; if (ok) svT = setTimeout(() => { el.textContent = '자동 저장'; }, 2000);
+      }
+      const saveSay = ok => say(!Store.online() || Store.noServer ? '이 기기에 저장했어요' : ok ? '저장했어요. 평소에는 저절로 저장돼요' : '이 기기에 저장했어요. 서버에는 곧 다시 저장할게요', 3);
       async function save(server, xok) {
         if (!S) return;
         if (G.xLock && !xok) server = false;   // v145 포인트 교환 중에는 서버 저장을 미룸 (서버가 바꾼 골드를 옛 값으로 덮지 않게)
@@ -8842,7 +8853,13 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         const uidNow = (Hub.user && Hub.user.id) || null;
         if (uidNow !== G.loadUid) { G.saveT = 0; if (!G.uidWarn) { G.uidWarn = 1; say('⚠ 로그인 상태가 바뀌었어요. 내 계정 캐릭터를 다시 불러옵니다…', 6); } return false; }   // v203 손님으로 시작한 캐릭터를 계정에 저장하지 않음
         Store.setLocal(uidNow, copy); G.saveT = 0;
-        if (server) { G.srvT = 0; G.dirty = false; return Store.push(copy); }
+        if (server) {
+          G.srvT = 0; G.dirty = false; const no = G.srvBusy = (G.srvNo = (G.srvNo || 0) + 1); setTimeout(() => { if (G.srvBusy === no) G.srvBusy = 0; }, 20000);   // 답이 끝내 안 와도 20초 뒤에는 다시
+          const ok = await Store.push(copy); if (G.srvBusy === no) G.srvBusy = 0;
+          if (!alive || !Store.online() || Store.noServer) return ok;
+          if (!ok) G.dirty = true;   // 못 보냈으면 다음 차례에 다시 (전에는 잊어버려서 새로 바뀌는 것이 있어야 다시 보냈음)
+          saveMark(ok); return ok;
+        }
         return true;
       }
       async function submitRank(pd, force) {
@@ -9294,7 +9311,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           const ct = tab.chief || 'quest';   // 12/28 선생님: 무료 이동은 없앰 (멀리 갈 때는 역참)
           h = head('이장 댁', '이 마을이 귀환 장소가 돼요. 먼 마을에는 큰 도시의 <b>역참</b>에서 말을 타고 가요') + npcBox() + tabs('chief', [['quest', (quest.dot() ? '❗ ' : '📜 ') + '부탁'], ['pet', '🐾 펫 뽑기'], ['vil', '🏘 마을 살림'], ['mjob', '⚔ 주직업(무기)'], ['job', '🪪 부직업(채집)'], ['deed', '💛 베풀기']].concat(townM().small ? [['skill', '✨ 스킬 배우기']] : []));
           if (ct === 'job') h += sj.chiefHtml(); else if (ct === 'mjob') h += mj.chiefHtml(); else if (ct === 'vil') { vill.need(townM()); h += vill.chiefHtml(townM()); } else if (ct === 'deed') { vill.need(townM()); h += vill.deedHtml(townM()); } else if (ct === 'pet') h += petShopHtml(); else if (ct === 'skill' && townM().small) h += skHereHtml();
-          else h += `<div class="rg-tabs"><button type="button" class="rg-mini" data-savenow>지금 저장</button><span class="rg-mini ghost" style="cursor:default">처치 ${fmtN(S.kills)} · 플레이 ${Math.floor(S.play / 60)}분</span></div>` + (vill.need(townM()), vill.rivalHtml(townM())) + quest.html({ visited: id => vis.includes(id), name: id => MAPBY[id].name });
+          else h += `<div class="rg-tabs"><button type="button" class="rg-mini" data-savenow>바로 저장</button><span class="rg-mini ghost" style="cursor:default">처치 ${fmtN(S.kills)} · 플레이 ${Math.floor(S.play / 60)}분</span></div>` + (vill.need(townM()), vill.rivalHtml(townM())) + quest.html({ visited: id => vis.includes(id), name: id => MAPBY[id].name });
         } else if (vill.al.PANE[k]) { h = vill.al.pane(k, paneArg);   // 주막 · 작은 부탁 · 장날 · 잔치 (alive.js)
         } else if (k === 'ped') { h = vill.pedHtml();   // 사냥터에서 만난 보부상
         } else if (k === 'cart') { h = vill.cartHtml();   // 상단 마차 (guildui.js)
@@ -9921,7 +9938,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         else if ('login' in d) { closePanel(); if (window.GoOpenAuth) window.GoOpenAuth('login'); return; }   // v203 로그인 경고 → 로그인 창
         else if ('solo' in d) { if (net.joined) { net.leave(); say('혼자 하기로 바꿨어요', 2); } closePanel(); return; }
         else if (d.qdo) { if (d.qdo === 'let') quest.takeLet(); else if (d.qdo === 'give') quest.giveLet(); else if (d.qdo === 'take') quest.take(); else if (d.qdo === 'reward') quest.reward(); else if (d.qdo === 'side') { closePanel(); quest.sideGo(); return; } renderPanel(); return; }   // 시즌 2 촌장 부탁
-        else if ('savenow' in d) { save(true).then(ok => say(ok || !Store.online() ? '저장했어요' : '이 기기에 저장했어요 (서버 저장은 준비 중)')); return; }
+        else if ('savenow' in d) { save(true).then(saveSay); return; }
         else if ('revive' in d) { G.dead = false; pane = null; panel.hidden = true; G.paused = false; restat(); S.hp = ST.hp; S.mp = ST.mp; if (G.map && G.map.M.sx) enter(SX.home, { from: SX.entry }); else if (G.map && G.map.M.ys) enter(YS.home, { from: YS.entry }); else if (G.map && G.map.M.jj) enter(JJ.home, { from: JJ.entry }); else if (G.map && G.map.M.tg) { enter(TG.entry, tgStart()); say('장영실: "괜찮은가? 시간의 틈에서는 내가 자네를 붙잡아 두겠네. 다시 가세!"', 5); } else if (G.map && G.map.M.bs) { enter(BS.entry, { from: BS.home }); say('교토 던전에서 쓰러졌어요… 나루부터 다시 숨어들어요 (이긴 층 0/4)', 5); } else enter(vill.town(S.home), 'door'); return; }   // v150 사신의 땅에서 쓰러지면 18번 사냥터
         renderPanel();
       });
@@ -9931,7 +9948,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       el.querySelector('.rg-bar').addEventListener('click', e => {
         const b = e.target.closest('[data-rg]'); if (!b || !S) return; b.blur();
         const k = b.dataset.rg;
-        if (k === 'save') { save(true).then(ok => say(ok || !Store.online() ? '저장했어요' : '이 기기에 저장했어요 (서버 저장은 준비 중)')); return; }
+        if (k === 'save') { save(true).then(saveSay); return; }
         if (k === 'full') { toggleFull(); return; }
         if (k === 'bgm') { BGM.toggleMute(); syncBgm(); return; }
         if (k === 'sfx') { sfxToggle(); return; }   // v275 효과음 끄기·켜기   // v73 학생 의견: BGM 끌 수 있게
