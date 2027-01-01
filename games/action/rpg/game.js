@@ -9,7 +9,7 @@
  */
 (function () {
   'use strict';
-  const D = window.GoRPGData, AV = window.GoAvatar, Hub = window.GameHub, BGM = window.GoBGM, UQ = window.GoRPGUniq, NG = window.GoRPGNatGear, JS = window.GoRPGJobSkill, RD = window.GoRPGRoad, SD = window.GoRPGSide, GA = window.GoRPGGather, SB = window.GoRPGSubSkill, SJ = window.GoRPGSubJob, MJ = window.GoRPGMainJob;
+  const D = window.GoRPGData, AV = window.GoAvatar, Hub = window.GameHub, BGM = window.GoBGM, UQ = window.GoRPGUniq, NG = window.GoRPGNatGear, JS = window.GoRPGJobSkill, RD = window.GoRPGRoad, SD = window.GoRPGSide, GA = window.GoRPGGather, TC = window.GoRPGTeach, SB = window.GoRPGSubSkill, SJ = window.GoRPGSubJob, MJ = window.GoRPGMainJob;
   const CRITC = '#FF4FB0';   // v424 치명타 숫자 색 (선생님 12/24 20:51: 일반은 그대로, 크리티컬만 다른 색 · 어떤 원소 색과도 겹치지 않는 분홍)
   const P = window.__GoRPGParts, CFG = window.GoSettings.get('rpg');
   const { registerCustom, arrivePos, gateAt, dungeonAt, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, clamp, rand, pick, dist, fmtN, W, H, TS, SAVE_V, GAME, MAPBY, getRoom, npcSprite, npcPortrait, villagers } = P;
@@ -6824,7 +6824,7 @@
       function talk(n) {
         if (n.key === 'jjsoul') { jjSoulTalk(n); return; }
         if (n.key === 'dgguard') { n.say = null; openPanel('dgtier', { to: n.to, how: n.how, k: n.k }); return; }   // v358 던전 지킴이   // v224 사당의 넋 → 웹툰 → 등불
-        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'sect', 'siege', 'board', 'stele', 'annal', 'envoy'].includes(n.key) && !vill.al.PANE[n.key]) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
+        if (n.guard || !['potion', 'school', 'chief', 'castle', 'forge', 'hell', 'station', 'sxnpc', 'ysnpc', 'ysmural', 'store', 'shop', 'gear', 'master', 'sage', 'ped', 'cart', 'feast', 'gask', 'sect', 'siege', 'board', 'stele', 'annal', 'envoy', 'sjt'].includes(n.key) && !vill.al.PANE[n.key]) { n.say = pick(n.def.lines || ['…']); n.sayT = 3; return; }
         if (n.key === 'board' || n.key === 'stele' || n.key === 'annal') { n.say = null; openPanel('world', { v: { board: 'd', stele: 'h', annal: 'a' }[n.key] }); return; }   // 마을 게시판 · 명예 비석 (paper.js)
         n.say = null; openPanel(n.key === 'sage' ? 'school' : n.key, { npc: n, place: n.key === 'sage' ? G.map.M.name : '', hello: n.def.hello && n.def.hello.length ? pick(n.def.hello) : '' });   // v180 인사말이 없는 NPC(송희립·벽화 틀)도 열리게
       }
@@ -9165,7 +9165,8 @@
           }
         } else if (k === 'potion') {
           const ri = shopR(), t = tab.potion || 'buy';
-          h = head('약방', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 이 마을은 체력·마나 포션을 ${D.POTIONS.filter(p => p.kind === 'hp' && p.open <= ri).length}종류씩 팔아요`) + npcBox() + (t === 'buy' && townM().kind === 'village' ? rateTag(townM(), 'potion') : '') + tabs('potion', [['buy', '사기'], ['make', '만들기'], ['sell', '팔기'], ['bulk', '일괄 판매'], ['xchg', '💱 포인트 교환']]);   // v145 골드 ↔ 사이트 포인트
+          h = head('약방', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 이 마을은 체력·마나 포션을 ${D.POTIONS.filter(p => p.kind === 'hp' && p.open <= ri).length}종류씩 팔아요`) + npcBox() + (t === 'buy' && townM().kind === 'village' ? rateTag(townM(), 'potion') : '') + tabs('potion', [['buy', '사기'], ['make', '만들기'], ['sell', '팔기'], ['bulk', '일괄 판매'], ['xchg', '💱 포인트 교환']].concat(TC.tab(S, 'potion')));   // v145 골드 ↔ 사이트 포인트
+          if (t === 'sj') h += TC.html(S, 'potion');
           if (t === 'xchg') h += xchgHtml();
           if (t === 'bulk') h += bulk.html('sell');
           if (t === 'make') h += `<p class="sub">사냥터에서 모은 채집물로 물약을 만들어요. 한 번에 <b>${CR.POT_N}개</b>가 나오고 골드는 들지 않아요. 모자란 채집물은 잡화상에서 살 수 있어요.</p><ul class="rg-list">${D.POTIONS.filter(p => p.open <= ri && CR.potion(p.id)).map(p => { const L = CR.potion(p.id), c = Math.min(10, CR.times(L, count)); return `<li class="rg-row">${itemIcon(p.id)}<span class="grow"><span class="nm">${p.name} ×${CR.POT_N} <small style="color:#9AE6FF;white-space:nowrap">가진 수 ${count(p.id)}</small></span><span class="ds">${p.desc}</span>${matLine(L)}</span><button type="button" class="rg-mini" data-mkpot="${p.id}:1" ${c ? '' : 'disabled'}>${c ? '만들기' : '재료 부족'}</button>${c > 1 ? `<button type="button" class="rg-mini ghost" data-mkpot="${p.id}:${c}">${c}번</button>` : ''}</li>`; }).join('')}</ul>`;
@@ -9210,8 +9211,9 @@
           const mine = Object.keys(S.eq).map(sl => ({ id: S.eq[sl], worn: true })).concat(S.inv.filter(x => ITEMS[x.id] && ITEMS[x.id].slot).map(x => ({ id: x.id, worn: false })));
           const RUN = tab.fgRun;
           if (!RUN && !mine.some(x => x.id === tab.fgSel)) tab.fgSel = (mine.find(x => (ITEMS[x.id].en || 0) < ENH.max) || mine[0] || {}).id || null;
-          const FT = RUN ? '' : tabs('forge', [['enh', '장비 강화'], ['pass', '강화 전승'], ['make', '장비 만들기']]), mkOn = !RUN && tab.forge === 'make';
-          if (mkOn) h = head('대장간 · 장비 만들기', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox() + FT + rateTag(townM(), 'gear') + makeGearHtml();
+          const FT = RUN ? '' : tabs('forge', [['enh', '장비 강화'], ['pass', '강화 전승'], ['make', '장비 만들기']].concat(TC.tab(S, 'forge'))), mkOn = !RUN && tab.forge === 'make', sjOn = !RUN && tab.forge === 'sj';
+          if (sjOn) h = head('대장간 · 부직업 스킬', '') + npcBox() + FT + TC.html(S, 'forge');
+          else if (mkOn) h = head('대장간 · 장비 만들기', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox() + FT + rateTag(townM(), 'gear') + makeGearHtml();
           else if (!RUN && tab.forge === 'pass') h = head('대장간 · 강화 전승', '한 장비의 강화를 <b>같은 자리</b>의 다른 장비로 옮겨요. 넘겨줄 장비 강화 골드의 절반이 들어요') + `<span class="rg-gold">${fmtN(S.gold)} G</span>` + npcBox() + FT + passUpHtml(mine);
           else {
           h = head('대장간 · 장비 강화', `<span class="rg-gold">${fmtN(S.gold)} G</span> · +0 → +${ENH.max} · 1강마다 기본 능력치 +${Math.round(ENH.per * 100)}% · <b style="color:#9AF0B0">실패해도 장비는 그대로예요</b> · <b style="color:#FFD23F">실패 경험치가 100%가 되면 무조건 성공해요</b>`) + npcBox() + FT + rateTag(townM(), 'forge');
@@ -9242,6 +9244,7 @@
           if (RUN) h += enhRunHtml(RUN);
           h += '</section></div>';
           }
+        } else if (k === 'sjt') { h = head('부직업 스킬 배우기', '') + npcBox() + TC.pane(S);   // 마을 채집꾼과 뒷골목의 숨은 스승 (subteach.js)
         } else if (k === 'master') { h = msHtml();
         } else if (k === 'taught') { h = msDoneHtml();
         } else if (k === 'season') { h = s1Html();
@@ -9278,8 +9281,9 @@
           const MP = D.METEOR.price, sc = ITEMS.scroll;
           h = head('잡화상', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox();
           const etcN = S.inv.reduce((a, x) => a + (MAT.is(x.id) ? 0 : x.n), 0), mats = S.inv.filter(x => MAT.is(x.id)).sort((a, b) => sellPrice(b.id) * b.n - sellPrice(a.id) * a.n), matN = mats.reduce((a, x) => a + x.n, 0);
-          h += tabs('shop', [['buy', '도구 사기'], ['mat', `채집물 팔기${matN ? ` (${fmtN(matN)}개)` : ''}`], ['sell', `아이템 팔기${etcN ? ` (${fmtN(etcN)}개)` : ''}`], ['bulk', '일괄 판매'], ['mbuy', '채집물 사기']]);
-          if (tab.shop === 'bulk') h += bulk.html('sell');
+          h += tabs('shop', [['buy', '도구 사기'], ['mat', `채집물 팔기${matN ? ` (${fmtN(matN)}개)` : ''}`], ['sell', `아이템 팔기${etcN ? ` (${fmtN(etcN)}개)` : ''}`], ['bulk', '일괄 판매'], ['mbuy', '채집물 사기']].concat(TC.tab(S, 'shop')));
+          if (tab.shop === 'sj') h += TC.html(S, 'shop');
+          else if (tab.shop === 'bulk') h += bulk.html('sell');
           else if (tab.shop === 'sell') h += sellHtml();
           else if (tab.shop === 'mat' || tab.shop === 'mbuy') {   // 채집물 시장: 기준과 재고에 따라 값이 바뀜 (market.js · 선생님 12/27 13:41)
             const V = townM(), key = it => it.id.slice(2), RP = MK.reps(V), buy = tab.shop === 'mbuy';
@@ -9684,6 +9688,7 @@
         const b = e.target.closest('button,[data-mjw]'); if (!b || b.disabled) return;
         const d = b.dataset;
         if ('x' in d) { closePanel(); return; }
+        if (d.sjlearn) { if (TC.learn(S, d.sjlearn, pane)) { G.flash = 0.3; Fx.levelUp(G.px, G.py); sb.learn(); markDirty(true); } renderPanel(); return; }   // 부직업 스킬 배우기
         if (sj.click(d) || mj.click(d)) { renderPanel(); return; }   // 부직업·주직업 단추
         if ('ttopen' in d || 'ttl' in d) {   // 타이틀 목록 열기 · 고르기
           if (ttHeld) { ttHeld = false; return; }   // 설명을 보려고 누르고 있던 것

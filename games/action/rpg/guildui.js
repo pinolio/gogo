@@ -87,7 +87,7 @@
     const feastAt = M => dd.feastAt(M.id);
     /* 마을 안: 다 지은 공사 · 공사 감독 · 잔칫상 (villageui.js 가 자리를 잡아 줌) */
     function workDefs(V, st) {
-      const s = st && st.s, out = ld.defs(V).concat(dn.defs(V), rf.defs(V), bd.defs(V), sc.defs(V), pp.defs(V), an.defs(V), al.defs(V), md.defs(V, st), sd.defs(V)); return s ? out.concat(dd.defs(V, st), fs.defs(V)) : out;
+      const s = st && st.s, out = ld.defs(V).concat(dn.defs(V), rf.defs(V), bd.defs(V), sc.defs(V), pp.defs(V), an.defs(V), al.defs(V), md.defs(V, st), sd.defs(V), window.GoRPGTeach.defs(S(), V)); return s ? out.concat(dd.defs(V, st), fs.defs(V)) : out;
     }
     const fgot = id => (al.tw().ff || []).includes(id) || S().feast === id;   // 받은 잔칫상 (잔치가 여럿이어도 한 번씩만)
     function feastHtml() {
