@@ -515,11 +515,11 @@
         if (u.castNova && atk) later(() => boom(G.px, G.py - 24, 110, u.castNova.v, 'water'), 100);
         if (u.dashPow && sk.kind === 'dash') R.dpT = u.dashPow.sec;
         if (u.dashCd && sk.kind === 'dash') G.cds[id] *= 1 - u.dashCd.v / 100;
-        if (sk.fusion && u.fuCd) cdDown(X.S().slots.filter(Boolean), u.fuCd.v);
+        if (sk.fusion && u.fuCd) cdDown(X.S().slots.concat(X.S().fslots[3]).filter(Boolean), u.fuCd.v);
         if (sk.fusion && u.fuEcho && atk) later(() => { let b = null, bd = 420; live().forEach(m => { const d = mDist(m, G.px, G.py - 24); if (d < bd) { bd = d; b = m; } }); if (b) boom(b.x, b.y - b.spr.h / 2, 110, u.fuEcho.v, sk.els[sk.els.length - 1]); }, 900);
         if (u.turret && (R.tuN = (R.tuN || 0) + 1) >= u.turret.n) { R.tuN = 0; zone({ k: 'tur', x: G.px + 26, y: G.py, life: u.turret.sec, v: u.turret.v }); }
         if (u.echoCast && !R.echo && Math.random() < u.echoCast.v / 100) {   // 준비된 다른 기본 마법 (마나·재사용 시간은 그대로 씀)
-          const S = X.S(), L = [0, 1, 2, 3].filter(i => { const q = S.slots[i], s2 = q && q !== id && X.skill(q); return s2 && s2.kind !== 'heal' && s2.kind !== 'shield' && s2.kind !== 'dash' && !(G.cds[q] > 0) && S.mp >= s2.mp; });
+          const S = X.S(), L = [0, 1, 2, 3, 4].filter(i => { const q = S.slots[i], s2 = q && q !== id && X.skill(q); return s2 && s2.kind !== 'heal' && s2.kind !== 'shield' && s2.kind !== 'dash' && !(G.cds[q] > 0) && S.mp >= s2.mp; });
           if (L.length) later(() => { R.echo = true; try { X.cast(L[Math.floor(Math.random() * L.length)]); } finally { R.echo = false; } float(G.px, G.py - 104, '거울 마법!', '#C8DCFF'); }, 260);
         }
         if (u.dashBoom && sk.kind === 'dash') later(() => boom(G.px, G.py - 22, 130, u.dashBoom.v, 'wind'), 320);
