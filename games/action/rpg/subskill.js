@@ -19,7 +19,7 @@
     /* 의원 */
     herb0: [
       ['기혈 침술', '#7CF0A0', 14, 5, '', '혈을 짚어 체력 22%를 바로 회복해요. 마을에서도 쓸 수 있어요', { heal: 1 }, C => { if (!C.g) H.cure(C, 0.22, 0); H.needles(C); }, 1],
-      ['쑥뜸 연기', '#B8F08A', 14, 5, '0.5초마다 위력 2.4배', '5초 동안 쑥 연기가 나를 따라다녀요. 나는 1초마다 체력 3%를 회복하고 둘레의 적은 다쳐요', { r: 110, own: 1 }, C => H.aura(C, { T: 5, every: 0.5, r: 120, pow: 2.4, cure: 0.015, cols: ['rgba(190,230,120,', 'rgba(110,170,70,'] })],
+      ['쑥뜸 연기', '#B8F08A', 14, 5, '0.5초마다 위력 3배', '5초 동안 쑥 연기가 나를 따라다녀요. 나는 1초마다 체력 3%를 회복하고 둘레의 적은 다쳐요', { r: 110, own: 1 }, C => H.aura(C, { T: 5, every: 0.5, r: 120, pow: 3, cure: 0.015, cols: ['rgba(190,230,120,', 'rgba(110,170,70,'] })],
       ['은침 날리기', '#DCEBFF', 6, 4, '위력 5배씩 다섯 개', '은침 다섯 개를 부채꼴로 던져요. 맞은 적은 1초 동안 굳어요', { r: 250, aim: 1 }, C => H.fan(C, 5, 0.17, { im: 'needle', w: 46, v: 720, len: 320, r: 20, pow: 5, pierce: 1, on: m => H.sj.bind(m, 1), tail: '#DCEBFF' })]],
     /* 약방 상인 */
     herb1: [
@@ -28,29 +28,29 @@
       ['약장 쏟기', '#E0A868', 12, 7, '위력 7배씩 여섯 번', '커다란 약장 여섯 개가 적 둘레에 쏟아져요', { r: 330 }, C => H.rain(C, 6, 0.14, 78, { im: ['chest', 'packet'], w: 76, r: 82, pow: 7 })]],
     /* 독살 암살자 */
     herb2: [
-      ['독침 세 발', '#C08CFF', 5, 4, '위력 4.5배씩 세 번', '독침을 빠르게 세 번 쏘아요. 맞은 적은 3초 동안 독에 걸려요', { r: 300, aim: 1 }, C => { for (let i = 0; i < 3; i++) H.wait(C, i * 0.11, () => H.fly(C, { im: 'dart', w: 50, v: 860, len: 380, r: 20, pow: 4.5, pierce: 1, off: (i - 1) * 9, on: m => H.sj.poison(m, H.base() * 0.35 * C.k), tail: '#B06CFF' })); }],
-      ['그림자 찌르기', '#8CFF7A', 7, 5, '위력 18배', '그림자처럼 파고들며 지나간 적을 모두 찔러요. 센 독이 묻어요', { r: 190, aim: 1, move: 1, len: 220 }, C => H.rush(C, 220, { pow: 18, col: '#8CFF7A', els: 'dark', on: m => H.sj.poison(m, H.base() * 0.7 * C.k) })],
-      ['독구름', '#7DFF6A', 12, 7, '0.6초마다 위력 2.6배', '적이 있는 곳에 6초 동안 독구름이 피어요. 안에 있는 적은 느려지고 독에 걸려요', { r: 320 }, C => H.zone(C, { T: 6, every: 0.6, r: 115, pow: 2.6, cols: ['rgba(120,230,90,', 'rgba(60,140,60,'], on: m => { H.sj.slow(m, 1); H.sj.poison(m, H.base() * 0.25 * C.k); } })]],
+      ['독침 세 발', '#C08CFF', 5, 4, '위력 4.2배씩 세 번', '독침을 빠르게 세 번 쏘아요. 맞은 적은 3초 동안 독에 걸려요', { r: 300, aim: 1 }, C => { for (let i = 0; i < 3; i++) H.wait(C, i * 0.11, () => H.fly(C, { im: 'dart', w: 50, v: 860, len: 380, r: 20, pow: 4.2, pierce: 1, off: (i - 1) * 9, on: m => H.venom(C, m, 0.35), tail: '#B06CFF' })); }],
+      ['그림자 찌르기', '#8CFF7A', 7, 5, '위력 17배', '그림자처럼 파고들며 지나간 적을 모두 찔러요. 센 독이 묻어요', { r: 190, aim: 1, move: 1, len: 220 }, C => H.rush(C, 220, { pow: 17, col: '#8CFF7A', els: 'dark', on: m => H.venom(C, m, 0.7) })],
+      ['독구름', '#7DFF6A', 12, 7, '0.6초마다 위력 2.1배', '적이 있는 곳에 6초 동안 독구름이 피어요. 안에 있는 적은 느려지고 독에 걸려요', { r: 320 }, C => H.zone(C, { T: 6, every: 0.6, r: 115, pow: 2.1, cols: ['rgba(120,230,90,', 'rgba(60,140,60,'], on: m => { H.sj.slow(m, 1); H.venom(C, m, 0.25); } })]],
     /* 사냥꾼 */
     hunt0: [
-      ['사냥감 표시', '#FF7A5A', 16, 4, '위력 8배', '적 하나를 사냥감으로 정해요. 8초 동안 그 적이 나에게 받는 피해가 20% 늘어요', { r: 380 }, C => { if (!C.t) return C.g ? H.pop(C.tx, C.ty, 40, '#FF7A5A') : H.no('가까이에 적이 없어요'); H.hit(C, C.t, 8); C.t._sbM = performance.now() + 8000; H.mark(C.t); }],
-      ['그물 던지기', '#E8D8A8', 10, 5, '위력 14배', '큰 그물을 던져 안에 든 적을 2초 동안 묶어요 (보스는 잠깐만 묶여요)', { r: 300 }, C => H.net(C, 115, 14, 2)],
-      ['사냥창 던지기', '#FFD98A', 6, 4, '위력 20배', '사냥창을 힘껏 던져 일직선에 있는 적을 모두 꿰뚫어요', { r: 290, aim: 1 }, C => { H.pose(C, 's', 320); H.fly(C, { im: 'spear', w: 130, v: 900, len: 350, r: 30, pow: 20, pierce: 1, tail: '#FFE9A0', shake: 4 }); }]],
+      ['사냥감 표시', '#FF7A5A', 16, 4, '위력 10배', '적 하나를 사냥감으로 정해요. 8초 동안 그 적이 나에게 받는 피해가 20% 늘어요', { r: 380 }, C => { if (!C.t) return C.g ? H.pop(C.tx, C.ty, 40, '#FF7A5A') : H.no('가까이에 적이 없어요'); H.hit(C, C.t, 10); C.t._sbM = performance.now() + 8000; H.mark(C.t); }],
+      ['그물 던지기', '#E8D8A8', 10, 5, '위력 20배', '큰 그물을 던져 안에 든 적을 2초 동안 묶어요 (보스는 잠깐만 묶여요)', { r: 300 }, C => H.net(C, 115, 20, 2)],
+      ['사냥창 던지기', '#FFD98A', 6, 4, '위력 21배', '사냥창을 힘껏 던져 일직선에 있는 적을 모두 꿰뚫어요', { r: 290, aim: 1 }, C => { H.pose(C, 's', 320); H.fly(C, { im: 'spear', w: 130, v: 900, len: 350, r: 30, pow: 21, pierce: 1, tail: '#FFE9A0', shake: 4 }); }]],
     /* 갖바치 */
     hunt1: [
-      ['가죽 채찍', '#E0A060', 5, 4, '위력 5.5배씩 세 번', '긴 가죽 채찍을 세 번 휘둘러 앞쪽의 적을 때려요', { r: 130, aim: 1 }, C => { for (let i = 0; i < 3; i++) H.wait(C, i * 0.16, () => H.whip(C, i, 155, 5.5)); }],
+      ['가죽 채찍', '#E0A060', 5, 4, '위력 6.5배씩 세 번', '긴 가죽 채찍을 세 번 휘둘러 앞쪽의 적을 때려요', { r: 130, aim: 1 }, C => { for (let i = 0; i < 3; i++) H.wait(C, i * 0.16, () => H.whip(C, i, 155, 6.5)); }],
       ['가죽 갑옷 두르기', '#FFB85A', 28, 5, '', '12초 동안 받는 피해 −18%', { r: 240, own: 1 }, C => { H.buff(C, 12, '단단해졌어요!', { cut: 0.18 }); H.over(C, 'armor', 74); }, 1],
       ['무두질 망치', '#FFCF70', 8, 5, '위력 24배', '큰 나무망치로 땅을 내리쳐요. 둘레의 적이 1초 동안 기절해요', { r: 115 }, C => H.slam(C, { im: 'mallet', h: 120, r: 130, pow: 24, stun: 1, col: '#FFD98A' })]],
     /* 맹수 조련사 */
     hunt2: [
-      ['늑대 떼', '#A8C8FF', 6, 5, '위력 6배씩 세 번', '늑대 세 마리가 달려나가 적을 물어요', { r: 330 }, C => H.pack(C, '숲 늑대', 3, 50, 6)],
+      ['늑대 떼', '#A8C8FF', 6, 4, '위력 6배씩 세 번', '늑대 세 마리가 달려나가 적을 물어요', { r: 330 }, C => H.pack(C, '숲 늑대', 3, 50, 6)],
       ['매 내려치기', '#FFD9A0', 7, 4, '위력 22배', '하늘에서 매가 내리꽂혀 적 하나와 그 둘레를 할퀴어요', { r: 380 }, C => H.dive(C, 22)],
-      ['호랑이의 포효', '#FFA63D', 10, 7, '위력 24배', '큰 호랑이가 나타나 울부짖어요. 둘레의 적이 1초 동안 굳고 3초 동안 느려져요', { r: 170 }, C => H.roar(C, 190, 24)]],
+      ['호랑이의 포효', '#FFA63D', 10, 6, '위력 29배', '큰 호랑이가 나타나 울부짖어요. 둘레의 적이 1초 동안 굳고 3초 동안 느려져요', { r: 170 }, C => H.roar(C, 190, 29)]],
     /* 대장장이 */
     ore0: [
       ['망치 내리치기', '#FFB050', 6, 4, '위력 18배', '쇠망치로 땅을 내리쳐 불똥을 튀겨요. 둘레의 적이 0.8초 동안 기절해요', { r: 100 }, C => H.slam(C, { im: 'hammer', h: 112, r: 115, pow: 18, stun: 0.8, col: '#FF9A3D', hot: 1 })],
-      ['달군 쇠 휘두르기', '#FF7A3D', 6, 5, '위력 11배씩 두 번', '벌겋게 달군 쇠를 두 번 크게 휘둘러요', { r: 115, aim: 1 }, C => { for (let i = 0; i < 2; i++) H.wait(C, i * 0.2, () => H.blade(C, i, 130, 11)); }],
-      ['모루 떨어뜨리기', '#FFC27A', 10, 6, '위력 32배', '아주 무거운 모루가 적의 머리 위로 떨어져요. 1초 동안 기절해요', { r: 350 }, C => H.drop(C, { im: 'anvil', w: 128, x: C.tx, y: C.ty, r: 105, pow: 32, big: 1, on: m => H.sj.bind(m, 1) })]],
+      ['달군 쇠 휘두르기', '#FF7A3D', 6, 4, '위력 9.5배씩 두 번', '벌겋게 달군 쇠를 두 번 크게 휘둘러요', { r: 115, aim: 1 }, C => { for (let i = 0; i < 2; i++) H.wait(C, i * 0.2, () => H.blade(C, i, 130, 9.5)); }],
+      ['모루 떨어뜨리기', '#FFC27A', 10, 6, '위력 29배', '아주 무거운 모루가 적의 머리 위로 떨어져요. 1초 동안 기절해요', { r: 350 }, C => H.drop(C, { im: 'anvil', w: 128, x: C.tx, y: C.ty, r: 105, pow: 29, big: 1, on: m => H.sj.bind(m, 1) })]],
     /* 보석 세공사 */
     ore1: [
       ['보석 조각', '#FF6AA8', 5, 4, '위력 4.5배씩 여섯 개', '날카로운 보석 조각 여섯 개를 부채꼴로 쏘아요', { r: 240, aim: 1 }, C => H.fan(C, 6, 0.16, { im: ['ruby', 'sapph'], w: 26, v: 640, len: 300, r: 22, pow: 4.5, pierce: 1, spin: 9, tail: '#FF9AD8' })],
@@ -58,9 +58,9 @@
       ['무지개 빛줄기', '#FFE45C', 9, 7, '위력 4.5배씩 여섯 번', '보석에 빛을 모아 곧게 쏘아요. 일직선의 적이 여섯 번 맞아요', { r: 310, aim: 1 }, C => H.beam(C, 350, 6, 4.5)]],
     /* 화약장 */
     ore2: [
-      ['폭탄 던지기', '#FFA040', 5, 4, '위력 16배', '심지에 불을 붙인 폭탄을 던져요', { r: 320 }, C => H.lob(C, { im: 'bomb', w: 44, r: 105, pow: 16, fire: 1, spin: 6 })],
-      ['화차 일제 사격', '#FFC46A', 12, 7, '위력 4.6배씩 열 번', '불화살 열 발이 하늘에서 쏟아져요', { r: 350 }, C => H.rain(C, 10, 0.08, 84, { im: ['rocket'], w: 92, r: 66, pow: 4.6, fire: 1, arrow: 1 })],
-      ['화약통 터뜨리기', '#FF6A3D', 12, 7, '위력 36배', '화약통을 굴려 보내 크게 터뜨려요', { r: 300 }, C => H.lob(C, { im: 'keg', w: 62, r: 170, pow: 36, fire: 1, big: 1, T: 0.6, low: 1 })]],
+      ['폭탄 던지기', '#FFA040', 5, 4, '위력 15배', '심지에 불을 붙인 폭탄을 던져요', { r: 320 }, C => H.lob(C, { im: 'bomb', w: 44, r: 105, pow: 15, fire: 1, spin: 6 })],
+      ['화차 일제 사격', '#FFC46A', 12, 7, '위력 4.1배씩 열 번', '불화살 열 발이 하늘에서 쏟아져요', { r: 350 }, C => H.rain(C, 10, 0.08, 84, { im: ['rocket'], w: 92, r: 66, pow: 4.1, fire: 1, arrow: 1 })],
+      ['화약통 터뜨리기', '#FF6A3D', 12, 7, '위력 32배', '화약통을 굴려 보내 크게 터뜨려요', { r: 300 }, C => H.lob(C, { im: 'keg', w: 62, r: 170, pow: 32, fire: 1, big: 1, T: 0.6, low: 1 })]],
     /* 목수 */
     wood0: [
       ['통나무 굴리기', '#D8A05A', 6, 4, '위력 18배', '굵은 통나무를 앞으로 굴려 적을 밀어내요', { r: 290, aim: 1 }, C => H.fly(C, { im: 'log', w: 120, v: 430, len: 360, r: 46, pow: 18, pierce: 1, push: 46, roll: 1, low: 1, tail: '#C89858' })],
@@ -73,14 +73,14 @@
       ['짐 쏟기', '#C8A070', 12, 7, '위력 6.5배씩 일곱 번', '수레에 실은 상자와 자루가 적 위로 쏟아져요', { r: 330 }, C => H.rain(C, 7, 0.12, 80, { im: ['crate', 'sack'], w: 62, r: 78, pow: 6.5 })]],
     /* 부적 도사 */
     wood2: [
-      ['불 부적', '#FF8A4A', 5, 4, '위력 6배씩 세 장', '불타는 부적 세 장이 적을 쫓아가요', { r: 360 }, C => { for (let i = 0; i < 3; i++) H.wait(C, i * 0.1, () => H.fly(C, { im: 'talis', w: 20, v: 430, len: 620, r: 24, pow: 6, home: 1, turn: (i - 1) * 0.8, tail: '#FF9A4A', fire: 1, n: i })); }],
-      ['결박진', '#C48CFF', 14, 7, '0.5초마다 위력 3.6배', '부적 여덟 장이 바닥에 진을 쳐요. 4초 동안 안에 있는 적이 느려지고 처음 1.5초는 묶여요', { r: 320 }, C => H.circle(C, 130, 3.6)],
-      ['도깨비 방망이', '#6AA8FF', 10, 6, '위력 31배', '큰 도깨비가 나타나 방망이로 내리쳐요. 1초 동안 기절해요', { r: 340 }, C => H.ogre(C, 125, 31)]],
+      ['불 부적', '#FF8A4A', 5, 4, '위력 5배씩 세 장', '불타는 부적 세 장이 적을 쫓아가요', { r: 360 }, C => { for (let i = 0; i < 3; i++) H.wait(C, i * 0.1, () => H.fly(C, { im: 'talis', w: 20, v: 430, len: 620, r: 24, pow: 5, home: 1, turn: (i - 1) * 0.8, tail: '#FF9A4A', fire: 1, n: i })); }],
+      ['결박진', '#C48CFF', 14, 7, '0.5초마다 위력 4.4배', '부적 여덟 장이 바닥에 진을 쳐요. 4초 동안 안에 있는 적이 느려지고 처음 1.5초는 묶여요', { r: 320 }, C => H.circle(C, 130, 4.4)],
+      ['도깨비 방망이', '#6AA8FF', 10, 6, '위력 28배', '큰 도깨비가 나타나 방망이로 내리쳐요. 1초 동안 기절해요', { r: 340 }, C => H.ogre(C, 125, 28)]],
     /* 요리사 */
     fish0: [
-      ['끓는 국물 끼얹기', '#FF6A4A', 5, 4, '위력 15배', '펄펄 끓는 국물을 앞쪽에 끼얹어요. 맞은 적은 2초 동안 느려져요', { r: 130, aim: 1 }, C => H.splash(C, 155, 15)],
+      ['끓는 국물 끼얹기', '#FF6A4A', 5, 4, '위력 16배', '펄펄 끓는 국물을 앞쪽에 끼얹어요. 맞은 적은 2초 동안 느려져요', { r: 130, aim: 1 }, C => H.splash(C, 155, 16)],
       ['수라상', '#FFD86A', 30, 6, '', '체력 18%와 마나 12%를 회복하고 12초 동안 공격력과 마력 +8%. 마을에서도 쓸 수 있어요', { heal: 1 }, C => { if (!C.g) H.cure(C, 0.18, 0.12); H.buff(C, 12, '든든해요!'); }, 1],
-      ['식칼 돌리기', '#E8F0FF', 7, 5, '위력 4.6배씩 다섯 번', '식칼 네 자루가 내 둘레를 빙빙 돌며 적을 베어요. 움직이면서 쓸 수 있어요', { r: 105 }, C => H.orbit(C, { im: 'knife', w: 70, n: 4, R: 86, r: 118, pow: 4.6, hits: 5, T: 1.5 })]],
+      ['식칼 돌리기', '#E8F0FF', 7, 5, '위력 5배씩 다섯 번', '식칼 네 자루가 내 둘레를 빙빙 돌며 적을 베어요. 움직이면서 쓸 수 있어요', { r: 105 }, C => H.orbit(C, { im: 'knife', w: 70, n: 4, R: 86, r: 118, pow: 5, hits: 5, T: 1.5 })]],
     /* 어상 */
     fish1: [
       ['생선 던지기', '#9AD8FF', 5, 4, '위력 16배', '크고 싱싱한 생선을 던져요. 맞은 적은 0.6초 동안 어리둥절해요', { r: 310, aim: 1 }, C => H.fly(C, { im: 'fish', w: 84, v: 620, len: 360, r: 32, pow: 16, spin: 10, splash: 60, on: m => H.sj.bind(m, 0.6), tail: '#9AD8FF' })],
@@ -89,8 +89,8 @@
     /* 해적 */
     fish2: [
       ['갈고리 당기기', '#A8D8E8', 7, 4, '위력 17배', '갈고리를 던져 걸린 적을 내 앞으로 끌어와요 (보스는 끌려오지 않아요)', { r: 290, aim: 1 }, C => H.hook(C, 320, 17)],
-      ['배 대포', '#FFB05A', 11, 7, '위력 12배씩 세 번', '대포를 꺼내 앞쪽으로 세 발을 차례로 쏘아요', { r: 300, aim: 1 }, C => H.cannon(C, 12)],
-      ['해적 돌격', '#6AD8FF', 9, 6, '위력 24배', '물보라를 일으키며 돌격해요. 한 명이라도 맞히면 체력 5%를 회복해요', { r: 220, aim: 1, move: 1, len: 250 }, C => { let f = 0; H.rush(C, 250, { pow: 24, col: '#8FE8FF', els: 'water', on: () => { if (!f) { f = 1; H.cure(C, 0.05, 0); } } }); }]]
+      ['배 대포', '#FFB05A', 11, 7, '위력 11배씩 세 번', '대포를 꺼내 앞쪽으로 세 발을 차례로 쏘아요', { r: 300, aim: 1 }, C => H.cannon(C, 11)],
+      ['해적 돌격', '#6AD8FF', 9, 6, '위력 24배', '물보라를 일으키며 돌격해요. 한 명이라도 맞히면 체력 5%를 회복해요', { r: 220, aim: 1, move: 1, len: 250 }, C => { let f = 0; H.rush(C, 250, { pow: 24, col: '#8FE8FF', els: 'water', any: 1, on: () => { if (!f) { f = 1; H.cure(C, 0.05, 0); } } }); }]]
   };
   const BY = {}, LIST = [];
   Object.keys(SK).forEach(k => SK[k].forEach((r, i) => { const id = 'sb.' + k + i, j = SJ.jobOf(k); BY[id] = { id, k, i, name: r[0], col: r[1], cd: r[2], mpP: r[3], tx: r[4], desc: r[5], R: r[6], f: r[7], safe: !!r[8], need: NEED[i], job: j.J.n }; LIST.push(BY[id]); }));
@@ -106,14 +106,16 @@
   const icon = (() => { const C = {}; return (sk, z) => { const k = sk.id + z; if (C[k]) return C[k]; const im = img(sk.id), c = document.createElement('canvas'); c.width = c.height = z; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#1A2148'; x.fillRect(0, 0, z, z); if (im) { x.drawImage(im, 0, 0, z, z); C[k] = c; } return c; }; })();
   // 지금 쓸 수 없는 부직업 스킬을 칸에서 뺌 (부직업을 바꿨을 때)
   const clean = S => { const q = a => (Array.isArray(a) ? a.map(id => (id && is(id) && !has(S, id) ? null : id)) : a); S.slots = q(S.slots); if (S.alt) S.alt.s = q(S.alt.s); Object.values(S.wsl || {}).forEach(w => { if (w) { w.s = q(w.s); w.a = q(w.a); } }); };
-  Object.assign(SJ.EFF, { 'sb.herb11': s => { s.dmg += 12; s.spd += 10; }, 'sb.fish01': s => { s.atk *= 1.08; s.mag *= 1.08; }, 'sb.fish11': s => { s.goldP = (s.goldP || 0) + 15; s.crit += 6; } });
+  SJ.DMG['sb.herb11'] = 12;
+  Object.assign(SJ.EFF, { 'sb.herb11': s => { s.spd += 10; }, 'sb.fish01': s => { s.atk *= 1.08; s.mag *= 1.08; }, 'sb.fish11': s => { s.goldP = (s.goldP || 0) + 15; s.crit += 6; } });
 
   /* X: G · S() · ST() · sj(부직업 엔진) · hitMon · mDist · mPt · mBeam · moveMon · aim · nearest · Fx · float · say · cdK · town() 공격 스킬을 못 쓰는 곳인지 · spr(몬스터 그림) · sfx(종류) · net(id) · restat · dirty */
   function engine(X) {
     const { G, Fx, float } = X, O = [], W = []; let map = null, chk = 0;
     const base = () => Math.max(X.ST().atk, X.ST().mag), live = () => G.mons.filter(m => !m.dead && !m.pvp && !m.hidden), fx = (x, y, n, P, o) => Fx.burst(x, y, n, P, o), lim = m => !m.boss && !m.def.noCC && !m.def.noFx && !m.def.noKnock;
-    const hit = (C, m, v) => { if (C.g || m.dead) return; X.hitMon(m, base() * v * C.k, [], Object.assign({ js: true, noStun: true }, C.mj ? { mj: 1 } : { sb: 1 })); };
-    const area = (C, x, y, r, v, on) => { if (C.g) return; live().forEach(m => { if (X.mDist(m, x, y - 14) < r) { hit(C, m, v); if (on && !m.dead) on(m); } }); };
+    const hit = (C, m, v) => { if (C.g || m.dead) return false; const h = m.hp, d = X.hitMon(m, base() * v * C.k, [], Object.assign({ js: true, noStun: true }, C.mj ? { mj: 1 } : { sb: 1 })); return d > 0 || m.hp < h || !!m.dummy; };   // 막히거나 통하지 않았으면 false → 독이나 묶기도 걸리지 않음
+    const venom = (C, m, v) => X.sj.poison(m, base() * v * C.k * (1 + (X.ST().dmg || 0) / 100));   // 독도 힘만큼 세짐
+    const area = (C, x, y, r, v, on) => { if (C.g) return; live().forEach(m => { if (X.mDist(m, x, y - 14) < r) { if (hit(C, m, v) && on && !m.dead) on(m); } }); };
     const add = o => { o.t = 0; O.push(o); return o; }, shake = (C, n) => { if (!C.g) G.shake = Math.max(G.shake || 0, n); };
     const put = (c, n, x, y, w, o) => { const im = img(n); if (!im) return; o = o || {}; const h = w * im.height / im.width; c.save(); c.globalAlpha = o.a == null ? 1 : Math.max(0, Math.min(1, o.a)); c.translate(x, y); if (o.rot) c.rotate(o.rot); if (o.fx || o.fy) c.scale(o.fx ? -1 : 1, o.fy ? -1 : 1); c.drawImage(im, -w * (o.ax == null ? 0.5 : o.ax), -h * (o.ay == null ? 0.5 : o.ay), w, h); c.restore(); };
     const shade = (c, x, y, w, a) => { c.save(); c.fillStyle = `rgba(10,16,36,${a == null ? 0.3 : a})`; c.beginPath(); c.ellipse(x, y, w, w * 0.34, 0, 0, P2); c.fill(); c.restore(); };
@@ -122,9 +124,9 @@
     const boom = (C, x, y, r, big) => { Fx.nova(x, y - 16, r, ['fire', 'earth']); fx(x, y - 20, big ? 46 : 26, fire, { min: 80, max: big ? 330 : 230 }); Fx.shock(x, y - 10, y, big ? 1.1 : 0.7, '#FFB050'); shake(C, big ? 11 : 6); };
     const thud = (C, x, y, r, col, big) => { Fx.shock(x, y - 10, y, big ? 1 : 0.65, col || '#FFE0A0'); fx(x, y - 6, big ? 30 : 14, dust, { min: 50, max: big ? 240 : 170, up: -60, g: 260, flat: 0.5 }); shake(C, big ? 9 : 4); };
     const pose = (C, k, ms) => { if (C.g) return; G.poseK = k; G.poseUntil = performance.now() + (ms || 320); G.mot = null; G._aim = Math.atan2(C.dx, C.dy); if (Math.abs(C.dx) > 0.2) G.face = C.dx < 0 ? -1 : 1; };
-    const cone = (C, r, v, on) => { if (C.g) return; const p = C.me(), oy = p.y - 24; live().forEach(m => { const q = X.mPt(m, p.x, oy), a = q.x - p.x, b = q.y - oy, d = Math.hypot(a, b); if (d < r + q.rad && (d < 30 + q.rad || (a * C.dx + b * C.dy) / (d || 1) > 0.2)) { hit(C, m, v); if (on && !m.dead) on(m); } }); };
+    const cone = (C, r, v, on) => { if (C.g) return; const p = C.me(), oy = p.y - 24; live().forEach(m => { const q = X.mPt(m, p.x, oy), a = q.x - p.x, b = q.y - oy, d = Math.hypot(a, b); if (d < r + q.rad && (d < 30 + q.rad || (a * C.dx + b * C.dy) / (d || 1) > 0.2)) { if (hit(C, m, v) && on && !m.dead) on(m); } }); };
     H = {
-      sj: X.sj, base, hit, pose, ST: X.ST, soft: C => 1 + (C.k - 1) / 2, no: t => { X.say(t, 1.6); return false; }, pop: (x, y, r, col) => Fx.shock(x, y - 20, y, r / 80, col),
+      sj: X.sj, venom, base, hit, pose, ST: X.ST, soft: C => 1 + (C.k - 1) / 2, no: t => { X.say(t, 1.6); return false; }, pop: (x, y, r, col) => Fx.shock(x, y - 20, y, r / 80, col),
       wait: (C, t, f) => { if (t <= 0) f(); else W.push({ t, f }); },
       cure(C, hp, mp) { const s = X.S(), T = X.ST(); if (G.dead || s.hp <= 0) return; const h = Math.round(T.hp * hp * H.soft(C)); s.hp = Math.min(T.hp, s.hp + h); if (mp) s.mp = Math.min(T.mp, s.mp + T.mp * mp * H.soft(C)); float(G.px, G.py - 72, '+' + h.toLocaleString('ko-KR'), '#3DDC84'); Fx.heal(G.px, G.py - 28, hp > 0.1); },
       buff(C, t, say, o) { const p = C.me(); Fx.nova(p.x, p.y - 24, 70, ['light']); fx(p.x, p.y - 26, 22, [C.col, '#FFFFFF', C.col], { up: -70, max: 130 }); if (C.g) return; X.sj.put(C.id, t, 1, C.id, o); float(p.x, p.y - 92, say, C.col); },
@@ -144,7 +146,7 @@
             if (q.home) { if (!o.m || o.m.dead) o.m = live().sort((u, v) => X.mDist(u, o.x, o.yy) - X.mDist(v, o.x, o.yy))[C.g ? 0 : q.n || 0] || live()[0]; if (o.m && o.d > 50) { let da = Math.atan2(o.m.y - o.m.spr.h / 2 - o.yy, o.m.x - o.x) - o.a; while (da > Math.PI) da -= P2; while (da < -Math.PI) da += P2; o.a += Math.max(-9 * dt, Math.min(9 * dt, da)); } }
             if (o.dir < 0) { const e = C.me(); o.a = Math.atan2(e.y - 24 - o.yy, e.x - o.x); if (Math.hypot(e.x - o.x, e.y - 24 - o.yy) < 26) return false; }
             const s = q.v * dt; o.x += Math.cos(o.a) * s; o.yy += Math.sin(o.a) * s; o.d += s; o.r += (q.spin || 0) * dt; o.tr.push([o.x, o.yy]); if (o.tr.length > 9) o.tr.shift();
-            if (!C.g) for (const m of live()) { if (o.hs.has(m) || X.mDist(m, o.x, o.yy) > q.r) continue; o.hs.add(m); if (q.splash) { area(C, m.x, m.y, q.splash, q.pow, q.on); fx(m.x, m.y - 24, 20, ['#FFFFFF', '#BFE8FF', '#5AB8FF'], { g: 260, up: -60 }); return false; } hit(C, m, q.pow); if (!m.dead && q.on) q.on(m); if (!m.dead && q.push && lim(m)) X.moveMon(m, Math.cos(o.a) * q.push, Math.sin(o.a) * q.push); if (q.shake) shake(C, q.shake); if (q.fire) fx(m.x, m.y - 24, 12, fire, { max: 160 }); if (q.fxh) q.fxh(m); if (!q.pierce) return false; }
+            if (!C.g) for (const m of live()) { if (o.hs.has(m) || X.mDist(m, o.x, o.yy) > q.r) continue; o.hs.add(m); if (q.splash) { area(C, m.x, m.y, q.splash, q.pow, q.on); fx(m.x, m.y - 24, 20, ['#FFFFFF', '#BFE8FF', '#5AB8FF'], { g: 260, up: -60 }); return false; } if (hit(C, m, q.pow) && !m.dead && q.on) q.on(m); if (!m.dead && q.push && lim(m)) X.moveMon(m, Math.cos(o.a) * q.push, Math.sin(o.a) * q.push); if (q.shake) shake(C, q.shake); if (q.fire) fx(m.x, m.y - 24, 12, fire, { max: 160 }); if (q.fxh) q.fxh(m); if (!q.pierce) return false; }
             if (q.roll && Math.random() < dt * 30) fx(o.x, o.yy + 12, 2, dust, { max: 70, up: -30 });
             if (o.dir > 0 && o.d > q.len) { if (q.back) { o.dir = -1; o.hs.clear(); return true; } return false; }
           },
@@ -198,13 +200,13 @@
       /* 나무 */
       fence(C, r, pow) { const p0 = C.me(), x0 = p0.x, y0 = p0.y; area(C, x0, y0, r, pow, m => { if (lim(m)) { const d = Math.hypot(m.x - x0, m.y - y0) || 1; X.moveMon(m, (m.x - x0) / d * 60, (m.y - y0) / d * 60); } }); thud(C, x0, y0, r, '#F0C070', 1); for (let i = 0; i < 6; i++) { const q = i * P2 / 6 + 0.5, x = x0 + Math.cos(q) * 84, y = y0 + Math.sin(q) * 52 + 10; add({ T: 2.2, y: () => y, drp: (c, o) => { const k = Math.min(1, o.t * 7), e = k < 1 ? k : 1; c.save(); c.beginPath(); c.rect(x - 50, y - 90, 100, 92); c.clip(); put(c, 'fence', x, y + 64 * (1 - e), 58, { ay: 1, a: (2.2 - o.t) * 2 }); c.restore(); } }); } },
       beamFall(C, len, pow) {
-        H.pose(C, 'a', 460); const p0 = C.me(), a = Math.atan2(C.dy, C.dx), x0 = p0.x + C.dx * 20, y0 = p0.y + C.dy * 20, T = 0.34; add({ T: T + 0.45, y: () => y0 + Math.max(0, C.dy * len) + 14, upd: o => { if (!o.hit && o.t >= T) { o.hit = 1; if (!C.g) live().forEach(m => { if (X.mBeam(m, x0, y0 - 14, C.dx, C.dy, len, 74)) { hit(C, m, pow); if (!m.dead) X.sj.bind(m, 1); } }); [0.3, 0.65, 1].forEach(u => thud(C, x0 + C.dx * len * u, y0 + C.dy * len * u, 60, '#FFD08A', u === 1)); } },
+        H.pose(C, 'a', 460); const p0 = C.me(), a = Math.atan2(C.dy, C.dx), x0 = p0.x + C.dx * 20, y0 = p0.y + C.dy * 20, T = 0.34; add({ T: T + 0.45, y: () => y0 + Math.max(0, C.dy * len) + 14, upd: o => { if (!o.hit && o.t >= T) { o.hit = 1; if (!C.g) live().forEach(m => { if (X.mBeam(m, x0, y0 - 14, C.dx, C.dy, len, 74)) { if (hit(C, m, pow) && !m.dead) X.sj.bind(m, 1); } }); [0.3, 0.65, 1].forEach(u => thud(C, x0 + C.dx * len * u, y0 + C.dy * len * u, 60, '#FFD08A', u === 1)); } },
           drp: (c, o) => { const k = Math.min(1, o.t / T), e = k * k, up = Math.PI / 2 * (1 - e), L = Math.cos(up) * len, h = Math.sin(up) * len * 0.9, x1 = x0 + C.dx * L, y1 = y0 + C.dy * L - h, d = Math.hypot(x1 - x0, y1 - y0), w = 40, al = o.t > T ? 1 - (o.t - T) / 0.45 : 1; c.save(); c.globalAlpha = al; c.translate(x0, y0 - 8); c.rotate(Math.atan2(y1 - y0, x1 - x0)); const g = c.createLinearGradient(0, -w / 2, 0, w / 2); g.addColorStop(0, '#E8BC80'); g.addColorStop(0.45, '#C08A4A'); g.addColorStop(1, '#6A431E'); c.fillStyle = '#2A1810'; c.fillRect(-3, -w / 2 - 3, d + 6, w + 6); c.fillStyle = g; c.fillRect(0, -w / 2, d, w); c.strokeStyle = 'rgba(90,54,22,.55)'; c.lineWidth = 1.5; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(0, -w / 2 + 5 + i * 6); c.bezierCurveTo(d * 0.3, -w / 2 + 2 + i * 6, d * 0.6, -w / 2 + 9 + i * 6, d, -w / 2 + 5 + i * 6); c.stroke(); } c.fillStyle = '#3A2A20'; [0.06, 0.92].forEach(u => c.fillRect(d * u, -w / 2 - 2, 9, w + 4)); c.restore(); } });
       },
       // 돌진 (그림만일 때는 지나간 자국만)
       rush(C, len, q) {
         const p0 = C.me(); Fx.dash(p0.x, p0.y - 22, C.dx, C.dy, len); fx(p0.x, p0.y - 12, 18, q.els === 'water' ? ['#FFFFFF', '#BFE8FF', '#5AB8FF'] : q.els === 'dark' ? ['#8CFF7A', '#3E9E58', '#C9FFB0'] : dust, { max: 180 });
-        if (C.g) return; H.pose(C, 's', 420); G.dash = { dx: C.dx, dy: C.dy, left: len, hit: new Set(), dmg: base() * q.pow * C.k, els: [], color: q.col, opt: Object.assign({ js: true, noStun: true }, C.mj ? { mj: 1 } : { sb: 1 }), on: q.on }; G.inv = Math.max(G.inv || 0, 0.4); shake(C, 4);
+        if (C.g) return; H.pose(C, 's', 420); G.dash = { dx: C.dx, dy: C.dy, left: len, sb: 1, hit: new Set(), dmg: base() * q.pow * C.k, els: [], color: q.col, opt: Object.assign({ js: true, noStun: true }, C.mj ? { mj: 1 } : { sb: 1 }), on: q.on && (m => { if (q.any || !m.dead) q.on(m); }) }; G.inv = Math.max(G.inv || 0, 0.4); shake(C, 4);
         if (q.cart) add({ T: 0.55, y: () => G.py + 3, drp: (c, o) => { put(c, 'ox', G.px + C.dx * 20, G.py + 4, 138, { ay: 1, fx: C.dx < 0, a: (0.55 - o.t) * 5 }); } });
       },
       /* 부적 */

@@ -323,7 +323,7 @@
     return {
       gain, learn, cur, statHtml, jobHtml, chiefHtml, take: src => (src && src.pvp ? 1 : 1 - (X0.ST().mjCut || 0)),
       click(d) { if (d.mjask) { ask = ask === d.mjask ? null : d.mjask; return true; } if (d.mjgo) { ask = null; choose(d.mjgo); return true; } if (d.mjw) { G.mjW = G.mjW === d.mjw ? '' : d.mjw; return true; } return false; },
-      kill(m) { if (!held(S(), X0.ST()) || m.lvl < S().lv - CFG.GAP) return; gain((m.boss || m.def.kind === 'boss' ? CFG.BOSS : CFG.KILL) + (performance.now() - (m._mk || -1e9) < 4000 ? CFG.SKILL : 0)); },
+      kill(m) { if (!held(S(), X0.ST()) || m.lvl < S().lv - CFG.GAP) return; gain((m.boss || (m.def || {}).kind === 'boss' ? CFG.BOSS : CFG.KILL) + (performance.now() - (m._mk || -1e9) < 4000 ? CFG.SKILL : 0)); m._mk = 0; },
       tick(dt) { if ((chk -= dt) <= 0) { chk = 0.5; learn(); } }
     };
   }

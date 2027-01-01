@@ -7,7 +7,7 @@
  *  JOB  : 채집 종류마다 [착한 길, 중간 길, 어둠의 길] { n 이름, d 한 줄, up(x) 늘 켜진 힘 글, top 숙련도 50의 힘 }   x = 숙련도 ÷ 50
  *  ITEM : 만드는 물건 30가지 [id, 이름, 재료, 필요한 숙련도, 갈래, 설명] · 한 번에 N개 · 누구나 쓸 수 있고, 그 부직업을 가진 사람이 쓰면 숙련도만큼 세짐 (최대 1.6배)
  *  숙련도 : 0~50, SUM[n] = 3000×(n/50)^1.6
- *    ① 짝이 되는 채집 1번 +1  ② 물건 만들기 +6 · +12 (장비를 만드는 직업은 장비 만들기 +10~40)
+ *    ① 짝이 되는 채집 1번 +1  ② 물건 만들기 = 재료 수 × 2 · × 4 (재료 세 개면 +6 · +12, 어느 직업이든 재료 하나의 값이 같음 · 장비를 만드는 직업은 장비 만들기 +10~40)
  *    ③ 길의 일: 착한 길 = 이장에게 물건을 나누어 마을 돕기, 중간 길 = 이장에게 납품하고 골드 받기 (하루 세 마을, 한 번 +40 · +60)
  *       어둠의 길 = 만든 물건으로 적 쓰러뜨리기 +1 (하루 120마리), 보부상·상단 습격 성공 +30
  *  ※ 값을 고칠 때: 물건 파는 값은 「살 수 없는 채집물」 값만 더한 것 → 시장에서 재료를 사서 골드를 불릴 수 없음
@@ -15,7 +15,7 @@
 (function () {
   'use strict';
   const D = window.GoRPGData, ITEMS = D.ITEMS, GA = window.GoRPGGather, KD = GA.KIND, KS = ['herb', 'hunt', 'ore', 'wood', 'fish'];
-  const CFG = { FEE: 50000, NEED: 50, MAX: 1, N: 2, PTS: [6, 12], WORK: [40, 60], WORKN: 5, DAY: 3, KILLS: 120, RAID: 30, FOND: 3, DARK: 10, CAUGHT: 0.05 };   // MAX 한 번에 켤 수 있는 부직업 수 (5 로 바꾸면 채집마다 하나씩)
+  const CFG = { FEE: 50000, NEED: 50, MAX: 1, N: 2, PTS: [2, 4], WORK: [40, 60], WORKN: 5, DAY: 3, KILLS: 120, RAID: 30, FOND: 3, DARK: 10, CAUGHT: 0.05 };   // MAX 한 번에 켤 수 있는 부직업 수 (5 로 바꾸면 채집마다 하나씩)
   const PATH = [['착한 길', '#7CF0A0'], ['중간 길', '#FFD23F'], ['어둠의 길', '#C9A0FF']], PMAX = 50, SUM = Array.from({ length: PMAX + 1 }, (_, n) => Math.round(3000 * (n / PMAX) ** 1.6));
   const p0 = v => Math.round(v * 10) / 10;
   const JOB = {
@@ -45,7 +45,7 @@
     herb: [
       [['tang', '십전탕', { herbs: 2, danggui: 2 }, 'heal', '체력 35%와 마나 20%를 바로 회복해요. 20초마다 쓸 수 있어요'], ['uhwang', '우황청심환', { insam: 2, hasuo: 1 }, 'heal', '나쁜 상태를 모두 풀고 30초 동안 받는 피해를 10% 줄여요. 40초마다 쓸 수 있어요']],
       [['boyak', '기운 보약', { danggui: 2, insam: 1 }, 'eat', '5분 동안 공격력과 마력 +6%'], ['nalhwan', '날쌘 환', { insam: 1, hasuo: 1 }, 'eat', '5분 동안 이동 속도 +12%, 치명타 확률 +4%']],
-      [['dokbyeong', '무기 독', { dokcho: 3 }, 'tool2', '60초 동안 모든 공격에 독이 묻어요. 3초 동안 맞힌 피해의 30%를 더 줘요'], ['dokyeon', '독 연기 병', { dokcho: 4, hasuo: 1 }, 'throw', '독 연기가 6초 동안 퍼져 안에 있는 적을 느리게 하고 피해를 줘요. 12초마다 던질 수 있어요']]],
+      [['dokbyeong', '무기 독', { dokcho: 3 }, 'tool2', '60초 동안 모든 공격에 독이 묻어요. 3초 동안 맞힌 피해의 20%를 더 줘요'], ['dokyeon', '독 연기 병', { dokcho: 4, hasuo: 1 }, 'throw', '독 연기가 6초 동안 퍼져 안에 있는 적을 느리게 하고 피해를 줘요. 12초마다 던질 수 있어요']]],
     hunt: [
       [['olmu', '올무 덫', { rabbit: 2, roe: 1 }, 'trap', '발밑에 놓아요. 밟은 적이 다치고 2초 동안 묶여요. 8초마다 놓을 수 있어요'], ['yukpo', '사냥꾼의 육포', { roe: 2, antler: 1 }, 'eat', '5분 동안 1초마다 체력 0.6% 회복, 방어력 +5%']],
       [['deotot', '가죽 덧옷', { rabbit: 2, roe: 2 }, 'tool', '10분 동안 물리 방어 +5%'], ['gajuksin', '튼튼한 가죽신', { roe: 2, sable: 1 }, 'tool', '10분 동안 이동 속도 +10%, 방어력 +5%']],
@@ -57,7 +57,7 @@
     wood: [
       [['bangpae', '나무 방패', { oak: 2, zelkova: 1 }, 'shield', '60초 동안 최대 체력의 15%만큼 피해를 대신 막아요. 40초마다 쓸 수 있어요'], ['sonjabi', '다듬은 손잡이', { birch: 2, yew: 1 }, 'tool', '10분 동안 치명타 확률 +4%, 치명타 피해 +10%']],
       [['sure', '나무 수레', { pine: 3, oak: 2 }, 'tool', '10분 동안 채집에서 하나 더 얻을 확률 +20%'], ['bagu', '짐바구니', { zelkova: 2, birch: 1 }, 'tool', '10분 동안 채집이 25% 빨라지고 이동 속도 +5%']],
-      [['jeoju', '저주 부적', { pine: 2, birch: 1 }, 'throw', '둘레의 적이 6초 동안 저주에 걸려 피해를 20% 더 받고 느려져요. 15초마다 쓸 수 있어요'], ['dokbu', '도깨비 부적', { yew: 1, birch: 1 }, 'call', '도깨비가 나타나 60초 동안 함께 싸워요']]],
+      [['jeoju', '저주 부적', { pine: 2, birch: 1 }, 'throw', '둘레의 적이 5초 동안 저주에 걸려 피해를 20% 더 받고 느려져요. 15초마다 쓸 수 있어요'], ['dokbu', '도깨비 부적', { yew: 1, birch: 1 }, 'call', '도깨비가 나타나 60초 동안 함께 싸워요']]],
     fish: [
       [['gui', '생선구이', { fgoby: 2, feunuh: 1 }, 'eat', '5분 동안 최대 체력 +6%'], ['yongbong', '용봉탕', { fmullet: 2, feel: 1 }, 'eat', '5분 동안 최대 체력과 마나 +6%, 공격력과 마력 +4%']],
       [['jeolim', '소금 절임 생선', { fgoby: 3, feunuh: 2 }, 'good', '장터에 팔거나 이장 댁에 납품해요'], ['jinsang', '진상품 상자', { feel: 1, fsturgeon: 1 }, 'good', '귀한 물고기를 담은 상자예요. 약방에 팔거나 이장 댁에 납품해요']],
@@ -80,15 +80,17 @@
   const SHOT = ['bw', 'gn', 'sr'], MAGIC = ['st', 'fn'];
   const EFF = {   // 지니는 동안의 힘 (q = 세기 1~1.6)
     sj_boyak: (s, q) => { s.atk *= 1 + 0.06 * q; s.mag *= 1 + 0.06 * q; }, sj_nalhwan: (s, q) => { s.spd += 12 * q; s.crit += 4 * q; }, sj_yukpo: (s, q) => { s.def *= 1 + 0.05 * q; },
-    sj_deotot: (s, q) => { s.pdef += 5 * q; }, sj_gajuksin: (s, q) => { s.spd += 10 * q; s.def *= 1 + 0.05 * q; }, sj_sutdol: (s, q) => { s.dmg += 5 * q; }, sj_soepan: (s, q) => { s.def *= 1 + 0.1 * q; },
+    sj_deotot: (s, q) => { s.pdef += 5 * q; }, sj_gajuksin: (s, q) => { s.spd += 10 * q; s.def *= 1 + 0.05 * q; }, sj_soepan: (s, q) => { s.def *= 1 + 0.1 * q; },
     sj_norigae: (s, q) => { s.goldP = (s.goldP || 0) + 15 * q; }, sj_guseul: (s, q) => { Object.keys(s.edefs).forEach(e => { s.edefs[e] += 6 * q; }); s.mpRegen += 20 * q; }, sj_sonjabi: (s, q) => { s.crit += 4 * q; s.critD += 0.1 * q; }, sj_bagu: (s, q) => { s.spd += 5 * q; },
-    sj_gui: (s, q) => { s.hp *= 1 + 0.06 * q; }, sj_yongbong: (s, q) => { s.hp *= 1 + 0.06 * q; s.mp *= 1 + 0.06 * q; s.atk *= 1 + 0.04 * q; s.mag *= 1 + 0.04 * q; }, sj_gitbal: (s, q) => { s.dmg += 8 * q; }
+    sj_gui: (s, q) => { s.hp *= 1 + 0.06 * q; }, sj_yongbong: (s, q) => { s.hp *= 1 + 0.06 * q; s.mp *= 1 + 0.06 * q; s.atk *= 1 + 0.04 * q; s.mag *= 1 + 0.04 * q; }
   };
+  const DMG = { sj_sutdol: 5, sj_gitbal: 8 };   // 켜진 동안 주는 피해 +% : 힘을 많이 찍은 사람에게도 글에 적힌 만큼 세지도록 힘과 더하지 않고 따로 곱함 (sj.mul)
   let B = [], off = false;   // B = 지금 켜진 것 [{ id, t 남은 초, T, q 세기 }]
   function stat(S, s) {
     const x = k => X0(S, k), h = x('hunt0'); if (h) { if (MAGIC.includes(s.wt)) s.mpRegen += 30 * h; else if (SHOT.includes(s.wt)) s.crit += 6 * h; }
     s.pdef += 4 * x('hunt1'); s.critD += 0.15 * x('ore1'); s.spd += 8 * x('wood1'); s.goldP = (s.goldP || 0) + 10 * x('fish1'); if (top(S, 'fish0')) s.hp *= 1.05; if (!off) B.forEach(b => { if (EFF[b.id]) EFF[b.id](s, b.q); });
-    const cap = D.STAT.defCap, r1 = v => Math.round(v * 10) / 10; s.pdef = Math.min(cap, r1(s.pdef)); Object.keys(s.edefs).forEach(e => { s.edefs[e] = Math.min(cap, r1(s.edefs[e])); }); s.spd = Math.min(D.STAT.spdMax || 100, r1(s.spd)); s.crit = r1(s.crit); s.dmg = r1(s.dmg); s.mpRegen = r1(s.mpRegen); s.goldP = r1(s.goldP); s.critD = Math.round(s.critD * 100) / 100; ['atk', 'mag', 'def', 'hp', 'mp'].forEach(k => { s[k] = Math.max(1, Math.round(s[k])); });
+    const cap = D.STAT.defCap, r1 = v => Math.round(v * 10) / 10, ov = (v, c) => Math.max(0, v - c); s.sjo = [ov(s.spd, D.STAT.spdMax || 100), ov(s.pdef, cap) + Math.min(...Object.values(s.edefs).map(v => ov(v, cap)))];   // 이미 최대라서 넘친 이동 속도와 방어 → 절반은 주는 피해와 받는 피해로 (sj.mul · sj.take)
+    s.pdef = Math.min(cap, r1(s.pdef)); Object.keys(s.edefs).forEach(e => { s.edefs[e] = Math.min(cap, r1(s.edefs[e])); }); s.spd = Math.min(D.STAT.spdMax || 100, r1(s.spd)); s.crit = r1(s.crit); s.dmg = r1(s.dmg); s.mpRegen = r1(s.mpRegen); s.goldP = r1(s.goldP); s.critD = Math.round(s.critD * 100) / 100; ['atk', 'mag', 'def', 'hp', 'mp'].forEach(k => { s[k] = Math.max(1, Math.round(s[k])); });
   }
 
   /* X: G · S() · ST() · Fx · float · say · item · take · count · restat · dirty(now) · hitMon · mDist · nearest(r) · aim(r) · spr(이름) 몬스터 그림 · icon(id) · fond(마을, n) · town() 지금 마을 · redraw */
@@ -122,24 +124,25 @@
       else if (id === 'sj_dokyeon') { const a = aimAt(300); L.zone.push({ x: a.x, y: a.y, r: 92, t: 6, k: 0.1, d: base() * 0.55 * q }); Fx.burst(a.x, a.y - 14, 30, ['#7DFF6A', '#3E9E58', '#C9FFB0'], { min: 30, max: 120 }); }
       else if (id === 'sj_jilryeo') { const a = aimAt(300); boomAt(a.x, a.y, 92, base() * 2.5 * q); }
       else if (id === 'sj_geumul') { const a = aimAt(280); near(a.x, a.y, 130).forEach(m => { strike(m, base() * 1.5 * q); if (!m.dead) bind(m, 2); }); L.boom.push({ x: a.x, y: a.y, r: 130, t: 0, net: 1 }); }
-      else if (id === 'sj_jeoju') { const T = 6 * (1 + 0.5 * x('wood2')); near(G.px, G.py, 250).forEach(m => { mark(m); m._sjc = performance.now() + T * 1000; if (!m.def.noCC && !m.def.noFx) m.curse = Math.max(m.curse || 0, boss(m) ? T * 0.6 : T); slow(m, 3); m.aggro = true; }); Fx.nova(G.px, G.py - 24, 250, ['dark', 'dark']); }
+      else if (id === 'sj_jeoju') { const T = 5 * (1 + 0.5 * x('wood2')); near(G.px, G.py, 250).forEach(m => { mark(m); m._sjc = performance.now() + T * 1000; if (!m.def.noCC && !m.def.noFx) m.curse = Math.max(m.curse || 0, boss(m) ? T * 0.6 : T); slow(m, 3); m.aggro = true; }); Fx.nova(G.px, G.py - 24, 250, ['dark', 'dark']); }
       else if (it.k === 'trap') { L.trap.push({ id, x: G.px, y: G.py, t: 60, arm: 0.6, q }); while (L.trap.length > 3) L.trap.shift(); }
-      else if (it.k === 'call') { const nm = { sj_mikki: '숲 늑대', sj_bummikki: '북쪽 숲 호랑이', sj_dokbu: '다리 밑 도깨비' }[id], c = id === 'sj_dokbu' ? 'wood2' : 'hunt2', w = { sj_mikki: [0.42, 1, 46], sj_bummikki: [0.7, 1.2, 62], sj_dokbu: [0.6, 1.1, 58] }[id], k = c === 'hunt2' && top(S(), 'hunt2') ? 2 : 1; L.pet = []; for (let i = 0; i < k; i++) { L.pet.push({ id, nm, c, x: G.px + (i ? 40 : -40), y: G.py + 6, t: 60, cd: 0.5, d: w[0] * q * (k > 1 ? 0.65 : 1), at: w[1], h: w[2], f: 1, ph: i * 2 }); } Fx.burst(G.px, G.py - 20, 24, Fx.pal(c === 'wood2' ? 'dark' : 'earth')); }
+      else if (it.k === 'call') { const nm = { sj_mikki: '숲 늑대', sj_bummikki: '북쪽 숲 호랑이', sj_dokbu: '다리 밑 도깨비' }[id], c = id === 'sj_dokbu' ? 'wood2' : 'hunt2', w = { sj_mikki: [0.42, 1, 46], sj_bummikki: [0.7, 1.2, 62], sj_dokbu: [0.42, 1.1, 58] }[id], k = c === 'hunt2' && top(S(), 'hunt2') ? 2 : 1; L.pet = []; for (let i = 0; i < k; i++) { L.pet.push({ id, nm, c, x: G.px + (i ? 40 : -40), y: G.py + 6, t: 60, cd: 0.5, d: w[0] * q * (k > 1 ? 0.65 : 1), at: w[1], h: w[2], f: 1, ph: i * 2 }); } Fx.burst(G.px, G.py - 20, 24, Fx.pal(c === 'wood2' ? 'dark' : 'earth')); }
       X.say(`${n}을(를) 썼어요`, 1.8); X.dirty(); return true;
     }
     function put(id, T, q, slot, o) { const two = slot === 'eat' && top(S(), 'herb1'); B = B.filter(b => b.id !== id); const same = B.filter(b => b.slot === slot); if (same.length >= (two ? 2 : 1)) B.splice(B.indexOf(same[0]), 1); B.push(Object.assign({ id, t: T, T, q, slot }, o)); X.restat(); Fx.burst(G.px, G.py - 28, 18, Fx.pal('light')); }
     /* ---------- 때리고 맞을 때 (game.js 가 부름) ---------- */
     const raider = m => ['cguard', 'ped', 'cart', 'cop'].includes(m.rd);
     const H = {
-      pct: m => { let v = 8 * x('hunt0'); if (raider(m)) v += 20 * x('fish2'); if (top(S(), 'wood2') && m.curse > 0) v += 10; if (m._sbM > performance.now()) v += 20; return v; },
+      // 주는 피해에 곱하는 값 (힘의 +%와 더하지 않고 곱함 → 스탯을 어떻게 찍었든 같은 만큼 세짐)
+      mul: m => { let v = (1 + 0.08 * x('hunt0')) * (1 + (X.ST().sjo || [0])[0] / 200); if (raider(m)) v *= 1 + 0.2 * x('fish2'); if (top(S(), 'wood2') && m.curse > 0) v *= 1.1; if (m._sbM > performance.now()) v *= 1.2; if (!off) B.forEach(b => { if (DMG[b.id]) v *= 1 + DMG[b.id] * b.q / 100; }); return v; },
       crit: m => (top(S(), 'herb2') && m.psn ? 10 : 0),
-      hit(m, d, opt) { if (opt && opt.sb) m._sk = performance.now(); if (opt && opt.mj) m._mk = performance.now(); if (m.dummy || (opt && opt.sj) || quiet()) return; const b = buff('sj_dokbyeong'), g = buff('sj_gitbal'); if (b && !(opt && opt.psn)) poison(m, d * 0.05 * b.q); if (g && S().hp > 0 && !G.dead) { S().hp = Math.min(X.ST().hp, S().hp + Math.min(X.ST().hp * 0.02, d * 0.01 * g.q * (top(S(), 'fish2') ? 2 : 1))); if (g) mark(m); } },   // 0.5초마다 5%씩 여섯 번 = 30%
-      take(src) { if (src && src.pvp) return 1; let k = 1 - 0.04 * x('wood0'); const w = X.ST().wt; if (!SHOT.includes(w) && !MAGIC.includes(w)) k *= 1 - 0.06 * x('hunt0'); if (!quiet()) { const u = buff('sj_uhwang'), p = buff('sj_soepan'); if (u) k *= 1 - 0.1 * u.q; if (p) k *= 1 - 0.03 * p.q; B.forEach(b => { if (b.cut) k *= 1 - b.cut; }); } return k; },
+      hit(m, d, opt) { if (opt && opt.sb) m._sk = performance.now(); if (opt && opt.mj) m._mk = performance.now(); if (m.dummy || (opt && opt.sj) || quiet()) return; const b = buff('sj_dokbyeong'), g = buff('sj_gitbal'); if (b && !(opt && opt.psn)) poison(m, d * 0.035 * b.q); if (g && S().hp > 0 && !G.dead) { S().hp = Math.min(X.ST().hp, S().hp + Math.min(X.ST().hp * 0.02, d * 0.01 * g.q * (top(S(), 'fish2') ? 2 : 1))); if (g) mark(m); } },   // 0.5초마다 3.5%씩 여섯 번 = 20%쯤
+      take(src) { if (src && src.pvp) return 1; let k = (1 - 0.04 * x('wood0')) * (1 - (X.ST().sjo || [0, 0])[1] / 200); const w = X.ST().wt; if (!SHOT.includes(w) && !MAGIC.includes(w)) k *= 1 - 0.06 * x('hunt0'); if (!quiet()) { const u = buff('sj_uhwang'), p = buff('sj_soepan'); if (u) k *= 1 - 0.1 * u.q; if (p) k *= 1 - 0.03 * p.q; B.forEach(b => { if (b.cut) k *= 1 - b.cut; }); } return k; },
       absorb(d, src) { if (!shield || (src && src.pvp)) return d; const a = Math.min(shield.hp, d); shield.hp -= a; float(G.px, G.py - 84, '방패 −' + F(a), '#FFD9A0'); if (shield.hp <= 0) { shield = null; Fx.burst(G.px, G.py - 24, 16, ['#8A5A2B', '#D8A05A']); } return Math.max(0, Math.round(d - a)); },
       revive() { if (!top(S(), 'herb0') || G.dead || G.duel || S().hp > 0 || Date.now() - (sj().rv || 0) < 600e3) return false; sj().rv = Date.now(); S().hp = Math.round(X.ST().hp * 0.3); G.inv = 1.5; G.texts.push({ x: G.px, y: G.py - 86, text: '기사회생!', color: '#7CF0A0', t: 0, big: true }); Fx.nova(G.px, G.py - 24, 120, ['light', 'wind']); X.dirty(); return true; },
       kill(m) {
         if (top(S(), 'hunt0') && !G.dead && S().hp > 0) { S().hp = Math.min(X.ST().hp, S().hp + X.ST().hp * 0.03); S().mp = Math.min(X.ST().mp, S().mp + X.ST().mp * 0.03); }
-        const nw = performance.now(), k = nw - (m._sk || -1e9) < 8000 ? sj().on[0] : nw - (m._sj || -1e9) < 8000 && sj().on.find(q => jobOf(q).p === 2); if (!k || m.lvl < S().lv - 15) return; const d = day(); if (d[2] < CFG.KILLS) { d[2]++; gain(k, 1); if (d[2] === CFG.KILLS) X.say('오늘 적을 쓰러뜨려 올릴 수 있는 부직업 숙련도를 모두 채웠어요', 3); }
+        const nw = performance.now(), on0 = sj().on[0], k = nw - (m._sk || -1e9) < 8000 ? on0 : nw - (m._sj || -1e9) < 8000 && sj().on.find(q => jobOf(q).p === 2); m._sk = m._sj = m._sbM = m._sjc = 0; m.psn = null;   /* 같은 자리에 다시 나온 적에게 표시나 독이 남지 않게 */ if (!k || m.lvl < S().lv - 15) return; const d = day(); if (d[2] < CFG.KILLS) { d[2]++; gain(k, 1); if (d[2] === CFG.KILLS) X.say('오늘 적을 쓰러뜨려 올릴 수 있는 부직업 숙련도를 모두 채웠어요', 3); }
       },
       loot(n) { const k = x('fish2'), r = Math.round(n * (1 + 0.3 * k + (top(S(), 'fish2') ? 0.2 : 0))), d = sj().on.find(q => jobOf(q).p === 2); if (d) gain(d, CFG.RAID); return r; }
     };
@@ -151,7 +154,7 @@
       if (B.length) { const n = B.length; B.forEach(b => { b.t -= dt; }); B = B.filter(b => { if (b.t > 0) return true; X.say(`${(ITEMS[b.id] || D.skillOf(b.id)).name}의 힘이 다했어요`, 2); return false; }); if (B.length !== n) X.restat(); }
       if (shield && (shield.t -= dt) <= 0) shield = null; L.boom = L.boom.filter(b => (b.t += dt) < 0.5);
       if (!G.dead && S().hp > 0 && !quiet()) { const y = buff('sj_yukpo'), r = (y ? 0.006 * y.q : 0) + (G.lastHit > 5 ? 0.005 * x('fish0') : 0); if (r) S().hp = Math.min(X.ST().hp, S().hp + X.ST().hp * r * dt); }
-      L.zone = L.zone.filter(z => { z.t -= dt; if ((z.k -= dt) <= 0) { z.k = 0.6; near(z.x, z.y, z.r).forEach(m => { strike(m, z.d * (1 + 0.5 * x('herb2'))); if (!m.dead) { slow(m, 1); poison(m, z.d * 0.15); } }); } return z.t > 0; });
+      L.zone = L.zone.filter(z => { z.t -= dt; if ((z.k -= dt) <= 0) { z.k = 0.6; near(z.x, z.y, z.r).forEach(m => { if (strike(m, z.d * (1 + 0.5 * x('herb2'))) && !m.dead) { slow(m, 1); poison(m, z.d * 0.15 * (1 + (X.ST().dmg || 0) / 100)); } }); } return z.t > 0; });
       L.trap = L.trap.filter(t => { t.t -= dt; if (t.arm > 0) { t.arm -= dt; return true; } const w = near(t.x, t.y, 34); if (!w.length) return t.t > 0; if (t.id === 'sj_maehwa') boomAt(t.x, t.y, 120, base() * 4.5 * t.q, true); else { near(t.x, t.y, 60).forEach(m => { strike(m, base() * 3 * t.q); if (!m.dead) bind(m, 2); }); Fx.burst(t.x, t.y - 10, 20, ['#D8A05A', '#FFE0A0']); } return false; });
       L.pet = L.pet.filter((p, i) => {
         p.t -= dt; p.cd -= dt; let g = null, bd = 330; G.mons.forEach(m => { if (m.dead || m.hidden || m.pvp || m.dummy || (!m.aggro && m.def.kind !== 'aggro' && !boss(m))) return; const d = Math.hypot(m.x - p.x, m.y - p.y); if (d < bd && Math.hypot(m.x - G.px, m.y - G.py) < 380) { bd = d; g = m; } });
@@ -172,15 +175,16 @@
     }
     /* ---------- 만들기 ---------- */
     const times = r => Math.min(...r.map(([q, n]) => Math.floor(X.count('m_' + q) / n)));
+    const ptOf = it => it.r.reduce((a, [, n]) => a + n, 0) * CFG.PTS[it.i], ptTx = j => ITEM[j.g][j.p].map(q => `「${q[1]}」 +${ptOf(BY['sj_' + q[0]])}점`).join(', ');
     function make(id, t) {
       const it = BY[id], k = it && key(it.g, it.p); if (!it || !has(k) || lv(S(), k) < it.i * 25 || !(t >= 1 && t <= 20) || times(it.r) < t) return; if (G.trade) { X.say('거래 중에는 만들 수 없어요', 2); return; }
-      if (!X.count(id) && !X.room()) { X.say('가방이 가득 찼어요. 한 칸을 비워 주세요', 2.5); return; } it.r.forEach(([q, n]) => X.take('m_' + q, n * t)); X.item(id, CFG.N * t); gain(k, CFG.PTS[it.i] * t); let c = 0;
+      if (!X.count(id) && !X.room()) { X.say('가방이 가득 찼어요. 한 칸을 비워 주세요', 2.5); return; } it.r.forEach(([q, n]) => X.take('m_' + q, n * t)); X.item(id, CFG.N * t); gain(k, ptOf(it) * t); let c = 0;
       if (it.p === 2) for (let i = 0; i < t; i++) if (Math.random() < CFG.CAUGHT) c++; if (c) X.fond(S().home, -c); X.say(c ? `${ITEMS[id].name} ${CFG.N * t}개를 만들다가 마을 사람에게 들켰어요 · 마을 친분 −${c}` : `${ITEMS[id].name} ${CFG.N * t}개를 만들었어요`, c ? 3.5 : 2); X.dirty(true);
     }
     const SL = b => (/^([a-z]{2})\d/.exec(b) || [])[1], smithOf = b => sj().on.find(k => { const j = jobOf(k); return j.J.smith && j.J.smith.includes(SL(b)); });
     const smith = { fee: b => { const k = smithOf(b); return k ? 1 - 0.3 * x(k) : 1; }, up: (b, g) => { const k = smithOf(b); return k && g < 3 ? 0.15 * x(k) + (top(S(), k) ? 0.15 : 0) : 0; }, made: (b, g) => { const k = smithOf(b); if (k) gain(k, 10 * (g + 1)); }, note: () => { const k = sj().on.find(q => jobOf(q).J.smith); if (!k) return ''; const j = jobOf(k); return `<p class="sub"><b style="color:${PATH[j.p][1]}">${j.J.n} 숙련도 ${lv(S(), k)}</b> · ${j.J.sm}은(는) 수공비 −${p0(30 * x(k))}%, 한 등급 높게 나올 확률 ${p0(15 * x(k) + (top(S(), k) ? 15 : 0))}%</p>`; } };
     /* ---------- 이장의 일: 마을 돕기 · 납품 ---------- */
-    const pay = it => Math.round(ITEMS[it.id].sell * CFG.WORKN * (it.k === 'good' ? 1.4 : 1.2));
+    const pay = it => Math.round(ITEMS[it.id].sell * CFG.WORKN * (it.k === 'good' ? 5.6 : 4.8));
     function work(id) {
       const it = BY[id], V = X.town(), d = day(); if (!it || it.p === 2 || !has(key(it.g, it.p)) || V.kind !== 'village' || d[1].includes(V.id) || d[1].length >= CFG.DAY || X.count(id) < CFG.WORKN) return; X.take(id, CFG.WORKN); d[1].push(V.id); X.fond(V.id, CFG.FOND); const g = it.p === 1 ? pay(it) : 0; S().gold += g; gain(key(it.g, it.p), CFG.WORK[it.i]); Fx.levelUp(G.px, G.py);
       X.say(g ? `${V.name}에 납품하고 ${F(g)} G를 받았어요 · 마을 친분 +${CFG.FOND}` : `${V.name} 사람들에게 ${ITEMS[id].name}을(를) 나누었어요 · 마을 친분 +${CFG.FOND}`, 3.5); X.dirty(true);
@@ -199,7 +203,7 @@
     function statHtml() {
       const g = G.sjG || '', a = sj().on[0] && jobOf(sj().on[0]); return `<div class="rg-sj"><h4>채집과 부직업 ${sj().on.length ? sj().on.map(k => { const j = jobOf(k); return `<small style="color:${PATH[j.p][1]}">${j.J.n} ${lv(S(), k)}</small>`; }).join(' ') : '<small>부직업 없음</small>'}</h4><p class="sub">채집을 누르면 세 갈래 부직업의 숙련도가 나와요.</p><div class="g5">${KS.map(q => `<button type="button" data-sjg="${q}" aria-pressed="${g === q}" style="--c:${KD[q].col}"><img src="games/action/rpg/img/gather/t_${q}.webp?v=1" alt=""><b>${KD[q].name.replace(/ .*$/, '')}</b><span>${GA.lv(S(), q)}<small>/50</small></span></button>`).join('')}</div>${g ? `<div class="p3">${[0, 1, 2].map(p => { const k = key(g, p), b = barOf(k), J = JOB[g][p]; return `<div style="--c:${PATH[p][1]}" class="${has(k) ? 'on' : ''}">${img(first(g, p), 40)}<div><em>${PATH[p][0]}</em><b>${J.n}${has(k) ? ' <i>지금</i>' : ''}</b><u><i style="width:${b.w}%"></i></u><small>${b.nx}</small></div><strong>${b.n}</strong></div>`; }).join('')}</div>` : ''}<p class="sub" style="margin-top:8px"><button type="button" class="btn sm" data-rg2="gather">채집 창 열기</button></p></div>`;
     }
-    const HOW = j => [`${KD[j.g].name} 한 번에 +1점`, j.J.smith ? `물건 만들기 +${CFG.PTS[0]}점, +${CFG.PTS[1]}점 · 대장간에서 ${j.J.sm} 만들기 +10~40점` : `물건 만들기 +${CFG.PTS[0]}점, +${CFG.PTS[1]}점${j.k === 'herb0' ? ' · 내가 지은 탕약 쓰기 +2점' : ''}`, j.p === 0 ? `이장 댁에서 마을 돕기 +${CFG.WORK[0]}점, +${CFG.WORK[1]}점 (하루 세 마을)` : j.p === 1 ? `이장 댁에 납품하기 +${CFG.WORK[0]}점, +${CFG.WORK[1]}점 (하루 세 마을, 골드도 받아요)` : `만든 물건으로 적 쓰러뜨리기 +1점 (오늘 ${day()[2]}/${CFG.KILLS}) · 보부상이나 상단 습격 +${CFG.RAID}점`, `부직업 스킬로 적 쓰러뜨리기 +1점${j.p === 2 ? ' (위의 120마리에 함께 세요)' : ` (오늘 ${day()[2]}/${CFG.KILLS})`}`];
+    const HOW = j => [`${KD[j.g].name} 한 번에 +1점`, j.J.smith ? `물건 만들기: ${ptTx(j)} · 대장간에서 ${j.J.sm} 만들기 +10~40점` : `물건 만들기: ${ptTx(j)}${j.k === 'herb0' ? ' · 내가 지은 탕약 쓰기 +2점' : ''}`, j.p === 0 ? `이장 댁에서 마을 돕기 +${CFG.WORK[0]}점, +${CFG.WORK[1]}점 (하루 세 마을)` : j.p === 1 ? `이장 댁에 납품하기 +${CFG.WORK[0]}점, +${CFG.WORK[1]}점 (하루 세 마을, 골드도 받아요)` : `만든 물건으로 적 쓰러뜨리기 +1점 (오늘 ${day()[2]}/${CFG.KILLS}) · 보부상이나 상단 습격 +${CFG.RAID}점`, `부직업 스킬로 적 쓰러뜨리기 +1점${j.p === 2 ? ' (위의 120마리에 함께 세요)' : ` (오늘 ${day()[2]}/${CFG.KILLS})`}`];
     const force = j => j.J.up(Math.max(0, lv(S(), j.k) / PMAX)).concat(j.J.smith ? [`${j.J.sm} 만들 때 수공비 −${p0(30 * lv(S(), j.k) / PMAX)}%, 한 등급 높게 나올 확률 +${p0(15 * lv(S(), j.k) / PMAX)}%`] : []);
     function workHtml() {   // 「채집」 창의 부직업 칸
       if (!sj().on.length) { const ok = KS.filter(g => GA.lv(S(), g) >= CFG.NEED); return `<div class="rg-sj"><p class="rg-gtn">${ok.length ? `<b style="color:#7CF0A0">${ok.map(g => KD[g].name).join(', ')}</b> 숙련도가 50이에요. 마을 이장 댁의 「부직업」에서 길을 고를 수 있어요.` : '아직 부직업이 없어요. 채집 숙련도가 50이 되면 마을 이장 댁에서 고를 수 있어요.'}</p>${KS.map(g => `<h4 style="color:${KD[g].col}">${KD[g].name} <small>숙련도 ${GA.lv(S(), g)}/50</small></h4><div class="p3">${[0, 1, 2].map(p => { const J = JOB[g][p], b = barOf(key(g, p)); return `<div style="--c:${PATH[p][1]}">${img(first(g, p), 40)}<div><em>${PATH[p][0]}</em><b>${J.n}</b><small>${J.d}</small></div><strong>${b.n}</strong></div>`; }).join('')}</div>`).join('')}</div>`; }
@@ -221,6 +225,6 @@
   const css = '.rg-sj h4 { margin: 12px 0 5px; font-size: 16px; color: #FFD23F; } .rg-sj h4 small { font-size: 13px; color: #D6E4FF; margin-left: 4px; } .rg-sj ol { margin: 4px 0 8px; padding-left: 22px; color: #FFF4D0; font-size: 14px; line-height: 1.6; } .rg-sj .g5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .rg-sj .g5 button { min-width: 0; padding: 6px 2px; border: 2px solid var(--c); border-radius: 8px; background: #17234A; color: #FFFFFF; cursor: pointer; font: inherit; } .rg-sj .g5 button[aria-pressed="true"] { background: var(--c); color: #1D2340; } .rg-sj .g5 img { width: 30px; height: 30px; display: block; margin: 0 auto 2px; } .rg-sj .g5 b { display: block; font-size: 14px; } .rg-sj .g5 span { font-size: 17px; } .rg-sj .g5 span small { font-size: 11px; }'
     + '.rg-sj .p3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 7px; margin-top: 7px; } .rg-sj .p3 > div { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 9px; border: 2px solid var(--c); border-radius: 8px; background: #101A3A; } .rg-sj .p3 > div.on { background: #22305E; box-shadow: 0 0 0 2px #FFFFFF; } .rg-sj .p3 > div > div { flex: 1; min-width: 0; } .rg-sj em { font-style: normal; font-size: 12px; color: var(--c); display: block; } .rg-sj .p3 b { font-size: 15px; color: #FFFFFF; display: block; } .rg-sj .p3 b i { font-style: normal; font-size: 11px; color: #1D2340; background: var(--c); border-radius: 4px; padding: 1px 5px; } .rg-sj .p3 small { font-size: 12px; color: #D6E4FF; } .rg-sj strong { font-size: 26px; color: var(--c); line-height: 1; } .rg-sj strong small { font-size: 13px; }'
     + '.rg-sj u { display: block; height: 8px; margin: 4px 0 2px; border-radius: 4px; background: #050817; overflow: hidden; text-decoration: none; } .rg-sj u i { display: block; height: 100%; background: var(--c); } .rg-sj .sjm { border: 2px solid var(--c); border-radius: 9px; padding: 9px 11px; background: linear-gradient(180deg, #1B2956, #0E1530); } .rg-sj .sjm header { display: flex; align-items: center; gap: 10px; } .rg-sj .sjm header div { flex: 1; min-width: 0; } .rg-sj .sjm header b { font-size: 20px; color: #FFFFFF; } .rg-sj .sjm header div small { font-size: 12px; color: #D6E4FF; } .rg-sj .sjm ul { margin: 7px 0 0; padding-left: 20px; color: #7DFFC4; font-size: 14px; line-height: 1.55; } .rg-sj .sjm li.no { color: #FFB36B; }';
-  const help = () => [KS.map(g => [`<b style="color:${KD[g].col}">${KD[g].name}</b>`, JOB[g].map((J, p) => `<b style="color:${PATH[p][1]}">${J.n}</b>`).join(', ')]), ['채집 숙련도가 <b>50</b>이 되면 마을 <b>이장 댁 「부직업」</b>에서 착한 길, 중간 길, 어둠의 길 가운데 하나를 골라요. 면허값은 <b>50,000 G</b>이고, 언제든 같은 값으로 바꿀 수 있어요.', '부직업마다 숙련도가 따로 있고, 바꿔도 사라지지 않아요. 숙련도는 그 채집을 하거나, 물건을 만들거나, 그 길의 일을 하면 올라요.', '착한 길은 이장 댁에서 마을을 돕고, 중간 길은 납품하고, 어둠의 길은 만든 물건으로 싸우거나 습격하면 많이 올라요.', '물건은 메뉴의 <b>「채집」 → 「부직업」</b>에서 만들고, 가방이나 B 칸에서 써요.', '부직업마다 <b>기본 스킬 3가지</b>가 있어요. 부직업 숙련도 <b>0, 20, 40</b>에서 저절로 익히고, 어느 무기를 들어도 기본 스킬 칸 1~4에 넣어 쓸 수 있어요. 스킬의 숙련도는 부직업 숙련도와 같아요. 융합 재료로는 쓸 수 없고, 대전에서도 쓸 수 없어요.']];
-  window.GoRPGSubJob = { EFF, CFG, JOB, ITEM, BY, KS, PATH, SUM, PMAX, lvOf, lv, fix, stat, jobOf, engine, css, help };
+  const help = () => [KS.map(g => [`<b style="color:${KD[g].col}">${KD[g].name}</b>`, JOB[g].map((J, p) => `<b style="color:${PATH[p][1]}">${J.n}</b>`).join(', ')]), ['채집 숙련도가 <b>50</b>이 되면 마을 <b>이장 댁 「부직업」</b>에서 착한 길, 중간 길, 어둠의 길 가운데 하나를 골라요. 면허값은 <b>50,000 G</b>이고, 언제든 같은 값으로 바꿀 수 있어요.', '부직업마다 숙련도가 따로 있고, 바꿔도 사라지지 않아요. 숙련도는 그 채집을 하거나, 물건을 만들거나, 그 길의 일을 하면 올라요.', '착한 길은 이장 댁에서 마을을 돕고, 중간 길은 납품하고, 어둠의 길은 만든 물건으로 싸우거나 습격하면 많이 올라요.', '이동 속도(100%)나 방어(75%)가 이미 최대인 캐릭터는, 부직업으로 넘친 만큼의 <b>절반</b>이 주는 피해 증가와 받는 피해 감소로 바뀌어요.', '물건은 메뉴의 <b>「채집」 → 「부직업」</b>에서 만들고, 가방이나 B 칸에서 써요.', '부직업마다 <b>기본 스킬 3가지</b>가 있어요. 부직업 숙련도 <b>0, 20, 40</b>에서 저절로 익히고, 어느 무기를 들어도 기본 스킬 칸 1~4에 넣어 쓸 수 있어요. 스킬의 숙련도는 부직업 숙련도와 같아요. 융합 재료로는 쓸 수 없고, 대전에서도 쓸 수 없어요.']];
+  window.GoRPGSubJob = { EFF, DMG, CFG, JOB, ITEM, BY, KS, PATH, SUM, PMAX, lvOf, lv, fix, stat, jobOf, engine, css, help };
 })();

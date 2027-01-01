@@ -2676,7 +2676,7 @@
         const e = Math.max(0, +m.e || 0), g = Math.max(0, +m.g || 0), lvl = +m.lv || 1;
         if (e > 0 || g > 0) {
           S.kills++;
-          if (q) quest.kill(q);   // 시즌 2 오늘의 부탁: 파티원이 받은 몫도 셈
+          if (q) { quest.kill(q); sj.kill(q); mj.kill(q); }   // 시즌 2 오늘의 부탁: 파티원이 받은 몫도 셈 · 부직업·주직업 숙련도도
           const low = lvl < S.lv - 10 ? 0.2 : 1;
           gainExp(Math.round(e * low * (1 + (ST.expP || 0) / 100) * earlyExpK()));
           const gold = Math.round(g * (1 + (ST.goldP || 0) / 100)); S.gold += gold; if (q && gold) float(q.x, q.y - q.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F');
@@ -5865,7 +5865,7 @@
         if (m.pvp) return duelHit(m, base, els, opt);   // v143 결투 상대
         opt = opt || {}; if (vill.gu.rf.SG) base *= vill.gu.rf.SG.hitK(m);   // 성벽 아래에서 위로 치면 절반 (siege.js)
         const diff = m.lvl - S.lv, lvF = diff > 0 ? Math.max(0.4, 1 - 0.06 * diff) : 1 + Math.min(0.3, -diff * 0.03);
-        let dmg = (base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + (G.tailT > 0 ? ST.setTail || 0 : 0) + uiDmg(false) + gyDmg(false) + bkAtk(false) + uq.pct(m, els, opt) + sj.pct(m)) / 100) - m.mdef * 0.5 * uq.pen()) * lvF;   // v262 의병 ①③   // v44 힘 → 주는 피해 +% · v255 순풍
+        let dmg = (base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + (G.tailT > 0 ? ST.setTail || 0 : 0) + uiDmg(false) + gyDmg(false) + bkAtk(false) + uq.pct(m, els, opt)) / 100) - m.mdef * 0.5 * uq.pen()) * lvF * sj.mul(m);   // v262 의병 ①③   // v44 힘 → 주는 피해 +% · v255 순풍
         if ((els || []).some(e => ELEM[e].fx === 'heavy')) dmg *= 1.2;
         if (m.curse > 0) dmg *= 1.2;   // v87 저주 걸린 적
         if (G.awLamp > 0) dmg *= 1 + TG.AW.lamp.dmg; if (G.awHide > 0) dmg *= 1 + TG.AW.hide.dmg; if (petOn('eye')) dmg *= 1 + G.petP.dmg * pvpK(); if (petOn('stop')) dmg *= 1 + G.petP.dmg * pvpK();   // v328 천 개의 눈·요괴왕 펫   // v328 구슬 각성 세 등불·그림자 숨기
@@ -6910,7 +6910,7 @@
         const ml = Math.hypot(mx, my);
         if (G.dash) {
           const step = Math.min(G.dash.left, 1100 * dt); movePlayer(G.dash.dx * step, G.dash.dy * step); G.dash.left -= step;
-          G.mons.forEach(m => { if (!m.dead && !G.dash.hit.has(m) && mDist(m, G.px, G.py - 20) < 40) { G.dash.hit.add(m); hitMon(m, G.dash.dmg * (m.pvp ? G.dash.pvpK || 1 : 1), G.dash.els, G.dash.opt); if (G.dash.on && !m.dead) G.dash.on(m); } });
+          G.mons.forEach(m => { if (!m.dead && !G.dash.hit.has(m) && mDist(m, G.px, G.py - 20) < 40) { G.dash.hit.add(m); const d = hitMon(m, G.dash.dmg * (m.pvp ? G.dash.pvpK || 1 : 1), G.dash.els, G.dash.opt); if (G.dash.on && (G.dash.sb ? d > 0 : !m.dead)) G.dash.on(m); } });
           if (G.dash.left <= 0) G.dash = null;
         } else if (ml > 0.15) {
           const sp = 150 * (1 + windSpd() / 100) * dt * Math.min(1, ml) * (G.pst && G.pst.slow > 0 ? 0.6 : 1) * (ws.rooted() || (G.pst && (G.pst.stun > 0 || G.pst.root > 0)) ? 0 : 1);   // v87 느려짐 · 기절 · v173 속박
