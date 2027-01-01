@@ -418,7 +418,7 @@
   /* X = jobskill 과 같은 도움 함수 묶음 · gh = 다른 사람이 쓴 것을 그리기만 하는 벌 (피해·이동 없음) */
   function make(X, gh) {
     const { G, Fx } = X, J = { K: null }, float = gh ? () => {} : X.float, oy = () => G.py - 24, TAU = Math.PI * 2;
-    const duel = () => !!(G.duel && G.duel.st !== 'end'), base = () => Math.max(X.ST().mag, X.ST().atk);
+    const duel = () => !!(G.duel && G.duel.st !== 'end'), base = () => window.GoRPGWeapon.base(X.ST(), J.K && J.K.fk);
     const live = () => X.mons().filter(m => !m.dead && !m.hidden && (!m.pvp || duel()));
     const free = m => !gh && !m.pvp && !m.boss && !m.def.noCC && !m.def.noFx && !m.def.noKnock;
     const withK = (k, fu, f) => { const a = J.K; J.K = k; try { return f(); } finally { J.K = a; } };
@@ -441,7 +441,7 @@
     const wimg = w => pic0((!gh && X.wim && X.wim(w)) || `games/action/rpg/img/ic4/${w}5.webp`);
     const RL = () => { const r = window.GoRPGFxReal; return r && r.ok() ? r : null; };   // v584 진짜 같은 그림 (못 받았으면 예전 모양)
     const wp = (c, w, x, y, h, r, a) => { const im = wimg(w); if (!im) return; c.save(); c.globalAlpha = Math.max(0, Math.min(1, a == null ? 1 : a)); c.translate(x, y); c.rotate(r + (w === 'fn' ? Math.PI / 2 : w === 'fs' ? Math.PI * 0.35 : Math.PI / 4)); c.imageSmoothingQuality = 'high'; c.drawImage(im, -h / 2, -h / 2, h, h); c.restore(); };
-    const heal = p => { if (gh || duel()) return; const S = X.S(), M = X.ST(), v = Math.round(M.hp * p / 100); if (S.hp >= M.hp || v < 1) return; S.hp = Math.min(M.hp, S.hp + v); float(G.px, G.py - 70, '+' + v, '#5FE08A', true); };
+    const heal = p => { if (gh || duel()) return; const S = X.S(), M = X.ST(), v = Math.round(M.hp * p / 100 * (M.healK || 1)); if (S.hp >= M.hp || v < 1) return; S.hp = Math.min(M.hp, S.hp + v); float(G.px, G.py - 70, '+' + v, '#5FE08A', true); };
     const lift = (m, s) => { if (free(m)) { m.stun = Math.max(m.stun || 0, s || 0.7); add({ T: 0.4, draw(c) { ring(c, m.x, m.y - 4, 26, '#FFFFFF', 3, 1 - this.t / 0.4); } }); } };
     const low = (m, k) => 1 + k * (1 - Math.max(0, Math.min(1, m.hp / (m.max || 1))));   // 다친 적일수록 셈
     // 앞쪽 부채꼴
@@ -837,7 +837,7 @@
       J, F, duel,
       /* 쓰기 → false 면 못 쓴 것 (마나·시간 그대로) */
       use(sk, els, m) {
-        const M = sk.wf ? D.SKILLS[sk.wf] : sk, T = { id: sk.id, w: M.ws, els, m, pvp: sk.pvp, hs: new Set() }, p = sk.wf ? sk.tp * 0.7 : sk.tp; J.K = T; if (withK(T, false, () => DO[M.ws][M.wn](p)) === false) return false;
+        const M = sk.wf ? D.SKILLS[sk.wf] : sk, T = { id: sk.id, w: M.ws, els, m, fk: sk.fk, pvp: sk.pvp, hs: new Set() }, p = sk.wf ? sk.tp * 0.7 : sk.tp; J.K = T; if (withK(T, false, () => DO[M.ws][M.wn](p)) === false) return false;
         if (sk.wf) withK(T, false, () => { const e2 = els[1] || els[0], q = sk.wo && D.SKILLS[sk.wo], K2 = q ? Object.assign(Object.create(T), { w: q.ws, els: els[1] ? Object.assign([els[1], els[0]], { fu: true }) : els }) : T;
           later(() => { if (q && withK(K2, false, () => DO[q.ws][q.wn](sk.tp * 0.3)) !== false) return; const t = target(420); boom(t.x, t.y, 105, sk.tp * 0.3, e2, {}, 9); art && burst(t.x, t.y, 16, e2); crater(t.x, t.y, 200); }, 520); });
         return true;

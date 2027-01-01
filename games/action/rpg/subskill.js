@@ -110,7 +110,7 @@
   /* X: G · S() · ST() · sj(부직업 엔진) · hitMon · mDist · mPt · mBeam · moveMon · aim · nearest · Fx · float · say · cdK · town() 공격 스킬을 못 쓰는 곳인지 · spr(몬스터 그림) · sfx(종류) · net(id) · restat · dirty */
   function engine(X) {
     const { G, Fx, float } = X, O = [], W = []; let map = null, chk = 0;
-    const base = () => Math.max(X.ST().atk, X.ST().mag), live = () => G.mons.filter(m => !m.dead && !m.pvp && !m.hidden), fx = (x, y, n, P, o) => Fx.burst(x, y, n, P, o), lim = m => !m.boss && !m.def.noCC && !m.def.noFx && !m.def.noKnock;
+    const base = () => window.GoRPGWeapon.base(X.ST()), live = () => G.mons.filter(m => !m.dead && !m.pvp && !m.hidden), fx = (x, y, n, P, o) => Fx.burst(x, y, n, P, o), lim = m => !m.boss && !m.def.noCC && !m.def.noFx && !m.def.noKnock;
     const hit = (C, m, v) => { if (C.g || m.dead) return false; const h = m.hp, d = X.hitMon(m, base() * v * C.k, [], { js: true, noStun: true, sb: 1 }); return d > 0 || m.hp < h || !!m.dummy; };   // 막히거나 통하지 않았으면 false → 독이나 묶기도 걸리지 않음
     const venom = (C, m, v) => X.sj.poison(m, base() * v * C.k * (1 + (X.ST().dmg || 0) / 100));   // 독도 힘만큼 세짐
     const area = (C, x, y, r, v, on) => { if (C.g) return; live().forEach(m => { if (X.mDist(m, x, y - 14) < r) { if (hit(C, m, v) && on && !m.dead) on(m); } }); };
@@ -126,7 +126,7 @@
     H = {
       sj: X.sj, venom, base, hit, pose, ST: X.ST, soft: C => 1 + (C.k - 1) / 2, no: t => { X.say(t, 1.6); return false; }, pop: (x, y, r, col) => Fx.shock(x, y - 20, y, r / 80, col),
       wait: (C, t, f) => { if (t <= 0) f(); else W.push({ t, f }); },
-      cure(C, hp, mp) { const s = X.S(), T = X.ST(); if (G.dead || s.hp <= 0) return; const h = Math.round(T.hp * hp * H.soft(C)); s.hp = Math.min(T.hp, s.hp + h); if (mp) s.mp = Math.min(T.mp, s.mp + T.mp * mp * H.soft(C)); float(G.px, G.py - 72, '+' + h.toLocaleString('ko-KR'), '#3DDC84'); Fx.heal(G.px, G.py - 28, hp > 0.1); },
+      cure(C, hp, mp) { const s = X.S(), T = X.ST(); if (G.dead || s.hp <= 0) return; const h = Math.round(T.hp * hp * H.soft(C) * (T.healK || 1)); s.hp = Math.min(T.hp, s.hp + h); if (mp) s.mp = Math.min(T.mp, s.mp + T.mp * mp * H.soft(C)); float(G.px, G.py - 72, '+' + h.toLocaleString('ko-KR'), '#3DDC84'); Fx.heal(G.px, G.py - 28, hp > 0.1); },
       buff(C, t, say, o) { const p = C.me(); Fx.nova(p.x, p.y - 24, 70, ['light']); fx(p.x, p.y - 26, 22, [C.col, '#FFFFFF', C.col], { up: -70, max: 130 }); if (C.g) return; X.sj.put(C.id, t, 1, C.id, o); float(p.x, p.y - 92, say, C.col); },
       over(C, n, w) { add({ T: 0.9, drp: (c, o) => { const p = C.me(), k = o.t / 0.9; put(c, n, p.x, p.y - 30 - k * 10, w * (1.3 - 0.3 * Math.min(1, k * 4)), { a: 1.4 - k * 1.5 }); }, y: () => C.me().y + 2 }); },
       needles(C) { add({ T: 0.9, y: () => C.me().y + 3, drp: (c, o) => { const p = C.me(), k = Math.min(1, o.t / 0.3), a = o.t > 0.6 ? (0.9 - o.t) / 0.3 : 1; for (let i = 0; i < 6; i++) { const q = -Math.PI / 2 + (i - 2.5) * 0.42, d = 92 - 54 * k; put(c, 'needle', p.x + Math.cos(q) * d, p.y - 26 + Math.sin(q) * d, 40, { rot: q + Math.PI, a }); glow(c, p.x + Math.cos(q) * (d - 18), p.y - 26 + Math.sin(q) * (d - 18), 9, '#9CFFB8', a * k); } } }); },

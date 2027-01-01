@@ -5,6 +5,7 @@
  *  효과로 생긴 추가 피해는 { uq: true } 로 때려서 다른 효과를 다시 부르지 않음 (끝없이 되풀이되지 않게) */
 (function () {
   'use strict';
+  const WP_K = w => window.GoRPGWeapon.kind(w);
   const D = window.GoRPGData, ITEMS = D.ITEMS;
   const EL = { fire: '불', water: '물', wind: '바람', earth: '땅', thunder: '번개', light: '빛', dark: '어둠' };
   const pc = v => Math.round(v * 100);
@@ -13,7 +14,7 @@
   const FX = {
     // 능력치 바꾸기 (대전에도)
     hp2atk: v => `최대 체력의 ${v}%만큼 공격력이 올라가요`,
-    mp2mag: v => `최대 마나의 ${v}%만큼 마력이 올라가요`,
+    mp2mag: v => `최대 마나의 ${v}%만큼 마력이 올라가요 (물리 무기를 들면 공격력)`,
     def2atk: v => `방어의 ${v}%만큼 공격력이 올라가요`,
     // 주는 피해
     glass: (v, o) => `주는 피해 +${v}%, 대신 받는 피해도 +${o.take}%`,
@@ -359,7 +360,7 @@
     if (U.hpUp) st.hp = Math.round(st.hp * (1 + U.hpUp.v / 100)); if (U.spdUp) st.spd = Math.min(D.STAT.spdMax || 100, Math.round((st.spd + U.spdUp.v) * 10) / 10); if (U.goldUp) st.goldP = (st.goldP || 0) + U.goldUp.v;
     if (U.critDmg) st.critD = Math.round((st.critD + U.critDmg.v / 100) * 100) / 100; if (U.basicSpd) st.atkCd /= 1 + U.basicSpd.v / 100; if (U.resAll) Object.keys(st.edefs).forEach(e => { st.edefs[e] = Math.min(D.STAT.defCap, Math.round((st.edefs[e] + U.resAll.v) * 10) / 10); });
     if (U.exp) st.expP = (st.expP || 0) + U.exp.v;
-    if (U.mp2mag) st.mag = Math.round(st.mag + st.mp * U.mp2mag.v / 100);
+    if (U.mp2mag) { const k = WP_K(st.wt) === 'm' ? 'mag' : 'atk'; st[k] = Math.round(st[k] + st.mp * U.mp2mag.v / 100); }   // 물리 무기를 들면 공격력
   }
 
   /* ---------------- 싸움 효과 ---------------- */
@@ -370,7 +371,7 @@
     let R = {};   // 지금 쌓인 것 (맵을 옮겨도 이어짐)
     const inDuel = () => !!(G.duel && G.duel.st !== 'end');
     const U = () => { const st = X.ST(); return st && st.uq && !inDuel() ? st.uq : null; };
-    const pow = v => Math.max(X.ST().atk, X.ST().mag) * v / 100;
+    const pow = v => window.GoRPGWeapon.base(X.ST()) * v / 100;
     const live = () => G.mons.filter(m => !m.dead && !m.pvp && !m.hidden);
     const later = (f, ms) => { const mp = G.map; setTimeout(() => { if (G.map === mp && !G.dead && !inDuel()) f(); }, ms || 0); };   // 맞은 적의 처리가 끝난 뒤에 때림
     const boom = (x, y, r, v, el, skip) => { Fx.nova(x, y, r, [el]); live().forEach(m => { if (m !== skip && mDist(m, x, y) < r) hitMon(m, pow(v), [el], { uq: true, noStun: true }); }); };
@@ -380,7 +381,7 @@
           const ta = Math.atan2(b.y - b.spr.h / 2 - s.y, b.x - s.x), ca = Math.atan2(s.vy, s.vx); let da = ta - ca; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
           const na = ca + Math.max(-7 * dt, Math.min(7 * dt, da)), sp = 340; s.vx = Math.cos(na) * sp; s.vy = Math.sin(na) * sp; } });
     };
-    const heal = (v, show) => { const S = X.S(), ST = X.ST(); if (G.dead || S.hp <= 0 || S.hp >= ST.hp) return; v = Math.max(1, Math.round(v)); S.hp = Math.min(ST.hp, S.hp + v); if (show) G.texts.push({ x: G.px, y: G.py - 70, text: '+' + v, color: '#7DFFC4', t: 0 }); };
+    const heal = (v, show) => { const S = X.S(), ST = X.ST(); if (G.dead || S.hp <= 0 || S.hp >= ST.hp) return; v = Math.max(1, Math.round(v * (ST.healK || 1))); S.hp = Math.min(ST.hp, S.hp + v); if (show) G.texts.push({ x: G.px, y: G.py - 70, text: '+' + v, color: '#7DFFC4', t: 0 }); };
     const near = r => live().filter(m => mDist(m, G.px, G.py - 24) < r);
     const free = m => !m.boss && !m.def.noCC && !m.def.noFx && !m.def.noKnock;   // 밀치기·끌어당기기가 되는 적
     const shield = (v, cap) => { const mx = X.ST().hp; R.sh = Math.min(Math.max(R.sh || 0, mx * cap / 100), (R.sh || 0) + mx * v / 100); R.shMax = Math.max(R.sh, 1); };

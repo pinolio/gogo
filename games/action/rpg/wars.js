@@ -347,7 +347,7 @@
 
   /* ═════════════ 게임 안에서 도는 부분 ═════════════ */
   function engine(X) {
-    const { G, TS, Fx } = X, F = n => Math.round(n).toLocaleString(), base = () => Math.max(X.ST().atk, X.ST().mag), IMG = 'games/action/rpg/img/v79/';
+    const { G, TS, Fx } = X, F = n => Math.round(n).toLocaleString(), base = () => window.GoRPGWeapon.base(X.ST()), IMG = 'games/action/rpg/img/v79/';
     let mapWas = null, al = null, shots = [], P = null, B = null, css = false, sel = '', opened = 0;
     const M = () => (G.map && !G.room ? G.map.M : null), live = () => G.mons.filter(m => !m.dead && !m.hidden && !m.pvp && !m.ysInv && !m.jd), title = (text, sub) => { G.title = { t: 0, text, sub }; };
     const wins = w => (w.dg ? X.S()[w.dg + 'At'] ? X.S()[w.dg + 'Win'] || 1 : 0 : ((X.S().war || {})[w.id] || [0])[0]), style = () => { if (css) return; css = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); };

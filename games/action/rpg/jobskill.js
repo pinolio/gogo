@@ -74,7 +74,7 @@
     const PW = id => DEF[id].pow * X.prof(id);   // PW = 숙련도까지 곱한 위력 (쓴 뒤에 나중에 때리는 것)
     const { G, hitMon, mDist, Fx, float, later: _l } = X, J = { cd: {}, last: [], K: 1, fu: false };
     const inDuel = () => !!(G.duel && G.duel.st !== 'end');
-    const pow = v => Math.max(X.ST().mag, X.ST().atk) * v * J.K   /* 공격력과 마법 공격력 가운데 높은 쪽 (직업이 없어짐) */, withK = (k, fu, f) => { const a = J.K, b = J.fu; J.K = k; J.fu = fu; try { return f(); } finally { J.K = a; J.fu = b; } }, tagF = els => (J.fu ? Object.assign((els || []).slice(), { fu: true }) : els || []);   // J.K = 전직 융합의 위력 곱 · J.fu = 융합 표시 (융합이 안 통하는 장수)
+    const pow = v => window.GoRPGWeapon.base(X.ST()) * v * J.K   /* 공격력과 마법 공격력 가운데 높은 쪽 (직업이 없어짐) */, withK = (k, fu, f) => { const a = J.K, b = J.fu; J.K = k; J.fu = fu; try { return f(); } finally { J.K = a; J.fu = b; } }, tagF = els => (J.fu ? Object.assign((els || []).slice(), { fu: true }) : els || []);   // J.K = 전직 융합의 위력 곱 · J.fu = 융합 표시 (융합이 안 통하는 장수)
     const live = () => G.mons.filter(m => !m.dead && !m.pvp && !m.hidden);
     const later = (f, ms) => { const mp = G.map, k = J.K, fu = J.fu; setTimeout(() => { if (G.map === mp && !G.dead && !G.ptDown && !inDuel()) withK(k, fu, f); }, ms); };
     const free = m => !m.boss && !m.def.noCC && !m.def.noFx && !m.def.noKnock;

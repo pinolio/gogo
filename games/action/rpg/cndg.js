@@ -194,7 +194,7 @@
   /* ═════════════ 게임 안에서 도는 부분 ═════════════
    *  X = { G, S(), ST(), TS, Fx, hitMon, makeMon, mDist, stand, say, float, img, solidMove, tier(), sync(), send(m), room(), dirty(), god() } */
   function engine(X) {
-    const { G, TS, Fx } = X, C = D.CNDG, TAU = Math.PI * 2, base = () => Math.max(X.ST().atk, X.ST().mag);
+    const { G, TS, Fx } = X, C = D.CNDG, TAU = Math.PI * 2, base = () => window.GoRPGWeapon.base(X.ST());
     let souls = [], oath = 12, W = null, mapWas = null, shown = null;
     const M = () => (G.map && !G.room ? G.map.M : null), live = () => G.mons.filter(m => !m.dead && !m.hidden && !m.pvp && !m.ysInv && !m.jd);
     const title = (text, sub) => { G.title = { t: 0, text, sub }; };

@@ -44,10 +44,10 @@
     const u = st.uq || {}, on = (k, w) => (u[k] ? u[k].v * w : 0); let p = st.dmg || 0;
     Object.keys(PCT).forEach(k => { p += on(k, PCT[k]); }); Object.keys(SETP).forEach(k => { p += (st[k] || 0) * SETP[k]; });
     if (u.spd2dmg) p += (st.spd || 0) * u.spd2dmg.v; if (S.petOn) p += on('pet', 1); if (u.combo) p += u.combo.v * u.combo.max * 0.7; if (u.mpPow) p += u.mpPow.v * 6;
-    const c = Math.min(1, Math.max(0, st.crit || 0) / 100), crit = 1 + c * ((st.critD || 1.6) - 1), cd = (1 - (st.wCd || 0)) * (1 - Math.min(80, st.setCdCut || 0) / 100);
-    const T = WP.TYPE[st.wt], B = T ? T.b : { mul: 1, k: 'arc' }, hit = B.k === 'staff' || B.k === 'cone' ? st.atk * 0.6 + st.mag * 0.5 : st.atk;
+    const c = Math.min(1, Math.max(0, st.crit || 0) / 100), crit = 1 + c * ((st.critD || 1.6) - 1), cd = (1 - (st.wCd || 0)) * (1 - Math.min(80, st.setCdCut || 0) / 100) * (1 - (st.cdr || 0) / 100) / (1 + (st.haste || 0) / 100);
+    const T = WP.TYPE[st.wt], B = T ? T.b : { mul: 1, k: 'arc' }, hit = B.k === 'staff' || B.k === 'cone' ? st.mag : st.atk, pow = WP.base(st);
     const basic = hit * (B.mul || 1) * (B.hits || 1) * (B.n ? 1 + (B.n - 1) * 0.5 : 1) * (st.basicK || 1) / (st.atkCd || K.baseCd) * (1 + (p + on('basic', 1)) / 100);
-    const spell = K.list.reduce((a, { id, sk, m }) => a + st.mag * (sk.pow > 0 ? sk.pow : 3) * m * WP.match(id, st.wt) / Math.max(1, (sk.cd || 8) * cd) * (1 + (p + on('spell', 1) + (sk.fusion ? on('fuse', 1) : 0)) / 100), 0);
+    const spell = K.list.reduce((a, { id, sk, m }) => a + (sk.fk ? WP.base(st, sk.fk) : pow) * (sk.pow > 0 ? sk.pow : 3) * m * WP.match(id, st.wt) / Math.max(1, (sk.cd || 8) * cd) * (1 + (p + on('spell', 1) + (sk.fusion ? on('fuse', 1) : 0)) / 100), 0);
     return (basic + spell) * crit;
   }
   const tank = st => st.hp * (1 + st.def / 300) / Math.max(0.2, 1 - (st.pdef + st.edefs.fire) / 200) * (1 + (st.spd || 0) / 1000) + st.mp * 0.05;

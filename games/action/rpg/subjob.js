@@ -96,7 +96,7 @@
   /* X: G · S() · ST() · Fx · float · say · item · take · count · restat · dirty(now) · hitMon · mDist · nearest(r) · aim(r) · spr(이름) 몬스터 그림 · icon(id) · fond(마을, n) · town() 지금 마을 · redraw */
   function engine(X) {
     const { G, Fx, float } = X, S = () => X.S(), sj = () => S().sj || (S().sj = fix(null)), L = { zone: [], trap: [], pet: [], boom: [] }, CD = {}; let calm = true, ch = -1, map = null, regen = 0, ask = null, shield = null, curAt = 0;
-    const F = n => Math.round(n).toLocaleString('ko-KR'), x = k => X0(S(), k), has = k => on(S(), k), pow = it => 1 + 0.6 * x(key(it.g, it.p)), base = () => Math.max(X.ST().atk, X.ST().mag), quiet = () => !!(G.duel || (G.map && G.map.M.train)), today = () => Math.floor((Date.now() + 324e5) / 864e5);
+    const F = n => Math.round(n).toLocaleString('ko-KR'), x = k => X0(S(), k), has = k => on(S(), k), pow = it => 1 + 0.6 * x(key(it.g, it.p)), base = () => window.GoRPGWeapon.base(X.ST()), quiet = () => !!(G.duel || (G.map && G.map.M.train)), today = () => Math.floor((Date.now() + 324e5) / 864e5);
     const day = () => { const s = sj(); if (s.d[0] !== today()) s.d = [today(), [], 0]; return s.d; }, buff = id => B.find(b => b.id === id), boss = m => m.boss || m.def.kind === 'boss';
     function gain(k, n) {
       if (!has(k) || !(n > 0)) return; const s = sj(), a = lv(S(), k); if (a >= PMAX) return; s.pf[k] = Math.min(SUM[PMAX], (s.pf[k] || 0) + Math.round(n)); const b = lv(S(), k), j = jobOf(k);

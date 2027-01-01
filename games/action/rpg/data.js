@@ -446,15 +446,22 @@
     boss: { hp: 39, atk: 2.86, exp: 15, gold: 10 }   // v423 선생님 12/24 16:41: 모든 보스 체력·공격 1.3배 (30 → 39 · 2.2 → 2.86) — 앞 설명:   // v72 보스 아주 많이 세게: 체력 12 → 30배 · 공격 1.6 → 2.2배 (일반 몬스터 기준, 일반도 위에서 1.7·1.5배 올라 실제로는 체력 약 4배 · 공격 약 2배)
   };
   /* v44 스탯 4가지 → v60 5가지 (레벨 업마다 포인트 2개 → 원하는 곳에 · 스탯마다 최대 50)
-   *  힘 = 피해(기본 공격·마법 모두) · 민첩 = 이동 속도 · 지혜 = 마나 회복 · 체력 = 최대 체력
+   *  선생님 2027-01-01 스탯 여섯 가지 (1점마다 · Max = 스탯으로 올릴 수 있는 끝):
+   *    힘 = 물리 피해, 물리 방어 조금, 경직 · 지혜 = 마법 피해, 최대 마나, 마나 회복, 스킬 쿨타임 · 민첩 = 치명타 확률, 공격·시전 속도, 회피, 이동 속도 (민첩 무기의 물리 피해도)
+   *    체력 = 최대 체력, 체력 회복, 회복 받는 양 · 저항 = 속성 방어, 물리 방어, 상태 이상 시간 · 행운 = 치명타 피해, 장비 드롭, 채집
+   *    무기의 주 스탯과 물리·마법은 weapons.js main·kind·base. 융합은 두 재료의 무기에 따라
+   *    grow = 레벨마다 두 피해가 저절로 늘어나는 % · petK = 펫 올스탯 가운데 힘·지혜·민첩의 전투 효과에 들어가는 몫 (마나 회복·이동 속도·체력·저항·필요 스탯은 그대로 모두)
+   *    셋이 비슷하게 세지도록 맞춘 값이라 하나만 바꾸지 말 것 (작업도구/테스트/스탯균형_v595)
    *  v60 저항 = 1포인트마다 물리 방어 +0.5% · 속성 방어(불·물·바람·땅·번개·빛·어둠 모두) +0.5% */
   const STAT = {
-    keys: ['str', 'dex', 'int', 'vit', 'res'],
-    str: { name: '힘', color: '#FF8A8E', desc: '주는 피해 +2% (기본 공격·스킬 모두)', dmg: 2 },
-    dex: { name: '민첩', color: '#9AF0B0', desc: '이동 속도 +0.7%', spd: 0.7 },   // v131 1% → 0.7% (환생으로 최대치가 늘어 너무 빨라지지 않게)
-    int: { name: '지혜', color: '#C8A8FF', desc: '마나 회복 +4%', mpRegen: 4 },
-    vit: { name: '체력', color: '#FFB86B', desc: '최대 체력 +2% (기본 체력 기준)', hpPct: 2 },
-    res: { name: '저항', color: '#7FE0F0', desc: '물리 방어 +0.5% · 속성 방어 +0.5% (불·물·바람·땅·번개·빛·어둠)', pdef: 0.5, edef: 0.5 },
+    keys: ['str', 'dex', 'int', 'vit', 'res', 'luk'],
+    str: { name: '힘', color: '#FF8A8E', desc: '물리 피해 +1.25% · 물리 방어 +0.05% · 물리 공격이 적을 경직시킬 확률 +0.1%', dmg: 1.25, off: 0.75, pdef: 0.05, pdefMax: 15, stag: 0.1, stagMax: 20 },   // off = 민첩이 주 스탯인 무기를 들었을 때
+    dex: { name: '민첩', color: '#9AF0B0', desc: '치명타 확률 +0.2% · 공격과 시전 속도 +0.2% · 회피 +0.1% · 이동 속도 +0.7% · 활, 단검, 표창, 쌍검, 총, 사슬낫의 물리 피해 +0.4%', spd: 0.7, crit: 0.2, critMax: 42, haste: 0.2, hasteMax: 50, eva: 0.1, evaMax: 30, dmg: 0.4 },   // 이동 속도는 v131 1% → 0.7% · critMax 42 + 기본 8 = 50%
+    int: { name: '지혜', color: '#C8A8FF', desc: '마법 피해 +0.9% · 스킬 쿨타임 −0.1% · 최대 마나 +0.5% · 마나 회복 +4%', dmg: 0.9, mpRegen: 4, cdr: 0.1, cdrMax: 30, mpPct: 0.5 },
+    vit: { name: '체력', color: '#FFB86B', desc: '최대 체력 +2% (기본 체력 기준) · 체력 회복 속도 +1% · 회복 받는 양 +0.2%', hpPct: 2, regen: 1, regenMax: 200, heal: 0.2, healMax: 60 },
+    res: { name: '저항', color: '#7FE0F0', desc: '속성 방어 +0.5% (불·물·바람·땅·번개·빛·어둠) · 물리 방어 +0.25% · 상태 이상 시간 −0.25% · 직접 올린 저항이 150을 넘으면 모든 피해가 더 줄어요', pdef: 0.25, edef: 0.5, cc: 0.25, ccMax: 60, over: 150, overK: 200 },
+    luk: { name: '행운', color: '#FFD23F', desc: '치명타 피해 +0.5% · 사냥터에서 장비가 떨어질 확률 +0.25% · 채집할 때 가장 좋은 것이 나올 확률 +0.15%', critD: 0.5, drop: 0.25, dropMax: 50, gather: 0.15, gatherMax: 30 },
+    grow: 1.25, petK: 1 / 3,
     max: Infinity, spdMax: 100, baseCrit: 8,   // v149 스탯 최대치 없앰 (선생님) · 이동 속도 효과만 최대 +100%
     critDmg: 1.6, atkCd: 0.42,
     sword: { magK: 0.6, cdCut: 0.2, dmgCut: 0.15 },   // v237 선생님 11/29: 검을 끼면 = 검 공격력 60% 가 마법에도 · 마법 쿨타임 −20% · 받는 피해 −15%
@@ -2002,6 +2009,7 @@
     const pow = kind === 'heal' ? Math.min(0.85, 0.35 + lv / 250) : kind === 'shield' ? Math.min(0.7, 0.4 + lv / 400) : Math.round((ap(A) + ap(B)) * 0.85 * 10) / 10;
     const sk = bal(Object.assign({ id, name: rec[2] + ROMAN[Math.min(4, Math.floor((lv - 1) / 20))], el: A.el, els: A.el === B.el ? [A.el] : [A.el, B.el], lv, kind, pow, mp: Math.round((A.mp + B.mp) * 0.75), cd: Math.max(2, Math.max(A.cd, B.cd)), fusion: [a, b], dur: 6 }, rec[4]));
     if (FUCD[kind]) sk.cd = Math.max(FUCD[kind], sk.cd);
+    { const W = window.GoRPGWeapon; if (W && A.wt && B.wt) sk.fk = W.kindF(A.wt, B.wt); }   // 두 재료의 무기로 정하는 물리 · 마법
     return window.GoRPGWpSkill && (A.ws || B.ws) ? window.GoRPGWpSkill.fuse(sk, a, b, A, B) : even(sk);
   }
   // Skillcom Fight 에 넘기는 모습: 무기 스킬은 바탕 종류(탄·폭발·일직선…)의 숫자로

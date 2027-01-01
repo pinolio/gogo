@@ -69,7 +69,7 @@
       const gs = (map.gates || []).map(g => X.gatePos(map, g)).concat(map.way || [], map.dgs || []).filter(q => q && isFinite(q.x) && isFinite(q.y)), all = n.k === 'fish' ? shore(map) : X.spots(map).filter(p => p.y > 4 * TS), others = A.L.filter(o => o !== n && o.x != null);
       const ok = (g, o, f) => all.filter(p => gs.every(q => dist(p, q) > g) && others.every(q => dist(p, q) > o) && (!from || dist(p, from) > f));
       let Z = ok(5 * TS, GAP, FAR); if (!Z.length) Z = ok(3 * TS, 2 * TS, FAR); if (!Z.length) Z = ok(0, TS, 3 * TS); if (!Z.length) return false;
-      const p = Z[Math.floor(Math.random() * Z.length)]; n.x = p.x; n.y = p.y; n.sx = p.sx; n.sy = p.sy; n.f = Math.random() < 0.5 ? -1 : 1; n.tier = roll(tierOf(lv(X.S(), n.k))); n.at = 0; n.born = performance.now(); return true;
+      const p = Z[Math.floor(Math.random() * Z.length)]; n.x = p.x; n.y = p.y; n.sx = p.sx; n.sy = p.sy; n.f = Math.random() < 0.5 ? -1 : 1; { const top = tierOf(lv(X.S(), n.k)); n.tier = Math.random() < X.luck() / 100 ? top : roll(top); } n.at = 0; n.born = performance.now(); return true;
     }
     function open(map) {
       A.map = map; A.c = null; A.go = null; A.fx = []; const M = map.M, ks = G.room || G.duel ? [] : kindsOf(M); if (!ks.length) { A.L = []; return; }

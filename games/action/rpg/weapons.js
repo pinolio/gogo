@@ -24,12 +24,12 @@
     ax: { name: '도끼', look: 'axe', atk: 2, b: { k: 'arc', cd: 0.64, mul: 1.5, r: 62, dot: 0.1, pose: 'a' }, p: { magK: 0.6, cdCut: 0.05, crit: 5, critD: 0.4 }, need: ['str', 'vit'], mat: 'resin', tip: '느리지만 한 방이 무거워요. 치명타 피해가 커요.' },
     dg: { name: '단검', look: 'dagger', atk: 1.35, b: { k: 'arc', cd: 0.28, mul: 0.76, r: 50, dot: 0.25, pose: 's' }, p: { magK: 0.7, cdCut: 0.12, crit: 14 }, need: ['dex', 'int'], mat: 'silver', tip: '짧지만 아주 빨라요. 치명타 확률이 가장 높아요.' },
     gn: { name: '총', look: 'gun', atk: 1.7, b: { k: 'shot', cd: 0.95, mul: 1.95, r: 265, sp: 980, pierce: true, shot: 'bullet', pose: 'gun' }, p: { magK: 0.7, crit: 6, critD: 0.5 }, need: ['dex', 'int'], mat: 'powder', tip: '가장 멀리 닿고 적을 꿰뚫어요. 다시 쏘는 데 시간이 걸려요.' },
-    bo: { name: '봉', look: 'pole', atk: 1.5, b: { k: 'arc', cd: 0.44, mul: 1, r: 72, dot: -0.4, pose: 'a' }, p: { magK: 0.6, cdCut: 0.15, dmgCut: 0.18, hpP: 5 }, need: ['vit', 'str'], mat: 'wood', tip: '넓게 휘두르고 잘 막아요. 받는 피해가 가장 많이 줄어요.' },
+    bo: { name: '봉', look: 'pole', atk: 1.5, b: { k: 'arc', cd: 0.44, mul: 1, r: 72, dot: -0.4, pose: 'a' }, p: { magK: 0.6, cdCut: 0.15, dmgCut: 0.18, hpP: 5 }, need: ['str', 'vit'], mat: 'wood', tip: '넓게 휘두르고 잘 막아요. 받는 피해가 가장 많이 줄어요.' },
     db: { name: '쌍검', look: 'twin', atk: 1.5, b: { k: 'arc', cd: 0.4, mul: 0.54, hits: 2, r: 56, dot: 0.1, pose: 'a' }, p: { magK: 0.65, cdCut: 0.14, crit: 5 }, need: ['dex', 'str'], mat: 'fang', tip: '한 번에 두 번 베요.' },
     md: { name: '월도', look: 'glaive', atk: 1.85, b: { k: 'arc', cd: 0.56, mul: 1.25, r: 80, dot: -0.15, pose: 'a' }, p: { magK: 0.6, cdCut: 0.1, dmgCut: 0.08 }, need: ['str', 'vit'], mat: 'iron', tip: '긴 자루에 달린 큰 칼로 앞을 넓게 쓸어요.' },
     pg: { name: '편곤', look: 'flail', atk: 1.75, b: { k: 'arc', cd: 0.6, mul: 1.32, r: 68, dot: 0.1, stun: 0.3, pose: 'a' }, p: { magK: 0.65, cdCut: 0.1, dmgCut: 0.1 }, need: ['str', 'res'], mat: 'horn', tip: '사슬에 달린 막대로 내려쳐요. 가끔 적이 기절해요.' },
     sr: { name: '표창', look: 'star', atk: 1.4, b: { k: 'shot', cd: 0.5, mul: 0.44, n: 3, spread: 0.13, r: 170, sp: 560, shot: 'star', pose: 'throw' }, p: { magK: 0.75, cdCut: 0.1, crit: 8, spd: 8 }, need: ['dex', 'str'], mat: 'copper', tip: '세 개를 한꺼번에 던져요. 걸음도 빨라져요.' },
-    fs: { name: '전투 장갑', look: 'glove', atk: 1.3, b: { k: 'arc', cd: 0.24, mul: 0.66, r: 46, dot: 0.2, pose: 'punch' }, p: { magK: 0.7, cdCut: 0.18, hpP: 8 }, need: ['vit', 'dex'], mat: 'hide', tip: '가장 빠르게 두드려요. 체력이 늘고 스킬도 자주 써요.' },
+    fs: { name: '전투 장갑', look: 'glove', atk: 1.3, b: { k: 'arc', cd: 0.24, mul: 0.66, r: 46, dot: 0.2, pose: 'punch' }, p: { magK: 0.7, cdCut: 0.18, hpP: 8 }, need: ['str', 'vit'], mat: 'hide', tip: '가장 빠르게 두드려요. 체력이 늘고 스킬도 자주 써요.' },
     ks: { name: '사슬낫', look: 'sickle', atk: 1.55, b: { k: 'arc', cd: 0.55, mul: 1.28, r: 104, dot: 0.35, slow: 1.2, pose: 'a' }, p: { magK: 0.7, cdCut: 0.12 }, need: ['dex', 'res'], mat: 'stone', tip: '사슬을 던져 조금 떨어진 적을 끌어 베고 느리게 해요.' },
     fn: { name: '부채', look: 'fan', atk: 0.8, mag: 1.3, b: { k: 'cone', cd: 0.5, mul: 1.22, r: 98, dot: 0.35, pose: 'c' }, p: { cdCut: 0.06, mpRegen: 30 }, need: ['int', 'res'], mat: 'silk', tip: '부채꼴로 바람을 일으켜요. 마나가 빨리 차요.' }
   };
@@ -94,6 +94,10 @@
   /* ---------- 숙련도 ---------- */
   /* 선생님 12/31: 최고 50 그대로, 숙련도 15·30·45·50 에 날개. MAX 를 바꾸면 날개 단계도 같은 비율로 바뀜 (100 이면 30·60·90·100, 세기는 PW 에서 멈춤) */
   const MAX = 50, PW = BOOK.PMAX, WSUM = Array.from({ length: MAX + 1 }, (_, n) => (n <= PW ? BOOK.SUM[n] : Math.round(BOOK.SUM[PW] * (n / PW) ** 1.6))), WINGS = [0.3, 0.6, 0.9, 1].map(k => Math.round(MAX * k));
+  /* ---------- 물리 · 마법 ---------- 선생님 2027-01-01 · p 물리 · m 마법 · x 반반(무기가 다른 두 재료의 융합) */
+  const kind = s => (s === 'st' || s === 'fn' ? 'm' : 'p'), kindF = (a, b) => (kind(a) === kind(b) ? kind(a) : 'x'), main = s => (TYPE[s] || TYPE.fs).need[0], KIND = { p: '물리', m: '마법', x: '물리·마법' };
+  // 피해의 바탕 값. hitMon 이 쥔 무기의 「주는 피해 %」(T.dmg)를 곱하므로, 다른 종류의 피해면 그만큼 미리 맞춰 둠
+  const base = (T, k) => { const h = kind(T.wt); if (!k || k === h) return h === 'm' ? T.mag : T.atk; const own = T.dmg - (h === 'm' ? T.sM : T.sP), P = T.atk * (100 + own + T.sP), M = T.mag * (100 + own + T.sM); return (k === 'p' ? P : k === 'm' ? M : (P + M) / 2) / (100 + T.dmg); };
   const lvOf = c => { let n = 0; while (n < MAX && (+c || 0) >= WSUM[n + 1]) n++; return n; }, stepOf = c => { const n = lvOf(c); return n >= MAX ? { n, have: 1, need: 1 } : { n, have: c - WSUM[n], need: WSUM[n + 1] - WSUM[n] }; };
   const wing = n => WINGS.filter(k => n >= k).length, eff = n => BOOK.eff(Math.min(n, PW));   // wing = 날개 단계 0~4
   const lv = (s, sid) => lvOf((s.wpf || {})[sid] || 0), RATE = { skill: 0.005, basic: 0.03 };   // 1마다 공격력·마력 +0.5% · 기본 공격 피해 +3% (20 을 넘으면 절반씩, BOOK.eff)
@@ -110,5 +114,5 @@
   const MATCH = 1.15, match = () => 1;   // 12/29 기본 스킬은 그 무기를 들어야만 쓰므로 덤(+15%)을 없앰. 나눈 표는 wpskill.js OLDW
 
   const pTxt = s => { const p = TYPE[s].p, P = v => Math.round(v * 100) + '%', L = []; if (p.magK) L.push(`무기 공격력의 ${P(p.magK)}가 마력에도 더해져요`); if (p.cdCut) L.push(`스킬 쿨타임 −${P(p.cdCut)}`); if (p.dmgCut) L.push(`받는 피해 −${P(p.dmgCut)}`); if (p.crit) L.push(`치명타 확률 +${p.crit}%`); if (p.critD) L.push(`치명타 피해 +${P(p.critD)}`); if (p.spd) L.push(`이동 속도 +${p.spd}%`); if (p.mpRegen) L.push(`마나 회복 +${p.mpRegen}%`); if (p.hpP) L.push(`최대 체력 +${p.hpP}%`); return L.join(' · '); };
-  window.GoRPGWeapon = { TYPE, SIDS, NEW: SIDS.slice(2), typeOf, TOWN, WHY, townsOf, shop, drops, local, LOCAL, need, lack, lv, stepOf, eff, wing, MAX, PW, WINGS, RATE, PT, fix, TAG, MATCH, match, pTxt, RESET: 50000 };
+  window.GoRPGWeapon = { main, kind, kindF, KIND, base, TYPE, SIDS, NEW: SIDS.slice(2), typeOf, TOWN, WHY, townsOf, shop, drops, local, LOCAL, need, lack, lv, stepOf, eff, wing, MAX, PW, WINGS, RATE, PT, fix, TAG, MATCH, match, pTxt, RESET: 50000 };
 })();
