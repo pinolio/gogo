@@ -122,7 +122,7 @@
     async function robbed(m) {
       const q = m.cart; let r; try { r = await call('rpg_cart_rob', { p_id: q.id }, () => loc.rob(q.id)); } catch (e) { X.say((e && e.message) || '짐을 빼앗지 못했어요', 3); return; }
       if (!r || !r.k) { X.say('다른 사람이 먼저 짐을 빼앗아 갔어요', 3); W.at = 0; return; }
-      const got = X.item('m_' + r.k, r.n), c = r.cnt; (W.hate = W.hate || {})[r.g] = c; if (r.fond != null) (W.fond = W.fond || {})[r.g] = r.fond; W.car = (W.car || []).filter(x => x[0] !== q.id); X.float(G.px, G.py - 80, got ? `${nm(r.k)} +${F(r.n)}` : '가방이 가득 찼어요', '#FFE45C', true); X.dirty(); const N = GL[r.g].name;
+      r.n = X.loot(r.n); const got = X.item('m_' + r.k, r.n), c = r.cnt; (W.hate = W.hate || {})[r.g] = c; if (r.fond != null) (W.fond = W.fond || {})[r.g] = r.fond; W.car = (W.car || []).filter(x => x[0] !== q.id); X.float(G.px, G.py - 80, got ? `${nm(r.k)} +${F(r.n)}` : '가방이 가득 찼어요', '#FFE45C', true); X.dirty(); const N = GL[r.g].name;
       if (c === 1 || c === C.NOMAT || c === C.NOSHOP) G.title = { t: 0, text: `${N}의 미움 ${c}`, sub: c >= C.NOSHOP ? '이 상단이 관리하는 마을의 가게가 모두 거절해요' : c >= C.NOMAT ? '이 상단이 관리하는 마을에서 채집물을 살 수 없어요' : '이 상단이 관리하는 마을의 물건이 비싸져요' };
       X.say(`${got ? `${nm(r.k)} ${F(r.n)}개를 빼앗았어요` : '가방이 가득 차서 짐을 챙기지 못했어요'} · ${N}의 미움 ${c}`, 4.5);
     }

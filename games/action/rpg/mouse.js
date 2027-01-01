@@ -79,7 +79,7 @@
       const p = X.world(q), k = pick(p.x, p.y); hold = null; if (X.nodeGo) X.nodeGo((k && k.node) || null);
       if (k && k.mon) { start({ mon: k.mon }); mark = null; return 'mon'; }
       if (k && k.npc) { const n = k.npc, s = n.talk || { x: n.x, y: n.y + (n.mural ? 30 : 24) }; if (go(s.x, s.y, [], { npc: n })) mark = { x: n.x, y: n.y + 4, t: 0 }; return 'npc'; }
-      if (k && k.node) { go(k.node.x, k.node.y + 6); mark = { x: k.node.x, y: k.node.y + 4, t: 0 }; return 'node'; }
+      if (k && k.node) { go(k.node.sx || k.node.x, k.node.sy || k.node.y + 6); mark = { x: k.node.x, y: k.node.y + 4, t: 0 }; return 'node'; }
       if (k && k.to) { go(k.to.x, k.to.y, [k.to.at]); mark = { x: k.to.x, y: k.to.y, t: 0 }; return 'to'; }
       go(p.x, p.y); const e = nav.path[nav.path.length - 1]; if (e) mark = { x: e[0], y: e[1], t: 0 }; hold = { id, q, t: 0, wait: 0 }; return 'go';
     }
