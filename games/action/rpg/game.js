@@ -1640,7 +1640,6 @@
         if (!canStand(map, G.px, G.py)) { const x0 = G.px, y0 = G.py; let best = null;   // v319 선생님 12/12: 남원·통영처럼 도착 자리 발이 막힌 칸에 걸리면 위로만 움직이던 것 → 가장 가까운 설 수 있는 자리로
           for (let r = 4; r <= 160 && !best; r += 4) for (let dy = -r; dy <= r && !best; dy += 4) for (const dx of [r - Math.abs(dy), Math.abs(dy) - r]) { const x = x0 + dx, y = y0 + dy; if (x > TS && y > TS && x < map.w * TS - TS && y < map.h * TS - TS && canStand(map, x, y)) { best = { x, y }; break; } }
           if (best) { G.px = best.x; G.py = best.y; } }
-        if (M.kind === 'village') G.npcs.forEach(n => { if (n.smith && !n.mural && Math.hypot(G.px - n.x, G.py - n.y) < 40) n.met = true; });   // 도착한 자리 옆 사람의 창이 저절로 열려 새 마을을 가리던 것(역참으로 가면 역참 창이 또 열림) · 멀어졌다가 다시 오면 열림
         if (!S.visited.includes(id)) S.visited.push(id);
         if (M.kind === 'village') { S.home = id; spawnNone(); }
         else { spawnAll(); if (!M.hell && !dgKeyOf(M) && M.rec > S.lv + 6 && !(M.nat && S.lv >= D.MAX_LV)) say(`권장 Lv.${M.rec} — 지금 레벨로는 위험해요!`, 3); }
