@@ -656,7 +656,7 @@
   const WS_IMG2 = new Image(); WS_IMG2.src = 'games/action/rpg/img/ic_ws2.webp?v=1'; const WS_IMG3 = new Image(); WS_IMG3.src = 'games/action/rpg/img/ic_ws3.webp?v=1';
   const ws3 = sk => sk.wn - (window.GoRPGWpSkill.BY[sk.ws].length - 4), wsImg = sk => sk.wn < 8 ? WS_IMG : ws3(sk) < 0 ? WS_IMG2 : WS_IMG3, wsCol = sk => sk.wn < 8 ? sk.wn : ws3(sk) < 0 ? sk.wn - 8 : ws3(sk), wsOk = sk => wsImg(sk).complete && !!wsImg(sk).naturalWidth;
   function icon(sk, size) {
-    size = size || 40; if (sk.jf) return window.GoRPGJobSkill.fuIcon(sk, size); if (sk.jsk) return window.GoRPGJobSkill.icon(sk, size);   // 시즌 2 전직 융합
+    size = size || 40; if (sk.jf) return window.GoRPGJobSkill.fuIcon(sk, size); if (sk.sbk) return window.GoRPGSubSkill.icon(sk, size); if (sk.jsk) return window.GoRPGJobSkill.icon(sk, size);   // 시즌 2 전직 융합
     const fi = sk.fusion && sk.els && sk.els.length === 2 && FU_IMG.complete && FU_IMG.naturalWidth ? FU_ORDER.indexOf(sk.els.slice().sort().join('+')) : -1;
     const si = !sk.fusion && SK_IMG.complete && SK_IMG.naturalWidth ? SK_ORDER.indexOf(sk.id) : -1, bi = sk.nv && BK_IMG.complete && BK_IMG.naturalWidth ? BK_ORDER.indexOf(sk.id) : -1, wi = !sk.fusion && sk.ws && wsOk(sk) ? WS_ORDER.indexOf(sk.ws) : -1, key = sk.id + size + (si >= 0 || fi >= 0 || bi >= 0 || wi >= 0 ? 'i' : '');
     if (iconC[key]) return iconC[key];
@@ -706,7 +706,7 @@
     x.strokeStyle = sk.fusion ? '#FFD23F' : 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.strokeRect(1, 1, 38, 38);
     return (iconC[key] = c);
   }
-  const iconURL = (sk, size) => { if (sk.jsk) return window.GoRPGJobSkill.url(sk.id.slice(3)); if (sk.jf) return window.GoRPGJobSkill.fuImg(sk); const c = icon(sk, size || 40); return c._url || (c._url = c.toDataURL()); };
+  const iconURL = (sk, size) => { if (sk.sbk) return window.GoRPGSubSkill.url(sk.id); if (sk.jsk) return window.GoRPGJobSkill.url(sk.id.slice(3)); if (sk.jf) return window.GoRPGJobSkill.fuImg(sk); const c = icon(sk, size || 40); return c._url || (c._url = c.toDataURL()); };
 
   /* ================= v102 기본 마법마다 다른 효과 (선생님 사진처럼) =================
    *  game.js 가 마법을 쓸 때 Fx.use(마법 id) 를 부르고, 탄에는 s.sid 를 붙임.

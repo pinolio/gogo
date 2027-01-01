@@ -1992,6 +1992,7 @@
       const sk = bal(Object.assign({ els: [S0.el] }, S0)); sk.cd = Math.round(sk.cd * BCD * 100) / 100; return W ? W.view(sk) : sk;
     }
     if (id.startsWith('js.')) { const J = window.GoRPGJobSkill; return J ? J.view(id) : null; }   // 스승의 스킬 (기본 스킬 칸 1~4)
+    if (id.startsWith('sb.')) { const B = window.GoRPGSubSkill; return B ? B.view(id) : null; }   // 부직업 스킬 (subskill.js · 기본 스킬 칸 1~4 · 융합 재료는 안 됨)
     if (!id.startsWith('fu:')) return null;
     const J = window.GoRPGJobSkill, q = id.slice(3).split('+'), sp = J && q.length === 2 ? J.fuse(q[0], q[1]) : null; if (sp) return sp;   // 스승의 스킬 가운데 어울리는 짝 = 특별 융합 (jobfuse.js)
     const [a, b] = q, A = fuBase(a), B = fuBase(b); if (!A || !B) return null;

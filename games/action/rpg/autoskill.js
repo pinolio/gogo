@@ -46,6 +46,7 @@
   function rule(id, sk) {
     if (id === 'atk') return { atk: 1 };
     if (isJ(id)) return JOB[id.slice(3)] || { r: 100 };
+    if (sk && sk.sbk) return window.GoRPGSubSkill.rule(id);
     if (isF(id)) return FUSE[id.slice(3).split('+').map(x => x.slice(3)).join('+')] || { r: 100 };
     return !sk ? { no: 1 } : sk.wr || magic(sk);   // wr = 무기 스킬 (wpskill.js 표)
   }
@@ -94,7 +95,7 @@
       }
       if (j ? js.left(id.slice(3)) > 0 || (js.on(id.slice(3)) && R.own) : (G.cds[id] || 0) > 0) return false;
       if (!j && G.pst && (G.pst.silence > 0) && !isF(id)) return false;
-      const d = j ? X.def(id.slice(3)) : null, cost = j ? Math.round(T.mp * d.mp / 100) : isF(id) ? Math.round(T.mp * sk.mpP / 100) : X.cost(sk); if (sk && !X.ws.can(sk)) return false; if (S.mp < cost) return false;
+      const d = j ? X.def(id.slice(3)) : null, cost = j ? Math.round(T.mp * d.mp / 100) : isF(id) || sk.sbk ? Math.round(T.mp * sk.mpP / 100) : X.cost(sk); if (sk && !X.ws.can(sk)) return false; if (S.mp < cost) return false;
       if (R.heal) return a.hp > 0 && hpP() < a.hp;
       if (R.rest) return !G.moving && ((a.hp > 0 && hpP() < a.hp) || mpP() < 30) && !near(320).length;
       if (R.low && !(hpP() < Math.max(30, a.hp))) return false;
@@ -102,7 +103,7 @@
       if (R.ally && !ally(R.ally === 'pet')) return false;
       if (R.fuse && !S.fslots.some(q => q && !isF(q))) return false;
       if (R.shield && G.shield) return false;
-      const els = sk && !isF(id) ? sk.els : [], fu = !j && !!sk.fusion, L = near(R.r); if (!L.length) return false;
+      const els = sk && !isF(id) && !sk.sbk ? sk.els : [], fu = !j && !!sk.fusion, L = near(R.r); if (!L.length) return false;
       const good = L.filter(m => R.own ? ok(m, ['light'], false) || m.aggro : ok(m, els, fu)); if (!good.length) return false;
       if (v === 2 && !L.some(m => (m.boss || m.dummy) && good.includes(m))) return false;
       let tg = good[0];

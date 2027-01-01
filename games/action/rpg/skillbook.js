@@ -165,8 +165,9 @@
   const OLD = [0]; for (let n = 1; n <= 20; n++) OLD[n] = OLD[n - 1] + 3 + n;
   const fromOld = c => { c = Math.max(0, +c || 0); let n = 0; while (n < 20 && c >= OLD[n + 1]) n++; return n >= 20 ? SUM[20] : Math.floor(SUM[n] + (c - OLD[n]) / (OLD[n + 1] - OLD[n]) * needOf(n + 1)); };
   const cnt = (s, id) => (!s ? 0 : s.pf ? +s.pf[id] || 0 : s.prof ? fromOld(s.prof[id]) : 0);
-  const prof = (s, id) => lvOf(cnt(s, id));
-  const stepOf = c => { const n = lvOf(c); return n >= PMAX ? { n, have: 1, need: 1 } : { n, have: c - SUM[n], need: needOf(n + 1) }; }, step = (s, id) => stepOf(cnt(s, id));
+  const SBK = id => (String(id).startsWith('sb.') ? window.GoRPGSubSkill : null);   // 부직업 스킬의 숙련도 = 부직업 숙련도
+  const prof = (s, id) => (SBK(id) ? SBK(id).lvOf(s, id) : lvOf(cnt(s, id)));
+  const stepOf = c => { const n = lvOf(c); return n >= PMAX ? { n, have: 1, need: 1 } : { n, have: c - SUM[n], need: needOf(n + 1) }; }, step = (s, id) => (SBK(id) ? SBK(id).step(s, id) : stepOf(cnt(s, id)));
   const eff = n => Math.min(n, 20) + Math.max(0, n - 20) / 2;   // 20 을 넘으면 1마다 붙는 힘이 절반
   const mul = (n, soft) => 1 + eff(n) * (soft ? 0.01 : 0.02);
 
