@@ -242,7 +242,7 @@
     };
     const ctx = (d, x, y, dx, dy, t, g) => ({ id: d.id, mj: d.mj, gm: d.gm, col: d.col, g, x, y, dx, dy, t, k: 1, tx: t ? t.x : x + dx * 170, ty: t ? t.y : y + dy * 170 });
     const E = {
-      O, H, X,
+      O, H, X, tool: { beast, sj: X.sj },
       use(id) {
         const d = BY[id], S = X.S(); if (!d || !has(S, id) || (G.cds[id] || 0) > 0 || !why(d)) return false; const mp = Math.round(X.ST().mp * d.mpP / 100); if (S.mp < mp) { X.say('마나가 부족해요 (X: 마나 포션)', 1.6); return false; }
         const [dx, dy] = X.aim(420), t = live().length ? X.nearest(420) : null, C = ctx(d, G.px, G.py, dx, dy, t && !t.pvp && !t.hidden ? t : null, false); C.k = X.mul(lvOf(S, id)); C.me = () => ({ x: G.px, y: G.py });
@@ -266,8 +266,9 @@
     }
     // 「채집」 창 부직업 칸에 보이는 스킬 세 가지
     function html(k) { const S = X.S(), n = SJ.lv(S, k), TC = window.GoRPGTeach; return `<h4>${SJ.jobOf(k).J.n} 스킬 <small>기본 스킬 칸 1~5에 넣어 써요</small></h4><p class="sub">첫 스킬은 바로 쓰고, 나머지 두 가지는 숙련도 20과 40에 배우러 가요. ${TC.HOWTO[TC.placeOf(k)]}</p><ul class="rg-list">${LIST.filter(d => d.k === k).map(d => { const ok = n >= d.need, i = S.slots.indexOf(d.id); return `<li class="rg-row"><img src="${url(d.id)}" alt="" style="width:46px;height:46px;border-radius:9px;border:2px solid ${d.col};flex:none"><span class="grow"><span class="nm">${d.name}${i >= 0 ? ` <small style="color:#FFD23F">${i + 1}번 칸</small>` : ''}</span><span class="ds">${d.desc}<br><b style="color:#9CE8FF">${txt(d)}</b></span></span>${has(S, d.id) ? '<button type="button" class="rg-mini" data-rg2="skill">스킬 창</button>' : ok ? `<span class="rg-mini on">배울 수<br>있어요</span>` : `<button type="button" class="rg-mini" disabled>숙련도<br>${d.need}부터</button>`}</li>`; }).join('')}</ul>`; }
+    window.GoRPGSubSkill.tool = E.tool;   // 시즌 융합(seasonfuse2*.js)이 함께 쓰는 동물 그림과 보호막·힘 켜기
     return E;
   }
   const reg = M => { const k = M.key || 'mj'; EXT[k] = M; M.rows.forEach(d => { d.x = k; BY[d.id] = d; }); }, wpOf = id => (BY[id] && BY[id].w) || '';   // wpOf = 이 무기를 들어야 쓰는 스킬 (전직 스킬)
-  window.GoRPGSubSkill = { SK, BY, LIST, NEED, is, isM, reg, wpOf, view, has, all: S => all(S).concat(...Object.values(EXT).map(M => M.all(S))), lvOf, step, txt, url, icon, clean, rule: id => (BY[id] || { R: { no: 1 } }).R, engine };
+  window.GoRPGSubSkill = { SK, BY, LIST, NEED, is, isM, reg, wpOf, view, has, all: S => all(S).concat(...Object.values(EXT).map(M => M.all(S))), lvOf, step, txt, url, img, icon, clean, rule: id => (BY[id] || { R: { no: 1 } }).R, engine };
 })();

@@ -152,7 +152,7 @@ const SHELL = [
   './games/action/rpg/fx3d.js',
   './games/action/rpg/bossfx.js',
   './games/action/rpg/skillsize.js',
-  './games/action/rpg/weapons.js', './games/action/rpg/wings.js', './games/action/rpg/wpskill2.js', './games/action/rpg/wpskill.js', './games/action/rpg/attr.js', './games/action/rpg/cndg.js', './games/action/rpg/wars.js',
+  './games/action/rpg/weapons.js', './games/action/rpg/wings.js', './games/action/rpg/wpskill2.js', './games/action/rpg/wpskill.js', './games/action/rpg/seasonfuse_2.js', './games/action/rpg/seasonfuse.js', './games/action/rpg/seasonfuse2.js', './games/action/rpg/seasonfuse2b.js', './games/action/rpg/seasonfuse2c.js', './games/action/rpg/attr.js', './games/action/rpg/cndg.js', './games/action/rpg/wars.js',
   './games/action/rpg/game.js',
   './games/action/scfight/settings.js',
   './games/action/scfight/sfx.js',

@@ -657,7 +657,7 @@
   const WS_IMG2 = new Image(); WS_IMG2.src = 'games/action/rpg/img/ic_ws2.webp?v=1'; const WS_IMG3 = new Image(); WS_IMG3.src = 'games/action/rpg/img/ic_ws3.webp?v=1';
   const ws3 = sk => sk.wn - (window.GoRPGWpSkill.BY[sk.ws].length - 4), wsImg = sk => sk.wn < 8 ? WS_IMG : ws3(sk) < 0 ? WS_IMG2 : WS_IMG3, wsCol = sk => sk.wn < 8 ? sk.wn : ws3(sk) < 0 ? sk.wn - 8 : ws3(sk), wsOk = sk => wsImg(sk).complete && !!wsImg(sk).naturalWidth;
   function icon(sk, size) {
-    size = size || 40; if (sk.jf) return window.GoRPGJobSkill.fuIcon(sk, size); if (sk.sbk) return window.GoRPGSubSkill.icon(sk, size); if (sk.jsk) return window.GoRPGJobSkill.icon(sk, size);   // 시즌 2 전직 융합
+    size = size || 40; if (sk.sf) return window.GoRPGSeason.icon(sk, size, icon); if (sk.jf) return window.GoRPGJobSkill.fuIcon(sk, size); if (sk.sbk) return window.GoRPGSubSkill.icon(sk, size); if (sk.jsk) return window.GoRPGJobSkill.icon(sk, size);   // 시즌 2 전직 융합
     const fi = sk.fusion && sk.els && sk.els.length === 2 && FU_IMG.complete && FU_IMG.naturalWidth ? FU_ORDER.indexOf(sk.els.slice().sort().join('+')) : -1;
     const si = !sk.fusion && SK_IMG.complete && SK_IMG.naturalWidth ? SK_ORDER.indexOf(sk.id) : -1, bi = sk.nv && BK_IMG.complete && BK_IMG.naturalWidth ? BK_ORDER.indexOf(sk.id) : -1, wi = !sk.fusion && sk.ws && wsOk(sk) ? WS_ORDER.indexOf(sk.ws) : -1, key = sk.id + size + (si >= 0 || fi >= 0 || bi >= 0 || wi >= 0 ? 'i' : '');
     if (iconC[key]) return iconC[key];
@@ -668,10 +668,10 @@
       x.fillStyle = '#0A0E24'; x.fillRect(size - q - 1, size - q - 1, q, q); if (fi >= 0) x.drawImage(FU_IMG, fi * 48, 0, 48, 48, size - q, size - q, q - 2, q - 2); else { const g = x.createLinearGradient(size - q, size - q, size, size); g.addColorStop(0, P1[2]); g.addColorStop(1, P2[2]); x.fillStyle = g; x.beginPath(); x.arc(size - q / 2 - 1, size - q / 2 - 1, q * 0.38, 0, TAU); x.fill(); }
       x.strokeStyle = '#FFD23F'; x.lineWidth = Math.max(2, size / 20); x.strokeRect(x.lineWidth / 2, x.lineWidth / 2, size - x.lineWidth, size - x.lineWidth); return (iconC[k2] = c);
     }
-    if (fi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(FU_IMG, fi * 48, 0, 48, 48, 0, 0, size, size); return (iconC[key] = c); }
-    if (wi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(wsImg(sk), wsCol(sk) * 72, wi * 72, 72, 72, 0, 0, size, size); return (iconC[key] = c); }
-    if (bi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(BK_IMG, bi % 20 * 68, Math.floor(bi / 20) * 68, 68, 68, 0, 0, size, size); return (iconC[key] = c); }
-    if (si >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(SK_IMG, si * 34, 0, 34, 34, 0, 0, size, size); return (iconC[key] = c); }
+    if (fi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(FU_IMG, fi * 48, 0, 48, 48, 0, 0, size, size); c._ok = 1; return (iconC[key] = c); }
+    if (wi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(wsImg(sk), wsCol(sk) * 72, wi * 72, 72, 72, 0, 0, size, size); c._ok = 1; return (iconC[key] = c); }
+    if (bi >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(BK_IMG, bi % 20 * 68, Math.floor(bi / 20) * 68, 68, 68, 0, 0, size, size); c._ok = 1; return (iconC[key] = c); }
+    if (si >= 0) { const [c, x] = mk(size, size); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(SK_IMG, si * 34, 0, 34, 34, 0, 0, size, size); c._ok = 1; return (iconC[key] = c); }
     const [c, x] = mk(size, size), s = size / 40, P = pal(sk.els[0]), P2 = pal(sk.els[sk.els.length - 1]);
     x.scale(s, s);
     const g = x.createLinearGradient(0, 0, 40, 40); g.addColorStop(0, P[3]); g.addColorStop(1, P2[4]);

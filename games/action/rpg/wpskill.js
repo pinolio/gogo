@@ -830,6 +830,9 @@
     Object.keys(DO3).forEach(w => DO[w].push(...DO3[w]));
     const DO4 = WP2.DO({ G, X, J, Fx, gh, live, free, later, hit, near, pose, face, add, zone, shot, seek, boom, burst, area, one, target, foes, guard, lit, pic, ring, moon, fade, dot, shake, art, floorArt, twister, waves, col, el, ang, aim, gap, say, rooted, wp, heal, lift, cone, line, slash, thrust, orbit, swing, fly, bullet, arrow, bolt, boomer, hold, go, warp, body, leap, rush, crater, fallAt, erupt, links, petal, fly3, oy, TAU });
     Object.keys(DO4).forEach(w => DO[w].push(...DO4[w]));
+    /* 시즌 융합의 움직임 (seasonfuse2*.js) · 처음 쓸 때 만듦 */
+    const SF = {}, sfMoves = se => SF[se] || (SF[se] = Object.assign({}, ...((window.GoRPGSeasonMoves || {})[se] || []).map(f => f(HS))));
+    const HS = { G, X, J, Fx, gh, live, free, later, hit, near, pose, face, add, zone, shot, seek, boom, burst, area, one, target, foes, guard, lit, pic, ring, moon, fade, dot, shake, art, floorArt, twister, waves, col, el, ang, aim, gap, say, rooted, wp, heal, lift, low, cone, line, slash, thrust, orbit, swing, fly, bullet, arrow, bolt, boomer, again, steps, hold, go, warp, body, leap, hook, fallAt, crater, rush, dash, cdSet, erupt, hop, back, links, petal, fly3, roll, ice, flake, bell, bird, tilt, spr, RL, duel, oy, TAU };
     function feather(c, x, y, h, r, k, a) { if (RL()) { RL().spr(c, 'p_feather', x, y, h * 1.7, { rot: r + 0.75, a: a == null ? 1 : Math.max(0, a), col: k }); return; } c.save(); c.globalAlpha = a == null ? 1 : Math.max(0, a); c.translate(x, y); c.rotate(r); c.beginPath(); c.moveTo(h * 0.8, 0); c.quadraticCurveTo(h * 0.1, -h * 0.42, -h * 0.6, 0); c.quadraticCurveTo(h * 0.1, h * 0.42, h * 0.8, 0); c.fillStyle = k; c.fill(); c.strokeStyle = '#1D2340'; c.lineWidth = 1.6; c.stroke(); c.beginPath(); c.moveTo(h * 0.7, 0); c.lineTo(-h * 0.85, 0); c.stroke(); c.restore(); }
 
     const paint = (k, c, now) => F.Z.forEach(z => { if (z[k]) withK(z.K, z.fu, () => z[k](c, now)); });   // 그릴 때도 그 스킬의 색·무기로
@@ -837,6 +840,7 @@
       J, F, duel,
       /* 쓰기 → false 면 못 쓴 것 (마나·시간 그대로) */
       use(sk, els, m) {
+        if (sk.sf) { const f = sfMoves(sk.se)[sk.sf], K = { id: sk.id, w: sk.sw, els, m, fk: sk.fk, pvp: sk.pvp, hs: new Set() }; J.K = K; return !!f && withK(K, false, () => f(sk.tp * sk.k)) !== false; }   // 시즌 융합
         const M = sk.wf ? D.SKILLS[sk.wf] : sk, T = { id: sk.id, w: M.ws, els, m, fk: sk.fk, pvp: sk.pvp, hs: new Set() }, p = sk.wf ? sk.tp * 0.7 : sk.tp; J.K = T; if (withK(T, false, () => DO[M.ws][M.wn](p)) === false) return false;
         if (sk.wf) withK(T, false, () => { const e2 = els[1] || els[0], q = sk.wo && D.SKILLS[sk.wo], K2 = q ? Object.assign(Object.create(T), { w: q.ws, els: els[1] ? Object.assign([els[1], els[0]], { fu: true }) : els }) : T;
           later(() => { if (q && withK(K2, false, () => DO[q.ws][q.wn](sk.tp * 0.3)) !== false) return; const t = target(420); boom(t.x, t.y, 105, sk.tp * 0.3, e2, {}, 9); art && burst(t.x, t.y, 16, e2); crater(t.x, t.y, 200); }, 520); });

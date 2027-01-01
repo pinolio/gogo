@@ -2002,6 +2002,7 @@
     if (id.startsWith('js.')) { const J = window.GoRPGJobSkill; return J ? J.view(id) : null; }   // 스승의 스킬 (스승 칸 R)
     if (id.startsWith('sb.') || id.startsWith('mj.') || id.startsWith('gm.')) { const B = window.GoRPGSubSkill; return B ? B.view(id) : null; }   // 부직업·전직 스킬(기본 스킬 칸 1~5)과 스승의 비기(R 칸) · 융합 재료는 안 됨
     if (!id.startsWith('fu:')) return null;
+    { const Q = window.GoRPGSeason; if (Q && Q.is(id)) return Q.view(id); }   // 시즌 융합 (seasonfuse.js) · 아래는 v600 까지의 융합 (이제 깨우치지 않지만 되살릴 수 있게 둠)
     const q = id.slice(3).split('+');
     const [a, b] = q, A = fuBase(a), B = fuBase(b); if (!A || !B) return null;
     const rec = fusionOf(A.el, B.el); if (!rec) return null;
@@ -2015,7 +2016,11 @@
   }
   // Skillcom Fight 에 넘기는 모습: 무기 스킬은 바탕 종류(탄·폭발·일직선…)의 숫자로
   const feOf = sk => (sk && sk.fe ? Object.assign({}, sk, { el: sk.fe, els: [sk.fe] }) : sk);   // 물리 스킬의 타고난 기운 (attr.js)
-  const fightOf = id => { const sk = feOf(skillOf(id)); return sk && sk.ws ? bal(sk) : sk; };
+  const fightSf = sk => {   // 시즌 융합 → 그 원소 짝의 바탕 종류
+    const rec = fusionOf(sk.els[0], sk.els[1] || sk.els[0]); if (!rec) return null; const kind = rec[3], ps = sk.fusion.map(q => (SKILLS[q] ? SKILLS[q].pow : 8)), pow = kind === 'heal' ? 0.6 : kind === 'shield' ? 0.55 : Math.round((ps[0] + (ps[1] || 8)) * 8.5) / 10;
+    const q = bal(Object.assign({ id: sk.id, name: sk.name, el: sk.el, els: sk.els, lv: Math.max(60, sk.lv), kind, pow, mp: sk.mp, cd: 6, fusion: sk.fusion, dur: 6, fk: sk.fk }, rec[4])); if (FUCD[kind]) q.cd = Math.max(FUCD[kind], q.cd); return q;
+  };
+  const fightOf = id => { const sk = feOf(skillOf(id)); if (sk && sk.sf) return fightSf(sk); return sk && sk.ws ? bal(sk) : sk; };
   /* 선생님 12/26: 시즌 1 레벨을 이어 줌 — 시즌 1 에서 한 번이라도 환생했으면 Lv.100 (환생은 0) · 아니면 시즌 1 레벨 그대로 */
   const s1Lv = c => (+(c && c.reb) > 0 ? MAX_LV : Math.min(MAX_LV, Math.max(1, Math.floor(+(c && c.lv) || 1))));
   window.GoRPGData = { s1Lv, MILE, ARTL, EQ_KEYS, slotOf, JOBS, SEASON, skillOf, fightOf, feOf, fuBase, DGT, DBV, RBV, RB3, VMON, SKBAL, EARLY_EXP, SETS, LEG_KIND, MOVIES, RANK, METEOR, GURI, YSFOLK, DRFOLK, BSFOLK, TITLES, SASIN, YS, JJ, CJ, DR, BS, TG, PET_GRADE, PETS, PET, npcDef, REBIRTH, WAE_EL, STATION, stationFee, MAX_LV, REGIONS, recOf, LV_RANGE, MAPS, F, STAT, TIER, SLOT_NAME, ITEMS, POTIONS, ELEM, SKILLS, FUSION, fusionOf, BUILDINGS, CASTLE, NPCS, VILLAGERS, ARMY, WAE_OLD, GEAR_BASE, OPTS, GRADE, ENH, BAG, SELL, RG_EL, SMITH, reqOf, HELL };

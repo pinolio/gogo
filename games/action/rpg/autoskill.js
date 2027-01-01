@@ -53,7 +53,7 @@
   const num = (v, d, max) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : d);
   function norm(a) {   // 이상한 저장 값 바로잡기
     a = a && typeof a === 'object' && !Array.isArray(a) ? a : {}; const m = {}, m0 = a.m && typeof a.m === 'object' ? a.m : {};
-    Object.keys(m0).slice(0, 200).forEach(id => { if (/^[\w:.+]{1,60}$/.test(id) && (m0[id] === 1 || m0[id] === 2)) m[id] = m0[id]; });
+    Object.keys(m0).slice(0, 200).forEach(id => { if (/^[\w:.+@]{1,60}$/.test(id) && (m0[id] === 1 || m0[id] === 2)) m[id] = m0[id]; });
     return { on: a.on !== false, m, hp: num(a.hp, HP, 95), mp: num(a.mp, MP, 90), tip: a.tip ? 1 : 0 };
   }
 
