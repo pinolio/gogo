@@ -82,7 +82,7 @@
     // ── 마을·이동
     P.town = () => {
       const B = D.BAG, BR = window.GoRPGBond.RANK.slice(1), AR = window.GoRPGAlive.RANK.slice(1), ST = window.GoRPGStanding, pct = v => Math.round(v * 100) + '%';
-      const bld = [['n_kr_b_potion', '약방', '물약 · 가방 늘리기'], ['n_kr_b_school', '도술 서원', '스킬 배우기'], ['n_kr_b_chief', '이장 댁', '부탁 · 펫 · 전직'], ['n_kr_b_forge', '대장간', '강화 · 장비 만들기'], ['n_kr_b_station', '역참', '큰 도시로 바로 가기'], ['store_chest', '창고', `어디서나 같은 ${x.store}칸`], ['n_kr_stall', '장비 상인', '일반~영웅 장비'], ['n_kr_basket', '잡화상', '채집물 사고팔기'], ['n_kr_b_train', '훈련장', '피해 시험하기'], ['n_kr_h3', '주막', '소문 · 명절 놀이'], ['n_kr_palace', '성', '왕의 명령']];
+      const bld = [['n_kr_b_potion', '약방', '물약 · 가방 늘리기'], ['n_kr_b_school', '도술 서원', '스킬 배우기'], ['n_kr_b_chief', '이장 댁', '부탁 · 펫 · 전직'], ['n_kr_b_forge', '대장간', '강화 · 장비 만들기'], ['n_kr_b_station', '역참', '가 본 큰 도시로 바로 가기'], ['store_chest', '창고', `어디서나 같은 ${x.store}칸`], ['n_kr_stall', '장비 상인', '일반~영웅 장비'], ['n_kr_basket', '잡화상', '채집물 사고팔기'], ['n_kr_b_train', '훈련장', '피해 시험하기'], ['n_kr_h3', '주막', '소문 · 명절 놀이'], ['n_kr_palace', '성', '왕의 명령']];
       const mo = [['1월', '설', '🎲 윷놀이', '#FF9F8A'], ['5월', '단오', '🤼 씨름 · 그네', '#7CF0A0'], ['8월', '추석', '💃 강강술래', '#FFD23F']];
       return sec('🪧 길 찾기', '마을 한가운데 이정표', `<div class="hp-x">${card(im('n_dg_cave'), '위 길', '던전').replace('hp-c"', 'hp-c u"')}${card(em('⬅️'), '왼쪽 길', '앞 사냥터').replace('hp-c"', 'hp-c l"')}${card(im('js_sign'), '이정표', '여기서 출발', '#FFD23F')}${card(em('➡️'), '오른쪽 길', '다음 사냥터')}${card(im('n_dg_ruin'), '아래 길', '던전').replace('hp-c"', 'hp-c u"')}</div>` + note(`길을 잃으면 <b>${kn('rc')}</b> 키로 가까운 마을에 돌아가고, <b>${kn('map')}</b> 키로 지도를 봐요.`))
         + sec('🏘 마을에 있는 곳', '작은 마을에는 몇 곳만 있어요', grid(bld.map(q => card(im(q[0]), q[1], q[2])), 118, 58))
