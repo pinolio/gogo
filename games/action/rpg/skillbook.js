@@ -171,33 +171,22 @@
   const eff = n => Math.min(n, 20) + Math.max(0, n - 20) / 2;   // 20 을 넘으면 1마다 붙는 힘이 절반
   const mul = (n, soft) => 1 + eff(n) * (soft ? 0.01 : 0.02);
 
-  /* ---------- 스승 ---------- cls·sub = 예전 직업 이름 (안쪽 계산에만 씀 · 화면에는 way) */
-  const MASTER = {
-    을지문덕: { cls: '기사', sub: '창술사', way: '창술', town: '안주', why: '살수(청천강)에서 수나라 군대를 물리친 곳이 가까워요', call: '제자여, 물살은 때를 기다렸다가 한꺼번에 몰아치는 법이다.', img: 'v:sg_eulji', col: '#5AB8FF' },
-    최무선: { cls: '법사', sub: '원소술사', way: '화약술', town: '개성', why: '고려의 도읍 개성에서 화약을 만들었어요', call: '실패를 겁내지 말게. 화약도 수없이 터뜨려 본 끝에 얻었네.', img: 'v:sg_choe', col: '#FF9A3D' },
-    장영실: { cls: '법사', sub: '원소술사', way: '과학술', town: '한양', why: '경복궁에 자격루를 만든 곳이에요', call: '물방울 하나가 모여 시간을 알려 준단다. 천천히, 꾸준히 해 보자.', img: 'v:sg_jang', col: '#8FD0FF' },
-    계백: { cls: '기사', sub: '검사', way: '검술', town: '부여', why: '백제의 마지막 도읍이에요', call: '숫자가 적다고 물러서지 마라. 마음이 먼저 이겨야 한다.', img: 'v:sg_gyebaek', col: '#FF8A6A' },
-    광개토대왕: { cls: '기사', sub: '창술사', way: '창술', town: '국내성', why: '고구려의 도읍이에요', call: '넓은 땅을 보려면 먼저 멀리 달려야 하느니라.', img: 'v:sg_gwang', col: '#8FE8FF' },
-    곽재우: { cls: '법사', sub: '소환술사', way: '의병술', town: '진주', why: '정암진 싸움터가 가까워요', call: '붉은 옷을 두려워하는 것은 적이다. 함께 숨고 함께 나서자!', img: 'v:sg_gwak', col: '#FF6A6A' },
-    김유신: { cls: '기사', sub: '검사', way: '검술', town: '경주', why: '신라의 도읍이에요', call: '별빛이 칼에 내리던 밤을 기억한다. 간절함이 칼을 빛나게 한다.', img: 'v:sg_kim', col: '#FFF0A0' },
-    사명대사: { cls: '법사', sub: '소환술사', way: '의승술', town: '밀양', why: '사명대사가 태어난 고장이에요', call: '칼을 드는 것은 사람을 살리기 위해서라네. 그 마음을 잊지 말게.', img: 'v:sg_samyeong', col: '#FFB86A' }
-  };
-  /* 가르침 네 번: 그 스승에게서 받는 스킬 (JS = jobskill.js) */
+  /* ---------- 스승 ---------- 60명의 표와 비기는 master60.js (여기 MASTER 는 그 파일이 채움 · { job 직업, id 비기, cls·sub 안쪽 힘 이름, way 직업 이름, town, … })
+     선생님 2027-01-01 14:28: 전직마다 두 분씩 60명 · 자기 직업의 스승에게서만 배움 · 비기 하나가 가르침 네 번에 걸쳐 자람 · 융합 안 됨 */
+  const MASTER = {}, MS60 = () => window.GoRPGMasters;
   const JSK = () => window.GoRPGJobSkill;
-  const lessons = name => { const M = MASTER[name], J = JSK(), c = J.of(M.cls); return [c.filter(d => !d.more), c.filter(d => d.more), J.of(M.sub), J.of(name)]; };
-  const label = j => ({ 공통: '두루 쓰는 기술', 기사: '무예', 법사: '도술', 검사: '검술', 창술사: '창술', 원소술사: '화약·과학술', 소환술사: '의병·의승술' }[j] || `${j} 전수`);   // 예전 직업 이름 → 화면에 보이는 이름
-  const LNAME = ['입문', '수련', '비법', '전수'], LV = [30, 50, 80, 100];
+  const label = j => ({ 기사: '무예', 법사: '도술', 검사: '검술', 창술사: '긴 무기', 원소술사: '자연의 이치', 소환술사: '동료' }[j] || j);   // 안쪽 힘 이름 → 화면에 보이는 이름
+  const LNAME = ['입문', '수련', '비법', '전수'], LV = [30, 50, 80, 100], SKN = [0, 10, 15, 20];   // SKN = 다음 가르침에 필요한 비기 숙련도
+  const lessons = name => [1, 2, 3, 4].map(k => MS60().stage(name, k));
   function lessonNeed(s, name) {   // 다음 가르침과 조건 (모두 받았으면 null)
-    const k = Math.min(4, (s.mst && +s.mst[name]) || 0); if (k >= 4) return null; const L = lessons(name), best = (A, n) => A.filter(d => prof(s, 'js.' + d.id) >= n).length, q = [{ t: `레벨 ${LV[k]}`, ok: s.lv >= LV[k] || (s.reb || 0) > 0 }], MJ = window.GoRPGMainJob;
-    if (MJ) { const b = MJ.best(s); q.push({ t: `주직업 숙련도 ${MJ.PMAX} (지금 ${b})`, ok: b >= MJ.PMAX }); }   // 선생님 2027-01-01: 전직한 직업의 숙련도가 50이 되면 스승에게서 배움 (이미 배운 것은 그대로)
-    if (k === 1) q.push({ t: `「${L[0].map(d => d.name).join('」, 「')}」 숙련도 10`, ok: best(L[0], 10) >= L[0].length });
-    if (k === 2) { const A = L[0].concat(L[1]), h = best(A, MREQ); q.push({ t: `배운 스킬 2개 숙련도 ${MREQ} (${Math.min(2, h)}/2)`, ok: h >= 2 }); }
-    if (k === 3) { const h = best(L[2], MREQ); q.push({ t: `비법 스킬 2개 숙련도 ${MREQ} (${Math.min(2, h)}/2)`, ok: h >= 2 }, { t: '환생 1번', ok: (s.reb || 0) >= 1 }); }
-    return { k, name: LNAME[k], need: q, get: L[k], ok: q.every(x => x.ok) };
+    const k = Math.min(4, (s.mst && +s.mst[name]) || 0), T = MASTER[name], MJ = window.GoRPGMainJob; if (k >= 4 || !T) return null;
+    const my = !!(s.mj && s.mj.on === T.job), n = MJ.lv(s, T.job), q = [{ t: `주직업 ${T.way}`, ok: my }, { t: `${T.way} 숙련도 ${MJ.PMAX} (지금 ${n})`, ok: n >= MJ.PMAX }, { t: `레벨 ${LV[k]}`, ok: s.lv >= LV[k] || (s.reb || 0) > 0 }];   // 선생님 2027-01-01: 전직한 직업의 숙련도가 50이 되면 스승에게서 배움
+    if (k) { const v = prof(s, T.id); q.push({ t: `비기 숙련도 ${SKN[k]} (지금 ${v})`, ok: v >= SKN[k] }); } if (k === 3) q.push({ t: '환생 1번', ok: (s.reb || 0) >= 1 });
+    return { k, name: LNAME[k], need: q, get: MS60().stage(name, k + 1), ok: q.every(x => x.ok) };
   }
-  /* 지금 스승 → 안쪽 직업 값 (스승의 힘을 켜는 데만 씀) */
+  /* 지금 스승 → 안쪽 직업 값 (스승의 힘을 켜는 데만 씀 · 지금 주직업이 그 스승의 직업일 때만) */
   function derive(s) {
-    const M = MASTER[s.master], k = M ? Math.min(4, (s.mst && +s.mst[s.master]) || 0) : 0;
+    const M = MASTER[s.master], k = M && MS60() && MS60().on(s) ? Math.min(4, (s.mst && +s.mst[s.master]) || 0) : 0;
     s.job = k >= 1 ? M.cls : ''; s.job2 = k >= 3 ? M.sub : ''; s.job3 = k >= 4 ? s.master : '';
   }
   /* 저장 바로잡기 + 예전 저장 옮기기 (한 캐릭터 = 맨 위 저장 또는 chars 의 한 칸) */
@@ -206,7 +195,6 @@
     if (!Array.isArray(s.jk)) {   // 처음 한 번: 레벨로 배웠던 기술은 그대로 가짐 · 등급(색) → 숙련도 (한 등급 = 숙련도 5, 세기가 그대로)
       s.jk = []; s.pf = {}; s.pfV = PV; delete s.prof; s.mst = {}; s.master = '';
       const g = s.mgGrade && typeof s.mgGrade === 'object' ? s.mgGrade : {}; Object.keys(g).forEach(id => { const n = Math.min(4, Math.max(0, Math.floor(+g[id] || 0))); if (n) s.pf[id] = SUM[n * 5]; });
-      if (s.job3 && MASTER[s.job3]) { s.master = s.job3; s.mst[s.job3] = 4; lessons(s.job3).forEach(L => L.forEach(d => { if (!s.jk.includes(d.id)) s.jk.push(d.id); })); }
       if (Array.isArray(s.slotDice) && s.slotDice.some(f => +f > 0)) s._dice = 1;
     }
     // 공용 스킬을 없앰 (선생님 12/27 17:34) → 배울 때 드는 골드만큼 한 번 돌려줌 (s._back 을 game.js bookFix 가 골드에 더함)
@@ -233,5 +221,5 @@
   }
   // 스킬의 우리말 이름 (js. 도)
   const nameOf = id => (id.startsWith('js.') ? (JSK().DEF[id.slice(3)] || {}).name : (D.skillOf(id) || {}).name) || '';
-  window.GoRPGBook = { NEW, TALE, LOOK, REGION, COMMON, ALLTOWN, PLACE, CLAN, SAGE, GATE, dgBest, gateOk, at, mapOf, PMAX, PV, MREQ, SUM, bump, eff, ptOf, lvOf, prof, step, stepOf, mul, MASTER, lessons, lessonNeed, label, LNAME, LV, derive, fix, nameOf };
+  window.GoRPGBook = { NEW, TALE, LOOK, REGION, COMMON, ALLTOWN, PLACE, CLAN, SAGE, GATE, dgBest, gateOk, at, mapOf, PMAX, PV, MREQ, SUM, bump, eff, ptOf, lvOf, prof, step, stepOf, mul, MASTER, lessons, lessonNeed, label, LNAME, LV, SKN, derive, fix, nameOf };
 })();

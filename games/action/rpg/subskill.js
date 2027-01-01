@@ -94,12 +94,12 @@
   };
   const BY = {}, LIST = [];
   Object.keys(SK).forEach(k => SK[k].forEach((r, i) => { const id = 'sb.' + k + i, j = SJ.jobOf(k); BY[id] = { id, k, i, name: r[0], col: r[1], cd: r[2], mpP: r[3], tx: r[4], desc: r[5], R: r[6], f: r[7], safe: !!r[8], need: NEED[i], job: j.J.n }; LIST.push(BY[id]); }));
-  let EXT = null;   // 주직업의 전직 스킬 (mainjob.js 가 reg 로 더함 · id 'mj.…' · BY[id].mj) — 칸·마나·다시 쓰기·자동·다른 사람에게 보이기를 함께 씀
-  const is = id => /^(sb|mj)\./.test(String(id));
+  const EXT = {};   // 주직업의 전직 스킬(mainjob.js 'mj.…')과 스승의 비기(master60.js 'gm.…')를 reg 로 더함 · BY[id].x = 어느 것인지 · BY[id].gm = 스승의 비기 (R 칸에만) — 칸·마나·다시 쓰기·자동·다른 사람에게 보이기를 함께 씀
+  const is = id => /^(sb|mj|gm)\./.test(String(id)), isM = id => /^gm\./.test(String(id));
   const VEL = d => (d.mj ? { ice: 'water', blood: 'fire' }[d.el] || d.el : EL[d.k.slice(0, -1)]);
   const view = (() => { const C = {}; return id => { const d = BY[id]; if (!d) return null; return C[id] || (C[id] = { id, sbk: true, name: d.name, desc: d.desc, col: d.col, el: VEL(d), els: [VEL(d)], lv: 1 + d.need, kind: 'job', pow: 0, mp: 0, mpP: d.mpP, cd: d.cd }); }; })();
-  const lvOf = (S, id) => (!BY[id] ? 0 : BY[id].mj ? EXT.lvOf(S, id) : SJ.lv(S, BY[id].k)), has = (S, id) => { const d = BY[id]; if (d && d.mj) return EXT.has(S, id); return !!(d && S.sj && Array.isArray(S.sj.on) && S.sj.on.includes(d.k) && SJ.lv(S, d.k) >= d.need); }, all = S => LIST.filter(d => has(S, d.id));
-  const step = (S, id) => { if (BY[id] && BY[id].mj) return EXT.step(S, id); const c = Math.min(SJ.SUM[SJ.PMAX], ((S.sj || {}).pf || {})[(BY[id] || {}).k] || 0), n = SJ.lvOf(c); return n >= SJ.PMAX ? { n, have: 1, need: 1 } : { n, have: c - SJ.SUM[n], need: SJ.SUM[n + 1] - SJ.SUM[n] }; };
+  const lvOf = (S, id) => (!BY[id] ? 0 : BY[id].x ? EXT[BY[id].x].lvOf(S, id) : SJ.lv(S, BY[id].k)), has = (S, id) => { const d = BY[id]; if (d && d.x) return EXT[d.x].has(S, id); return !!(d && S.sj && Array.isArray(S.sj.on) && S.sj.on.includes(d.k) && SJ.lv(S, d.k) >= d.need); }, all = S => LIST.filter(d => has(S, d.id));
+  const step = (S, id) => { if (BY[id] && BY[id].x) return EXT[BY[id].x].step(S, id); const c = Math.min(SJ.SUM[SJ.PMAX], ((S.sj || {}).pf || {})[(BY[id] || {}).k] || 0), n = SJ.lvOf(c); return n >= SJ.PMAX ? { n, have: 1, need: 1 } : { n, have: c - SJ.SUM[n], need: SJ.SUM[n + 1] - SJ.SUM[n] }; };
   const txt = d => [d.tx, `${d.cd}초마다`, `마나 ${d.mpP}%`].filter(Boolean).join(' · ');
   const url = id => `games/action/rpg/img/${String(id).slice(0, 2)}/${String(id).slice(3)}.webp?v=1`;
   const IM = {}, img = n => { const i = IM[n] || (IM[n] = Object.assign(new Image(), { src: is(n) ? url(n) : `games/action/rpg/img/sb/o_${n}.webp?v=1` })); return i.complete && i.naturalWidth ? i : null; };
@@ -238,9 +238,9 @@
 
     const why = d => {   // 지금 쓸 수 있는지 (아니면 false)
       if (G.dead || G.ptDown || X.S().hp <= 0 || (G.pst && G.pst.stun > 0)) return false; if (G.pst && (G.pst.silence > 0 || G.pst.fear > 0 || G.pst.charm > 0)) { X.say(G.pst.silence > 0 ? '침묵! 지금은 스킬을 쓸 수 없어요' : '공포에 질려 스킬을 쓸 수 없어요!', 1.2); return false; }
-      if (G.duel) { X.say(`대전에서는 ${d.mj ? '전직' : '부직업'} 스킬을 쓸 수 없어요`, 1.6); return false; } if (d.w && ((X.ST() && X.ST().wt) || 'fs') !== d.w) { X.say(`${window.GoRPGWeapon.TYPE[d.w].name}을(를) 들어야 쓸 수 있어요`, 1.6); return false; } if (!d.safe && X.town()) { X.say('마을에서는 공격 스킬을 쓸 수 없어요', 1.6); return false; } if (d.R.move && G.pst && G.pst.root > 0) { X.say('발이 묶여서 쓸 수 없어요', 1.4); return false; } return true;
+      if (G.duel) { X.say(`대전에서는 ${d.gm ? '스승의' : d.mj ? '전직' : '부직업'} 스킬을 쓸 수 없어요`, 1.6); return false; } if (d.w && ((X.ST() && X.ST().wt) || 'fs') !== d.w) { X.say(`${window.GoRPGWeapon.TYPE[d.w].name}을(를) 들어야 쓸 수 있어요`, 1.6); return false; } if (!d.safe && X.town()) { X.say('마을에서는 공격 스킬을 쓸 수 없어요', 1.6); return false; } if (d.R.move && G.pst && G.pst.root > 0) { X.say('발이 묶여서 쓸 수 없어요', 1.4); return false; } return true;
     };
-    const ctx = (d, x, y, dx, dy, t, g) => ({ id: d.id, mj: d.mj, col: d.col, g, x, y, dx, dy, t, k: 1, tx: t ? t.x : x + dx * 170, ty: t ? t.y : y + dy * 170 });
+    const ctx = (d, x, y, dx, dy, t, g) => ({ id: d.id, mj: d.mj, gm: d.gm, col: d.col, g, x, y, dx, dy, t, k: 1, tx: t ? t.x : x + dx * 170, ty: t ? t.y : y + dy * 170 });
     const E = {
       O, H, X,
       use(id) {
@@ -268,6 +268,6 @@
     function html(k) { const S = X.S(), n = SJ.lv(S, k); return `<h4>${SJ.jobOf(k).J.n} 스킬 <small>기본 스킬 칸 1~5에 넣어 써요</small></h4><ul class="rg-list">${LIST.filter(d => d.k === k).map(d => { const ok = n >= d.need, i = S.slots.indexOf(d.id); return `<li class="rg-row"><img src="${url(d.id)}" alt="" style="width:46px;height:46px;border-radius:9px;border:2px solid ${d.col};flex:none"><span class="grow"><span class="nm">${d.name}${i >= 0 ? ` <small style="color:#FFD23F">${i + 1}번 칸</small>` : ''}</span><span class="ds">${d.desc}<br><b style="color:#9CE8FF">${txt(d)}</b></span></span>${ok ? '<button type="button" class="rg-mini" data-rg2="skill">스킬 창</button>' : `<button type="button" class="rg-mini" disabled>숙련도<br>${d.need}부터</button>`}</li>`; }).join('')}</ul>`; }
     return E;
   }
-  const reg = M => { EXT = M; M.rows.forEach(d => { BY[d.id] = d; }); }, wpOf = id => (BY[id] && BY[id].w) || '';   // wpOf = 이 무기를 들어야 쓰는 스킬 (전직 스킬)
-  window.GoRPGSubSkill = { SK, BY, LIST, NEED, is, reg, wpOf, view, has, all: S => all(S).concat(EXT ? EXT.all(S) : []), lvOf, step, txt, url, icon, clean, rule: id => (BY[id] || { R: { no: 1 } }).R, engine };
+  const reg = M => { const k = M.key || 'mj'; EXT[k] = M; M.rows.forEach(d => { d.x = k; BY[d.id] = d; }); }, wpOf = id => (BY[id] && BY[id].w) || '';   // wpOf = 이 무기를 들어야 쓰는 스킬 (전직 스킬)
+  window.GoRPGSubSkill = { SK, BY, LIST, NEED, is, isM, reg, wpOf, view, has, all: S => all(S).concat(...Object.values(EXT).map(M => M.all(S))), lvOf, step, txt, url, icon, clean, rule: id => (BY[id] || { R: { no: 1 } }).R, engine };
 })();

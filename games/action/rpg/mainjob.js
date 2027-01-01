@@ -293,7 +293,7 @@
       if (b >= PMAX) { Fx.levelUp(G.px, G.py); G.title = { t: 0, text: `${j.J.n}의 길을 끝까지 익혔어요`, sub: '이제 스승을 찾아가 가르침을 받을 수 있어요' }; X0.dirty(true); }
     }
     function choose(k) {
-      const j = jobOf(k), V = X0.town(); if (!j || V.kind !== 'village' || mj().on === k || wl(j.w) < CFG.NEED) return; if (S().gold < CFG.FEE) { X0.say('골드가 모자라요', 2); return; } S().gold -= CFG.FEE; mj().on = k; X0.restat(); learn(); Fx.levelUp(G.px, G.py); G.flash = Math.max(G.flash || 0, 0.3);
+      const j = jobOf(k), V = X0.town(); if (!j || V.kind !== 'village' || mj().on === k || wl(j.w) < CFG.NEED) return; if (S().gold < CFG.FEE) { X0.say('골드가 모자라요', 2); return; } S().gold -= CFG.FEE; mj().on = k; if (window.GoRPGMasters) window.GoRPGMasters.sync(S()); X0.restat(); learn(); Fx.levelUp(G.px, G.py); G.flash = Math.max(G.flash || 0, 0.3);
       G.title = { t: 0, text: `전직! 「${j.J.n}」`, sub: `${WP.TYPE[j.w].name} · ${j.J.d}` }; X0.say(`${j.J.n}이(가) 됐어요. ${WP.TYPE[j.w].name}을(를) 들고 싸우면 직업 숙련도가 올라요`, 4.5); X0.dirty(true);
     }
     // 새로 쓸 수 있게 된 전직 스킬: 그 무기의 빈 칸에 넣고 알림 (S.mj.sk = 알린 데까지)
@@ -328,5 +328,5 @@
     };
   }
   const help = () => [WS.map(w => [`<b style="color:#FFD23F">${WP.TYPE[w].name}</b>`, JOB[w].map((J, p) => `<b style="color:${COL[p]}">${J.n}</b> ${J.d}`).join('<br>')]), [`무기 숙련도가 <b>${CFG.NEED}</b>이 되면 마을 <b>이장 댁 「주직업」</b>에서 그 무기의 두 직업 가운데 하나로 전직해요. 비용은 <b>100,000 G</b>이고, 언제든 같은 값으로 바꿀 수 있어요.`, '직업마다 숙련도가 따로 있고, 바꿔도 사라지지 않아요. 그 무기를 들고 적을 쓰러뜨리면 올라요.', '직업마다 <b>전직 스킬 3가지</b>가 있어요. 직업 숙련도 <b>0, 20, 40</b>에서 저절로 익히고 기본 스킬 칸 1~5에 넣어 써요. 그 무기를 들었을 때만 쓸 수 있고, 융합 재료로는 쓸 수 없어요.', '직업 숙련도가 <b>50</b>이 되면 위인 <b>스승</b>을 찾아가 스승의 스킬을 배울 수 있어요.']];
-  window.GoRPGMainJob = { CFG, JOB, ROWS, SUM, PMAX, COL, jobOf, lvOf, lv, best, fix, held, stat, has, all, engine, help };
+  window.GoRPGMainJob = { SK: { MV, HITS, RULE, SPAN, H: () => H, X: () => X }, CFG, JOB, ROWS, SUM, PMAX, COL, jobOf, lvOf, lv, best, fix, held, stat, has, all, engine, help };
 })();

@@ -1984,7 +1984,7 @@
     if (B.poolDur) sk.dur = (sk.dur || 4) + B.poolDur;
     return sk;
   }
-  const fuBase = id => (SKILLS[id] && SKILLS[id].fe ? Object.assign({}, SKILLS[id], { el: SKILLS[id].fe }) : SKILLS[id]) || (String(id).startsWith('js.') && window.GoRPGJobSkill ? window.GoRPGJobSkill.base(id) : null);   // 융합 재료 하나의 원소와 세기
+  const fuBase = id => (SKILLS[id] && SKILLS[id].fe ? Object.assign({}, SKILLS[id], { el: SKILLS[id].fe }) : SKILLS[id]) || null;   // 스승의 스킬은 융합 재료가 아님 (선생님 2027-01-01 14:21) · 융합 재료 하나의 원소와 세기
   /* 옛 스킬끼리의 융합 고르게 (12/30 점검: 써 보고 재니 1초 세기가 1.3 ~ 16.7배로 13배까지 벌어져 있었음)
    *  hitsOf = 한 번 쓸 때 적 하나가 맞는 양 ÷ pow (실제로 써서 잰 값) · 1초 세기가 EVEN.hi 보다 크면 넘는 만큼을 줄이고, EVEN.lo 보다 작으면 올림 (순서는 그대로) */
   const EVEN = { lo: 3, hi: 6, top: 8, dn: 0.15, up: 0.3, cut: 1.2 };
@@ -2000,9 +2000,9 @@
       const sk = bal(Object.assign({ els: [S0.el] }, S0)); sk.cd = Math.round(sk.cd * BCD * 100) / 100; return W ? W.view(sk) : sk;
     }
     if (id.startsWith('js.')) { const J = window.GoRPGJobSkill; return J ? J.view(id) : null; }   // 스승의 스킬 (스승 칸 R)
-    if (id.startsWith('sb.') || id.startsWith('mj.')) { const B = window.GoRPGSubSkill; return B ? B.view(id) : null; }   // 부직업 스킬 (subskill.js · 기본 스킬 칸 1~5 · 융합 재료는 안 됨)
+    if (id.startsWith('sb.') || id.startsWith('mj.') || id.startsWith('gm.')) { const B = window.GoRPGSubSkill; return B ? B.view(id) : null; }   // 부직업·전직 스킬(기본 스킬 칸 1~5)과 스승의 비기(R 칸) · 융합 재료는 안 됨
     if (!id.startsWith('fu:')) return null;
-    const J = window.GoRPGJobSkill, q = id.slice(3).split('+'), sp = J && q.length === 2 ? J.fuse(q[0], q[1]) : null; if (sp) return sp;   // 스승의 스킬 가운데 어울리는 짝 = 특별 융합 (jobfuse.js)
+    const q = id.slice(3).split('+');
     const [a, b] = q, A = fuBase(a), B = fuBase(b); if (!A || !B) return null;
     const rec = fusionOf(A.el, B.el); if (!rec) return null;
     const lv = Math.max(A.lv, B.lv), ap = X => (X.kind === 'heal' || X.kind === 'shield' ? 1.5 + X.lv / 40 : X.pow);
