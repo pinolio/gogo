@@ -178,9 +178,10 @@
   const DUR = { volley: q => (q.gap || 0) * q.n + 0.15, sweep: q => (q.gap || 0) * q.n + 0.15, thrust: q => q.gap * q.n + 0.1, fall: q => q.gap * q.n + 0.3, spin: q => q.T, strikes: q => q.n * q.gap + 0.1, ray: q => q.n * 0.12 + 0.2, erupt: q => q.n * 0.09 + 0.2, rush: () => 0.5, burst: () => 0.5, lob: () => 0.5, hook: () => 0.5, field: () => 0.9, heal: () => 0.3, buff: () => 0.3 };
   const quiet = (mv, q) => mv === 'heal' || (mv === 'buff' && !q.hit), hits = (mv, q) => Math.max(1, (HITS[mv] || (() => 1))(q) * (SPAN[mv] || 1));
   const wide = q => { const o = Object.assign({}, q); ['r', 'end', 'hit'].forEach(k => { if (o[k] && !(k === 'r' && o.zapR)) o[k] = Math.round(o[k] * GROW); }); if (o.w && (o.n || o.len) && !o.dr && !o.im) o.w = o.len ? Math.round(o.w * GROW) : o.w; if (o.len && !o.end) o.len = Math.round(o.len * 1.1); if (o.len && o.end) o.len = Math.round(o.len * 1.1); if (o.spread) o.spread = Math.round(o.spread * 1.1); return o; };
+  const TALL = { bw01: 81, sp01: 82, sp11: 76, bo00: 75, bo11: 75, md00: 82, md01: 76, md10: 80, md11: 88, pg10: 74, pg11: 79 };   // 무기가 머리 위로 올라온 그림: 사람 키가 똑같이 72 가 되도록 그림 전체의 높이
   Object.keys(T).forEach(jk => T[jk].forEach((d, i) => {
     const w = jk.slice(0, 2), key = w + jk[2] + i, id = 'gm.' + key, J = MJ.jobOf(jk), [name, col, el, cd, mpP, a, qa, b, qb, t1, t2] = d.s, g = G[w], cal = CAL[key] || CAL[a] || 1;
-    M[d.n] = { job: jk, k: key, id, cls: g.slice(0, 2), sub: g.slice(2), way: J.J.n, w, town: d.v, nat: d.y, natN: NAT[d.y], why: d.who, call: d.call, img: 'v:' + d.im, col: d.c, sk: id }; UQ.PASS[d.n] = [[d.p[0], [d.p.slice(1)]]];
+    M[d.n] = { job: jk, k: key, id, cls: g.slice(0, 2), sub: g.slice(2), way: J.J.n, w, town: d.v, nat: d.y, natN: NAT[d.y], why: d.who, call: d.call, img: 'v:' + d.im, col: d.c, h: TALL[key] || 72, sk: id }; UQ.PASS[d.n] = [[d.p[0], [d.p.slice(1)]]];
     const qA = [qa, wide(qa)], qB = wide(qb), B0 = quiet(b, qb), sa = k => (k < 3 ? 1 : B0 ? UTIL : SHARE), sb = B0 ? 0 : 1 - SHARE, pa = k => RATE[k - 1] * cd * sa(k) * cal / hits(a, qa), pb = k => (sb ? RATE[k - 1] * cd * sb / hits(b, qb) : 0);
     if (qb.f) SJ.EFF[id] = qb.f; if (qa.f) SJ.EFF[id] = qa.f;
     const R = RULE[a](qa), row = { id, mj: 1, gm: 1, w, k: jk, i, mn: d.n, name, col, el, cd, mpP, tx: '', desc: `${t1}. ${t2}`, t1, t2, R, need: 0, safe: false, job: J.J.n, parts: [a, qa, b, qb] };
@@ -193,7 +194,7 @@
   let SS = () => null; const tier = nm => { const s = SS(); return (s && s.mst && +s.mst[nm]) || 0; };
   // 전수(완성): 비기를 쓸 때 스승의 모습이 등 뒤에 잠깐 나타남
   const IM = {}, face = d => { const R = window.GoRPGReal, n = d.im || String(d.img).slice(2), u = R && R.has(n) ? R.src(n) : `games/action/rpg/img/v79/${n}.webp?v=1`; return IM[n] || (IM[n] = Object.assign(new Image(), { src: u })); };
-  function spirit(C, d) { const im = face(d), H = MJ.SK.H(); H.add({ T: 1.5, y: () => C.me().y - 6, drp: (c, o) => { if (!im.complete || !im.naturalWidth) return; const p = C.me(), a = Math.min(1, o.t * 5, (1.5 - o.t) * 2.2), h = 128 + o.t * 8, w = h * im.naturalWidth / im.naturalHeight, x = p.x - (C.dx < 0 ? -1 : 1) * 30, y = p.y + 4 - Math.min(1, o.t * 3) * 14; H.glow(c, x, y - h * 0.5, h * 0.62, d.c, a * 0.5); c.save(); c.globalAlpha = a * 0.72; c.translate(x, y); if (C.dx < 0) c.scale(-1, 1); c.drawImage(im, -w / 2, -h, w, h); c.restore(); } }); }
+  function spirit(C, d) { const im = face(d), H = MJ.SK.H(); H.add({ T: 1.5, y: () => C.me().y - 6, drp: (c, o) => { if (!im.complete || !im.naturalWidth) return; const p = C.me(), a = Math.min(1, o.t * 5, (1.5 - o.t) * 2.2), h = (128 + o.t * 8) * M[d.n].h / 72, w = h * im.naturalWidth / im.naturalHeight, x = p.x - (C.dx < 0 ? -1 : 1) * 30, y = p.y + 4 - Math.min(1, o.t * 3) * 14; H.glow(c, x, y - h * 0.5, h * 0.62, d.c, a * 0.5); c.save(); c.globalAlpha = a * 0.72; c.translate(x, y); if (C.dx < 0) c.scale(-1, 1); c.drawImage(im, -w / 2, -h, w, h); c.restore(); } }); }
 
   /* ---------- 배운 것 ---------- */
   const mOf = S => M[S && S.master] || null, on = S => { const m = mOf(S); return !!(m && S.mj && S.mj.on === m.job && (+(S.mst || {})[S.master] || 0) >= 1); };   // 지금 스승의 힘과 비기를 쓸 수 있는지
