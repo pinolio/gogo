@@ -60,7 +60,7 @@
       [['jeoju', '저주 부적', { pine: 2, birch: 1 }, 'throw', '둘레의 적이 5초 동안 저주에 걸려 피해를 20% 더 받고 느려져요. 15초마다 쓸 수 있어요'], ['dokbu', '도깨비 부적', { yew: 1, birch: 1 }, 'call', '도깨비가 나타나 60초 동안 함께 싸워요']]],
     fish: [
       [['gui', '생선구이', { fgoby: 2, feunuh: 1 }, 'eat', '5분 동안 최대 체력 +6%'], ['yongbong', '용봉탕', { fmullet: 2, feel: 1 }, 'eat', '5분 동안 최대 체력과 마나 +6%, 공격력과 마력 +4%']],
-      [['jeolim', '소금 절임 생선', { fgoby: 3, feunuh: 2 }, 'good', '장터에 팔거나 이장 댁에 납품해요'], ['jinsang', '진상품 상자', { feel: 1, fsturgeon: 1 }, 'good', '귀한 물고기를 담은 상자예요. 약방에 팔거나 이장 댁에 납품해요']],
+      [['jeolim', '소금 절임 생선', { fgoby: 3, feunuh: 2 }, 'good', '장터에 팔거나 이장 댁에 납품해요'], ['jinsang', '진상품 상자', { feel: 1, fsturgeon: 1 }, 'good', '귀한 물고기를 담은 상자예요. 잡화상에 팔거나 이장 댁에 납품해요']],
       [['geumul', '갈고리 그물', { fgoby: 2, fmullet: 1 }, 'throw', '물고기를 주고 어부에게서 얻은 그물이에요. 둘레의 적이 2초 동안 묶이고 다쳐요. 15초마다 던질 수 있어요'], ['gitbal', '해적 깃발', { fbass: 2, feel: 1 }, 'tool2', '60초 동안 주는 피해 +8%, 준 피해의 1%만큼 체력 회복']]]
   };
   const BY = {}, USE = '쓰면 ';   // 물건 id → { kind 채집, p 길, i 0·1, r 재료, k 갈래 }
@@ -113,7 +113,7 @@
     const left = id => Math.max(0, Math.ceil(((CD[id] || 0) - Date.now()) / 1000));
     function use(id) {   // 가방의 「쓰기」와 B 칸 (true = 썼음)
       const it = BY[id], st = X.ST(), n = ITEMS[id] && ITEMS[id].name; if (!it) return false; const no = t => { X.say(t, 2.4); return false; };
-      if (it.k === 'good') return no(`${n}은(는) 약방에 팔거나 이장 댁에 납품하는 물건이에요`); if (G.dead) return false; if (G.duel) return no('대전 중에는 쓸 수 없어요'); if (G.map && G.map.M.train) return no('훈련장에서는 쓸 수 없어요');
+      if (it.k === 'good') return no(`${n}은(는) 잡화상에 팔거나 이장 댁에 납품하는 물건이에요`); if (G.dead) return false; if (G.duel) return no('대전 중에는 쓸 수 없어요'); if (G.map && G.map.M.train) return no('훈련장에서는 쓸 수 없어요');
       const fight = ['throw', 'trap', 'call'].includes(it.k); if (fight && G.map.M.kind !== 'field') return no('사냥터에서 쓸 수 있어요'); if (left(id)) return no(`${n}은(는) ${left(id)}초 뒤에 다시 쓸 수 있어요`);
       if (id === 'sj_tang' && S().hp >= st.hp && S().mp >= st.mp) return no('체력과 마나가 가득 찼어요'); if (!X.take(id, 1)) return false; const q = pow(it); if (CDT[id]) CD[id] = Date.now() + CDT[id] * 1000;
       if (id === 'sj_tang') { const h = Math.round(st.hp * Math.min(0.6, 0.35 * q)); S().hp = Math.min(st.hp, S().hp + h); S().mp = Math.min(st.mp, S().mp + Math.round(st.mp * 0.2 * q)); float(G.px, G.py - 70, '+' + F(h), '#3DDC84'); Fx.heal(G.px, G.py - 28, false); gain('herb0', 2); }

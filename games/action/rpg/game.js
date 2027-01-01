@@ -102,7 +102,7 @@
   }
   function optCount(rare, boss, legend) { if (legend) return 4; const r = Math.random(); let n = r < 0.45 ? 1 : r < 0.8 ? 2 : r < 0.95 ? 3 : 4; if (rare) n++; if (boss) n++; return Math.min(4, n); }
   const optTxt = o => OPTS[o[0]].txt ? OPTS[o[0]].txt(o[1]) : `${OPTS[o[0]].name} ${o[1] > 0 ? '+' : '−'}${Math.abs(o[1])}%`;
-  /* v68 상점에 파는 값 (숫자는 data.js SELL): 장비 = (10 + 착용 레벨×3) × 등급 배수 + 강화에 쓴 골드의 30% · 그 밖의 물건 = 산 값의 40% */
+  /* v68 상점에 파는 값 (숫자는 data.js SELL): 장비 = (10 + 착용 레벨×3 + 착용 레벨²×0.04) × 등급 배수 + 강화에 쓴 골드의 30% · 그 밖의 물건 = 산 값의 40% */
   const SELL = D.SELL;
   const enhSpent = en => { let t = 0; for (let i = 0; i < (en || 0); i++) t += ENH.cost(i); return t; };
   function sellPrice(id) {
@@ -110,7 +110,7 @@
     if (it.sell) return it.sell;   // 채집물은 적힌 값 그대로
     if (!it.slot) return Math.max(1, Math.round((it.price || 0) * SELL.other));
     const g = it.grade != null ? it.grade : gradeOf(it.base || it.id, it.op);
-    return Math.round((SELL.base + (it.req || 1) * SELL.perLv) * (SELL.grade[g] || 1) + enhSpent(it.en) * SELL.enh);
+    return Math.round((SELL.base + (it.req || 1) * SELL.perLv + (it.req || 1) ** 2 * SELL.perSq) * (SELL.grade[g] || 1) + enhSpent(it.en) * SELL.enh);
   }
   const STORE_MAX = 300;   // v222 창고 칸 수 (선생님 11/27 100칸 → 12/30 500칸 → 같은 날 300칸 · 서버 저장 크기 한도도 함께 늘려야 함: gogo-work 작업도구/rpg_save_size_v546.sql)
   function pruneGear(s) {   // 가방·장비 칸·창고(v222)에 없는 장비 정보는 지움
@@ -5601,7 +5601,7 @@
         const hp = Math.round(F.monHp(lvl) * (boss ? B.hp : 1));
         const m = { def, name: def.name, lvl, boss: !!boss, kind: boss ? 'boss' : def.kind, x: p.x, y: p.y, hx: p.x, hy: p.y, hp, max: hp,
           atk: Math.round(F.monAtk(lvl) * (boss ? B.atk : 1)), mdef: F.monDef(lvl), spr, r: boss ? 30 : 14, hr: def.bh >= 250 ? Math.round(def.bh * 0.3) : 0,   // v150 큰 그림(사방신)은 맞는 범위도 크게
-          exp: Math.round(F.monExp(lvl) * (boss ? B.exp : 1)), gold: Math.round(F.monGold(lvl) * F.monGoldK * (boss ? B.gold : 1)),
+          exp: Math.round(F.monExp(lvl) * (boss ? B.exp : 1)), gold: Math.max(1, Math.round(F.monGold(lvl) * F.monGoldK * (boss ? B.gold : 1))),
           spd: (boss ? 137 : def.kind === 'shoot' ? 60 : 80) * (def.spdK || 1), cd: rand(0.5, 1.5), wt: 0, wx: 0, wy: 0, aggro: false, flash: 0,   /* v157 선생님 11/17: 모든 보스 이동 속도 1.3배 (70 → 91) · v171 선생님 11/20: 1.5배 더 (91 → 137) */
           burn: null, slow: 0, stun: 0, dead: false, respawn: 0, slam: null, el: def.el || null, cast: null, skCd: 2.5 };
         m.lvl0 = lvl0;
@@ -5944,8 +5944,8 @@
         if (G.map.M.tg) tgKill(m);   // v324 시간의 틈
         const wonT = m.boss && G.title !== tt0 ? G.title : null, dropT = o => { if (!wonT) G.title = o; else setTimeout(() => { if (G.title === wonT) G.title = o; }, 3000); };   // 던전이 띄운 이긴 글(기록·전설 장비)을 '고유 장비!' 가 덮지 않게, 그 글이 다 보인 뒤에 띄움
         const low = m.lvl < S.lv - 10 ? 0.2 : 1, sh = ptShare(m), PS = !!(G.party && G.party.sync === 'host'), mateD = [];   // v372 파티: 내가 준 피해 비율만큼
-        const gold = Math.round(m.gold * sh * (1 + (ST.goldP || 0) / 100)); gainExp(Math.round(m.exp * sh * low * (1 + (ST.expP || 0) / 100) * earlyExpK())); S.gold += gold; float(m.x, m.y - m.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F'); S.gold += uq.kill(m, gold);
-        Fx.death(m.x, m.y - m.spr.h / 2, m.def.colors, m.boss); Fx.coins(m.x, m.y - m.spr.h / 2, m.boss ? 14 : Math.min(6, 2 + Math.floor(m.gold / 40)));
+        const gold = Math.round(m.gold * sh * (1 + (ST.goldP || 0) / 100)); gainExp(Math.round(m.exp * sh * low * (1 + (ST.expP || 0) / 100) * earlyExpK())); S.gold += gold; if (gold) float(m.x, m.y - m.spr.h - 18, `+${fmtN(gold)}G`, '#FFD23F'); S.gold += uq.kill(m, gold);
+        Fx.death(m.x, m.y - m.spr.h / 2, m.def.colors, m.boss); Fx.coins(m.x, m.y - m.spr.h / 2, m.boss ? 14 : Math.min(6, 2 + Math.floor(m.gold / 8)));
         if (m.boss) { G.shake = 10; G.flash = 0.35; G.hitstop = 0.12; G.slowmo = HITFX.slow; sfxBoom(); Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFE45C'); setTimeout(() => Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFFFFF'), 160); if (!m.def.cjBoss && !m.def.ndBoss && G.title === tt0) G.title = { t: 0, text: '보스 처치!', sub: m.name }; }   /* v295 이무기는 이긴 화면 글(보상)을 그대로 */   // v274 마지막 한 방 슬로 모션 + 큰 쇼크웨이브
         // 떨어뜨리는 물건
         const M = G.map.M, t = M.dropR != null ? M.dropR : M.region, k = ((M.dropNo || M.no) - 1) % 10, drops = [];   // v134 특별 지역은 고른 몬스터의 사냥터 기준
@@ -7587,7 +7587,7 @@
           + H('거래') + ul([`같은 지도에 있는 사람을 누르거나 가까이 가서 ${kn('talk')} 키를 눌러요.`, '두 사람 모두 확인을 눌러야 바뀌어요. 누르기 전에 물건과 골드를 꼭 확인하세요.', '세트 장비, 펫, 오늘의 부탁으로 받은 장비는 거래할 수 없어요.'])
           + H('계급 대전') + ul([`메뉴의 계급 대전에서 비슷한 점수의 상대를 찾아요. <b>Lv.${D.RANK.minLv}</b>부터 점수가 걸려요.`, `같은 상대와는 하루 ${D.RANK.perDay}판까지예요. 물약은 2개까지 써요.`, '져도 장비와 경험치는 그대로예요.', '스승의 스킬과 고유 장비의 특별한 효과는 대전에서 꺼져요. 세트 효과는 절반이에요.']) + tbl(['계급', '점수'], D.RANK.tiers.slice(0, 7).map(x => [`<b style="color:${x.col}">${x.name}</b>`, x.min]).concat([['은왕관', '금메달 가운데 2위와 3위'], ['금왕관', '금메달 가운데 1위']]))
           + H('서버와 채널') + ul(['같은 서버에 있어야 서로 보여요. 메뉴의 <b>서버</b>에서 바꿔요.', '사람이 많으면 같은 지도도 채널로 나뉘어요. 친구가 안 보이면 채널을 맞춰 보세요.']);
-        return H('자주 묻는 것') + ul(['<b>저장은 어떻게 하나요?</b> 로그인하면 저절로 저장돼요. 끝내기 전에 메뉴에서 한 번 더 저장하면 더 안전해요.', '<b>캐릭터를 더 만들 수 있나요?</b> 3명까지예요. 닉네임, 가방, 창고, 골드, 펫은 함께 쓰고 레벨, 환생, 스킬, 스승, 던전 기록은 따로예요.', '<b>골드는 어떻게 모으나요?</b> 사냥하고, 안 쓰는 장비를 약방에서 팔고, 보물 상자와 황금 도깨비를 찾아보세요.', '<b>몬스터가 너무 세요.</b> 스탯 포인트를 올리고, 장비를 강화하고, 약점 속성 스킬을 써 보세요. 물약도 넉넉히 챙겨요.', '<b>길을 잃었어요.</b> ' + kn('rc') + ' 키나 귀환 주문서로 마을에 갈 수 있어요.', '<b>융합에 쓴 스킬은 어떻게 되나요?</b> 없어지지 않아요. 기본 스킬 칸에 그대로 넣어 쓸 수 있어요.', '<b>화면이 느려요.</b> 설정에서 효과를 줄이고, 다른 창을 닫아 보세요.'])
+        return H('자주 묻는 것') + ul(['<b>저장은 어떻게 하나요?</b> 로그인하면 저절로 저장돼요. 끝내기 전에 메뉴에서 한 번 더 저장하면 더 안전해요.', '<b>캐릭터를 더 만들 수 있나요?</b> 3명까지예요. 닉네임, 가방, 창고, 골드, 펫은 함께 쓰고 레벨, 환생, 스킬, 스승, 던전 기록은 따로예요.', '<b>골드는 어떻게 모으나요?</b> 몬스터가 떨어뜨린 <b>채집물과 장비를 잡화상에 파는 것</b>이 가장 커요. 몬스터가 바로 주는 골드는 적어요. 채집도 하고, 보물 상자와 황금 도깨비를 찾아보세요.', '<b>몬스터가 너무 세요.</b> 스탯 포인트를 올리고, 장비를 강화하고, 약점 속성 스킬을 써 보세요. 물약도 넉넉히 챙겨요.', '<b>길을 잃었어요.</b> ' + kn('rc') + ' 키나 귀환 주문서로 마을에 갈 수 있어요.', '<b>융합에 쓴 스킬은 어떻게 되나요?</b> 없어지지 않아요. 기본 스킬 칸에 그대로 넣어 쓸 수 있어요.', '<b>화면이 느려요.</b> 설정에서 효과를 줄이고, 다른 창을 닫아 보세요.'])
           + H('베타 시즌 2') + ul(['시즌 2에서는 환생, 스탯, 스킬, 던전 기록, 타이틀, 랭킹, 입은 장비, 가방, 창고가 처음으로 돌아갔어요.', '골드, 펫, 늘린 가방 칸 수는 그대로예요.', '시즌이 바뀔 때 환생을 한 번이라도 했으면 Lv.100으로, 안 했으면 레벨 그대로 시작해요.']);
       }
       function guideHtml() {
@@ -8991,6 +8991,18 @@
         return h;
       }
       const tabs = (key, list) => `<div class="rg-tabs">${list.map(([k, n]) => `<button type="button" data-tab="${key}:${k}" aria-pressed="${(tab[key] || list[0][0]) === k}">${n}</button>`).join('')}</div>`;
+      function sellHtml() {   // v68 팔기 (약방 「팔기」 · 잡화상 「아이템 팔기」 2027-01-01): 장비는 등급·레벨·강화로 값이 정해짐. 희귀 이상·강화한 장비는 한 번 더 묻기
+        let h = '';
+        const gear = S.inv.filter(x => ITEMS[x.id].slot).sort((a, b) => sellPrice(b.id) - sellPrice(a.id)), etc = S.inv.filter(x => !ITEMS[x.id].slot && !MAT.is(x.id));
+        const ask = tab.sellAsk && count(tab.sellAsk) ? tab.sellAsk : null;
+        const row = x => { const it = ITEMS[x.id], pr = sellPrice(x.id), gd = it.slot && it.grade != null ? GRADE[it.grade] : null, careful = it.slot && (it.en || (it.grade || 0) >= 2);
+          return `<li class="rg-row${ask === x.id ? ' ask' : ''}">${itemIcon(x.id)}<span class="grow"><span class="nm"${gd ? ` style="color:${gd.color}"` : ''}>${it.name}${x.n > 1 ? ' ×' + x.n : ''}${qTag(it)}${gd ? `<span class="rg-grade">${gd.name}</span>` : ''}</span><span class="ds">${it.slot ? `${D.SLOT_NAME[it.slot]} · Lv.${it.req}${it.en ? ' · +' + it.en + ' 강화' : ''}${it.op && it.op.length ? ' · 옵션 ' + it.op.length + '개' : ''} · ` : ''}<b class="rg-price">${fmtN(pr)} G</b>${x.n > 1 ? ' (1개)' : ''}</span></span>${ask === x.id
+            ? `<button type="button" class="rg-mini warn" data-sell="${x.id}:1">정말 팔기</button><button type="button" class="rg-mini ghost" data-sellno>취소</button>`
+            : careful ? `<button type="button" class="rg-mini" data-sellask="${x.id}">팔기</button>` : `<button type="button" class="rg-mini" data-sell="${x.id}:1">${x.n > 1 ? '1개' : '팔기'}</button>${x.n > 1 ? `<button type="button" class="rg-mini ghost" data-sell="${x.id}:${x.n}">모두</button>` : ''}`}</li>`; };
+        h += `<p class="sub">장비 값은 착용 레벨이 높을수록 비싸요. 여기에 등급(일반 ×1 · 고급 ×1.5 · 희귀 ×2.2 · 영웅 ×3.2 · 전설 ×5)을 곱하고, 강화에 쓴 골드의 30%를 더해요. 포션·주문서는 산 값의 40%. 입고 있는 장비는 팔 수 없어요. 여러 개는 <b>일괄 판매</b>에서 한 번에 팔 수 있어요.</p>`;
+        h += `<ul class="rg-list">${gear.length + etc.length ? gear.concat(etc).map(row).join('') : '<li class="rg-row">팔 물건이 없어요. 사냥터 몬스터가 장비를 떨어뜨려요</li>'}</ul>`;
+        return h;
+      }
       const edefTxt = () => { const v = Object.values(ST.edefs), lo = Math.min(...v), hi = Math.max(...v); return lo === hi ? lo + '%' : lo + '%+'; };
       /* v162 선생님 11/17: 장비를 누르면 옵션 위에 간단한 설명 (따로 적은 desc 가 있으면 그것 — 왕을 죽인 검·광개토대왕의 반지) */
       const BLURB = { helmet: '머리를 지키는 투구예요. 방어와 체력을 올려 줘요.', armor: '몸을 지키는 갑옷이에요. 방어와 체력을 가장 많이 올려 줘요.',
@@ -9100,7 +9112,7 @@
           if (it) {
             const tk = it.slot && !worn ? eqKeyFor(id) : '', two = tk && it.slot === 'ring' && S.eq.ring && S.eq.ring2 && !sameRing(id), cur = tk ? ITEMS[S.eq[tk]] : null, keys = ['atk', 'mag', 'def', 'hp', 'mp', 'spd'], nm = { atk: '공격', mag: '마력', def: '방어', hp: '체력', mp: '마나', spd: '속도%' };
             const cmp = it.slot ? keys.filter(q => (it.st || {})[q] || (cur && (cur.st || {})[q])).map(q => { const v = (it.st || {})[q] || 0, d = v - ((cur && cur.st && cur.st[q]) || 0); return `<span>${nm[q]} <b>${v}</b>${!worn && d ? ` <em class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</em>` : ''}</span>`; }).join('') : '';
-            const btn = worn ? `<button type="button" class="rg-mini ghost" data-unequip="${wk}">벗기</button>` : it.kind === 'meteor' ? '<span class="rg-mini on">대장간 강화에 써요</span>' : it.kind === 'mat' ? `<span class="rg-mini on">잡화상에서 팔아요</span>` : it.kind === 'sjg' ? `<span class="rg-mini on">약방에 팔거나 이장 댁에 납품해요</span>` : it.stack ? `<button type="button" class="rg-mini" data-use="${id}">쓰기</button>` + (TOOL_K.includes(it.kind) ? ((S.tool || 'firework') === id ? ' <span class="rg-mini on">B 칸에 있음</span>' : ` <button type="button" class="rg-mini ghost" data-tool="${id}">B 칸에 넣기</button>`) : '') : `<button type="button" class="rg-mini" data-equip="${id}" ${S.lv >= it.req && (S.reb || 0) >= (it.rebReq || 0) && !lackTxt(it) ? '' : 'disabled'}>${S.lv < it.req ? 'Lv.' + it.req + ' 필요' : (S.reb || 0) < (it.rebReq || 0) ? '환생 ' + it.rebReq + '번 필요' : lackTxt(it) ? lackTxt(it) : (two ? '반지 1과 바꾸기' : cur ? '바꿔 입기' : '입기')}</button>` + (two && S.lv >= it.req && (S.reb || 0) >= (it.rebReq || 0) ? ` <button type="button" class="rg-mini" data-equip="${id}" data-eqk="ring2">반지 2와 바꾸기</button>` : '');
+            const btn = worn ? `<button type="button" class="rg-mini ghost" data-unequip="${wk}">벗기</button>` : it.kind === 'meteor' ? '<span class="rg-mini on">대장간 강화에 써요</span>' : it.kind === 'mat' ? `<span class="rg-mini on">잡화상에서 팔아요</span>` : it.kind === 'sjg' ? `<span class="rg-mini on">잡화상에 팔거나 이장 댁에 납품해요</span>` : it.stack ? `<button type="button" class="rg-mini" data-use="${id}">쓰기</button>` + (TOOL_K.includes(it.kind) ? ((S.tool || 'firework') === id ? ' <span class="rg-mini on">B 칸에 있음</span>' : ` <button type="button" class="rg-mini ghost" data-tool="${id}">B 칸에 넣기</button>`) : '') : `<button type="button" class="rg-mini" data-equip="${id}" ${S.lv >= it.req && (S.reb || 0) >= (it.rebReq || 0) && !lackTxt(it) ? '' : 'disabled'}>${S.lv < it.req ? 'Lv.' + it.req + ' 필요' : (S.reb || 0) < (it.rebReq || 0) ? '환생 ' + it.rebReq + '번 필요' : lackTxt(it) ? lackTxt(it) : (two ? '반지 1과 바꾸기' : cur ? '바꿔 입기' : '입기')}</button>` + (two && S.lv >= it.req && (S.reb || 0) >= (it.rebReq || 0) ? ` <button type="button" class="rg-mini" data-equip="${id}" data-eqk="ring2">반지 2와 바꾸기</button>` : '');
             const LK = legKind(it) && D.LEG_KIND[legKind(it)];   // v252 전설(기본·특별·세트)
             h += `<div class="rg-detail">${itemIcon(id)}<div class="grow"><b class="nm${it.rare ? ' rare' : ''}"${LK ? ` style="color:${LK.color}"` : it.grade != null ? ` style="color:${GRADE[it.grade].color}"` : ''}>${it.name}${qTag(it)}${LK ? `<span class="rg-grade rg-lk-${legKind(it)}">${LK.name}</span>` : it.grade != null ? `<span class="rg-grade">${GRADE[it.grade].name}</span>` : ''}${worn ? ' <small>입는 중</small>' : ''}</b><span class="ds">${it.slot ? `${D.SLOT_NAME[it.slot]} · ${it.rare && !it.legend ? '정예 · ' : ''}Lv.${it.req} 이상${it.rebReq ? ` · 환생 ${it.rebReq}번 이상` : ''}${needTxt(it) ? ' · ' + needTxt(it) : ''} · 강화 +${it.en || 0}/${ENH.max}${cur ? (two ? ' · 지금: ① ' + cur.name + ' ② ' + ITEMS[S.eq.ring2].name : sameRing(id) ? ' · 같은 반지는 하나만 낄 수 있어요 (지금 것과 바꿔요)' : ' · 지금: ' + cur.name) : ''}${it.noTrade ? ' · 거래 안 됨' : ''}` : it.desc + ' · 가진 수 ' + count(id)}</span>${it.slot ? `<span class="rg-itdesc">${itemBlurb(it)}</span>` : ''}${cmp ? `<div class="cmp">${cmp}</div>` : ''}${optList(it)}</div>${btn}</div>`;
           } else h += `<div class="rg-detail hint">칸을 누르면 자세히 보여요. 필요 없는 물건은 <b>🗑 쓰레기통</b>을 누른 뒤 고르면 버릴 수 있어요. 장비는 <b>입기</b>, 물약은 <b>쓰기</b>. 사냥터 몬스터가 장비를 떨어뜨려요 (보스는 꼭!)</div>`;
@@ -9108,10 +9120,10 @@
           }
           const tsq = tab.trashMulti ? (tab.trashSel || []).filter(q => count(q)) : null;   // v204 여러 개 버리기 경고
           if (tsq && tsq.length) { const tot = tsq.reduce((a, q) => a + (ITEMS[q].slot ? sellPrice(q) * count(q) : 0), 0), hi = tsq.filter(q => ITEMS[q].legend || ITEMS[q].rare || (ITEMS[q].grade || 0) >= 2 || (ITEMS[q].en || 0) >= 5);
-            h += `<div class="rg-warnbg"><div class="rg-warn" role="alertdialog" aria-label="여러 아이템 버리기 경고"><b class="t">⚠ ${tsq.length}칸을 정말 버릴까요?</b><div class="rg-tslist">${tsq.map(q => { const it = ITEMS[q], gd = it.slot && it.grade != null ? GRADE[it.grade] : null; return `<span class="it${hi.includes(q) ? ' hi' : ''}">${itemIcon(q)}<em${gd ? ` style="color:${gd.color}"` : ''}>${it.name}${count(q) > 1 ? ' ×' + count(q) : ''}${it.en ? ' +' + it.en : ''}</em></span>`; }).join('')}</div>${hi.length ? `<p class="hi">⚠ 귀한 물건(정예·전설·높은 등급·+5 이상)이 <b>${hi.length}개</b> 들어 있어요!</p>` : ''}<p>버린 물건은 <b>사라지고 되돌릴 수 없어요.</b>${tot ? ` 약방에 팔면 모두 <b class="rg-price">${fmtN(tot)} G</b> 를 받을 수 있어요.` : ''}</p><div class="btns"><button type="button" class="rg-mini warn" data-tsdo>${tsq.length}칸 모두 버리기</button><button type="button" class="rg-mini" data-tsno>취소</button></div></div></div>`; }
+            h += `<div class="rg-warnbg"><div class="rg-warn" role="alertdialog" aria-label="여러 아이템 버리기 경고"><b class="t">⚠ ${tsq.length}칸을 정말 버릴까요?</b><div class="rg-tslist">${tsq.map(q => { const it = ITEMS[q], gd = it.slot && it.grade != null ? GRADE[it.grade] : null; return `<span class="it${hi.includes(q) ? ' hi' : ''}">${itemIcon(q)}<em${gd ? ` style="color:${gd.color}"` : ''}>${it.name}${count(q) > 1 ? ' ×' + count(q) : ''}${it.en ? ' +' + it.en : ''}</em></span>`; }).join('')}</div>${hi.length ? `<p class="hi">⚠ 귀한 물건(정예·전설·높은 등급·+5 이상)이 <b>${hi.length}개</b> 들어 있어요!</p>` : ''}<p>버린 물건은 <b>사라지고 되돌릴 수 없어요.</b>${tot ? ` 잡화상에 팔면 모두 <b class="rg-price">${fmtN(tot)} G</b> 를 받을 수 있어요.` : ''}</p><div class="btns"><button type="button" class="rg-mini warn" data-tsdo>${tsq.length}칸 모두 버리기</button><button type="button" class="rg-mini" data-tsno>취소</button></div></div></div>`; }
           const tq = tab.trashAsk && count(tab.trashAsk) ? tab.trashAsk : null;   // v68 버리기 경고
           if (tq) { const it = ITEMS[tq], n = count(tq), gd = it.slot && it.grade != null ? GRADE[it.grade] : null;
-            h += `<div class="rg-warnbg"><div class="rg-warn" role="alertdialog" aria-label="아이템 버리기 경고"><b class="t">⚠ 정말 버릴까요?</b>${itemIcon(tq)}<p class="nm"${gd ? ` style="color:${gd.color}"` : ''}>${it.name}${n > 1 ? ' ×' + n : ''}${gd ? `<span class="rg-grade">${gd.name}</span>` : ''}</p><p>버린 물건은 <b>사라지고 되돌릴 수 없어요.</b>${it.slot ? ` 약방에 팔면 <b class="rg-price">${fmtN(sellPrice(tq))} G</b> 를 받을 수 있어요.` : ''}</p><div class="btns"><button type="button" class="rg-mini warn" data-trashdo="${tq}:1">${n > 1 ? '1개 버리기' : '버리기'}</button>${n > 1 ? `<button type="button" class="rg-mini warn" data-trashdo="${tq}:${n}">${n}개 모두 버리기</button>` : ''}<button type="button" class="rg-mini" data-trashno>취소</button></div></div></div>`; }
+            h += `<div class="rg-warnbg"><div class="rg-warn" role="alertdialog" aria-label="아이템 버리기 경고"><b class="t">⚠ 정말 버릴까요?</b>${itemIcon(tq)}<p class="nm"${gd ? ` style="color:${gd.color}"` : ''}>${it.name}${n > 1 ? ' ×' + n : ''}${gd ? `<span class="rg-grade">${gd.name}</span>` : ''}</p><p>버린 물건은 <b>사라지고 되돌릴 수 없어요.</b>${it.slot ? ` 잡화상에 팔면 <b class="rg-price">${fmtN(sellPrice(tq))} G</b> 를 받을 수 있어요.` : ''}</p><div class="btns"><button type="button" class="rg-mini warn" data-trashdo="${tq}:1">${n > 1 ? '1개 버리기' : '버리기'}</button>${n > 1 ? `<button type="button" class="rg-mini warn" data-trashdo="${tq}:${n}">${n}개 모두 버리기</button>` : ''}<button type="button" class="rg-mini" data-trashno>취소</button></div></div></div>`; }
         } else if (k === 'skill') {   // v146 금테 꾸미기: 위 두 판(기본 1~4 · 융합 QWER) + 아래 배운 마법 (원소 색 줄)
           const v0 = tab.skv || 'my';
           h = head('스킬', '스킬을 쓰면 <b>숙련도</b>가 올라요. 숙련도가 <b>' + BOOK.PMAX + '</b>인 스킬 두 개는 언제 어디서든 융합할 수 있어요.') + tabs('skv', [['my', '내 스킬'], ['fuse', `융합${fuReady().length > 1 ? ' ✨' : ''}`], ['map', '무기별 스킬'], ['job', '전직'], ['master', '스승']]);
@@ -9140,16 +9152,7 @@
           if (t === 'make') h += `<p class="sub">사냥터에서 모은 채집물로 물약을 만들어요. 한 번에 <b>${CR.POT_N}개</b>가 나오고 골드는 들지 않아요. 모자란 채집물은 잡화상에서 살 수 있어요.</p><ul class="rg-list">${D.POTIONS.filter(p => p.open <= ri && CR.potion(p.id)).map(p => { const L = CR.potion(p.id), c = Math.min(10, CR.times(L, count)); return `<li class="rg-row">${itemIcon(p.id)}<span class="grow"><span class="nm">${p.name} ×${CR.POT_N} <small style="color:#9AE6FF;white-space:nowrap">가진 수 ${count(p.id)}</small></span><span class="ds">${p.desc}</span>${matLine(L)}</span><button type="button" class="rg-mini" data-mkpot="${p.id}:1" ${c ? '' : 'disabled'}>${c ? '만들기' : '재료 부족'}</button>${c > 1 ? `<button type="button" class="rg-mini ghost" data-mkpot="${p.id}:${c}">${c}번</button>` : ''}</li>`; }).join('')}</ul>`;
           if (t === 'buy') { const bu = S.bagUp || 0, bc = D.BAG.cost(bu); h += `<div class="rg-bagup"><span class="ic">🎒</span><span class="grow"><b>가방 늘리기 +${D.BAG.step}칸</b><small>지금 ${bagMax()}칸 → ${bu < D.BAG.max ? bagMax() + D.BAG.step : bagMax()}칸 · 최대 ${D.BAG.base + D.BAG.step * D.BAG.max}칸 (${bu}/${D.BAG.max}번)</small></span>${bu >= D.BAG.max ? '<span class="rg-mini on">최대</span>' : `<button type="button" class="rg-mini" data-bagup ${S.gold >= bc ? '' : 'disabled'}>${fmtN(bc)} G</button>`}</div>`; }
           if (t === 'buy') h += `<ul class="rg-list">${D.POTIONS.filter(p => p.open <= ri).map(p => `<li class="rg-row">${itemIcon(p.id)}<span class="grow"><span class="nm">${p.name} <small style="color:#AEB7E0">가진 수 ${count(p.id)}</small></span><span class="ds">${p.desc} · ${fmtN(potCost(p, townM()))} G</span></span>${(o => (o.length ? `<b style="color:#FFB36B;font-size:12px;text-align:right">${o[0] === '@' ? '상단이 막아<br>팔지 않아요' : `다 팔렸어요<br>${o.map(k => ITEMS['m_' + k].name).join(', ')} 모자람`}</b>` : `<button type="button" class="rg-mini" data-buy="${p.id}:1" ${S.gold >= potCost(p, townM()) ? '' : 'disabled'}>1개</button><button type="button" class="rg-mini" data-buy="${p.id}:10" ${S.gold >= potCost(p, townM()) * 10 ? '' : 'disabled'}>10개</button>`))(vill.potOut(townM(), p.id))}</li>`).join('')}</ul>`;
-          else if (t === 'sell') {   // v68 팔기: 장비는 등급·레벨·강화로 값이 정해짐. 희귀 이상·강화한 장비는 한 번 더 묻기
-            const gear = S.inv.filter(x => ITEMS[x.id].slot).sort((a, b) => sellPrice(b.id) - sellPrice(a.id)), etc = S.inv.filter(x => !ITEMS[x.id].slot && !MAT.is(x.id));
-            const ask = tab.sellAsk && count(tab.sellAsk) ? tab.sellAsk : null;
-            const row = x => { const it = ITEMS[x.id], pr = sellPrice(x.id), gd = it.slot && it.grade != null ? GRADE[it.grade] : null, careful = it.slot && (it.en || (it.grade || 0) >= 2);
-              return `<li class="rg-row${ask === x.id ? ' ask' : ''}">${itemIcon(x.id)}<span class="grow"><span class="nm"${gd ? ` style="color:${gd.color}"` : ''}>${it.name}${x.n > 1 ? ' ×' + x.n : ''}${qTag(it)}${gd ? `<span class="rg-grade">${gd.name}</span>` : ''}</span><span class="ds">${it.slot ? `${D.SLOT_NAME[it.slot]} · Lv.${it.req}${it.en ? ' · +' + it.en + ' 강화' : ''}${it.op && it.op.length ? ' · 옵션 ' + it.op.length + '개' : ''} · ` : ''}<b class="rg-price">${fmtN(pr)} G</b>${x.n > 1 ? ' (1개)' : ''}</span></span>${ask === x.id
-                ? `<button type="button" class="rg-mini warn" data-sell="${x.id}:1">정말 팔기</button><button type="button" class="rg-mini ghost" data-sellno>취소</button>`
-                : careful ? `<button type="button" class="rg-mini" data-sellask="${x.id}">팔기</button>` : `<button type="button" class="rg-mini" data-sell="${x.id}:1">${x.n > 1 ? '1개' : '팔기'}</button>${x.n > 1 ? `<button type="button" class="rg-mini ghost" data-sell="${x.id}:${x.n}">모두</button>` : ''}`}</li>`; };
-            h += `<p class="sub">장비 값 = (10 + 착용 레벨 × 3) × 등급 (일반 ×1 · 고급 ×1.5 · 희귀 ×2.2 · 영웅 ×3.2 · 전설 ×5) + 강화에 쓴 골드의 30%. 포션·주문서는 산 값의 40%. 입고 있는 장비는 팔 수 없어요. 여러 개는 <b>일괄 판매</b>에서 한 번에 팔 수 있어요.</p>`;
-            h += `<ul class="rg-list">${gear.length + etc.length ? gear.concat(etc).map(row).join('') : '<li class="rg-row">팔 물건이 없어요. 사냥터 몬스터가 장비를 떨어뜨려요</li>'}</ul>`;
-          }
+          else if (t === 'sell') h += sellHtml();
         } else if (k === 'school') {
           const t = tab.school || 'learn';
           h = head(BOOK.SAGE[skPlace()] ? `${BOOK.SAGE[skPlace()].t}의 가르침` : `${skPlace()} 도술 서원`, `<span class="rg-gold">${fmtN(S.gold)} G</span> · 융합은 스킬 창(${G.touch ? '메뉴' : keyName(SET.keys.sk || 'KeyK')})에서 언제 어디서든 할 수 있어요`) + npcBox() + tabs('school', [['learn', '스킬 배우기'], ['map', '무기별 스킬']]);
@@ -9255,9 +9258,10 @@
         } else if (k === 'shop') {   // v223 잡화상: 원석 · 귀환 주문서
           const MP = D.METEOR.price, sc = ITEMS.scroll;
           h = head('잡화상', `<span class="rg-gold">${fmtN(S.gold)} G</span> · 가방 <b>${S.inv.length}</b>/${bagMax()}칸`) + npcBox();
-          const mats = S.inv.filter(x => MAT.is(x.id)).sort((a, b) => sellPrice(b.id) * b.n - sellPrice(a.id) * a.n), matN = mats.reduce((a, x) => a + x.n, 0);
-          h += tabs('shop', [['buy', '도구 사기'], ['mat', `채집물 팔기${matN ? ` (${fmtN(matN)}개)` : ''}`], ['mbuy', '채집물 사기'], ['bulk', '일괄 판매']]);
+          const etcN = S.inv.reduce((a, x) => a + (MAT.is(x.id) ? 0 : x.n), 0), mats = S.inv.filter(x => MAT.is(x.id)).sort((a, b) => sellPrice(b.id) * b.n - sellPrice(a.id) * a.n), matN = mats.reduce((a, x) => a + x.n, 0);
+          h += tabs('shop', [['buy', '도구 사기'], ['mat', `채집물 팔기${matN ? ` (${fmtN(matN)}개)` : ''}`], ['sell', `아이템 팔기${etcN ? ` (${fmtN(etcN)}개)` : ''}`], ['bulk', '일괄 판매'], ['mbuy', '채집물 사기']]);
           if (tab.shop === 'bulk') h += bulk.html('sell');
+          else if (tab.shop === 'sell') h += sellHtml();
           else if (tab.shop === 'mat' || tab.shop === 'mbuy') {   // 채집물 시장: 기준과 재고에 따라 값이 바뀜 (market.js · 선생님 12/27 13:41)
             const V = townM(), key = it => it.id.slice(2), RP = MK.reps(V), buy = tab.shop === 'mbuy';
             if (buy) h += vill.why(V); h += vill.al.shopNote(V, buy);

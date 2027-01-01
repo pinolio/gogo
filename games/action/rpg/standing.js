@@ -69,7 +69,7 @@
       const f = tw().f || (tw().f = {}), r = n - Math.min(n, debt(f)), w = U.W(); if (r > 0 && debt(w.fond) + debt(w.merit) > 0) { const o = await rpc('rpg_infamy_down', { p_n: r }, () => { const { E, save } = U.VL.local(), x = loc.down(E, r); save(); return x; }); if (o.fond) w.fond = o.fond; if (o.merit) w.merit = o.merit; }
       pay(Object.keys(f).map(v => [f[v], x => { f[v] = x; }]), n); X.dirty(); now(true);
     }
-    const fee = q => Math.max(100, Math.round(q.evil * D.F.monGold(S().lv) * D.F.monGoldK * RAP[q.rap][8] / 100) * 100), feeOf = q => (q.evil ? q.rap ? fee(q) : Math.max(100, Math.round(q.evil * D.F.monGold(S().lv) * D.F.monGoldK * RAP[1][8] / 100) * 100) : 0);
+    const fee = q => Math.max(100, Math.round(q.evil * D.F.monGold(S().lv) * D.F.payK * RAP[q.rap][8] / 100) * 100), feeOf = q => (q.evil ? q.rap ? fee(q) : Math.max(100, Math.round(q.evil * D.F.monGold(S().lv) * D.F.payK * RAP[1][8] / 100) * 100) : 0);
     function click(d) {
       if (!('evilpay' in d)) return false; const q = now(true), g = feeOf(q); if (busy || !g || S().gold < g) return true; busy = true;
       down(CFG.MAX * 3).then(() => { S().gold = Math.max(0, S().gold - g); X.dirty(); clear(); X.say(`배상금 ${F(g)} G를 내고 죄를 씻었어요`, 4); }).catch(e => X.say((e && e.message) || '배상금을 내지 못했어요', 3)).then(() => { busy = false; X.redraw(['stat']); }); return true;
