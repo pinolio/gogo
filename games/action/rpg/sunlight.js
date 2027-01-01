@@ -1,6 +1,7 @@
 /* gogo?gogo! RPG 햇살과 그늘 (2027-01-01 선생님 "타격감, 큰마을입장, 맵 빛과그늘 다해줘") · 먼저 한양 한 곳만 (ON)
  *  - 해의 자리(아침 = 그림자가 왼쪽, 한낮 = 짧게, 오후 = 오른쪽)에 맞춰 건물과 나무의 진짜 모양으로 그림자를 드리움 · 구름 그늘이 천천히 지나감 · 햇살 줄기와 떠다니는 빛 알갱이
  *  - 해 질 녘과 밤에는 등불 둘레 바닥이 밝아지고, 가까이 가면 더 환해짐
+ *  - v608 선생님 "한양 봤는데 너무 밝아" → 햇살 바탕 0.72 → 0.17, 등불 3분의 1 낮춤. 화면 평균 밝기를 v606 과 같게 (밝히지 않고 그늘로 입체감만)
  *  - 그늘은 화면의 4분의 1 크기 그림에 모아 그린 뒤 한 번만 곱함 (그리기 부담이 거의 없음)
  *  - ground() = 땅 바로 위(물체 밑) · top() = 물체 위 (game.js draw 에서 부름) · 끄려면 ON 을 비움 */
 window.GoRPGSun = (() => {
@@ -43,17 +44,17 @@ window.GoRPGSun = (() => {
       if (S.dk > 0.15 || S.s < 0.2) {   // 등불 둘레 바닥 · 가까이 가면 더 환해짐
         c.save(); c.globalCompositeOperation = 'lighter'; const a = Math.max(S.dk, 0.25); let n = 0;
         for (const g of G.map.glows) { if (g.x < cx - 120 || g.x > cx + W + 120 || g.y < cy - 120 || g.y > cy + H + 160 || n++ > 16) continue; const d = Math.hypot(G.px - g.x, G.py - g.y - 40), near = Math.max(0, 1 - d / 210); g.nr = (g.nr || 0) + (near - (g.nr || 0)) * 0.08;
-          c.save(); c.translate(g.x, g.y + 44); c.scale(1, 0.5); Fx.drawGlow(c, 0, 0, 120 + 60 * g.nr, '#FFAE4C', a * (0.8 + 0.2 * g.nr) * (0.93 + 0.07 * Math.sin(now / 170 + g.x))); c.restore(); } c.restore();
+          c.save(); c.translate(g.x, g.y + 44); c.scale(1, 0.5); Fx.drawGlow(c, 0, 0, 120 + 60 * g.nr, '#FFAE4C', a * (0.5 + 0.25 * g.nr) * (0.93 + 0.07 * Math.sin(now / 170 + g.x))); c.restore(); } c.restore();
       }
     }
     function top(c, cx, cy, W, H, now) {
       if (!on()) return; const S = sun();
-      if (S.dk > 0.15) { c.save(); c.globalCompositeOperation = 'lighter'; let n = 0; for (const g of G.map.glows) { if (g.x < cx - 90 || g.x > cx + W + 90 || g.y < cy - 90 || g.y > cy + H + 90 || n++ > 16) continue; Fx.drawGlow(c, g.x, g.y, 62 + 30 * (g.nr || 0), '#FFB04A', S.dk * (0.42 + 0.3 * (g.nr || 0)) * (0.92 + 0.08 * Math.sin(now / 130 + g.x))); } c.restore(); }
+      if (S.dk > 0.15) { c.save(); c.globalCompositeOperation = 'lighter'; let n = 0; for (const g of G.map.glows) { if (g.x < cx - 90 || g.x > cx + W + 90 || g.y < cy - 90 || g.y > cy + H + 90 || n++ > 16) continue; Fx.drawGlow(c, g.x, g.y, 62 + 30 * (g.nr || 0), '#FFB04A', S.dk * (0.26 + 0.22 * (g.nr || 0)) * (0.92 + 0.08 * Math.sin(now / 130 + g.x))); } c.restore(); }
       if (S.s < 0.08 || X.fxK() < 0.6) return;   // 느린 기기(효과 자동 줄이기)에서는 햇살을 빼고 그늘만
       if (!GR || GR.width !== W >> 3) { let x; [GR, x] = cv(W >> 3, H >> 3); const g = x.createRadialGradient(0, 0, 0, 0, 0, Math.hypot(GR.width, GR.height)); g.addColorStop(0, 'rgba(255,226,150,1)'); g.addColorStop(0.5, 'rgba(255,222,150,.72)'); g.addColorStop(1, 'rgba(255,214,140,.42)'); x.fillStyle = g; x.fillRect(0, 0, GR.width, GR.height); }
       c.save(); c.translate(cx, cy); const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'low'; if (S.kx < 0) { c.translate(W, 0); c.scale(-1, 1); }   // 해가 있는 쪽 위 모서리에서 빛이 들어옴
       const gw = GR.width, gh = GR.height; if (!BL || BL.width !== gw) [BL, bx] = cv(gw, gh);   // 바탕 햇살과 줄기 넷을 8분의 1 그림에 모아 한 번만 얹음
-      if (now - bt > 50) { bt = now; const b = beam(); bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalAlpha = 1; bx.clearRect(0, 0, gw, gh); bx.globalAlpha = (0.72 + 0.18 * S.warm) * S.s; bx.drawImage(GR, 0, 0); for (let i = 0; i < 4; i++) { bx.setTransform(1 / 8, 0, 0, 1 / 8, 0, 0); bx.translate(W * (0.04 + i * 0.2) - ((cx * 0.12) % 60), -30); bx.rotate(-0.5 - i * 0.05); bx.globalAlpha = S.s * (0.3 + 0.2 * Math.sin(now / 2300 + i * 1.9)) * (0.7 + 0.6 * S.warm); bx.drawImage(b, -30 - i * 6, 0, 70 + i * 16, H * 1.1); } }
+      if (now - bt > 50) { bt = now; const b = beam(); bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalAlpha = 1; bx.clearRect(0, 0, gw, gh); bx.globalAlpha = (0.17 + 0.08 * S.warm) * S.s; bx.drawImage(GR, 0, 0); for (let i = 0; i < 4; i++) { bx.setTransform(1 / 8, 0, 0, 1 / 8, 0, 0); bx.translate(W * (0.04 + i * 0.2) - ((cx * 0.12) % 60), -30); bx.rotate(-0.5 - i * 0.05); bx.globalAlpha = S.s * (0.16 + 0.1 * Math.sin(now / 2300 + i * 1.9)) * (0.7 + 0.6 * S.warm); bx.drawImage(b, -30 - i * 6, 0, 70 + i * 16, H * 1.1); } }
       c.globalCompositeOperation = 'soft-light'; c.drawImage(BL, 0, 0, W, H); c.globalCompositeOperation = 'source-over';
       c.fillStyle = '#FFF2C0'; for (let i = 0; i < 16; i++) { const a = L.hash(i, 3), q = L.hash(i, 5), x = ((a * W * 2 + now * 0.008 * (1 + q) - cx * (S.kx < 0 ? -0.5 : 0.5)) % W + W) % W, y = ((q * H * 2 + Math.sin(now / 1700 + i) * 18 - now * 0.005 - cy * 0.5) % H + H) % H; c.globalAlpha = S.s * 0.5 * Math.max(0, Math.sin(now / 1300 + i * 2.1)) * (1 - 0.6 * y / H); c.fillRect(x, y, 2, 2); }
       c.imageSmoothingEnabled = sm; c.restore();
