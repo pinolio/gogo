@@ -41,7 +41,7 @@
   const r1 = v => Math.round(v * 10) / 10, upK = id => (UP[id] ? UP[id][0] : 1);
   Object.keys(UP).forEach(id => { DEF[id].pow = r1(DEF[id].pow * UP[id][0]); if (UP[id][1]) DEF[id].cd = UP[id][1]; });
   const of = j => LIST.filter(r => r[1] === j).map(r => DEF[r[0]]);
-  /* 배운 스킬 = S.jk (스승의 가르침 · skillbook.js) · 쓰는 칸 = 기본 스킬 칸 1~4 (S.slots 에 'js.<스킬>')
+  /* 배운 스킬 = S.jk (스승의 가르침 · skillbook.js) · 쓰는 칸 = 스승 칸 R (S.fslots[3] 에 'js.<스킬>')
    *  선생님 12/27 17:34: 공용 스킬 8가지('공통')와 다섯 칸(A S D H N)을 없애고 기본 스킬·융합 스킬만 남김. '공통' 은 예전 저장을 정리하려고 표에만 남아 있음 */
   const all = S => { const have = new Set(S.jk || []); return LIST.map(r => DEF[r[0]]).filter(d => have.has(d.id) && d.job !== '공통'); };
   // 융합할 때 쓰는 원소와 세기 (특별 융합이 아닌 짝은 원소 짝 표로 태어남)
@@ -56,7 +56,7 @@
   const url = id => (window.GoRPGReal && window.GoRPGReal.has('js_' + id) ? window.GoRPGReal.src('js_' + id) : `games/action/rpg/img/js/${id}.webp?v=430`);   // v572 새로 그린 그림이 있으면 그것을 씀
 
   /* 전직 융합 (선생님 12/24 11:28 · 11:45): 전직 기술 둘이 합쳐져 새 기술 하나가 태어남 → 목록과 하는 일은 jobfuse.js
-   *  마법 id = 'fu:js.<기술>+js.<기술>' (글자 순서) · 융합 칸 Q W E R · 재료가 된 기술은 따로 못 쓰고 다른 융합에도 못 씀 · 마나 = 두 기술 합의 80% */
+   *  마법 id = 'fu:js.<기술>+js.<기술>' (글자 순서) · 융합 칸 Q W E · 재료가 된 기술은 따로 못 쓰고 다른 융합에도 못 씀 · 마나 = 두 기술 합의 80% */
   const FU = window.GoRPGJobFuse.LIST;
   const isJ = id => String(id).startsWith('js.'), special = (a, b) => isJ(a) && isJ(b) && !!FU[[a, b].map(x => x.slice(3)).sort().join('+')], TIER = { 기사: 1, 법사: 1, 검사: 2, 창술사: 2, 원소술사: 2, 소환술사: 2 };
   const fuse = (() => { const C = {}; return (a, b) => {   // a b = 'js.xx' → 마법 하나의 모습 (data.js skillOf 가 부름)

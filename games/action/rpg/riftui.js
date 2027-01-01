@@ -24,7 +24,7 @@
     function hunted(m) { if (m.rfd != null) return m.rfd; if (!m.rf) return null; if (acc.id !== m.rf) { send(); acc = { id: m.rf, n: 0, t: 0 }; } acc.n++; if (acc.n >= UI.SEND) send(); return -1; }   // -1 = 여기서 셈
     function result(r) {
       const R = rf(), I = R && R.raid.find(x => x.id === r.id); if (!I) return; I.hunt = Math.max(I.hunt, r.got - I.own); (R.my = R.my || {})[I.id] = Math.max(my(I.id), r.n);
-      if (r.merit) { const g = Math.max(100, Math.round(D.F.monGold(S().lv) * D.F.monGoldK * C.HELP * 2)); (U.W().merit = U.W().merit || {})[r.nat] = r.merit; S().gold += g; X.dirty(); X.float(G.px, G.py - 80, `+${F(g)} G`, '#FFE45C', true); X.say(`${nn(r.nat)}에 공로를 세웠어요 · 상금 ${F(g)} G`, 4.5); }
+      if (r.merit) { const g = Math.max(100, Math.round(D.F.monGold(S().lv) * D.F.payK * C.HELP * 2)); (U.W().merit = U.W().merit || {})[r.nat] = r.merit; S().gold += g; X.dirty(); X.float(G.px, G.py - 80, `+${F(g)} G`, '#FFE45C', true); X.say(`${nn(r.nat)}에 공로를 세웠어요 · 상금 ${F(g)} G`, 4.5); }
       if (r.ok && I.ok == null) { I.ok = true; I.till = Math.min(I.till, Date.now()); G.title = { t: 0, text: I.k === 'r' ? '균열의 요괴를 모두 물리쳤어요' : `${nn(I.f)} 군사를 물리쳤어요`, sub: `${jo(vName(I.v), '이', '가')} 무사해요` }; }
     }
     /* ---------- 적 만들기 ---------- */

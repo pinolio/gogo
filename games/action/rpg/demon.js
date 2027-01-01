@@ -91,7 +91,7 @@
         + `<span class="ds">${I.al.length ? `원군을 보낸 나라: ${I.al.map(nn).join(', ')}` : '원군을 보낼 동맹국이 없었어요'}${I.hn ? ` · 함께한 모험가 ${I.hn}명${I.top ? ` · 으뜸 ${String(I.top).replace(/[<>&"]/g, '')}` : ''}` : ''}</span>`
         + (run ? `<span class="ds"><b style="color:#FFF4D0">싸움터</b> ${R.map(r => RN(r.i)).slice(0, 3).join(', ')}${L.length ? `<br><b style="color:#7CF0A0">가 본 사냥터</b> ${L.join(', ')}` : ''}</span>` : '') + (run || n ? `<span class="ds"><b style="color:${n >= CFG.HELP ? '#7CF0A0' : '#FFD23F'}">내가 물리친 요괴 ${n}${n >= CFG.HELP ? '마리 · 공로를 세웠어요' : `/${CFG.HELP}`}</b></span>` : '') + `</span>${I.ok && n >= CFG.HELP ? `<button type="button" class="rg-mini" data-invwin="${I.id}" ${(dm().won || []).includes(I.id) || busy ? 'disabled' : ''}>${(dm().won || []).includes(I.id) ? '받았어요' : `승전 상<br>${F(prize())} G`}</button>` : ''}</li>`;
     }
-    const vName2 = s => (BY[s] || (D.MAPS.find(m => m.id === s)) || {}).name || s, prize = () => Math.round(D.F.monGold(S().lv) * D.F.monGoldK * CFG.PRIZE);
+    const vName2 = s => (BY[s] || (D.MAPS.find(m => m.id === s)) || {}).name || s, prize = () => Math.round(D.F.monGold(S().lv) * D.F.payK * CFG.PRIZE);
     function html() {
       const M = dm(); if (!M) return '<p class="sub">요괴왕의 움직임을 살피고 있어요…</p>'; const I = cur(), p = M.plan && PLAN[M.plan.k] ? PLAN[M.plan.k](M.plan) : null, old = M.inv.filter(x => x !== I && x.ok != null), pw = Math.round(M.pw);
       return `<p class="sub">요괴왕은 게임 하루(실제 6시간)마다 세상 형편을 보고 계략을 하나씩 써요. 군세가 ${CFG.INV}을 넘으면 마을로 쳐들어와요. 모두가 물리친 요괴를 더해 정해진 수를 채우면 침공을 막아요.</p>`

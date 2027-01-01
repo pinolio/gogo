@@ -78,7 +78,7 @@
   }
 
   /* ---------- 작은 부탁 ---------- */
-  const tier = V => Math.min(8, KR.tier(V)), recOf = V => { const L = fields(V).map(f => BY[f].rec || 1); return L.length ? Math.min(...L) : 1 + tier(V) * 11; }, wageLv = n => Math.max(40, Math.round(D.F.monGold(n) * D.F.monGoldK * 6)), wage = V => wageLv(recOf(V)), prize = r => wageLv(BY[r.f].rec || 1) * CFG.EVPAY;
+  const tier = V => Math.min(8, KR.tier(V)), recOf = V => { const L = fields(V).map(f => BY[f].rec || 1); return L.length ? Math.min(...L) : 1 + tier(V) * 11; }, wageLv = n => Math.max(40, Math.round(D.F.monGold(n) * D.F.payK * 6)), wage = V => wageLv(recOf(V)), prize = r => wageLv(BY[r.f].rec || 1) * CFG.EVPAY;
   const WHY = [[['mugwort', 'herbs', 'tea', 'ginseng', 'petal'], ['어머니께 약을 달여 드리려고요.', '아이가 열이 나서 급해요.']], [['mush', 'bamboo', 'lotus', 'seaweed', 'conch', 'honey', 'salt'], ['손님이 온다는데 찬거리가 없지 뭐예요.', '저녁 국에 넣을 거리가 똑 떨어졌어요.']], [['cotton', 'cloth', 'hide', 'web', 'feather', 'fox'], ['아이 옷을 새로 지어 입히려고요.', '해진 이불을 손봐야 하는데 거리가 없네요.']], [['wood', 'vine', 'resin', 'bamboo'], ['지붕이 새서 손을 봐야 해요.', '외양간 문짝이 떨어졌지 뭐예요.']], [['stone', 'iron', 'copper', 'silver', 'sulfur', 'crystal'], ['무너진 담과 부뚜막을 손봐야 해요.', '대장간에 맡길 거리가 모자라대요.']], [[], ['꼭 필요한데 구할 길이 없어요.', '이웃에게 물어도 아무도 없대요.']]];
   function favors(V, d) {
     const i = vn(V), nat = FO.natOf(V), A = TF.ART[nat].filter(a => a[2] !== 'kid'), n = size(V) === 'small' ? 2 : 3, out = [], nb = Object.keys(VL.roads()[V.id] || {}), used = {};
