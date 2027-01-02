@@ -23,7 +23,7 @@
 
   /* ================= 마법 (기본 + 융합) ================= */
   /* 숙련도 · 지역별 스킬 · 스승 (선생님 12/27) = skillbook.js. 예전 마법 등급(v361)과 스킬 창 강화 주사위는 없앰 */
-  const WP = window.GoRPGWeapon, CB = window.GoRPGCombo;   // 무기 종류 15가지 (weapons.js)
+  const WP = window.GoRPGWeapon, CB = window.GoRPGCombo, SM = window.GoRPGSkillMove;   // 무기 종류 15가지 (weapons.js)
   const BOOK = window.GoRPGBook, DICE_BACK = 20000;   // 주사위를 굴렸던 캐릭터에게 한 번 돌려주는 골드
   const WS = window.GoRPGWpSkill;   // 무기 스킬 (기본 스킬 하·상) · 기본 스킬마다 쓰는 무기 (wpskill.js · 선생님 12/29)
   const isHealK = sk => sk && (sk.kind === 'heal' || sk.kind === 'shield');
@@ -1696,7 +1696,7 @@
         net = window.GoRPGNet.create({
           me: () => ({ nick: Hub.user ? Hub.user.nickname : '손님', title: myTitle(), lv: S.lv, av: Hub.user ? Hub.user.avatar : AV.normalize({}), eq: baseEq(), rk: S.rkOff ? -1 : G.rk ? G.rk.tier : 0, sd: vill.gu.sd.code(), wen: (S.eq.weapon && ITEMS[S.eq.weapon] && ITEMS[S.eq.weapon].en) || 0, wg: ST ? WP.wing(ST.wLv || 0) : 0, hide: S.hide, pet: myPetId(), x: G.px, y: G.py }),   /* v241 wen = 무기 강화 (아우라용) */
           onPeers: () => {},
-          onFx: (m, p) => { if (p && m.id === 'js:~al') { js.peerAl(m.al, p); return; } if (p) { p.poseUntil = performance.now() + 380; if (m.dx || m.dy) p._aim = Math.atan2(m.dx || 0, m.dy || 0); } peerFx(m, p); },   // v79 다른 사람이 마법 쓰면 팔 들기
+          onFx: (m, p) => { if (p && m.id === 'js:~al') { js.peerAl(m.al, p); return; } if (p) { p.poseUntil = performance.now() + 380; if (m.dx || m.dy) p._aim = Math.atan2(m.dx || 0, m.dy || 0); if (SET.peerFx !== 'off' && !String(m.id).startsWith('js:')) skMark(p, String(m.id).split('@')[0], false); } peerFx(m, p); },   // v79 다른 사람이 마법 쓰면 팔 들기
           onTrade: (m, p) => onTrade(m, p),
           onLeave: cid => {
             if (G.trade && G.trade.with === cid) { say('상대가 떠나서 거래가 취소됐어요', 2.6); endTrade(false); }
@@ -5901,7 +5901,7 @@
         if (SET.critFx && now - (G.crF || 0) > 90) { G.crF = now; Fx.crit(m.x, m.y - m.spr.h / 2, Math.min(1.5, 0.85 + m.spr.h / 260)); }
       }
       // 때린 쪽: 휘두르던 자세를 ms 만큼 붙들었다가 이어 감 (걷기와 다른 것은 그대로)
-      function holdMe(ms, now) { if (!(G.poseUntil > now) || G._pu !== G.poseUntil || G.mot) return; G.hdS = now; G.hdU = now + ms; G._ps += ms; G.poseUntil += ms; G._pu = G.poseUntil; }
+      function holdMe(ms, now) { if (!(G.poseUntil > now) || G._pu !== G.poseUntil || G.mot) return; G.hdS = now; G.hdU = now + ms; G._ps += ms; G.poseUntil += ms; G._pu = G.poseUntil; if (G.smo) G.smo.t0 += ms; }
       // 화면 흔들림: 부드러운 곡선(사인 여럿) · 작은 흔들림은 더 작게, 큰 것은 크게 · 때린 쪽으로 툭 밀렸다 돌아옴
       function shakeXY(now) {
         if (!SET.shake) return [0, 0]; let x = 0, y = 0; const k = G.kick;
@@ -6525,9 +6525,9 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (G.atkCd > 0 || G.dead || (G.pst && (G.pst.stun > 0 || G.pst.fear > 0 || G.pst.charm > 0)) || (G.duel && G.duel.st !== 'fight')) return;
         const wt = wpT() || 'sw', B = wpB(), far = wpShot(), SP = spear(), RC = uq.reach(), R0 = B.r * RC, king = window.GoRPGKingRoom && kingSwordOn();
         // 5콤보 (combo.js · 선생님 2027-01-01): 이어서 치면 다음 동작, 쉬거나 무기를 바꾸면 처음부터 · 피해는 맞는 순간에 (comboTick)
-        const now = performance.now(), wk = !S.eq.weapon ? 'fs' : SP ? 'sp' : wt, q0 = G.cmb, st = q0 && q0.w === wk && q0.step != null && G.cmbT > 0 ? (q0.step + 1) % 5 : 0, T = ST.atkCd * CB.CD[st], A0 = actPose(G, now), ch = !!(A0 && A0.k === 'x' && A0.w === wk && (A0.r || 0) < 0.35 && q0 && q0.s === (st + 4) % 5);
+        const now = performance.now(), wk = !S.eq.weapon ? 'fs' : SP ? 'sp' : wt, q0 = G.cmb, st = q0 && q0.w === wk && q0.step != null && G.cmbT > 0 ? (q0.step + 1) % 5 : 0, T = SM.pay(G, ST.atkCd * CB.CD[st]), A0 = actPose(G, now), ch = !!(A0 && A0.k === 'x' && A0.w === wk && (A0.r || 0) < 0.35 && q0 && q0.s === (st + 4) % 5);
         const [dx, dy] = tg ? dirTo(tg) : aimDir(onWall() && !far ? 280 : far ? B.r + 10 : B.r + 12);
-        G.atkCd = T; G.cmbT = T + CB.KEEP; G.cmb = { w: wk, wt, s: st, step: st, ch, T: T * 1000, t: 0, i: 0, h: CB.mvOf(wk, st).h.map(h => h * T), tg, dx, dy, king, R0, map: G.map, B, far, SP, RC, no: !S.eq.weapon };
+        G.atkCd = T; G.cmbT = T + CB.KEEP; G.cmb = { w: wk, wt, s: st, step: st, ch, T: T * 1000, t: 0, i: 0, h: CB.mvOf(wk, st).h.map(h => h * T), tg, dx, dy, king, R0, map: G.map, B, far, SP, RC, no: !S.eq.weapon, cj: G._jz || 0 }; G.smo = null;
         G.mot = null; G.poseK = 'x'; G.poseUntil = now + (T + CB.RET) * 1000; G._aim = Math.atan2(dx, dy); G.face = dx < 0 ? -1 : 1; CB.start(wk, st, G.px, G.py - 24, dx, dy, T);
       }
       // 콤보의 시간: 맞는 순간이 되면 피해 · 맞기 전에 기절하거나 자리를 옮기면 그 한 대는 사라짐
@@ -6545,12 +6545,15 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         const q = G.cmb; if (!q) return; const hit = q.i > 0, run = q.t < q.T / 1000; comboStop(); if (!run) return;
         G.atkCd = Math.min(G.atkCd, hit ? CB.NEXT : CB.CAST); G.cmbN = (G.cmbN || 0) + 1;
       }
+      // 스킬 몸동작의 이름표: 무기·속성 색 · flat = 스킬이 이미 몸을 띄우거나 숨김, null = 말을 탐 (skillmove.js)
+      const skMark = (o, id, me) => { const sk = skill(id) || {}, it = me ? S.eq.weapon : o.eq && o.eq.weapon, el = (sk.els || [])[0] || sk.el; SM.mark(o, id, sk, it && ITEMS[it] ? WP.typeOf(ITEMS[it]) || 'sw' : 'fs', ELEM[el] ? ELEM[el].light : sk.col || '', me ? { flat: () => (js.riding() || ws.riding() ? null : js.hidden() || ws.hidden()), isDash: () => !!G.dash, boom: () => { G.shake = Math.max(G.shake || 0, 5); } } : { flat: () => !!ws.peerHid(o) }); };
       function cast(slot, rep) {   // 스킬이 정말 나갔을 때만 평타를 캔슬
         const id = slotId(S, slot), q = G.cmb, k0 = id && G.cds[id] || 0, re = !!id && (ws.reOn(id) || js.F.reOn(id)), p0 = G.poseUntil, r = cast0(slot, rep);
         const ok = !rep && (r === true || k0 <= 0 && (G.cds[id] || 0) > 0); if (!rep && q && G.cmb === q && (ok || re)) comboCancel();
         if (ok && !re && !G.dead && (G.poseUntil === p0 || !(G.poseUntil > performance.now()))) {   // 몸 동작이 따로 없는 스킬(기합·버프 등)은 가만히 서 있지 않게 기본 동작
           const sk = skill(id) || {}, w = sk.wt || wpT() || 'sw', a = aimDir(420); G.poseK = /bolt|dash/.test(sk.kind || '') && w !== 'st' ? (w === 'sp' ? 's' : WP.TYPE[w].b.pose) : 'c'; G.poseUntil = performance.now() + 380; G.mot = null; G._aim = Math.atan2(a[0], a[1]);
         }
+        if (!G.dead && (ok || re)) { if (re && G.skm && G.skm.id === id) G.skm.end = performance.now() + 3600; else skMark(G, id, true); const now = performance.now(); if (G.poseUntil > now) { actPose(G, now); SM.hold(G, now); } }
         return r;
       }
       function comboHit(q, i) {
@@ -7863,7 +7866,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (G.inv > 0 && !G.dash && !(G.nbT > now) && Math.floor(now / 60) % 2) c.globalAlpha = 0.45;
         const AU = myAura(); if (AU) drawAura(c, 'ring', AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3);   // v243 고리는 땅에
         const wgO = !G.dead && ST && SET.wing !== 'off' && !S.hide && S.eq.weapon ? wingO(ST.wt, ST.wLv, h, walkMv, pose) : null;
-        const mt = Fx.motionTf ? Fx.motionTf(G.mot, now, G.face, window.GoFigB ? G._aim : null) : null; G._spin = mt && mt.spin || 0;   // v153 마법 동작 (발밑을 기준으로 옮기고·기울이고·늘이고)
+        const mt = Fx.motionTf && !(pose && pose.k === 'x') ? Fx.motionTf(G.mot, now, G.face, window.GoFigB ? G._aim : null) : null; G._spin = mt && mt.spin || 0;   // v153 마법 동작 (발밑을 기준으로 옮기고·기울이고·늘이고)
         if (mt) { c.save(); c.translate(G.px + mt.dx, G.py + mt.dy); c.rotate(mt.rot); c.scale(mt.sx, mt.sy); c.translate(-G.px, -G.py); }
         const cbx = pose && pose.k === 'x' && window.GoFigB, ride = f => { if (!cbx) { f(); return; } c.save(); window.GoFigB.follow(c, G, pose, G.px, y + h * 28.4 / 29, h); f(); c.restore(); };   // 5콤보로 뛰고 돌 때 날개와 강화 빛도 몸을 따라감
         if (wgO) ride(() => window.GoWings.draw(c, wgO.t, wgO.k, G.px, G.py, view, G.face, now, wgO, 'back'));   // 숙련도 날개: 강화 빛보다 뒤에
@@ -8347,8 +8350,9 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       const keyf = (t, K) => { for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const a = K[i - 1], b = K[i]; return a[1] + (b[1] - a[1]) * eS((t - a[0]) / (b[0] - a[0])); } return K[K.length - 1][1]; };
       const PK2 = { bow: 'b', gun: 'g', throw: 't', punch: 'p' };
       function actPose(o, now) {
-        if (o.poseUntil !== o._pu) { o._pu = o.poseUntil; o._pk = o.poseK || 'c'; if (o._pk !== 'x') o._ps = o._pu - now <= 100 ? now - (o._pu - now) * 0.43 : now; else if (o._pq !== o.cmb) { o._pq = o.cmb; o._ps = now; } }   // 모으기처럼 장면마다 조금씩 늘리는 동작은 팔을 든 채 버팀 · 평타는 한 번에 한 번만 시작 (예전: 모으면서 평타를 치면 첫 장면에서 굳음)
+        if (o.poseUntil !== o._pu) { o._pu = o.poseUntil; o._pk = o.poseK || 'c'; if (o._pk !== 'x') o._ps = o._pu - now <= 100 ? now - (o._pu - now) * 0.43 : now; else if (o._pq !== o.cmb) { o._pq = o.cmb; o._ps = now; } if (o._pk !== 'x') SM.beat(o, now); }   // 모으기처럼 장면마다 조금씩 늘리는 동작은 팔을 든 채 버팀 · 평타는 한 번에 한 번만 시작 (예전: 모으면서 평타를 치면 첫 장면에서 굳음)
         if (o.hdU) { if (now < o.hdU) now = o.hdU; else o.hdU = 0; }
+        if (o.smo) { const q = SM.act(o, now); if (q) return q; }   // 스킬의 화려한 몸동작 (skillmove.js)
         if (o._pk === 'x') return CB.actOf(o, now);   // 일반 공격 5콤보
         const D = (o._pu || 0) - (o._ps || 0), t = D > 0 ? (now - o._ps) / D : 1;
         if (!(t >= 0 && t < 1)) return null;

@@ -91,27 +91,28 @@
   const pose = (act, base) => { if (act.r > 0) return FIG().blend(last(act.w, act.s), base, sm(act.r)); const p = at(act.w, act.s, act.ch, base, act.u), m = mvOf(act.w, act.s), j = body(act).j; if (j < 8 || m.fx === 'pU' && act.u > m.h[0] * 0.8) return p; return FIG().blend(p, Object.assign({}, p, { legs: TUCK, gnd: 0.1 }), 0.8 * Math.min(1, j / 46)); };
   const own = act => { const m = mvOf(act.w, act.s); return !act.r && act.u < 0.9 && !!(m.fp || m.jy > 20 || m.sp); };   // 걷는 중에도 다리까지 콤보 자세로 (뛰고 도는 동작)
   // 장면 나누기: 움직이는 동안만 NF 장, 멈춰 있는 마무리는 한 장 (bridge.js 가 같은 장면은 다시 그리지 않음 → 렉 줄이기)
-  const fin = act => { const k = mvOf(act.w, act.s).k; return k[k.length - 1][0]; }, fi = act => Math.min(NF, Math.floor(act.u / fin(act) * NF)), rr = act => Math.min(NR - 1, Math.floor(act.r * NR));
-  const key = act => 'x' + act.w + act.s + (act.r > 0 ? 'r' + rr(act) : fi(act) === NF ? 'e' : (act.ch ? 'c' : '') + '_' + fi(act));
-  const snap = act => (act.r > 0 ? Object.assign({}, act, { r: (rr(act) + 0.5) / NR }) : Object.assign({}, act, { u: fi(act) === NF ? 1 : (fi(act) + 0.5) / NF * fin(act) }));
+  const fin = act => { const k = mvOf(act.w, act.s).k; return k[k.length - 1][0]; }, nf = act => (act.w[0] === 'k' && act.w !== 'ks' ? 6 : NF), fi = act => Math.min(nf(act), Math.floor(act.u / fin(act) * nf(act))), rr = act => Math.min(NR - 1, Math.floor(act.r * NR));
+  const key = act => 'x' + act.w + act.s + (act.r > 0 ? 'r' + rr(act) : fi(act) === nf(act) ? 'e' : (act.ch ? 'c' : '') + '_' + fi(act));
+  const snap = act => (act.r > 0 ? Object.assign({}, act, { r: (rr(act) + 0.5) / NR }) : Object.assign({}, act, { u: fi(act) === nf(act) ? 1 : (fi(act) + 0.5) / nf(act) * fin(act) }));
   // 몸 전체의 움직임: 앞으로 나감 · 뛰어오름 · 돌기 (그림은 그대로 두고 옮기기만 하므로 가벼움)
-  const airOf = m => (m.ap ? [0.06, Math.min(0.96, m.h[0] * 2)] : m.fl ? [0.06, Math.min(0.94, m.h[m.h.length - 1] + 0.18)] : [0.05, m.h[0]]);   // 떠 있는 동안
+  const airOf = m => (m.jw ? m.jw : m.ap ? [0.06, Math.min(0.96, m.h[0] * 2)] : m.fl ? [0.06, Math.min(0.94, m.h[m.h.length - 1] + 0.18)] : [0.05, m.h[0]]);   // 떠 있는 동안
   const body = act => {
-    const m = mvOf(act.w, act.s), h = m.h[0], u = act.r > 0 ? 1 : act.u, r = act.r || 0, f = (u < h * 0.4 ? -0.2 * sm(u / h * 2.5) : u < h ? -0.2 + 1.2 * sm((u - h * 0.4) / (h * 0.6)) : 1 - 0.6 * sm((u - h - 0.12) / (0.88 - h))) * (1 - sm(r)), [a, b] = airOf(m), v = (u - a) / (b - a);
+    const m = mvOf(act.w, act.s), h = m.h[0], u = act.r > 0 ? 1 : act.u, r = act.r || 0, f = (m.jw ? (u < m.jw[0] ? 0 : u < m.jw[1] ? sm((u - m.jw[0]) / (m.jw[1] - m.jw[0])) : 1 - sm((u - m.jw[1]) / (1 - m.jw[1]))) : u < h * 0.4 ? -0.2 * sm(u / h * 2.5) : u < h ? -0.2 + 1.2 * sm((u - h * 0.4) / (h * 0.6)) : 1 - 0.6 * sm((u - h - 0.12) / (0.88 - h))) * (1 - sm(r)), [a, b] = airOf(m), v = (u - a) / (b - a);
     let j = 0; if (m.jy && v > 0 && v < 1) j = m.fl ? Math.min(1, sm(v * 4), sm((1 - v) * 4)) : m.ap ? Math.sin(Math.PI * v) : v < 0.62 ? Math.sin(Math.PI / 2 * v / 0.62) : 1 - Math.pow((v - 0.62) / 0.38, 2);   // 천천히 솟아 빠르게 내리꽂음
-    const q = m.jy > 20 ? (u < a + 0.05 ? -Math.sin(Math.PI * Math.min(1, u / (a + 0.05))) : v > 0 && v < 1 ? (m.ap || m.fl ? 0.5 * (1 - v) : v > 0.62 ? 1 : 0.5) * Math.min(1, v * 6) : u < b + 0.16 ? -1.3 * (1 - (u - b) / 0.16) : 0) : 0, w0 = m.fp ? (u - 0.06) / (h * 0.94 - 0.06) : 0;   // 웅크림(-) · 늘어남(+)
-    return { f: m.mv * f, j: m.jy * j, sp: m.sp && u < m.spE ? m.sp * Math.PI * 2 * sm((u - 0.02) / (m.spE - 0.02)) : 0, rot: m.fp && w0 > 0 && w0 < 1 ? m.fp * Math.PI * 2 * (w0 * 0.35 + 0.65 * sm(w0)) : 0, q: q * 0.11, gh: m.gh && u < h + 0.14 && !r, tr: m.tr && u > h * 0.5 && u < h + 0.3 ? Math.max(0, 1 - Math.max(0, u - h) / 0.3) : 0 };
+    const q = m.jy > 20 ? (u < a + 0.05 ? -Math.sin(Math.PI * Math.min(1, u / (a + 0.05))) : v > 0 && v < 1 ? (m.ap || m.fl ? 0.5 * (1 - v) : v > 0.62 ? 1 : 0.5) * Math.min(1, v * 6) : u < b + 0.16 ? -1.3 * (1 - (u - b) / 0.16) : 0) : 0, w0 = !m.fp ? 0 : m.rw ? (u - m.rw[0]) / (m.rw[1] - m.rw[0]) : (u - 0.06) / (h * 0.94 - 0.06), s0 = m.sw ? m.sw[0] : 0.02;   // 웅크림(-) · 늘어남(+)
+    if (act.cj > 0 && u < 0.2) j += act.cj / (m.jy || 1) * (1 - sm(u / 0.2)) * (1 - j);   // 공중에서 다음 동작으로 이어질 때 뚝 떨어지지 않게
+    return { f: act.flat ? 0 : m.mv * f, j: act.flat ? 0 : (m.jy || 1) * j, sp: m.sp && u < m.spE ? m.sp * Math.PI * 2 * sm((u - s0) / (m.spE - s0)) : 0, rot: m.fp && w0 > 0 && w0 < 1 ? m.fp * Math.PI * 2 * (w0 * 0.35 + 0.65 * sm(w0)) : 0, q: q * 0.11, gh: m.gh && u < h + 0.14 && !r, tr: m.tr && u > h * 0.5 && u < h + 0.3 ? Math.max(0, 1 - Math.max(0, u - h) / 0.3) : 0 };
   };
   const rise = (w, s, i) => body({ w, s, u: mvOf(w, s).h[i || 0], r: 0 }).j * 0.42;   // 맞는 순간의 높이 (화면 점) · 탄이 손에서 나가 보이게
   // 지금 몇 번째 · 얼마나 지났나 (game.js 의 actPose 가 부름)
-  const actOf = (o, now) => { const q = o.cmb; if (!q) return null; const t = now - o._ps, T = q.T; return t < T ? { k: 'x', w: q.w, s: q.s, ch: q.ch, u: t / T, r: 0 } : t < T + RET * 1000 ? { k: 'x', w: q.w, s: q.s, ch: q.ch, u: 1, r: (t - T) / (RET * 1000) } : null; };
+  const actOf = (o, now) => { const q = o.cmb; if (!q) return null; const t = now - o._ps, T = q.T; return t < T ? { k: 'x', w: q.w, s: q.s, ch: q.ch, u: t / T, r: 0, cj: q.cj } : t < T + RET * 1000 ? { k: 'x', w: q.w, s: q.s, ch: q.ch, u: 1, r: (t - T) / (RET * 1000) } : null; };
 
   /* ---------- 효과 ---------- */
   const COL = { sw: '', ax: '#FF9A4A', dg: '#9CF0FF', bo: '#FFD98A', db: '#BFE6FF', md: '#8FF0C0', pg: '#FFB4E0', ks: '#CFE0F8', sp: '#8FD8FF', fs: '#FFB060' }, WD = { sw: 2, ax: 2.15, dg: 1.9, bo: 1.85, db: 1.85, md: 1.95, pg: 1.9, ks: 1.1, sp: 1.35 };
   const TC = { st: '#C8A8FF', bw: '#FFF0B0', gn: '#FFC060', sr: '#CFE0F8', fn: '#A8F0D0' };
   // 동작을 시작할 때: 발 구르는 먼지 · 도는 바람 · 돌진하는 줄
-  function start(w, s, x, y, dx, dy, T) {
-    const Fx = window.GoRPGFx, RF = window.GoRPGFxReal && window.GoRPGFxReal.ok() ? window.GoRPGFxReal : null, m = mvOf(w, s), col = COL[w] || TC[w] || '#CFEFFF', add = Fx.addFx, gy = y + 24; if (!RF) return;
+  function start(w, s, x, y, dx, dy, T, c0) {
+    const Fx = window.GoRPGFx, RF = window.GoRPGFxReal && window.GoRPGFxReal.ok() ? window.GoRPGFxReal : null, m = mvOf(w, s), col = c0 || COL[w] || TC[w] || '#CFEFFF', add = Fx.addFx, gy = y + 24; if (!RF) return;
     if (m.jy > 44) add({ dur: 0.3, draw(c, k) { RF.ring(c, x, gy, 10 + 30 * k, (10 + 30 * k) * 0.4, '#FFF0C8', (1 - k) * 0.7); RF.flip(c, 'dirt', x, gy + 2, 62, k, { ay: 0.8, a: 0.6 }); } });
     if (m.sp) { const n = Math.abs(m.sp), d = T * m.spE; add({ dur: d + 0.1, draw(c, k) { const t = Math.min(1, k * (d + 0.1) / d), a = Math.sin(Math.PI * Math.min(1, k)) * 0.75, r0 = Math.atan2(dy, dx) + m.sp * Math.PI * 2 * t; c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.lineCap = 'round'; for (let i = 0; i < 2 + n; i++) { const z = i / (1 + n), r = 25 + 9 * z; c.globalAlpha = a * (1 - 0.35 * z); c.lineWidth = 3.4 - 1.6 * z; c.beginPath(); c.ellipse(x, y + 14 - 26 * z - m.jy * 0.34 * Math.sin(Math.PI * t), r, r * 0.4, 0, r0 + i * 2.1, r0 + i * 2.1 + 2.3); c.stroke(); } } }); }
     if (m.mv > 32 && !m.fp) add({ dur: T * m.h[0] + 0.16, draw(c, k) { c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.lineCap = 'round'; const a = Math.sin(Math.PI * k); for (let i = 0; i < 6; i++) { const o = (i - 2.5) * 7, l = 26 + (i * 37 % 20), p = -30 + 46 * k - (i * 23 % 18); c.globalAlpha = a * 0.7; c.lineWidth = i % 2 ? 1.4 : 2.4; c.beginPath(); c.moveTo(x - dy * o + dx * p, y + dx * o + dy * p); c.lineTo(x - dy * o + dx * (p - l), y + dx * o + dy * (p - l)); c.stroke(); } } });
@@ -144,5 +145,5 @@
     else if (t === 'ks') Fx.weapon('ks', x, y, dx, dy, R); else if (t === 'kl') { cut({ hz: 1, fl: 1, sy: 0.72, z: 1.1 }); Fx.weapon('ks', x, y, dx, dy, R); } else if (t === 'kr') { cut({ hz: 1, sy: 0.72, z: 1.1 }); Fx.weapon('ks', x, y, dx, dy, R); } else if (t === 'kS') { Fx.weapon('ks', x, y, dx, dy, R); cut({ z: 1.4, d: 0.34 }); ground(0.9); }
     else if (t === 'fn') Fx.weapon('fn', x, y, dx, dy, R); else if (t === 'fN') { Fx.weapon('fn', x, y, dx, dy, R * 1.12); if (RF) add({ dur: 0.44, draw(c, k) { RF.flip(c, 'gust', x + dx * (30 + 50 * k), y + dy * (30 + 50 * k), 150, k, { a: 0.85 }); } }); }
   }
-  window.GoRPGCombo = { MV, DMG, CD, KEEP, RET, CAST, NEXT, mvOf, pose, key, snap, body, rise, own, start, actOf, fx };
+  window.GoRPGCombo = { MV, DMG, CD, KEEP, RET, CAST, NEXT, mvOf, pose, key, snap, body, rise, own, start, quake, actOf, fx };
 })();
