@@ -2463,7 +2463,7 @@
     if (it.naLook) return IMG_DIR + 'uq/' + it.naLook + '.webp?v=480';   // 일본·중국에서 얻은 투구·갑옷·신발 (natgear.js view)
     if (it.base) return itemImg(it.base);   // v60 장비 하나하나(g:…) 는 기본 장비 그림을 같이 씀
     if (it.matImg) return IMG_DIR + 'mat/' + it.matImg + '.webp?v=471';   // 채집물 (materials.js)
-    if (it.wpt) return IMG_DIR + 'ic4/' + id + '.webp?v=479';   // 새 무기 13종류 (weapons.js)
+    if (it.wpt && !it.icon79) return IMG_DIR + 'ic4/' + id + '.webp?v=479';   // 새 무기 13종류 (weapons.js). 전쟁 무기 세 가지(wars.js axGo·gnGk·bwKh)는 아래 icon79 그림
     if (it.kingSword) return IMG_DIR + 'ic4/' + (window.GoRPGKingRoom ? 'king3' : 'king') + '.webp?v=430';
     if (it.slot === 'cape' || it.slot === 'belt' || it.slot === 'neck') return IMG_DIR + 'uq/' + id + '.webp?v=430';   // 시즌 2 망토·허리띠·목걸이 (기본·세트·고유 모두)
     if (it.art) return IMG_DIR + 'uq/' + it.art + '.webp?v=480';   // 조선·중국·일본 갑옷 (natgear.js · 명장의 것은 같은 그림)
