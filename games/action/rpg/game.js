@@ -1834,7 +1834,10 @@
       const DUELK = { paljin: 0.34, jeomhyeol: 0.4, geomgi: 0.43, makibishi: 0.38, danggadok: 0.385, hyeongui: 0.4, fujifire: 0.45 };
       function duelHit(m, base, els, opt) {   // 내가 상대를 맞힘 → 방어 전 피해를 보냄 (상대 게임이 방어를 빼고 받음)
         const D2 = G.duel; if (!D2 || D2.st !== 'fight') return 0;
-        if (m.hitCd > 0) return 0; m.hitCd = 0.12;   // 한 번에 여러 갈래가 맞으면 하나만
+        const nw0 = performance.now(), bas = opt && opt.bas;
+        // 평타: 맞은 사람은 0.35초 동안 다시 맞지 않으므로, 그 사이에 맞힌 평타는 모아 두었다가 다음 한 대에 얹음 (쌍검·지팡이·단검·표창·주먹의 피해가 사라지던 것)
+        if (bas && (m.hitCd > 0 || nw0 - (m.okT || -1e9) < 360)) { m.cry = Math.min((nw0 - (m.cryT || 0) < 1200 && m.cry || 0) + base, base * 3); m.cryT = nw0; if (m.hitCd <= 0 || !m.hitCd) Fx.hit(m.x, m.y - m.spr.h / 2, els, false); m.flash = 0.12; return 0; }
+        if (m.hitCd > 0) return 0; m.hitCd = 0.12; m.okT = nw0; if (bas) { if (nw0 - (m.cryT || 0) < 1200) base += m.cry || 0; m.cry = 0; }   // 한 번에 여러 갈래가 맞으면 하나만
         let raw = base * rand(0.9, 1.1) * (1 + ((ST.dmg || 0) + uiDmg(true) + gyDmg(true) + bkAtk(true)) / 100) * sj.duel(m);   // v262 의병 ①③ (대전 절반)
         if ((els || []).some(e => ELEM[e].fx === 'heavy')) raw *= 1.2; else if ((els || []).some(e => ELEM[e].fx === 'blow')) raw *= 1.1;
         const crit = Math.random() < ST.crit / 100; if (crit) raw *= ST.critD || D.STAT.critDmg;
@@ -6495,16 +6498,18 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         // 5콤보 (combo.js · 선생님 2027-01-01): 이어서 치면 다음 동작, 쉬거나 무기를 바꾸면 처음부터 · 피해는 맞는 순간에 (comboTick)
         const now = performance.now(), wk = !S.eq.weapon ? 'fs' : SP ? 'sp' : wt, q0 = G.cmb, st = q0 && q0.w === wk && q0.step != null && G.cmbT > 0 ? (q0.step + 1) % 5 : 0, T = ST.atkCd * CB.CD[st], A0 = actPose(G, now), ch = !!(A0 && A0.k === 'x' && A0.w === wk && (A0.r || 0) < 0.35 && q0 && q0.s === (st + 4) % 5);
         const [dx, dy] = tg ? dirTo(tg) : aimDir(onWall() && !far ? 280 : far ? B.r + 10 : B.r + 12);
-        G.atkCd = T; G.cmbT = T + CB.KEEP; G.cmb = { w: wk, wt, s: st, step: st, ch, T: T * 1000, t: 0, i: 0, h: CB.mvOf(wk, st).h.map(h => h * T), tg, dx, dy, king, R0, map: G.map, B, far, SP, RC };
+        G.atkCd = T; G.cmbT = T + CB.KEEP; G.cmb = { w: wk, wt, s: st, step: st, ch, T: T * 1000, t: 0, i: 0, h: CB.mvOf(wk, st).h.map(h => h * T), tg, dx, dy, king, R0, map: G.map, B, far, SP, RC, no: !S.eq.weapon };
         G.mot = null; G.poseK = 'x'; G.poseUntil = now + (T + CB.RET) * 1000; G._aim = Math.atan2(dx, dy); G.face = dx < 0 ? -1 : 1; CB.start(wk, st, G.px, G.py - 24, dx, dy, T);
       }
       // 콤보의 시간: 맞는 순간이 되면 피해 · 맞기 전에 기절하거나 자리를 옮기면 그 한 대는 사라짐
       function comboTick(dt) {
         if (G.cmbT > 0) G.cmbT -= dt; const q = G.cmb; if (!q || q.i >= q.h.length) return;
-        if (G.dead || G.ptDown || q.map !== G.map || (G.pst && (G.pst.stun > 0 || G.pst.fear > 0 || G.pst.charm > 0)) || (wpT() || 'sw') !== q.wt) { q.i = 9; comboStop(); return; }
+        if (G.dead || G.ptDown || q.map !== G.map || (G.pst && (G.pst.stun > 0 || G.pst.fear > 0 || G.pst.charm > 0)) || (wpT() || 'sw') !== q.wt || !S.eq.weapon !== q.no) { q.i = 9; comboStop(); return; }
         q.t += dt; while (q.i < q.h.length && q.t >= q.h[q.i]) comboHit(q, q.i++);
       }
       const comboStop = () => { G.cmb = null; G.cmbT = 0; if (G.poseK === 'x') { G.poseK = 'a'; G.poseUntil = 0; } };
+      // 느린 기기(1초 20장 아래)나 창이 떠 멈춘 동안 게임 시간이 덜 흐른 만큼 평타 동작도 기다림 → 휘두르는 순간과 피해가 들어가는 순간이 어긋나지 않게
+      function comboSync(lag) { if (G.dead) { if (G.cmb) comboStop(); return; } if (!(lag > 0.002) || !G.cmb || G.poseK !== 'x' || G._pq !== G.cmb || G._pu !== G.poseUntil) return; const now = performance.now(), ms = Math.min(lag * 1000, now - G._ps); if (!(ms > 0) || G.poseUntil + lag * 1000 <= now) return; G._ps += ms; G._pu = G.poseUntil += ms; }
       const comboWait = () => !!(G.cmb && G.cmb.i < G.cmb.h.length);   // 아직 다 맞기 전 (자동 스킬은 기다림)
       // 평타 캔슬: 맞기 전이면 그 한 대가 사라지고, 맞은 뒤면 마무리 동작만 잘리고 다음 공격이 빨라짐
       function comboCancel() {
@@ -6526,17 +6531,17 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (G.map.M.kind !== 'field' && !vill.gu.rf.fight() && !G.map.M.train) return;
         if (!i) { uq.basic(dx, dy); js.basic(dx, dy); ws.basic(dx, dy); wpUp(); }
         if (onWall() && !far && wt !== 'st') { if (!i) G.shots.push({ x: ox, y: oy, vx: dx * 420, vy: dy * 420, life: 0.7, dmg: ST.atk * ST.basicK * 0.7 * CB.DMG[q.s], els: [], look: ['light'], pierce: false, hit: new Set(), r: 8, color: '#FFE9A8', color2: '#FFFFFF', mine: true }); return; }   // 성벽 위에서는 칼이 아래까지 닿지 않으므로 검기를 날림 (siege.js)
-        if (wt === 'st') { G.shots.push({ x: ox, y: oy, vx: dx * 380, vy: dy * 380, life: 0.42 * RC, dmg: ST.mag * ST.basicK * K, els: [], look: ['light'], pierce: false, hit: new Set(), r: 7 * z, zj, color: '#C8A8FF', color2: '#FFFFFF', mine: true }); return; }
+        if (wt === 'st') { G.shots.push({ x: ox, y: oy, vx: dx * 380, vy: dy * 380, life: 0.42 * RC, dmg: ST.mag * ST.basicK * K, bas: 1, els: [], look: ['light'], pierce: false, hit: new Set(), r: 7 * z, zj, color: '#C8A8FF', color2: '#FFFFFF', mine: true }); return; }
         const pw = WP.base(ST) * B.mul * ST.basicK * K;
         if (B.k === 'shot') {   // 활 · 총 · 표창
           const n = B.n || 1, a0 = Math.atan2(dy, dx), im = B.shot === 'star' ? P.itemImg(S.eq.weapon) : '';
-          for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * (B.spread || 0); G.shots.push({ x: ox + Math.cos(a) * 16, y: oy + Math.sin(a) * 16, vx: Math.cos(a) * B.sp, vy: Math.sin(a) * B.sp, life: R0 / B.sp, dmg: pw, els: [], look: ['light'], wsh: B.shot, zj, wim: im, wz: z, pierce: !!B.pierce, hit: new Set(), r: B.shot === 'star' ? 10 : 8, color: '#FFF0B0', color2: '#FFFFFF', mine: true }); }
+          for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * (B.spread || 0); G.shots.push({ x: ox + Math.cos(a) * 16, y: oy + Math.sin(a) * 16, vx: Math.cos(a) * B.sp, vy: Math.sin(a) * B.sp, life: R0 / B.sp, dmg: pw, bas: 1, els: [], look: ['light'], wsh: B.shot, zj, wim: im, wz: z, pierce: !!B.pierce, hit: new Set(), r: B.shot === 'star' ? 10 : 8, color: '#FFF0B0', color2: '#FFFFFF', mine: true }); }
           return;
         }
         const dot = mv.all ? -1.01 : SP ? Math.max(B.dot, 0.5) : B.dot;
         G.mons.forEach(m => {
           if (m.dead) return; const q = mPt(m, G.px, G.py - 24), mx = q.x - G.px, my = q.y - (G.py - 24), d = Math.hypot(mx, my);
-          if (!(d < R0 + q.rad && (d < 24 + q.rad || (mx * dx + my * dy) / (d || 1) > dot))) return; hitMon(m, pw, []);
+          if (!(d < R0 + q.rad && (d < 24 + q.rad || (mx * dx + my * dy) / (d || 1) > dot))) return; hitMon(m, pw, [], m.pvp ? { bas: 1 } : undefined);
           if (!(B.stun || B.slow) || m.dead || m.pvp || m.def.noCC || m.def.noFx || m.def.fxQ === 0) return;
           if (B.stun && Math.random() < B.stun) m.stun = Math.max(m.stun || 0, m.boss ? 0.2 : 0.7); if (B.slow) m.slow = Math.max(m.slow || 0, B.slow * (m.boss ? 0.4 : 1));
         });
@@ -7140,7 +7145,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           if (s.mine) {
             for (const m of G.mons) {
               if (m.dead || s.hit.has(m)) continue;
-              if (mDist(m, s.x, s.y) < s.r) { s.hit.add(m); hitMon(m, s.dmg * (m.pvp && s.pk || 1), s.els, s.uq ? { uq: true, noStun: true } : undefined); Fx.shotHit(s); if (!s.pierce) return false; }
+              if (mDist(m, s.x, s.y) < s.r) { s.hit.add(m); hitMon(m, s.dmg * (m.pvp && s.pk || 1), s.els, m.pvp && s.bas ? { bas: 1 } : s.uq ? { uq: true, noStun: true } : undefined); Fx.shotHit(s); if (!s.pierce) return false; }
             }
           } else if (Math.hypot(G.px - s.x, G.py - 24 - s.y) < 16 + s.r) { hitPlayer(s.dmg, s.lvl, s.el, s); if (s.onHit) s.onHit(s); return false; }
           else if (G.tgK && !s.nm && !G.dead && Math.hypot(G.px - s.x, G.py - 24 - s.y) < 56 + s.r) { s.nm = true; tgGauge(2); }   // v327 탄을 아슬아슬하게 피함
@@ -8855,7 +8860,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       function loop(t) {
         if (!alive) return;
         raf = requestAnimationFrame(loop);
-        const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+        const raw = (t - last) / 1000 || 0, dt = Math.min(0.05, raw); let ran = 0; last = t;
         if (!S || !G.map) { if (loadingText) { ctx.fillStyle = '#0F1430'; ctx.fillRect(0, 0, W, H); const k = imgOk('key'); if (k) { ctx.globalAlpha = 0.6; ctx.drawImage(k, 0, 0, W, H); ctx.globalAlpha = 1; } ctx.font = '22px "Jua", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(loadingText, W / 2, H - 40); } return; }
         saveTick(dt);   // 창을 열어 멈춰 있거나 쓰러져 있어도 자동 저장은 계속
         mileTick(dt); firstTick(dt);   // v398 첫걸음 안내
@@ -8863,7 +8868,8 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         hellWaitTick();   // v250
         if (G.dead && G.party && !document.hidden) ptTick(dt);   // v372 쓰러져 있어도 파티 소식은 주고받음
         if (G.hitstop > 0) G.hitstop -= dt;
-        else if (!G.paused && !G.dead && !document.hidden && !G.rintro) { let ud = dt; if (G.slowmo > 0) { G.slowmo -= dt; ud = dt * HITFX.slowK; } update(ud); }   // v274 보스 마지막 한 방 슬로 모션
+        else if (!G.paused && !G.dead && !document.hidden && !G.rintro) { let ud = dt; if (G.slowmo > 0) { G.slowmo -= dt; ud = dt * HITFX.slowK; } ran = ud; update(ud); }   // v274 보스 마지막 한 방 슬로 모션
+        comboSync(raw - ran);
         if (G.cut3 && window.GoRPG3.busy() && window.GoRPG3.shown()) { AQ.lt = 0; return; }   // 3D 장면이 화면을 덮는 동안에는 뒤 화면을 그리지 않음
         if (G.touch && pane && G.paused) { if (t - (G.bgT || 0) < 150) { AQ.lt = 0; return; } G.bgT = t; }   // 휴대폰에서 창이 떠 있고 멈춰 있을 때는 뒤 화면을 1초에 6번만 그림 (누른 것과 서버 답을 먼저 처리)
         const w0 = performance.now(); draw(t); drawRankIntro(ctx); autoFx(performance.now() - w0, dt * 1000);
