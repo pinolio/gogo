@@ -175,23 +175,26 @@
       extra: [{ key: 'guard', x: 9.6 * TS, y: 9.4 * TS, talk: { x: 9.6 * TS, y: 10.4 * TS, r: 46 }, guard: true, face: 1 }, { key: 'guard', x: 16.5 * TS, y: 9.4 * TS, talk: { x: 16.5 * TS, y: 10.4 * TS, r: 46 }, guard: true, face: -1 }],
       glows: [[1.5, 3.3, 80, '#FFB13D'], [6.8, 3.3, 80, '#FFB13D'], [19, 3.3, 80, '#FFB13D'], [24.5, 3.3, 80, '#FFB13D'], [10, 1.7, 50, '#FFD27A'], [16, 1.7, 50, '#FFD27A'], [24, 1.6, 50, '#FFD27A']]
     },
-    potion: {   // v130 약방
+    potion: {   // v130 약방 · who = 사람 발 자리 y 와 앞을 가리는 탁자 [x, y, w, h] (사람을 지운 그림 room_*_e 위에 나라별 사람을 세움)
+      who: { y: 214, desk: [356, 180, 120, 52] },
       solid: [[0, 3, 26, 3], [9, 6, 9, 2], [1, 6, 5, 2], [3, 8, 4, 3], [6, 9, 2, 2], [2, 9, 1, 2], [1, 10, 2, 1], [1, 11, 6, 3], [7, 12, 2, 2], [20, 5, 2, 2], [23, 6, 2, 2], [20, 7, 5, 4], [23, 11, 2, 2], [17, 13, 3, 1], [20, 12, 5, 2], [12, 9, 2, 2]],
       npc: { x: 13 * TS, y: 5.8 * TS, top: 136 }, talk: { x: 13 * TS, y: 8.4 * TS, r: 66 },
       glows: [[9, 2.2, 90, '#FFE2A8'], [17.5, 2.2, 90, '#FFE2A8'], [5, 10.3, 100, '#FF9A3D'], [5, 8.6, 70, '#FFD27A']]
     },
     chief: {
+      who: { y: 176 },
       solid: [[0, 3, 26, 1], [22, 4, 4, 1], [11, 4, 6, 2], [17, 4, 1, 1], [11, 7, 4, 2], [2, 6, 6, 4], [1, 10, 1, 1], [1, 12, 2, 2], [3, 12, 2, 2], [24, 7, 1, 5], [23, 10, 1, 2], [19, 12, 4, 2], [23, 12, 2, 2]],
       npc: { x: 13 * TS, y: 5.4 * TS, top: 108 }, talk: { x: 13 * TS, y: 6.6 * TS, r: 66 },
       glows: [[21, 1.6, 110, '#FFD9A0'], [2, 12.6, 70, '#FF9A3D'], [13, 4, 120, '#FFC878']]
     },
     school: {
+      who: { y: 180, desk: [356, 146, 124, 42] },
       solid: [[0, 3, 26, 2], [0, 5, 3, 1], [23, 5, 3, 1], [10, 5, 6, 2], [8, 6, 1, 1], [18, 6, 1, 1], [3, 7, 3, 2], [1, 8, 1, 2], [24, 7, 2, 4], [1, 10, 1, 2], [2, 11, 3, 1], [21, 11, 3, 1], [8, 12, 1, 1], [18, 12, 1, 1], [1, 12, 1, 2], [2, 13, 3, 1], [24, 11, 1, 3], [22, 13, 2, 1]],
       npc: { x: 13 * TS, y: 5.2 * TS, top: 90 }, talk: { x: 13 * TS, y: 7.5 * TS, r: 66 },
       glows: [[8.5, 5.5, 60, '#FFD27A'], [18.5, 5.5, 60, '#FFD27A'], [8.5, 11.6, 60, '#FFD27A'], [18.5, 11.6, 60, '#FFD27A'], [14.7, 4.3, 50, '#FFD27A'], [25, 7.2, 50, '#FFD27A'], [0.9, 8, 50, '#FFD27A'], [4.5, 7.2, 90, '#C8A8FF'], [13, 9.3, 120, '#B48CFF']]
     }
   };
-  ['room_chief', 'room_school', 'room_potion', 'room_castle', 'npc_guard'].forEach(n => (P.warm || P.img79)(n));   // 미리 불러 둠 · v388 RPG 를 열 때만
+  ['room_chief_e', 'room_school_e', 'room_potion_e', 'room_castle', 'npc_guard', 'npc_potion', 'npc_chief', 'npc_school'].forEach(n => (P.warm || P.img79)(n));   // 미리 불러 둠 · v388 RPG 를 열 때만
 
   /* ---------- v426 마을마다 다른 실내 (선생님 12/24 "상점도 각마을 분위기에 맞게") ----------
    *  같은 방 그림 위에 마을 빛깔(전체 빛 · 깔개 색) + 벽 장식 vm_wall_N + 바닥 장식 vm_floor_N (N = 지역 0~8) */
@@ -205,20 +208,21 @@
     castle: { wall: [566, 92, 128], floor: [304, 414, 100, [[8, 12, 3, 1]]], rug: [372, 246, 92, 204] },
     train: { floor: [150, 300, 92, [[3, 8, 3, 1]]] }
   };
-  function dress(map, type, region) {
-    const A = DRESS[region], q = SPOT[type]; if (!A || !q) return; const x = map.ground.getContext('2d');
+  function dress(map, type, region, nat) {
+    const N = nat && NN.DRESS[nat], A = N || DRESS[region], q = SPOT[type]; if (!A || !q) return; const x = map.ground.getContext('2d');
     if (q.rug) { const [a, b, w, h, cut] = q.rug; x.save(); x.beginPath(); if (cut === 'o') x.ellipse(a + w / 2, b + h / 2, w / 2, h / 2, 0, 0, 7); else { x.rect(a, b, w, h); if (cut) x.rect(...cut); } x.clip('evenodd'); x.globalCompositeOperation = 'color'; x.globalAlpha = 0.85; x.fillStyle = A[2]; x.fillRect(a, b, w, h); x.restore(); }
     x.save(); x.globalCompositeOperation = 'multiply'; x.globalAlpha = A[1]; x.fillStyle = A[0]; x.fillRect(0, 0, map.ground.width, map.ground.height); x.restore();
     const im = (n, f) => { const go = () => { const o = P.img79(n); if (o) f(o); return o; }; if (!go()) P.img79(n, go); };   // 그림이 늦게 오면 그때 놓음
-    if (q.wall) im('vm_wall_' + region, o => { const [cx, by, w] = q.wall, k = Math.min(w / o.width, 84 / o.height); x.imageSmoothingQuality = 'high'; x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(cx - o.width * k / 2 + 4, by - o.height * k + 6, o.width * k - 4, o.height * k - 4); x.drawImage(o, cx - o.width * k / 2, by - o.height * k, o.width * k, o.height * k); });
+    if (q.wall) im(N ? N[3] : 'vm_wall_' + region, o => { const [cx, by, w] = q.wall, k = Math.min(w / o.width, 84 / o.height); x.imageSmoothingQuality = 'high'; x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(cx - o.width * k / 2 + 4, by - o.height * k + 6, o.width * k - 4, o.height * k - 4); x.drawImage(o, cx - o.width * k / 2, by - o.height * k, o.width * k, o.height * k); });
     const [fx, fy, fw, box] = q.floor; box.forEach(r => { for (let j = r[1]; j < r[1] + r[3]; j++) for (let i = r[0]; i < r[0] + r[2]; i++) map.set(i, j, 2); });
-    im('vm_floor_' + region, o => { const k = Math.min(fw / o.width, 96 / o.height), w = Math.round(o.width * k), h = Math.round(o.height * k), [c, g] = mk(w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(o, 0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.24)'; x.beginPath(); x.ellipse(fx, fy - 3, w * 0.48, 8, 0, 0, 7); x.fill(); map.objs.push({ img: c, x: Math.round(fx - w / 2), y: fy - h, sy: fy, kind: 'furn' }); map.objs.sort((a, b) => a.sy - b.sy); });
+    im(N ? N[4] : 'vm_floor_' + region, o => { const k = Math.min(fw / o.width, 96 / o.height), w = Math.round(o.width * k), h = Math.round(o.height * k), [c, g] = mk(w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(o, 0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.24)'; x.beginPath(); x.ellipse(fx, fy - 3, w * 0.48, 8, 0, 0, 7); x.fill(); map.objs.push({ img: c, x: Math.round(fx - w / 2), y: fy - h, sy: fy, kind: 'furn' }); map.objs.sort((a, b) => a.sy - b.sy); });
   }
 
   /* ---------- 실내 만들기 ---------- */
   const roomCache = {};
-  function getRoom(type, region) {
-    const id = 'room-' + type + '-' + region; if (roomCache[id]) return roomCache[id];
+  const NN = window.GoRPGNatNpc;
+  function getRoom(type, region, V) {   // V = 마을 정보 (일본·명나라·건주여진이면 그 나라 사람과 꾸밈)
+    const nat = V && V.nat && NN.DRESS[V.nat] ? V.nat : '', id = 'room-' + type + '-' + region + (nat && '-' + nat); if (roomCache[id]) return roomCache[id];
     const R = D.REGIONS[region], st = STYLE[type], rnd = seeded(id), B = D.BUILDINGS.concat([D.CASTLE]).find(b => b.type === type);
     const t = new Uint8Array(RW * RH), at = (x, y) => (x < 0 || y < 0 || x >= RW || y >= RH ? 2 : t[y * RW + x]), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < RW && y < RH) t[y * RW + x] = v; };
     const M = { id, kind: 'room', region, name: type === 'castle' && R.castle && R.castle.name ? R.castle.name : B ? B.name : type, type };   // v169 성 이름 (평양성·한양 도성…)
@@ -234,15 +238,17 @@
     const npc = (key, x, y, talk, extra) => map.npcs.push(Object.assign({ key, def: D.npcDef(NP[key], region), x, y, talk, face: 1, ph: rnd() * 6 }, extra || {}));
 
     // v129 선생님 그림 실내 (이장 댁 · 도술 서원) — 그림을 통째로 바닥으로 쓰고, 가구 자리만 막음. 사람은 그림 속에 있음(baked: 이름·느낌표만 그림)
-    const pic = PIC[type] && P.img79('room_' + type, () => { delete roomCache[id]; });
+    const pic = PIC[type] && P.img79('room_' + type + (PIC[type].who ? '_e' : ''), () => { delete roomCache[id]; });
     if (pic) {
       const Q = PIC[type];
       Q.solid.forEach(r => solid(r[0], r[1], r[2], r[3]));
-      map.npcs.push({ key: type, def: D.npcDef(NP[type], region), x: Q.npc.x, y: Q.npc.y, topY: Q.npc.top, talk: Q.talk, face: 1, ph: rnd() * 6, baked: true });
+      const d0 = D.npcDef(NP[type], region), W = Q.who;
+      map.npcs.push(Object.assign({ key: type, def: d0, x: Q.npc.x, y: Q.npc.y, talk: Q.talk, face: 1, ph: rnd() * 6 }, W ? { y: W.y, def: Object.assign({}, d0, { h: NN.H[type] }) } : { topY: Q.npc.top, baked: true }));
       (Q.extra || []).forEach(e => map.npcs.push(Object.assign({ def: D.npcDef(NP[e.key], region), ph: rnd() * 6 }, e)));
       Q.glows.forEach(g => map.glows.push({ x: g[0] * TS, y: g[1] * TS, r: g[2], col: g[3] }));
       const [gc, gx] = mk(RW * TS, RH * TS); gx.imageSmoothingEnabled = true; gx.imageSmoothingQuality = 'high'; gx.drawImage(pic, 0, 0, RW * TS, RH * TS);
-      map.ground = gc; map.mini = gc; map.pic = true; dress(map, type, region);
+      map.ground = gc; map.mini = gc; map.pic = true; dress(map, type, region, nat);
+      if (W && W.desk) { const [a, b, w, h] = W.desk, [dc, dx] = mk(w, h); dx.drawImage(gc, a, b, w, h, 0, 0, w, h); map.objs.push({ img: dc, x: a, y: b, sy: b + h, kind: 'furn' }); map.objs.sort((p, q) => p.sy - q.sy); }   // 사람 앞의 탁자
       map.startL = { x: 13 * TS, y: 13.5 * TS };
       roomCache[id] = map; const ids0 = Object.keys(roomCache); if (ids0.length > 6) delete roomCache[ids0[0]];
       return map;

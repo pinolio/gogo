@@ -1686,8 +1686,8 @@
       }
       // v41 건물 안: 문으로 걸어 들어가면 실내 지도 · 아래 가운데 문으로 나가면 그 건물 문 앞
       function enterRoom(b) {
-        const vmap = G.map, back = { x: (b.door.x + 0.5) * TS, y: (b.door.y + 1.9) * TS }, room = getRoom(b.type, vmap.M.region);
-        G.map = room; G.room = { type: b.type, back, village: S.map }; G.npcs = room.npcs.map(n => Object.assign({}, n)); G.onNpc = null; if (vmap.M.kor) G.npcs.forEach(n => { if (/이장님$/.test(n.def.name)) n.def = Object.assign({}, n.def, { name: vmap.M.name + ' 이장님' }); });
+        const vmap = G.map, back = { x: (b.door.x + 0.5) * TS, y: (b.door.y + 1.9) * TS }, room = getRoom(b.type, vmap.M.region, vmap.M);
+        G.map = room; G.room = { type: b.type, back, village: S.map }; G.npcs = room.npcs.map(n => Object.assign({}, n)); G.onNpc = null; G.npcs.forEach(n => { n.def = NNPC.of(n.def, n.key, vmap.M); }); if (vmap.M.kor && !vmap.M.nat) G.npcs.forEach(n => { if (/이장님$/.test(n.def.name)) n.def = Object.assign({}, n.def, { name: vmap.M.name + ' 이장님' }); });
         G.mons = []; G.shots = []; G.fxs = []; G.pools = []; G.texts = []; Fx.reset(); G.hpGhost = null;
         G.px = room.startL.x; G.py = room.startL.y; G.fx = 0; G.fy = -1; G.onDoor = null; G.keys = {};
         if (room.M.train) { trainStart(room); return; }   // v144 훈련장
@@ -6805,7 +6805,8 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
 
       /* ---------- 사람(NPC) ---------- */
       // v60 대장장이: 대장간 앞에 서 있음 · 가까이 가면 강화 창
-      const smithNpc = map => (map.forge ? [{ key: 'forge', def: D.npcDef(D.SMITH, map.M.region), x: (map.forge.x + map.forge.w + 1) * TS, y: (map.forge.y + map.forge.h + 0.2) * TS, face: -1, ph: 2, smith: true }] : []);
+      const NNPC = window.GoRPGNatNpc;   // 나라에 맞는 사람 (natnpc.js)
+      const smithNpc = map => (map.forge ? [{ key: 'forge', def: NNPC.of(D.npcDef(D.SMITH, map.M.region), 'smith', map.M), x: (map.forge.x + map.forge.w + 1) * TS, y: (map.forge.y + map.forge.h + 0.2) * TS, face: -1, ph: 2, smith: true }] : []);
       // 큰 도시의 둘째·셋째 장터 (shops.js): 대장장이 · 잡화상 · 장비 상인. more = 자리를 옮기지 않음
       const moreNpc = map => (map.more || []).map(q => Object.assign(q.k === 'forge' ? smithNpc({ M: map.M, forge: q })[0] : q.k === 'gear' ? gearNpc(q) : { key: 'shop', def: SHOP_DEF, shopNpc: true, stall: true, x: q.x, y: q.y, face: -1, ph: 1, smith: true }, { more: 1, _placed: 1 }));
       // v85 역참지기: 역참 앞에 서 있음 · 가까이 가면 마을 이동 창
@@ -6930,7 +6931,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         h += `<p class="sub">채집물과 수공비로 만들어요. 수공비는 <b>장비 상인 값의 ${Math.round(CR.FEE * 100)}%</b>예요. <b style="color:${GRADE[g].color}">${GRADE[g].name}</b> 장비는 옵션이 ${g + 1}개 붙고, 어떤 옵션인지는 만들면 정해져요.${g === 2 ? ' 귀한 재료가 들어요.' : g === 3 ? ' 귀한 재료와 보스가 주는 요괴의 정수가 들어요.' : ''} 모자란 채집물은 잡화상에서 살 수 있어요.</p>`;
         return h + `<ul class="rg-list">${gearBase(V).map(b => { const it = ITEMS[b], M = CR.gear(b, g), fee = makeFee(b, g, V), ok = CR.times(M, count) >= 1, nv = naShow(b, V); return `<li class="rg-row">${itemIcon(nv.icon)}<span class="grow"><span class="nm" style="color:${GRADE[g].color}">${nv.name}</span><span class="ds">${D.SLOT_NAME[it.slot]} · <b style="color:${S.lv >= it.req ? '#7CF0A0' : '#FF9A8A'}">Lv.${it.req}부터</b> · ${WP.need(it).length ? needTxt(it) + ' · ' : ''}${Object.entries(it.st).map(([q, v]) => `${NMS[q] || q} ${v}`).join(', ')}</span>${matLine(M)}</span><button type="button" class="rg-mini" data-mkgear="${b}:${g}" ${ok && S.gold >= fee ? '' : 'disabled'}>${!ok ? '재료 부족' : S.gold < fee ? '골드 부족' : '만들기'}<br>${fmtN(fee)} G</button></li>`; }).join('')}</ul>`;
       }
-      const stationNpc = map => (map.station ? [{ key: 'station', def: D.npcDef(D.STATION, map.M.region), x: map.station.nx * TS, y: (map.station.y + map.station.h + 0.4) * TS, face: map.station.nx > map.station.x ? -1 : 1, ph: 3, smith: true }] : []);
+      const stationNpc = map => (map.station ? [{ key: 'station', def: NNPC.of(D.npcDef(D.STATION, map.M.region), 'station', map.M), x: map.station.nx * TS, y: (map.station.y + map.station.h + 0.4) * TS, face: map.station.nx > map.station.x ? -1 : 1, ph: 3, smith: true }] : []);
       const villageNo = id => +String(id).slice(1) - 1;   // 'v3' → 2
       const stationFront = id => { const m = getMap(id), st = m.station; return st ? { x: (st.path != null ? st.path + 0.5 : st.nx) * TS, y: (st.y + st.h + 1.2) * TS } : doorFront(m); };
       function stationGo(id) {
@@ -9079,6 +9080,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         npc_smith: [65, 0, 108], npc_station: [58, 0, 120], npc_vil1: [58, 0, 116], npc_vil2: [89, 0, 112], npc_vil3: [67, 0, 136], npc_vil4: [58, 0, 108],
         gw_aunt: [66, 0, 118], gw_grandpa: [67, 0, 136], gw_kid1: [68, 20, 104], gw_kid2: [73, 0, 116], gw_kid3: [48, 0, 106], gw_scholar: [70, 0, 140],
         jo_bow: [73, 0, 124], jo_doctor: [69, 0, 140], jo_general: [60, 0, 120], jo_hurt1: [145, 0, 84, 150], jo_hurt2: [55, 0, 90, 150], jo_militia: [73, 0, 108], jo_monk: [69, 0, 96], jo_porter: [63, 0, 102], jo_spear: [66, 10, 118],
+        npc_cn_chief: [47, 0, 116], npc_cn_potion: [43, 0, 116], npc_cn_school: [40, 0, 116], npc_cn_smith: [66, 0, 116], npc_cn_station: [49, 0, 116], npc_jp_chief: [54, 0, 116], npc_jp_potion: [43, 0, 116], npc_jp_school: [55, 0, 116], npc_jp_smith: [68, 0, 116], npc_jp_station: [48, 0, 116], npc_ju_chief: [43, 0, 116], npc_ju_potion: [48, 0, 116], npc_ju_school: [47, 0, 116], npc_ju_smith: [43, 0, 116], npc_ju_station: [63, 0, 116],
         gran: [92, 0, 100, 216], girl2: [70, 0, 96, 210], merc: [80, 0, 136, 218]
       };
       function faceHtml(name, src) {
