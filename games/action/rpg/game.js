@@ -6151,7 +6151,7 @@
         net: (id, dx, dy) => { if (net && net.joined) net.cast({ id, x: Math.round(G.px), y: Math.round(G.py - 22), dx: +dx.toFixed(2), dy: +dy.toFixed(2) }); } });   // 부직업 스킬 45개 (subskill.js · 선생님 1/1)
       const mj = MJ.engine({ G, S: () => S, ST: () => ST, sb, Fx, float, say: (t, s) => say(t, s), restat: () => restat(), dirty: v => markDirty(v), town: () => townM(), wicon: (w, t) => P.itemImg(w + t) });   // 주직업 30가지와 전직 스킬 90개 (mainjob.js · 선생님 1/1)
       // 살아가는 마을: 일꾼 · 보부상 · 이장의 세금 (village.js · villageui.js · 선생님 12/27)
-      const vill = window.GoRPGVillageUI.engine({ warBook: () => war.book(), G, TS, S: () => S, Fx, retrack: () => { if (net && net.joined) net.retrack(); }, moodOf: M => P.moodOf(M), fxK: () => Fx.fxK, set: () => SET, loot: n => sj.loot(n), float, say: (a, s) => say(a, s), img: n => img79(n), solid: (m, x, y) => solidAt(m, x, y), gearPlace: m => gearPlace(m), roadSpot: (a, b) => road.roadSpot(a, b), sync: () => !!(G.party && ptMate() && ptSameMap()), mk: (d, l) => makeMon(d, l), item: (id, n) => addItem(id, n), take: (id, n) => takeItem(id, n), count: id => count(id), pane: () => pane, dirty: () => markDirty(true), exp: n => gainExp(n), heal: () => { S.hp = ST.hp; S.mp = ST.mp; },
+      const vill = window.GoRPGVillageUI.engine({ cut: () => SET.bossCut !== 'off', warBook: () => war.book(), G, TS, S: () => S, Fx, retrack: () => { if (net && net.joined) net.retrack(); }, moodOf: M => P.moodOf(M), fxK: () => Fx.fxK, set: () => SET, loot: n => sj.loot(n), float, say: (a, s) => say(a, s), img: n => img79(n), solid: (m, x, y) => solidAt(m, x, y), gearPlace: m => gearPlace(m), roadSpot: (a, b) => road.roadSpot(a, b), sync: () => !!(G.party && ptMate() && ptSameMap()), mk: (d, l) => makeMon(d, l), item: (id, n) => addItem(id, n), take: (id, n) => takeItem(id, n), count: id => count(id), pane: () => pane, dirty: () => markDirty(true), exp: n => gainExp(n), heal: () => { S.hp = ST.hp; S.mp = ST.mp; },
         drawArmy: (c, n, now) => drawArmy(c, n, now), head: (a, b) => head(a, b), icon: id => itemIcon(id), open: (k, a) => openPanel(k, a), close: () => closePanel(), go: (id, how) => enter(id, how || 'door'), block: to => natBlock(to) || sxBlock(to), load: V => mkLoad(V), redraw: L => { if (L.includes(pane)) renderPanel(); } });
       // 최고 장비로 입기 · 일괄 판매 · 일괄 분해 · 자동 분해 (bulk.js · 선생님 12/28)
       const bulk = window.GoRPGBulk.engine({ G, S: () => S, stats: () => stats(), tab: () => tab, count: id => count(id), takeItem: (id, n) => takeItem(id, n), addItem: (id, n) => addItem(id, n), bagMax: () => bagMax(), sellPrice, gearKind, setOf, say: (a, b) => say(a, b), dirty: v => markDirty(v), fmt: n => fmtN(n), img: id => P.itemImg(id),
@@ -6985,6 +6985,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (pane === 'ysmural' && M.ys) { G.inv = Math.max(G.inv, 0.3); if (G.title) G.title.t += dt; return; }   // v180 선생님 11/23: 벽화 퍼즐 중엔 시간이 멈춤 (몬스터·탄·기술 모두 멈추고 나도 안 다침, 혼자 하는 던전)
         S.play += dt; if (msgT > 0 && (msgT -= dt) <= 0) msgEl.hidden = true;
         if ((G.trackT = (G.trackT || 0) - dt) <= 0) { G.trackT = 0.5; bgmPick(M); setApply(); }   // v190 지역·보스 음악
+        if (G.cine) { if (pane || G.cine.map !== map || G.dead) G.cine.skip(); else { G.keys = {}; G.btnDown = {}; G.joy = null; G.dash = null; if (msgT > 0) { msgT = 3; msgEl.hidden = true; G.msgBack = true; } } } else if (G.msgBack) { G.msgBack = false; if (msgT > 0) msgEl.hidden = false; }   // 행군 장면을 보는 동안에는 나는 가만히
         G.atkCd -= dt; comboTick(dt); G.inv -= dt; G.lastHit += dt; if (G.toolCd > 0) G.toolCd -= dt;   // v229
         autoPot(dt);   // v351
         uq.tick(dt); js.tick(dt); ws.tick(dt); cdg.tick(dt); war.tick(dt); quest.tick(dt); road.tick(dt); gather.tick(dt); sj.tick(dt); sb.tick(dt); mj.tick(dt); vill.tick(dt);
@@ -7037,7 +7038,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           if (G.stepped) Fx.dust(G.px, G.py, M.region === 5 ? 'rgba(255,255,255,.8)' : 'rgba(255,240,210,.55)');
         } else { G.moving = false; G.walk = 0; stepAnim(G, 0, dt, false); }
         if ((K.Space || K.KeyJ || G.btnDown.atk) && !(G.duel && G.duel.st !== 'fight')) basicAttack();
-        auto.tick(dt); autoTip(dt);   // 자동 스킬
+        if (!G.cine) { auto.tick(dt); autoTip(dt); }   // 자동 스킬
         if (net) { const vx = (G.px - (G.lpx == null ? G.px : G.lpx)) / dt, vy = (G.py - (G.lpy == null ? G.py : G.lpy)) / dt; G.lpx = G.px; G.lpy = G.py; net.tick(dt, { x: G.px, y: G.py, vx, vy, face: G.face, lv: S.lv }); ptTick(dt); }   // v372 파티
 
         // 출구 (v41: 벽 판정 때문에 끝 6px 까지 못 가서 안 넘어가던 것 → 끝 16px 안에 들어오면 넘어감)
@@ -7235,7 +7236,8 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         const map = G.map, c = ctx;
         // v150 큰 보스(사방신)가 가까우면 화면 가운데를 플레이어와 보스 몸 사이로 옮겨 보스가 더 잘 보이게
         let fx = G.px, fy = G.py - 30; if (map.M.jj === 'shrine' && G.py < 18 * TS) fy -= 140;   // v224 사당이 다 보이게 화면을 조금 위로
-        const bb = !G.ysNav && G.mons.find(m => (m.hr || (map.M.bs && m.def.bsK && !m.def.bsTiger && !m.isClone)) && !m.dead);   // v309 부산 장수·히데요시도 몸이 화면에 다 들어오게   // v173 왜선 단계엔 나를 가운데로 (배 8척이 다 보이게)
+        if (G.cam) { fx = G.cam[0]; fy = G.cam[1]; }   // 행군 장면 (march.js)
+        const bb = !G.cam && !G.ysNav && G.mons.find(m => (m.hr || (map.M.bs && m.def.bsK && !m.def.bsTiger && !m.isClone)) && !m.dead);   // v309 부산 장수·히데요시도 몸이 화면에 다 들어오게   // v173 왜선 단계엔 나를 가운데로 (배 8척이 다 보이게)
         if (bb && map.M.bs) { if (Math.hypot(bb.x - G.px, bb.y - G.py) < 760) { fx += (bb.x - fx) * 0.3; fy = Math.min(fy, Math.max(bb.y - 40 - (G.touch ? 60 : 0), G.py - (G.touch ? 150 : 200))); } }   // v309 부산: 장수 발을 화면 가운데쯤 → 머리가 위 안내 줄에 안 가림 (나는 아래 기술 칸 위)
         else if (bb && Math.hypot(bb.x - G.px, bb.y - G.py) < 760) { const k = 0.5, ty = bb.y - (bb.def.float ? 26 : 0) - bb.spr.h * 0.5; fx += (bb.x - fx) * 0.3; fy += (ty - fy) * k; }
         G.camF = G.camF && G.camF.m === map && bb ? { m: map, x: G.camF.x + (fx - G.camF.x) * 0.08, y: G.camF.y + (fy - G.camF.y) * 0.08 } : { m: map, x: fx, y: fy };
@@ -7307,7 +7309,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (map.M.sx === 'king') kingProps(list, now);   // v411 검은 구름 · 풀려난 대왕
         if (map.M.bs) bsProps(list, now);   // v309 부산 소품·넋·천자문 글자
         if (map.M.dr) drProps(list, now);   // v301 성벽·성문·지붕·넋
-        js.list(list, now); ws.list(list, now); cdg.list(list, now); war.list(list, now); road.list(list, now); gather.list(list, now); sj.list(list, now); sb.list(list); quest.list(list, now); vill.list(list, now); list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
+        js.list(list, now); ws.list(list, now); cdg.list(list, now); if (!G.cine) { war.list(list, now); road.list(list, now); gather.list(list, now); } sj.list(list, now); sb.list(list); quest.list(list, now); vill.list(list, now); list.push({ y: G.py, me: true }); list.sort((a, b) => a.y - b.y);
         lblHook(c); lblQ.length = 0; lblOn = !G.room && !lblDark(map);   // v333 여기부터 글자는 모아 두기
         list.forEach(e => (e.me ? (js.hidden() || ws.hidden()) && !G.dead ? 0 : (js.riding() || ws.riding()) && !G.dead ? (c.save(), c.translate(0, -24), drawMe(c, now), c.restore(), js.horse(c, now)) : drawMe(c, now) : e.pet ? drawPetAt(c, e.pet.id, e.pet.x, e.pet.y, e.pet.face, now, e.pet.ph) : e.m ? drawMon(c, e.m, now) : e.n ? drawNpc(c, e.n, now) : e.pp ? (ws.peerHid(e.pp) ? 0 : drawPeer(c, e.pp, now)) : e.drp ? e.drp(c) : drawObj(c, e.o, now)));
         sun.top(c, cx, cy, W, H, now);
@@ -7370,6 +7372,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         c.restore();
         if (G.hurt > 0) { c.fillStyle = 'rgba(255,40,60,' + (G.hurt * 1.2).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
         if (G.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + Math.min(0.2, G.flash * 0.6).toFixed(3) + ')'; c.fillRect(0, 0, W, H); }
+        if (G.cine) { const b = $('#rgChBtn'); if (b) b.hidden = true; G.cine.draw(c, W, H, now); return; }   // 행군 장면: 위아래 띠와 글자, 건너뛰기 단추
         drawHud(c, now);
         c.save(); c.translate(-cx, -cy); talkDraw(c, now); c.restore();   // 지도 이름보다 위에
         if (map.M.ys && S.ysMural && !G.room) drawYsBless(c, now);
@@ -7628,8 +7631,9 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         }
         if (n.say && n.sayT > 0) (G.sayQ || (G.sayQ = [])).push([n, top]);   // v158 말풍선은 맨 마지막에 (비석·건물에 가려지지 않게) — sayFlush
       }
-      const sqCv = {};
+      const sqCv = {}, MCH = window.GoRPGMarch && window.GoRPGMarch.engine({ G, TS, Fx, img: n => img79(n), solid: (m, x, y) => solidAt(m, x, y) });
       function drawArmy(c, n, now) {
+        if ((n.sq || n.lk) && MCH && MCH.draw(c, n, now)) { npcTags(c, n, n.y - (n.def.h || 64) + 3, now); return; }   // 큰 싸움의 군사: 옆으로 걷고 무기를 휘두름 (march.js)
         const im = img79(n.def.img), H0 = Math.round((n.def.h || 64) * (n.scale || 1));
         c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(n.x, n.y, n.still ? 28 : 16, 5, 0, 0, Math.PI * 2); c.fill();
         if (!im) return;
@@ -8873,7 +8877,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         comboSync(raw - ran);
         if (G.cut3 && window.GoRPG3.busy() && window.GoRPG3.shown()) { AQ.lt = 0; return; }   // 3D 장면이 화면을 덮는 동안에는 뒤 화면을 그리지 않음
         if (G.touch && pane && G.paused) { if (t - (G.bgT || 0) < 150) { AQ.lt = 0; return; } G.bgT = t; }   // 휴대폰에서 창이 떠 있고 멈춰 있을 때는 뒤 화면을 1초에 6번만 그림 (누른 것과 서버 답을 먼저 처리)
-        const w0 = performance.now(); draw(t); drawRankIntro(ctx); autoFx(performance.now() - w0, dt * 1000);
+        if (AQ.re) { AQ.re = false; ctx = cvSetup(); } const w0 = performance.now(); draw(t); drawRankIntro(ctx); autoFx(performance.now() - w0, dt * 1000);
       }
       // v386 렉 자동 줄이기: 2초마다 그리기 시간을 재서, 느리면 효과(입자) 양을 저절로 줄이고 빨라지면 되돌림 (설정 「렉 자동 줄이기」)
       function autoFx(ms, iv) {   // ms = 그리기에 걸린 시간 · iv = 프레임 사이 간격 (그래픽 카드가 느린 휴대폰은 ms 보다 iv 가 길어짐)
@@ -8893,7 +8897,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
             if (lv) { AQ.chk = { iv: ivA, avg, k: AQ.k, r: AQ.r, lv }; if (lv === 'r') AQ.r = +(AQ.r - 0.15).toFixed(2); else AQ.k = +(AQ.k - 0.2).toFixed(2); } }
           else if (avg < 10 && ivA < 20 && (AQ.k < 1 || AQ.r < 1) && ++AQ.good >= AQ.need) { AQ.good = 0; AQ.up = 2; if (AQ.k < 1) AQ.k = Math.min(1, +(AQ.k + 0.1).toFixed(2)); else AQ.r = Math.min(1, +(AQ.r + 0.15).toFixed(2)); }   // 빨라지면 효과부터 되돌림
         }
-        if (AQ.r !== r0) ctx = cvSetup();
+        if (AQ.r !== r0) AQ.re = true;   // 그린 바로 뒤에 바꾸면 빈 화면이 한 장 나오므로 다음 장을 그리기 직전에
         AQ.avg = +avg.toFixed(1); AQ.ivA = +ivA.toFixed(1); Fx.fxK = SET.fxK / 100 * AQ.k; Fx.aq = AQ;   // Fx.aq = 시험용으로 보기
       }
 
@@ -9479,7 +9483,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
             + `<section><h4>⚔ 전투</h4>${rg('hpAuto', '자동 체력 물약', 0, 100, 5)}${rg('mpAuto', '자동 마나 물약', 0, 100, 5)}<p class="tip">체력(마나)이 정한 % 아래로 떨어지면 가방의 포션을 1초에 한 번 저절로 마셔요 · 0% = 끔 · 대전 중엔 안 마셔요</p>${sel('dmgNum', '피해 숫자', [['all', '모두 보기'], ['hurt', '내가 받은 피해만'], ['off', '끄기']])}${ck('getTxt', '「획득: 물건」 글자 보기', SET.getTxt)}${ck('critSh', '크리티컬 진동 (화면이 흔들려요)', SET.critSh)}${ck('critFx', '크리티컬 효과 (분홍 번쩍임과 큰 글자)', SET.critFx)}</section>`
             + bulk.setHtml()
             + `<section><h4>🖥 화면</h4>${rg('bri', '밝기', 50, 150, 5)}${rg('sat', '채도', 0, 200, 5)}${rg('con', '대비', 50, 150, 5)}${rg('txt', '창 글자 크기', 100, 140, 10)}${ck('shake', '화면 흔들림', SET.shake)}${ck('wx', '날씨와 밤낮 보기', SET.wx !== false)}${ck('folk', '마을 사람 많이 보기', SET.folk !== false)}<p class="tip">채도 0% = 흑백 · 어두운 던전이 안 보이면 밝기를 올려 보세요</p></section>`
-            + `<section><h4>✨ 효과·이름표</h4>${rg('fxK', '효과 양', 20, 100, 10)}${sel('autoFx', '렉 자동 줄이기', [['on', '켜기'], ['off', '끄기']])}${sel('bossCut', '보스 등장 장면', [['on', '보기'], ['off', '끄기']])}${sel('peerFx', '다른 사람 스킬', [['all', '모두 보기'], ['low', '마법진만'], ['off', '끄기']])}${sel('names', '이름표', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('wing', '숙련도 날개', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('cb', '색약 보정', [['off', '끄기'], ['p', '적록 색약 (1형)'], ['d', '적록 색약 (2형)'], ['t', '청황 색약']])}<p class="tip">컴퓨터가 느리면 「효과 양」을 줄여 보세요 · 색약 보정은 빨강·초록을 더 잘 구별되게 화면 색을 바꿔요</p></section>`
+            + `<section><h4>✨ 효과·이름표</h4>${rg('fxK', '효과 양', 20, 100, 10)}${sel('autoFx', '렉 자동 줄이기', [['on', '켜기'], ['off', '끄기']])}${sel('bossCut', '보스 등장, 행군 장면', [['on', '보기'], ['off', '끄기']])}${sel('peerFx', '다른 사람 스킬', [['all', '모두 보기'], ['low', '마법진만'], ['off', '끄기']])}${sel('names', '이름표', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('wing', '숙련도 날개', [['all', '모두 보기'], ['me', '내 것만'], ['off', '끄기']])}${sel('cb', '색약 보정', [['off', '끄기'], ['p', '적록 색약 (1형)'], ['d', '적록 색약 (2형)'], ['t', '청황 색약']])}<p class="tip">컴퓨터가 느리면 「효과 양」을 줄여 보세요 · 색약 보정은 빨강·초록을 더 잘 구별되게 화면 색을 바꿔요</p></section>`
             + `<section><h4>🔊 소리·채팅</h4>${ck('bgm', '음악 켜기', !BGM.isMuted())}${ck('sfx', '효과음 켜기', !SND.muted)}${ck('chat', '채팅 창 보기', SET.chat)}${rg('bgmV', '음악 크기', 0, 100, 5)}${rg('sfxV', '효과음 크기', 0, 100, 5)}</section>`
             + `<section><h4>📱 휴대폰 조작</h4>${rg('btn', '버튼 크기', 80, 140, 5)}${ck('left', '왼손 모드 (버튼 왼쪽 · 조이스틱 오른쪽)', SET.left)}${ck('vib', '맞을 때 진동', SET.vib)}<p class="tip">진동은 안드로이드 휴대폰에서만 돼요 (아이폰 브라우저는 진동을 막아요)</p></section>`
             + `<section style="grid-column:1/-1"><h4>⌨ 컴퓨터 키 바꾸기</h4><div class="rg-keys">${KEYACT.map(([id, d, nm]) => { const u = SET.keys[id] || d; return `<button type="button" data-keypick="${id}" class="${G.keyPick === id ? 'pick' : u !== d ? 'chg' : ''}"><span>${nm}</span><kbd>${G.keyPick === id ? '키를 누르세요' : keyName(u)}</kbd></button>`; }).join('')}</div><p class="tip">버튼을 누른 뒤 원하는 키를 누르면 바뀌어요 (Esc = 취소) · 원래 키도 계속 쓸 수 있어요 · 이동은 방향키 그대로</p></section>`
@@ -10044,6 +10048,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         const tgShN = /^Digit[1-7]$/.test(e.code) && e.shiftKey && G.map.M && ((G.map.M.tg === 'boss' && !G.room) || awOk()) ? +e.code.slice(5) : 0;   // v328 Shift+1~7 = 요괴왕 방 구슬 단축키
         if (!tgShN && /^Digit[67]$/.test(e.code)) return;   // 6·7 은 Shift 와 함께 요괴왕 방에서만
         const down = e.type === 'keydown';
+        if (G.cine) { e.preventDefault(); if (down && !e.repeat && /^(Escape|Space|Enter)$/.test(e.code)) G.cine.skip(); return; }   // 행군 장면 건너뛰기
         if (toon) { e.preventDefault(); if (down && !e.repeat) { if (e.code === 'Escape') toonClose(); else if (e.code === 'Space' || e.code === 'Enter') { if (toon.i < toon.cuts.length) toonNext(); else toonClose(); } } return; }   // v130 웹툰 보는 중
         if (down && e.code === 'Escape') { e.preventDefault(); if (pane) closePanel(); else if (fsNow() || (cabEl() && cabEl().classList.contains('rg-max'))) toggleFull(); return; }   // v157 창이 열려 있으면 창만 닫고, 없을 때만 작게 보기 (전체 화면에서 Esc 는 kbLock 으로 게임이 받음)
         if (down && e.code === 'KeyM') { e.preventDefault(); if (G.dead || G.room) return; if (pane === 'wmap') closePanel(); else if (!pane || ['inv', 'skill', 'stat', 'pet', 'gather', 'help'].includes(pane)) openPanel('wmap'); return; }   // v172 큰 지도
@@ -10091,6 +10096,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       canvas.addEventListener('pointerdown', e => {
         auto.poke(); if (!S || pane) return;
         if (e.pointerType === 'touch' || e.pointerType === 'pen') G.touch = true;
+        if (G.cine) { const q = toC(e), b = G.cine.box; e.preventDefault(); if (b && q.x >= b.x - 10 && q.x <= b.x + b.w + 10 && q.y >= b.y - 10 && q.y <= b.y + b.h + 10) G.cine.skip(); return; }   // 행군 장면 건너뛰기
         { const q0 = toC(e); if (!G.dead && menuClick(q0)) { e.preventDefault(); return; } }
         { const q = toC(e), t = talkHit(q) || (G.touch && btnAt(q) === 'atk' && talkBtn()); if (t) { e.preventDefault(); talkGo(t); return; } }   // 「대화하기」 단추 · 휴대폰 공격 단추
         { const q = toC(e), bs = G.tgBtns; const hb = bs && !G.dead && bs.find(b => Math.hypot(q.x - b.x, q.y - b.y) < b.r); if (hb) { e.preventDefault(); if (hb.n === 'fuse') tgFuse(); else tgKingOrb(hb.n); return; } }   // v327 요괴왕 방 구슬 7칸

@@ -16,11 +16,11 @@
   function engine(X) {
     const { G, TS, Fx } = X, rnd = (a, b) => a + Math.random() * (b - a), few = () => (G.touch ? C.TOUCH : 1) * (Fx.fxK != null && Fx.fxK < 0.75 ? C.LOW : 1);
     const caps = big => { const k = few(); return { foe: Math.round((big ? C.BFOE : C.FOE) * k), sol: Math.round((big ? C.BSOL : C.SOL) * k) }; };
-    let cnt = 0;
-    const crowd = m => { m.cr = 1; m.kind = 'calm'; m.max = m.hp = Math.max(1, Math.round(m.hp * C.HP)); m.exp = Math.max(1, Math.round(m.exp * C.PAY)); m.gold = Math.max(1, Math.round(m.gold * C.PAY)); m.jx = rnd(-13, 13); m.jy = rnd(-9, 9); m.cdh = rnd(0.2, 1.2); return m; };
+    const MC = window.GoRPGMarch ? window.GoRPGMarch.engine(X) : null; let cnt = 0;   // 행군 장면과 깃발 (march.js)
+    const crowd = m => { m.cr = 1; m.kind = 'calm'; m.max = m.hp = Math.max(1, Math.round(m.hp * C.HP)); m.exp = Math.max(1, Math.round(m.exp * C.PAY)); m.gold = Math.max(1, Math.round(m.gold * C.PAY)); m.jx = rnd(-13, 13); m.jy = rnd(-9, 9); m.cdh = rnd(0.2, 1.2); if (MC) MC.bearFoe(m); return m; };
     const skip = m => !!m.cr && ++cnt % C.EACH !== 0;   // 잡은 수는 졸개 넷에 하나
     const squad = () => G.npcs.filter(n => n.sq);
-    function soldier(a, x, y) { const n = { key: 'rsol', aid: 1, sq: 1, worker: true, def: { name: a[1], img: a[0], h: 68, color: '#FFFFFF', lines: ['물러서지 마라!'] }, x, y, ox0: x, oy0: y, face: G.px > x ? -1 : 1, ph: Math.random() * 6, hpq: C.LIFE, atk: rnd(0, 1) }; G.npcs.push(n); return n; }
+    function soldier(a, x, y) { const n = { key: 'rsol', aid: 1, sq: 1, worker: true, def: { name: a[1], img: a[0], h: 68, color: '#FFFFFF', lines: ['물러서지 마라!'] }, x, y, ox0: x, oy0: y, face: G.px > x ? -1 : 1, ph: Math.random() * 6, hpq: C.LIFE, atk: rnd(0, 1) }; if (MC) MC.bear(n); G.npcs.push(n); return n; }
     const sweep = () => { for (let i = G.mons.length - 1; i >= 0; i--) if (G.mons[i].cr && G.mons[i].dead) G.mons.splice(i, 1); };   // 쓰러진 졸개가 쌓이지 않게
     const step = (o, dx, dy) => { const m = G.map; if (!X.solid(m, o.x + dx, o.y - 4 + dy)) { o.x += dx; o.y += dy; return true; } const s = Math.hypot(dx, dy); if (Math.abs(dx) > 0.05 && !X.solid(m, o.x + Math.sign(dx) * s, o.y - 4)) { o.x += Math.sign(dx) * s; return true; } if (Math.abs(dy) > 0.05 && !X.solid(m, o.x, o.y - 4 + Math.sign(dy) * s)) { o.y += Math.sign(dy) * s; return true; } return false; };
     const nearest = (o, L, see, ok) => { let t = null, d = see; for (const q of L) { if (q.dead || q.hpq <= 0 || ok && !ok(q, o)) continue; const e = Math.hypot(q.x - o.x, (q.y - o.y) * 1.2); if (e < d) { d = e; t = q; } } return [t, d]; };
@@ -33,22 +33,24 @@
       S.forEach(n => {
         n.walk = (n.walk || 0) + dt; n.moving = false; const [t, d] = nearest(n, L, C.SEE, ok), x = t ? t.x : n.ox0, y = t ? t.y : n.oy0, e = t ? d : Math.hypot(x - n.x, y - n.y);
         if (e > (t ? C.REACH : 10)) { const q = Math.hypot(x - n.x, y - n.y) || 1, s = Math.min(q, C.SPD * dt); n.moving = step(n, (x - n.x) / q * s, (y - n.y) / q * s); if (Math.abs(x - n.x) > 4) n.face = x < n.x ? -1 : 1; }
-        else if (t && (n.atk -= dt) <= 0) { n.atk = rnd(0.8, 1.3); n.face = t.x < n.x ? -1 : 1; n.hitT = 0.2; t.hp -= t.max * (t.cr ? C.DMG : t.r > 20 ? 0.004 : 0.02); t.flash = 0.12; if (Math.random() < 0.5) Fx.burst(t.x, t.y - 28, 4, Fx.pal('light')); if (t.hp <= 0) { t.dead = true; t.noRespawn = true; Fx.death(t.x, t.y - 28, t.def.colors, false); } }
+        else if (t && (n.atk -= dt) <= 0) { n.atk = rnd(0.8, 1.3); n.face = t.x < n.x ? -1 : 1; n.hitT = 0.2; n.sw = performance.now(); t.hp -= t.max * (t.cr ? C.DMG : t.r > 20 ? 0.004 : 0.02); t.flash = 0.12; if (Math.random() < 0.5) Fx.burst(t.x, t.y - 28, 4, Fx.pal('light')); if (t.hp <= 0) { t.dead = true; t.noRespawn = true; Fx.death(t.x, t.y - 28, t.def.colors, false); } }
       });
     }
     // 졸개가 가까운 군사와 싸움. 싸우고 있으면 true
     function duel(m, S, dt, ok) {
       const [t, d] = nearest(m, S, C.REACH + 14, ok); if (!t) return false; m.nx = null; if (d > C.REACH) return false; m.fcx = t.x < m.x ? -1 : 1;
-      if ((m.cdh = (m.cdh || 0) - dt) <= 0) { m.cdh = rnd(0.9, 1.4); m.lunge = 0.25; if (--t.hpq <= 0) { Fx.burst(t.x, t.y - 28, 8, Fx.pal('earth')); G.npcs = G.npcs.filter(n => n !== t); } } return true;
+      if ((m.cdh = (m.cdh || 0) - dt) <= 0) { m.cdh = rnd(0.9, 1.4); m.lunge = 0.25; if (m.nd) m.nd.sw = performance.now(); if (--t.hpq <= 0) { Fx.burst(t.x, t.y - 28, 8, Fx.pal('earth')); G.npcs = G.npcs.filter(n => n !== t); } } return true;
     }
-    /* 들판의 큰 싸움: o = { x, y 적이 나오는 곳, big, make(x, y) 적 하나 만들기, arm() 군사 [그림, 이름] } */
+    /* 들판의 큰 싸움: o = { x, y 적이 나오는 곳, big, make(x, y) 적 하나 만들기, arm() 군사 [그림, 이름], cine 행군 장면(march.js) } · o.mc 가 있으면 행군하는 중 */
     function field(o) {
       const map = G.map, dir = G.px < o.x ? -1 : 1, cap = () => caps(o.big); let t = 0.3, bt = 0, sw = 0, first = true;
       const free = (cx, cy, rx, ry) => { for (let i = 0; i < 14; i++) { const x = cx + rnd(-rx, rx), y = cy + rnd(-ry, ry); if (x > 50 && y > 70 && x < map.w * TS - 50 && y < map.h * TS - 30 && !X.solid(map, x, y - 4) && !X.solid(map, x - 10, y - 4) && !X.solid(map, x + 10, y - 4)) return [x, y]; } return null; };
       const foeAt = far => { const p = free(o.x + dir * (far ? 70 : 20), o.y + 24, far ? 120 : 70, far ? 110 : 46); if (!p) return; const m = crowd(o.make(p[0], p[1])); m.hx = m.x; m.hy = m.y; if (o.fx && !far) o.fx(m); };
       const solAt = far => { const p = free(o.x + dir * (far ? 420 : 260), o.y + 30, far ? 50 : 70, 130); if (p) soldier(o.arm(), p[0], p[1]); };
       return dt => {
-        if (G.map !== map || G.room || X.sync()) return; const K = cap(), L = G.mons.filter(m => m.cr && !m.dead); let S = squad(); if (!o.stop) {
+        if (o.mc && !o.mc.tick(dt)) o.mc = null; if (o.mc || G.map !== map || G.room || X.sync()) return; const K = cap();
+        if (first && MC && !o.stop && MC.want(o)) { first = false; t = C.EVERY; o.mc = MC.start(o, { sol: K.sol, foe: Math.round(K.foe * C.FIRST) }, { sol: (x, y) => soldier(o.arm(), x, y), foe: (x, y) => crowd(o.make(x, y)), free }); if (o.mc) return; first = true; t = 0; }
+        const L = G.mons.filter(m => m.cr && !m.dead); let S = squad(); if (!o.stop) {
           if ((t -= dt) <= 0 && !G.dead) { t = C.EVERY; const n = first ? Math.round(K.foe * C.FIRST) : Math.min(C.WAVE, K.foe - L.length); for (let i = 0; i < n; i++) foeAt(first); if (first) { for (let i = 0; i < K.sol; i++) solAt(false); first = false; } }
           if ((bt -= dt) <= 0) { bt = C.BACK; if (!first && S.length < K.sol) solAt(true); } }
         if ((sw += dt) > 2) { sw = 0; sweep(); } const A = G.mons.filter(m => !m.dead && m.rfI != null || m.inv && !m.dead); S = squad(); soldiers(S, A, dt);
@@ -56,7 +58,7 @@
         spread(L.concat(S), dt);
       };
     }
-    return { C, caps, crowd, skip, squad, soldier, sweep, soldiers, duel, spread, field };
+    return { C, MC, caps, crowd, skip, squad, soldier, sweep, soldiers, duel, spread, field };
   }
   window.GoRPGArmy = { C, engine };
 })();
