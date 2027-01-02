@@ -26,7 +26,8 @@
   const pairOf = DM.pairOf, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), okF = id => { const M = BY[id]; return !!(M && M.kind === 'field' && !M.boss && !M.ship && M.mon); };
   const size = V => (FO.CAPITAL[V.name] ? 4 : V.big ? 1.6 : V.small ? 0.6 : 1), full = V => CFG.SOL * size(V), royal = V => !!V.big || !!FO.CAPITAL[V.name];   // royal = 왕이 군사를 두는 도시와 수도
   /* 균열이 열릴 수 있는 사냥터와 거기서 가까운 마을 */
-  const SPOT = []; GU.ROAD.forEach(r => r.S.forEach((s, i) => { if (okF(s)) { const m = (r.S.length - 1) / 2; SPOT.push([s, i < m || (i === m && r.i % 2) ? r.a : r.b]); } }));
+  // 합친 사냥터는 합치기 전 번호로 펼쳐서 셈 (서버의 표 rpg_rspot 과 같은 순서와 같은 마을) → 번호만 대표 번호로 적음 (bigmap.js)
+  const SPOT = []; GU.ROAD.forEach(r => { const H = BY[r.S[0]], fw = (H.parts ? H.parts[0] : H).prev === r.a, S0 = r.S.flatMap(s => { const P = BY[s].parts; return P ? (fw ? P : P.slice().reverse()) : [BY[s]]; }), m = (S0.length - 1) / 2; S0.forEach((M, i) => { if (!M.boss && !M.ship && M.mon) SPOT.push([D.sid(M.id), i < m || (i === m && r.i % 2) ? r.a : r.b]); }); });
   const CAMP = {}; SPOT.forEach(([s, v]) => (CAMP[v] = CAMP[v] || []).push(s));   // 마을 → 적이 진을 치는 사냥터
   /* 국경: 나라를 잇는 길에서 몇 마을 안쪽인지. 일본과 명나라는 바로 이어진 길이 없어 바닷길로 건너옴 */
   const EDGE = PAIR.map(() => ({}));

@@ -37,7 +37,7 @@
     { m: 'k159', npc: ['독도를 지키는 뱃사람', 'v:jo_porter', 72], name: '우리 땅 독도', ask: '안용복처럼 독도를 지키러 왔소! 봉화 두 곳을 지켜 주시오. 벼락이 치니 노란 원을 피하고, 몰려오는 도둑 배 무리도 막아 주시오!', step: [['hold', 2, 'v:prop_beacon', '봉화 지키기', '', 7], ['wave', [7], '몰려온 적 막아 내기']], fall: 'bolt', end: '독도를 지켜 냈어요!', thx: '독도는 우리 땅! 벼락도 그대를 어쩌지 못하겠소.', rw: { el: 'thunder', v: 0.5 } },
     { m: 'k83', npc: ['말 돌보는 테우리', 'v:npc_vil2', 78], name: '오름을 달리는 조랑말', ask: '조랑말 다섯 마리가 오름으로 달아났수다! 가까이 가면 뛰지만 금방 지치니, 그때 잡아 줍서.', step: [['catch', 5, 'v:jo_horse', '조랑말 잡기']], end: '조랑말이 모두 돌아왔어요!', thx: '고맙수다! 말도 사람도 알아보는구나.', rw: { sp: 5 } }
   ];
-  const by = {}; D.MAPS.forEach(m => { by[m.id] = m; });
+  const by = {}; D.MAPS.forEach(m => { by[m.id] = m; }); if (D.heal) D.heal(by);
   SPOTS.forEach(R => { const m = by[R.m]; if (!m || m.ship || m.sid) return; R.key = R.m; R.spot = m.name; m.qk = R.key; SD.BY[R.key] = R; SD.ROUTES.push(R); });   // ROUTES 에 더하면 보상 합계(sp·res)와 저장 정리(fix)에도 함께 들어감
   SD.SPOTS = SPOTS;
   SD.at = m => (m && (m.sideEnd ? SD.BY[m.side] : SD.BY[m.qk])) || null;   // 그 지도에 서 있는 사람의 부탁

@@ -17,7 +17,7 @@
   const CFG = window.GoSettings.get('rpg');
   const W = 960, H = 540, TS = 32;
   const SAVE_V = 1, GAME = 'rpg';
-  const MAPBY = {}; D.MAPS.forEach(m => { MAPBY[m.id] = m; });
+  const MAPBY = {}; D.MAPS.forEach(m => { MAPBY[m.id] = m; }); if (D.heal) D.heal(MAPBY);   // 합쳐져 없어진 번호로 찾아도 합친 맵 (bigmap.js)
 
   /* ================= 작은 도구 ================= */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -33,7 +33,8 @@
   /* v158 선생님 11/17: 마을을 넓게 (36×24 → 50×32칸). 자리 숫자는 예전 지도(36×24) 기준으로 적고 VX·VY 로 넓힘 (건물·소품 크기는 그대로) */
   const VKX = 50 / 36, VKY = 32 / 24, VX = x => Math.round(x * VKX), VY = y => Math.round(y * VKY), VXf = x => x * VKX, VYf = y => y * VKY;
   const SOLID = { 2: 1, 3: 1, 4: 1, 6: 1, 8: 1, 9: 1, 10: 1, 11: 1 };   // 9 = v60 대장간 · 10 = v80 진영 소품(천막·대포…) · 11 = v85 역참
-  const mapCache = {}, MAPKEEP = 6;   // v389 최근 맵 4 → 6개 기억 (마을↔사냥터↔던전 오갈 때 다시 그리는 멈춤 줄이기)
+  const mapCache = {}, trim = () => { const ids = Object.keys(mapCache), px = k => { const g = mapCache[k].ground; return g ? g.width * g.height : 0; }; let n = ids.reduce((a, k) => a + px(k), 0); while (ids.length > 2 && n > 26e6) { const k = ids.shift(); n -= px(k); delete mapCache[k]; } };   // 땅 그림 넓이의 합이 2600만 점(약 100MB)을 넘으면 오래된 맵부터 비움 (합친 사냥터는 한 장이 1024만 점)
+  const MAPKEEP = 6;   // v389 최근 맵 4 → 6개 기억 (마을↔사냥터↔던전 오갈 때 다시 그리는 멈춤 줄이기)
   /* v120 연못 그림: t = 칸(32px) 지도 · W 물(못 지나감) · r 물가(지나감, 나무·꽃 안 놓음 = 칸 12) · . 빈칸 */
   /* v128 던전 입구 그림 (선생님 시안 · img/v79/dg_*.png, 칸에 맞춘 그림) · t: X 막힘(칸 10) · D 입구(칸 13, 지나감 · 나중에 다른 맵으로) · r 둘레(칸 12) · . 빈칸 */
   /* dg_kyoto = 교토 던전 성 (그림은 natcity.js 가 jp_castle2 로 세움) */
@@ -114,24 +115,24 @@
    *  · def.mons { mob, mob2, boss: 사냥터 아이디(그 사냥터의 몬스터), lv, n } → 나오는 몬스터
    *  · v143 def.mons { list: [{ f: 사냥터 아이디, lv, n }] (몬스터마다 레벨·마릿수), boss, bossLv } — 예전 모양도 그대로 읽음 */
   const OPP = { u: 'd', d: 'u', l: 'r', r: 'l' }, CUSTOM = {}, LINKS = {};
-  const fieldMon = id => { const F = MAPBY[id]; return F && F.kind === 'field' && !F.custom && !F.hell && F.mon ? F : null; };
+  const fieldMon = id => { const F = D.stage ? D.stage(id) : MAPBY[id]; return F && F.kind === 'field' && !F.custom && !F.hell && F.mon ? F : null; };
   function registerCustom(rows, admin) {
-    Object.keys(CUSTOM).forEach(id => { delete MAPBY[id]; delete CUSTOM[id]; });
+    Object.keys(CUSTOM).forEach(id => { delete MAPBY[id]; delete CUSTOM[id]; }); Object.keys(D.DGAL || {}).forEach(id => { delete MAPBY[id]; });
     Object.keys(LINKS).forEach(k => { delete LINKS[k]; });
     Object.keys(mapCache).forEach(k => { delete mapCache[k]; });
     const list = [];
     (rows || []).concat(D.SASIN && D.SASIN.on ? D.SASIN.rows : [], D.YS && D.YS.on ? D.YS.rows : [], D.JJ && D.JJ.on ? D.JJ.rows : [], D.CJ && D.CJ.on ? D.CJ.rows : [], D.DR && D.DR.on ? D.DR.rows : [], D.BS && D.BS.on ? D.BS.rows : [], D.TG && D.TG.on ? D.TG.rows : [], ...D.ND_KEYS.map(k => D.ND[k].rows)).forEach(r => {   // v321 최종 던전 「시간의 틈」 (관리자만)
         // v269 탄금대 용소 (관리자만)   // v224 진주성 던전 (pub:false = 관리자만)   // v172 이순신 장군님 던전(관리자만 · pub:false)   // v150 숨은 던전 '사신의 땅' 20장은 늘 함께 등록
       const d = r && r.data, w = d && +d.w, h = d && +d.h;
-      if (!d || !(w >= 20 && w <= 80 && h >= 14 && h <= 60) || !Array.isArray(d.t) || d.t.length !== w * h) return;
+      if (!d || !(w >= 20 && w <= 80 && h >= 14 && h <= (d && d.big ? 80 : 60)) || !Array.isArray(d.t) || d.t.length !== w * h) return;
       if (!/^[a-z0-9_-]{2,40}$/.test(r.id) || MAPBY[r.id]) return;   // 게임에 원래 있는 맵 아이디(f1·v1…)는 덮어쓰지 않음
       // v182 선생님 11/23 11:33: 이순신 장군님 던전 공개 (예전 v174: 관리자 '파워복복'만)
       if (!d.pub && !admin) return;
       const mo = d.mons || {}, region = clamp(Math.floor(+d.region || 0), 0, D.REGIONS.length - 1), LV = v => clamp(Math.floor(+v || 1), 1, d.tg ? 1500 : d.bs ? 1100 : d.dr ? 1000 : d.nk ? D.ND[d.nk].lv.boss : d.cj ? 800 : d.jj ? 700 : d.ys ? 520 : d.sx ? 400 : D.MAX_LV);   /* v150 사신의 땅 Lv.150 */
       let list = [], boss = null, bossLv = 1;
       if (Array.isArray(mo.list)) {   // v143 몬스터마다 레벨·마릿수 (합쳐서 30마리까지) · v325 e.name = 이 맵에서만 다른 이름
-        let left = 30;
-        mo.list.slice(0, 6).forEach(e => { const F = e && fieldMon(e.f); if (!F) return; const n = clamp(Math.floor(+e.n || 0), 0, left), fm = F.dgm || F.mon; left -= n; if (n) list.push({ mon: e.name || e.as ? Object.assign({}, fm, e.name ? { name: e.name } : {}, e.as) : fm, lv: LV(e.lv || F.rec), n, F }); });
+        let left = d.big ? 160 : 30;   // d.big = 길을 합친 던전 방 (dgbig.js)
+        mo.list.slice(0, d.big ? 18 : 6).forEach(e => { const F = e && fieldMon(e.f); if (!F) return; const n = clamp(Math.floor(+e.n || 0), 0, left), fm = F.dgm || F.mon; left -= n; if (n) list.push({ mon: e.name || e.as ? Object.assign({}, fm, e.name ? { name: e.name } : {}, e.as) : fm, lv: LV(e.lv || F.rec), n, F, z: e.z }); });
         boss = fieldMon(mo.boss); if (boss) bossLv = LV(mo.bossLv || boss.rec + 2);
       } else {   // v134 예전 모양: 몬스터 + 섞일 몬스터(3마리 중 1마리) · 레벨 하나
         const mob = fieldMon(mo.mob), mob2 = fieldMon(mo.mob2); boss = fieldMon(mo.boss);
@@ -142,7 +143,7 @@
       }
       const first = list[0] ? list[0].F : boss, lvs = list.map(e => e.lv).concat(boss ? [bossLv] : []);
       const M = { id: r.id, kind: 'field', custom: true, test: !d.pub, region, name: String(r.name || r.id).slice(0, 30), rec: lvs.length ? Math.max(...lvs) : 1, boss: !!boss,
-        monList: list.map(e => ({ mon: e.mon, lv: e.lv, n: e.n, old: !!e.old })), bossMon: boss ? boss.mon : null, bossLv,
+        monList: list.map(e => ({ mon: e.mon, lv: e.lv, n: e.n, old: !!e.old, z: e.z })), bossMon: boss ? boss.mon : null, bossLv,
         lvMin: lvs.length ? Math.min(...lvs) : 1, dropR: first ? first.region : region, dropNo: first ? first.no : 1, def: d };
       if (d.sx) { M.sx = d.sx; M.solo = !!d.solo; M.tex = d.tex; M.rec = M.lvMin = +d.rec || M.rec; }
       if (d.ys) { M.ys = d.ys; M.yi = d.yi; M.solo = true; M.rec = M.lvMin = +d.rec || M.rec; }
@@ -154,6 +155,7 @@
       if (d.jj) { M.jj = d.jj; M.ji = d.ji; M.solo = true; M.rec = M.lvMin = +d.rec || M.rec; }   // v224 진주성 던전 (혼자)   // v172 이순신 장군님 던전 (혼자 · 다른 사람 안 보임)   // v150 사신의 땅
       CUSTOM[M.id] = M; MAPBY[M.id] = M; list.push(M);
     });
+    Object.keys(D.DGAL || {}).forEach(id => { if (MAPBY[D.DGAL[id]]) MAPBY[id] = MAPBY[D.DGAL[id]]; });   // 합쳐진 던전 방의 예전 번호
     const add = (to, L) => { (LINKS[to] = LINKS[to] || []).push(L); };
     const back = T => T && T.kind === 'field' && !T.hell;   // 돌아오는 길을 뚫을 수 있는 맵 (사냥터·특별 지역)
     list.forEach(M => {
@@ -245,7 +247,8 @@
     const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 2 : t[y * w + x]), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < w && y < h) t[y * w + x] = v; };
     const map = { id, M, R, w, h, t, at, set, mid: h >> 1, buildings: [], doors: [], spawns: [], exitL: null, exitR: null,
       ponds: (d.ponds || []).filter(p => POND[p.k]).map(p => ({ k: p.k, x: +p.x, y: +p.y })), dgs: (d.dungeons || []).filter(q => DUNGEON[q.k]).map(q => ({ k: q.k, x: +q.x, y: +q.y, to: String(q.to || '') })) };
-    if (M.jj && D.JJ) jjRoads(map, d.exits || {});   // v224 선생님 11/28 16:31: 진주성 길을 직각 칸 길 대신 굽은 흙길로
+    if (d.big) { map.big = d.big; map.zd = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let b = 1e9; d.zones.forEach(([zx, zy], k) => { const q = Math.hypot((x + 0.5) / w - zx, (y + 0.5) / h - zy); if (q < b) { b = q; map.zd[y * w + x] = k; } }); } }   // 합친 방: 칸마다 원래 어느 방이었는지 (몬스터 자리)
+    if (M.jj && D.JJ || d.big) jjRoads(map, d.exits || {});   // v224 선생님 11/28 16:31: 진주성 길을 직각 칸 길 대신 굽은 흙길로
     addGates(map);
     if (M.dr && D.DR) drDeco(map);
     if (M.bs && D.BS) bsDeco(map);   // v316 부산왜성 꾸미기 (선생님 12/11 "맵이 단조로워 · 불타는 나무 등으로 화려하게") · 보초 길·장수 자리·숨을 곳은 비워 둠   // v306 동래성 던전 불타는 집·나무 · 무너진 집 (칸 10 = 못 지나감 · 몬스터 자리보다 먼저)
@@ -273,19 +276,19 @@
   }
   /* v224 진주성 던전 길: 출구마다 가운데(사당은 사당 앞 마당)까지 부드럽게 굽은 흙길 (마을 길과 같은 drawRoads) · 예전 직각 길 칸은 풀로 */
   function jjRoads(map, ex) {
-    const { w, h, at, set } = map, k = map.M.jj, rnd = seeded('jjroad-' + map.id), cx = w >> 1, cy = h >> 1;
+    const { w, h, at, set } = map, k = map.M.jj || 'path', rnd = seeded('jjroad-' + map.id), cx = w >> 1, cy = h >> 1;
     if (k === 'boss') return;
     const end = k === 'shrine' ? [cx, 14.2] : [cx, cy + 0.5], roads = [], plazas = [];
     Object.keys(ex).forEach(sd => {
       const st = sd === 'u' ? [cx, -1] : sd === 'd' ? [cx, h + 1] : sd === 'l' ? [-1, cy + 0.5] : [w + 1, cy + 0.5];
       const in2 = sd === 'u' ? [cx, 3] : sd === 'd' ? [cx, h - 3] : sd === 'l' ? [3, cy + 0.5] : [w - 3, cy + 0.5];
-      const pts = [st, in2], n = 3;
+      const pts = [st, in2], n = 3, wv = map.big ? 2 : 1;
       for (let i = 1; i <= n; i++) { const t2 = i / (n + 1), x = in2[0] + (end[0] - in2[0]) * t2, y = in2[1] + (end[1] - in2[1]) * t2, horiz = sd === 'l' || sd === 'r';
-        pts.push(horiz ? [x, clamp(y + (rnd() - 0.5) * 5, 4, h - 5)] : [clamp(x + (rnd() - 0.5) * 7, 4, w - 5), y]); }
+        pts.push(horiz ? [x, clamp(y + (rnd() - 0.5) * 5 * wv, 4, h - 5)] : [clamp(x + (rnd() - 0.5) * 7 * wv, 4, w - 5), y]); }
       pts.push(end); const r = { pts, w: k === 'path' ? 2.8 : 2.4, main: true }; r.d = denseCurve(pts); roads.push(r);
     });
     if (!roads.length) return;
-    plazas.push({ x: end[0], y: end[1], r: k === 'shrine' ? 3.2 : k === 'hub' ? 0 : 2.4 });
+    plazas.push({ x: end[0], y: end[1], r: k === 'shrine' ? 3.2 : k === 'hub' ? 0 : map.big ? 4 : 2.4 });
     for (let ty = 1; ty < h - 1; ty++) for (let tx = 0; tx < w; tx++) {
       const X = tx + 0.5, Y = ty + 0.5, v = at(tx, ty), on = roads.some(r => r.d.some(([a, b]) => (a - X) ** 2 + (b - Y) ** 2 <= (r.w / 2) ** 2)) || plazas.some(q => q.r && (q.x - X) ** 2 + (q.y - Y) ** 2 <= q.r ** 2);
       if (on && [0, 1, 2, 3, 5].includes(v)) set(tx, ty, 1); else if (!on && v === 1) set(tx, ty, 0);
@@ -343,7 +346,7 @@
     if (riverOf(M)) T = RIVER_DECO[riverOf(M)];
     else if (M.hell) T = HELLDECO[M.gate] || HELLDECO[1];
     else if (M.sx || M.ys) { const X = M.sx ? SXX : YSX; T = { tree: T.tree, rock: X.rock.concat(T.rock), flat: X.flat.concat(T.flat) }; }
-    const rnd = seeded('rdeco-' + map.id), { at, w, h } = map, vil = M.kind === 'village';
+    const rnd = seeded('rdeco-' + map.id), { at, w, h } = map, vil = M.kind === 'village', big = map.sz || map.big ? w * h / 1700 : 1, ZT = map.zt && map.zn.map(z => (z.river ? RIVER_DECO[z.river] : RDECO[z.region] || T)), TT = (x, y) => (ZT ? ZT[map.zt[y * w + x]] : T);   // 합친 사냥터는 구역마다 그 지역의 나무와 꽃
     const pickW = L => L[Math.floor(rnd() * L.length)];
     const solidAt2 = (x, y) => at(x, y) === 2 || at(x, y) === 3;
     const byTile = new Map(); map.objs.forEach(o => { if (o.alt && o.tx != null && !o.sign) byTile.set(o.tx + ',' + o.ty, o); });   // 나무·바위 칸 그림만
@@ -363,20 +366,21 @@
       [['dc_hay', 96], ['dc_jangseung', 84]].forEach(([im, S]) => { const o = cand.pop(); if (o) { drop.add(o.tx + ',' + o.ty); add.push(mk(im, S, o.tx, o.ty)); } });
     }
     // ① 나무·바위 그림 바꾸기 (나무 55% · 바위 45%, 바로 옆 칸끼리는 겹치지 않게)
-    const wide = [], used = [], cap = { 2: 55, 3: 28 }, got = { 2: 0, 3: 0 };   // v227 렉 줄이기: 한 맵에 큰 나무 그림 55개 · 바위 소품 28개까지
+    const wide = [], used = new Set(), cap = { 2: Math.round(55 * big), 3: Math.round(28 * big) }, got = { 2: 0, 3: 0 };   // v227 렉 줄이기: 한 맵에 큰 나무 그림 55개 · 바위 소품 28개까지
     [...byTile.values()].sort(() => rnd() - 0.5).forEach(o => {   // 섞어서 고르게 (위쪽에만 몰리지 않게)
       const k = o.tx + ',' + o.ty; if (drop.has(k)) return;
-      const v = at(o.tx, o.ty), L = v === 2 ? T.tree : T.rock; if (!L.length || got[v] >= cap[v] || rnd() > (v === 2 ? 0.55 : 0.45)) return; got[v]++;
-      if (used.some(([a, b]) => Math.abs(a - o.tx) + Math.abs(b - o.ty) < 2)) return;
-      used.push([o.tx, o.ty]); drop.add(k); const [im, S] = pickW(L); add.push(mk(im, S * (0.85 + rnd() * 0.3), o.tx, o.ty, v === 3 ? { still: true } : null)); if (WIDE[im]) wide.push([o.tx, o.ty]);   // 바위·소품은 흔들리지 않음
+      const v = at(o.tx, o.ty), T1 = TT(o.tx, o.ty), L = v === 2 ? T1.tree : T1.rock; if (!L.length || got[v] >= cap[v] || rnd() > (v === 2 ? 0.55 : 0.45)) return; got[v]++;
+      if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => used.has((o.tx + a) + ',' + (o.ty + b)))) return;
+      used.add(k); drop.add(k); const [im, S] = pickW(L); add.push(mk(im, S * (0.85 + rnd() * 0.3), o.tx, o.ty, v === 3 ? { still: true } : null)); if (WIDE[im]) wide.push([o.tx, o.ty]);   // 바위·소품은 흔들리지 않음
     });
     map.objs = map.objs.filter(o => !(o.alt && o.tx != null && !o.sign && drop.has(o.tx + ',' + o.ty))).concat(add);
     if (M.dr || M.bs) drTrees(map);   // v316 부산왜성도   // v306 동래성 던전: 나무 일부를 불타는·쓰러진 나무로 + 그을린 땅
     const hard = !vil && !M.hell && !M.sx && !M.ys && !M.dr && !M.bs; if (hard) wide.forEach(([x, y]) => { blockTile(map, x - 1, y); blockTile(map, x + 1, y); });
     // ② 땅에 붙은 것 → 바닥 그림에 굽기 (풀밭 칸만 · 길·물·건물 칸 제외)
     const flat = [];
-    T.flat.concat(vil ? [['jj_forsythia', 60, 6]] : [])   /* v227 꽃밭 그림은 작게 줄이면 흙바닥처럼 보여서 개나리·민들레 덤불로 */.forEach(([im, S, n]) => { for (let i = 0, t = 0; i < n && t < n * 10; t++) {
-      const x = 3 + Math.floor(rnd() * (w - 6)), y = 3 + Math.floor(rnd() * (h - 6)); if (at(x, y) !== 0 && at(x, y) !== 5) continue;
+    const flats = ZT ? map.zn.flatMap((_, z) => ZT[z].flat.map(([im, S, n]) => [im, S, Math.round(n * big / ZT.length), z])) : T.flat.map(([im, S, n]) => [im, S, Math.round(n * big)]);
+    flats.concat(vil ? [['jj_forsythia', 60, 6]] : [])   /* v227 꽃밭 그림은 작게 줄이면 흙바닥처럼 보여서 개나리·민들레 덤불로 */.forEach(([im, S, n, zi]) => { for (let i = 0, t = 0; i < n && t < n * (zi == null ? 10 : 30); t++) {
+      const x = 3 + Math.floor(rnd() * (w - 6)), y = 3 + Math.floor(rnd() * (h - 6)); if (at(x, y) !== 0 && at(x, y) !== 5 || zi != null && map.zt[y * w + x] !== zi) continue;
       if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => at(x + a, y + b) === 1 || at(x + a, y + b) >= 6)) continue; i++;
       const s2 = S * (0.8 + rnd() * 0.4), bx = x * TS + 16 + (rnd() - 0.5) * 16, by = y * TS + 26, flip = rnd() < 0.5;
       if (STAND[im] == null) { flat.push({ im, dw: s2, flip, bx, by }); continue; }
@@ -951,10 +955,11 @@
     if (MAPBY[id].nat && MAPBY[id].kind === 'village' || window.GoRPGCapital.has(MAPBY[id])) return natTown(id);   // 수도 = capital.js
     if (MAPBY[id].kor && MAPBY[id].kind === 'village') return natTown(id);   // 새로 지은 한반도 마을 (korvil.js)
     const M = MAPBY[id], R = riverOf(M) ? RIVER_R[riverOf(M)] : M.kor && M.kind === 'village' ? korR(M.region) : D.REGIONS[M.region], rnd = seeded('gogo-rpg-' + id);
-    let w = 50, h = M.kind === 'village' ? 32 : 34;   // v158 마을 36×24 → 50×32 · 큰 도시는 아래 bigTown 에서 더 넓힘
+    let w = M.sz || 50, h = M.sz || (M.kind === 'village' ? 32 : 34);   // M.sz = 합친 사냥터의 한 변 (bigmap.js)
+    //   // v158 마을 36×24 → 50×32 · 큰 도시는 아래 bigTown 에서 더 넓힘
     let t = new Uint8Array(w * h); const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 2 : t[y * w + x]), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < w && y < h) t[y * w + x] = v; };
     const mid = M.kind === 'village' ? VY(9) : Math.floor(h / 2);
-    const map = { id, M, R, w, h, t, at, set, mid, buildings: [], doors: [], spawns: [] };
+    const map = { id, M, R, w, h, t, at, set, mid, buildings: [], doors: [], spawns: [] }; if (M.sz) { map.sz = M.sz; map.q = Math.min(1, 3200 / (w * TS)); }   // q = 땅 그림 배율 (휴대폰이 그릴 수 있는 크기를 넘지 않게)
     // 테두리
     for (let x = 0; x < w; x++) { set(x, 0, 2); set(x, h - 1, 2); }
     for (let y = 0; y < h; y++) { set(0, y, 2); set(w - 1, y, 2); }
@@ -1020,16 +1025,16 @@
           if (x > 3 && x < w - 4 && rnd() < 0.35) y = clamp(y + (rnd() < 0.5 ? -1 : 1), 5, h - 6);
           if (x >= w - 6) y += Math.sign(mid - y);
         }
-      } else fieldRoad(map, rnd);   // v110 사냥터 길도 마을처럼 부드럽게 굽은 흙길
+      } else { fieldRoad(map, rnd); if (M.parts) zoneMap(map); }   // v110 사냥터 길도 마을처럼 부드럽게 굽은 흙길
       map.exitL = M.prev || null; map.exitR = M.next || null; addGates(map);   // v134 메이커 지도로 가는 길 (연못·나무보다 먼저 뚫음)
       // 연못 · v120 선생님 그림 연못(작은·중간·큰 3가지, img/v79/pond_*.png)을 통째로 놓음 (풀밭 지역) · 그 밖(눈·용굴·용암·저승)은 예전 칸 연못
-      const ponds = 2 + Math.floor(rnd() * 3);
+      const big = M.sz ? w * h / 1700 : 1, ponds = Math.round((2 + Math.floor(rnd() * 3)) * big), lead = map.zn ? map.zn[map.lead].region : 0, same = (x, y) => !map.zt || map.zn[map.zt[y * w + x]].region === lead;   // 물은 그 물이 어울리는 구역에만
       if (!M.hell && POND_REG.includes(M.region)) {
         map.ponds = [];
-        for (let p = 0, tries = 0; p < ponds && tries < 80; tries++) {
+        for (let p = 0, tries = 0; p < ponds && tries < 80 * big; tries++) {
           const k = POND_KEYS[Math.floor(rnd() * 3)], PD = POND[k], tw = PD.t[0].length, th = PD.t.length;
           const x0 = 4 + Math.floor(rnd() * (w - 8 - tw)), y0 = 2 + Math.floor(rnd() * (h - 4 - th));
-          let okP = true;
+          let okP = same(x0 + (tw >> 1), y0 + (th >> 1));
           for (let j = 0; j < th && okP; j++) for (let i = 0; i < tw && okP; i++) {
             if (PD.t[j][i] === '.') continue;
             if (at(x0 + i, y0 + j) !== 0) okP = false;
@@ -1040,7 +1045,7 @@
           map.ponds.push({ k, x: x0, y: y0 }); p++;
         }
       } else for (let p = 0; p < ponds; p++) {
-        const cx = 6 + rnd() * (w - 12), cy = 4 + rnd() * (h - 8), rx = 2 + rnd() * 3, ry = 1.5 + rnd() * 2;
+        const cx = 6 + rnd() * (w - 12), cy = 4 + rnd() * (h - 8), rx = 2 + rnd() * 3, ry = 1.5 + rnd() * 2; if (!same(cx | 0, cy | 0)) continue;
         for (let yy = Math.floor(cy - ry); yy <= cy + ry; yy++) for (let xx = Math.floor(cx - rx); xx <= cx + rx; xx++) {
           if (((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1 && at(xx, yy) === 0 && !(map.roads && [-1, 0, 1].some(j => [-1, 0, 1].some(k => at(xx + j, yy + k) === 1)))) set(xx, yy, 4);   // v110 굽은 길 바로 옆엔 연못 안 만듦
         }
@@ -1131,7 +1136,7 @@
     if (map.sxRock) { const R2 = map.sxRock, sp = rockSprite(); map.objs.push({ sign: true, img: sp, x: R2.x - sp.width / 2, y: R2.y - sp.height + 6, sy: R2.y }); }
     mapCache[id] = map;
     // 그림이 큰 지도(사냥터 1장 ≈ 7MB)가 쌓이지 않게 최근 6개만(v389, 전에는 4개) 남김 (다시 들어가면 같은 모양으로 다시 만듦)
-    const ids = Object.keys(mapCache); if (ids.length > MAPKEEP) delete mapCache[ids[0]];
+    const ids = Object.keys(mapCache); if (ids.length > MAPKEEP) delete mapCache[ids[0]]; trim();
     return map;
   }
   /* ---------- v124 맵 만들기(관리자): 직접 그린 맵 → 게임과 같은 그림 ----------
@@ -1313,7 +1318,7 @@
   function flowRoad(map, rnd) {   // 들어온 쪽 가장자리에서 나가는 쪽 가장자리까지 굽이치며 이어지는 흙길 (12/24)
     const { w, h, set } = map, F = map.M.flow, E = (s, p, d) => s === 'l' ? [d, p] : s === 'r' ? [w - d, p] : s === 'u' ? [p, d] : [p, h - d];   // 가장자리에서 안쪽으로 d 칸
     const A = E(F.i, F.ip, 6), end = F.o ? [F.o, F.op] : null, B = end ? E(end[0], end[1], 6) : [w - 12, h * (0.35 + rnd() * 0.3)], dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1;
-    const pts = [E(F.i, F.ip, -1), E(F.i, F.ip, 2), A], nx = -dy / len, ny = dx / len, n = Math.max(1, Math.round(len / 13)), amp = clamp(10 - len * 0.1, 5, 8); let sg = rnd() < 0.5 ? 1 : -1;
+    const pts = [E(F.i, F.ip, -1), E(F.i, F.ip, 2), A], nx = -dy / len, ny = dx / len, n = Math.max(1, Math.round(len / (map.sz ? 17 : 13))), amp = map.sz ? w * 0.15 : clamp(10 - len * 0.1, 5, 8); let sg = rnd() < 0.5 ? 1 : -1;
     for (let i = 1; i <= n; i++) { const t = (i + (rnd() - 0.5) * 0.5) / (n + 1), o = sg * amp * (0.35 + rnd() * 0.75); if (rnd() < 0.75) sg = -sg; pts.push([clamp(A[0] + dx * t + nx * o, 6.5, w - 6.5), clamp(A[1] + dy * t + ny * o, 6, h - 6)]); }
     pts.push(B); if (end) pts.push(E(end[0], end[1], 2), E(end[0], end[1], -1));
     const road = { pts, w: 2.9, main: true }; road.d = denseCurve(pts);
@@ -1323,6 +1328,13 @@
     for (let ty = 1; ty < h - 1; ty++) for (let tx = 1; tx < w - 1; tx++) { const X = tx + 0.5, Y = ty + 0.5; if (road.d.some(([a, b]) => (a - X) ** 2 + (b - Y) ** 2 <= (road.w / 2) ** 2) || (!end && Math.hypot(X - B[0], Y - B[1]) < 2.2)) set(tx, ty, 1); }
     let q = road.d[Math.floor(road.d.length * 0.62)]; map.bossP = { x: q[0] * TS, y: q[1] * TS };   // 보스 자리 = 길 62% 지점
   }
+  /* 합친 사냥터의 구역 (bigmap.js): 길을 따라 걸은 만큼 나눔. map.zt = 칸마다 구역 번호 · map.zn = 구역마다 { part, region, R, river } · map.bossPs = 구역마다 보스 자리 */
+  function zoneMap(map) {
+    const { w, h, M } = map, P = M.parts, n = P.length, d = []; { const r = map.roads[0].d; for (let i = 1; i < r.length; i++) { const k = Math.ceil(Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]) * 2); for (let j = 0; j < k; j++) d.push([r[i - 1][0] + (r[i][0] - r[i - 1][0]) * j / k, r[i - 1][1] + (r[i][1] - r[i - 1][1]) * j / k]); } } const N = d.length;   /* 걸은 거리 반 칸마다 한 점 */ map.zn = P.map(p => { const rv = riverOf(p); return { part: p, river: rv, region: p.region, R: rv ? RIVER_R[rv] : D.REGIONS[p.region], id: p.id }; }); map.lead = Math.max(0, P.findIndex(p => p.id === M.id)); map.zt = n > 1 ? new Uint8Array(w * h) : null;
+    const end = k => d[Math.min(N - 1, Math.floor(N * (k + 0.62) / n))]; map.bossPs = P.map((_, k) => { const q = end(k); return { x: q[0] * TS, y: q[1] * TS }; }); if (n < 2) return;
+    const S = d.filter((_, i) => i % 3 === 0), nz = noise2('zone-' + map.id); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let b = 0, bd = 1e9; for (let i = 0; i < S.length; i++) { const a = S[i][0] - x, c = S[i][1] - y, q = a * a + c * c; if (q < bd) { bd = q; b = i; } } map.zt[y * w + x] = clamp(Math.floor(b / S.length * n + (nz(x, y, 9) - 0.5) * 0.12), 0, n - 1); }
+  }
+  const zoneAt = (map, x, y) => (map.zt || map.zd ? (map.zt || map.zd)[clamp(Math.floor(y / TS), 0, map.h - 1) * map.w + clamp(Math.floor(x / TS), 0, map.w - 1)] : 0);   // 그 자리(픽셀)의 구역 번호
   function fieldRoad(map, rnd) {
     const { w, h, set, mid } = map, cy = mid + 0.5, pts = [[-1, cy], [2, cy], [5, cy]];
     if (map.M.flow) { flowRoad(map, rnd); return; }
@@ -1588,22 +1600,22 @@
     for (let gy = 1; gy < GH - 1; gy++) for (let gx = 1; gx < GW - 1; gx++) { const f = F[gy * GW + gx]; if (f >= T && (F[gy * GW + gx - 1] < T || F[gy * GW + gx + 1] < T || F[(gy - 1) * GW + gx] < T || F[(gy + 1) * GW + gx] < T)) ex.fillRect(gx * P, gy * P, P, P); }
     x.drawImage(ec, 0, 0);
   }
-  function softPool(x, map, pat, nz, tex) {
-    const { w, h, at } = map, P = 4, GW = w * TS / P, GH = h * TS / P, S2 = 0.95 * 0.95;
+  function softPool(x, map, pat, nz, tex, win) {   // win = [x, y, 가로, 세로] 칸: 큰 맵은 조각으로 나누어 그림 (메모리)
+    const [OX, OY, w, h] = win || [0, 0, map.w, map.h], at = win ? (a, b) => map.at(a + OX, b + OY) : map.at, P = 4, GW = w * TS / P, GH = h * TS / P, S2 = 0.95 * 0.95;
     const kind = tex === 'r5_water' ? 'ice' : tex === 'r2_water' ? 'poison' : tex === 'r8_water' || map.M.hell ? 'lava' : 'water';   // v152 그 밖 = 맑은 물(이끼 돌 테두리)
     const C = { lava: { rim: '#2A1712', rim2: '#4A2A1E', edge: 'rgba(255,190,70,', deep: 'rgba(60,0,0,', flow: ['#FFE45C', '#FFB13D'] },
                 ice: { rim: '#EAF6FF', rim2: '#B9DDF2', edge: 'rgba(255,255,255,', deep: 'rgba(0,40,90,', flow: null },
                 poison: { rim: '#14301A', rim2: '#2E5A2A', edge: 'rgba(170,255,90,', deep: 'rgba(0,25,10,', flow: null },
                 water: { rim: '#3E4A36', rim2: '#6A7452', edge: 'rgba(225,250,255,', deep: 'rgba(0,30,80,', flow: null } }[kind];
-    let any = false; for (let i = 0; i < w * h && !any; i++) if (map.t[i] === 4) any = true; if (!any) return;
+    let any = false; for (let b = -3; b < h + 3 && !any; b++) for (let a = -3; a < w + 3; a++) if (at(a, b) === 4) { any = true; break; } if (!any) return;
     // 1) 점마다 값 (칸 가운데에서의 거리로 · 1 = 웅덩이 한가운데, 0.5 = 칸 경계 쯤)
     const F = new Float32Array(GW * GH), F0 = Math.PI * S2;
     // v389 물 칸이 3칸 안에 없는 칸은 7×7 거리 계산을 건너뜀 (값 0 그대로 · 잡음은 그대로 계산 → 그림 똑같음)
-    const near = new Uint8Array(w * h); for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (map.t[yy * w + xx] === 4) for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a2 = xx + i, b2 = yy + j; if (a2 >= 0 && b2 >= 0 && a2 < w && b2 < h) near[b2 * w + a2] = 1; }
+    const near = new Uint8Array(w * h); for (let yy = -3; yy < h + 3; yy++) for (let xx = -3; xx < w + 3; xx++) if (at(xx, yy) === 4) for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a2 = xx + i, b2 = yy + j; if (a2 >= 0 && b2 >= 0 && a2 < w && b2 < h) near[b2 * w + a2] = 1; }
     for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
       const X = (gx + 0.5) * P / TS, Y = (gy + 0.5) * P / TS, tx = Math.floor(X), ty = Math.floor(Y); let f = 0;
       if (near[ty * w + tx]) for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { if (at(tx + i, ty + j) !== 4) continue; const dx = tx + i + 0.5 - X, dy = ty + j + 0.5 - Y; f += Math.exp(-(dx * dx + dy * dy) / S2); }
-      F[gy * GW + gx] = f / F0 + (nz(X * 0.9, Y * 0.9, 4) - 0.5) * 0.3 + (nz(X * 3.1 + 40, Y * 3.1, 2) - 0.5) * 0.08;   // 물가가 조금씩 울퉁불퉁하게
+      F[gy * GW + gx] = f / F0 + (nz((X + OX) * 0.9, (Y + OY) * 0.9, 4) - 0.5) * 0.3 + (nz((X + OX) * 3.1 + 40, (Y + OY) * 3.1, 2) - 0.5) * 0.08;   // 물가가 조금씩 울퉁불퉁하게
     }
     const v = (gx, gy) => (gx < 0 || gy < 0 || gx >= GW || gy >= GH ? 0 : F[gy * GW + gx]);
     const T = 0.5, RIM = 0.34;   // 안쪽 경계 · 테두리 바깥 경계
@@ -1611,7 +1623,7 @@
     mx.fillStyle = '#000'; rx.fillStyle = C.rim;
     for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) { const f = v(gx, gy); if (f >= T) mx.fillRect(gx * P, gy * P, P, P); else if (f >= RIM) { rx.fillStyle = f >= (T + RIM) / 2 ? C.rim : C.rim2; rx.fillRect(gx * P, gy * P, P, P); } }
     // 2) 테두리(바위·눈·이끼) → 그 위에 웅덩이 속
-    x.drawImage(rc, 0, 0);
+    x.drawImage(rc, OX * TS, OY * TS);
     const [lc, lx] = mk(w * TS, h * TS);
     if (pat) { lx.fillStyle = pat; lx.fillRect(0, 0, w * TS, h * TS); } else { lx.fillStyle = map.R.water; lx.fillRect(0, 0, w * TS, h * TS); }
     for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {   // 깊을수록 진하게(물·독) / 용암은 가운데가 밝게 끓음
@@ -1634,9 +1646,9 @@
       }
     }
     lx.globalCompositeOperation = 'destination-in'; lx.drawImage(mc, 0, 0); lx.globalCompositeOperation = 'source-over';
-    x.drawImage(lc, 0, 0);
+    x.drawImage(lc, OX * TS, OY * TS);
     if (kind === 'lava') {   // 테두리 바깥으로 번지는 열기 그림자 (붉은 기운)
-      x.save(); x.globalCompositeOperation = 'lighter';
+      x.save(); x.translate(OX * TS, OY * TS); x.globalCompositeOperation = 'lighter';
       for (let gy = 0; gy < GH; gy += 2) for (let gx = 0; gx < GW; gx += 2) { const f = v(gx, gy); if (f > 0.16 && f < RIM) { x.fillStyle = `rgba(120,30,0,${((f - 0.16) * 0.9).toFixed(3)})`; x.fillRect(gx * P, gy * P, P * 2, P * 2); } }
       x.restore();
     }
@@ -1672,25 +1684,27 @@
     clearTimeout(nearT); if (!map || !map.gates) return;
     nearT = setTimeout(() => {
       [...new Set(map.gates.map(g => g.to))].slice(0, 6).forEach(id => {
-        const M = MAPBY[id]; if (!M || mapCache[id]) return; const m = { M }, tx = texOf(m), rr = realRegion(m);
+        const M = MAPBY[id]; if (!M || mapCache[id]) return; const m = { M }, tx = texOf(m).concat(...(M.parts || []).slice(1).map(p => { const g = realRegion(m, p); return g == null ? [] : REAL.tex(g); })), rr = realRegion(m);
         tx.concat(rr == null ? [] : REAL.tex(rr), M.hell && LAVA_ART ? POOL_ART[poolKind(m, tx[2])].slice(0, 2) : [], vilArt(M) || [], M.kind === 'village' ? DUNGEON_KEYS : POND_REG.includes(M.region) && !M.hell ? POND_KEYS : []).forEach(n => warm(n));
       });
     }, 1200);
   }
   /* v572 현실감 있는 바닥을 쓰는 사냥터 = 분위기(moodOf)가 있는 보통 사냥터 · 던전과 마을은 예전 방법 · 강가는 모래밭(3)과 풀밭(0) 무늬 */
   const noImg = n => { const e = V79[n]; return !!(e && e.bad); };
-  function realRegion(map) {
-    const M = map.M; if (!REAL || M.kind !== 'field' || !moodOf(M)) return null; const rv = riverOf(M), r = rv === 'sand' ? 3 : rv === 'hill' ? 0 : M.region;
+  function realRegion(map, M = map.M) {
+    if (!REAL || M.kind !== 'field' || !moodOf(M)) return null; const rv = riverOf(M), r = rv === 'sand' ? 3 : rv === 'hill' ? 0 : M.region;
     return REAL.has('rl_g' + r) ? r : null;
   }
   function paintGround(map) {
     if (map.blk) { map.blk.forEach(([x, y, v]) => map.set(x, y, v)); map.blk = null; }   // v459 땅을 다시 그릴 때는 덤불로 막은 칸을 되돌리고 regionDeco 가 같은 자리에 다시 막음
-    const { w, h, R, at } = map, [c, x] = mk(w * TS, h * TS), rnd = seeded('paint-' + map.id), nz = noise2('nz-' + map.id);
-    const px = (X, Y, ww, hh, col) => { x.fillStyle = col; x.fillRect(X, Y, ww, hh); }, river = riverOf(map.M);
+    const { w, h, R, at } = map, [c, x] = mk(Math.round(w * TS * (map.q || 1)), Math.round(h * TS * (map.q || 1))), rnd = seeded('paint-' + map.id), nz = noise2('nz-' + map.id);
+    if (map.q && map.q < 1) x.scale(map.q, map.q);
+    const px = (X, Y, ww, hh, col) => { x.fillStyle = col; x.fillRect(X, Y, ww, hh); }, river = riverOf(map.M), ZN = map.zt && map.zn, zo = (X, Y) => ZN[map.zt[Y * w + X]];
     const isPath = v => v === 1 || v === 7, G0 = R.ground[0], G1 = R.ground[1], dark = shade(G0, -0.18), light = shade(G0, 0.16);
     map.water = []; map.objs = (map.objs || []).filter(o => o.sign || o.way); map.glows = [];   // v151 고침: 재질 그림을 다 받아 다시 그릴 때 비석·입구 바위(sign)가 사라지던 것
     // v80 Meshy 재질 그림 (땅·길·물 192px 이어 붙는 무늬). 아직 안 불러왔으면 옛 색 무늬로 그리고, 다 불러오면 다시 그림
-    const rlR = realRegion(map), RLT = rlR == null ? [] : REAL.tex(rlR);
+    const rlR = realRegion(map), ZL = []; if (rlR != null && map.zn) map.zn.forEach((z, k) => { const g = realRegion(map, z.part), o = ZL.find(q => q.region === g); if (o) o.ids.push(k); else ZL.push({ region: g, n: REAL.tex(g), ids: [k] }); });
+    const RLT = rlR == null ? [] : ZL.length ? [...new Set(ZL.flatMap(z => z.n))] : REAL.tex(rlR);
     const TX = texOf(map), NEED = TX.concat(RLT, river === 'sand' ? ['r0m_ground'] : [], map.rt ? window.GoRPGRealTown.need(map) : map.ext && map.paintV ? [vilArt(map.M)] : [], map.cityWall ? wallImgs(map.cityWall) : [], (map.ponds || []).map(p => p.k), (map.dgs || []).filter(d => !d.fort).map(d => d.k), LAVA_ART && map.M.hell ? POOL_ART[poolKind(map, texOf(map)[2])].slice(0, 2) : []), ok = NEED.every(n => img79(n) || RLT.includes(n) && noImg(n)), RL = ok && RLT.length && RLT.every(n => img79(n)), pat = ok ? (extTex(map, TX) || TX.map(n => img79(n))).map(im => x.createPattern(im, 'repeat')) : null;
     if (!ok && !map.texWait) {   // v82 고침: 이미 받은 그림은 기다릴 수에서 빼야 함 (전에는 하나라도 먼저 받아져 있으면 영영 다시 안 그렸음)
       map.texWait = true; const need = NEED.filter(n => !img79(n) && !(RLT.includes(n) && noImg(n))); let left = need.length;
@@ -1699,6 +1713,9 @@
     }
     const RT = !!map.rt; const GW = window.GoRPGGround, base = g => { window.GoRPGRealTown.ground(map, g, { mk, img79, seeded, noise2 }); if (map.cityWall && map.cityWall.inner) paintCityWall(map, g, 'g'); }; map.gsoft = 0; map.gjob = 0;   // v574
     if (RT) { if (GW.bad || !ok && map.gtry++ > 1) base(x); else if (!ok) { map.gsoft = 1; map.gtry = map.gtry || 1; } else GW.under(map, x, NEED, { img79, mk, wallImgs }, base); }   // 밑바탕은 일꾼이 그려 나중에 밑에 깔고, 여기서는 그 위에 얹는 것만 그림 (gwork.js)
+    const BIG = ZL.length && (map.sz > 50 || ZL.length > 1);   // 합친 사냥터의 땅은 일꾼이 그려 밑에 깖 (화면이 멈추지 않게)
+    if (BIG) { map.gtry = map.gtry || 0; if (!ok && map.gtry++ < 2) map.gsoft = 1; else if (RL) GW.field(map, x, RLT, { img79, mk }, g => REAL.field(Object.assign(Object.create(map), { Z: ZL, M: {} }), g, { mk, TS, img79, noise2 }), ZL); }
+    const LATE = BIG && (map.gsoft || RL);
     if (ok && !RL && !RT) {   // 1) 땅 = 재질 무늬 + 큰 얼룩(밝게·어둡게)으로 단조로움 깨기
       x.fillStyle = pat[0]; x.fillRect(0, 0, w * TS, h * TS);
       if (river === 'sand') {   // v474 강가 모래밭 위에 풀밭이 군데군데 (칸마다 진하기를 정해 부드럽게 늘림)
@@ -1712,7 +1729,7 @@
       x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(nc, 0, 0, w * TS, h * TS); x.restore();
     }
     // 1) 땅: 큰 얼룩 무늬(잡음) + 8px 조각 무늬
-    if (!ok && !RT) for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
+    if (!ok && !RT && !LATE) for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
       for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
         const gx = tx * 4 + i, gy = ty * 4 + j, n = nz(gx, gy, 6) * 0.7 + rnd() * 0.3;
         px(tx * TS + i * 8, ty * TS + j * 8, 8, 8, n < 0.35 ? shade(G1, -0.06) : n < 0.62 ? G1 : n < 0.85 ? G0 : light);
@@ -1721,10 +1738,10 @@
     // 2) 길: 가장자리 울퉁불퉁 + 테두리 그림자 + 자갈
     const P0 = R.path, Pd = shade(P0, -0.14), Pl = shade(P0, 0.12);
     const smoothP = ok && !map.roads && map.M.kind !== 'village';
-    if (RL) REAL.path(x, map, { mk, TS, nz, G: img79(RLT[0]), D: img79(RLT[1]), region: rlR });   // v572 땅과 길을 풀 높이에 따라 섞어 그림 (realmap.js)
+    if (LATE) { /* 일꾼 */ } else if (RL) REAL.path(x, map, { mk, TS, nz, G: img79(RLT[0]), D: img79(RLT[1]), region: rlR });   // v572 땅과 길을 풀 높이에 따라 섞어 그림 (realmap.js)
     else if (smoothP) smoothPath(x, map, pat, nz, !!map.M.hell);
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
-      const v = at(tx, ty); if (RL || RT || !isPath(v)) continue;
+      const v = at(tx, ty); if (RL || RT || LATE || !isPath(v)) continue;
       if (map.roads && v === 1) continue;   // v109 마을 길은 아래 drawRoads 에서 곡선으로
       if (smoothP) continue;   // v234 사냥터 길 = 한 덩어리 부드러운 모양 (아래 smoothPath)
       const X = tx * TS, Y = ty * TS;
@@ -1747,10 +1764,10 @@
       for (let k = 0; k < 3; k++) if (rnd() < 0.5) { const a = 6 + Math.floor(rnd() * 20), b2 = 6 + Math.floor(rnd() * 20); px(X + a, Y + b2, 4, 3, shade(P0, -0.3)); px(X + a, Y + b2, 2, 1, Pl); }
     }
     const va = map.paintV && vilArt(map.M);   // v429 마을 그림을 이미 받았으면 그 밑에 가려질 길은 안 그림
-    if (!RL && !RT && map.roads && (map.ext || !(va && img79(va)))) drawRoads(x, map, ok ? pat : null, rnd, nz);
+    if (!RL && !RT && !LATE && map.roads && (map.ext || !(va && img79(va)))) drawRoads(x, map, ok ? pat : null, rnd, nz);
     // 3) 물: 깊이에 따라 진하게 · 물가 모래 테두리 · 위쪽 물보라
     const W0 = R.water, soft = map.M.kind !== 'village';   /* v234 선생님 11/29: 모든 사냥터 웅덩이(물·얼음·용암·보라 늪)를 부드러운 모양으로 */   // v152 사신의 땅 길 연못도 부드럽게   // v135 저승 용암·얼음·독늪 = 부드러운 웅덩이 (네모 칸 대신)
-    const PK = poolKind(map, TX[2]); if (LAVA_ART && soft && map.M.hell && img79(POOL_ART[PK][0]) && img79(POOL_ART[PK][1])) lavaArt(x, map, PK); else if (soft) softPool(x, map, ok ? pat[2] : null, nz, TX[2]);   // v164 저승 용암 = Gemini 용암 웅덩이 그림
+    const PK = poolKind(map, TX[2]); if (LAVA_ART && soft && map.M.hell && img79(POOL_ART[PK][0]) && img79(POOL_ART[PK][1])) lavaArt(x, map, PK); else if (soft) { if (map.gsoft) { /* 그림을 다 받은 뒤 한 번만 */ } else if (map.sz) { const S = 6, near = new Set(); for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) if (map.t[b * w + a] === 4) for (const i of [-3, 3]) for (const j of [-3, 3]) near.add(Math.floor((a + i) / S) + ',' + Math.floor((b + j) / S)); near.forEach(k => { const [a, b] = k.split(',').map(v => v * S); if (a >= 0 && b >= 0 && a < w && b < h) softPool(x, map, ok ? pat[2] : null, nz, TX[2], [a, b, Math.min(S, w - a), Math.min(S, h - b)]); }); } else softPool(x, map, ok ? pat[2] : null, nz, TX[2]); }   // v164 저승 용암 = Gemini 용암 웅덩이 그림
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
       if (at(tx, ty) !== 4 || map.pk && map.pk[ty * w + tx] === 9) continue;
       if (soft) { map.water.push([tx, ty]); continue; }
@@ -1770,18 +1787,18 @@
     // 4) 풀·꽃·돌 장식
     const grassy = !/[#](E8|F3|D6|4A|5A)/.test(G0);
     if (!RT) for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
-      const v = at(tx, ty), X = tx * TS, Y = ty * TS;
+      const v = at(tx, ty), X = tx * TS, Y = ty * TS, z = ZN && zo(tx, ty), g0 = z ? z.R.ground[0] : G0;
       if (v === 0) {
         for (let k = 0; k < 3; k++) if (rnd() < (ok ? 0.22 : 0.55)) {   // 풀잎 (V 모양) · 재질이 있으면 조금만
-          const a = 2 + Math.floor(rnd() * 26), b2 = 4 + Math.floor(rnd() * 24), col = rnd() < 0.5 ? dark : light;
-          if (grassy) { px(X + a, Y + b2, 2, 4, col); px(X + a - 2, Y + b2 + 1, 2, 3, col); px(X + a + 2, Y + b2 + 1, 2, 3, col); }
+          const a = 2 + Math.floor(rnd() * 26), b2 = 4 + Math.floor(rnd() * 24), col = z ? shade(g0, rnd() < 0.5 ? -0.18 : 0.16) : rnd() < 0.5 ? dark : light;
+          if (z ? !/[#](E8|F3|D6|4A|5A)/.test(g0) : grassy) { px(X + a, Y + b2, 2, 4, col); px(X + a - 2, Y + b2 + 1, 2, 3, col); px(X + a + 2, Y + b2 + 1, 2, 3, col); }
           else { px(X + a, Y + b2, 3, 2, col); }
         }
       }
       if (v === 5) {   // 꽃 (꽃잎 4장 + 가운데)
         for (let k = 0; k < 3; k++) if (rnd() < 0.75) {
-          const a = 4 + Math.floor(rnd() * 22), b2 = 4 + Math.floor(rnd() * 20), col = pick(R.deco);
-          px(X + a + 2, Y + b2 + 6, 2, 5, shade(G0, -0.35)); px(X + a, Y + b2 + 2, 6, 2, col); px(X + a + 2, Y + b2, 2, 6, col); px(X + a + 2, Y + b2 + 2, 2, 2, '#FFE45C'); px(X + a + 4, Y + b2 + 9, 3, 2, shade(G0, -0.25));
+          const a = 4 + Math.floor(rnd() * 22), b2 = 4 + Math.floor(rnd() * 20), col = pick((z ? z.R : R).deco);
+          px(X + a + 2, Y + b2 + 6, 2, 5, shade(g0, -0.35)); px(X + a, Y + b2 + 2, 6, 2, col); px(X + a + 2, Y + b2, 2, 6, col); px(X + a + 2, Y + b2 + 2, 2, 2, '#FFE45C'); px(X + a + 4, Y + b2 + 9, 3, 2, shade(g0, -0.25));
         }
       }
     }
@@ -1791,9 +1808,9 @@
       const v = at(tx, ty); if (v !== 2 && v !== 3) continue;
       if (map.ext && map.paintV && inArt(map, tx, ty)) continue;   // 그림 속 나무
       if (map.M.def && map.M.def.art) continue;   // v152 그림 지도(사방신·회합·전당) = 테두리는 막혀 있되 나무·바위는 안 그림
-      const kind = v === 2 ? R.block : R.block2, vr = Math.floor(rnd() * 3), spr = blockSprite(kind, vr, R);
+      const z = ZN && zo(tx, ty), R1 = z ? z.R : R, rv = z ? z.river : river, rg = z ? z.region : map.M.region, kind = v === 2 ? R1.block : R1.block2, vr = Math.floor(rnd() * 3), spr = blockSprite(kind, vr, R1);
       x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(tx * TS + 16, ty * TS + 28, 15, 6, 0, 0, Math.PI * 2); x.fill();
-      map.objs.push({ img: spr, x: tx * TS - 16, y: ty * TS - 40, sy: (ty + 1) * TS - 2, kind, tx, ty, alt: 'obj_r' + (river ? 0 : map.M.region) + '_' + (v === 2 ? 1 : 2), alt2: map.M.hell ? null : map.ext && LOOK[map.id] != null ? envPick(LOOK[map.id], v, tx, ty) || (v === 2 ? 'env_tB' : 'env_rA') : envPick(river ? 'river_' + river : map.M.region, v, tx, ty) });
+      map.objs.push({ img: spr, x: tx * TS - 16, y: ty * TS - 40, sy: (ty + 1) * TS - 2, kind, tx, ty, alt: 'obj_r' + (rv ? 0 : rg) + '_' + (v === 2 ? 1 : 2), alt2: map.M.hell ? null : map.ext && LOOK[map.id] != null ? envPick(LOOK[map.id], v, tx, ty) || (v === 2 ? 'env_tB' : 'env_rA') : envPick(rv ? 'river_' + rv : rg, v, tx, ty) });
       if (kind === 'crystal') map.glows.push({ x: tx * TS + 16, y: ty * TS + 6, r: 70, col: '#B08AFF' });
       if (kind === 'lavarock') map.glows.push({ x: tx * TS + 16, y: ty * TS + 18, r: 40, col: '#FF6A3D' });
     }
@@ -1852,7 +1869,8 @@
   // 작은 지도 (1칸 = 1점)
   function paintMini(map) {
     const { w, h, R, at } = map, [c, x] = mk(w, h), col = { 0: R.ground[0], 1: R.path, 2: shade(R.ground[0], -0.45), 3: shade(R.ground[0], -0.35), 4: R.water, 5: R.ground[0], 6: '#B8A080', 7: '#FFD27A', 8: '#9AD8F5', 9: '#FF8A3D', 10: '#B8A080', 11: '#9AE6FF' };
-    for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { x.fillStyle = col[at(i, y)] || R.ground[0]; x.fillRect(i, y, 1, 1); }
+    const zc = map.zt && map.zn.map(z => Object.assign({}, col, { 0: z.R.ground[0], 1: z.R.path, 2: shade(z.R.ground[0], -0.45), 3: shade(z.R.ground[0], -0.35), 5: z.R.ground[0] }));
+    for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const C = zc ? zc[map.zt[y * w + i]] : col; x.fillStyle = C[at(i, y)] || C[0]; x.fillRect(i, y, 1, 1); }
     return c;
   }
 
@@ -2525,5 +2543,5 @@
   }
 
   registerCustom([]);   // v150 사신의 땅 20장은 서버 지도 목록이 없어도(체험 모드) 늘 있게
-  window.__GoRPGParts = { envSize, fig: { wornBoots, hwImg, nOfIt, HW_FIT, wpPick, swBox }, warm, VX, VY, VXf, VYf, RB_ART, warmNear, drawPic, registerCustom, arrivePos, gateAt, gatePos, dungeonAt, CUSTOM, previewMap, drawMapObj, texOf, moodOf, POND, DUNGEON, DUNGEON_KEYS, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, itemImg, seeded, clamp, rand, pick, dist, fmtN, shade, mk, MAPBY, SOLID, W, H, TS, SAVE_V, GAME };
+  window.__GoRPGParts = { zoneAt, envSize, fig: { wornBoots, hwImg, nOfIt, HW_FIT, wpPick, swBox }, warm, VX, VY, VXf, VYf, RB_ART, warmNear, drawPic, registerCustom, arrivePos, gateAt, gatePos, dungeonAt, CUSTOM, previewMap, drawMapObj, texOf, moodOf, POND, DUNGEON, DUNGEON_KEYS, loadImages, imgOk, img79, getMap, solidAt, monSprite, avatarSprite, itemIcon, itemImg, seeded, clamp, rand, pick, dist, fmtN, shade, mk, MAPBY, SOLID, W, H, TS, SAVE_V, GAME };
 })();

@@ -29,8 +29,9 @@ window.GoRPGReal = (() => {
   /** 이 사냥터가 쓰는 무늬 두 장 [땅, 길] */
   const tex = region => ['rl_g' + region, 'rl_d' + region];
 
+  /* 합친 사냥터(bigmap.js): T0.Z = { L: [{ region, G, D }], at(x, y) 그 칸의 구역 } 이면 구역마다 땅 무늬가 다름 · T0.q = 그림 배율 (150칸 맵은 2/3 크기로 그려 메모리를 아낌) */
   function path(x, map, T0) {
-    const { mk, TS, nz, G, D, region } = T0, K = Object.assign({}, C0, CF[region]), { w, h, at } = map, W = w * TS, H = h * TS, P = 4, GW = W / P, GH = H / P;
+    const { mk, TS, nz, region } = T0, q0 = T0.q || 1, ZL = (T0.Z && T0.Z.L || [T0]).map(z => ({ region: z.region, G: z.G, D: z.D, K: Object.assign({}, C0, CF[z.region]) })), K = ZL[0].K, { w, h, at } = map, W = w * TS, H = h * TS, P = 4, GW = W / P, GH = H / P;
     const id = String(map.id), r = rng(w * 7 + h * 13 + id.length * 99 + (+id.replace(/\D/g, '') || 1));
     const raw = new Uint8Array(GW * GH), F = new Float32Array(GW * GH);
     // 1) 길 자리
@@ -62,47 +63,58 @@ window.GoRPGReal = (() => {
       M[i] = nz(X1 * 1.1 + 50, Y1 * 1.1 + 20, 7); B[i] = nz(X1 * 1.3 + 300, Y1 * 1.3 + 90, 4) * 0.65 + nz(X1 * 3.1 + 30, Y1 * 3.1, 2) * 0.35;   // 큰 얼룩 · 맵마다 다르게 (이어 붙은 티 없애기)
     }
     // 3) 땅과 흙을 섞음 (줄마다 네 값을 미리 이어 두고 옆으로만 잇기)
-    const mkT = im => { const [, g] = mk(W, H); g.fillStyle = g.createPattern(im, 'repeat'); g.fillRect(0, 0, W, H); return g.getImageData(0, 0, W, H); }, ga = mkT(G), g = ga.data, d = mkT(D).data;
-    const UI = new Int32Array(W), UA = new Float32Array(W); for (let X = 0; X < W; X++) { let u = X / P - 0.5; u = u < 0 ? 0 : u > GW - 1.01 ? GW - 1.01 : u; UI[X] = u | 0; UA[X] = u - UI[X]; }
-    const rF = new Float32Array(GW), rM = new Float32Array(GW), rB = new Float32Array(GW), rQ = new Float32Array(GW), gr = K.gr, KB = K.br, KM = K.mid * 0.9, KD = K.dry, KR = K.rut * 0.3, b1 = K.b0 + 0.12;
-    for (let Y = 0; Y < H; Y++) {
-      let v = Y / P - 0.5; v = v < 0 ? 0 : v > GH - 1.01 ? GH - 1.01 : v; const j = v | 0, e1 = v - j, e0 = 1 - e1, k0 = j * GW, k1 = k0 + GW;
+    const OW = Math.round(W * q0), OH = Math.round(H * q0), mkT = im => { const a = im.naturalWidth || im.width, b = im.naturalHeight || im.height, [, g] = mk(a, b); g.drawImage(im, 0, 0); return { a, b, d: g.getImageData(0, 0, a, b).data }; };
+    ZL.forEach(z => { z.g = mkT(z.G); z.d = mkT(z.D); });
+    let ZN = null; if (ZL.length > 1) { ZN = new Uint8Array(GW * GH); for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) { const X = (gx + 0.5) * P / TS, Y = (gy + 0.5) * P / TS, a = (nz(X + 900, Y + 70, 5) - 0.5) * 7 + (nz(X * 3 + 60, Y * 3 + 500, 2) - 0.5) * 2.4, b = (nz(X + 20, Y + 700, 5) - 0.5) * 7 + (nz(X * 3 + 800, Y * 3 + 33, 2) - 0.5) * 2.4; ZN[gy * GW + gx] = T0.Z.at(Math.max(0, Math.min(w - 1, X + a | 0)), Math.max(0, Math.min(h - 1, Y + b | 0))); } }   // 구역 사이가 들쭉날쭉하게 섞임
+    const JT = new Uint8Array(8192); if (ZN) for (let i = 0; i < 8192; i++) { const c = () => Math.min(6, (r() + r()) * 3.5 | 0); JT[i] = c() | c() << 3; }   // 구역 경계: 점마다 조금씩 어긋나게 읽어 두 땅이 흩어지며 섞이게
+    const UI = new Int32Array(OW), UA = new Float32Array(OW), UX = new Int32Array(OW), UZ = new Int32Array(OW); for (let X = 0; X < OW; X++) { const X2 = X / q0; UX[X] = X2 | 0; UZ[X] = Math.min(GW - 1, X2 / P | 0); let u = X2 / P - 0.5; u = u < 0 ? 0 : u > GW - 1.01 ? GW - 1.01 : u; UI[X] = u | 0; UA[X] = u - UI[X]; }
+    const rF = new Float32Array(GW), rM = new Float32Array(GW), rB = new Float32Array(GW), rQ = new Float32Array(GW), BD = 128; let gr, KB, KM, KD, KR, b1, b00, KBR, TG, TDD, ta, tb, tc, td, gz = -1;
+    const pickZ = z => { const k = ZL[z].K; gz = z; gr = k.gr; KB = k.br; KM = k.mid * 0.9; KD = k.dry; KR = k.rut * 0.3; b00 = k.b0; b1 = k.b0 + 0.12; KBR = k.bare; TG = ZL[z].g.d; ta = ZL[z].g.a; tb = ZL[z].g.b; TDD = ZL[z].d.d; tc = ZL[z].d.a; td = ZL[z].d.b; }; pickZ(0);
+    for (let Y0 = 0; Y0 < OH; Y0 += BD) { const bh = Math.min(BD, OH - Y0), ga = x.createImageData(OW, bh), g = ga.data;   // 띠로 나누어 그림 (메모리를 아낌)
+    for (let Yo = 0; Yo < bh; Yo++) {
+      const Y = (Y0 + Yo) / q0, Yi = Y | 0, zr = Math.min(GH - 1, Y / P | 0) * GW; let v = Y / P - 0.5; v = v < 0 ? 0 : v > GH - 1.01 ? GH - 1.01 : v; const j = v | 0, e1 = v - j, e0 = 1 - e1, k0 = j * GW, k1 = k0 + GW;
       for (let a = 0; a < GW; a++) { rF[a] = F[k0 + a] * e0 + F[k1 + a] * e1; rM[a] = M[k0 + a] * e0 + M[k1 + a] * e1; rB[a] = B[k0 + a] * e0 + B[k1 + a] * e1; rQ[a] = Q[k0 + a] * e0 + Q[k1 + a] * e1; }
-      for (let X = 0, q = Y * W * 4; X < W; X++, q += 4) {
+      for (let X = 0, q = Yo * OW * 4; X < OW; X++, q += 4) {
+        if (ZN) { const jt = JT[(X * 73 + (Y0 + Yo) * 1217 + (X >> 3) * ((Y0 + Yo) | 1)) & 8191]; let zi = zr + UZ[X] + (jt & 7) - 3 + ((jt >> 3) - 3) * GW; if (zi < 0 || zi >= ZN.length) zi = zr + UZ[X]; const z = ZN[zi]; if (z !== gz) pickZ(z); } const gi = ((Yi % tb) * ta + UX[X] % ta) * 4, di = ((Yi % td) * tc + UX[X] % tc) * 4;
         const i = UI[X], a1 = UA[X], a0 = 1 - a1, s = rF[i] * a0 + rF[i + 1] * a1, mm = rM[i] * a0 + rM[i + 1] * a1, b = rB[i] * a0 + rB[i + 1] * a1;
-        const gl = (g[q] + g[q + 1]) / 510, dl = (d[q] + d[q + 1]) / 510;
+        const gl = (TG[gi] + TG[gi + 1]) / 510, dl = (TDD[di] + TDD[di + 1]) / 510;
         let t = ss(-0.06, 0.11, s + (dl - 0.5) * 0.2 - (gr ? (gl - 0.4) * 0.62 : (gl - 0.5) * 0.2));   // 풀 높이로 섞음: 풀잎이 흙 위로 삐져나옴
-        if (b > K.b0) { const bare = Math.min(1, ss(K.b0, b1, b) * K.bare), t2 = ss(0.25, 0.75, bare + (dl - 0.5) * 0.7 - (gr ? (gl - 0.42) * 1.5 : 0)) * bare; if (t2 > t) t = t2; }   // 풀이 닳은 흙 자리
+        if (b > b00) { const bare = Math.min(1, ss(b00, b1, b) * KBR), t2 = ss(0.25, 0.75, bare + (dl - 0.5) * 0.7 - (gr ? (gl - 0.42) * 1.5 : 0)) * bare; if (t2 > t) t = t2; }   // 풀이 닳은 흙 자리
         const e = s <= -0.24 ? 0 : ss(-0.24, -0.02, s); let rut = 0;
         if (s > -0.4) { const ds = (rQ[i] * a0 + rQ[i + 1] * a1) * P; if (ds > 48 && KM) { const mid = ss(48, 62, ds); t *= 1 - ss(0.45, 0.62, mid * 0.66 + (b - 0.5) * 0.9 + (gl - 0.4) * 1.1 - 0.02) * KM; } const z = (ds - 32) / 6; rut = gau(z * z) * (0.6 + b * 0.5); }   // 길 한가운데 드문 풀 · 바퀴 자국
         const gk = gr ? (1.06 + mm * 0.34) * (1 - e * 0.14) * (1.16 - gl * 0.42) * KB : 0.9 + mm * 0.2, dry = (ss(0.55, 0.8, mm) * 0.35 + e * 0.22) * KD;
-        let R1 = g[q] * gk, G1 = g[q + 1] * gk, B1 = g[q + 2] * gk; if (dry > 0) { const L = (R1 + G1) * 0.5; R1 += (L * 1.12 - R1) * dry; G1 += (L * 1.02 - G1) * dry; B1 += (L * 0.62 - B1) * dry; }
-        if (t > 0) { const z = (s - 0.055) / 0.045, dk = (0.98 + mm * 0.2) * (1 - 0.26 * gau(z * z)) * (1 - rut * KR), t0 = 1 - t, t1 = dk * t; R1 = R1 * t0 + d[q] * t1; G1 = G1 * t0 + d[q + 1] * t1; B1 = B1 * t0 + d[q + 2] * t1; }
-        g[q] = R1; g[q + 1] = G1; g[q + 2] = B1;
+        let R1 = TG[gi] * gk, G1 = TG[gi + 1] * gk, B1 = TG[gi + 2] * gk; if (dry > 0) { const L = (R1 + G1) * 0.5; R1 += (L * 1.12 - R1) * dry; G1 += (L * 1.02 - G1) * dry; B1 += (L * 0.62 - B1) * dry; }
+        if (t > 0) { const z = (s - 0.055) / 0.045, dk = (0.98 + mm * 0.2) * (1 - 0.26 * gau(z * z)) * (1 - rut * KR), t0 = 1 - t, t1 = dk * t; R1 = R1 * t0 + TDD[di] * t1; G1 = G1 * t0 + TDD[di + 1] * t1; B1 = B1 * t0 + TDD[di + 2] * t1; }
+        g[q] = R1; g[q + 1] = G1; g[q + 2] = B1; g[q + 3] = 255;
       }
     }
-    x.putImageData(ga, 0, 0);
-    scatter(x, map, { TS, K, r, F, GW, GH, P, W, H, region });
+    x.putImageData(ga, 0, Y0); }
+    scatter(x, map, { TS, r, F, GW, GH, P, W, H, multi: !!ZN, zk: (X, Y) => ZL[ZN ? ZN[Math.min(GH - 1, Y / P | 0) * GW + Math.min(GW - 1, X / P | 0)] : 0] });
   }
   // 가장자리 풀포기, 잔돌, 들꽃
-  function scatter(x, map, { TS, K, r, F, GW, GH, P, W, H, region }) {
-    const { w, h, at } = map, C = K.tc, L = [], samp = (X, Y) => F[Math.min(GH - 1, Y / P | 0) * GW + Math.min(GW - 1, X / P | 0)];
-    const tuft = (X, Y, s) => {
+  /* 합친 사냥터: map.Z = [{ region, n: [땅, 길], ids: [구역 번호] }] · map.zt = 칸마다 구역 번호 */
+  function field(map, x, { mk, TS, img79, noise2 }) {
+    const L = map.Z.map(z => ({ region: z.region, G: img79(z.n[0]), D: img79(z.n[1]) })), of = []; map.Z.forEach((z, i) => z.ids.forEach(k => { of[k] = i; }));
+    path(x, map, { mk, TS, nz: noise2('nz-' + map.id), region: L[0].region, q: map.q || 1, Z: { L, at: (a, b) => (map.zt ? of[map.zt[b * map.w + a]] : 0) } });
+  }
+  function scatter(x, map, { TS, r, F, GW, GH, P, W, H, zk, multi }) {
+    const { w, h, at } = map, L = [], samp = (X, Y) => F[Math.min(GH - 1, Y / P | 0) * GW + Math.min(GW - 1, X / P | 0)];
+    const tuft = (X, Y, s) => { const C = zk(X, Y).K.tc;
       x.fillStyle = 'rgba(28,24,10,.28)'; x.beginPath(); x.ellipse(X + 2, Y, s * 0.55, s * 0.18, 0, 0, 7); x.fill(); const n = 9 + r() * 9 | 0;
       for (let i = 0; i < n; i++) { const k = (i / (n - 1) - 0.5) + (r() - 0.5) * 0.2, l = s * (0.6 + r() * 0.6) * (1 - Math.abs(k) * 0.55), bx = X + k * s * 0.5, ex = bx + k * s * 1.1, ey = Y - l, g = x.createLinearGradient(bx, Y, ex, ey); g.addColorStop(0, '#38431E'); g.addColorStop(0.6, C[r() * 4 | 0]); g.addColorStop(1, '#C2C98A'); x.fillStyle = g; x.beginPath(); x.moveTo(bx - 0.9, Y); x.quadraticCurveTo(bx - 0.6, Y - l * 0.6, ex, ey); x.quadraticCurveTo(bx + 1.1, Y - l * 0.55, bx + 0.9, Y); x.fill(); }
     };
     const stone = (X, Y, s) => {
-      const n = 7, R = Array.from({ length: n }, () => 0.78 + r() * 0.34), k = (0.8 + r() * 0.35) * STONE[region];
+      const n = 7, R = Array.from({ length: n }, () => 0.78 + r() * 0.34), k = (0.8 + r() * 0.35) * STONE[zk(X, Y).region];
       const sh = (dx, dy, m, f) => { x.beginPath(); for (let i = 0; i <= n; i++) { const p = j => { const t = (j % n) / n * 6.283; return [X + dx + Math.cos(t) * R[j % n] * s * m, Y + dy + Math.sin(t) * R[j % n] * s * 0.68 * m]; }, [a, b] = p(i), [c, e] = p(i + 1); if (i) x.quadraticCurveTo(a, b, (a + c) / 2, (b + e) / 2); else x.moveTo((a + c) / 2, (b + e) / 2); } x.fillStyle = f; x.fill(); };
       sh(s * 0.3, s * 0.35, 1.1, 'rgba(28,20,8,.4)'); const g = x.createLinearGradient(X - s * 0.4, Y - s * 0.7, X + s * 0.4, Y + s * 0.7), q = a => `rgb(${a * k * 1.02 | 0},${a * k * 0.98 | 0},${a * k * 0.88 | 0})`; g.addColorStop(0, q(196)); g.addColorStop(0.5, q(150)); g.addColorStop(1, q(84)); sh(0, 0, 1, g);
     };
     for (let k = 0; k < W * H / 52; k++) {
-      const X = r() * W, Y = r() * H, f = samp(X, Y), u = r(); if (at(X / TS | 0, Y / TS | 0) === 4) continue;
+      const X = r() * W, Y = r() * H, f = samp(X, Y), u = r(); if (at(X / TS | 0, Y / TS | 0) === 4) continue; const K = zk(X, Y).K;
       if (!K.gr && u < 1 - K.st) continue;
       if (K.gr && f > -0.16 && f < 0.03 && u < 0.24) L.push([Y, 0, X, 5 + r() * 9]); else if (f > -0.1 && f < 1.4 && u < (f < 0.2 ? 0.34 : 0.13)) L.push([Y, 1, X, 0.8 + r() * r() * r() * (f < 0.25 ? 6.5 : 3.4)]); else if (K.gr && f < -0.2 && u < 0.006) L.push([Y, 0, X, 8 + r() * 8]); else if (f < -0.2 && u < 0.0072) L.push([Y, 1, X, 2 + r() * 5]);
     }
-    for (let k = 0; k < w * h / 70 * K.fl; k++) {
-      const X0 = r() * W, Y0 = r() * H, c = [['#E9E4D0', '#D8B84A'], ['#D9C25A', '#A97F2A'], ['#B9A6CF', '#E3D27A']][r() * 3 | 0];
+    const fl = zk(0, 0).K.fl, mono = !multi; for (let k = 0; k < w * h / 70 * (mono ? fl : 2.6); k++) {
+      const X0 = r() * W, Y0 = r() * H; if (!mono && r() * 2.6 >= zk(X0, Y0).K.fl) continue; const c = [['#E9E4D0', '#D8B84A'], ['#D9C25A', '#A97F2A'], ['#B9A6CF', '#E3D27A']][r() * 3 | 0];
       for (let i = 0; i < 5 + r() * 12; i++) { const a = r() * 6.28, q = Math.sqrt(r()) * 44, X = X0 + Math.cos(a) * q, Y = Y0 + Math.sin(a) * q * 0.7; if (X < 0 || Y < 0 || X >= W || Y >= H || samp(X, Y) > -0.22 || at(X / TS | 0, Y / TS | 0) === 4) continue; L.push([Y, 2, X, c]); }
     }
     L.sort((a, b) => a[0] - b[0]).forEach(([Y, k, X, s]) => {
@@ -121,5 +133,5 @@ window.GoRPGReal = (() => {
   /* 몬스터 공격 여섯 장면: ma_<이름>.webp = [몸을 뒤로, 힘껏 당김, 내지르기, 맞는 순간, 뒤따름, 돌아옴] · 값 = [칸 너비, 칸 높이, 발 높이, 몸 가운데] (v584 · 만들기 = 작업도구/스킬현실감_v584/도구/atk.py) */
   const ATK = /*ATK*/{"mon_r1_0":[209,158,157,117],"mon_r2_4":[209,158,157,117],"mon_r3_4":[209,158,157,117],"mon_r6_4":[209,158,157,117],"ju_tiger":[208,147,146,117],"mon_r0_8":[176,171,170,73],"mon_r3_7":[176,171,170,73],"mon_r4_1":[176,171,170,73],"mon_r5_4":[176,171,170,73],"mon_r6_6":[176,171,170,73],"mon_r7_5":[176,171,170,73],"mon_r8_7":[176,171,170,73],"wae_samurai":[175,163,162,62],"cn_bifang":[186,152,151,70],"cn_camel":[204,142,141,100],"cn_fox":[199,143,142,86],"cn_goldmonkey":[260,158,157,134],"cn_jiangshi":[143,152,151,60],"cn_lion":[200,146,145,103],"cn_nian":[198,148,147,105],"cn_panda":[192,146,145,74],"cn_qiongqi":[207,143,142,105],"cn_taotie":[229,152,151,124],"cn_terra":[199,142,141,84],"cn_xiangliu":[220,151,150,123],"dot_fox15":[242,153,152,125],"dot_fox26":[242,153,152,125],"dot_fox54":[242,153,152,125],"dot_fox64":[242,153,152,125],"dot_fox75":[242,153,152,125],"dot_jang8":[167,147,146,85],"dot_jang33":[167,147,146,85],"dot_jang43":[167,147,146,85],"fo_qing_bow":[114,159,158,45],"fo_qing_horse":[173,152,151,96],"hell10_mob":[162,142,141,69],"hell10_mob2":[140,146,145,59],"hell1_mob":[207,166,165,71],"hell1_mob2":[219,172,171,88],"hell2_mob":[151,143,142,67],"hell2_mob2":[165,148,147,66],"hell3_mob":[156,142,141,70],"hell3_mob2":[192,144,143,74],"hell4_mob":[200,152,151,70],"hell4_mob2":[203,147,146,70],"hell5_mob":[182,148,147,75],"hell5_mob2":[190,145,144,67],"hell6_mob":[225,149,148,111],"hell6_mob2":[224,156,155,80],"hell7_mob":[207,151,150,71],"hell7_mob2":[194,152,151,63],"hell8_mob":[219,147,146,80],"hell8_mob2":[239,147,146,82],"hell9_mob":[189,152,151,82],"hell9_mob2":[172,157,156,72],"jp_kappa":[179,153,152,74],"jp_kasa":[179,147,146,72],"jp_monkey":[224,166,165,93],"jp_nekomata":[224,152,151,114],"jp_tengu":[193,143,142,78],"jp_wall":[197,152,151,78],"jp_weasel":[290,144,143,150],"ju_bear":[216,167,166,106],"ju_elk":[189,152,151,95],"ju_falcon":[210,186,185,117],"ju_fox":[221,137,136,129],"ju_ginseng":[163,146,145,72],"ju_hedgehog":[201,161,160,100],"ju_mangus":[184,159,158,77],"jp_oni":[212,163,162,75],"jp_raiju":[221,138,137,124],"jp_snow":[148,144,143,67],"jp_spider":[200,130,129,91],"jp_tanuki":[158,152,151,82],"ju_rat":[226,147,146,117],"ju_snake":[173,111,110,86],"ju_weasel":[194,141,140,105],"ju_yeruri":[178,143,142,69],"mon_r0_0":[229,149,148,124],"mon_r2_0":[229,149,148,124],"mon_r3_0":[229,149,148,124],"mon_r4_0":[229,149,148,124],"mon_r5_0":[229,149,148,124],"mon_r6_0":[229,149,148,124],"mon_r7_0":[229,149,148,124],"mon_r0_1":[151,152,151,71],"mon_r0_4":[151,152,151,71],"mon_r6_1":[151,152,151,71],"mon_r0_2":[172,152,151,88],"mon_r1_1":[172,152,151,88],"mon_r2_2":[172,152,151,88],"mon_r7_1":[172,152,151,88],"mon_r0_5":[219,115,114,123],"mon_r0_6":[217,151,150,98],"mon_r1_3":[217,151,150,98],"mon_r5_1":[217,151,150,98],"mon_r6_2":[217,151,150,98],"mon_r7_2":[217,151,150,98],"mon_r8_1":[217,151,150,98],"mon_r1_2":[163,152,151,66],"mon_r1_8":[163,152,151,66],"mon_r2_3":[163,152,151,66],"mon_r5_2":[163,152,151,66],"mon_r7_7":[163,152,151,66],"mon_r8_2":[163,152,151,66],"mon_r4_6":[214,139,138,100],"mon_r4_8":[213,151,150,105],"mon_r6_8":[213,151,150,105],"mon_r8_6":[213,151,150,105],"mon_r7_6":[220,167,166,111],"wae_bow":[120,154,153,50],"wae_captain":[133,152,151,48],"wae_cavalry":[195,150,149,97],"wae_drum":[146,151,150,51],"wae_flag":[158,148,147,51],"wae_general":[187,149,148,70],"wae_gun":[148,152,151,50],"wae_monk":[186,155,154,74],"wae_ninja":[194,161,160,71],"wae_ronin":[175,157,156,63],"wae_spear":[180,152,151,76],"mon_r1_6":[180,171,170,91],"mon_r2_7":[180,171,170,91],"mon_r5_5":[180,171,170,91],"mon_r8_4":[180,171,170,91],"mon_r2_6":[197,147,146,86],"mon_r3_6":[197,147,146,86],"mon_r5_7":[197,147,146,86],"mon_r3_3":[198,161,160,67],"mon_r3_8":[198,161,160,67],"mon_r8_5":[198,161,160,67],"mon_r4_3":[223,181,180,101],"mon_r4_4":[175,157,156,89]};
   Object.keys(ATK).forEach(k => IMG.add('ma_' + k)); 'boom splash dirt frost elec shadow holy gust slash claw blunt spark props'.split(' ').forEach(k => IMG.add('fr_' + k));
-  return { VER, ATK, MON, mon: k => (IMG.has('mv_' + k) ? MON[k] : null), IMG, tex, path, has: n => !!of(n), src: n => 'games/action/rpg/img/real/' + of(n) + '.webp?v=' + VER + (/^(fx_(gale|windblade)|n_cn_palace|cn_palace2|n_ju_palace|n_kr_gyeong|n_jp_mon)$/.test(n) ? 'b' : '') };
+  return { VER, ATK, MON, mon: k => (IMG.has('mv_' + k) ? MON[k] : null), IMG, tex, path, field, has: n => !!of(n), src: n => 'games/action/rpg/img/real/' + of(n) + '.webp?v=' + VER + (/^(fx_(gale|windblade)|n_cn_palace|cn_palace2|n_ju_palace|n_kr_gyeong|n_jp_mon)$/.test(n) ? 'b' : '') };
 })();

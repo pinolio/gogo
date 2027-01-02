@@ -34,9 +34,11 @@
       if (o && n) { out.o = o.id; out.n = E.help[o.id] = was + n; o.hn = 1; o.top = '나'; if (was < KG.CFG.PRIZE && out.n >= KG.CFG.PRIZE) { E.merit = E.merit || {}; out.merit = E.merit[o.n] = (E.merit[o.n] || 0) + 1; (E.hero = E.hero || []).unshift([Date.now(), '나', 'H', o.a, o.n, out.n]); } } const i = DM.loc.hunt(E, VL.local(), r, n, b); if (i) out.i = i; save(); return Object.assign(out, { hot: Math.round(E.hot[r]) });
     }
   };
+  /* 서버는 합치기 전 사냥터 번호를 보냄 → 합친 맵의 대표 번호로 바꿔 둠 (bigmap.js) */
+  function merged(w) { const D = window.GoRPGData, L = w.ld; ((w.rf || {}).raid || []).forEach(x => { x.st = D.sid(x.st); }); if (L) { (L.b || []).forEach(x => { x.st = D.sid(x.st); }); if (L.dig) { const o = {}; Object.keys(L.dig).forEach(k => { const s = D.sid(k); o[s] = (o[s] || 0) + L.dig[k]; }); L.dig = o; } } return w; }
   function load(force) {
     if (!force && Date.now() - W.at < 90e3) return Promise.resolve(W); if (wait) return wait;
-    return (wait = Promise.resolve().then(() => call('rpg_world_get', {}, loc.get)).then(r => { W = Object.assign(r && r.g ? r : {}, { at: Date.now() }); return W; }, () => { W.at = Date.now() - 60e3; return W; }).finally(() => { wait = null; }));
+    return (wait = Promise.resolve().then(() => call('rpg_world_get', {}, loc.get)).then(r => { W = Object.assign(r && r.g ? merged(r) : {}, { at: Date.now() }); return W; }, () => { W.at = Date.now() - 60e3; return W; }).finally(() => { wait = null; }));
   }
   // 왕의 명령: 이 길의 토벌령 · 이 마을에서 하고 있는 일
   const hotAt = id => (W.hot && GU.RS[id] != null ? W.hot[GU.RS[id]] : null);

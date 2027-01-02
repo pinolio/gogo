@@ -36,6 +36,7 @@
     KR.VIL.forEach(a => Object.keys(R[a.id] || {}).forEach(b => { if (RID[a.id + '|' + b] == null && N[a.id] < N[b]) more.push([a.id, b]); }));
     more.sort((x, y) => N[x[1]] - N[y[1]] || N[x[0]] - N[y[0]]).forEach(x => put(...x));
   }
+  Object.keys(D.ALIAS).forEach(id => { if (RS[D.ALIAS[id]] != null) RS[id] = RS[D.ALIAS[id]]; });   // 합쳐진 사냥터의 예전 번호
   const ADJ = {}; ROAD.forEach(r => { [r.a, r.b].forEach(v => (ADJ[v] = ADJ[v] || []).push(r.i)); });
   const hot0 = i => 20 + (i * 17) % 35, rise = i => CFG.RISE + (i * 5) % CFG.RISEW;   // 하루에 오르는 기세는 길마다 다름
   const lvOf = c => (c > 600000 ? 5 : c > 300000 ? 4 : c > 120000 ? 3 : c > 45000 ? 2 : 1);

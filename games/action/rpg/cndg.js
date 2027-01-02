@@ -299,7 +299,7 @@
     let stat = [];   // 진시황릉 길에 줄지어 선 병마용 (장식 · 길 십자와 가장자리는 비움)
     function statues() {
       stat = []; const m = M(); if (!m || m.nk !== 'xa' || m.nd === 'gen' || m.nd === 'boss') return; const w = G.map.w, h = G.map.h;
-      for (let y = 4; y < h - 2; y += 3) for (let x = 4; x < w - 3; x += 2) { if (Math.abs(x - w / 2) < 4 || Math.abs(y - h / 2) < 3) continue; const X1 = (x + 0.5) * TS, Y1 = (y + 0.8) * TS; if ([[-24, 0], [24, 0], [0, -20], [0, 14]].every(([a, b]) => X.stand(X1 + a, Y1 + b))) stat.push({ x: X1, y: Y1, i: (x * 7 + y * 3) % 5 === 0 ? 1 : 0, f: x < w / 2 ? 1 : -1 }); }
+      for (let y = 4; y < h - 2; y += w > 60 ? 7 : 3) for (let x = 4; x < w - 3; x += w > 60 ? 4 : 2) { if (Math.abs(x - w / 2) < 4 || Math.abs(y - h / 2) < 3) continue; const X1 = (x + 0.5) * TS, Y1 = (y + 0.8) * TS; if ([[-24, 0], [24, 0], [0, -20], [0, 14]].every(([a, b]) => X.stand(X1 + a, Y1 + b))) stat.push({ x: X1, y: Y1, i: (x * 7 + y * 3) % 5 === 0 ? 1 : 0, f: x < w / 2 ? 1 : -1 }); }
     }
     function drawStat(c, q) { const im = X.img('xa_s' + q.i); if (!im) return; const h = 74, w = h * im.naturalWidth / im.naturalHeight; c.save(); c.fillStyle = 'rgba(29,20,12,.35)'; c.beginPath(); c.ellipse(q.x, q.y - 2, w * 0.36, 8, 0, 0, TAU); c.fill(); c.translate(q.x, q.y); if (q.f < 0) c.scale(-1, 1); c.imageSmoothingEnabled = true; c.drawImage(im, -w / 2, -h, w, h); c.restore(); }
 

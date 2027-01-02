@@ -2,7 +2,7 @@
  * gogo?gogo! 서비스 워커 — 앱 설치와 오프라인 플레이를 담당합니다.
  * 파일을 고친 뒤 배포할 때는 VERSION 숫자를 올려 주세요. (설치된 앱이 새 버전을 받습니다)
  */
-const VERSION = 'gogogogo-v635';
+const VERSION = 'gogogogo-v636';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/style.css',
@@ -138,6 +138,7 @@ const SHELL = [
   './games/action/rpg/newdg.js',
   './games/action/rpg/mapname.js',
   './games/action/rpg/sidepath.js',
+  './games/action/rpg/bigmap.js',
   './games/action/rpg/mapquest.js',
   './games/action/rpg/uniq.js',
   './games/action/rpg/natgear.js',
@@ -162,7 +163,7 @@ const SHELL = [
   './games/action/rpg/fx3d.js',
   './games/action/rpg/bossfx.js',
   './games/action/rpg/skillsize.js',
-  './games/action/rpg/weapons.js', './games/action/rpg/combo.js', './games/action/rpg/skillmove.js', './games/action/rpg/wings.js', './games/action/rpg/wpskill2.js', './games/action/rpg/wpskill.js', './games/action/rpg/seasonfuse_2.js', './games/action/rpg/seasonfuse.js', './games/action/rpg/seasonfuse2.js', './games/action/rpg/seasonfuse2b.js', './games/action/rpg/seasonfuse2c.js', './games/action/rpg/attr.js', './games/action/rpg/cndg.js', './games/action/rpg/wars.js',
+  './games/action/rpg/weapons.js', './games/action/rpg/combo.js', './games/action/rpg/skillmove.js', './games/action/rpg/wings.js', './games/action/rpg/wpskill2.js', './games/action/rpg/wpskill.js', './games/action/rpg/seasonfuse_2.js', './games/action/rpg/seasonfuse.js', './games/action/rpg/seasonfuse2.js', './games/action/rpg/seasonfuse2b.js', './games/action/rpg/seasonfuse2c.js', './games/action/rpg/attr.js', './games/action/rpg/cndg.js', './games/action/rpg/wars.js', './games/action/rpg/dgbig.js',
   './games/action/rpg/game.js',
   './games/action/scfight/settings.js',
   './games/action/scfight/sfx.js',

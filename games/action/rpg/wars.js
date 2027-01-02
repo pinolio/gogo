@@ -331,7 +331,7 @@
   };
   Object.values(BF).forEach(b => b.foe.forEach(f => { f.ri = 7; f.k = 0; }));
   const DGA = { hg: 'yi', dm: 'mu', wn: 'do', bj: 'si', sr: 'kh' }, OPEN = { torch: '투구 꼭지를 맞혔다!', flag: '함대여, 쏘아라!', lamp: '밧줄을 던져라!', ember: '모두 함께 쏘아라!', wind: '지금이다, 쏘아라!' };   // 던전에서 함께 걷는 사람
-  const AT = {}; Object.keys(BF).forEach(k => { AT[BF[k].st] = k; });
+  const AT = {}; Object.keys(BF).forEach(k => { AT[window.GoRPGData.sid(BF[k].st)] = k; });
   const CFG = { HP: 1.4, BHP: 9, BATK: 1.25, GOLD: 45, EXP: 45, MAXN: 9 }, FALL = { R: 88, ME: 1.1, MON: 3 };
   const day = () => Math.floor((Date.now() + 9 * 3600e3) / 864e5);   // 한국 날짜
   const fix = s => { const w = s.war && typeof s.war === 'object' && !Array.isArray(s.war) ? s.war : {}; s.war = {}; Object.keys(BF).forEach(k => { const q = Array.isArray(w[k]) ? w[k] : null; if (q) s.war[k] = [Math.max(0, Math.floor(+q[0]) || 0), Math.max(0, Math.floor(+q[1]) || 0)]; }); };
