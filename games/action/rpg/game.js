@@ -496,7 +496,7 @@
   .rg-check { display: inline-flex; align-items: center; gap: 6px; background: #222A52; border: 2px solid #0A0E24; border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
   .rg-check input { width: 18px; height: 18px; }
   /* v351 설정 창 */
-  .rg-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .rg-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px; }
   .rg-set section { background: #1A2147; border: 2px solid #3A4A9A; border-radius: 10px; padding: 8px 10px; }
   .rg-set h4 { margin: 0 0 6px; color: #FFD23F; font-size: 15px; }
   .rg-setrow { display: grid; grid-template-columns: 96px 1fr 74px; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; color: #FFFFFF; }
@@ -1279,7 +1279,7 @@
     .rg-tt-start { font-size: 18px; padding: 7px 30px; border-radius: 26px; border-width: 2px; bottom: 20cqh; } .rg-tt-pct { font-size: 12px; bottom: 2cqh; } .rg-tt-bar { bottom: 12cqh; width: 40cqw; }
     .rg-rotate i { font-style: normal; font-size: 26px; display: inline-block; animation: rgRot 2.4s ease-in-out infinite; }
     .rg-rotate button { margin-left: auto; flex: none; border: 2px solid #1D2340; border-radius: 8px; background: #1D2340; color: #FFE45C; font-weight: 800; padding: 6px 10px; font-size: 13px; }
-    .rg-panel, .rg-panel.rg-fit { bottom: 0; max-height: 80svh; min-height: 50svh; }   /* v427 스킬·지도·던전 단계 창(rg-fit)이 화면 아래로 빠져나가던 것 */
+    .rg-panel, .rg-panel.rg-fit { bottom: 0; max-height: 80svh; min-height: 0; }   /* v427 스킬·지도·던전 단계 창(rg-fit)이 화면 아래로 빠져나가던 것 */
     .rg-chars { position: fixed; inset: auto 0 0 0; height: 80svh; z-index: 60; border-radius: 14px 14px 0 0; }   /* v427 작은 게임판 안에 갇혀 시작 버튼이 안 보이던 것 */
     .rg-chars .rg-ch-list { grid-template-columns: 1fr; }
     .rg-xgrid { grid-template-columns: 1fr; }
@@ -1311,6 +1311,33 @@
     .rg-deco .rg-bag > .rg-tabs:has(.rg-trash) { gap: 4px; margin-bottom: 7px; } .rg-deco .rg-bag > .rg-tabs:has(.rg-trash) button { font-size: clamp(10px, 2.9vw, 12px); min-height: 34px; padding: 4px 1px; border-width: 1px; letter-spacing: -.3px; }
     .rg-panel > .sub:has(~ .rg-inv) { font-size: 12px; } .rg-best { margin-bottom: 6px; } .rg-best .rg-mini { font-size: 12px; padding: 5px 9px; } .rg-best small { font-size: 11px; line-height: 1.35; }
     .rg-inv .rg-eqs small { font-size: 10.5px; } .rg-inv .rg-fig .lv { font-size: 11px; } .rg-inv .rg-cell .n { font-size: 11px; } .rg-inv .rg-statgrid div { font-size: 11px; } .rg-inv .rg-statgrid b { font-size: 12.5px; } .rg-inv .rg-check, .rg-inv .rg-trashtip, .rg-inv .rg-detail, .rg-inv .rg-detail.hint { font-size: 12px; }
+  }
+  /* v631 여백 줄이기 (선생님 1/2): ① 창 높이를 내용에 맞춤 ② 한 줄에 하나씩이던 목록을 넓은 창에서 두 줄·세 줄로 (spreadRows 가 마지막 줄까지 고르게) ③ 제목 위아래 간격 */
+  .rg-panel { container: rgpn / inline-size; } @media (min-width: 761px), (orientation: landscape) { .rg-panel { bottom: auto; max-height: 92%; } }
+  .rg-panel > h4, .rg-panel > .rg-sj > h4 { margin: 12px 0 5px; }
+  .rg-panel p.sub, .rg-panel .rg-row .ds, .rg-panel .rg-rkrule li { word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
+  @container rgpn (min-width: 700px) {
+    .rg-list.rg-sp6 { grid-template-columns: repeat(6, minmax(0, 1fr)); } .rg-list.rg-sp6 > * { grid-column: span var(--s2, 6); }
+    .rg-rkwin { grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr); } .rg-rkwin > .rg-rkcard { grid-row: 1 / 3; } .rg-rkwin > .rg-rkmid:has(> .rg-rkrule) { display: contents; }
+    .rg-rkwin .rg-rkgo { align-self: stretch; } .rg-rkwin .rg-rkrule { grid-column: 2 / 4; grid-row: 2; margin: 0; } .rg-rkwin > .rg-rktop { grid-column: 3; grid-row: 1; align-self: stretch; }
+  }
+  @container rgpn (min-width: 1250px) {
+    .rg-list.rg-sp6 > * { grid-column: span var(--s3, 6); }
+    .rg-rkwin .rg-rkrule { columns: 2; column-gap: 34px; }
+  }
+  /* 선생님 1/2 17:01 (시안 B): 크게 볼 때 창 가로를 2/3 로 · 목록과 글을 신문처럼 두 단으로 (지도는 그대로) */
+  @media (min-width: 761px) and (min-height: 521px) { .rg-panel:not(:has(.rg-sky, .rg-wm)) { left: max(6%, min(20.7%, (100% - 790px) / 2)); right: max(6%, min(20.7%, (100% - 790px) / 2)); } }   /* 크게 볼 때만 2/3, 보통 크기는 두 단이 들어가게 그대로 */
+  @container rgpn (min-width: 700px) { .rg-cols > .rg-list > li.rg-top1 { column-span: all; } }
+  @container rgpn (min-width: 700px) {
+    .rg-cols { columns: 2; column-gap: 14px; } .rg-cols > .rg-list { display: block; } .rg-cols > .rg-list > li { break-inside: avoid; margin-bottom: 6px; }
+    .rg-cols > * { break-inside: auto; } .rg-cols > .rg-region, .rg-cols > .rg-sellall { break-inside: avoid; margin-top: 0; margin-bottom: 10px; } .rg-cols > h4 { break-after: avoid; } .rg-cols > h4:first-child { margin-top: 0; } .rg-cols > .rg-region > .rg-list { grid-template-columns: minmax(0, 1fr); }
+  }
+  .rg-cols > h4 { margin: 12px 0 5px; }
+  @media (max-width: 760px) and (orientation: portrait) {   /* 휴대폰 세로: 탭 줄 끝이 들쭉날쭉하지 않게 · 글이 긴 줄은 단추를 아래로 내려 글 자리를 넓게 · 계급 칸은 그림 왼쪽, 글 오른쪽 */
+    .rg-panel > .rg-tabs { gap: 5px; } .rg-panel > .rg-tabs > button { flex: 1 1 auto; padding: 6px 8px; font-size: 13px; }
+    .rg-list > .rg-row.rg-long { flex-wrap: wrap; } .rg-row.rg-long > .grow { flex: 1 1 calc(100% - 64px); } .rg-row.rg-long > .grow ~ * { margin-left: auto; }
+    .rg-panel > table :is(th, td), .rg-panel > div > table :is(th, td) { padding-left: 2px !important; padding-right: 2px !important; }   /* 장비 도감 옵션 표가 옆으로 11px 넘치던 것 */
+    .rg-rkwin .rg-rkcard { align-items: center; row-gap: 3px; } .rg-rkwin .rg-rkcard > * { grid-column: 2; } .rg-rkwin .rg-rkcard > img { grid-column: 1; grid-row: 1 / span 5; }
   }
   @keyframes rgRot { 0%, 30% { transform: rotate(0); } 55%, 85% { transform: rotate(90deg); } 100% { transform: rotate(0); } }`;
 
@@ -9649,13 +9676,38 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         panel.classList.toggle('rg-deco', !!k);   // v146 금테 꾸미기 · v164 가방·스탯 창도 같은 금테 (모든 창 통일)
         panel.classList.toggle('rg-fit', k === 'skill' || k === 'castle' || k === 'wmap' || k === 'side' || k === 'dgtier');   // v169 마법 창: 배운 마법이 적으면 창 높이를 내용에 맞춤 (아래 빈 공간 없앰)
         const stTop = {}; if (k === 'store') panel.querySelectorAll('[data-stbox]').forEach(e => { stTop[e.dataset.stbox] = e.scrollTop; });   // v546 다시 그려도 창고 칸을 굴린 자리 그대로
-        panel.innerHTML = h;
+        panel.innerHTML = h; spreadRows();
         if (k === 'help') helpPic().hydrate(panel, moreChk);
         if (k === 'store') panel.querySelectorAll('[data-stbox]').forEach(e => { e.scrollTop = stTop[e.dataset.stbox] || 0; });
         if (k === 'wmap') window.GoRPGSky.mount(panel, { me: S.map, home: S.home, visited: S.visited, sq: S.sq, height: () => panel.parentElement.clientHeight * 0.92 - 118, world: window.GoRPGGuildUI });   // 창 내용이 들어간 다음에 붙임
         if (k === 'wmap') { const c = panel.querySelector('.rg-wm-c.cur'); if (c) requestAnimationFrame(() => { panel.scrollTop = Math.max(0, c.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 64); moreChk(); }); }   // 던전 지도가 길면 지금 있는 곳이 보이게
         if (k === 'inv' && tab.trashAsk) panel.scrollTop = 0;   // v68 버리기 경고가 보이게
         moreChk(); requestAnimationFrame(moreChk); setTimeout(moreChk, 350);
+      }
+      /* v631 넓은 창에서 목록을 두 줄(--s2)·세 줄(--s3)로 나눔: 6칸 기준 몇 칸을 쓸지 줄마다 정함. 제목 줄과 글이 긴 줄은 한 줄을 다 쓰고, 마지막에 남는 줄은 넓혀 빈칸을 남기지 않음 */
+      function spreadRows() {
+        const hid = panel.hidden; panel.hidden = false;   // 처음 열 때는 아직 숨어 있어 높이를 잴 수 없음
+        panel.querySelectorAll('.rg-list > .rg-row').forEach(e => { if (e.textContent.length > 110) e.classList.add('rg-long'); });
+        // 첫 제목·목록부터 끝까지를 두 단으로 묶음. 창에 다 안 들어가 한참 내려야 하면(왼쪽 단을 끝까지 내렸다가 다시 올라와야 함) 풀어서 왼쪽→오른쪽 차례의 두 줄로
+        [panel, ...panel.querySelectorAll(':scope > .rg-sj')].forEach(box => {
+          const K = [...box.children], i = K.findIndex(e => e.matches('h4, .rg-list, .rg-region')); if (i < 0) return;
+          const R = K.slice(i); if (R.some(e => e.matches('svg, .rg-skbar, .rg-inv, .rg-sj')) || (R.length === 1 && R[0].children.length < 2) || box.querySelector(':scope > .rg-list > .rg-stn')) return;
+          const d = document.createElement('div'); d.className = 'rg-cols'; R[0].before(d); d.append(...R);
+          const t = R[0].matches('.rg-list') && R[0].firstElementChild; if (t && t.classList.contains('rg-long')) t.classList.add('rg-top1');
+          if (panel.scrollHeight > panel.clientHeight * 1.3) { d.replaceWith(...R); if (t) t.classList.remove('rg-top1'); }
+        });
+        panel.querySelectorAll(':scope > .rg-list, :scope > .rg-sj > .rg-list, :scope > .rg-region > .rg-list').forEach(ul => {
+          const A = [...ul.children]; if (A.length < 2 || ul.querySelector(':scope > .rg-stn')) return;
+          const keys = ul.querySelector('.keys'), inBox = ul.parentNode !== panel && !ul.parentNode.classList.contains('rg-sj');
+          ul.classList.add('rg-sp6');
+          for (const [v, n] of [['--s2', keys ? 1 : 2], ['--s3', keys || inBox ? 2 : 3]]) {
+            let run = [];
+            const end = () => { const r = run.length % n, full = run.length - r; run.forEach((e, i) => e.style.setProperty(v, 6 / (i < full ? n : r))); run = []; };
+            A.forEach(e => { if (!e.classList.contains('rg-row') || e.textContent.length > 46 * (5 - n)) { end(); e.style.setProperty(v, 6); } else run.push(e); });
+            end();
+          }
+        });
+        panel.hidden = hid;
       }
       function moreChk() { if (!panel) return; const m = !panel.hidden && panel.scrollHeight - panel.clientHeight - panel.scrollTop > 10; panel.classList.toggle('rg-more', m); }   // v236 아래로 더 있으면 안내
       // 시즌 2 장비가 들어갈 칸: 반지는 두 칸 · 같은 종류를 이미 끼고 있으면 그 칸과 바꿈 · 아니면 빈 칸 → 둘 다 차 있으면 고른 칸(want)
