@@ -138,11 +138,12 @@
   /* v61 단계 1~10
    *  1~3단계 = 예전 쉬움·보통·어려움 (depth 수 앞까지, noise = 일부러 흔드는 정도)
    *  4단계부터 = 새 탐색: 한 수씩 깊이 늘리기 + 잡는 수 끝까지 따라가기(조용해질 때까지) + 좋은 수 먼저 보기 + 말 자리 점수
+   *  v623 학생 의견 'AI가 너무 잘함' (5단계 전적 1승 26패): 2~5단계는 slip 확률만큼 1단계처럼 한 수 앞만 보고 둠. 6단계부터는 그대로
    *   depth = 최대 깊이 · ms = 생각 시간 한도 · noise = 흔들기(점수, 100 = 폰 1개) · tol = 이만큼 차이 안 나는 수 중 무작위 (외우기 어렵게) */
   const LV = [null,
-    { depth: 1, noise: 120 }, { depth: 2, noise: 20 }, { depth: 3, noise: 4 },
-    { depth: 3, ms: 600, noise: 20, tol: 0 },
-    { depth: 3, ms: 800, noise: 6, tol: 0 },
+    { depth: 1, noise: 120 }, { depth: 2, noise: 20, slip: 0.45 }, { depth: 2, noise: 20, slip: 0.22 },
+    { depth: 3, noise: 4, slip: 0.18 },
+    { depth: 3, ms: 600, noise: 20, tol: 0, slip: 0.22 },
     { depth: 4, ms: 900, noise: 0, tol: 10 },
     { depth: 5, ms: 1200, noise: 0, tol: 8 },
     { depth: 6, ms: 1600, noise: 0, tol: 5 },
@@ -246,8 +247,8 @@
     return near[B.rand(near.length)].m;
   }
   function aiMove(st, level) {
-    const n = B.step(level), L = LV[n];
-    return n <= 3 ? aiMoveOld(st, L) : engine(st, L);
+    let L = LV[B.step(level)]; if (L.slip && Math.random() < L.slip) L = LV[1];
+    return L.ms ? engine(st, L) : aiMoveOld(st, L);
   }
 
   /* ---------- 도트 기물 (12 × 12) ---------- */
@@ -350,6 +351,7 @@
   /* ---------- 3D 마법사 체스 부르기 ---------- */
   const PREF = 'gogogogo.chess3d', PNM = { p: '폰', r: '룩', n: '나이트', b: '비숍', q: '퀸', k: '킹' }, SQN = i => 'ABCDEFGH'[X(i)] + (8 - Y(i));
   const pref = (k, v) => { try { const o = JSON.parse(localStorage.getItem(PREF) || '{}'); if (v === undefined) return o[k]; o[k] = v; localStorage.setItem(PREF, JSON.stringify(o)); } catch (e) { /* noop */ } return v; };
+  const HOW = { p: '앞으로 한 칸(처음에는 두 칸도) · 잡을 때는 대각선 앞으로', r: '가로와 세로로 몇 칸이든', n: 'ㄴ자로 뛰기(두 칸 + 옆으로 한 칸) · 다른 말을 뛰어넘음', b: '대각선으로 몇 칸이든', q: '가로, 세로, 대각선 어디로든 몇 칸이든', k: '어느 쪽이든 한 칸 · 잡히면 져요' };   // v623 학생 의견: 처음 하는 사람은 말이 헷갈림
   let glOk = null, wizP = null;
   const canGL = () => { if (glOk == null) { try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); glOk = !!g; const x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { glOk = false; } } return glOk; };
   const loadWiz = () => wizP || (wizP = new Promise((res, rej) => {
@@ -392,8 +394,8 @@
       const cellXY = i => [SIDE + X(i) * S + S / 2, Y(i) * S + S / 2];
       /* ----- 3D 마법사 체스 ----- */
       let wiz = null, wizReady = null, gone = false, tk = 0, pend = null, ai = null, say = null, avs = {}, started = false, overT = null;
-      const VIEWS = [['far', '멀리'], ['top', '위에서'], ['low', '낮게'], ['side', '비스듬히']]; let viewI = Math.max(0, VIEWS.findIndex(v => v[0] === pref('view')));
-      const buttons = () => { if (gone) return; hooks.onButtons(!canGL() ? [] : wiz ? [{ id: 'v2d', label: '2D로 보기' }, { id: 'view', label: '시점 · ' + VIEWS[viewI][1] }, { id: 'cut', label: '전투 장면 · ' + (wiz.short ? '짧게' : '길게') }, { id: 'sfx', label: '효과음 ' + (wiz.sfx.muted() ? '켜기' : '끄기') }] : [{ id: 'v3d', label: wizReady ? '3D 준비 중…' : '3D로 보기', disabled: !!wizReady }]); };
+      const VIEWS = [['far', '멀리'], ['top', '위에서'], ['low', '낮게'], ['side', '비스듬히']]; let names1 = pref('names') !== false, viewI = Math.max(0, VIEWS.findIndex(v => v[0] === pref('view')));
+      const buttons = () => { if (gone) return; const nb = { id: 'names', label: '말 이름 ' + (names1 ? '끄기' : '켜기') }; hooks.onButtons(!canGL() ? [nb] : wiz ? [nb, { id: 'v2d', label: '2D로 보기' }, { id: 'view', label: '시점 · ' + VIEWS[viewI][1] }, { id: 'cut', label: '전투 장면 · ' + (wiz.short ? '짧게' : '길게') }, { id: 'sfx', label: '효과음 ' + (wiz.sfx.muted() ? '켜기' : '끄기') }] : [nb, { id: 'v3d', label: wizReady ? '3D 준비 중…' : '3D로 보기', disabled: !!wizReady }]); };
       function open3d() {
         if (wiz || wizReady || !canGL()) return; let live = true; wizReady = { stop() { live = false; } }; buttons();
         loadWiz().then(([Z, THREE]) => { if (!live || gone) return; const mk = () => { if (!live || gone) return; if (busy) { setTimeout(mk, 200); return; }   // 2D 로 옮기는 중이면 끝난 뒤에 바꿈
@@ -405,6 +407,16 @@
         if (wizReady) { wizReady.stop(); wizReady = null; } if (!wiz) { buttons(); return; }
         const w = wiz, p = pend; wiz = null; pend = null; tk++; say = null; w.destroy(); canvas.style.imageRendering = ''; buttons();
         if (p) { if (!p.placed) play(p.m, true); ui.anim = null; busy = false; draw(); if (!over) p.done(); } else draw(); if (overT) overT();
+      }
+      // 말 이름표와, 고른 말이 움직이는 법 한 줄 (처음 하는 사람용 · [말 이름 끄기]로 끔)
+      const lim = (v, a, b) => Math.max(a, Math.min(b, v)), cssK = () => lim((canvas.clientWidth ? W / canvas.clientWidth : 1) * 0.8, 1, 1.4), seenW = () => { const a = canvas.parentElement ? canvas.parentElement.clientWidth : 0, c = canvas.clientWidth; return a && c && a < c ? W * a / c : W; };
+      function badge(t, c, x, y, big) {
+        const z = Math.round((big ? 13 : 11) * cssK()), s = PNM[t]; ctx.font = '800 ' + z + 'px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + z * 0.7, h = z * 1.4; x = lim(x, w / 2 + 1, W - w / 2 - 1); y = Math.max(h / 2 + 1, y);
+        ctx.fillStyle = big ? '#FFD23F' : c === 'w' ? '#FFF6DC' : '#1D2340'; ctx.strokeStyle = big || c === 'w' ? '#1D2340' : '#FFD23F'; ctx.lineWidth = 1.5; ctx.fillRect(x - w / 2, y - h / 2, w, h); ctx.strokeRect(x - w / 2, y - h / 2, w, h); ctx.fillStyle = big || c === 'w' ? '#1D2340' : '#FFD23F'; ctx.fillText(s, x, y + 1);
+      }
+      function howBar(x0, w0, top) {
+        const p = ui.sel >= 0 && st.b[ui.sel]; if (!p) return; const t = p.toLowerCase(), s = PNM[t] + ' : ' + HOW[t]; let z = Math.round(14 * cssK()); const f = () => { ctx.font = '700 ' + z + 'px "Noto Sans KR", sans-serif'; return ctx.measureText(s).width; }; while (z > 11 && f() > w0 - 20) z--; f();
+        const h = z * 1.9, y = top ? 0 : H - h; ctx.fillStyle = 'rgba(18,26,74,.9)'; ctx.fillRect(x0, y, w0, h); ctx.fillStyle = '#FFE45C'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, x0 + w0 / 2, y + h / 2 + 1);
       }
       const fit3d = () => { const pw = canvas.parentElement ? canvas.parentElement.clientWidth : 0, cw = canvas.clientWidth; wiz.fit(pw && cw && pw < cw * 0.96 ? pw / cw : 1); };
       let fitT = 0;
@@ -427,6 +439,7 @@
         const wide = !(canvas.parentElement && canvas.parentElement.clientWidth < canvas.clientWidth * 0.96), me = mode === 'online' ? mine() : 'w', op = me === 'w' ? 'b' : 'w';
         if (ci < 0.98 && wide) { ctx.save(); ctx.globalAlpha = 1 - ci; const sc = 2.4, h = 29 * sc; [[me, 14, 30, false], [op, W - 14 - 18 * sc, 30, true]].forEach(([c, x, y, f]) => { wizard(c, x, y, sc, f); B.tag(ctx, name(c) + (names[c] ? ' · ' + names[c] : ''), f ? W - 58 : 58, 20, 12, st.turn === c && !over ? '#FFD23F' : '#FFFFFF'); void h; }); ctx.restore(); }
         if (ci > 0.01) { const b = 30 * ci; ctx.fillStyle = '#04050C'; ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b); }
+        if (names1 && !over && ci < 0.02) { ctx.save(); wiz.heads().forEach(m => badge(m.t, m.c, m.x, m.y - 6, m.sq === ui.sel)); const vw = seenW(); howBar((W - vw) / 2, vw, false); ctx.restore(); }
         if (say) { const t = (now - say.t0) / 1000, L = ci > 0.3 ? 3 : 1.7; if (t > L) say = null; else if (t > 0) { const al = Math.min(1, t * 7, (L - t) * 3); ctx.save(); ctx.globalAlpha = al; ctx.font = '700 19px "Jua", "Noto Sans KR", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const y = H - 17, tw = ctx.measureText(say.text).width; if (ci < 0.6) { ctx.fillStyle = 'rgba(10,12,34,.8)'; ctx.fillRect(W / 2 - tw / 2 - 16, y - 15, tw + 32, 29); } ctx.fillStyle = say.who === 'w' ? '#FFE9A8' : '#FFB59E'; ctx.fillText(say.text, W / 2, y + 1); ctx.restore(); } }
         if (ui.promo) promoBox();
       }
@@ -437,6 +450,7 @@
         B.tag(ctx, '백', homes.w[0], homes.w[1] - mv.size.h * 0.58 - 22, 14); if (names.w) B.tag(ctx, names.w, homes.w[0], homes.w[1] - mv.size.h * 0.58 - 6, 11);
         B.tag(ctx, '흑', homes.b[0], 22, 14); if (names.b) B.tag(ctx, names.b, homes.b[0], homes.b[1] + mv.size.h * 0.42 + 16, 11);
         ctx.save(); ctx.translate(SIDE, 0); drawBoard(ctx, st, ui); ctx.restore();
+        if (names1 && started) { ctx.save(); const an = ui.anim; for (let i = 0; i < 64; i++) if (st.b[i] && i !== ui.hide && !(an && an.moves.some(m => m.to === i))) badge(st.b[i].toLowerCase(), col(st.b[i]), SIDE + X(i) * S + S / 2, Y(i) * S + S - 8, i === ui.sel); howBar(SIDE, BW, ui.sel >= 32); ctx.restore(); }
         mv.draw(ctx);
         if (ui.promo) promoBox();
       };
@@ -551,6 +565,7 @@
           if (mv) carry(mv, after);
         },
         press(id) {
+          if (id === 'names') { names1 = !names1; pref('names', names1); draw(); return buttons(); }
           if (id === 'v2d') { pref('off', true); return close3d(); }
           if (id === 'v3d') { pref('off', false); return open3d(); }
           if (id === 'view' && wiz) { viewI = (viewI + 1) % VIEWS.length; pref('view', VIEWS[viewI][0]); wiz.view(VIEWS[viewI][0]); return buttons(); }

@@ -666,6 +666,14 @@
       return { man: best, floor };
     }
 
+    // 말 이름표 자리: 살아 있는 석상 머리 위 (먼 것부터) → [{ t 종류, c 색, sq, x, y }]
+    const lb = new V3();
+    function heads() {
+      camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); const out = [];
+      for (const m of men) { if (m.dead || m.hide) continue; const p = m.root.position; lb.set(p.x, p.y + m.K.h * 0.95, p.z).project(camera); if (lb.z < 1) out.push({ t: m.t, c: m.c, sq: m.sq, x: (lb.x + 1) / 2 * o.w, y: (1 - lb.y) / 2 * o.h, z: lb.z }); }
+      return out.sort((a, b) => b.z - a.z);
+    }
+
     /* ---------- 화면 크기·빠르기 ---------- */
     const Qv = { lv: 0, px: 1, t: 0, n: 0, acc: 0 };
     function size() { const w = Math.min(1400, Math.round((o.px || o.w) * [1, 0.8, 0.62, 0.48][Qv.lv])), h = Math.round(w * o.h / o.w); R.setSize(w, h, false); [dust, spark].forEach(q => { q.mat.uniforms.k.value = h / 2 / Math.tan(38 * Math.PI / 360); }); }
@@ -689,7 +697,7 @@
     const loop = now => { if (dead) return; raf = requestAnimationFrame(loop); frame(now); };
     const lost = e => { e.preventDefault(); if (!dead && o.onLost) o.onLost(); }; cv.addEventListener('webglcontextlost', lost);
     const API = {
-      canvas: cv, short: false, sfx: SFX, sync, reset, marks, pick, finale, frame,
+      canvas: cv, short: false, sfx: SFX, sync, reset, marks, pick, heads, finale, frame,
       cine: () => C.cine, hit: () => C.hit, busy: () => !!C.shot,
       move(m, before, after, onPlace) { const g = gen; return (queue = queue.then(() => (g === gen ? doMove(m, before, after, onPlace) : null))); },
       side(s) { C.side = s; refit(); snapCam(); }, fit(k) { if (Math.abs(k - C.fit) > 0.001) { C.fit = k; refit(); } },
