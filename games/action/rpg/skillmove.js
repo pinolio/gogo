@@ -44,7 +44,7 @@
     const H = k.h + k.n * 5, heal = k.kind === 'heal' || k.kind === 'shield', num = g => g + H % V[g].length;
     if (k.dash || k.kind === 'dash') return num('D');
     if (pk !== 'c' && D >= 1.4 && !heal) return 'E' + Math.max(2, Math.round(D / 0.36));
-    if (heal || (pk === 'c' && (!k.kind || D >= 0.7))) return num('C');
+    if (heal || (pk === 'c' && (!k.kind || (D >= 0.7 && !/rain|pool|nova/.test(k.kind))))) return num('C');
     const late = k.kind === 'rain' || k.kind === 'pool' || D >= 0.45;
     return num(late ? 'B' : 'A') + (pk === 's' ? 't' : '');
   }

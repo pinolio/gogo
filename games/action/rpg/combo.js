@@ -91,9 +91,9 @@
   const pose = (act, base) => { if (act.r > 0) return FIG().blend(last(act.w, act.s), base, sm(act.r)); const p = at(act.w, act.s, act.ch, base, act.u), m = mvOf(act.w, act.s), j = body(act).j; if (j < 8 || m.fx === 'pU' && act.u > m.h[0] * 0.8) return p; return FIG().blend(p, Object.assign({}, p, { legs: TUCK, gnd: 0.1 }), 0.8 * Math.min(1, j / 46)); };
   const own = act => { const m = mvOf(act.w, act.s); return !act.r && act.u < 0.9 && !!(m.fp || m.jy > 20 || m.sp); };   // 걷는 중에도 다리까지 콤보 자세로 (뛰고 도는 동작)
   // 장면 나누기: 움직이는 동안만 NF 장, 멈춰 있는 마무리는 한 장 (bridge.js 가 같은 장면은 다시 그리지 않음 → 렉 줄이기)
-  const fin = act => { const k = mvOf(act.w, act.s).k; return k[k.length - 1][0]; }, fi = act => Math.min(NF, Math.floor(act.u / fin(act) * NF)), rr = act => Math.min(NR - 1, Math.floor(act.r * NR));
-  const key = act => 'x' + act.w + act.s + (act.r > 0 ? 'r' + rr(act) : fi(act) === NF ? 'e' : (act.ch ? 'c' : '') + '_' + fi(act));
-  const snap = act => (act.r > 0 ? Object.assign({}, act, { r: (rr(act) + 0.5) / NR }) : Object.assign({}, act, { u: fi(act) === NF ? 1 : (fi(act) + 0.5) / NF * fin(act) }));
+  const fin = act => { const k = mvOf(act.w, act.s).k; return k[k.length - 1][0]; }, nf = act => (act.w[0] === 'k' && act.w !== 'ks' ? 6 : NF), fi = act => Math.min(nf(act), Math.floor(act.u / fin(act) * nf(act))), rr = act => Math.min(NR - 1, Math.floor(act.r * NR));
+  const key = act => 'x' + act.w + act.s + (act.r > 0 ? 'r' + rr(act) : fi(act) === nf(act) ? 'e' : (act.ch ? 'c' : '') + '_' + fi(act));
+  const snap = act => (act.r > 0 ? Object.assign({}, act, { r: (rr(act) + 0.5) / NR }) : Object.assign({}, act, { u: fi(act) === nf(act) ? 1 : (fi(act) + 0.5) / nf(act) * fin(act) }));
   // 몸 전체의 움직임: 앞으로 나감 · 뛰어오름 · 돌기 (그림은 그대로 두고 옮기기만 하므로 가벼움)
   const airOf = m => (m.jw ? m.jw : m.ap ? [0.06, Math.min(0.96, m.h[0] * 2)] : m.fl ? [0.06, Math.min(0.94, m.h[m.h.length - 1] + 0.18)] : [0.05, m.h[0]]);   // 떠 있는 동안
   const body = act => {
