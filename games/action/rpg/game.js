@@ -3516,6 +3516,7 @@
       /* 일본·중국으로 나가는 길: 이 레벨이 되거나 이미 가 본 사람만 (낮은 레벨이 의주·부산에서 잘못 나가지 않게) */
       const snowVil = () => G.map.kv && G.map.M.region === 5;   // 눈 고을
       const natLook = () => (G.map && (G.map.nc || G.map.kv) && window.GoRPGAsia.LOOK[G.map.M.nat || 'kr'] || null);   // 새로 지은 마을: 조선·일본·중국 마을의 창고·가판대
+      const bldImg = b => (b.img && !(b.more && G.map.rt) ? img79(b.img) : natBld(b.type) || imgOk('bld_' + b.type));   // 건물 그림 (그리기와 햇살 그림자가 같이 씀)
       const natBld = t => { if (G.map && G.map.rt) return img79('n_kr_b_' + t + (G.map.rt.C.snow ? 's' : '')); const n = G.map && (G.map.M.nat || (G.map.kv ? 'kr' : '')); const L = n && window.GoRPGAsia.LOOK[n]; return L ? img79(L.art && L.art[t] || L.bld + t) : null; };   // 일본·중국 마을의 건물 그림 (아직이면 원래 그림)
       /* 마을 목록을 나라별로: 지금 있는 나라가 먼저 · natHead = 나라가 바뀌는 자리의 제목 */
       const natOf = m => m.nat || 'kr', natSort = hereM => (x, y) => (natOf(x) === natOf(hereM) ? -1 : 0) - (natOf(y) === natOf(hereM) ? -1 : 0) || 'krjpcnju'.indexOf(natOf(x)) - 'krjpcnju'.indexOf(natOf(y)) || (x === hereM ? -1 : y === hereM ? 1 : 0) || KR.lv0(x) - KR.lv0(y);
@@ -5864,7 +5865,7 @@
        *  ② 넉백: 일반 몬스터를 내 반대쪽으로 0.12초 동안 밀어냄 (보통 14점 · 치명/약점 30점) · 보스·사방신·넉백 면역은 예전처럼 제자리 움찔만
        *  ③ 쇼크웨이브: 맞은 자리에서 흰 고리 + 바닥 고리가 퍼짐 (치명·약점·보스일수록 크게)
        *  ④ 마지막 한 방: 보스를 쓰러뜨리면 0.7초 동안 0.3배 느리게 + 큰 쇼크웨이브 (killMon) */
-      const sun = window.GoRPGSun.engine({ G, TS, Fx, img79: n => img79(n), fxK: () => Fx.fxK, wx: M => vill.lf.wxAt(M) });   // 햇살과 그늘 (sunlight.js)
+      const sun = window.GoRPGSun.engine({ G, TS, Fx, img79: n => img79(n), fxK: () => Fx.fxK, wx: M => vill.lf.wxAt(M), sky: M => vill.lf.skyOn(M), bld: b => bldImg(b), env: o => { const n = o.alt2 && img79(o.alt2) ? o.alt2 : o.alt, im = n && (n === o.alt2 ? img79(n) : imgOk(n)); return im ? [n, im, P.envSize(im)] : null; } });   // 햇살과 그늘 (sunlight.js)
       const HITFX = { stop: 0.04, stopWeak: 0.06, stopCrit: 0.09, gap: 0.25, gapCrit: 0.12, kb: 14, kbBig: 30, kbT: 0.12, slow: 0.7, slowK: 0.3 }, WU = 0.45;
       // v425 크리티컬 진동·효과 (선생님 12/24 21:39 · 설정에서 따로 끄고 켬) · 연달아 터져도 어지럽지 않게 진동 0.35초, 효과 0.09초에 한 번
       function critBoom(m, now) {
@@ -7551,7 +7552,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = b.type === 'potion' ? '#FF9AA0' : b.type === 'school' ? '#D8B8FF' : b.type === 'chief' ? '#9AF0B0' : '#FFE45C'; c.fillText(label, cx0, ly + 1);
           return;
         }
-        const alt = (o.alt2 && img79(o.alt2)) || (o.alt && imgOk(o.alt)), bim = o.b && (o.b.img && !(o.b.more && G.map.rt) ? img79(o.b.img) : natBld(o.b.type) || imgOk('bld_' + o.b.type));   // v169 성마다 다른 그림 (img/v79/bld_<도시>.png)
+        const alt = (o.alt2 && img79(o.alt2)) || (o.alt && imgOk(o.alt)), bim = o.b && bldImg(o.b);   // v169 성마다 다른 그림 (img/v79/bld_<도시>.png)
         if (bim) {
           const b = o.b, ww = b.w * TS + (b.type === 'castle' ? 150 : 34),   // v144 성 +150 (world.js castleGeo 와 같게)
           hh = bim.naturalHeight * ww / bim.naturalWidth, cx0 = (b.x + b.w / 2) * TS, by = (b.y + b.h) * TS + 6;
