@@ -107,7 +107,7 @@
     const tw = () => { const s = S(); if (!s.tw || typeof s.tw !== 'object') s.tw = {}; if (!s.tw.f || typeof s.tw.f !== 'object') s.tw.f = {}; return s.tw; };
     const daily = (k, v) => { const t = tw(), d = today(); if (!Array.isArray(t[k]) || t[k][0] !== d) t[k] = [d, v]; return t[k][1]; }, done = (k, id) => daily(k, []).includes(id), mark = (k, id) => { const L = daily(k, []); if (!L.includes(id)) L.push(id); };
     const fond = v => tw().f[v] || 0, off = V => (V && V.kind === 'village' ? rankOf(fond(V.id))[2] : 0), itemN = id => X.count(id), nmOf = id => ITEMS[id].name, fName = f => (BY[f] || {}).name || '길목', fx = (t, c) => X.float(G.px, G.py - 80, t, c || '#FFE45C', true);
-    function addFond(v, n) { const a = rankOf(fond(v)); tw().f[v] = Math.max(window.GoRPGStanding.CFG.LOW, Math.min(CFG.MAX, fond(v) + n)); const b = rankOf(fond(v)); if (b[2] > a[2]) G.title = { t: 0, text: `${vName(v)} 사람들과 ${jo(b[1], '이', '가')} 되었어요`, sub: `이 마을의 포션, 장비, 강화가 ${Math.round(b[2] * 100)}% 싸져요` }; X.dirty(); }
+    function addFond(v, n) { const a = rankOf(fond(v)); tw().f[v] = Math.max(window.GoRPGStanding.CFG.LOW, Math.min(CFG.MAX, fond(v) + n)); window.GoRPGKin.remember(tw(), v, n); const b = rankOf(fond(v)); if (b[2] > a[2]) G.title = { t: 0, text: `${vName(v)} 사람들과 ${jo(b[1], '이', '가')} 되었어요`, sub: `이 마을의 포션, 장비, 강화가 ${Math.round(b[2] * 100)}% 싸져요` }; X.dirty(); }
     const left = () => { const m = Math.max(1, Math.ceil((FO.T0 + (today() + 1) * 6 * H - Date.now()) / 6e4)); return m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}`; };
     const hungry = V => { const s = MK.state(V); return !!(s && s.s && s.s.hun >= 1); }, party = V => (hungry(V) ? [] : feasts(V, today()));
 

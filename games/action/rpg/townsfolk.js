@@ -10,7 +10,7 @@
  * ========================================================= */
 (function () {
   'use strict';
-  const VL = window.GoRPGVillage, FO = window.GoRPGFolk, LF = window.GoRPGLife, MK = window.GoRPGMarket, hash = LF.hash, TS = 32, FA = window.GoRPGFolkAct;
+  const VL = window.GoRPGVillage, FO = window.GoRPGFolk, LF = window.GoRPGLife, KN = window.GoRPGKin, MK = window.GoRPGMarket, hash = LF.hash, TS = 32, FA = window.GoRPGFolkAct;
   const CFG = { N: { small: 8, mid: 10, big: 20, cap: 36 }, NIGHT: 0.25, RAIN: 0.7, STORM: 0.45, HOME: 0.18, SLOW_MS: 42, SLOW_MIN: 0.4, FAR: 0.2, NAME: 120, CHAT: 7 };
   /* ---------- 하는 일 (선생님 2026-12-29 「어른은 각자 일을 하게 해줘. 장사를 하든 농업을 하든 채집을 하든 사냥을 하든」) ----------
    *  어른은 모두 job 이 있음. name 부르는 이름[조선, 일본, 명나라] · suf 이름 뒤 · mat 좌판 그림 번호 · haul 거두어 나르는 것 · go(마을 일만) 도는 곳 · say · doing 일하면서 하는 말 */
@@ -176,7 +176,7 @@
     /* ---------- 마을에 들어올 때 ---------- */
     function enter(map, V) {
       if (on() && T && T.map === map && Date.now() - T.at < 9e5) { T.L.forEach(n => { n.say = null; if (n.st !== 'in') G.npcs.push(n); }); return; }   // 집 안에 들어갔다 나왔을 때는 하던 일을 이어서
-      T = null; if (!on()) return; const L = people(V, window.GoRPGAlive ? window.GoRPGAlive.crowd(V, CFG.N[sizeOf(V)]) : CFG.N[sizeOf(V)]); if (!L.length) return; const S = survey(map, V); T = { map, V, S, L: [], at: Date.now(), cap: Math.ceil(L.length * (1 - (X.hurt ? X.hurt(V) : 0))), hun: 2 }; try { const s = MK.state(V).s; if (s && s.pop) T.hun = FO.moodOf(s); } catch (e) { /* 아직 장부가 없으면 보통 */ }
+      T = null; if (!on()) return; const L = people(V, window.GoRPGAlive ? window.GoRPGAlive.crowd(V, CFG.N[sizeOf(V)]) : CFG.N[sizeOf(V)]); if (!L.length) return; const S = survey(map, V); T = { map, V, S, L: [], at: Date.now(), cap: Math.ceil(L.length * (1 - (X.hurt ? X.hurt(V) : 0))), hun: 2, kin: KN.of(V, L) }; memo(); try { const s = MK.state(V).s; if (s && s.pop) T.hun = FO.moodOf(s); } catch (e) { /* 아직 장부가 없으면 보통 */ }
       const road = [...S.ok.keys()].filter(c => S.ok[c] && map.at(c % S.w, Math.floor(c / S.w)) === 1), still = G.npcs.slice();
       L.forEach(p => {
         const n = make(p, S); T.L.push(n); if (p.i < T.cap && Math.random() < share(V, 1)) {   // 하던 일의 중간에서 시작
@@ -268,20 +268,23 @@
       const mx = Math.abs(n.x - ox), my = n.y - oy, dir = mx > Math.abs(my) * 0.55 ? 's' : my < 0 ? 'u' : 'd'; if (!n.dir || dir === n.dir) { n.dir = dir; n.turn = 0; } else if ((n.turn = (n.turn || 0) + dt) > 0.15) { n.dir = dir; n.turn = 0; }   // 옆 · 위 · 아래: 길이 살짝 꺾일 때 깜빡이지 않게 0.15초 뒤에 바꿈
     }
     /* ---------- 말: 한 번에 한 사람 (거리가 말풍선으로 덮이지 않게) ---------- */
-    const words = n => { const d = LF.inDay(Date.now()), w = X.wxAt(T.V), L = n.p.R.say.concat(n.p.R.doing && n.st === 'do' && n.work && n.work !== 'drop' ? n.p.R.doing.concat(n.p.R.doing) : [], n.p.role === 'kid' ? [] : HUN[T.hun] || []); if (n.p.role !== 'kid') { if (w === 'r' || w === 'h') L.push(...WET); if (d >= 3.4 && d < 4.1) L.push(...DUSK); else if (d >= 4.1 && d < 5.7) L.push(...NITE); } return L; };
+    const memo = () => { if (!T || !T.kin) return; const tw = X.S && X.S().tw, M = KN.mems(tw, T.V.id); T.mm = M; T.feel = new Map(); if (M.length) T.kin.L.forEach(p => { const f = KN.feel(T.kin, M, p); if (f) T.feel.set(p.i, f[0]); }); }, mood = n => (T.feel && T.feel.get(n.p.i)) || '';   // 모험가를 기억하는 마음 (kin.js)
+    const words = n => { if (T.kin) { const [me, us] = KN.lines(T.kin, T.mm || [], n.p); if (me.length && Math.random() < 0.75) return me; if (us.length && Math.random() < 0.3) return us; } const d = LF.inDay(Date.now()), w = X.wxAt(T.V), L = n.p.R.say.concat(n.p.R.doing && n.st === 'do' && n.work && n.work !== 'drop' ? n.p.R.doing.concat(n.p.R.doing) : [], n.p.role === 'kid' ? [] : HUN[T.hun] || []); if (n.p.role !== 'kid') { if (w === 'r' || w === 'h') L.push(...WET); if (d >= 3.4 && d < 4.1) L.push(...DUSK); else if (d >= 4.1 && d < 5.7) L.push(...NITE); } return L; };
     const hail = (n, k, f, d) => { n.g = { k, e: 0, d: d || 1.5, f: f || n.face }; n.hi = T.ck; };   // 인사 몸짓
     function greet(near) {   // 모험가를 보면 인사, 길에서 마주친 이웃끼리도 인사
       const s = T.ck; if (s < (T.hiAt || 0) || T.scare) return; const free = n => !n.g && !n.pl && n.st !== 'down' && (!n.hi || s - n.hi > 40) && !(chat && (chat.a === n || chat.b === n)) && !['hoe', 'pick', 'fish', 'buy', 'wash'].includes(n.st === 'do' ? n.work : '') && !n.cust;
-      const a = near.find(n => free(n) && Math.hypot(n.x - G.px, n.y - G.py) < 100); if (a) { hail(a, a.p.job ? 'bow' : 'hop', G.px < a.x ? -1 : 1); T.hiAt = s + 1.2; return; }
+      const a = near.find(n => free(n) && Math.hypot(n.x - G.px, n.y - G.py) < 100); if (a) { const f = mood(a), to = G.px < a.x ? -1 : 1; if (f === 'x' || f === 'c') { a.face = -to; a.hi = s; } else { hail(a, a.p.job ? 'bow' : 'hop', to); if (f) present(a); } T.hiAt = s + 1.2; return; }
       const W = near.filter(n => n.st === 'go' && n.p.job && free(n)); for (const a of W) { const b = W.find(o => o !== a && Math.abs(o.x - a.x) < 58 && Math.abs(o.y - a.y) < 20 && Math.abs(o.x - a.x) > 20 && (o.x < a.x ? a.face < 0 && o.face > 0 : a.face > 0 && o.face < 0)); if (!b) continue; const f = b.x < a.x ? -1 : 1; hail(a, 'bow', f); hail(b, 'bow', -f); if (!a.say || !(a.sayT > 0)) { a.say = pick(HI); a.sayT = 1.8; } T.hiAt = s + 3; return; }
     }
+    function present(n) { if (!n.p.job || !X.item || !X.daily || !X.daily('kg', T.V.id)) return; const t = Math.min(8, Math.floor(X.S().lv / 10)) + 1; if (!X.item('hp' + t, 2)) return; n.say = '별것 아니지만 받아 주시오.'; n.sayT = 3; n.said = performance.now() + 30000; X.float(G.px, G.py - 80, '체력 포션 +2', '#7CF0A0', true); X.say(`${jo2(n.p.name)} 지난 도움을 기억하고 작은 선물을 주었어요`, 4); X.dirty(); }   // 게임 하루에 마을마다 한 번
+    const jo2 = a => { const c = a.charCodeAt(a.length - 1) - 0xAC00; return a + (c >= 0 && c % 28 ? '이' : '가'); };
     function talkTick(dt) {
       const t = performance.now(), near = T.L.filter(n => n.st !== 'in' && Math.hypot(n.x - G.px, n.y - G.py) < 330);
       greet(near); near.forEach(n => { n.def.lines = n.def.lines0 || (n.def.lines0 = words(n)); });
       if (chat) { chat.t -= dt; if (chat.t <= 0) { if (chat.n) { chat = null; sayAt = t + CFG.CHAT * 1000; } else { chat.n = 1; chat.t = 3.2; chat.b.say = chat.p[1]; chat.b.sayT = 3; } } return; } if (t < sayAt) return; sayAt = t + 900;
       const me = near.find(n => Math.hypot(n.x - G.px, n.y - G.py) < 70 && !(n.said > t)); if (me) { me.say = pick(me.def.lines0); me.sayT = 3; me.said = t + 30000; me.def.lines0 = null; sayAt = t + 3500; return; }
       { const a = near.find(n => n.st === 'do' && n.work === 'buy' && !n.paid && n.buy && n.buy.st === 'do'); if (a) { a.paid = 1; a.t = Math.max(a.t, 7); chat = { a, b: a.buy, p: pick(a.p.job ? BUY : KBUY), n: 0, t: 3.2, up: a.up ? a : null }; if (!a.up) { a.face = a.buy.x < a.x ? -1 : 1; a.buy.face = -a.face; } a.say = chat.p[0]; a.sayT = 3; return; } }
-      const idle = near.filter(n => n.st === 'do' && n.p.role !== 'kid' && !n.cust && n.work !== 'buy' && n.work !== 'fish'); for (const a of idle) { const b = idle.find(o => o !== a && Math.abs(o.x - a.x) < 110 && Math.abs(o.y - a.y) < 50); if (b && Math.random() < 0.5) { a.face = b.x < a.x ? -1 : 1; b.face = -a.face; chat = { a, b, p: pick(PAIR), n: 0, t: 3.2 }; a.t = Math.max(a.t, 7); b.t = Math.max(b.t, 7); a.say = chat.p[0]; a.sayT = 3; return; } }
+      const idle = near.filter(n => n.st === 'do' && n.p.role !== 'kid' && !n.cust && n.work !== 'buy' && n.work !== 'fish'); for (const a of idle) { const b = idle.find(o => o !== a && Math.abs(o.x - a.x) < 110 && Math.abs(o.y - a.y) < 50); if (b && Math.random() < 0.5) { a.face = b.x < a.x ? -1 : 1; b.face = -a.face; chat = { a, b, p: T.kin && KN.pair(T.kin, a.p, b.p) || pick(PAIR), n: 0, t: 3.2 }; a.t = Math.max(a.t, 7); b.t = Math.max(b.t, 7); a.say = chat.p[0]; a.sayT = 3; return; } }
       const s = near.find(n => n.p.cry && (n.p.mat == null || n.work === 'sell') && n.st !== 'in' && !(n.cryAt > t)); if (s) { s.cryAt = t + 20000; s.say = pick(s.p.cry); s.sayT = 2.6; sayAt = t + 5000; }
     }
     // 적이 쳐들어오면 모두 집으로 뛰어감 (riftui.js). 쓰러진 사람은 화면에서 사라지고, 마을 인구가 줄어듦 (rift.js hurt)

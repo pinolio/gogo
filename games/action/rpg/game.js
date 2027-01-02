@@ -1605,18 +1605,23 @@
       let msgT = 0;
       /* v398 첫걸음 안내: 새로 시작한 학생이 마을에서 어디로 가고 어떻게 싸우는지 한 줄씩 (레벨 3이 되거나 ✕ 를 누르면 끝 · S.firstOff) */
       const firstEl = $('#rgFirst'), firstAr = $('#rgFirstAr'); let firstT = 0, firstKey = '';
-      firstEl.querySelector('button').addEventListener('click', () => { if (js.trial) tryEnd(); else S.firstOff = 1; markDirty(); firstTick(1); try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ } });
+      firstEl.querySelector('button').addEventListener('click', () => { if (js.trial) tryEnd(); else { S.firstOff = 1; first.skip(); } markDirty(); firstTick(1); try { screenEl.focus({ preventScroll: true }); } catch (e) { /* noop */ } });
       function firstTick(dt) {
         if ((firstT += dt) < 0.3) return; firstT = 0;
         let t = '', ar = false;
         if (S && G.map && !S.firstOff && !(S.reb > 0) && S.lv < 3 && !pane && !G.duel && !G.party && !G.dead && !(G.title && G.title.t < 3) && !G.menuOpen) {   // v427 지도 이름·메뉴와 겹치지 않게
           const M = G.map.M, tch = G.touch;
-          if (M.kind === 'village' && S.kills < 3) { ar = true; t = `① <b>오른쪽 길 끝</b>으로 가면 첫 사냥터예요 · 이동: ${tch ? '화면 왼쪽 끌기' : '방향키'}`; }
+          const fg = first.guide(tch); if (fg) { t = fg[0]; ar = fg[1]; }   // 처음 3분 (first.js)
+          else if (M.kind === 'village' && S.kills < 3) { ar = true; t = `① <b>오른쪽 길 끝</b>으로 가면 첫 사냥터예요 · 이동: ${tch ? '화면 왼쪽 끌기' : '방향키'}`; }
           else if (M.kind === 'field' && S.kills < 3) t = `② 몬스터 가까이에서 <b>${tch ? '공격 버튼' : 'Space'}</b> · 스킬은 <b>1</b> (${S.kills}/3마리)`;
           else if (S.lv >= 2 && S.sp > 0) t = `④ 레벨 업! <b>${tch ? '왼쪽 위 얼굴</b>을' : 'C</b>를'} 눌러 스탯 포인트 ${S.sp}개를 올려 보세요`;
           else if (M.kind === 'field' && S.lv < 2) t = `③ 잘했어요! 레벨 2까지 계속 잡아요 · 체력이 줄면 <b>${tch ? '빨간 포션' : 'Z'}</b>`;
         }
         // v439 마을 이야기를 아직 시작하지 않은 학생에게 마을에서 알려 줌
+        if (!t && S && G.map && S.op === 9 && !first.R() && !S.firstOff && S.lv <= 5 && !pane && !G.duel && !G.party && !G.dead && !(G.title && G.title.t < 3) && !G.menuOpen) {   // 도깨비를 이긴 뒤: 받은 장비 입기 → 스탯 올리기
+          if (!S.eq.weapon && S.inv.some(x => ITEMS[x.id] && ITEMS[x.id].slot === 'weapon' && ITEMS[x.id].req <= S.lv)) t = `새 무기를 받았어요! <b>${G.touch ? '메뉴의 가방' : 'I'}</b>를 열어 입어 보세요`.replace('가방</b>를', '가방</b>을');
+          else if (S.sp >= 2) t = `스탯 포인트 ${S.sp}개가 있어요 · <b>${G.touch ? '왼쪽 위 얼굴</b>을' : 'C</b>를'} 눌러 올려 보세요`;
+        }
         if (!t && S && G.map && G.map.M.kind === 'village' && quest.fresh() && !S.firstOff && !(S.reb > 0) && S.lv >= 3 && S.lv <= 30 && !pane && !G.duel && !G.party && !G.dead && !(G.title && G.title.t < 3) && !G.menuOpen) t = G.map.M.region === 0 ? '⑤ <b>❗ 이장 댁</b>에 들러 마을 이야기를 들어 보세요 · 골드와 장비를 드려요' : '⑤ 마을 이야기는 <b>의주 이장님</b>부터 시작해요 · 걸어가거나 큰 도시의 역참에서 말을 타요';
         if (t !== firstKey) { firstKey = t; firstEl.hidden = !t; if (t) firstEl.querySelector('span').innerHTML = t; }
         firstAr.hidden = !ar;
@@ -1674,7 +1679,7 @@
         if ((M.sx === 'king' && S.sasinAll) || (M.ys === 'boss' && (!S.ysMural || S.ysAll))) bagWarn();   // v183 보스 방에 들어갈 때 가방이 가득 차 있으면 경고
         tgOnEnter(M);   // v321 시간의 틈 (화이트홀 · 장영실)
         G.onDoor = null; markDirty(!quiet); netRoom(); if (net && (G.party || net.find)) ptFindSync(); P.warmNear(map);   // v429 이어진 맵의 땅 그림 미리 받기
-        bossIntro(M); vill.enter(M);   // 일꾼과 보부상
+        bossIntro(M); vill.enter(M); first.enter(M);   // 일꾼과 보부상 · 처음 3분 (first.js)
       }
       // v41 건물 안: 문으로 걸어 들어가면 실내 지도 · 아래 가운데 문으로 나가면 그 건물 문 앞
       function enterRoom(b) {
@@ -6000,7 +6005,7 @@
         if (m.dgRole === 'boss' && dgTierRaw()) { const k = dgKeyOf(G.map.M), t = dgTierRaw(); if (k) { S.dgClr = S.dgClr || {}; if (dgClr(k) < t) { S.dgClr[k] = t; markDirty(true); dgNews(k, t); } } }   // v358 단계 깸 · v360 왜선 단계·알 부활 뒤로 옮김 (진짜로 쓰러졌을 때만)
         if (m.dgRole === 'boss' && dgTierRaw() === 3 && G.bossParty) say('🤝 파티로 깬 Lv3 이라 구슬은 없어요 (구슬은 혼자 깰 때만)', 4);
         else if (m.dgRole === 'boss' && dgTierRaw() === 3) { const k = dgKeyOf(G.map.M); if (k && (k !== 'hell' || G.map.M.gate === 10)) { S.dg3 = S.dg3 || {}; if (!S.dg3[k]) { S.dg3[k] = Date.now(); markDirty(true); setTimeout(() => orbSync(true), 2500); } } }   // v358 Lv3 보스 = 구슬
-        m.dead = true; m.respawn = m.boss ? (CFG.bossRespawnSec || 30) : (CFG.respawnSec || 3); S.kills++; quest.kill(m); if (!m.dummy) { sj.kill(m); mj.kill(m); }
+        m.dead = true; m.respawn = m.boss ? (CFG.bossRespawnSec || 30) : (CFG.respawnSec || 3); S.kills++; quest.kill(m); first.kill(m); if (!m.dummy) { sj.kill(m); mj.kill(m); }
         if (ST.setKillHeal && !m.dummy && !G.dead && S.hp > 0) { const hh = Math.round(ST.hp * ST.setKillHeal / 100); S.hp = Math.min(ST.hp, S.hp + hh); G.texts.push({ x: G.px, y: G.py - 70, text: '+' + hh, color: '#7DFFC4', t: 0 }); }   // v262 의병 ② 잡으면 체력 5%
         if (ST.setTail && !m.dummy) { if (!(G.tailT > 0)) { float(G.px, G.py - 90, '순풍!', '#9EDCFF'); Fx.burst(G.px, G.py - 28, 12, Fx.pal('wind')); } G.tailT = (D.SETS.wh || {}).tailSec || 5; }   // v255 바람 사냥꾼 ③ 순풍
         if (m.boss || m.def.kind === 'boss') { const bk = m.def.name; if (bk && !m.allRoom && !m.def.region) { const W = S.bossWon || (S.bossWon = {}); W[bk] = Math.max(W[bk] || 0, m.lvl || 1); } }   // v174 Fight 보스 도전 열림   // v43 다시 나오는 시간 단축
@@ -6195,6 +6200,10 @@
       const questGear = (t, rare, nt, base) => { const u = newUid(); S.gear[u] = { ...NG.tag(base || pickB(t, rare, false)), en: 0, q: rollQ(), op: rollOpts(t, optCount(rare, false, t === 9)) }; if (nt) S.gear[u].nt = 1; const id = regGear(u, S.gear[u]); if (addItem(id, 1)) return ITEMS[id].name; delete S.gear[u]; return ''; };
       const quest = window.GoRPGQuest.engine({ G, face: (n, src) => faceHtml(n, src), move: (m, dx, dy) => moveMon(m, dx, dy), solid: (x, y) => solidAt(G.map, x, y), S: () => S, F: D.F, Fx, float, say: (t, s) => say(t, s), mk: (d, l) => makeMon(d, l), mon: no => MAPBY['f' + no].mon, spots: m => openSpawns(m), sync: () => !!(G.party && ptMate() && ptSameMap()), exp: n => gainExp(Math.round(n * (1 + (ST.expP || 0) / 100) * earlyExpK())), item: (id, n) => addItem(id, n), full: () => S.inv.length >= bagMax(), dirty: () => markDirty(), save: () => markDirty(true),
         vill: i => D.REGIONS[i].name, gear: (t, rare) => questGear(t, rare), legend: () => questGear(9, true, true), fit: () => fitGear(S.lv, true), room: n => bagMax() - S.inv.length >= n, img: id => img79(id), restat: () => restat(), rwTxt: r => SD.rwTxt(r, ELEM), open: () => openPanel('side'), free: () => !pane && !G.trade, hurt: k => { S.hp = Math.max(1, S.hp - ST.hp * k); float(G.px, G.py - 90, '-' + Math.round(ST.hp * k), '#FF7A5A', true); }, ding: () => sfxCast({ els: ['light'], kind: 'heal' }) });
+      // 처음 3분: 나루 습격 → 콩이와 함께 사냥터로 → 도깨비 (first.js · 선생님 1/2)
+      const first = window.GoRPGFirst.engine({ G, S: () => S, map: id => MAPBY[id], mk: (d, l) => makeMon(d, l), solid: (x, y) => solidAt(G.map, x, y), say: (t, s) => say(t, s), Fx, exp: n => gainExp(Math.round(n)), need: lv => D.F.need(lv), gear: r => (r ? fitGear(S.lv, true) : questGear(0, false, true, firstB())), fond: (v, n) => vill.gu.al.addFond(v, n), folk: () => { const c = vill.tf.crowd(); return c ? c.out() : []; }, order: () => vill.gu.kingWord(0), dirty: () => markDirty(true), shake: n => { G.shake = Math.max(G.shake, n); } });
+      { const f0 = vill.gu.rf.fight; vill.gu.rf.fight = () => first.fight() || f0(); }   // 나루 습격 동안에는 마을에서도 공격이 맞음
+      function firstB() { let e = null; for (let i = 0; i < 300; i++) { const b = pickB(0, false, false), it = b && ITEMS[b]; if (!it || it.req > S.lv || wpLack(it).length) continue; if (it.slot === 'weapon') return b; e = b; } return e; }   // 첫 장비는 무기
       vill.gu.rv.link(quest);   // 나라끼리 견제하는 부탁 (rival.js)
       // 시즌 2 전직 기술 20개 (jobskill.js)
       const js = JS.engine({ G, S: () => S, ST: () => ST, hitMon, mDist: (m, x, y) => mDist(m, x, y), mPt: (m, x, y) => mPt(m, x, y), mBeam: (m, x, y, dx, dy, l, w) => mBeam(m, x, y, dx, dy, l, w), float, Fx, moveMon: (m, dx, dy) => moveMon(m, dx, dy), move: (dx, dy) => movePlayer(dx, dy), aim: r => aimDir(r), say: (t, s) => say(t, s), cdK: () => cdK(), weak: D.HELL.weak, col: e => ELEM[e].color,
@@ -7019,7 +7028,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         if (G.cine) { if (pane || G.cine.map !== map || G.dead) G.cine.skip(); else { G.keys = {}; G.btnDown = {}; G.joy = null; G.dash = null; if (msgT > 0) { msgT = 3; msgEl.hidden = true; G.msgBack = true; } } } else if (G.msgBack) { G.msgBack = false; if (msgT > 0) msgEl.hidden = false; }   // 행군 장면을 보는 동안에는 나는 가만히
         G.atkCd -= dt; comboTick(dt); G.inv -= dt; G.lastHit += dt; if (G.toolCd > 0) G.toolCd -= dt;   // v229
         autoPot(dt);   // v351
-        uq.tick(dt); js.tick(dt); ws.tick(dt); cdg.tick(dt); war.tick(dt); quest.tick(dt); road.tick(dt); gather.tick(dt); sj.tick(dt); sb.tick(dt); mj.tick(dt); vill.tick(dt);
+        uq.tick(dt); js.tick(dt); ws.tick(dt); cdg.tick(dt); war.tick(dt); quest.tick(dt); road.tick(dt); gather.tick(dt); sj.tick(dt); sb.tick(dt); mj.tick(dt); vill.tick(dt); first.tick(dt);
         if (G.tailT > 0) G.tailT -= dt;   // v256 순풍 시간
         if (G.rallyT > 0) G.rallyT -= dt;   // v262 의병의 함성
         if (G.bkMemT > 0) G.bkMemT -= dt;   // v310 흑의장군 ③
@@ -7698,6 +7707,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           + H('마을마다 어울리는 레벨') + tbl(['마을', '사냥터 레벨'], D.REGIONS.map((R, i) => [R.name, `Lv.${D.LV_RANGE[i][0]}~${D.LV_RANGE[i][1]}`]))
           + H('마을에 있는 곳') + ul(['<b>약방</b>: 물약을 사고팔고, <b>채집물로 물약을 만들고</b>, 가방을 늘리고, 골드를 사이트 포인트와 바꿔요.', '<b>도술 서원</b>: 손에 든 무기의 스킬을 가르쳐요. 어느 마을에서나 배우는 기본 스킬 하와 그 고장에서만 배우는 기본 스킬 상이 있어요.', '<b>스승</b>: 주직업마다 두 분씩 모두 ' + Object.keys(BOOK.MASTER).length + '명이 여러 마을에 계세요. 「직업·스승」 칸에서 어느 마을인지 볼 수 있어요.', '<b>이장 댁</b>: 부탁을 받고, 펫을 뽑고, 마을 살림을 봐요.', '<b>대장간</b>: 장비를 강화하고, <b>채집물로 장비를 만들어요</b>. 귀한 채집물이 있으면 영웅 장비까지 만들 수 있어요. 아주 작은 마을에는 대장간이 없어요. 지도에서 마을을 누르면 대장간이 있는지 보여요.', `<b>역참</b>: <b>큰 도시</b>에만 있어요. 한 번이라도 가 본 큰 도시로 한 번에 가요. 그 마을의 시작 레벨이 되어야 하고, 이용료는 거리 × 마을 번호 × ${D.STATION.feeUnit} G 예요.`, `<b>창고</b>: 모든 마을이 같은 창고예요. ${STORE_MAX}칸까지 넣어요.`, '<b>장비 상인</b>: 모든 마을에 있어요. 그 마을 레벨에 맞는 장비를 <b>일반부터 영웅 등급까지</b> 팔아요.', '<b>채집물 시장</b>: 잡화상마다 채집물 <b>기준 개수</b>와 <b>재고</b>가 있어요. 재고가 기준보다 적으면 값이 오르고, 많으면 내려가요. <b>기본 채집물</b> 12가지는 어느 마을에서나 팔고, <b>특별한 채집물</b>은 마을마다 달라요. 싼 마을에서 사서 비싼 마을에 팔아 보세요.', '<b>마을 재고와 값</b>: 약방, 장비 상인, 대장간은 잡화점의 채집물로 물건을 만들어요. 재료가 넉넉하면 <b>20%까지 싸지고</b>, 모자라면 <b>30%까지 비싸져요</b>. 많이 모자라면 좋은 물약이나 영웅 장비가 다 팔려요. 강화도 비용만 바뀌고 성공 확률은 그대로예요.', '<b>일꾼과 보부상</b>: 약초꾼, 광부, 농부 같은 일꾼이 잡화점을 채우고, 모자란 것은 <b>보부상</b>이 다른 마을에서 구해 와요.', `<b>마을 살림</b>: 이장 댁에서 볼 수 있어요. 이장은 장사에서 걷은 <b>세금</b>으로 일터, 시장, 치안, 대장간을 올려요.`, `<b>보부상 습격</b>: 사냥터에서 만난 보부상에게 다가가면 공격할지 고를 수 있어요. 이기면 짐을 얻지만, 같은 마을 보부상을 <b>${window.GoRPGVillage.CFG.ROB_BAN}번</b> 공격하면 그 마을에 <b>${window.GoRPGVillage.CFG.BAN}시간 동안 못 들어가요</b>. 벌금을 내면 바로 풀려요.`, '<b>잡화상</b>: 여러 가지 도구를 팔고, <b>채집물</b>을 사 줘요. 채집물은 몬스터마다 다르고, 같은 것은 가방 한 칸에 몇 개든 쌓여요.', '<b>훈련장</b>: 허수아비로 피해를 시험해요.', `<b>큰 도시</b>는 ${KR.BIGS.length}곳이에요. 장터 마당과 아랫동네가 있고, Lv.100이 되면 저승차사도 나타나요.`, `<b>작은 마을</b>에는 약방, 이장 댁, 창고, 잡화상이 있어요. <b>대장간은 없어요</b> (대장장이가 사는 ${D.MAPS.filter(m => m.small && !m.noForge).map(m => m.name).join(', ')}만 있어요). 기본 스킬은 이장 댁에서 배워요. 샛길 끝에 숨은 마을도 있어요.`])
           + H('살아가는 세상') + ul(['실제 <b>6시간이 게임 하루</b>이고, 90일이 한 해예요. 마을마다 주민이 농사, 고기잡이, 사냥으로 먹고살아요.', '<b>이장 댁의 마을 살림</b>에서 주민 수와 남은 곡식을 보고, <b>성</b>에서는 장군이나 왕에게 나라 백성 수를 들을 수 있어요.', '곡식이 모자라면 <b>곡식 값</b>과 먹을 채집물 값이 오르고, 떨어지면 주민이 이사해요. 이장과 왕이 곡식을 보내 도와요. 넉넉한 마을의 이장 댁에서 곡식을 사서 모자란 마을에 <b>날라 줄</b> 수도 있어요.', '굶주림, 무거운 세금, 균열과 전쟁의 피해는 <b>민심</b>을 떨어뜨려요. 민심이 20보다 낮은 날이 이어지면 도적이 나오거나 이장이 바뀌고, 심하면 <b>민란</b>이 일어나요. 세상 소식의 「민심과 곡식」에서 볼 수 있어요.', '<b>상단 열한 곳</b>의 마차가 마을 사이로 물건을 날라요. 사냥터에서 만나면 공격해서 짐의 절반을 얻을 수 있지만, 그 상단이 관리하는 마을에서 물건이 비싸지거나 살 수 없게 돼요.', '<b>상단의 부탁</b>은 게임 하루마다 새로 나와요. 물건 가져다주기는 친분 +8, 마차가 다니는 길에서 요괴 40마리 물리치기와 마차 호위는 +6이에요. 친분이 20, 50, 80이 되면 그 상단이 관리하는 마을의 물건이 5%, 10%, 15% 싸져요. 나라와 상단의 관계는 <b>스탯 창</b> 아래쪽 목록을 누르면 펼쳐져요.', '나라 공로, 상단 친분, 마을 친분을 더한 <b>종합 평판</b>이 쌓이면 <b>신분</b>이 백성에서 정승까지 아홉 단계로 올라요. 이름 앞에 신분이 보이고 포션, 장비, 강화가 많게는 5% 싸져요. 이름은 공로가 가장 많은 나라의 벼슬을 따라요.', '보부상이나 마차를 습격하면 그 마을이나 상단의 친분이 <b>0 아래</b>로 내려가고, 내려간 만큼 <b>악명</b>이 쌓여요. 악명 50부터 <b>수배자</b>가 되고 1,000까지 다섯 단계예요. 단계가 오를수록 물건이 비싸지고(많게는 두 배) 포졸이 여럿 와서 덤벼요. 작은 물약은 늘 살 수 있어요.', '포졸을 모두 물리치면 <b>1분</b> 동안 달아날 수 있지만 경험치와 골드는 없고 악명이 더 올라요. 잡히면 골드와 경험치를 3~20% 잃고 악명이 150 줄어요. 좋은 일을 하거나 스탯 창의 「신분」에서 <b>배상금</b>을 내면 풀리고, 하루에 10씩 잊혀져요.', '길마다 <b>요괴 기세</b>가 있어요. 사냥하면 내려가고, 그냥 두면 요괴가 마을을 덮쳐요. 큰 지도에서 「길 안전」을 누르면 색으로 보여요.', '네 나라의 왕은 게임 하루마다 <b>명령</b>을 내려요. <b>토벌령</b>이 내린 길에서 요괴 60마리를 잡으면 상금과 공로를 받고, 봉수대와 저수지, 다리가 지어지며, 나라가 평안하면 수도에서 <b>잔치</b>가 열려요. 성이나 이장 댁의 세상 소식에서 볼 수 있어요.'])
+          + H('기억하는 사람들, 바뀌는 나라') + ul(['마을 사람에게는 <b>식구, 벗, 다툰 사이</b>가 있어요. 한 사람을 도우면 그 식구와 벗도 반기고, 다툰 이는 쌀쌀맞아요. <b>이장 댁</b>에서 볼 수 있어요.', '작은 도움은 게임 날짜로 30일, 습격은 60일, 큰 도움은 1년 동안 기억해요. 고마워하는 사람은 가끔 <b>작은 선물</b>을 줘요.', '전쟁에서 진 나라는 <b>국경 마을 한 곳</b>을 30일 동안 빼앗겼다가 돌려받아요. 마을에는 승전비, 위령비, 호국비가 남아요.', '민심, 곡식, 시설에 따라 마을이 <b>쇠락, 보통, 번성, 크게 번성</b> 네 단계로 천천히 바뀌어요.'])
           + H('치안과 재해') + ul(['민심이 낮거나 요괴 기세가 높은 마을 둘레 사냥터에 <b>도적 소굴</b>이 생겨요. 모두가 물리친 도적의 수를 합치고, 8명 넘게 물리치면 마을과 나라가 건 <b>현상금</b>을 몫만큼 받아요.', '고장마다 한 해에 한 번씩 <b>가뭄</b>과 <b>역병</b>이 와요. 가뭄에는 농사가 줄어드는데 저수지가 있으면 덜해요. 역병이 도는 마을은 이장 댁에서 <b>약초</b>를 나누면 빨리 나아요.', '민심이 나쁘면 주민이 가까운 살기 좋은 마을로 <b>이사</b>해요. 주민이 많이 줄면 장비 상인과 대장간이 문을 닫고, 다시 모이면 열어요.', '모두가 많이 캔 사냥터는 채집 자리가 늦게 생겨요. 하루쯤 쉬면 되살아나요.', '지금 있는 소굴과 재해는 세상 소식의 <b>「치안과 재해」</b>에서 볼 수 있어요.'])
           + H('명절 놀이') + ul(['게임 달력으로 1월은 설, 5월 1~12일은 단오, 8월 9~20일은 추석이에요. 게임 하루는 실제 6시간이에요.', '<b>주막의 「명절 놀이」</b>에서 설에는 윷놀이, 단오에는 씨름과 그네, 추석에는 강강술래를 해요. 이기면 상금과 타이틀을 받아요.'])
           + H('마을에 베풀기') + ul(['<b>이장 댁의 「베풀기」</b>에서 골드로 마을을 도와요. 봉수대, 저수지, 다리 공사를 돕거나 청하고, 곡식을 기부하고, 마을 잔치를 열 수 있어요.', '기부하면 마을 금고, 곡식, 민심이 정말로 늘어요. 잔치가 열린 마을은 두 시간 동안 물건값이 5% 싸요.'])
@@ -10432,7 +10442,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         await TSC.gate; if (!alive) return;
         // v428 처음 온 학생: START → 바로 사냥 (이야기 영상은 '영상' 메뉴 · 캐릭터 칸은 다음 접속부터 · 도움말 대신 첫걸음 안내 · 서버는 저절로)
         const fresh = S.lv === 1 && !(S.reb > 0) && !S.kills && !S.exp && !S.help && !S.s1 && !(S.vid && S.vid.prologue) && (S.chars || []).length < 2;
-        if (fresh) { S.vid = S.vid || {}; S.vid.prologue = 1; S.help = true; markDirty(true); }
+        if (fresh) { S.vid = S.vid || {}; S.vid.prologue = 1; S.help = true; first.begin(); markDirty(true); }
         if (!S.vid || !S.vid.prologue) await playMovie('prologue', { first: true });   // v248 처음 한 번 프롤로그 (이미 하던 학생도 업데이트 뒤 한 번 · 건너뛰기 가능)
         if (!alive) return;
         if (!fresh) await chPick(); if (!alive) return;   // v394 서버 고르기 전에 캐릭터 고르기
