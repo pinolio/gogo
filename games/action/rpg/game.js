@@ -1403,7 +1403,7 @@
       const $ = s => el.querySelector(s);
       const canvas = $('#rgCanvas'), screenEl = $('#rgScreen'), panel = $('#rgPanel'), msgEl = $('#rgMsg'), toonEl = $('#rgToon');
       if (panel) { panel.addEventListener('scroll', () => moreChk(), { passive: true }); addEventListener('resize', () => moreChk()); }
-      const AQ = { k: 1, r: 1, sum: 0, n: 0, good: 0, need: 2, up: 0 };   // v386 렉 자동 줄이기 (autoFx) · k 효과 양 · r 해상도
+      const AQ = { k: 1, r: 1, s: 0, sum: 0, n: 0, good: 0, need: 2, up: 0 };   // v386 렉 자동 줄이기 (autoFx) · k 효과 양 · r 해상도
       // v386 화면 해상도: 휴대폰은 화면 밀도(최대 3배)만큼 크게 그려서 PC 보다 칸 수가 훨씬 많음 → 느리면 AQ.r 만큼 낮춤 (1배 밑으로는 안 내림)
       const cvSetup = () => { let x = window.GoPixel.setup(canvas, W, H); const d0 = canvas.width / W, r = AQ.r;
         if (r < 1 && d0 > 1.05) { const d = Math.max(1, d0 * r); canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); x = canvas.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.imageSmoothingEnabled = false; }
@@ -5893,7 +5893,7 @@
        *  ② 넉백: 일반 몬스터를 내 반대쪽으로 0.12초 동안 밀어냄 (보통 14점 · 치명/약점 30점) · 보스·사방신·넉백 면역은 예전처럼 제자리 움찔만
        *  ③ 쇼크웨이브: 맞은 자리에서 흰 고리 + 바닥 고리가 퍼짐 (치명·약점·보스일수록 크게)
        *  ④ 마지막 한 방: 보스를 쓰러뜨리면 0.7초 동안 0.3배 느리게 + 큰 쇼크웨이브 (killMon) */
-      const sun = window.GoRPGSun.engine({ G, TS, Fx, img79: n => img79(n), fxK: () => Fx.fxK, wx: M => vill.lf.wxAt(M), sky: M => vill.lf.skyOn(M), bld: b => bldImg(b), env: o => { const n = o.alt2 && img79(o.alt2) ? o.alt2 : o.alt, im = n && (n === o.alt2 ? img79(n) : imgOk(n)); return im ? [n, im, P.envSize(im)] : null; } });   // 햇살과 그늘 (sunlight.js)
+      const sun = window.GoRPGSun.engine({ G, TS, Fx, img79: n => img79(n), fxK: () => Fx.fxK, lite: () => AQ.s, wx: M => vill.lf.wxAt(M), sky: M => vill.lf.skyOn(M), bld: b => bldImg(b), env: o => { const n = o.alt2 && img79(o.alt2) ? o.alt2 : o.alt, im = n && (n === o.alt2 ? img79(n) : imgOk(n)); return im ? [n, im, P.envSize(im)] : null; } });   // 햇살과 그늘 (sunlight.js)
       const HITFX = { stop: 0.04, stopWeak: 0.06, stopCrit: 0.09, gap: 0.25, gapCrit: 0.12, kb: 14, kbBig: 30, kbT: 0.12, slow: 0.7, slowK: 0.3 }, WU = 0.45;
       // v425 크리티컬 진동·효과 (선생님 12/24 21:39 · 설정에서 따로 끄고 켬) · 연달아 터져도 어지럽지 않게 진동 0.35초, 효과 0.09초에 한 번
       function critBoom(m, now) {
@@ -8916,14 +8916,14 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         const r0 = AQ.r, hi = canvas.width / W > 1.05; if (AQ.up > 0) AQ.up--;
         if (AQ.chk) {   // 줄였는데 빨라지지 않았으면(그래픽 카드·화면 속도 탓 등) 되돌리고 그 방법은 다시 쓰지 않음 → 괜히 덜 화려해지지 않게
           const C = AQ.chk; AQ.chk = null;
-          if (!(ivA < C.iv * 0.92 || avg < C.avg * 0.92)) { AQ.k = C.k; AQ.r = C.r; const f = C.lv + 'F'; AQ[f] = (AQ[f] || 0) + 1; if (AQ[f] >= 3) AQ[C.lv + 'Off'] = true; }   // 3번 헛수고면 그 방법은 끔 (한 번은 우연일 수 있음)
+          if (!(ivA < C.iv * 0.92 || avg < C.avg * 0.92)) { AQ.k = C.k; AQ.r = C.r; AQ.s = C.s; const f = C.lv + 'F'; AQ[f] = (AQ[f] || 0) + 1; if (AQ[f] >= 3) AQ[C.lv + 'Off'] = true; }   // 3번 헛수고면 그 방법은 끔 (한 번은 우연일 수 있음)
         } else {
           const slow = avg > 14 || ivA > 26;
-          if (SET.autoFx === 'off') { AQ.k = 1; AQ.r = 1; AQ.good = 0; }
+          if (SET.autoFx === 'off') { AQ.k = 1; AQ.r = 1; AQ.s = 0; AQ.good = 0; }
           else if (slow) { AQ.good = 0; if (AQ.up > 0) AQ.need = Math.min(12, AQ.need * 2);   // 되돌리자마자 다시 느려지면 다음엔 더 오래 기다림
-            const lv = hi && !AQ.rOff && AQ.r > 0.55 ? 'r' : !AQ.kOff && AQ.k > 0.4 ? 'k' : '';   // 화려함을 지키려고 해상도부터(휴대폰, −15%씩 최대 −45%) → 그다음 효과 양(−20%씩 최소 40%)
-            if (lv) { AQ.chk = { iv: ivA, avg, k: AQ.k, r: AQ.r, lv }; if (lv === 'r') AQ.r = +(AQ.r - 0.15).toFixed(2); else AQ.k = +(AQ.k - 0.2).toFixed(2); } }
-          else if (avg < 10 && ivA < 20 && (AQ.k < 1 || AQ.r < 1) && ++AQ.good >= AQ.need) { AQ.good = 0; AQ.up = 2; if (AQ.k < 1) AQ.k = Math.min(1, +(AQ.k + 0.1).toFixed(2)); else AQ.r = Math.min(1, +(AQ.r + 0.15).toFixed(2)); }   // 빨라지면 효과부터 되돌림
+            const lv = !AQ.s && !AQ.sOff && sun.beams() ? 's' : hi && !AQ.rOff && AQ.r > 0.55 ? 'r' : !AQ.kOff && AQ.k > 0.4 ? 'k' : '';   // 마을에서는 햇살 줄기부터(그늘은 그대로, 화면이 흐려지지 않음) → 해상도(휴대폰, −15%씩 최대 −45%) → 그다음 효과 양(−20%씩 최소 40%)
+            if (lv) { AQ.chk = { iv: ivA, avg, k: AQ.k, r: AQ.r, s: AQ.s, lv }; if (lv === 's') AQ.s = 1; else if (lv === 'r') AQ.r = +(AQ.r - 0.15).toFixed(2); else AQ.k = +(AQ.k - 0.2).toFixed(2); } }
+          else if (avg < 10 && ivA < 20 && (AQ.k < 1 || AQ.r < 1 || AQ.s) && ++AQ.good >= AQ.need) { AQ.good = 0; AQ.up = 2; if (AQ.k < 1) AQ.k = Math.min(1, +(AQ.k + 0.1).toFixed(2)); else if (AQ.r < 1) AQ.r = Math.min(1, +(AQ.r + 0.15).toFixed(2)); else AQ.s = 0; }   // 빨라지면 효과부터 되돌림
         }
         if (AQ.r !== r0) AQ.re = true;   // 그린 바로 뒤에 바꾸면 빈 화면이 한 장 나오므로 다음 장을 그리기 직전에
         AQ.avg = +avg.toFixed(1); AQ.ivA = +ivA.toFixed(1); Fx.fxK = SET.fxK / 100 * AQ.k; Fx.aq = AQ;   // Fx.aq = 시험용으로 보기

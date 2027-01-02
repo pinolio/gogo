@@ -57,7 +57,7 @@ window.GoRPGSun = (() => {
     function top(c, cx, cy, W, H, now) {
       if (!on()) return; const S = sun();
       if (S.dk > 0.15) { c.save(); c.globalCompositeOperation = 'lighter'; let n = 0; for (const g of G.map.glows) { if (NL[g.col] || g.x < cx - 90 || g.x > cx + W + 90 || g.y < cy - 90 || g.y > cy + H + 90 || n++ > 16) continue; Fx.drawGlow(c, g.x, g.y, 62 + 30 * (g.nr || 0), '#FFB04A', S.dk * (0.26 + 0.22 * (g.nr || 0)) * (0.92 + 0.08 * Math.sin(now / 130 + g.x))); } c.restore(); }
-      if (S.s < 0.08 || X.fxK() < 0.6) return;   // 느린 기기(효과 자동 줄이기)에서는 햇살을 빼고 그늘만
+      if (S.s < 0.08 || X.fxK() < 0.6 || X.lite()) return;   // 느린 기기(효과 자동 줄이기)에서는 햇살을 빼고 그늘만
       if (!GR || GR.width !== W >> 3) { let x; [GR, x] = cv(W >> 3, H >> 3); const g = x.createRadialGradient(0, 0, 0, 0, 0, Math.hypot(GR.width, GR.height)); g.addColorStop(0, 'rgba(255,226,150,1)'); g.addColorStop(0.5, 'rgba(255,222,150,.72)'); g.addColorStop(1, 'rgba(255,214,140,.42)'); x.fillStyle = g; x.fillRect(0, 0, GR.width, GR.height); }
       c.save(); c.translate(cx, cy); const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'low'; if (S.kx < 0) { c.translate(W, 0); c.scale(-1, 1); }   // 해가 있는 쪽 위 모서리에서 빛이 들어옴
       const gw = GR.width, gh = GR.height; if (!BL || BL.width !== gw) [BL, bx] = cv(gw, gh);   // 바탕 햇살과 줄기 넷을 8분의 1 그림에 모아 한 번만 얹음
@@ -66,7 +66,8 @@ window.GoRPGSun = (() => {
       c.fillStyle = '#FFF2C0'; for (let i = 0; i < 16; i++) { const a = L.hash(i, 3), q = L.hash(i, 5), x = ((a * W * 2 + now * 0.008 * (1 + q) - cx * (S.kx < 0 ? -0.5 : 0.5)) % W + W) % W, y = ((q * H * 2 + Math.sin(now / 1700 + i) * 18 - now * 0.005 - cy * 0.5) % H + H) % H; c.globalAlpha = S.s * 0.5 * Math.max(0, Math.sin(now / 1300 + i * 2.1)) * (1 - 0.6 * y / H); c.fillRect(x, y, 2, 2); }
       c.imageSmoothingEnabled = sm; c.restore();
     }
-    return { ground, top, sun, on };
+    const beams = () => on() && !X.lite() && X.fxK() >= 0.6 && sun().s >= 0.08;   // 지금 햇살 줄기를 그리는가 (렉 자동 줄이기가 봄)
+    return { ground, top, sun, on, beams };
   }
   return { CFG, engine };
 })();
