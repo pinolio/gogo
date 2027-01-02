@@ -56,11 +56,12 @@
     return [A, 'm_' + (A === 'm_' + sp[0] ? sp[1] : sp[0])];
   }
   // 떨어뜨리기: roll(확률, id) 는 game.js 가 줌 (파티면 번갈아 나눔) · M = 지금 맵
-  function drop(name, boss, roll, M) {
+  function drop(name, boss, roll, M, dl) {   // dl = 던전·저승에서 더 나오는 몫 (data.js F.dgLoot)
+    if (dl) { const T = D.F.dgLoot.tre; for (let n = boss ? dl.bt : 1; n > 0; n--) roll(boss ? 1 : dl.tre, () => 'm_' + T[Math.floor(Math.random() * T.length)]); }
     const R = window.GoRPGRegion, rare = R && M && R.rareOf(M); if (rare) roll(boss ? 1 : 0.015, 'm_' + rare);
     const [a, b] = at(name, M), own = of(name)[1]; if (own === 'm_foxbead' && b !== own) roll(boss ? 1 : RARE_P.foxbead, own);   // 여우 구슬은 어디서나 드물게
-    if (boss) { for (let i = 0; i < BOSS.main; i++) roll(1, a); for (let i = 0; i < (RARE_P[b.slice(2)] ? 1 : BOSS.sub); i++) roll(1, b); for (let i = 0; i < BOSS.core; i++) roll(1, 'm_core'); return; }
-    roll(RATE.main, a); roll(RARE_P[b.slice(2)] || RATE.sub, b);
+    if (boss) { for (let i = 0; i < BOSS.main * (dl ? dl.bm : 1); i++) roll(1, a); for (let i = 0; i < (RARE_P[b.slice(2)] ? 1 : BOSS.sub * (dl ? dl.bm : 1)); i++) roll(1, b); for (let i = 0; i < BOSS.core; i++) roll(1, 'm_core'); return; }
+    const mk = dl ? dl.mat : 1; roll(RATE.main * mk, a); roll(RARE_P[b.slice(2)] || RATE.sub * mk, b);
   }
   window.GoRPGMat = { LIST, RULE, RATE, BOSS, of, at, drop, is: id => !!(ITEMS[id] && ITEMS[id].kind === 'mat') };
 })();

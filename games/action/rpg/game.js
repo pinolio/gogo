@@ -5594,6 +5594,7 @@
       const dgSelOf = k => clamp(Math.floor(+((S.dgSel || {})[k]) || 1), 1, 3);
       const dgTierRaw = () => { const k = dgKeyOf(G.map && G.map.M); return k ? dgSelOf(k) : 0; };
       const dgTier = () => { const k = dgKeyOf(G.map && G.map.M); if (!k) return 0; const t = dgSelOf(k); return k === 'hell' && t === 1 ? 0 : t; };   // 0 = 예전 숫자 그대로
+      const dgLootOf = M => { const k = dgKeyOf(M); return k ? D.F.dgLoot[dgSelOf(k)] : M && M.hell ? D.F.dgLoot[1] : M && M.tg ? D.F.dgLoot[2] : null; };   // 던전·저승이면 더 나오는 몫, 아니면 null
       const dgNeed = (k, t) => (k === 'hell' ? DGT.hellReb : [DGT.t[1].reb, DGT.t[2].reb, DGT.t[3].reb])[t - 1];
       const dgLerp = (r, x) => Math.round(r[0] + (r[1] - r[0]) * clamp(x, 0, 1));
       function dgRemap(def, lvl, boss) {   // → { lv, role } 또는 null (바꾸지 않음)
@@ -5631,11 +5632,11 @@
         const hp = Math.round(F.monHp(lvl) * (boss ? B.hp : 1));
         const m = { def, name: def.name, lvl, boss: !!boss, kind: boss ? 'boss' : def.kind, x: p.x, y: p.y, hx: p.x, hy: p.y, hp, max: hp,
           atk: Math.round(F.monAtk(lvl) * (boss ? B.atk : 1)), mdef: F.monDef(lvl), spr, r: boss ? 30 : 14, hr: def.bh >= 250 ? Math.round(def.bh * 0.3) : 0,   // v150 큰 그림(사방신)은 맞는 범위도 크게
-          exp: Math.round(F.monExp(lvl) * (boss ? B.exp : 1)), gold: Math.max(1, Math.round(F.monGold(lvl) * F.monGoldK * (boss ? B.gold : 1))),
+          exp: Math.round(F.monExp(lvl) * (boss ? B.exp : 1)), gold: Math.max(1, Math.round(F.monGold(dgLootOf(G.map && G.map.M) ? Math.min(lvl, F.dgLoot.goldLv) : lvl) * F.monGoldK * (boss ? B.gold : 1))),
           spd: (boss ? 137 : def.kind === 'shoot' ? 60 : 80) * (def.spdK || 1), cd: rand(0.5, 1.5), wt: 0, wx: 0, wy: 0, aggro: false, flash: 0,   /* v157 선생님 11/17: 모든 보스 이동 속도 1.3배 (70 → 91) · v171 선생님 11/20: 1.5배 더 (91 → 137) */
           burn: null, slow: 0, stun: 0, dead: false, respawn: 0, slam: null, el: def.el || null, cast: null, skCd: 2.5 };
         m.lvl0 = lvl0;
-        if (RM) { const rw = DGT.t[dgTier()].rw, l0 = clamp(lvl0, 1, 1500); m.dgT = dgTier(); m.dgRole = RM.role; m.exp = Math.round(F.monExp(l0) * (boss ? B.exp : 1) * rw); m.gold = Math.round(F.monGold(l0) * F.monGoldK * (boss ? B.gold : 1) * rw); }   // v358 경험치·골드 = 예전 레벨 × 1·3·9
+        if (RM) { const rw = DGT.t[dgTier()].rw, l0 = clamp(lvl0, 1, 1500); m.dgT = dgTier(); m.dgRole = RM.role; m.exp = Math.round(F.monExp(l0) * (boss ? B.exp : 1) * rw); }   // v358 경험치 = 예전 레벨 × 1·3·9 (골드는 사냥터와 같게, data.js F.dgLoot)
         else if (G.map && G.map.M.hell && boss && D.HELL.gates[G.map.M.gate - 1] && def === D.HELL.gates[G.map.M.gate - 1].boss) m.dgRole = 'boss';   // 저승 Lv1 대왕도 즉사기
         if (boss && !def.skills && !def.noSkill) { const FS = { fire: 'mines', water: 'bomb', wind: 'laser', earth: 'mines', thunder: 'laser', light: 'laser', dark: 'bomb' }; m.skl = ['slam', 'fan', FS[m.el] || 'laser']; }   // v173 사냥터 보스도 기술 3개 (기본 2 + 속성별 1)
         return m;
@@ -5993,7 +5994,7 @@
         if (m.boss) { G.shake = 10; G.flash = 0.35; G.hitstop = 0.12; G.slowmo = HITFX.slow; sfxBoom(); Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFE45C'); setTimeout(() => Fx.shock(m.x, m.y - m.spr.h / 2, m.y, 1, '#FFFFFF'), 160); if (!m.def.cjBoss && !m.def.ndBoss && G.title === tt0) G.title = { t: 0, text: '보스 처치!', sub: m.name }; }   /* v295 이무기는 이긴 화면 글(보상)을 그대로 */   // v274 마지막 한 방 슬로 모션 + 큰 쇼크웨이브
         // 떨어뜨리는 물건
         if (m.cr && Math.random() >= window.GoRPGArmy.C.PAY) { markDirty(); return; }   // 큰 싸움의 졸개는 넷에 하나만 물건을 떨어뜨림 (army.js)
-        const M = G.map.M, t = M.dropR != null ? M.dropR : M.region, k = ((M.dropNo || M.no) - 1) % 10, drops = [];   // v134 특별 지역은 고른 몬스터의 사냥터 기준
+        const M = G.map.M, t = M.dropR != null ? M.dropR : M.region, k = ((M.dropNo || M.no) - 1) % 10, drops = [], dl = m.dummy ? null : dgLootOf(M), gt = dl ? D.F.dgLoot.gearR : t;   // v134 특별 지역은 고른 몬스터의 사냥터 기준
         // v60 장비는 떨어질 때마다 새 장비(옵션 무작위) · 드랍률 올림: 보통 6% · 정예 2.5%(사냥터 4번째부터) · 물약 10%
         //  보스: 장비 1개 + 25% 로 1개 더 · 마지막 보스(사냥터 90) 35% 전설 · 마지막 사냥터 3곳(98~100) 0.3% 전설
         const gear = (rare, boss, tt) => { tt = tt == null ? t : tt; const u = newUid(); S.gear[u] = { ...NG.tag(pickB(tt, rare, boss)), en: 0, q: rollQ(), op: rollOpts(tt, optCount(rare, boss, tt >= 9)) }; return regGear(u, S.gear[u]); };
@@ -6001,18 +6002,18 @@
         const put = sp => { if (PS) { G.party.turn = !G.party.turn; if (G.party.turn) { mateD.push(sp); return; } } const id = typeof sp === 'string' ? realId(sp) : gear(sp[1], sp[2], sp[3]); if (id) drops.push(id); };
         const roll = (p, sp) => { for (let n = ptRollN(p); n > 0; n--) put(typeof sp === 'function' ? sp() : sp); };
         if (m.boss) {
-          roll(1, () => ['g', Math.random() < 0.5, true, t]); roll(0.25, () => ['g', Math.random() < 0.5, true, t]);
+          for (let n = dl ? dl.bg : 1; n > 0; n--) roll(1, () => ['g', Math.random() < 0.5, true, gt]); roll(0.25, () => ['g', Math.random() < 0.5, true, gt]);
           if (M.no === 90) roll(0.35, ['g', true, true, 9]);
           if (M.hell) roll(M.stage === 5 ? 0.5 : 0.15, ['g', true, true, 9]);   // v69 저승 보스: 전설 (대왕 50% · 옥졸·판관 15%)
           roll(1, 'hp' + (t + 1)); roll(1, 'hp' + (t + 1)); roll(1, 'mp' + (t + 1)); if (!m.war) { S.bosses[M.id] = (S.bosses[M.id] || 0) + 1; bossReward(); }
         } else {
           const rfK = vill.gu.rf.loot(m) * (1 + ST.drop / 100);   // v534 선생님 12/29: 차원의 균열이 열린 곳의 요괴는 장비를 더 떨어뜨림 (riftui.js 의 UI.LOOT)
-          roll(0.06 * rfK, ['g', false, false, t]);
-          if (k >= 3) roll(0.025 * rfK, ['g', true, false, t]);
+          roll((dl ? dl.gear : 0.06) * rfK, ['g', false, false, gt]);
+          if (dl || k >= 3) roll((dl ? dl.rare : 0.025) * rfK, ['g', true, false, gt]);
           if (t === 8 && k >= 7) roll(0.003, ['g', true, false, 9]);
           roll(0.10, () => (Math.random() < 0.6 ? 'hp' : 'mp') + (t + 1));
         }
-        if (!m.dummy) MAT.drop(m.def.name, m.boss, m.boss ? roll : (p, id) => roll(p * window.GoRPGAlive.gatherK(M) * (1 + (ST.goldP || 0) / 100), id), M);   // 골드 획득 %는 채집물에도 (몬스터 골드가 5분의 1이 되면서 값어치가 줄어든 것을 채움) · 채집물 (materials.js)
+        if (!m.dummy) MAT.drop(m.def.name, m.boss, m.boss ? roll : (p, id) => roll(p * window.GoRPGAlive.gatherK(M) * (1 + (ST.goldP || 0) / 100), id), M, dl);   // 골드 획득 %는 채집물에도 (몬스터 골드가 5분의 1이 되면서 값어치가 줄어든 것을 채움) · 채집물 (materials.js)
         const swP = SX.on && SX.swordSx && M.sx && M.sx !== 'king' ? (m.boss ? SX.swordRate.boss : SX.swordRate.mob) : 0; if (PS && Math.random() < swP) mateD.push('swKing');   // v411 파티원도 따로 굴림
         if (S.reb >= 1 && Math.random() < swP) { const u = newUid(); S.gear[u] = { b: 'swKing', en: 0, q: rollQ(), op: rollOpts(8, optCount(false, m.boss, false)) }; drops.push(regGear(u, S.gear[u])); }   // v150 왕을 죽인 검
         const gotD = []; drops.forEach((id, i) => { const it = ITEMS[id], gt = bulk.loot(id); if (gt === 'got') gotD.push(id); if (gt) setTimeout(() => float(m.x, m.y - m.spr.h - 34 - i * 14, (gt === 'brk' ? '분해: ' : '획득: ') + it.name + (it.grade != null ? ` (${GRADE[it.grade].name})` : ''), it.grade != null ? GRADE[it.grade].color : '#9AE6FF', it.grade === 4), i * 150); });
@@ -9325,7 +9326,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
           h += [1, 2, 3].map(t => { const need = dgNeed(dk, t), ok = dgOpen(dk, t), done = clr >= t, T = DGT.t[t];
             const rebOk = (S.reb || 0) >= need, clrOk = t === 1 || clr >= t - 1;   // 선생님 12/15 23:34: 조건 = 되면 초록 · 안 되면 빨강
             const drop = t === 1 ? (dk === 'hell' ? '전설 (기본·특별·세트) · Lv.100 부터 착용' : '환생 1회 전설 (기본·특별·세트) · 성능 100%·특별 120%') : `환생 ${T.wear}회 전설 (기본·특별·세트) · 성능 ${t === 2 ? '140%·특별 160%' : '180%·특별 200%'}`;
-            return `<button type="button" data-dgt="${t}" ${ok ? '' : 'disabled'} style="${A.sel === t ? 'box-shadow:0 0 0 4px #FFFFFF,0 0 0 7px #FFD23F;' : ''}display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;text-align:left;overflow:hidden;background:${ok ? cols[t - 1] : '#FFFFFF'};color:#1D2340;border:2px ${ok ? 'solid' : 'dashed'} #0A0E24;border-radius:10px;padding:8px 12px;cursor:${ok ? 'pointer' : 'default'};font:inherit;opacity:1"><b style="font-size:22px;grid-row:span 2">Lv${t}${done ? ' ✔' : ''}</b><span style="font-size:clamp(12px,1.45vw,14px)"><b style="color:${rebOk ? '#0B7A34' : '#D0102C'};background:#FFFFFF;border-radius:6px;padding:0 4px">(${need ? `환생 ${need}회` : '환생 없이'})</b>${t > 1 ? ` <b style="color:${clrOk ? '#0B7A34' : '#D0102C'};background:#FFFFFF;border-radius:6px;padding:0 4px">(Lv${t - 1} 공략)</b>` : ''} · 경험치·골드 ×${T.rw}</span><small style="font-size:clamp(11px,1.25vw,12px)">드랍 아이템: ${drop}${(A2 => A2.length ? `<br><b>깨면 배우는 기본 스킬 상:</b> ${A2.map(id => `${skLearned(id) ? '✔' : ''}${BOOK.nameOf(id)}(${BOOK.PLACE[id].town})`).join(', ')}` : '')(BOOK.dgSkills(dk, t))}</small></button>`; }).join('');
+            return `<button type="button" data-dgt="${t}" ${ok ? '' : 'disabled'} style="${A.sel === t ? 'box-shadow:0 0 0 4px #FFFFFF,0 0 0 7px #FFD23F;' : ''}display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;text-align:left;overflow:hidden;background:${ok ? cols[t - 1] : '#FFFFFF'};color:#1D2340;border:2px ${ok ? 'solid' : 'dashed'} #0A0E24;border-radius:10px;padding:8px 12px;cursor:${ok ? 'pointer' : 'default'};font:inherit;opacity:1"><b style="font-size:22px;grid-row:span 2">Lv${t}${done ? ' ✔' : ''}</b><span style="font-size:clamp(12px,1.45vw,14px)"><b style="color:${rebOk ? '#0B7A34' : '#D0102C'};background:#FFFFFF;border-radius:6px;padding:0 4px">(${need ? `환생 ${need}회` : '환생 없이'})</b>${t > 1 ? ` <b style="color:${clrOk ? '#0B7A34' : '#D0102C'};background:#FFFFFF;border-radius:6px;padding:0 4px">(Lv${t - 1} 공략)</b>` : ''} · 경험치 ×${T.rw} · 팔 물건 ${['', '많음', '더 많음', '가장 많음'][t]}</span><small style="font-size:clamp(11px,1.25vw,12px)">드랍 아이템: ${drop}${(A2 => A2.length ? `<br><b>깨면 배우는 기본 스킬 상:</b> ${A2.map(id => `${skLearned(id) ? '✔' : ''}${BOOK.nameOf(id)}(${BOOK.PLACE[id].town})`).join(', ')}` : '')(BOOK.dgSkills(dk, t))}</small></button>`; }).join('');
           h += '</div></div>';
           if (PT_DG[dk]) h = dgPartyHtml(h, A, dk);   // v377 던전 지킴이 파티 모집
         } else if (k === 'side') {   // 샛길 끝 사람의 부탁 (sidepath.js · quest.js)
