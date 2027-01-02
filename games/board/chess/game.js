@@ -450,7 +450,7 @@
         B.tag(ctx, '백', homes.w[0], homes.w[1] - mv.size.h * 0.58 - 22, 14); if (names.w) B.tag(ctx, names.w, homes.w[0], homes.w[1] - mv.size.h * 0.58 - 6, 11);
         B.tag(ctx, '흑', homes.b[0], 22, 14); if (names.b) B.tag(ctx, names.b, homes.b[0], homes.b[1] + mv.size.h * 0.42 + 16, 11);
         ctx.save(); ctx.translate(SIDE, 0); drawBoard(ctx, st, ui); ctx.restore();
-        if (names1 && started) { ctx.save(); const an = ui.anim; for (let i = 0; i < 64; i++) if (st.b[i] && i !== ui.hide && !(an && an.moves.some(m => m.to === i))) badge(st.b[i].toLowerCase(), col(st.b[i]), SIDE + X(i) * S + S / 2, Y(i) * S + S - 8, i === ui.sel); howBar(SIDE, BW, ui.sel >= 32); ctx.restore(); }
+        if (names1 && started) { ctx.save(); const an = ui.anim; for (let i = 0; i < 64; i++) if (st.b[i] && i !== ui.hide && !(an && an.moves.some(m => m.to === i))) badge(st.b[i].toLowerCase(), col(st.b[i]), SIDE + X(i) * S + S / 2, Y(i) * S + S - 8, i === ui.sel); /* 안내 줄은 갈 수 있는 칸(특히 잡을 말)을 가리지 않는 쪽에 */ const hit = y => (ui.targets || []).reduce((n, m) => n + (Y(m.to) !== y ? 0 : st.b[m.to] ? 20 : 1), 0), up = ui.sel >= 32, A = hit(0), Z = hit(7); howBar(SIDE, BW, A === Z ? up : A < Z); ctx.restore(); }
         mv.draw(ctx);
         if (ui.promo) promoBox();
       };
