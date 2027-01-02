@@ -6,7 +6,7 @@
  *  샛길은 가 본 뒤에 그 스테이지 옆의 작은 점으로 보임 */
 (function () {
   'use strict';
-  const D = window.GoRPGData, KR = D.KOREA, BY = {}; D.MAPS.forEach(m => { BY[m.id] = m; });
+  const D = window.GoRPGData, KR = D.KOREA, BY = {}; D.MAPS.forEach(m => { BY[m.id] = m; }); D.heal(BY);
   const F = '"Jua", "Malgun Gothic", sans-serif';
   /* 지도 장: 한반도 · 일본 · 중국 · 세 나라 모두 (바탕 그림마다 크기와 투영 값 · 그림을 다시 만들면 bg.py 가 알려 주는 값으로) */
   const MER = (n, x0, y0, s) => (lo, la) => { const r = la * Math.PI / 180; return [((lo + 180) / 360 * n - x0) * s, ((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n - y0) * s]; };
@@ -36,11 +36,11 @@
     D.MAPS.forEach(m => { if (m.geo && !m.sid && mine(m)) POS[m.id] = Q(m.geo[0], m.geo[1]); });
     const ALL = Object.keys(POS), VIL = KR.VIL.filter(mine);   // 나라 밖으로 이어진 곳은 세지 않음
     // 샛길: 부모 스테이지 옆에 부채꼴로
-    { const cnt = {}; if (sh === 'kr' || sh === 'all') D.MAPS.forEach(m => { if (!m.sid) return; const pid = 'f' + String(m.sid).split('-')[0], p = POS[pid]; if (!p) return; const i = cnt[pid] = (cnt[pid] || 0) + 1, a = -2.2 + i * 0.75; POS[m.id] = [p[0] + Math.cos(a) * 3.4, p[1] + Math.sin(a) * 3.4]; }); }
+    { const cnt = {}; if (sh === 'kr' || sh === 'all') D.MAPS.forEach(m => { if (!m.sid) return; const pid = D.sid('f' + String(m.sid).split('-')[0]), p = POS[pid]; if (!p) return; const i = cnt[pid] = (cnt[pid] || 0) + 1, a = -2.2 + i * 0.75; POS[m.id] = [p[0] + Math.cos(a) * 3.4, p[1] + Math.sin(a) * 3.4]; }); }
     // 큰길·가지 길: 마을 → 스테이지들 → 마을
-    const EDGE = []; KR.ROAD.forEach(r => { const L = [r.a, ...r.st, r.b].filter(id => id && POS[id]); for (let i = 1; i < L.length; i++) EDGE.push([L[i - 1], L[i], r.main]); }); if (POS.f83 && POS.f85) EDGE.push(['f83', 'f85', false]);
+    const EDGE = []; KR.ROAD.forEach(r => { const L = [r.a, ...r.st, r.b].filter(id => id && POS[id]); for (let i = 1; i < L.length; i++) EDGE.push([L[i - 1], L[i], r.main]); }); { const a = D.sid('f83'), b = D.sid('f85'); if (POS[a] && POS[b] && a !== b) EDGE.push([a, b, false]); }
     // 샛길 끝의 숨은 마을: 부모 스테이지와 마을 사이에 샛길 칸을 줄지어 놓음 · 샛길을 걸어 본 뒤에만 보임
-    KR.VIL.filter(v => v.sideOf && POS[v.id]).forEach(v => { const pid = 'f' + v.sideOf.split('-')[0], L = D.MAPS.filter(m => m.sid && m.sid.startsWith(v.sideOf + '-')), p = POS[pid], q = POS[v.id]; if (!p || !L.length) return; L.forEach((m, i) => { const t = (i + 1) / (L.length + 1); POS[m.id] = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; }); const C = [pid, ...L.map(m => m.id), v.id]; for (let i = 1; i < C.length; i++) EDGE.push([C[i - 1], C[i], false, true]); });
+    KR.VIL.filter(v => v.sideOf && POS[v.id]).forEach(v => { const pid = D.sid('f' + v.sideOf.split('-')[0]), L = D.MAPS.filter(m => m.sid && m.sid.startsWith(v.sideOf + '-')), p = POS[pid], q = POS[v.id]; if (!p || !L.length) return; L.forEach((m, i) => { const t = (i + 1) / (L.length + 1); POS[m.id] = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; }); const C = [pid, ...L.map(m => m.id), v.id]; for (let i = 1; i < C.length; i++) EDGE.push([C[i - 1], C[i], false, true]); });
     return (BUILT[sh] = { sh, name: S.name, IW: S.iw, IH: S.ih, BASE: 'games/action/rpg/img/sky/' + S.src, POS, ALL, EDGE, VIL, VN: VIL.length, SN: ALL.length - VIL.length, NM: names(sh, S), RV: Object.values(NMS.RIVER).flat().map(L => { const o = []; for (let i = 0; i < L.length; i += 2) o.push(Q(L[i], L[i + 1])); return o; }) });
   }
   // 나라마다 또렷한 그림을 세 나라 장의 어디에 놓을지 (모두 같은 투영이라 두 끝점만 맞추면 됨)
@@ -49,13 +49,13 @@
   const DG = { [KR.GUK]: '광개토대왕 던전', v4: '탄금대 던전', v6: '진주성 던전', v7: '이순신 장군님 던전', v8: '동래성 던전', [KR.KYO]: '교토 던전' }; D.ND_KEYS.forEach(k => { DG[D.ND[k].home] = D.ND[k].name; });
 
   const html = () => '<div class="rg-sky"><div class="rg-skybar"><button type="button" class="rg-mini" data-sky="me">내 위치</button><button type="button" class="rg-mini" data-sky="been">지나온 곳</button><button type="button" class="rg-mini" data-sky="all">전체</button><button type="button" class="rg-mini" data-sky="in" aria-label="크게">＋</button><button type="button" class="rg-mini" data-sky="out" aria-label="작게">－</button><button type="button" class="rg-mini" data-sky="safe">길 안전</button><span></span></div><canvas class="rg-skyv" aria-label="세상 지도"></canvas></div>';
-  const title = m => (m.kind === 'village' ? m.name : m.sid ? `샛길 ${m.sid} ${m.name}` : m.kor ? m.name : `${m.no}. ${m.name}`);
+  const title = m => (m.kind === 'village' ? m.name : m.sid ? `샛길 ${m.sid} ${m.name}` : m.kor ? m.name : `${D.noTxt(m)}. ${m.name}`);
 
   /* panel 안에 지도를 붙임. o = { me: 지금 맵 id, visited, height: () => 쓸 수 있는 높이(px) } */
   function mount(panel, o) {
     const R = panel.querySelector('.rg-sky'); if (!R) return; if (!R.clientWidth) { requestAnimationFrame(() => { if (R.isConnected && R.clientWidth) mount(panel, o); }); return; }   // 창이 막 열리는 중이면 다음 화면에
     const cv = R.querySelector('canvas'), note = R.querySelector('span'), btn = {}; R.querySelectorAll('button').forEach(b => { btn[b.dataset.sky] = b; });
-    const vis = new Set(o.visited || []), here = BY[o.me] && (BY[o.me].geo || BY[o.me].sid) ? o.me : ''; if (here) vis.add(here);
+    const vis = new Set((o.visited || []).map(D.sid)), here = BY[o.me] && (BY[o.me].geo || BY[o.me].sid) ? o.me : ''; if (here) vis.add(here);
     const C = sheet('all'), { POS, ALL, EDGE, VN, SN, NM, RV, IW, IH, BASE } = C;
     const me = POS[here] ? here : '', dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, cv.clientWidth), H = (h => { note.textContent = '네 나라 · 마을 000/000 · 스테이지 000/000 · 들어준 부탁 00/00'; cv.style.height = h + 'px'; return Math.max(150, h - Math.max(0, panel.scrollHeight - panel.clientHeight)); })(Math.round(o.height() - 2)), c = cv.getContext('2d');
     cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -81,7 +81,7 @@
       if (!m) { note.textContent = done ? `${C.name}를 모두 돌아보았어요!${askW}` : `${C.name} · 마을 ${seenV}/${VN} · 스테이지 ${seenS}/${SN}${askW}`; return; }
       if (!vis.has(m.id) && m.big) { note.textContent = `${m.name} (큰 도시) · 아직 가 보지 않았어요 · Lv.${KR.lv0(m)}`; return; }
       if (!vis.has(m.id)) { note.textContent = `아직 가 보지 않은 ${m.kind === 'village' ? '마을' : m.boss || m.lair ? '보스 스테이지' : '스테이지'} · Lv.${m.kind === 'village' ? KR.lv0(m) : m.rec}`; return; }
-      note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (m.noForge ? ' · 대장간 없음' : ' · 대장간 있음') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${m.rec}${m.boss || m.lair ? ` · 보스 ${(m.lair ? m.bossMon : m.mon).name}` : ''}`) + ecoTxt(m) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
+      note.textContent = title(m) + (m.kind === 'village' ? (m.big ? ' (큰 도시)' : m.job ? ` · ${m.job} 마을` : '') + (m.noForge ? ' · 대장간 없음' : ' · 대장간 있음') + (DG[m.id] ? ` · ${DG[m.id]}` : '') : ` · 권장 Lv.${D.lvTxt(m)}${D.bossOf(m).length ? ` · 보스 ${D.bossOf(m).join(', ')}` : ''}`) + ecoTxt(m) + askTxt(m) + (m.tale && !m.sid ? ` · ${m.tale}` : '');
     };
     // 길 안전: 요괴 기세에 따라 길 색을 바꾸고 달리는 상단 마차를 보여 줌 (guildui.js)
     const WD = o.world, hotCol = (a, b) => { const h = WD.hotAt(a) != null ? WD.hotAt(a) : WD.hotAt(b); return h == null ? '#8FE3FF' : WD.hotOf(h)[2]; };
@@ -123,7 +123,7 @@
         if (id === me) { c.lineWidth = 3.5; c.strokeStyle = '#FF2F45'; c.beginPath(); c.arc(p[0], p[1], r + 5, 0, 7); c.stroke(); label(`나 · ${m.name}`, p, r + 6, 15, '#FF2F45', '#FFFFFF', true); return; }
         if (!been && m.big) { label(m.name, p, r, u > 0.6 ? 14 : 12, '#E3F1FF', '#1D4FB8'); return; }
         if (!been) { label(`${m.boss || m.lair ? '보스 ' : ''}Lv.${vil ? KR.lv0(m) : m.rec}`, p, r, 11, m.boss || m.lair ? '#D63A2A' : '#2F6BD8', '#FFFFFF'); return; }
-        if (vil) { if ((m.small && u < 0.55 || far && !m.big) && id !== V.pick) return; label(m.name + (DG[id] && u > 0.75 ? ` · ${DG[id]}` : ''), p, r, (u > 0.6 ? 15 : 12) - (m.small ? 2 : 0), m.small ? '#FFF1B8' : '#FFD23F', '#1D2340'); } else if (u > 0.75 || id === V.pick) label((m.boss || m.lair ? '보스 · ' : '') + (u > 1.1 || id === V.pick ? `${title(m)} Lv.${m.rec}` : title(m)), p, r, 12, m.boss || m.lair ? '#D63A2A' : '#1D2340', m.boss || m.lair ? '#FFFFFF' : '#FFF6C2');
+        if (vil) { if ((m.small && u < 0.55 || far && !m.big) && id !== V.pick) return; label(m.name + (DG[id] && u > 0.75 ? ` · ${DG[id]}` : ''), p, r, (u > 0.6 ? 15 : 12) - (m.small ? 2 : 0), m.small ? '#FFF1B8' : '#FFD23F', '#1D2340'); } else if (u > 0.75 || id === V.pick) label((m.boss || m.lair || m.lairs ? '보스 · ' : '') + (u > 1.1 || id === V.pick ? `${title(m)} Lv.${D.lvTxt(m)}` : title(m)), p, r, 12, m.boss || m.lair || m.lairs ? '#D63A2A' : '#1D2340', m.boss || m.lair || m.lairs ? '#FFFFFF' : '#FFF6C2');
       };
       /* 산·강·바다·섬 이름: 큰 도시 다음에 자리를 잡고, 겹치면 적지 않음 (독도만은 꼭) · 산 = 초록 세모, 섬 = 점, 강·바다 = 테두리 글씨 */
       const TXT = { sea: ['#E6F7FF', '#1B5E96', 15], isle: ['#FFFFFF', '#1D2340', 12], land: ['#FFF6C2', '#4A3A12', 14], river: ['#D9F3FF', '#175C9A', 12], lake: ['#D9F3FF', '#175C9A', 11] };

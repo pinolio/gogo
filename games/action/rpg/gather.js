@@ -42,12 +42,12 @@
   const lvOf = c => { let n = 0; while (n < PMAX && (+c || 0) >= SUM[n + 1]) n++; return n; }, lv = (s, k) => lvOf((s.gpf || {})[k]), tierOf = n => Math.min(5, Math.floor(n / 10));
   const fix = o => { const r = {}; if (o && typeof o === 'object') KS.forEach(k => { const v = Math.floor(+o[k] || 0); if (v > 0) r[k] = Math.min(v, SUM[PMAX]); }); return r; };
   // 저장된 쉬는 시간: { 지도: [다시 생기는 때 ms, …] } 지난 것과 이상한 값은 지움
-  const fixCool = (o, now) => { const r = {}; now = now || Date.now(); if (o && typeof o === 'object' && !Array.isArray(o)) Object.keys(o).slice(0, 400).forEach(m => { const L = (Array.isArray(o[m]) ? o[m] : []).map(v => Math.min(+v || 0, now + WAIT * 2000)).filter(v => v > now).slice(0, 8); if (L.length) r[m] = L; }); return r; };
+  const fixCool = (o, now) => { const r = {}; now = now || Date.now(); if (o && typeof o === 'object' && !Array.isArray(o)) Object.keys(o).slice(0, 400).forEach(m => { const L = (Array.isArray(o[m]) ? o[m] : []).map(v => Math.min(+v || 0, now + WAIT * 2000)).filter(v => v > now).slice(0, 48); if (L.length) { const s = D.sid(m); r[s] = (r[s] || []).concat(L).slice(0, 48); } }); return r; };
   // 지금 할 수 있는 단계 가운데 하나: 가장 좋은 것 30%, 그다음 30%, 나머지에서 고르게
   const roll = (top, rnd) => { const r = (rnd || Math.random)(); if (!top) return 0; if (r < 0.3) return top; if (r < 0.6 || top === 1) return top - 1; return Math.floor((r - 0.6) / 0.4 * (top - 1)); };
   const wx = M => { const L = window.GoRPGAlive, k = L && L.gatherK ? +L.gatherK(M) : 1; return isFinite(k) && k > 0 ? Math.min(2, k) : 1; };   // 날씨에 따른 몫 (alive.js 가 있으면)
   const count = (n, k, rnd) => 1 + ((rnd || Math.random)() < (0.2 + n * 0.008) * (k || 1) ? 1 : 0);   // 가끔 두 개 (숙련도 0 = 20%, 50 = 60%)
-  const kindsOf = M => { const L = SET[REG.traitOf(M)]; return !L || M.boss || M.ship || M.train || M.hell ? [] : L.split(' ').slice(0, 4 + (String(M.id).split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 2)).concat(WATER.includes(REG.traitOf(M)) ? ['fish', 'fish'] : []); };
+  const kindsOf = M => { if (M.parts) { const n = M.parts.length, L = M.parts.flatMap(kindsOf); return n > 1 ? L.concat(L) : L; } const L = SET[REG.traitOf(M)]; return !L || M.boss || M.ship || M.train || M.hell ? [] : L.split(' ').slice(0, 4 + (String(M.id).split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 2)).concat(WATER.includes(REG.traitOf(M)) ? ['fish', 'fish'] : []); };
 
   /* ---------- 그림 ---------- img/gather/<종류 첫 글자><단계>.webp · 도구 t_<종류>.webp (그 사냥터에 갔을 때 필요한 것만 받음) */
   const IM = {}, img = n => { let i = IM[n]; if (!i) { i = IM[n] = new Image(); i.decoding = 'async'; const R = window.GoRPGReal, o = `games/action/rpg/img/gather/${n}.webp?v=1`; if (R && R.has('g_' + n)) { i.onerror = () => { i.onerror = null; i.src = o; }; i.src = R.src('g_' + n); } else i.src = o; } return i.complete && i.naturalWidth ? i : null; };

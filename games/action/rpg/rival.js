@@ -97,7 +97,7 @@
     const { G } = X, S = () => X.S(), { row, vName, F } = U; let quest = null, wait = 1.5, busy = false, retry = 0, tellMap = null;
     const st = () => { const t = U.tw(), r = t.rv && typeof t.rv === 'object' ? t.rv : (t.rv = {}); if (r.d !== today()) { r.d = today(); r.dn = []; } if (!Array.isArray(r.dn)) r.dn = []; if (r.on && !(KIND[r.on.k] && KIND[r.on.k][r.on.i] && BY[r.on.map])) r.on = null; return r; };
     const used = () => (window.GoRPGDeed.D().d || {}).rv || 0, on = () => window.GoRPGDeed.D().d && window.GoRPGDeed.D().d.rv != null && !!U.W().dm;
-    const rec = o => BY[o.map].rec || 1, gold = o => Math.max(150, Math.round(D.F.monGold(rec(o)) * CFG.GOLDN)), at = o => { const t = townOf[o.map]; return `「${BY[o.map].name}」 (권장 Lv.${rec(o)}${t ? `, ${vName(t)} 가까이` : ''})`; };
+    const rec = o => BY[o.map].rec || 1, gold = o => Math.max(150, Math.round(D.F.monGold(rec(o)) * CFG.GOLDN)), at = o => { const t = townOf[D.sid(o.map)]; return `「${BY[o.map].name}」 (권장 Lv.${D.lvTxt(BY[o.map])}${t ? `, ${vName(t)} 가까이` : ''})`; };
     const gain = o => (o.k === 'K' ? '그날 처음이면 공로 +1' : o.k === 'C' ? `민심 +${CFG.MOOD}, 마을 친분 +${CFG.VF}` : `상단 친분 +${CFG.FOND}`), COL = ['#7CF0A0', '#FF9FD6', '#FFD23F', '#FFA766'];
     const btn = (d, t, no, c) => `<button type="button" class="rg-mini ${c || ''}" style="padding:8px 12px" ${d} ${no ? 'disabled' : ''}>${t}</button>`;
     function line(o, b, cur) {
@@ -125,7 +125,7 @@
     }
     function tick(dt) {
       const r = quest && G.map && !G.room && !G.duel ? st() : null, o = r && r.on; if (!o) return; if (o.fin) { if ((retry -= dt) <= 0) { retry = 30; report(); } return; }
-      const M = G.map.M; if (M.id !== o.map || M.hell || !U.okField()) { wait = 1.5; tellMap = null; return; } if (X.sync()) { if (tellMap !== G.map) { tellMap = G.map; X.say('맡은 일은 혼자 있을 때 할 수 있어요', 4); } return; } if (G.dead || quest.busy() || (wait -= dt) > 0) return; wait = 2.5; run(o);
+      const M = G.map.M; if (M.id !== D.sid(o.map) || M.hell || !U.okField()) { wait = 1.5; tellMap = null; return; } if (X.sync()) { if (tellMap !== G.map) { tellMap = G.map; X.say('맡은 일은 혼자 있을 때 할 수 있어요', 4); } return; } if (G.dead || quest.busy() || (wait -= dt) > 0) return; wait = 2.5; run(o);
     }
     function click(d) {
       if (d.rvtake) { const r = st(), [, k, src] = d.rvtake.split('|'), o = offers(U.W(), k, src, S()).find(x => x.id === d.rvtake); if (r.on) return true; if (!o || r.dn.includes(o.id) || used() >= CFG.DAY) { X.redraw(['castle', 'chief', 'gask']); return true; } r.on = o; wait = 1; X.dirty(); X.say(`「${task(o).name}」을 맡았어요. ${at(o)}에 가 주세요`, 5); X.redraw(['castle', 'chief', 'gask', 'world']); return true; }
