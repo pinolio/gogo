@@ -1325,6 +1325,28 @@
     .rg-list.rg-sp6 > * { grid-column: span var(--s3, 6); }
     .rg-rkwin .rg-rkrule { columns: 2; column-gap: 34px; }
   }
+  /* 시안 A (html[data-rgui=A]): 컴퓨터에서 창 가로를 2/3 로. 지도는 그대로 */
+  @media (min-width: 761px) and (min-height: 521px) {
+    [data-rgui="A"] .rg-panel:not(:has(.rg-sky, .rg-wm)) { left: 20.7%; right: 20.7%; }
+    [data-rgui="A"] .rg-list.rg-sp6 > * { grid-column: 1 / -1; }
+    @container rgpn (max-width: 660px) {
+      .rg-inv { grid-template-columns: 196px minmax(0, 1fr); } .rg-inv .rg-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .rg-deco .rg-bag > .rg-tabs:has(.rg-trash) { display: grid; grid-template-columns: repeat(3, 1fr); }
+      .rg-inv .rg-doll { padding: 6px; } .rg-inv .rg-dollgrid { grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 4px; } .rg-inv .rg-eqs { min-width: 0; width: 100%; }
+      .rg-deco .rg-forge { grid-template-columns: minmax(0, 1fr); } .rg-deco .rg-forge > .rg-list { max-height: 190px; }
+      .rg-skbar { grid-template-columns: 3fr 1.25fr; } .rg-skbar .rg-skset:not(.fu):not(.ms) { grid-column: 1 / -1; }
+      .rg-rkwin { grid-template-columns: 150px minmax(0, 1fr); } .rg-rkwin > .rg-rktop { grid-column: 1 / -1; }
+      .rg-statwin { grid-template-columns: 170px minmax(0, 1fr); }
+    }
+  }
+  /* 시안 B (html[data-rgui=B]): 신문처럼 두 단. 왼쪽 단을 위에서 아래로 읽고 오른쪽 단으로 */
+  @media (min-width: 761px) and (min-height: 521px) { [data-rgui="B"] .rg-panel:not(:has(.rg-sky, .rg-wm)) { left: max(6%, min(20.7%, (100% - 790px) / 2)); right: max(6%, min(20.7%, (100% - 790px) / 2)); } }   /* 크게 볼 때만 2/3, 보통 크기는 두 단이 들어가게 그대로 */
+  @container rgpn (min-width: 700px) { .rg-cols > .rg-list > li.rg-top1 { column-span: all; } }
+  @container rgpn (min-width: 700px) {
+    .rg-cols { columns: 2; column-gap: 14px; } .rg-cols > .rg-list { display: block; } .rg-cols > .rg-list > li { break-inside: avoid; margin-bottom: 6px; }
+    .rg-cols > * { break-inside: auto; } .rg-cols > .rg-region, .rg-cols > .rg-sellall { break-inside: avoid; margin-top: 0; margin-bottom: 10px; } .rg-cols > h4 { break-after: avoid; } .rg-cols > h4:first-child { margin-top: 0; } .rg-cols > .rg-region > .rg-list { grid-template-columns: minmax(0, 1fr); }
+  }
+  .rg-cols > h4 { margin: 12px 0 5px; }
   @media (max-width: 760px) and (orientation: portrait) {   /* 휴대폰 세로: 탭 줄 끝이 들쭉날쭉하지 않게 · 글이 긴 줄은 단추를 아래로 내려 글 자리를 넓게 · 계급 칸은 그림 왼쪽, 글 오른쪽 */
     .rg-panel > .rg-tabs { gap: 5px; } .rg-panel > .rg-tabs > button { flex: 1 1 auto; padding: 6px 8px; font-size: 13px; }
     .rg-list > .rg-row.rg-long { flex-wrap: wrap; } .rg-row.rg-long > .grow { flex: 1 1 calc(100% - 64px); } .rg-row.rg-long > .grow ~ * { margin-left: auto; }
@@ -9674,6 +9696,12 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       }
       /* v631 넓은 창에서 목록을 두 줄(--s2)·세 줄(--s3)로 나눔: 6칸 기준 몇 칸을 쓸지 줄마다 정함. 제목 줄과 글이 긴 줄은 한 줄을 다 쓰고, 마지막에 남는 줄은 넓혀 빈칸을 남기지 않음 */
       function spreadRows() {
+        if (document.documentElement.dataset.rgui === 'B') {   // 시안 B: 첫 제목·목록부터 끝까지를 두 단으로 묶음
+          [panel, ...panel.querySelectorAll(':scope > .rg-sj')].forEach(box => {
+            const K = [...box.children], i = K.findIndex(e => e.matches('h4, .rg-list, .rg-region')); if (i < 0 || K.slice(i).some(e => e.matches('svg, .rg-skbar, .rg-inv, .rg-sj')) || K.length - i === 1 && K[i].children.length < 2 || box.querySelector(':scope > .rg-list > .rg-stn')) return;
+            const d = document.createElement('div'); d.className = 'rg-cols'; K[i].before(d); K.slice(i).forEach(e => d.append(e)); const t = d.firstElementChild.matches('.rg-list') && d.firstElementChild.firstElementChild; if (t && t.textContent.length > 110) t.classList.add('rg-top1');
+          });
+        }
         panel.querySelectorAll(':scope > .rg-list, :scope > .rg-sj > .rg-list, :scope > .rg-region > .rg-list').forEach(ul => {
           const A = [...ul.children]; if (A.length < 2 || ul.querySelector(':scope > .rg-stn')) return;
           const keys = ul.querySelector('.keys'), inBox = ul.parentNode !== panel && !ul.parentNode.classList.contains('rg-sj');
