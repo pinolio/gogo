@@ -49,7 +49,7 @@ const SHELL = [
   './games/sports/fight/settings.js',
   './games/sports/fight/game.js',
   './games/sports/soccer/settings.js', './games/sports/soccer/rule.js', './games/sports/soccer/game.js', './games/sports/soccer/soccer3d.js',
-  './games/sports/soccer/img/turf.webp', './games/sports/soccer/img/ball.webp', './games/sports/soccer/img/ballb.webp', './games/sports/soccer/img/sky.webp',
+  './games/sports/soccer/img/turf.webp', './games/sports/soccer/img/ball.webp', './games/sports/soccer/img/ballb.webp', './games/sports/soccer/img/sky.webp', './games/sports/soccer/img/fans.webp',
   './games/action/mecha/settings.js',
   './games/action/mecha/skills.js',
   './games/action/mecha/skills3d.js',
