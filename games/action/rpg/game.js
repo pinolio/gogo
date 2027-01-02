@@ -6513,7 +6513,11 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       }
       function cast(slot, rep) {   // 스킬이 정말 나갔을 때만 평타를 캔슬
         const id = slotId(S, slot), q = G.cmb, k0 = id && G.cds[id] || 0, re = !!id && (ws.reOn(id) || js.F.reOn(id)), p0 = G.poseUntil, r = cast0(slot, rep);
-        if (!rep && q && G.cmb === q && (r === true || re || k0 <= 0 && (G.cds[id] || 0) > 0)) comboCancel(); return r;
+        const ok = !rep && (r === true || k0 <= 0 && (G.cds[id] || 0) > 0); if (!rep && q && G.cmb === q && (ok || re)) comboCancel();
+        if (ok && !re && !G.dead && (G.poseUntil === p0 || !(G.poseUntil > performance.now()))) {   // 몸 동작이 따로 없는 스킬(기합·버프 등)은 가만히 서 있지 않게 기본 동작
+          const sk = skill(id) || {}, w = sk.wt || wpT() || 'sw', a = aimDir(420); G.poseK = /bolt|dash/.test(sk.kind || '') && w !== 'st' ? (w === 'sp' ? 's' : WP.TYPE[w].b.pose) : 'c'; G.poseUntil = performance.now() + 380; G.mot = null; G._aim = Math.atan2(a[0], a[1]);
+        }
+        return r;
       }
       function comboHit(q, i) {
         const { w, wt, B, far, SP, RC, R0, king } = q, mv = CB.mvOf(w, q.s), K = CB.DMG[q.s] * (B.hits || 1) / q.h.length, z = mv.big || 1; let { dx, dy } = q; if (q.tg && !q.tg.dead) { const d = dirTo(q.tg); if (d[0] * dx + d[1] * dy > 0.3) [dx, dy] = d; }
@@ -7823,16 +7827,18 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
         const wgO = !G.dead && ST && SET.wing !== 'off' && !S.hide && S.eq.weapon ? wingO(ST.wt, ST.wLv, h, walkMv, pose) : null;
         const mt = Fx.motionTf ? Fx.motionTf(G.mot, now, G.face, window.GoFigB ? G._aim : null) : null; G._spin = mt && mt.spin || 0;   // v153 마법 동작 (발밑을 기준으로 옮기고·기울이고·늘이고)
         if (mt) { c.save(); c.translate(G.px + mt.dx, G.py + mt.dy); c.rotate(mt.rot); c.scale(mt.sx, mt.sy); c.translate(-G.px, -G.py); }
-        if (wgO) window.GoWings.draw(c, wgO.t, wgO.k, G.px, G.py, view, G.face, now, wgO, 'back');   // 숙련도 날개: 강화 빛보다 뒤에
-        if (AU) drawAura(c, 'sil', AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3, G);   // v241 무기 강화 아우라 (뒤) · v243 마법 동작(뛰기·돌기)을 따라가게 변환 안에서
+        const cbx = pose && pose.k === 'x' && window.GoFigB, ride = f => { if (!cbx) { f(); return; } c.save(); window.GoFigB.follow(c, G, pose, G.px, y + h * 28.4 / 29, h); f(); c.restore(); };   // 5콤보로 뛰고 돌 때 날개와 강화 빛도 몸을 따라감
+        if (wgO) ride(() => window.GoWings.draw(c, wgO.t, wgO.k, G.px, G.py, view, G.face, now, wgO, 'back'));   // 숙련도 날개: 강화 빛보다 뒤에
+        if (AU) ride(() => drawAura(c, 'sil', AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3, G));   // v241 무기 강화 아우라 (뒤) · v243 마법 동작(뛰기·돌기)을 따라가게 변환 안에서
         drawFig(c, img, x, y, w, h, G.face, G.wph || 0, walkMv, S.eq.weapon && !S.hide ? 'left' : true, fs.side, walkMv ? G.wamp : undefined, turnK(G), { pose, o: G, f: { av: Hub.user ? Hub.user.avatar : AV.normalize({}), eq: S.eq, hide: S.hide } });
-        if (wgO) window.GoWings.draw(c, wgO.t, wgO.k, G.px, G.py, view, G.face, now, wgO, 'front');
+        if (wgO) ride(() => window.GoWings.draw(c, wgO.t, wgO.k, G.px, G.py, view, G.face, now, wgO, 'front'));
         if (mt) c.restore();
         if (Fx.motionGlow) Fx.motionGlow(c, G.mot, now, G.px, G.py, G.motEl);
         c.globalAlpha = 1;
-        if (AU) drawAura(c, false, AU, img, x, y, w, h, G.px, G.py, G.face, now, 0.3);   // v241 아우라 (앞 · 알갱이)
+        const jy = cbx ? (G._jz || 0) * h * 27.4 / 29 / 112 : 0;   // 뛴 높이
+        if (AU) drawAura(c, false, AU, img, x, y - jy, w, h, G.px, G.py - jy, G.face, now, 0.3);   // v241 아우라 (앞 · 알갱이)
         // 장비 단계 빛 (정예 무기)
-        const wp = S.eq.weapon && ITEMS[S.eq.weapon]; if (wp && wp.rare && !S.hide) { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, G.px + (G.face < 0 ? -14 : 14), y + 14, 18, D.TIER[wp.tier].gem, 0.35 + 0.2 * Math.sin(now / 200)); c.restore(); }
+        const wp = S.eq.weapon && ITEMS[S.eq.weapon]; if (wp && wp.rare && !S.hide) { c.save(); c.globalCompositeOperation = 'lighter'; Fx.drawGlow(c, G.px + (G.face < 0 ? -14 : 14), y + 14 - jy, 18, D.TIER[wp.tier].gem, 0.35 + 0.2 * Math.sin(now / 200)); c.restore(); }
         if (G.shield) Fx.drawShield(c, G.px, G.py - 28, now, G.shield.el, G.shield.t, G.shield.sid);
         drawPetSpFx(c, now);   // v213 전설 펫 특수 능력
         c.font = '12px "Jua", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineWidth = 3; c.strokeStyle = '#1D2340';
@@ -8303,7 +8309,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       const keyf = (t, K) => { for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const a = K[i - 1], b = K[i]; return a[1] + (b[1] - a[1]) * eS((t - a[0]) / (b[0] - a[0])); } return K[K.length - 1][1]; };
       const PK2 = { bow: 'b', gun: 'g', throw: 't', punch: 'p' };
       function actPose(o, now) {
-        if (o.poseUntil !== o._pu) { o._pu = o.poseUntil; o._ps = now; o._pk = o.poseK || 'c'; }
+        if (o.poseUntil !== o._pu) { o._pu = o.poseUntil; o._pk = o.poseK || 'c'; if (o._pk !== 'x') o._ps = o._pu - now <= 100 ? now - (o._pu - now) * 0.43 : now; else if (o._pq !== o.cmb) { o._pq = o.cmb; o._ps = now; } }   // 모으기처럼 장면마다 조금씩 늘리는 동작은 팔을 든 채 버팀 · 평타는 한 번에 한 번만 시작 (예전: 모으면서 평타를 치면 첫 장면에서 굳음)
         if (o.hdU) { if (now < o.hdU) now = o.hdU; else o.hdU = 0; }
         if (o._pk === 'x') return CB.actOf(o, now);   // 일반 공격 5콤보
         const D = (o._pu || 0) - (o._ps || 0), t = D > 0 ? (now - o._ps) / D : 1;

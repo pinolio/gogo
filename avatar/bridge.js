@@ -119,19 +119,19 @@
   function yawOf(o, now, tgt) { const dt = Math.min(0.1, (now - (o._yt || now)) / 1000); o._yt = now; if (o._yaw == null) o._yaw = tgt; o._yaw += nzz(tgt - o._yaw) * (1 - Math.exp(-dt * 13)); return o._yaw; }
   const tgtOf = (o, npc) => { if (o._keep != null) { if ((o.wamp || 0) > 0.05) o._keep = null; else return o._keep; } if (npc) return o.moving ? (o.face < 0 ? -PI / 2 : PI / 2) : (o.face < 0 ? -0.32 : 0.32); if (o.fx != null || o.fy != null) return Math.atan2(o.fx || 0, o.fy || 0); return o.view === 'b' ? PI : o.view === 's' ? (o.face < 0 ? -PI / 2 : PI / 2) : 0; };
   /* ── 한 번 그린 장면을 간직해 다시 씀 (렉 줄이기): 걸음 16장 · 숨쉬기 12장 · 동작 14장 × 8방향, 오래 안 쓴 것부터 버림 ── */
-  const small = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), CAP = (small ? 36 : 72) * 1e6 / 4, FC = new Map(); let px = 0, ms = 0, cnt = 0, budT = 0, budN = 0, lastR = 0, slow = 4; const FW = 150, FH = 160, FY = 26;
+  const small = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), CAP = (small ? 36 : 72) * 1e6 / 4, FC = new Map(); let px = 0, ms = 0, cnt = 0, budT = 0, budN = 0, lastR = 0, slow = 4; const FW = 150, FX = 188, FH = 160, FY = 26;   // FX = 무기를 들고 공격할 때의 너비 (150 이면 쭉 뻗은 칼끝이 잘림 · 가장 긴 월도가 가운데에서 90)
   const st = s => s <= 0.75 ? 1 : s <= 1.1 ? 1.5 : s <= 2 ? 2 : s <= 3 ? 3 : s <= 4 ? 4 : 6;
   function frame(R0, kL, kP, mk, yaw, s, o) {   // s = 화면 점/칸 · o._lf = 바로 전 장면(새 장면을 그릴 틈이 없으면 잠깐 대신)
     const q = st(s), d = U.dirOf(yaw), key = kL + '|' + kP + '|' + d + '|' + q; let f = FC.get(key); if (f) { FC.delete(key); FC.set(key, f); if (o) o._lf = f; return f; }
     const now = performance.now(); if (now - budT > 12) { budT = now; budN = 0; } if (o && o._lf && o._lf.kL === kL && !o._lf.dead && (budN > 7 || (slow > 9 && now - lastR < (o._act ? 32 : 60)))) return o._lf;   // 느린 기기: 새 장면은 0.06초에 한 장만
-    const c = document.createElement('canvas'); c.width = Math.ceil(FW * q); c.height = Math.ceil(FH * q); const x = c.getContext('2d'); x.setTransform(q, 0, 0, q, c.width / 2, (FH - FY) * q); const p0 = mk(); if (R0.gear.wp && p0.sx) slant(p0, d * PI / 4); if (p0.bl && p0.bl.v && !p0.hz) { const k = Math.max(0, Math.cos(d * PI / 2)) * p0.bl.v / 0.62; p0.bl = Object.assign({}, p0.bl, { o: p0.bl.o + 30 * k }); p0.arms[0].o += 22 * k; } if (R0.gear.wp && R0.gear.wp.staff && !p0.nf) staffFwd(p0, d * PI / 4); const J = U.draw(x, R0.L, p0, d * PI / 4, { gear: R0.gear, now }); const dt = performance.now() - now; budN += dt; ms += dt; cnt++; lastR = performance.now(); slow += (dt - slow) * 0.2;
-    f = { c, kL, J, pend: J.pend || R0.pend, ok: J.ok }; if (!f.pend) { FC.set(key, f); px += c.width * c.height; while (px > CAP && FC.size > 8) { const [k0, v] = FC.entries().next().value; FC.delete(k0); px -= v.c.width * v.c.height + (v.sp || 0); v.c.width = 1; v.c.height = 1; v.dead = 1; } } else if (o && o._lf && !J.ok && !o._lf.dead) return o._lf; if (o && J.ok && !f.pend) o._lf = f; return f;
+    const w = R0.gear.wp && o && o._act ? FX : FW, c = document.createElement('canvas'); c.width = Math.ceil(w * q); c.height = Math.ceil(FH * q); const x = c.getContext('2d'); x.setTransform(q, 0, 0, q, c.width / 2, (FH - FY) * q); const p0 = mk(); if (R0.gear.wp && p0.sx) slant(p0, d * PI / 4); if (p0.bl && p0.bl.v && !p0.hz) { const k = Math.max(0, Math.cos(d * PI / 2)) * p0.bl.v / 0.62; p0.bl = Object.assign({}, p0.bl, { o: p0.bl.o + 30 * k }); p0.arms[0].o += 22 * k; } if (R0.gear.wp && R0.gear.wp.staff && !p0.nf) staffFwd(p0, d * PI / 4); const J = U.draw(x, R0.L, p0, d * PI / 4, { gear: R0.gear, now, w }); const dt = performance.now() - now; budN += dt; ms += dt; cnt++; lastR = performance.now(); slow += (dt - slow) * 0.2;
+    f = { c, w, kL, J, pend: J.pend || R0.pend, ok: J.ok }; if (!f.pend) { FC.set(key, f); px += c.width * c.height; while (px > CAP && FC.size > 8) { const [k0, v] = FC.entries().next().value; FC.delete(k0); px -= v.c.width * v.c.height + (v.sp || 0); v.c.width = 1; v.c.height = 1; v.dead = 1; } } else if (o && o._lf && !J.ok && !o._lf.dead) return o._lf; if (o && J.ok && !f.pend) o._lf = f; return f;
   }
   // v404 옆에서 보면 지팡이 머리가 얼굴을 가리던 것: 옆을 볼수록 손을 앞으로 내밀고 지팡이를 앞으로 기울임
   function staffFwd(p, yaw) { const s = Math.abs(Math.sin(yaw)), q = p.arms[0], k = s * Math.max(0, 1 - Math.max(0, q.a - 20) / 50); q.a += 40 * k; q.e -= 14 * k; if (p.bl) p.bl = Object.assign({}, p.bl, { p: p.bl.p + 14 * k });
     const dg = Math.sin(yaw) * Math.cos(yaw) * 2; if (dg > 0.1 && p.bl) { const w = dg * Math.max(0, Math.min(1, (118 - q.a) / 28)); p.bl.p += (Math.max(p.bl.p, 60) - p.bl.p) * w; p.bl.o += (-12 - p.bl.o) * w; } }   // v412
   function slant(p, yaw) { const k = Math.sin(yaw) * Math.cos(yaw) < -0.1 ? 0 : p.sx * Math.cos(yaw) ** 2; p.bl = Object.assign({}, p.bl, { o: p.bl.o - 52 * k }); p.arms[0].o -= 24 * k; }   // v412 앞·뒤 모습은 비스듬히 벰
-  const blit = (c, f) => { if (f.dead) return; const a = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'low'; c.drawImage(f.c, -FW / 2, -(FH - FY), FW, FH); c.imageSmoothingEnabled = a; };
+  const blit = (c, f) => { if (f.dead) return; const a = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'low'; const w = f.w || FW; c.drawImage(f.c, -w / 2, -(FH - FY), w, FH); c.imageSmoothingEnabled = a; };
   const scOf = c => { const m = c.getTransform(); return Math.hypot(m.a, m.b) || 1; };
   const LK = new WeakMap(); let lkN = 0; const keyL = R0 => { let k = LK.get(R0); if (!k) { k = [R0.L.g, R0.L.hair, R0.L.top, R0.L.bottom, R0.L.hat || '', R0.L.face || '', R0.L.back || ''].join() + (Object.keys(R0.gear).length ? '#' + (R0.gk || ++lkN) : ''); LK.set(R0, k); } return k; };
   const idleT = k => { const p = G.idle(k / 12 * 2 * PI / 2.1); p.blink = 0; return p; };
@@ -149,11 +149,15 @@
   // v413 지금 자세 그대로의 한 색 그림자 (무기 강화 빛 번짐 · 돌진 잔상): 작은 그림으로 만들어 장면마다 하나씩만 간직
   function sil(o, col, r) {
     const f = o && o._lf; if (!f || f.dead) return null; const M = f.sil || (f.sil = {}), k = col + r; if (M[k]) return M[k];
-    const [c, x] = mkc(Math.ceil(FW * 0.75), Math.ceil(FH * 0.75)); for (let i = 0; i < (r ? 8 : 1); i++) { const a = i * PI / 4; x.drawImage(f.c, r * Math.cos(a), r * Math.sin(a), c.width, c.height); }
-    x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); if (FC.size && !f.pend) { f.sp = (f.sp || 0) + c.width * c.height; px += c.width * c.height; } return M[k] = c;
+    const [c, x] = mkc(Math.ceil((f.w || FW) * 0.75), Math.ceil(FH * 0.75)); for (let i = 0; i < (r ? 8 : 1); i++) { const a = i * PI / 4; x.drawImage(f.c, r * Math.cos(a), r * Math.sin(a), c.width, c.height); }
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); if (FC.size && !f.pend) { f.sp = (f.sp || 0) + c.width * c.height; px += c.width * c.height; } c._w = f.w || FW; return M[k] = c;
   }
   // x,y = 발 가운데 · h = 칸 그림 높이(drawEnt 와 같음)
-  const silAt = (c, im, x, y, h, z) => { const s = h * 27.4 / 29 / 112 * (z || 1); c.drawImage(im, x - FW / 2 * s, y - (FH - FY) * s, FW * s, FH * s); };
+  const silAt = (c, im, x, y, h, z) => { const s = h * 27.4 / 29 / 112 * (z || 1); const w = im._w || FW; c.drawImage(im, x - w / 2 * s, y - (FH - FY) * s, w * s, FH * s); };
+  // 5콤보의 몸 움직임 (뛰기 · 공중제비 · 웅크림)
+  const cbMv = (B, ya) => ({ tx: Math.sin(ya) * B.f, ty: Math.cos(ya) * B.f * 0.6 - B.j, rot: B.rot * (Math.sin(ya) < -0.01 ? -1 : 1) }), cbPut = (c, X, Y, a, q) => { c.translate(X, Y); if (a) { c.translate(0, -48); c.rotate(a); c.translate(0, 48); } if (q) c.scale(1 - q, 1 + q); };
+  // 몸과 함께 움직일 그림(강화 빛 번짐 · 날개)에 같은 움직임을 줌 · x,y = 발 가운데
+  function follow(c, o, act, x, y, h) { if (!act || act.k !== 'x') return; const B = window.GoRPGCombo.body(act), s = h * 27.4 / 29 / 112, m = cbMv(B, o._aim != null ? o._aim : o._yaw || 0); c.translate(x, y); c.scale(s, s); cbPut(c, m.tx, m.ty, m.rot, B.q); c.scale(1 / s, 1 / s); c.translate(-x, -y); }
   function drawEnt(c, o, f, x, y, h, now, act, npc) {
     // v404 마법·공격을 잇달아 쓰면 팔을 내렸다 다시 들지 않고 이어 감 · 멈춰 서서 쓴 뒤에는 그 방향을 계속 봄
     if (act) { if (o._as !== o._ps) { o._ch = o._ae && now - o._ae < 90 ? 1 : 0; o._as = o._ps; } o._ae = now; if (o._ch && act.k !== 'x') act = { k: act.k, t: 0.2 + 0.8 * act.t }; if (o._aim != null && (o.wamp || 0) <= 0.05) o._keep = o._aim; }
@@ -161,9 +165,9 @@
     // x,y = 발 가운데 · h = 칸 그림 높이(29칸)
     const CB = act && act.k === 'x' ? window.GoRPGCombo.body(act) : null, R0 = lookC(f.av, f.eq, f.hide), s = h * 27.4 / 29 / 112, yaw = yawOf(o, now, act && o._aim != null ? o._aim : tgtOf(o, npc)) + (act && o._spin || 0) + (CB ? CB.sp : 0), rev = act && o._aim != null && (o.fx || o.fy) && Math.cos(o._aim - Math.atan2(o.fx || 0, o.fy || 0)) < -0.3, [kp, mk] = poseKey(rev ? { wph: -(o.wph || 0), wamp: o.wamp } : o, now, act, R0.gear, o.ph || 0);
     c.save(); c.translate(x, y); c.scale(s, s); const sc = scOf(c), F = frame(R0, keyL(R0), kp, mk, yaw, sc, o), J = F.J; if (act && act.k === 's') { const u = act.t, q = 7 * (u < 0.26 ? -0.35 * sm(u / 0.26) : u < 0.44 ? -0.35 + 1.35 * sm((u - 0.26) / 0.18) : u < 0.66 ? 1 : 1 - sm((u - 0.66) / 0.34)); c.translate(Math.sin(yaw) * q, Math.cos(yaw) * q * 0.6); }   // 찌를 때 몸도 한 걸음 앞으로
-    if (CB) { o._jz = CB.j; const ya = yaw - CB.sp, tx = Math.sin(ya) * CB.f, ty = Math.cos(ya) * CB.f * 0.6 - CB.j, rot = CB.rot * (Math.sin(ya) < -0.01 ? -1 : 1), put = (X, Y, a, q) => { c.translate(X, Y); if (a) { c.translate(0, -48); c.rotate(a); c.translate(0, 48); } if (q) c.scale(1 - q, 1 + q); };   // 뛰기 · 공중제비 · 웅크림
+    if (CB) { o._jz = CB.j; const { tx, ty, rot } = cbMv(CB, yaw - CB.sp), ga = c.globalAlpha, put = (X, Y, a, q) => cbPut(c, X, Y, a, q);   // 뛰기 · 공중제비 · 웅크림
       if (CB.gh) { const H = o._gh || (o._gh = []), z = H[H.length - 1]; if (!z || now - z.t > 30) { H.push({ t: now, F, x: x + tx * s, y: y + ty * s, a: rot, q: CB.q }); if (H.length > 5) H.shift(); } }
-      if (o._gh && o._gh.length) { o._gh = o._gh.filter(g => now - g.t < 170 && now >= g.t); const op = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; o._gh.forEach(g => { if (now - g.t < 20 || g.F.dead) return; c.save(); c.globalAlpha = 0.34 * (1 - (now - g.t) / 170); put((g.x - x) / s, (g.y - y) / s, g.a, g.q); blit(c, g.F); c.restore(); }); c.globalCompositeOperation = op; c.globalAlpha = 1; }   // 잔상
+      if (o._gh && o._gh.length) { o._gh = o._gh.filter(g => now - g.t < 170 && now >= g.t); const op = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; o._gh.forEach(g => { if (now - g.t < 20 || g.F.dead) return; c.save(); c.globalAlpha = ga * 0.34 * (1 - (now - g.t) / 170); put((g.x - x) / s, (g.y - y) / s, g.a, g.q); blit(c, g.F); c.restore(); }); c.globalCompositeOperation = op; c.globalAlpha = ga; }   // 잔상
       put(tx, ty, rot, CB.q); if (rot) o._tr = null; } else if (o._gh) o._gh = null;
     if (!npc && !F.pend) warm(R0, sc); blit(c, F);
     if (CB && (o._trS !== act.s || o._trW !== act.w)) { o._trS = act.s; o._trW = act.w; o._tr = null; }
@@ -256,7 +260,7 @@
     if (hand) { const m0 = mk; k += 'h' + Math.round(hand[0] * 3) + '_' + Math.round(hand[1] * 3); mk = () => { const p = m0(); p.hand = { i: 0, at: [-6, HY(hand[1]), HX(hand[0])] }; return p; };
       const m = U.solve(mk()).arms[0], ex = m.W[2] - m.E[2], ey = m.W[1] - m.E[1], el = Math.hypot(ex, ey) || 1; AV.handAt = [(m.W[2] + ex / el * 3.6) / CELL + 9, 28.4 - (m.W[1] + ey / el * 3.6) / CELL]; }   // v412 라켓을 붙일 손 자리
     ctx.save(); if (alpha != null) ctx.globalAlpha = alpha; ctx.translate(x, y); if (face < 0) ctx.scale(-1, 1); ctx.scale(scale / CELL, scale / CELL); const F = frame(R0, kL, k, mk, PI / 2, scOf(ctx), S.o);
-    if (pose === 'hit' && !F.pend && now - S.t < 320 && Math.floor((now - S.t) / 55) % 2 === 0) { if (!F.fl) { const [c2, z] = mkc(F.c.width, F.c.height); z.drawImage(F.c, 0, 0); z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(255,255,255,.55)'; z.fillRect(0, 0, c2.width, c2.height); F.fl = { c: c2 }; } blit(ctx, F.fl); } else blit(ctx, F);
+    if (pose === 'hit' && !F.pend && now - S.t < 320 && Math.floor((now - S.t) / 55) % 2 === 0) { if (!F.fl) { const [c2, z] = mkc(F.c.width, F.c.height); z.drawImage(F.c, 0, 0); z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(255,255,255,.55)'; z.fillRect(0, 0, c2.width, c2.height); F.fl = { c: c2, w: F.w }; } blit(ctx, F.fl); } else blit(ctx, F);
     ctx.restore();
   };
   /* 마법사 체스(12/25): 요술 지팡이를 손에 쥐고 체스판 쪽을 비스듬히 봄.
@@ -298,6 +302,6 @@
     grp.userData.bill = (yw, cx, cz, dd) => { const dx = cx - grp.position.x, dz = cz - grp.position.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, fx = -Math.sin(yw), fz = -Math.cos(yw); yaw = Math.atan2(fx * uz - fz * ux, fx * ux + fz * uz); dead = dd; grp.rotation.set(dd ? -PI / 2 : 0, Math.atan2(ux, uz), 0, 'YXZ'); const now = performance.now(); if (now - last > 30) paint(now); };
     const sh = new THREE.Mesh(new THREE.CircleGeometry(0.45, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 })); sh.rotation.x = -PI / 2; sh.position.y = 0.01; grp.add(sh); grp.userData.body = m; paint(performance.now()); return grp;
   }
-  window.GoFigB = { look, drawEnt, sil, silAt, sprite, big, billboard, fighter: AV.fighter, stat: () => ({ n: cnt, ms: ms / cnt, keep: FC.size, mb: px * 4 / 1e6 }) };
+  window.GoFigB = { look, drawEnt, follow, sil, silAt, sprite, big, billboard, fighter: AV.fighter, stat: () => ({ n: cnt, ms: ms / cnt, keep: FC.size, mb: px * 4 / 1e6 }) };
   { let n = 0, last = ''; const iv = setInterval(() => { const u = window.GameHub && window.GameHub.user; if (u && u.avatar) { const k = JSON.stringify(u.avatar); if (k !== last) { last = k; AV.preload(u.avatar); } } if (++n > 60) clearInterval(iv); }, 500); }
 })();

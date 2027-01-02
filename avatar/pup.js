@@ -126,9 +126,9 @@
   /* ── 크게 그린 뒤 줄여 그림 → 이음새·깨짐 없음 ── */
   const OSS = {}; const OW = 150, OH = 160, FT = 26;
   function draw(c, L, p, yaw, opt) {
-    const m = c.getTransform(), sc = Math.hypot(m.a, m.b) || 1, q = (opt && opt.ss) || cl(Math.ceil(sc * 2), 2, 10), W = OW * q, H = OH * q; const O = OSS[q] || (OSS[q] = (() => { const c = mk(W, H); return [c, c.getContext('2d')]; })()), OS = O[0], OX = O[1];
+    const m = c.getTransform(), sc = Math.hypot(m.a, m.b) || 1, q = (opt && opt.ss) || cl(Math.ceil(sc * 2), 2, 10), ow = (opt && opt.w) || OW, W = ow * q, H = OH * q, ok = q + '_' + ow; const O = OSS[ok] || (OSS[ok] = (() => { const c = mk(W, H); return [c, c.getContext('2d')]; })()), OS = O[0], OX = O[1];
     OX.setTransform(1, 0, 0, 1, 0, 0); OX.clearRect(0, 0, W, H); OX.setTransform(q, 0, 0, q, W / 2, (OH - FT) * q); SEAM = 1 / q; LOD = q < 3 ? 4 : q < 6 ? 2 : 1; const p0 = pend, r = raw(OX, L, p, yaw, opt); r.pend = pend !== p0;
-    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(OS, 0, 0, W, H, -OW / 2, -(OH - FT), OW, OH); return r;
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(OS, 0, 0, W, H, -ow / 2, -(OH - FT), ow, OH); return r;
   }
   const R0 = o => () => Object.assign(G.REST(), JSON.parse(JSON.stringify(o)));
   const ACT = {
