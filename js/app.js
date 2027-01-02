@@ -795,6 +795,7 @@
     if (cfg.unlockFree) loadBeaten(id);
     if (cfg.players) { session.players = cfg.players.includes(2) ? 2 : cfg.players[0]; try { const n = +localStorage.getItem('gogo_players_' + id); if (cfg.players.includes(n)) session.players = n; } catch (e) { /* noop */ } }
     if (cfg.subModes) { session.sub = cfg.subModes[0][0]; try { const v = localStorage.getItem('gogo_sub_' + id); if (cfg.subModes.some(m => m[0] === v)) session.sub = v; } catch (e) { /* noop */ } }   // v49: 둘이서·온라인의 '방식' (예: 닷지 협동/대결)
+    if (cfg.stones) { session.stone = cfg.stones[0][0]; try { const v = localStorage.getItem('gogo_stone_' + id); if (cfg.stones.some(m => m[0] === v)) session.stone = v; } catch (e) { /* noop */ } }   // v623 컴퓨터와 둘 때 내 돌 (오목 흑·백)
     if (cfg.teams) { let v = ''; try { v = localStorage.getItem('gogo_teams_' + id) || ''; } catch (e) { /* noop */ } session.sub = teamPair(cfg, v).map(t => t[0]).join('-'); }   // v511 나라 팀 고르기 (아바타 축구)
     session.inst = window.GoGames[id].create($('#gameCanvas'), hooks); session.hooks = hooks;
     renderOverlay(); refreshGameRank(); renderBoardCard(); rkLoadMe();
@@ -1260,6 +1261,7 @@
         ${inRoom ? '' : `<p class="ov-goal">${esc(g.blurb)}</p>`}
         <div class="mode-pick">
           ${inRoom ? '' : `<div class="mode-row"><span class="mode-lbl">${cfg.aiLabel || 'AI 대전'}</span><div class="mode-btns${cfg.stepLevels ? ' steps' : ''}">${lv}</div></div>${lockNote}`}
+          ${cfg.stones && session.mode === 'ai' ? `<div class="mode-row"><span class="mode-lbl">내 돌</span><div class="mode-btns">${cfg.stones.map(([v, t]) => `<button class="btn ${session.stone === v ? 'btn-sun' : ''}" type="button" data-stone="${v}" aria-pressed="${session.stone === v}">${esc(t)}</button>`).join('')}</div></div>` : ''}
           ${cfg.noLocal || inRoom ? '' : `<div class="mode-row"><span class="mode-lbl">오프라인</span><div class="mode-btns"><button class="btn ${session.mode === 'local' ? 'btn-sun' : ''}" type="button" data-pick="local">${np > 2 ? np + '명이' : '둘이서'} 한 기기</button></div></div>`}
           ${cfg.online && !inRoom ? `<div class="mode-row"><span class="mode-lbl">온라인</span><div class="mode-btns">${cfg.quick ? `<button class="btn btn-qm" type="button" data-qm="find" ${session.qm ? 'disabled' : ''}>⚡ 빠른 매칭</button>` : ''}<button class="btn ${session.mode === 'online' && !session.qm ? 'btn-sun' : ''}" type="button" data-pick="online">${cfg.onlineBtn || '다른 기기 친구와'}</button></div></div>` : ''}
           ${cfg.subModes && session.mode !== 'ai' && (!inRoom || roomHost) && !(inRoom && session.net.ranked) ? `<div class="mode-row"><span class="mode-lbl">방식</span><div class="mode-btns">${cfg.subModes.map(([v, t]) => `<button class="btn ${session.sub === v ? 'btn-sun' : ''}" type="button" data-sub="${v}">${esc(t)}</button>`).join('')}</div></div>` : ''}
@@ -1303,6 +1305,7 @@
     AV.paintAll(ov); seeResult(ov, st);
     if (st === 'ready' && session.mode === 'online' && session.net) ov.scrollTop = 0;   // 방 안: 맨 위(방 코드·시작 버튼)가 보이게
     if (keep) { const ni = ov.querySelector('[data-net-form] input'); if (ni) { ni.value = keep.v; if (keep.f) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); } } }
+    $$('[data-stone]', ov).forEach(b => b.addEventListener('click', () => { session.stone = b.dataset.stone; try { localStorage.setItem('gogo_stone_' + session.id, session.stone); } catch (e) { /* noop */ } renderOverlay(); }));
     $$('[data-sub]', ov).forEach(b => b.addEventListener('click', () => {
       session.sub = b.dataset.sub; netTrack();
       try { localStorage.setItem('gogo_sub_' + session.id, session.sub); } catch (e) { /* noop */ }
@@ -1366,7 +1369,7 @@
   }
   // 등수별 포인트 안내 (예: 1등 +4P · 2등 +2P · 3등 0P · 4등 -1P)
   function rankPointText(cfg, n) {
-    if (n <= 2 || !cfg.pointsByRank || !cfg.pointsByRank[n]) return `${cfg.vsText || '내가 먼저 둬요'} · 승리 +${cfg.points.win}P / 패배 ${cfg.points.lose}P`;
+    if (n <= 2 || !cfg.pointsByRank || !cfg.pointsByRank[n]) return `${cfg.vsText || (session && session.stone === 'w' ? '컴퓨터가 먼저 둬요' : '내가 먼저 둬요')} · 승리 +${cfg.points.win}P / 패배 ${cfg.points.lose}P`;
     return '컴퓨터 ' + (n - 1) + '명과 · ' + cfg.pointsByRank[n].map((p, i) => `${i + 1}등 ${p > 0 ? '+' : ''}${p}P`).join(' · ');
   }
   function finishBoard(res) {
@@ -1444,7 +1447,7 @@
     session.result = null; session.save = null;
     if (session.board) {
       if (session.mode === 'ai') fixLockedLevel(SET.get(session.id));   // v63 잠긴 단계로는 시작하지 않음
-      session.inst.start({ mode: session.mode, level: session.level, players: session.players || 2, sub: session.sub || null }); BGM.restart();
+      session.inst.start({ mode: session.mode, level: session.level, players: session.players || 2, sub: session.sub || null, stone: session.stone || null }); BGM.restart();
       // 휴대폰: 시작하면 게임 화면이 화면 가운데로 오게 (가로로 돌렸을 때 위가 잘리지 않게)
       const cv = $('#gameCanvas'); if (cv && window.matchMedia && matchMedia('(pointer: coarse)').matches) setTimeout(() => { try { cv.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* noop */ } }, 80);
       return;

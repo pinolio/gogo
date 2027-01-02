@@ -268,7 +268,7 @@
     },
     create(canvas, hooks) {
       const ctx = window.GoPixel.setup(canvas, W, H), clock = window.GoPixel.clock();
-      let g = Rules(), mode = 'ai', level = 'normal', hover = null, busy = false, over = false, timer = 0, side = 0;
+      let g = Rules(), mode = 'ai', level = 'normal', hover = null, busy = false, over = false, timer = 0, side = 0, me = 1;   // me = 컴퓨터와 둘 때 내 돌 (1 흑 · 2 백, v623 학생 의견)
       const cfg = (window.GoSettings && GoSettings.get('omok')) || {}, MO = cfg.motion || {};
       let names = {};
       const homes = {};
@@ -282,18 +282,18 @@
           onPlace: () => { place(); draw(); }, onDone: () => { busy = mv.busy(); done && done(); } });
       }
       function setPlayers(o) {
-        const pl = B.players(mode, o, side, 'omok', level);
+        const pl = B.players(mode, o, side, 'omok', level); if (mode === 'ai' && me === 2) { pl.av.reverse(); pl.name.reverse(); }
         mv.setAvatars({ 1: pl.av[0], 2: pl.av[1] }); names = { 1: pl.name[0], 2: pl.name[1] };
       }
-      const human = () => mode === 'local' || (mode === 'online' ? g.turn - 1 === side : g.turn === 1);
+      const human = () => mode === 'local' || (mode === 'online' ? g.turn - 1 === side : g.turn === me);
       const send = m => { if (mode === 'online' && hooks.onMove) hooks.onMove(m); };
       const name = c => (c === 1 ? '흑' : '백');
       function turnText() {
         if (over) return;
-        const who = mode === 'ai' ? (g.turn === 1 ? '내 차례 (흑)' : '컴퓨터 생각 중… (백)') : mode === 'online' ? (human() ? '내 차례 (' + name(g.turn) + ')' : '상대 차례… (' + name(g.turn) + ')') : name(g.turn) + ' 차례';
+        const who = mode === 'ai' ? (g.turn === me ? '내 차례 (' : '컴퓨터 생각 중… (') + name(g.turn) + ')' : mode === 'online' ? (human() ? '내 차례 (' + name(g.turn) + ')' : '상대 차례… (' + name(g.turn) + ')') : name(g.turn) + ' 차례';
         hooks.onTurn({ text: who + ' · ' + g.moves.length + '수', side: g.turn - 1 });
       }
-      function buttons() { hooks.onButtons([{ id: 'undo', label: '한 수 무르기', disabled: over || busy || mode === 'online' || !g.moves.length || (mode === 'ai' && g.moves.length < 2) }]); }
+      function buttons() { hooks.onButtons([{ id: 'undo', label: '한 수 무르기', disabled: over || busy || mode === 'online' || !g.moves.length || (mode === 'ai' && g.moves.length < me + 1) }]); }
       function draw() {
         drawTable(ctx, names);
         ctx.save(); ctx.translate(SIDE, 0); drawBoard(ctx, g, busy ? null : hover); ctx.restore();
@@ -303,9 +303,9 @@
         draw(); buttons();
         if (g.winner) return end();
         turnText();
-        if (mode === 'ai' && g.turn === 2) {
+        if (mode === 'ai' && g.turn !== me) {
           busy = true; buttons();
-          timer = B.think(() => { const m = aiMove(g, level); if (!m) { busy = false; return after(); } carry(2, m.x, m.y, () => g.place(m.x, m.y), () => { if (!over) after(); }); }, 400);
+          timer = B.think(() => { const m = aiMove(g, level); if (!m) { busy = false; return after(); } carry(g.turn, m.x, m.y, () => g.place(m.x, m.y), () => { if (!over) after(); }); }, 400);
         }
       }
       function end(resignSide, left) {
@@ -314,7 +314,7 @@
         mv.clear(); busy = false; draw();
         const msg = w === -1 ? '판이 가득 차서 무승부!' : resignSide ? (left ? '상대가 나갔어요 · ' : name(resignSide) + ' 기권 · ') + name(3 - resignSide) + ' 승' : name(g.winner) + ' 다섯 줄 완성! ' + name(g.winner) + ' 승';
         hooks.onTurn({ text: msg, side: -1 });
-        hooks.onOver({ winner: w, message: msg, moves: g.moves.length, duration_sec: clock.sec(), extra: { moves: g.moves.length }, record: { side, moves: g.moves.map(m => [m[0], m[1]]) } });   // v62 기보 (x, y)
+        hooks.onOver({ winner: mode === 'ai' && me === 2 && w >= 0 ? 1 - w : w, message: msg, moves: g.moves.length, duration_sec: clock.sec(), extra: Object.assign({ moves: g.moves.length }, mode === 'ai' ? { stone: me === 2 ? 'w' : 'b' } : null), record: { side: mode === 'ai' ? me - 1 : side, moves: g.moves.map(m => [m[0], m[1]]) } });   // v62 기보 (x, y)
       }
       const off = B.pointer(canvas, W, H, (t, x, y) => {
         const gx = Math.round((x - SIDE - M) / C), gy = Math.round((y - M) / C);
@@ -333,13 +333,13 @@
       return {
         get state() { return over ? 'over' : 'playing'; },
         start(o) {
-          clearTimeout(timer); mv.clear(); o = o || {}; mode = o.mode || 'ai'; level = o.level || 'normal'; side = o.side || 0;
+          clearTimeout(timer); mv.clear(); o = o || {}; mode = o.mode || 'ai'; level = o.level || 'normal'; side = o.side || 0; me = mode === 'ai' && o.stone === 'w' ? 2 : 1;
           setPlayers(o);
           g = Rules(); over = false; busy = false; clock.reset(); clock.start(); hooks.onState('playing'); after();
         },
         press(id) {
-          if (id === 'resign' && !over) { clearTimeout(timer); mv.clear(); busy = false; send({ resign: 1 }); end(mode === 'ai' ? 1 : mode === 'online' ? side + 1 : g.turn); }
-          if (id === 'undo' && !over && !busy && mode !== 'online') { g.undo(); if (mode === 'ai' && g.turn === 2) g.undo(); after(); }
+          if (id === 'resign' && !over) { clearTimeout(timer); mv.clear(); busy = false; send({ resign: 1 }); end(mode === 'ai' ? me : mode === 'online' ? side + 1 : g.turn); }
+          if (id === 'undo' && !over && !busy && mode !== 'online') { g.undo(); if (mode === 'ai' && g.turn !== me) g.undo(); after(); }
         },
         remote(m) {
           if (over) return;
