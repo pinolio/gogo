@@ -496,7 +496,7 @@
   .rg-check { display: inline-flex; align-items: center; gap: 6px; background: #222A52; border: 2px solid #0A0E24; border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
   .rg-check input { width: 18px; height: 18px; }
   /* v351 설정 창 */
-  .rg-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .rg-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px; }
   .rg-set section { background: #1A2147; border: 2px solid #3A4A9A; border-radius: 10px; padding: 8px 10px; }
   .rg-set h4 { margin: 0 0 6px; color: #FFD23F; font-size: 15px; }
   .rg-setrow { display: grid; grid-template-columns: 96px 1fr 74px; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; color: #FFFFFF; }
@@ -1325,22 +1325,8 @@
     .rg-list.rg-sp6 > * { grid-column: span var(--s3, 6); }
     .rg-rkwin .rg-rkrule { columns: 2; column-gap: 34px; }
   }
-  /* 시안 A (html[data-rgui=A]): 컴퓨터에서 창 가로를 2/3 로. 지도는 그대로 */
-  @media (min-width: 761px) and (min-height: 521px) {
-    [data-rgui="A"] .rg-panel:not(:has(.rg-sky, .rg-wm)) { left: 20.7%; right: 20.7%; }
-    [data-rgui="A"] .rg-list.rg-sp6 > * { grid-column: 1 / -1; }
-    @container rgpn (max-width: 660px) {
-      .rg-inv { grid-template-columns: 196px minmax(0, 1fr); } .rg-inv .rg-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-      .rg-deco .rg-bag > .rg-tabs:has(.rg-trash) { display: grid; grid-template-columns: repeat(3, 1fr); }
-      .rg-inv .rg-doll { padding: 6px; } .rg-inv .rg-dollgrid { grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 4px; } .rg-inv .rg-eqs { min-width: 0; width: 100%; }
-      .rg-deco .rg-forge { grid-template-columns: minmax(0, 1fr); } .rg-deco .rg-forge > .rg-list { max-height: 190px; }
-      .rg-skbar { grid-template-columns: 3fr 1.25fr; } .rg-skbar .rg-skset:not(.fu):not(.ms) { grid-column: 1 / -1; }
-      .rg-rkwin { grid-template-columns: 150px minmax(0, 1fr); } .rg-rkwin > .rg-rktop { grid-column: 1 / -1; }
-      .rg-statwin { grid-template-columns: 170px minmax(0, 1fr); }
-    }
-  }
-  /* 시안 B (html[data-rgui=B]): 신문처럼 두 단. 왼쪽 단을 위에서 아래로 읽고 오른쪽 단으로 */
-  @media (min-width: 761px) and (min-height: 521px) { [data-rgui="B"] .rg-panel:not(:has(.rg-sky, .rg-wm)) { left: max(6%, min(20.7%, (100% - 790px) / 2)); right: max(6%, min(20.7%, (100% - 790px) / 2)); } }   /* 크게 볼 때만 2/3, 보통 크기는 두 단이 들어가게 그대로 */
+  /* 선생님 1/2 17:01 (시안 B): 크게 볼 때 창 가로를 2/3 로 · 목록과 글을 신문처럼 두 단으로 (지도는 그대로) */
+  @media (min-width: 761px) and (min-height: 521px) { .rg-panel:not(:has(.rg-sky, .rg-wm)) { left: max(6%, min(20.7%, (100% - 790px) / 2)); right: max(6%, min(20.7%, (100% - 790px) / 2)); } }   /* 크게 볼 때만 2/3, 보통 크기는 두 단이 들어가게 그대로 */
   @container rgpn (min-width: 700px) { .rg-cols > .rg-list > li.rg-top1 { column-span: all; } }
   @container rgpn (min-width: 700px) {
     .rg-cols { columns: 2; column-gap: 14px; } .rg-cols > .rg-list { display: block; } .rg-cols > .rg-list > li { break-inside: avoid; margin-bottom: 6px; }
@@ -9696,16 +9682,20 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
       }
       /* v631 넓은 창에서 목록을 두 줄(--s2)·세 줄(--s3)로 나눔: 6칸 기준 몇 칸을 쓸지 줄마다 정함. 제목 줄과 글이 긴 줄은 한 줄을 다 쓰고, 마지막에 남는 줄은 넓혀 빈칸을 남기지 않음 */
       function spreadRows() {
-        if (document.documentElement.dataset.rgui === 'B') {   // 시안 B: 첫 제목·목록부터 끝까지를 두 단으로 묶음
-          [panel, ...panel.querySelectorAll(':scope > .rg-sj')].forEach(box => {
-            const K = [...box.children], i = K.findIndex(e => e.matches('h4, .rg-list, .rg-region')); if (i < 0 || K.slice(i).some(e => e.matches('svg, .rg-skbar, .rg-inv, .rg-sj')) || K.length - i === 1 && K[i].children.length < 2 || box.querySelector(':scope > .rg-list > .rg-stn')) return;
-            const d = document.createElement('div'); d.className = 'rg-cols'; K[i].before(d); K.slice(i).forEach(e => d.append(e)); const t = d.firstElementChild.matches('.rg-list') && d.firstElementChild.firstElementChild; if (t && t.textContent.length > 110) t.classList.add('rg-top1');
-          });
-        }
+        const hid = panel.hidden; panel.hidden = false;   // 처음 열 때는 아직 숨어 있어 높이를 잴 수 없음
+        panel.querySelectorAll('.rg-list > .rg-row').forEach(e => { if (e.textContent.length > 110) e.classList.add('rg-long'); });
+        // 첫 제목·목록부터 끝까지를 두 단으로 묶음. 창에 다 안 들어가 한참 내려야 하면(왼쪽 단을 끝까지 내렸다가 다시 올라와야 함) 풀어서 왼쪽→오른쪽 차례의 두 줄로
+        [panel, ...panel.querySelectorAll(':scope > .rg-sj')].forEach(box => {
+          const K = [...box.children], i = K.findIndex(e => e.matches('h4, .rg-list, .rg-region')); if (i < 0) return;
+          const R = K.slice(i); if (R.some(e => e.matches('svg, .rg-skbar, .rg-inv, .rg-sj')) || (R.length === 1 && R[0].children.length < 2) || box.querySelector(':scope > .rg-list > .rg-stn')) return;
+          const d = document.createElement('div'); d.className = 'rg-cols'; R[0].before(d); d.append(...R);
+          const t = R[0].matches('.rg-list') && R[0].firstElementChild; if (t && t.classList.contains('rg-long')) t.classList.add('rg-top1');
+          if (panel.scrollHeight > panel.clientHeight * 1.3) { d.replaceWith(...R); if (t) t.classList.remove('rg-top1'); }
+        });
         panel.querySelectorAll(':scope > .rg-list, :scope > .rg-sj > .rg-list, :scope > .rg-region > .rg-list').forEach(ul => {
           const A = [...ul.children]; if (A.length < 2 || ul.querySelector(':scope > .rg-stn')) return;
           const keys = ul.querySelector('.keys'), inBox = ul.parentNode !== panel && !ul.parentNode.classList.contains('rg-sj');
-          ul.classList.add('rg-sp6'); A.forEach(e => { if (e.textContent.length > 110) e.classList.add('rg-long'); });
+          ul.classList.add('rg-sp6');
           for (const [v, n] of [['--s2', keys ? 1 : 2], ['--s3', keys || inBox ? 2 : 3]]) {
             let run = [];
             const end = () => { const r = run.length % n, full = run.length - r; run.forEach((e, i) => e.style.setProperty(v, 6 / (i < full ? n : r))); run = []; };
@@ -9713,6 +9703,7 @@ const q = MS60.stage(A.nm, A.k + 1); return head(A.k ? `「${BOOK.LNAME[A.k]}」
             end();
           }
         });
+        panel.hidden = hid;
       }
       function moreChk() { if (!panel) return; const m = !panel.hidden && panel.scrollHeight - panel.clientHeight - panel.scrollTop > 10; panel.classList.toggle('rg-more', m); }   // v236 아래로 더 있으면 안내
       // 시즌 2 장비가 들어갈 칸: 반지는 두 칸 · 같은 종류를 이미 끼고 있으면 그 칸과 바꿈 · 아니면 빈 칸 → 둘 다 차 있으면 고른 칸(want)
